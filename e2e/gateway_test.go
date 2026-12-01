@@ -1009,11 +1009,22 @@ func (l *gatewayLedger) call(path string, attempt int, body []byte) []byte {
 // send asks the ledger under the agent's job's token of the attempt.
 func (l *gatewayLedger) send(method, path string, attempt int, body []byte) []byte {
 	l.t.Helper()
+	status, data := l.ask(method, path, l.token(attempt, agentJob, "", ""), body)
+	if status != http.StatusOK {
+		l.t.Fatalf("%s %s: %d %s", method, path, status, data)
+	}
+	return data
+}
+
+// ask sends a request to the ledger under the token given, and returns the
+// status and the body it answered.
+func (l *gatewayLedger) ask(method, path, token string, body []byte) (int, []byte) {
+	l.t.Helper()
 	request, err := http.NewRequest(method, l.server.URL+path, bytes.NewReader(body))
 	if err != nil {
 		l.t.Fatal(err)
 	}
-	request.Header.Set("Authorization", "Bearer "+l.token(attempt, agentJob, "", ""))
+	request.Header.Set("Authorization", "Bearer "+token)
 	request.Header.Set("Content-Type", "application/json")
 	response, err := l.server.Client().Do(request)
 	if err != nil {
@@ -1021,10 +1032,28 @@ func (l *gatewayLedger) send(method, path string, attempt int, body []byte) []by
 	}
 	defer response.Body.Close()
 	data, _ := io.ReadAll(response.Body)
-	if response.StatusCode != http.StatusOK {
-		l.t.Fatalf("%s %s: %d %s", method, path, response.StatusCode, data)
+	return response.StatusCode, data
+}
+
+// spendFrom states the figure as the spend on the key of the agent run's
+// first attempt, under the token of the closing run's attempt given, and
+// returns the status the ledger answered, with a refusal's code after it.
+func (l *gatewayLedger) spendFrom(closingAttempt int, key, figure string) string {
+	l.t.Helper()
+	body, err := json.Marshal(map[string]string{"repository": repository, "run_id": runID, "run_attempt": "1", "currency": "USD", "spend": figure})
+	if err != nil {
+		l.t.Fatal(err)
 	}
-	return data
+	status, data := l.ask(http.MethodPost, "/v1/credentials/"+key+"/spend", l.token(1, closeJob, closingRunID, strconv.Itoa(closingAttempt)), body)
+	var refusal struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if status == http.StatusNoContent || json.Unmarshal(data, &refusal) != nil {
+		return strings.TrimSpace(fmt.Sprintf("%d %s", status, data))
+	}
+	return fmt.Sprintf("%d %s", status, refusal.Error.Code)
 }
 
 // grades reads the attribution grade of each line of the pull request.
@@ -1189,11 +1218,15 @@ func (s *gatewayStack) keysUnder(alias string) int {
 // run's third attempt, then the close job again, at the closing run's second.
 // Mint reads the run from GitHub, registers nothing, says why and exits 125,
 // and the gateway lists no key under the run's alias. The close job run again
-// finds no key. The ledger holds one figure for the run, the first close's,
-// and the budget passes on it alone. Then the key is registered again under
-// the run's alias, as a mint of an earlier release would. The close job run a
-// third time reads LiteLLM's archive of deleted keys, deletes the key, states
-// no count for it and exits 125, and the ledger's figure stands.
+// finds no key. The first close's figure, stated again from the closing
+// run's second attempt as a sender that lost the first answer would, is
+// answered as the first was, and a larger figure is refused with
+// CREDENTIAL_SPEND_HELD. The ledger holds one figure for the run, the first
+// close's, and the budget passes on it alone. Then the key is registered
+// again under the run's alias, as a mint of an earlier release would. The
+// close job run a third time reads LiteLLM's archive of deleted keys, deletes
+// the key, states no count for it and exits 125, and the ledger's figure
+// stands.
 func holdACompletedRunToItsOneKey(t *testing.T, stack *gatewayStack, ledger *gatewayLedger, job *gatewayJob, key string, counted decimal.Decimal) {
 	t.Helper()
 	alias := "costroid:" + repository + ":" + runID + ":1"
@@ -1212,6 +1245,12 @@ func holdACompletedRunToItsOneKey(t *testing.T, stack *gatewayStack, ledger *gat
 	code, stdout, stderr = job.closeIn(append(closing, ledger.runEnv(closeJob, 1, closingRunID, 2)...), "--for-triggering-run")
 	if code != 0 || stdout != "absent\n" || strings.Contains(stderr, "attested") {
 		t.Errorf("the close job run again: exit %d, %q, %s", code, stdout, stderr)
+	}
+	larger := counted.Add(decimal.MustParse("0.001"))
+	for figure, want := range map[string]string{counted.String(): "204", larger.String(): "409 CREDENTIAL_SPEND_HELD"} {
+		if got := ledger.spendFrom(2, keyID(key), figure); got != want {
+			t.Errorf("USD %s sent again from the closing run's second attempt: %s, want %s", figure, got, want)
+		}
 	}
 	holdTheFigureToTheFirstClose(t, ledger, counted)
 

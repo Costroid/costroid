@@ -163,6 +163,8 @@ After the delete, close posts the key's id, the repository, the run, the attempt
 
 Close deletes the key even when it cannot read the figure, and then fails the step: the run's budget cannot pass on the gateway's count. A ledger that refuses the figure fails the step too, with exit 1. Without `COSTROID_INGEST_URL`, close reads nothing and attests nothing.
 
+A ledger keeps one figure for a key. The same string sent again for the key, from any closing run or attempt, answers `204` and changes nothing. Another string, `0.50` for `0.5` included, answers `409` `CREDENTIAL_SPEND_HELD`. A closing run and attempt writes one figure, so its figure for a second key that holds none answers that `409` too. Close sends the figure after the delete, so a close job run again finds no key, prints `absent` and sends nothing, even when the first close's answer was lost: the figure the ledger took stands, or none does.
+
 ### Every run of a pull request counts
 
 Mint's attestation names the pull requests that the `workflow_run` event lists for the run, so a ledger counts the key's figure on each of them, whether the run's rows reach the ledger or not. A key attested for a pull request with no count yet keeps that pull request's budget from passing on the gateway's count. [`docs/serve.md`](serve.md#the-gateways-count) gives the rule.
@@ -197,7 +199,7 @@ The integration token needs `identity:read` and `credentials:write`. The install
 
 Mint reads the tenant from `GET /identity` of `integration/v0.7`, asks GitHub for the job's ID token for the audience `https://app.costroid.com/tenants/<tenant>/credentials/<key id>/<run id>/<attempt>`, and sends `PUT /credentials/<key id>` with `Costroid-Installation-Id` and that token in `Costroid-Run-Token`. The body is the run the key is for, its attempt and its head commit, three strings: `{"run_id":"16873409921","run_attempt":"1","head_sha":"4b1e0c9d27f35a86e01c7d4f98b2a6e3c5d70f12"}`. The run and the attempt in the audience are the run a key is for, never the minting run, and the platform compares the audience whole, so a token minted for one key, run, attempt or write fits no other.
 
-Close sends the settled figure the same way, once, to `PUT /credentials/<key id>/spend`, under a token for the same audience with `/spend` after it: `{"run_id":"16873409921","run_attempt":"1","currency":"USD","spend":"0.412"}`. The figure is a decimal string, rounded up to 12 fractional digits as for a ledger. A figure that has not settled is not sent. The platform keeps one figure for a key: the same string again, from a closing job run again, is answered as the first was, and another figure is refused with `CREDENTIAL_SPEND_HELD`.
+Close sends the settled figure the same way, once, to `PUT /credentials/<key id>/spend`, under a token for the same audience with `/spend` after it: `{"run_id":"16873409921","run_attempt":"1","currency":"USD","spend":"0.412"}`. The figure is a decimal string, rounded up to 12 fractional digits as for a ledger. A figure that has not settled is not sent. The platform keeps one figure for a key, as a ledger does: the same string again, from any closing run or attempt, is answered as the first was, and another figure is refused with `CREDENTIAL_SPEND_HELD`.
 
 | Answer | What mint and close print | Exit code |
 | ------ | ------------------------- | --------- |

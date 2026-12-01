@@ -94,34 +94,31 @@ func (l *memoryLedger) MintedCredentials(_ context.Context, _ store.TenantID, ke
 }
 
 // AttestSpend keeps a key's spend by the store's rules: none for a key not
-// attested for the run, one figure for a key and one from an attesting run and
-// attempt. The same figure again from the same attesting run changes nothing,
-// any other from it is ErrAttestingRunUsed, and any figure from another run
-// for a key that holds one is ErrSpendHeld.
+// attested for the run, and one figure for a key. The same string again,
+// whichever attesting run and attempt sends it, changes nothing, and another
+// string is ErrSpendHeld. An attesting run and attempt writes one figure: its
+// figure for another key that holds none is ErrAttestingRunUsed.
 func (l *memoryLedger) AttestSpend(_ context.Context, _ store.TenantID, attested store.AttestedSpend) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if minted, found := l.minted[attested.Key.KeySHA256]; !found || !minted.SameRun(attested.Key) {
 		return store.ErrNotMinted
 	}
-	var byRun *store.AttestedSpend
-	held := false
-	for i, stored := range l.spent {
-		if stored.Key.Repository == attested.Key.Repository && stored.AttestingRunID == attested.AttestingRunID &&
-			stored.AttestingRunAttempt == attested.AttestingRunAttempt {
-			byRun = &l.spent[i]
+	wrote := false
+	for _, stored := range l.spent {
+		if stored.Key.KeySHA256 == attested.Key.KeySHA256 {
+			if stored.Spend != attested.Spend {
+				return store.ErrSpendHeld
+			}
+			return nil
 		}
-		held = held || stored.Key.KeySHA256 == attested.Key.KeySHA256
+		wrote = wrote || stored.Key.Repository == attested.Key.Repository && stored.AttestingRunID == attested.AttestingRunID &&
+			stored.AttestingRunAttempt == attested.AttestingRunAttempt
 	}
-	switch {
-	case byRun == nil && !held:
-		l.spent = append(l.spent, attested)
-		return nil
-	case byRun == nil:
-		return store.ErrSpendHeld
-	case byRun.Key.KeySHA256 != attested.Key.KeySHA256 || byRun.Spend != attested.Spend:
+	if wrote {
 		return store.ErrAttestingRunUsed
 	}
+	l.spent = append(l.spent, attested)
 	return nil
 }
 

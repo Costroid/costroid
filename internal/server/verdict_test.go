@@ -36,8 +36,9 @@ type spendLedger struct {
 	spend map[store.TenantID]map[string]store.AttestedSpend
 }
 
-// AttestSpend holds the store's rules: a key attested for the run named, one
-// figure per attesting run and attempt, checked first, and one per key.
+// AttestSpend holds the store's rules: a key attested for the run named, then
+// one figure per key, the same string answered whichever attesting run sends
+// it, and for a key that holds none, one figure per attesting run and attempt.
 func (m *spendLedger) AttestSpend(_ context.Context, tenant store.TenantID, attested store.AttestedSpend) error {
 	key := attested.Key.KeySHA256
 	if minted, found := m.minted[tenant][key]; !found || !minted.SameRun(attested.Key) {
@@ -46,18 +47,17 @@ func (m *spendLedger) AttestSpend(_ context.Context, tenant store.TenantID, atte
 	if m.spend[tenant] == nil {
 		m.spend[tenant] = map[string]store.AttestedSpend{}
 	}
+	if held, found := m.spend[tenant][key]; found {
+		if held.Spend != attested.Spend {
+			return store.ErrSpendHeld
+		}
+		return nil
+	}
 	for _, stored := range m.spend[tenant] {
-		spoke := stored.Key.Repository == attested.Key.Repository && stored.AttestingRunID == attested.AttestingRunID &&
-			stored.AttestingRunAttempt == attested.AttestingRunAttempt
-		if spoke && (stored.Key.KeySHA256 != key || stored.Spend != attested.Spend) {
+		if stored.Key.Repository == attested.Key.Repository && stored.AttestingRunID == attested.AttestingRunID &&
+			stored.AttestingRunAttempt == attested.AttestingRunAttempt {
 			return store.ErrAttestingRunUsed
 		}
-		if spoke {
-			return nil
-		}
-	}
-	if _, held := m.spend[tenant][key]; held {
-		return store.ErrSpendHeld
 	}
 	m.spend[tenant][key] = attested
 	return nil
@@ -524,41 +524,59 @@ func TestASpendAttestationIsTheClosingJobsOwn(t *testing.T) {
 	}
 }
 
-// TestASecondSpendForAKeyIsRefusedAndNeverTheLarger holds a key to one
-// figure, written once by one attesting run and attempt. The same string
-// again from that run is answered as the first was; another string from it,
-// even the same number written otherwise, and any figure from another run,
-// are refused, and the verdict reads the first figure. It runs on the memory
-// ledger and on Postgres, whose unique indexes hold the rule.
-func TestASecondSpendForAKeyIsRefusedAndNeverTheLarger(t *testing.T) {
+// TestASpendSentAgainIsAnsweredWhicheverClosingRunSendsIt holds a key to one
+// figure, as integration/v0.7 answers a spend at the store. The same string
+// again is answered as the first was, from the closing run and attempt that
+// sent it, from a later attempt of that run and from another closing run.
+// Another string from any of them is refused with CREDENTIAL_SPEND_HELD, the
+// same number at another scale included. A spend for an attempt the key is
+// not attested for is refused with CREDENTIAL_NOT_ATTESTED, before the figure
+// the key holds is read. A closing run and attempt that wrote one key's figure
+// is refused a figure for another key. The verdict reads the first figure. It
+// runs on the memory ledger and on Postgres, whose unique indexes hold the
+// rules.
+func TestASpendSentAgainIsAnsweredWhicheverClosingRunSendsIt(t *testing.T) {
 	t.Run("in memory", func(t *testing.T) {
-		secondSpendForAKeyIsRefusedAndNeverTheLarger(t, spendWorld(t, true))
+		spendSentAgainIsAnsweredWhicheverClosingRunSendsIt(t, spendWorld(t, true))
 	})
 	t.Run("on Postgres", func(t *testing.T) {
-		secondSpendForAKeyIsRefusedAndNeverTheLarger(t, postgresSpendWorld(t))
+		spendSentAgainIsAnsweredWhicheverClosingRunSendsIt(t, postgresSpendWorld(t))
 	})
 }
 
-func secondSpendForAKeyIsRefusedAndNeverTheLarger(t *testing.T, w *world) {
+func spendSentAgainIsAnsweredWhicheverClosingRunSendsIt(t *testing.T, w *world) {
 	keyID := gateway.KeyID(fixturesKey)
 	w.rows(w.token(), lines(t, credentialed(row("req-1", focus.Output, 1000)))).want(t, http.StatusOK)
-	w.attestSpend(w.closeToken(), keyID, fixturesSpend("0.5")).want(t, http.StatusNoContent)
 	w.attestSpend(w.closeToken(), keyID, fixturesSpend("0.5")).want(t, http.StatusNoContent)
 
 	another := w.mintFor(t, acmeRun, "1")
 	laterAttempt := w.protectedToken(closeRun, func(claims map[string]any) { claims["run_attempt"] = "2" })
+	anotherClosingRun := w.protectedToken("16873410560", nil)
+	nextAttempt := fixturesSpend("0.5")
+	nextAttempt["run_attempt"] = "2"
+	const held = "The key holds a spend already."
 	for _, tc := range []struct {
-		name, bearer, key, spend, message string
+		name, bearer, key string
+		body              map[string]string
+		status            int
+		code, message     string
 	}{
-		{"the same number written otherwise", w.closeToken(), keyID, "0.50", "Run " + closeRun + ", attempt 1, has written a spend already."},
-		{"a larger figure from the same run", w.closeToken(), keyID, "6", "Run " + closeRun + ", attempt 1, has written a spend already."},
-		{"another key's figure from the same run", w.closeToken(), another, "0.1", "Run " + closeRun + ", attempt 1, has written a spend already."},
-		{"a larger figure from a later attempt", laterAttempt, keyID, "6", "The key holds a spend already."},
-		{"the same figure from another run", w.protectedToken(otherPullRequestRun, nil), keyID, "0.5", "The key holds a spend already."},
+		{"the same string from the closing run and attempt that sent it", w.closeToken(), keyID, fixturesSpend("0.5"), http.StatusNoContent, "", ""},
+		{"the same string from a later attempt of the closing run", laterAttempt, keyID, fixturesSpend("0.5"), http.StatusNoContent, "", ""},
+		{"the same string from another closing run", anotherClosingRun, keyID, fixturesSpend("0.5"), http.StatusNoContent, "", ""},
+		{"another string from the closing run and attempt that sent it", w.closeToken(), keyID, fixturesSpend("6"), http.StatusConflict, codeSpendHeld, held},
+		{"another string from a later attempt of the closing run", laterAttempt, keyID, fixturesSpend("6"), http.StatusConflict, codeSpendHeld, held},
+		{"another string from another closing run", anotherClosingRun, keyID, fixturesSpend("6"), http.StatusConflict, codeSpendHeld, held},
+		{"the same number at another scale", w.closeToken(), keyID, fixturesSpend("0.50"), http.StatusConflict, codeSpendHeld, held},
+		{"the same number at another scale from another closing run", anotherClosingRun, keyID, fixturesSpend("0.50"), http.StatusConflict, codeSpendHeld, held},
+		{"the held figure for an attempt the key is not attested for", anotherClosingRun, keyID, nextAttempt, http.StatusConflict, codeNotAttested, ""},
+		{"a key no run attested", anotherClosingRun, gateway.KeyID("sk-a-key-no-run-attested"), fixturesSpend("0.5"), http.StatusConflict, codeNotAttested, ""},
+		{"another key's figure from the closing run and attempt that sent one", w.closeToken(), another, fixturesSpend("0.1"), http.StatusConflict, codeSpendHeld,
+			"Run " + closeRun + ", attempt 1, has written a spend already."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := w.attestSpend(tc.bearer, tc.key, fixturesSpend(tc.spend))
-			if got.status != http.StatusConflict || got.code(t) != codeSpendHeld || !strings.Contains(string(got.body), tc.message) {
+			got := w.attestSpend(tc.bearer, tc.key, tc.body)
+			if got.status != tc.status || got.status != http.StatusNoContent && (got.code(t) != tc.code || !strings.Contains(string(got.body), tc.message)) {
 				t.Fatalf("%d %s", got.status, got.body)
 			}
 		})

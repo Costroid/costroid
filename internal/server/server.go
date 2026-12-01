@@ -41,9 +41,10 @@ type Ledger interface {
 type SpendLedger interface {
 	// AttestSpend records a key's USD spend once. The key must be attested as
 	// minted for the run named, or store.ErrNotMinted says it is not. A key
-	// holds one figure and an attesting run writes one: the same string again
-	// from the same run changes nothing, and any other write answers
-	// store.ErrAttestingRunUsed or store.ErrSpendHeld. A figure is never
+	// holds one figure: the same string again, from any attesting run,
+	// changes nothing, and another string answers store.ErrSpendHeld. An
+	// attesting run and attempt writes one figure, so its figure for another
+	// key that holds none answers store.ErrAttestingRunUsed. A figure is never
 	// replaced, so the larger of two is never kept.
 	AttestSpend(ctx context.Context, tenant store.TenantID, attested store.AttestedSpend) error
 	// GatewaySpend reads the pull request's measured spend. USD adds up, each

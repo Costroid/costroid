@@ -100,11 +100,37 @@ func TestSpendIsKeptForAnAttestedKey(t *testing.T) {
 	}
 }
 
-// TestASpendIsWrittenOnceAndNeverRaised holds a key to its first figure and an
-// attesting run to one write. The same string again from the same run is no
-// error; another string from it, the same number written otherwise included,
-// is ErrAttestingRunUsed, and any figure from another run ErrSpendHeld.
-func TestASpendIsWrittenOnceAndNeverRaised(t *testing.T) {
+// sentBy is a figure for key's attestation from the closing run and attempt
+// named.
+func sentBy(key store.MintedCredential, figure, closingRun, closingAttempt string) store.AttestedSpend {
+	return store.AttestedSpend{Key: key, Spend: figure, AttestingRunID: closingRun, AttestingRunAttempt: closingAttempt}
+}
+
+// heldSpend reads the figure the key holds and the closing run and attempt
+// that wrote it, past row level security.
+func heldSpend(t *testing.T, db storetest.Database, key string) string {
+	t.Helper()
+	var spend, run, attempt string
+	err := connect(t, db.SuperURL).QueryRow(context.Background(),
+		`SELECT spend, attesting_run_id, attesting_run_attempt FROM credential_spend WHERE key_sha256 = $1`, key).Scan(&spend, &run, &attempt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "none"
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return spend + " from " + run + "/" + attempt
+}
+
+// TestASpendSentAgainIsAnsweredByTheFigureTheKeyHolds holds a key to its
+// first figure, whichever closing run sends the next. The same string for
+// the run and attempt the key is for is answered as the first was: from the
+// closing run and attempt that wrote it, from another attempt of that run,
+// from another closing run, and from a closing run that has written another
+// key's figure. Another string from any of them is ErrSpendHeld, the same
+// number at another scale included. A spend for an attempt the key is not
+// attested for is ErrNotMinted, before the figure the key holds is read.
+func TestASpendSentAgainIsAnsweredByTheFigureTheKeyHolds(t *testing.T) {
 	db := storetest.New(t)
 	s := open(t, db)
 	ctx := context.Background()
@@ -118,31 +144,86 @@ func TestASpendIsWrittenOnceAndNeverRaised(t *testing.T) {
 	if _, err := s.Ingest(ctx, a, batch(runRow(rowID(1), "0.1", key.KeySHA256, "1", "1"))); err != nil {
 		t.Fatal(err)
 	}
-	first := spent(key, "0.5")
-	for _, attested := range []store.AttestedSpend{first, first} {
-		if err := s.AttestSpend(ctx, a, attested); err != nil {
+	if err := s.AttestSpend(ctx, a, sentBy(key, "0.412", "81", "1")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.AttestSpend(ctx, a, sentBy(another, "0.1", "77", "1")); err != nil {
+		t.Fatal(err)
+	}
+	nextAttempt := key
+	nextAttempt.RunAttempt = "2"
+	closers := []struct{ name, run, attempt string }{
+		{"the closing run and attempt that wrote it", "81", "1"},
+		{"another attempt of that closing run", "81", "2"},
+		{"another closing run", "78", "1"},
+		{"a closing run that wrote another key's figure", "77", "1"},
+	}
+	for _, closer := range closers {
+		for _, tc := range []struct {
+			key    store.MintedCredential
+			figure string
+			want   error
+		}{
+			{key, "0.412", nil},
+			{key, "0.519", store.ErrSpendHeld},
+			{key, "0.4120", store.ErrSpendHeld},
+			{nextAttempt, "0.412", store.ErrNotMinted},
+			{nextAttempt, "0.519", store.ErrNotMinted},
+			{minted(rowID(803), "3"), "0.412", store.ErrNotMinted},
+		} {
+			err := s.AttestSpend(ctx, a, sentBy(tc.key, tc.figure, closer.run, closer.attempt))
+			if !errors.Is(err, tc.want) {
+				t.Errorf("%q for run %s, attempt %s, of key %s from %s: %v, want %v",
+					tc.figure, tc.key.RunID, tc.key.RunAttempt, tc.key.KeySHA256[60:], closer.name, err, tc.want)
+			}
+		}
+	}
+	if held := heldSpend(t, db, key.KeySHA256); held != "0.412 from 81/1" {
+		t.Errorf("the key holds %s, want 0.412 from 81/1", held)
+	}
+	if rows, usd := gatewaySpend(t, s, a); rows != 1 || usd != "0.412" {
+		t.Fatalf("the key's count after the figures sent again: %d rows, USD %s", rows, usd)
+	}
+}
+
+// TestAClosingRunAndAttemptWritesOneFigure holds a closing run and attempt
+// to the one figure it wrote. Its figure for a second key that holds none is
+// ErrAttestingRunUsed, and nothing is kept, while another attempt of that run
+// writes it. The rule decides only for a key that holds no figure: once the
+// second key holds one, the first closing run and attempt is answered by that
+// figure, as any other closing run is.
+func TestAClosingRunAndAttemptWritesOneFigure(t *testing.T) {
+	db := storetest.New(t)
+	s := open(t, db)
+	ctx := context.Background()
+	a, _ := tenants(t, db)
+	key, second := minted(rowID(811), "1"), minted(rowID(812), "2")
+	for _, m := range []store.MintedCredential{key, second} {
+		if err := s.Attest(ctx, a, m); err != nil {
 			t.Fatal(err)
 		}
 	}
-	fromAnother := spent(key, "6")
-	fromAnother.AttestingRunID = "77"
-	anotherKey := spent(another, "0.1")
-	anotherKey.AttestingRunID = first.AttestingRunID
-	for name, tc := range map[string]struct {
-		attested store.AttestedSpend
-		want     error
-	}{
-		"the same number written otherwise": {spent(key, "0.50"), store.ErrAttestingRunUsed},
-		"a larger figure from the same run": {spent(key, "6"), store.ErrAttestingRunUsed},
-		"another key's figure from the run": {anotherKey, store.ErrAttestingRunUsed},
-		"a larger figure from another run":  {fromAnother, store.ErrSpendHeld},
-	} {
-		if err := s.AttestSpend(ctx, a, tc.attested); !errors.Is(err, tc.want) {
-			t.Errorf("%s: %v, want %v", name, err, tc.want)
+	if err := s.AttestSpend(ctx, a, sentBy(key, "0.412", "81", "1")); err != nil {
+		t.Fatal(err)
+	}
+	for _, figure := range []string{"0.1", "0.412"} {
+		if err := s.AttestSpend(ctx, a, sentBy(second, figure, "81", "1")); !errors.Is(err, store.ErrAttestingRunUsed) {
+			t.Errorf("%q for a second key from a closing run that wrote a figure: %v, want %v", figure, err, store.ErrAttestingRunUsed)
 		}
 	}
-	if rows, usd := gatewaySpend(t, s, a); rows != 1 || usd != "0.5" {
-		t.Fatalf("the key's count after refused writes: %d rows, USD %s", rows, usd)
+	if held := heldSpend(t, db, second.KeySHA256); held != "none" {
+		t.Fatalf("a refused figure was kept: %s", held)
+	}
+	if err := s.AttestSpend(ctx, a, sentBy(second, "0.1", "81", "2")); err != nil {
+		t.Fatalf("another attempt of the closing run: %v", err)
+	}
+	for figure, want := range map[string]error{"0.1": nil, "0.2": store.ErrSpendHeld} {
+		if err := s.AttestSpend(ctx, a, sentBy(second, figure, "81", "1")); !errors.Is(err, want) {
+			t.Errorf("%q for a second key that holds 0.1, from a closing run that wrote another figure: %v, want %v", figure, err, want)
+		}
+	}
+	if held := heldSpend(t, db, second.KeySHA256); held != "0.1 from 81/2" {
+		t.Errorf("the second key holds %s, want 0.1 from 81/2", held)
 	}
 }
 

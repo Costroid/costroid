@@ -14,7 +14,7 @@ var (
 	// ErrNotMinted means a spend names a key no attestation holds for the run
 	// it names.
 	ErrNotMinted = errors.New("store: the key is not attested as minted for the run")
-	// ErrSpendHeld means the key holds a spend another write sent.
+	// ErrSpendHeld means the key holds another figure than the one sent.
 	ErrSpendHeld = errors.New("store: the key holds a spend already")
 )
 
@@ -35,9 +35,7 @@ const (
 INSERT INTO credential_spend (tenant_id, key_sha256, spend, attesting_repo, attesting_run_id, attesting_run_attempt)
 VALUES (costroid_tenant(), $1, $2, $3, $4, $5)
 ON CONFLICT DO NOTHING`
-	selectSpentBy = `
-SELECT key_sha256, spend FROM credential_spend
-WHERE attesting_repo = $1 AND attesting_run_id = $2 AND attesting_run_attempt = $3`
+	selectKeySpend = `SELECT spend FROM credential_spend WHERE key_sha256 = $1`
 
 	// pullRequestSpend reads a pull request's gateway figure. counted holds
 	// the keys its budget-eligible rows name, each attested as minted for the
@@ -70,11 +68,11 @@ SELECT (SELECT count(*) FROM counted WHERE NOT EXISTS (SELECT FROM uncounted)),
 
 // AttestSpend keeps what the gateway counted on a minted key. The key must be
 // attested as minted for the run named, or the write answers ErrNotMinted. A
-// key holds one figure and an attesting run and attempt writes one: the same
-// figure again from the same attesting run, the same string, changes nothing,
-// any other from that run answers ErrAttestingRunUsed, and any other for a key
-// that holds a figure ErrSpendHeld. A figure is never replaced, so the larger
-// of two is never kept.
+// key holds one figure: the same string again, whichever attesting run and
+// attempt sends it, changes nothing, and any other string answers
+// ErrSpendHeld. An attesting run and attempt writes one figure: its figure for
+// another key that holds none answers ErrAttestingRunUsed. A figure is never
+// replaced, so the larger of two is never kept.
 func (s *Store) AttestSpend(ctx context.Context, tenant TenantID, attested AttestedSpend) error {
 	return s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
 		stored, err := readMinted(ctx, tx, []string{attested.Key.KeySHA256})
@@ -92,15 +90,15 @@ func (s *Store) AttestSpend(ctx context.Context, tenant TenantID, attested Attes
 		if tag.RowsAffected() == 1 {
 			return nil
 		}
-		var key, spend string
-		err = tx.QueryRow(ctx, selectSpentBy, attested.Key.Repository, attested.AttestingRunID, attested.AttestingRunAttempt).Scan(&key, &spend)
+		var held string
+		err = tx.QueryRow(ctx, selectKeySpend, attested.Key.KeySHA256).Scan(&held)
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
-			return ErrSpendHeld
+			return ErrAttestingRunUsed
 		case err != nil:
 			return fmt.Errorf("store: read the gateway's spend: %w", err)
-		case key != attested.Key.KeySHA256 || spend != attested.Spend:
-			return ErrAttestingRunUsed
+		case held != attested.Spend:
+			return ErrSpendHeld
 		}
 		return nil
 	})
