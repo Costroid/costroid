@@ -406,7 +406,7 @@ func artifactServer(t *testing.T, request []byte, config string) *httptest.Serve
 		case "/repos/acme/widgets/actions/runs/" + gatewayRunID + "/artifacts":
 			w.Write([]byte(`{"artifacts":[{"archive_download_url":"` + server.URL + `/zip","expired":false}]}`))
 		case "/repos/acme/widgets/actions/runs/" + gatewayRunID:
-			w.Write([]byte(`{"status":"in_progress"}`))
+			w.Write([]byte(`{"run_attempt":1,"status":"in_progress"}`))
 		case "/zip":
 			w.Write(archive.Bytes())
 		case "/repos/acme/widgets/pulls/7":
@@ -744,7 +744,8 @@ const mintingRunID = "16873410388"
 
 // triggered makes the job a job of the run that workflow_run started after
 // the job's own run, whose event names that run as GitHub's does, with change
-// applied to the event's workflow_run.
+// applied to the event's workflow_run. Unless the test names GitHub's API
+// already, the job reads a GitHub that states that run in progress.
 func (j gatewayJob) triggered(t *testing.T, change func(followed map[string]any)) {
 	t.Helper()
 	followed := map[string]any{
@@ -767,6 +768,9 @@ func (j gatewayJob) triggered(t *testing.T, change func(followed map[string]any)
 		"GITHUB_EVENT_NAME": "workflow_run", "GITHUB_EVENT_PATH": path, "GITHUB_RUN_ID": mintingRunID, "GITHUB_RUN_ATTEMPT": "1",
 	} {
 		t.Setenv(name, value)
+	}
+	if os.Getenv("GITHUB_API_URL") == "" {
+		newGitHubRuns(t)
 	}
 }
 

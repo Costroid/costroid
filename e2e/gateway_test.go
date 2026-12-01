@@ -17,12 +17,14 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -303,8 +305,10 @@ type gatewayJob struct {
 	// checkout is the directory the agent runs in, the pull request's
 	// checkout, when the job has one.
 	checkout string
-	// github is GitHub's API as the minting run reads it.
+	// github is GitHub's API as the minting run reads it, and runs the
+	// state of the agent's run it states.
 	github string
+	runs   *agentRun
 }
 
 // fakeAgent is a stand-in for an agent: the name costroid run knows it by,
@@ -340,8 +344,9 @@ func newGatewayJob(t *testing.T, stack *gatewayStack, agent fakeAgent) *gatewayJ
 	}
 	event := filepath.Join(w.directory, "event.json")
 	w.write(event, fmt.Sprintf(`{"pull_request":{"number":%s,"head":{"sha":%q},"base":{"sha":%q},"user":{"login":%q}}}`, pull, head, base, author), 0o644)
+	runs := &agentRun{}
 	job := &gatewayJob{workspace: w, stack: stack, request: filepath.Join(w.directory, "gateway"), report: filepath.Join(w.directory, "agent.json"),
-		command: agent.command, provider: agent.provider, github: gitHubAPI(t)}
+		command: agent.command, provider: agent.provider, github: gitHubAPI(t, runs), runs: runs}
 	job.ci = append(os.Environ(),
 		"GITHUB_ACTIONS=true", "GITHUB_SERVER_URL=https://github.com", "GITHUB_REPOSITORY=acme/widgets",
 		"GITHUB_RUN_ID="+runID, "GITHUB_JOB=agent", "GITHUB_SHA="+merge, "GITHUB_EVENT_NAME=pull_request",
@@ -371,15 +376,54 @@ func (j *gatewayJob) attempt(n int) []string {
 // gitHubToken is the minting run's GITHUB_TOKEN, which gitHubAPI takes.
 const gitHubToken = "e2e-github-token"
 
+// agentRun is the agent's run as GitHub states it: its latest attempt, and
+// whether that attempt has completed.
+type agentRun struct {
+	mu        sync.Mutex
+	latest    int
+	completed bool
+}
+
+// begin starts the attempt, when it is later than the latest: a re-run.
+func (r *agentRun) begin(attempt int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if attempt > r.latest {
+		r.latest, r.completed = attempt, false
+	}
+}
+
+// end completes the attempt, when it is the latest.
+func (r *agentRun) end(attempt int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if attempt == r.latest {
+		r.completed = true
+	}
+}
+
+// state is the run as GitHub's API answers for it.
+func (r *agentRun) state() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	status := "in_progress"
+	if r.completed {
+		status = "completed"
+	}
+	return fmt.Sprintf(`{"id":%s,"run_attempt":%d,"status":%q}`, runID, r.latest, status)
+}
+
 // gitHubAPI is GitHub's API for acme/widgets as the minting run reads it: the
-// pull request's author, and no costroid.yml at the base, so the key's budget
-// is --budget-usd.
-func gitHubAPI(t *testing.T) string {
+// agent's run as runs states it, the pull request's author, and no
+// costroid.yml at the base, so the key's budget is --budget-usd.
+func gitHubAPI(t *testing.T, runs *agentRun) string {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Header.Get("Authorization") != "Bearer "+gitHubToken:
 			w.WriteHeader(http.StatusUnauthorized)
+		case r.URL.Path == "/repos/acme/widgets/actions/runs/"+runID:
+			fmt.Fprint(w, runs.state())
 		case r.URL.Path == "/repos/acme/widgets/pulls/"+pull:
 			fmt.Fprintf(w, `{"head":{"sha":%q},"user":{"login":%q}}`, head, author)
 		default:
@@ -412,9 +456,11 @@ func (j *gatewayJob) triggered(run string, attempt int) []string {
 		"GITHUB_TOKEN="+gitHubToken, "GITHUB_API_URL="+j.github)
 }
 
-// draw is the agent's job drawing its key and sealing it. It returns the key.
+// draw is the agent's job drawing its key and sealing it, in the attempt it
+// starts. It returns the key.
 func (j *gatewayJob) draw(attempt int) string {
 	j.t.Helper()
+	j.runs.begin(attempt)
 	agentEnv := append(j.attempt(attempt), "COSTROID_GATEWAY_PUBLIC_KEY="+j.public)
 	code, stdout, stderr := j.costroid(agentEnv, "gateway", "request", "--out", j.request)
 	if code != 0 {
@@ -517,6 +563,7 @@ func checkoutRoutingAround(t *testing.T) (string, *decoy) {
 // close wrote to stderr.
 func (j *gatewayJob) close(attempt int, closing ...string) string {
 	j.t.Helper()
+	j.runs.end(attempt)
 	code, stdout, stderr := j.closeIn(append(j.triggered(closingRunID, attempt), closing...), "--for-triggering-run")
 	if code != 0 || stdout != "deleted\n" {
 		j.t.Fatalf("gateway close exit %d: %s%s", code, stdout, stderr)
@@ -642,6 +689,7 @@ func holdClaudeCode(t *testing.T, stack *gatewayStack, mock *mockUpstream) {
 		t.Error("the key still authenticates after close")
 	}
 
+	holdACompletedRunToItsOneKey(t, stack, ledger, job, key, counted)
 	holdAReRunToItsOwnKey(t, stack, ledger, job, mock, counted)
 	recordAStoreFailureAsNone(t, stack, job, mock)
 	if sent := elsewhere.requests.Load(); sent != 0 {
@@ -1121,6 +1169,76 @@ func holdAKeyToOneMint(t *testing.T, stack *gatewayStack, job *gatewayJob, key s
 	t.Logf("LiteLLM answers %d to /key/generate with a key it holds: %.200s", status, strings.ReplaceAll(answer, key, "<key>"))
 }
 
+// keysUnder counts the live keys the gateway lists under the alias, as its
+// admin reads them.
+func (s *gatewayStack) keysUnder(alias string) int {
+	s.t.Helper()
+	status, body := s.call(s.admin, http.MethodGet, "/key/list?return_full_object=true&key_alias="+url.QueryEscape(alias), nil)
+	var answer struct {
+		Keys []json.RawMessage `json:"keys"`
+	}
+	if err := json.Unmarshal([]byte(body), &answer); status != http.StatusOK || err != nil {
+		s.t.Fatalf("the gateway's key list answered %d: %.200s", status, body)
+	}
+	return len(answer.Keys)
+}
+
+// holdACompletedRunToItsOneKey runs the mint job again for the agent run's
+// first attempt once that attempt has completed and its close has deleted
+// its key, as anyone who can re-run a workflow's jobs can, at the minting
+// run's third attempt, then the close job again, at the closing run's second.
+// Mint reads the run from GitHub, registers nothing, says why and exits 125,
+// and the gateway lists no key under the run's alias. The close job run again
+// finds no key. The ledger holds one figure for the run, the first close's,
+// and the budget passes on it alone. Then the key is registered again under
+// the run's alias, as a mint of an earlier release would. The close job run a
+// third time reads LiteLLM's archive of deleted keys, deletes the key, states
+// no count for it and exits 125, and the ledger's figure stands.
+func holdACompletedRunToItsOneKey(t *testing.T, stack *gatewayStack, ledger *gatewayLedger, job *gatewayJob, key string, counted decimal.Decimal) {
+	t.Helper()
+	alias := "costroid:" + repository + ":" + runID + ":1"
+	again := append(job.triggered(mintingRunID, 1), "GITHUB_RUN_ATTEMPT=3")
+	code, stdout, stderr := job.mint(append(again, ledger.runEnv(mintJob, 1, mintingRunID, 3)...), "--for-triggering-run")
+	refusal := "costroid: gateway: run " + runID + ", attempt 1, has completed, so mint registers no key for it"
+	if code != 125 || stdout != "" || !strings.Contains(stderr, refusal) {
+		t.Errorf("the mint job run again after the run's close: exit %d, %q, %s", code, stdout, stderr)
+	}
+	t.Logf("the mint job run again after the run's close said: %s", strings.TrimSpace(stderr))
+	if listed := stack.keysUnder(alias); listed != 0 {
+		t.Errorf("after the mint job ran again the gateway lists %d keys under the run's alias", listed)
+	}
+
+	closing := append(job.triggered(closingRunID, 1), "GITHUB_RUN_ATTEMPT=2")
+	code, stdout, stderr = job.closeIn(append(closing, ledger.runEnv(closeJob, 1, closingRunID, 2)...), "--for-triggering-run")
+	if code != 0 || stdout != "absent\n" || strings.Contains(stderr, "attested") {
+		t.Errorf("the close job run again: exit %d, %q, %s", code, stdout, stderr)
+	}
+	holdTheFigureToTheFirstClose(t, ledger, counted)
+
+	stack.adminCall(http.MethodPost, "/key/generate", map[string]any{"key": key, "key_alias": alias, "max_budget": json.Number(gatewayBudget)}, http.StatusOK)
+	third := append(job.triggered(closingRunID, 1), "GITHUB_RUN_ATTEMPT=3")
+	code, stdout, stderr = job.closeIn(append(third, ledger.runEnv(closeJob, 1, closingRunID, 3)...), "--for-triggering-run")
+	said := "costroid: gateway: the gateway deleted the key of run " + runID + ", attempt 1, already, and holds a key under its alias again, registered after that: close deleted it and states no count for it"
+	if code != 125 || stdout != "deleted\n" || !strings.Contains(stderr, said) || strings.Contains(stderr, "attested") {
+		t.Errorf("the close job run again for a key registered after the run's close: exit %d, %q, %s", code, stdout, stderr)
+	}
+	t.Logf("the close job run for a key registered after the run's close said: %s", strings.TrimSpace(stderr))
+	if listed := stack.keysUnder(alias); listed != 0 {
+		t.Errorf("after close the gateway lists %d keys under the run's alias", listed)
+	}
+	holdTheFigureToTheFirstClose(t, ledger, counted)
+}
+
+// holdTheFigureToTheFirstClose holds the pull request's gateway figure to the
+// one the first close attested, with the budget passing on it.
+func holdTheFigureToTheFirstClose(t *testing.T, ledger *gatewayLedger, counted decimal.Decimal) {
+	t.Helper()
+	verdict, data := ledger.verdict(1)
+	if figure, err := decimal.Parse(verdict.Budget.GatewayUSD); err != nil || figure.Cmp(counted) != 0 || verdict.Budget.Basis != "gateway_measured" || !verdict.Budget.Evidence {
+		t.Errorf("the pull request's gateway figure, want the first close's USD %s alone: %s", counted, data)
+	}
+}
+
 // The runs workflow_run started for the agent run's second attempt: the
 // minting run on its in_progress event, since GitHub sends no requested event
 // for a re-run, and the closing run on its completed event.
@@ -1176,6 +1294,7 @@ func holdAReRunToItsOwnKey(t *testing.T, stack *gatewayStack, ledger *gatewayLed
 		}
 	}
 
+	job.runs.end(attempt)
 	code, stdout, stderr = job.closeIn(append(job.triggered(rerunClosingRunID, attempt), ledger.runEnv(closeJob, attempt, rerunClosingRunID, 1)...), "--for-triggering-run")
 	figure, found := strings.CutPrefix(strings.TrimSpace(stderr), "attested the gateway's count of USD ")
 	figure, ended := strings.CutSuffix(figure, " to the ledger")

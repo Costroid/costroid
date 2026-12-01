@@ -117,6 +117,31 @@ func (c *Client) HeldUnder(ctx context.Context, adminKey, alias string) ([]strin
 	return ids, nil
 }
 
+// Closed reports whether the gateway deleted a key under the alias before, as
+// the gateway's admin. LiteLLM v1.108.1 keeps each key it deletes in an
+// archive, which /key/list reads with status deleted, each entry with the
+// time it was deleted. A gateway that keeps no archive and ignores the status
+// lists its live keys in place of deleted ones, with no such time, so only an
+// entry that states one counts.
+func (c *Client) Closed(ctx context.Context, adminKey, alias string) (bool, error) {
+	var answer struct {
+		Keys []struct {
+			Alias     string `json:"key_alias"`
+			DeletedAt string `json:"deleted_at"`
+		} `json:"keys"`
+	}
+	route := "/key/list?return_full_object=true&status=deleted&key_alias=" + url.QueryEscape(alias)
+	if err := c.call(ctx, http.MethodGet, route, adminKey, nil, &answer); err != nil {
+		return false, err
+	}
+	for _, key := range answer.Keys {
+		if key.Alias == alias && key.DeletedAt != "" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // spendOf reads a key's spend field exactly, as the number LiteLLM wrote.
 func spendOf(field json.Number) (decimal.Decimal, error) {
 	spend, err := decimal.ParseNumber(field.String())
@@ -142,10 +167,24 @@ type Counter struct {
 // errNoKey is a key that is not there while its count is read.
 var errNoKey = errors.New("gateway: no key has the run's alias")
 
+// RegisteredAfterClose is a key the gateway holds under a run's alias after
+// it deleted a key under that alias: a key registered after the run's close,
+// whose count holds none of the run's spend.
+type RegisteredAfterClose struct {
+	Run Binding
+}
+
+func (r *RegisteredAfterClose) Error() string {
+	return fmt.Sprintf("gateway: the gateway deleted the key of run %s, attempt %s, already, and holds a key under its alias again, registered after that", r.Run.Run, r.Run.Attempt)
+}
+
 // Settled reads the run's key until its spend has settled as settle reads it,
 // with no figure accepted early, since close has no rows to compare with. It
 // answers false when no key has the run's alias. A figure still moving when
-// Settle passes is answered with an error wrapping ErrUnsettled.
+// Settle passes is answered with an error wrapping ErrUnsettled. When the
+// gateway deleted a key under the alias before, a key it holds there now was
+// registered after the run's close: its count is answered once, unsettled,
+// with a *RegisteredAfterClose.
 func (c Counter) Settled(ctx context.Context) (Count, bool, error) {
 	read := func(ctx context.Context) (Count, error) {
 		count, found, err := c.Client.Count(ctx, c.AdminKey, c.Run.Alias())
@@ -154,8 +193,20 @@ func (c Counter) Settled(ctx context.Context) (Count, bool, error) {
 		}
 		return count, err
 	}
-	wait := settling{poll: c.Poll, stable: c.Stable, bound: c.Settle}
-	count, err := wait.settle(ctx, read, func(Count) bool { return false })
+	closed, err := c.Client.Closed(ctx, c.AdminKey, c.Run.Alias())
+	if err != nil {
+		return Count{}, false, err
+	}
+	var count Count
+	if closed {
+		count, err = read(ctx)
+		if err == nil {
+			err = &RegisteredAfterClose{Run: c.Run}
+		}
+	} else {
+		wait := settling{poll: c.Poll, stable: c.Stable, bound: c.Settle}
+		count, err = wait.settle(ctx, read, func(Count) bool { return false })
+	}
 	if errors.Is(err, errNoKey) {
 		return Count{}, false, nil
 	}

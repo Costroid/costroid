@@ -10,19 +10,22 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 )
 
 // maxArchiveBytes bounds the artifact's zip. One request file is far smaller.
 const maxArchiveBytes = 1 << 20
 
-// Artifacts reads one artifact of a run through GitHub's REST API, with a
-// token that holds actions: read. The run is this job's own, or the run a
-// workflow_run event follows.
+// Artifacts reads one artifact of a run, and whether an attempt of it has
+// completed, through GitHub's REST API, with a token that holds actions: read.
+// The run and its attempt are this job's own, or the run a workflow_run event
+// follows.
 type Artifacts struct {
 	API        string
 	Repository string
 	Run        string
+	Attempt    string
 	Token      string
 	HTTP       *http.Client
 	Every      time.Duration
@@ -35,20 +38,21 @@ var errNotYet = errors.New("gateway: the artifact is not uploaded yet")
 // skipped or ended before it sealed one, so no key is wanted.
 var ErrNoRequest = errors.New("gateway: the run ended with no sealed request")
 
-// runCompleted is the status GitHub gives a run all of whose jobs have ended.
+// runCompleted is the status GitHub gives an attempt all of whose jobs have
+// ended.
 const runCompleted = "completed"
 
-// Wait polls until the artifact named holds the request, or ctx ends. A run
-// that has ended without the artifact answers ErrNoRequest. The artifact is
-// asked for once more after the run is read as ended, because it may have
-// arrived between the two reads.
+// Wait polls until the artifact named holds the request, or ctx ends. An
+// attempt that has completed without the artifact answers ErrNoRequest. The
+// artifact is asked for once more after the attempt is read as completed,
+// because it may have arrived between the two reads.
 func (a Artifacts) Wait(ctx context.Context, name string) (Request, error) {
 	for {
 		request, err := a.fetch(ctx, name)
 		if !errors.Is(err, errNotYet) {
 			return request, err
 		}
-		ended, err := a.ended(ctx)
+		ended, err := AttemptCompleted(ctx, a)
 		if err != nil {
 			return Request{}, err
 		}
@@ -92,19 +96,33 @@ func (a Artifacts) fetch(ctx context.Context, name string) (Request, error) {
 	return requestIn(archive)
 }
 
-// ended reads whether the run has ended.
-func (a Artifacts) ended(ctx context.Context) (bool, error) {
+// AttemptCompleted reads whether the artifacts' attempt of their run has
+// completed, from the run as GitHub states it: its status and its latest
+// attempt. The run's status is its latest attempt's. GitHub re-runs only a run
+// that has completed, so an attempt earlier than the latest has completed, and
+// the latest has when the run's status says so. The run is read before the
+// attempt is compared, and an attempt GitHub does not state yet is an error.
+func AttemptCompleted(ctx context.Context, a Artifacts) (bool, error) {
 	body, err := a.get(ctx, fmt.Sprintf("%s/repos/%s/actions/runs/%s", a.API, a.Repository, url.PathEscape(a.Run)), "the run's status")
 	if err != nil {
 		return false, err
 	}
 	var run struct {
-		Status string `json:"status"`
+		Status  string      `json:"status"`
+		Attempt json.Number `json:"run_attempt"`
 	}
 	if err := json.Unmarshal(body, &run); err != nil {
 		return false, fmt.Errorf("gateway: parse the run's status: %w", err)
 	}
-	return run.Status == runCompleted, nil
+	latest, err := strconv.Atoi(run.Attempt.String())
+	if err != nil {
+		return false, errors.New("gateway: GitHub's answer for the run states no attempt")
+	}
+	attempt, err := strconv.Atoi(a.Attempt)
+	if err != nil || attempt > latest {
+		return false, fmt.Errorf("gateway: GitHub states attempt %d of run %s as its latest, and the key is for attempt %q", latest, a.Run, a.Attempt)
+	}
+	return attempt < latest || run.Status == runCompleted, nil
 }
 
 func requestIn(archive []byte) (Request, error) {

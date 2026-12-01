@@ -59,9 +59,24 @@ func (l *memoryLedger) PullRequest(context.Context, store.TenantID, string, stri
 	return nil, nil
 }
 
+// Attest keeps an attestation by the store's rules: the same one again changes
+// nothing, another from the same attesting run and attempt is
+// ErrAttestingRunUsed, and another for a key held is ErrAttestedElsewhere.
 func (l *memoryLedger) Attest(_ context.Context, _ store.TenantID, minted store.MintedCredential) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	for _, stored := range l.minted {
+		if stored.Repository == minted.Repository && stored.AttestingRunID == minted.AttestingRunID &&
+			stored.AttestingRunAttempt == minted.AttestingRunAttempt && stored != minted {
+			return store.ErrAttestingRunUsed
+		}
+	}
+	if stored, held := l.minted[minted.KeySHA256]; held {
+		if stored != minted {
+			return store.ErrAttestedElsewhere
+		}
+		return nil
+	}
 	l.minted[minted.KeySHA256] = minted
 	return nil
 }
@@ -78,11 +93,49 @@ func (l *memoryLedger) MintedCredentials(_ context.Context, _ store.TenantID, ke
 	return found, nil
 }
 
+// AttestSpend keeps a key's spend by the store's rules: none for a key not
+// attested for the run, one figure for a key and one from an attesting run and
+// attempt. The same figure again from the same attesting run changes nothing,
+// any other from it is ErrAttestingRunUsed, and any figure from another run
+// for a key that holds one is ErrSpendHeld.
 func (l *memoryLedger) AttestSpend(_ context.Context, _ store.TenantID, attested store.AttestedSpend) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.spent = append(l.spent, attested)
+	if minted, found := l.minted[attested.Key.KeySHA256]; !found || !minted.SameRun(attested.Key) {
+		return store.ErrNotMinted
+	}
+	var byRun *store.AttestedSpend
+	held := false
+	for i, stored := range l.spent {
+		if stored.Key.Repository == attested.Key.Repository && stored.AttestingRunID == attested.AttestingRunID &&
+			stored.AttestingRunAttempt == attested.AttestingRunAttempt {
+			byRun = &l.spent[i]
+		}
+		held = held || stored.Key.KeySHA256 == attested.Key.KeySHA256
+	}
+	switch {
+	case byRun == nil && !held:
+		l.spent = append(l.spent, attested)
+		return nil
+	case byRun == nil:
+		return store.ErrSpendHeld
+	case byRun.Key.KeySHA256 != attested.Key.KeySHA256 || byRun.Spend != attested.Spend:
+		return store.ErrAttestingRunUsed
+	}
 	return nil
+}
+
+// heldSpend is the figure the ledger holds for the key, and whether it holds
+// one: the figure a budget on the key's rows passes on.
+func (l *memoryLedger) heldSpend(key string) (string, bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	for _, stored := range l.spent {
+		if stored.Key.KeySHA256 == key {
+			return stored.Spend, true
+		}
+	}
+	return "", false
 }
 
 func (l *memoryLedger) GatewaySpend(context.Context, store.TenantID, string, string) (int64, decimal.Decimal, error) {
@@ -145,6 +198,17 @@ func (w *serveWorld) token(environment string) string {
 func (w *serveWorld) unprotectedRunToken() string {
 	claims := w.claims("costroid-gateway")
 	claims["run_id"], claims["event_name"], claims["ref"], claims["ref_protected"] = mintingRunID, "workflow_run", "refs/heads/main", "false"
+	return w.issuer.Token(claims)
+}
+
+// protectedRunToken is the token of a job of the gateway recipe's run, the
+// run and the attempt given, in the gateway's environment, on a default
+// branch a rule protects: ref_protected "true", as recorded GitHub Actions
+// runs 45109326900 and 45109345722 state.
+func (w *serveWorld) protectedRunToken(run, attempt string) string {
+	claims := w.claims("costroid-gateway")
+	claims["run_id"], claims["run_attempt"] = run, attempt
+	claims["event_name"], claims["ref"], claims["ref_protected"] = "workflow_run", "refs/heads/main", "true"
 	return w.issuer.Token(claims)
 }
 

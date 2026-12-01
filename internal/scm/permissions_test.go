@@ -197,6 +197,11 @@ func walks() map[string]func(context.Context, *walker) {
 			_, _ = tokens.Token(ctx)
 		},
 
+		"gateway.AttemptCompleted": func(ctx context.Context, w *walker) {
+			w.answer = func(*http.Request) string { return `{"status":"completed","run_attempt":1}` }
+			artifacts := gateway.Artifacts{API: walkGitHub, Repository: "example/widgets", Run: "12", Attempt: "1", Token: "token", HTTP: w.client()}
+			_, _ = gateway.AttemptCompleted(ctx, artifacts)
+		},
 		"gateway.Artifacts.Wait": func(ctx context.Context, w *walker) {
 			download := walkGitHub + "/repos/example/widgets/actions/artifacts/11/zip"
 			for _, listed := range []string{`{"artifacts":[]}`, `{"artifacts":[{"archive_download_url":"` + download + `"}]}`} {
@@ -227,7 +232,7 @@ var walkedTypes = []reflect.Type{
 	reflect.TypeFor[gateway.Artifacts](),
 }
 
-var walkedFunctions = []string{"gateway.ActionsToken"}
+var walkedFunctions = []string{"gateway.ActionsToken", "gateway.AttemptCompleted"}
 
 // methodNames names each exported method of the walked types as walks keys
 // them.

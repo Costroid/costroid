@@ -118,17 +118,21 @@ the rows read exact. The key is the one the run the event follows sealed: the
 run, its attempt and its head commit come from the event file, never from
 GITHUB_RUN_ID. mint refuses a run that pull_request did not start and a run
 on a fork's head, reads the request from that run's artifact, and ends with no
-key when the run ends without one. With GITHUB_TOKEN it reads the pull
-request's author, and policy.run_budget_usd from costroid.yml at the pull
-request's base, which then sets the key's budget in place of --budget-usd. An
-event that names more than one pull request names none: mint warns, and the
-key carries the repository's cap alone. The attestation to the ledger names
-every pull request the event lists, and a ledger that does not read them
-takes it without them, with a warning. close runs once that run has
-completed, and attests the gateway's count only once it has settled. On a
-default branch that GitHub's token states is not protected, the ledger
-refuses both attestations: mint and close warn and go on, and the rows read
-windowed.
+key when the run ends without one. Once it has the request, it reads the run
+through GITHUB_TOKEN and registers nothing for an attempt that has
+completed, so a mint job run again after the run's close cannot register its
+key anew. With GITHUB_TOKEN it also reads the pull request's author, and
+policy.run_budget_usd from costroid.yml at the pull request's base, which then
+sets the key's budget in place of --budget-usd. An event that names more than
+one pull request names none: mint warns, and the key carries the repository's
+cap alone. The attestation to the ledger names every pull request the event
+lists, and a ledger that does not read them takes it without them, with a
+warning. close runs once that run has completed, and attests the gateway's
+count only once it has settled. A key the gateway holds under the run's alias
+after it deleted one there was registered after the run's close: close
+deletes it and attests no count for it. On a default branch that GitHub's
+token states is not protected, the ledger refuses both attestations: mint and
+close warn and go on, and the rows read windowed.
 
 When COSTROID_PLATFORM_URL is set as well, mint and close state the key and
 its count to Costroid Platform by integration/v0.7, beside any ledger, under
@@ -435,13 +439,19 @@ func gatewayMint(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	if err != nil {
 		return err
 	}
-	target, err := readMintTarget(ctx, flags, stderr)
+	github := asking(&http.Client{Timeout: 30 * time.Second}, stderr)
+	target, err := readMintTarget(ctx, flags, github, stderr)
 	if errors.Is(err, gateway.ErrNoRequest) {
 		cli.Say(stderr, "run %s ended with no sealed request, so no key is minted\n", target.run.Run)
 		return nil
 	}
 	if err != nil {
 		return err
+	}
+	if flags.triggering {
+		if err := refuseCompleted(ctx, target.run, github); err != nil {
+			return err
+		}
 	}
 	mint := gateway.Mint{
 		Client: gateway.NewClient(flags.url), AdminKey: admin, SealingKey: strings.TrimSpace(sealing), Run: target.run, Request: target.request,
@@ -481,16 +491,17 @@ type mintTarget struct {
 }
 
 // readMintTarget reads the run a key is for: this run, or with
-// --for-triggering-run the run a workflow_run event follows.
-func readMintTarget(ctx context.Context, flags mintFlags, stderr io.Writer) (mintTarget, error) {
+// --for-triggering-run the run a workflow_run event follows. github is the
+// client GitHub's API is read through.
+func readMintTarget(ctx context.Context, flags mintFlags, github *http.Client, stderr io.Writer) (mintTarget, error) {
 	if flags.triggering {
-		return readTriggeringTarget(ctx, flags, stderr)
+		return readTriggeringTarget(ctx, flags, github, stderr)
 	}
 	binding, err := gateway.ReadBinding(os.Getenv)
 	if err != nil {
 		return mintTarget{}, err
 	}
-	request, err := readMintRequest(ctx, flags.request, binding, stderr)
+	request, err := readMintRequest(ctx, flags.request, binding, github)
 	if err != nil {
 		return mintTarget{run: binding}, err
 	}
@@ -504,13 +515,13 @@ func readMintTarget(ctx context.Context, flags mintFlags, stderr io.Writer) (min
 // request's, and the budget is policy.run_budget_usd at its base when
 // costroid.yml sets one there. Anything it cannot read leaves the author
 // out, or the budget at --budget-usd, with a warning.
-func readTriggeringTarget(ctx context.Context, flags mintFlags, stderr io.Writer) (mintTarget, error) {
+func readTriggeringTarget(ctx context.Context, flags mintFlags, github *http.Client, stderr io.Writer) (mintTarget, error) {
 	run, err := gateway.ReadTriggeringRun(os.Getenv)
 	if err != nil {
 		return mintTarget{}, err
 	}
 	target := mintTarget{run: run.Binding, head: run.Head, pullRequest: run.PullRequest, pullRequests: run.PullRequests, budget: flags.budget}
-	target.request, err = readMintRequest(ctx, flags.request, run.Binding, stderr)
+	target.request, err = readMintRequest(ctx, flags.request, run.Binding, github)
 	if err != nil {
 		return target, err
 	}
@@ -670,7 +681,7 @@ func ledgerFailure(err error) error {
 	return err
 }
 
-func readMintRequest(ctx context.Context, path string, binding gateway.Binding, stderr io.Writer) (gateway.Request, error) {
+func readMintRequest(ctx context.Context, path string, binding gateway.Binding, github *http.Client) (gateway.Request, error) {
 	if path != "" {
 		file, err := os.Open(path)
 		if err != nil {
@@ -683,17 +694,45 @@ func readMintRequest(ctx context.Context, path string, binding gateway.Binding, 
 	if token == "" {
 		return gateway.Request{}, errors.New("gateway mint reads this run's artifact with GITHUB_TOKEN, and it is not set; or pass --request")
 	}
-	artifacts := gateway.Artifacts{
+	waitCtx, cancel := context.WithTimeout(ctx, artifactWait)
+	defer cancel()
+	return runArtifacts(binding, token, github).Wait(waitCtx, requestArtifact+binding.Attempt)
+}
+
+// runArtifacts reads the artifacts and the status of the run and attempt
+// given, through GitHub's API under token.
+func runArtifacts(binding gateway.Binding, token string, github *http.Client) gateway.Artifacts {
+	return gateway.Artifacts{
 		API:        cmp.Or(os.Getenv("GITHUB_API_URL"), "https://api.github.com"),
 		Repository: os.Getenv("GITHUB_REPOSITORY"),
 		Run:        binding.Run,
+		Attempt:    binding.Attempt,
 		Token:      token,
-		HTTP:       asking(&http.Client{Timeout: 30 * time.Second}, stderr),
+		HTTP:       github,
 		Every:      artifactEvery,
 	}
-	waitCtx, cancel := context.WithTimeout(ctx, artifactWait)
-	defer cancel()
-	return artifacts.Wait(waitCtx, requestArtifact+binding.Attempt)
+}
+
+// refuseCompleted refuses to mint a key for a run whose attempt has
+// completed, as GitHub states it when mint has its request and before it asks
+// the gateway anything. No job of that attempt can use a key now, and its
+// close may have deleted the key already: a key registered again would count
+// from 0, and a close run again would state that figure as the run's spend.
+// The status is read through GITHUB_TOKEN, which the minting job holds, and a
+// run it cannot read is refused too.
+func refuseCompleted(ctx context.Context, run gateway.Binding, github *http.Client) error {
+	token := os.Getenv("GITHUB_TOKEN")
+	if token == "" {
+		return fmt.Errorf("gateway: mint reads whether run %s, attempt %s, has completed through GITHUB_TOKEN, and it is not set", run.Run, run.Attempt)
+	}
+	completed, err := gateway.AttemptCompleted(ctx, runArtifacts(run, token, github))
+	if err != nil {
+		return err
+	}
+	if completed {
+		return fmt.Errorf("gateway: run %s, attempt %s, has completed, so mint registers no key for it: a key registered after the run's close would count none of its spend", run.Run, run.Attempt)
+	}
+	return nil
 }
 
 // mintEvent reads the pull request, its head and its author from the run's
@@ -798,7 +837,12 @@ func closeKey(ctx context.Context, counter gateway.Counter, retry time.Duration,
 	} else {
 		fmt.Fprintln(stdout, "absent")
 	}
-	if unread != nil {
+	var afterClose *gateway.RegisteredAfterClose
+	switch {
+	case errors.As(unread, &afterClose) && deleted:
+		return fmt.Errorf("%w: close deleted it and states no count for it, because that count is not the run's spend", unread)
+	case errors.As(unread, &afterClose):
+	case unread != nil:
 		return fmt.Errorf("the key's spend was not read before the delete, so the ledger holds no gateway count for this run: %w", unread)
 	}
 	stating, err := platformFor(triggering, client, countWrite, stderr)

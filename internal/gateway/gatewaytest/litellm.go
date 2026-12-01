@@ -1,7 +1,9 @@
 // Package gatewaytest serves the LiteLLM proxy routes costroid gateway calls,
 // as LiteLLM v1.108.1 answered them on 2026-11-07, for tests. It holds keys,
 // teams and users in memory and takes only its own admin key on the admin
-// routes.
+// routes. A key it deletes goes to an archive, with the spend it held and when
+// it was deleted, as LiteLLM v1.108.1 keeps deleted keys: a key registered
+// again under the same alias starts at a spend of 0.
 package gatewaytest
 
 import (
@@ -29,6 +31,13 @@ type Key struct {
 	BudgetDuration string            `json:"budget_duration"`
 }
 
+// archived is a key the stub deleted, with the spend it held then.
+type archived struct {
+	key   Key
+	spend json.Number
+	at    time.Time
+}
+
 // Budget is a team's or a user's budget.
 type Budget struct {
 	MaxBudget json.Number `json:"max_budget"`
@@ -37,7 +46,7 @@ type Budget struct {
 
 // LiteLLM is the stub. BeforeDelete, when set, runs before each call to
 // /key/delete with the call's number, counted from 1, and BeforeList the same
-// before each call to /key/list.
+// before each call to /key/list by alias for live keys.
 type LiteLLM struct {
 	URL          string
 	BeforeDelete func(call int)
@@ -49,6 +58,7 @@ type LiteLLM struct {
 	expires map[string]time.Time
 	spend   map[string]string
 	budgets map[string]Budget
+	archive []archived
 	deletes int
 	lists   int
 	refused int
@@ -214,11 +224,16 @@ func (l *LiteLLM) object(key Key) map[string]any {
 }
 
 // list answers the keys with the alias or the id the query names, exactly,
-// as full objects. Only a list by alias, the one close reads the spend
+// as full objects. With status deleted it answers the archive's, each with
+// the time it was deleted, as LiteLLM v1.108.1 does. Only a list of live keys by alias, the one close reads the spend
 // through, counts as a call to BeforeList.
 func (l *LiteLLM) list(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	hash := query.Get("key_hash")
+	if query.Get("status") == "deleted" {
+		l.listDeleted(w, query.Get("key_alias"), hash, query.Get("return_full_object") == "true")
+		return
+	}
 	if hash == "" {
 		l.mu.Lock()
 		l.lists++
@@ -241,6 +256,23 @@ func (l *LiteLLM) list(w http.ResponseWriter, r *http.Request) {
 	answer(w, http.StatusOK, string(body))
 }
 
+func (l *LiteLLM) listDeleted(w http.ResponseWriter, alias, hash string, full bool) {
+	keys := []map[string]any{}
+	l.mu.Lock()
+	for _, gone := range l.archive {
+		named := hash == "" && gone.key.Alias == alias || hash != "" && keyID(gone.key.Key) == hash
+		if named && full {
+			object := l.object(gone.key)
+			object["spend"] = gone.spend
+			object["deleted_at"] = gone.at.UTC().Format("2006-01-02T15:04:05.000000+00:00")
+			keys = append(keys, object)
+		}
+	}
+	l.mu.Unlock()
+	body, _ := json.Marshal(map[string]any{"keys": keys, "total_count": len(keys), "current_page": 1, "total_pages": 1})
+	answer(w, http.StatusOK, string(body))
+}
+
 func (l *LiteLLM) delete(w http.ResponseWriter, r *http.Request) {
 	l.mu.Lock()
 	l.deletes++
@@ -256,8 +288,11 @@ func (l *LiteLLM) delete(w http.ResponseWriter, r *http.Request) {
 	l.mu.Lock()
 	var deleted []string
 	for _, alias := range body.Aliases {
-		if _, ok := l.keys[alias]; ok {
+		if key, ok := l.keys[alias]; ok {
+			l.archive = append(l.archive, archived{key: key, spend: l.spendOf(alias), at: time.Now()})
 			delete(l.keys, alias)
+			delete(l.spend, alias)
+			delete(l.expires, alias)
 			deleted = append(deleted, alias)
 		}
 	}

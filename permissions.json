@@ -518,10 +518,11 @@
       "permissions": {
         "actions": "read"
       },
-      "what": "whether a run has ended",
-      "why": "Reads whether the agent's run has ended, so mint stops waiting for a request that will not come.",
+      "what": "whether a run's attempt has completed",
+      "why": "Reads whether the agent's run has completed, so mint stops waiting for a request that will not come and registers no key for an attempt that has completed.",
       "by": [
-        "gateway.Artifacts.Wait"
+        "gateway.Artifacts.Wait",
+        "gateway.AttemptCompleted"
       ],
       "commands": [
         "costroid gateway mint"

@@ -380,51 +380,61 @@ func TestMintWaitsForTheRequestArtifact(t *testing.T) {
 			}
 			w.Write([]byte(`{"artifacts":[{"archive_download_url":"` + server.URL + `/zip","expired":false}]}`))
 		case "/repos/acme/widgets/actions/runs/42":
-			w.Write([]byte(`{"status":"in_progress"}`))
+			w.Write([]byte(`{"run_attempt":1,"status":"in_progress"}`))
 		case "/zip":
 			w.Write(archive)
 		}
 	}))
 	defer server.Close()
-	artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Token: "gh-token", HTTP: server.Client(), Every: time.Millisecond}
+	artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: server.Client(), Every: time.Millisecond}
 	got, err := artifacts.Wait(context.Background(), "costroid-gateway-request-1")
 	if err != nil || got != request {
 		t.Fatalf("got %+v, %v", got, err)
 	}
 }
 
-// TestARunThatEndedWithNoRequestEndsTheWait reads a run that completed with
-// no request artifact, as one whose agent's job was skipped. The wait ends
+// TestARunThatEndedWithNoRequestEndsTheWait reads an attempt that completed
+// with no request artifact, as one whose agent's job was skipped: the run's
+// own status says so, or a re-run of the run is in progress. The wait ends
 // with ErrNoRequest at once. An artifact that arrives between the list and
 // the run's status is still taken.
 func TestARunThatEndedWithNoRequestEndsTheWait(t *testing.T) {
 	request, _ := newRequest(t)
 	archive := requestArchive(request)
-	for name, late := range map[string]bool{"no artifact": false, "an artifact uploaded as the run ended": true} {
+	for name, tc := range map[string]struct {
+		late bool
+		run  string
+	}{
+		"no artifact":                           {false, `{"run_attempt":1,"status":"completed"}`},
+		"no artifact, and a re-run in progress": {false, `{"run_attempt":2,"status":"in_progress"}`},
+		"an artifact uploaded as the run ended": {true, `{"run_attempt":1,"status":"completed"}`},
+	} {
 		t.Run(name, func(t *testing.T) {
 			var lists atomic.Int64
 			var server *httptest.Server
 			server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/repos/acme/widgets/actions/runs/42/artifacts":
-					if lists.Add(1) == 1 || !late {
+					if lists.Add(1) == 1 || !tc.late {
 						w.Write([]byte(`{"artifacts":[]}`))
 						return
 					}
 					w.Write([]byte(`{"artifacts":[{"archive_download_url":"` + server.URL + `/zip","expired":false}]}`))
 				case "/repos/acme/widgets/actions/runs/42":
-					w.Write([]byte(`{"status":"completed"}`))
+					w.Write([]byte(tc.run))
 				case "/zip":
 					w.Write(archive)
 				}
 			}))
 			defer server.Close()
-			artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Token: "gh-token", HTTP: server.Client(), Every: time.Hour}
-			got, err := artifacts.Wait(context.Background(), "costroid-gateway-request-1")
-			if late && (err != nil || got != request) {
+			artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: server.Client(), Every: time.Hour}
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			got, err := artifacts.Wait(ctx, "costroid-gateway-request-1")
+			if tc.late && (err != nil || got != request) {
 				t.Fatalf("the late artifact: %+v, %v", got, err)
 			}
-			if !late && !errors.Is(err, ErrNoRequest) {
+			if !tc.late && !errors.Is(err, ErrNoRequest) {
 				t.Fatalf("a run that ended with no request: %+v, %v", got, err)
 			}
 		})
@@ -670,4 +680,87 @@ func (a answerHeader) RoundTrip(request *http.Request) (*http.Response, error) {
 	request = request.Clone(request.Context())
 	request.Header.Set("X-Answer", string(a))
 	return http.DefaultTransport.RoundTrip(request)
+}
+
+// TestAnAttemptHasCompletedWhenTheRunSaysSoOrALaterOneRuns reads attempt 1
+// of a run as GitHub states the run: its latest attempt and that attempt's
+// status. Attempt 1 has completed when it is the latest and the run has
+// completed, and whenever a later attempt is the latest, whatever that one's
+// status, because GitHub re-runs only a run that has completed. An attempt
+// GitHub does not state yet, and an answer that states no attempt, are
+// errors.
+func TestAnAttemptHasCompletedWhenTheRunSaysSoOrALaterOneRuns(t *testing.T) {
+	for name, tc := range map[string]struct {
+		run, want string
+	}{
+		"the latest, queued":                   {`{"run_attempt":1,"status":"queued"}`, "in progress"},
+		"the latest, in progress":              {`{"run_attempt":1,"status":"in_progress"}`, "in progress"},
+		"the latest, completed":                {`{"run_attempt":1,"status":"completed"}`, "completed"},
+		"a re-run in progress":                 {`{"run_attempt":2,"status":"in_progress"}`, "completed"},
+		"a re-run waiting":                     {`{"run_attempt":3,"status":"waiting"}`, "completed"},
+		"an attempt GitHub does not state yet": {`{"run_attempt":0,"status":"in_progress"}`, "error"},
+		"an answer naming no attempt":          {`{"status":"in_progress"}`, "error"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/repos/acme/widgets/actions/runs/42" || r.Header.Get("Authorization") != "Bearer gh-token" {
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				w.Write([]byte(tc.run))
+			}))
+			defer server.Close()
+			artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: server.Client()}
+			completed, err := AttemptCompleted(context.Background(), artifacts)
+			got := map[bool]string{true: "completed", false: "in progress"}[completed]
+			if err != nil {
+				got = "error"
+			}
+			if got != tc.want {
+				t.Errorf("read %s, %v; want %s", got, err, tc.want)
+			}
+		})
+	}
+}
+
+// TestCloseReadsWhetherTheGatewayDeletedAKeyUnderTheAlias reads the gateway's
+// archive of deleted keys for the run's alias. An entry under the alias that
+// states when it was deleted counts. A key under another alias does not, and
+// neither does an entry with no time of deletion, which a gateway that keeps
+// no archive and ignores the status answers with its live keys.
+func TestCloseReadsWhetherTheGatewayDeletedAKeyUnderTheAlias(t *testing.T) {
+	answers := map[string]string{
+		"none":                 `{"keys":[]}`,
+		"one":                  `{"keys":[{"token":"` + strings.Repeat("a", 64) + `","key_alias":"` + run.Alias() + `","deleted_at":"2026-12-01T09:00:00.000000+00:00"}]}`,
+		"another alias":        `{"keys":[{"token":"` + strings.Repeat("a", 64) + `","key_alias":"costroid:other","deleted_at":"2026-12-01T09:00:00.000000+00:00"}]}`,
+		"a live key in place":  `{"keys":[{"token":"` + strings.Repeat("a", 64) + `","key_alias":"` + run.Alias() + `","spend":0.5}]}`,
+		"no time of deletion":  `{"keys":[{"token":"` + strings.Repeat("a", 64) + `","key_alias":"` + run.Alias() + `","deleted_at":null}]}`,
+		"an answer it refuses": `{"error":{"message":"Invalid status value.","code":"400"}}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query := r.URL.Query()
+		if r.URL.Path != "/key/list" || query.Get("status") != "deleted" || query.Get("key_alias") != run.Alias() || query.Get("return_full_object") != "true" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if r.Header.Get("X-Answer") == "an answer it refuses" {
+			w.WriteHeader(http.StatusBadRequest)
+		}
+		w.Write([]byte(answers[r.Header.Get("X-Answer")]))
+	}))
+	defer server.Close()
+	for name, want := range map[string]string{
+		"none": "open", "one": "closed", "another alias": "open", "a live key in place": "open", "no time of deletion": "open", "an answer it refuses": "error",
+	} {
+		client := NewClient(server.URL)
+		client.HTTP.Transport = answerHeader(name)
+		closed, err := client.Closed(context.Background(), admin, run.Alias())
+		got := map[bool]string{true: "closed", false: "open"}[closed]
+		if err != nil {
+			got = "error"
+		}
+		if got != want {
+			t.Errorf("%s: %s, %v; want %s", name, got, err, want)
+		}
+	}
 }
