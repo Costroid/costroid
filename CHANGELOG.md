@@ -2,6 +2,57 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.36 (2026-12-01)
+
+### Read this if a run used GPT-5.6 Sol since 2026-12-01
+
+Its figure was too high. Catalog 0.4.3, which 1.0.0-alpha.26 to 1.0.0-alpha.35 price with, carried OpenAI's promotional price for GPT-5.6 Sol to its last day, 2026-11-30, and no price after it. From 2026-12-01 those releases priced the model at OpenAI's fallback tier, the highest price the sheet holds for each token class: USD 600.00 per million output tokens where OpenAI's list price is USD 30.00. The row said `priced at the catalog fallback tier: the sheet does not name this model, tier and class`, which was not what had happened. A budget held to such a figure failed sooner than it should have; none passed that should have failed. On Cursor the model has had no price since 2026-11-22, and still has none: Cursor's page lists no OpenAI model, so the fallback prices it there, and its rows now say the price ended that day.
+
+This release prices with catalog 0.4.4, read on 2026-12-01: GPT-5.6 Sol at USD 5.00 input, USD 30.00 output and USD 0.50 cache read per million tokens up to 272,000 input tokens, and USD 10.00, USD 45.00 and USD 1.00 above. A request dated before 2026-12-01 still prices at the promotion. Rows already written keep their figure: run the agent again, or read the row's `SkuPriceId`, which reads `openai:fallback:<class>` on each row the fallback priced.
+
+So that it is seen sooner next time: the catalog's daily check now fails two weeks before any price ends with no price after it, and a row whose price ended says so, with the day.
+
+### Read this if you use `costroid reconcile`
+
+Since the day 2026-11-23 a small day read `price miss` with every token count equal to the provider's. From that day Anthropic's cost report rounds each line to USD 0.000001 and still writes six places of a cent, the last two of them zero. `reconcile` held each dollar figure to the last written digit, USD 0.00000001, so a class of 6 tokens that cost USD 0.0000006 and is reported as USD 0.000001 was a miss.
+
+- A day from 2026-11-23 whose every figure from the report is a whole multiple of USD 0.000001 is compared at that unit, one unit for each line a figure sums. Any other day is held to the written digit, as before. A price wrong by a whole unit or more still misses. [`docs/reconcile.md`](docs/reconcile.md) says how to read a day's precision by hand.
+- The table reads `match at USD 0.000001` on such a day, and a note states the precision. A token class more than 1% from the report and inside its rounding keeps `within` false and reads `outside 1%, inside the report's rounding of USD 0.000001 a line`.
+- `reconcile --json` prints `costroid.reconcile/0.2` when a row was compared at the report's rounding. It adds `compared_at`: for each row, the unit its dollars were compared at and how it was read. Every other object is `costroid.reconcile/0.1`, byte for byte.
+- [The accuracy page](docs/accuracy.md) runs to 2026-11-28. The days 2026-11-23 to 2026-11-28 pass, and no earlier day's line changed.
+
+Not established: whether the provider now rounds earlier days too. If it does, a day before 2026-11-23 asked again reads a miss it did not read when first saved, never a pass it should not.
+
+### Read this if you use the gateway recipe
+
+A re-run of an agent's run got no gateway key. GitHub sends no `requested` event for a re-run of a workflow run; it sends `in_progress` and `completed`, each with the new attempt. [`recipes/github-gateway.yml`](recipes/github-gateway.yml) minted on `requested` alone, so the re-run's job waited ten minutes for a key and ended before the agent started. The agent never ran without the gateway.
+
+The recipe now mints on `requested` for a first attempt and on `in_progress` for a later one, once for each attempt, and closes on `completed` as before. Recorded GitHub Actions runs 46666847955, 46667282374 and 46667362937 show the conditions as GitHub evaluates them: the mint ran on a first attempt's `requested` and on a second attempt's `in_progress`, and the close on each attempt's `completed`.
+
+What to do: copy `recipes/github-gateway.yml` to `.github/workflows/costroid-gateway.yml` on the default branch again. A copy whose types are `[requested, completed]` still mints no key for a re-run. `costroid lint` takes both copies.
+
+### What you can now do
+
+- Read why the fallback tier priced a row. A row whose sheet price ended notes `priced at the catalog fallback tier: the sheet's price for this model, tier and class ended on <day>`, and the comment says on which day the catalog's price ended. A model the sheet never named reads as before. The figure is the same fallback price either way. The rows `costroid serve` prices carry the same note.
+- See when the release you run has gone stale for a model. `costroid doctor` and `costroid version --verbose` print one warning line for each model whose every price in the embedded catalog ended after the catalog was read, with the day and the next step. Neither fails on it. With this release they print none until 2027-01-01, when the prices of GPT-6 Rosalind, GPT-6 Astra for Law, GPT-6.2 Astra for Law, four healthcare models on OpenAI and Gemini 3.8 Flash on GitHub Copilot end: their pages state no price after 2026-12-31.
+- Price GPT-6.2 Astra Healthcare, GPT-6.2 Sol Healthcare, GPT-6 Astra Healthcare and GPT-6.1 Sol Healthcare at their own rows. 1.0.0-alpha.35 priced them at OpenAI's fallback tier.
+- Run the mint job again when its statement failed. `costroid gateway mint` refused any key its gateway already held, before it stated anything. When the gateway holds the request's key under the run's alias exactly as this mint registers it (the budget, the limits, the team, the user and the metadata), mint registers nothing, says so and states the key again. Any other held key is refused, and so is a second key under the run's alias. Run the mint job again only while the agent's run is in progress: [`docs/gateway.md`](docs/gateway.md) says why.
+
+Not closed in this release: a mint job run again is a new attempt of the attesting run, so a ledger that stored the first statement answers the repeat `409 CREDENTIAL_ATTESTED_ELSEWHERE`. Running it again cures a statement that was never stored, and not one that was.
+
+### Changed
+
+- The price lookup takes the row whose dates hold the request's day, whatever the order of rows in a sheet. A row that starts by its sheet's date holds on any earlier day, so a request made before the sheet was read is still priced. A row that follows an ended price of the same model, tier, region and class now holds from its own start. No answer of catalogs 0.1.0 to 0.4.3 changes. [`docs/catalog.md`](docs/catalog.md) states the rule.
+- Gemini 4 Argon on GitHub Copilot, and Claude Opus 4.8 in fast mode, price at the fallback tier from 2026-12-01, and each such row says its price ended that day. GitHub's page states no Argon price after 2026-11-30, and Anthropic's page no longer lists fast mode for Opus 4.8. Opus 4.8's standard tier prices as before.
+- On Cursor, Gemini 4 Carbon stays at USD 2 input, USD 10 output and USD 0.1 cache read per million tokens from 2026-12-01, as Cursor's page prints it. Catalog 0.4.3 read USD 4, USD 20 and USD 0.20 from that day.
+- Cursor's page changed its form and no longer states some terms. The prices of Grok 4.7 above 256,000 input tokens and of Claude 4 Sonnet above 200,000, the US data residency multiplier and Cursor's OpenAI models keep their rows from catalog 0.4.3, so they price as before.
+- Claude Opus 4.5 is marked deprecated. Its prices are unchanged. The catalog's [diff report](https://github.com/Costroid/costroid-catalog/blob/v0.4.4/reports/0.4.4-diff.md) lists every row 0.4.4 adds, removes or changes.
+- [`docs/performance.md`](docs/performance.md) states three bars, each with the make target that measures it and the CI job that runs it. Ingest's rows per second are readings of one machine, with their date and conditions: no job runs `make bench-ingest`, and the benchmark fails at no figure. It stated a floor of 10,000 rows a second that nothing held.
+
+### Fixed
+
+- No test prices at today's date. On 2026-12-01 six tests failed with no change to the code, when the promotion above ended. Each now prices on a stated day, and a guard fails a run test that prices at the wall clock.
+
 ## 1.0.0-alpha.35 (2026-11-24)
 
 ### Read this if you run `costroid serve`
