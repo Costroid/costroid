@@ -108,6 +108,9 @@ type row struct {
 	Multiplier                string   `json:"Multiplier"`
 	AppliesToModels           []string `json:"AppliesToModels"`
 	AppliesToTokenClasses     []string `json:"AppliesToTokenClasses"`
+	// follows is set by Parse on a unit_price row that takes over from an
+	// earlier price of its own: see startsOn.
+	follows bool
 }
 
 // Load reads the release embedded in the binary.
@@ -145,6 +148,7 @@ func Parse(version string, release fs.FS) (*Catalog, error) {
 			return nil, fmt.Errorf("catalog: release %s holds two sheets for %s: %s and %s", version, s.Provider, first, name)
 		}
 		files[s.Provider] = name
+		s.markFollowers()
 		c.sheets[s.Provider] = &s
 	}
 	return c, nil
@@ -271,12 +275,50 @@ func (s *sheet) holdsOn(r *row, at time.Time) bool {
 // date starts the day it was seen in force, and a request made earlier is
 // still priced by the pinned release, so it holds from any day: empty. A row
 // that starts after the sheet's date is a change the provider announced, and
-// holds from its start.
+// a row that follows an earlier price of its own takes over on its start, so
+// each holds from its start.
 func (s *sheet) startsOn(r *row) string {
-	if r.EffectiveStart > s.SheetDate {
+	if r.EffectiveStart > s.SheetDate || r.follows {
 		return r.EffectiveStart
 	}
 	return ""
+}
+
+// markFollowers marks each unit_price row that follows an earlier price: a
+// row of the same model, service tier, region and class, in a context tier
+// that meets its own, ended on or before its start. Without the mark, a row
+// that starts by the sheet's date would also hold before that end, and the
+// lookup would take whichever of the two came first in the file.
+func (s *sheet) markFollowers() {
+	type key struct{ model, tier, region, class string }
+	prices := map[key][]*row{}
+	for i := range s.Rows {
+		if r := &s.Rows[i]; r.RowType == "unit_price" {
+			k := key{r.ModelID, r.ServiceTier, r.RegionID, r.TokenClass}
+			prices[k] = append(prices[k], r)
+		}
+	}
+	for _, rows := range prices {
+		for _, r := range rows {
+			for _, earlier := range rows {
+				if earlier != r && earlier.EffectiveEnd != nil && *earlier.EffectiveEnd <= r.EffectiveStart && contextsMeet(earlier, r) {
+					r.follows = true
+				}
+			}
+		}
+	}
+}
+
+// contextsMeet reports whether some input holds both rows' context tiers: the
+// fewest tokens above both lower bounds lies in each.
+func contextsMeet(a, b *row) bool {
+	var least int64
+	for _, low := range []*int64{a.ContextTierMinInputTokens, b.ContextTierMinInputTokens} {
+		if low != nil {
+			least = max(least, *low+1)
+		}
+	}
+	return a.holdsContext(least) && b.holdsContext(least)
 }
 
 // priced answers from one unit_price row. With a cache multiplier the row is
@@ -445,8 +487,11 @@ type Ended struct {
 }
 
 // Ended lists, by provider and then model, each model whose every unit price
-// in its sheet ended by at's day. Such a model prices at the fallback tier
-// from On, whatever its tier and class.
+// in its sheet ended by at's day, the last of them after the sheet's date.
+// Such a model prices at the fallback tier from On, whatever its tier and
+// class. A model whose prices had all ended by the sheet's date is left out:
+// the sheet carries them for the days before their end, and no newer release
+// prices the model again on that account.
 func (c *Catalog) Ended(at time.Time) []Ended {
 	day := at.UTC().Format(dayLayout)
 	var ended []Ended
@@ -473,7 +518,7 @@ func (c *Catalog) Ended(at time.Time) []Ended {
 		}
 		slices.Sort(models)
 		for _, model := range models {
-			if on := last[model]; on != "" {
+			if on := last[model]; on > s.SheetDate {
 				ended = append(ended, Ended{Provider: provider, ServiceProviderName: s.ServiceProviderName, Model: model, On: on})
 			}
 		}

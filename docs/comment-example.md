@@ -18,7 +18,7 @@ Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
 
 Over budget, the rule would warn until the warn-only period ends, then fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.3`, prices read 2026-11-21.
+Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.4`, prices read 2026-12-01.
 
 Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 14 of the 14 days it ran, 2026-11-15 to 2026-11-28 (UTC), and on each day that passed every token class matched Anthropic's usage report count for count. [The accuracy page](https://docs.costroid.com/accuracy) lists every day. Nothing has compared this run with a provider's report.
 
@@ -29,13 +29,13 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 14 
 
 | Catalog | Token class | Price id | Unit price | Tokens | Amount |
 | --- | --- | --- | --- | --- | --- |
-| `0.4.3` | `input_uncached` | `anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached` | USD 0.10 per million tokens | 1200 | USD 0.00012 |
-| `0.4.3` | `input_uncached` | `anthropic:claude-opus-5-5:global:standard:all:input_uncached` | USD 4.00 per million tokens | 4 | USD 0.000016 |
-| `0.4.3` | `cache_read` | `anthropic:claude-opus-5-5:global:standard:all:cache_read` | USD 0.20 per million tokens | 28767 | USD 0.0057534 |
-| `0.4.3` | `cache_write_5m` | `anthropic:claude-opus-5-5:global:standard:all:cache_write_5m` | USD 5.00 per million tokens | 5959 | USD 0.029795 |
-| `0.4.3` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 17 | USD 0.0000085 |
-| `0.4.3` | `output` | `anthropic:claude-opus-5-5:global:standard:all:output` | USD 20.00 per million tokens | 173 | USD 0.00346 |
-| `0.4.3` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 28767 | No amount: not priced |
+| `0.4.4` | `input_uncached` | `anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached` | USD 0.10 per million tokens | 1200 | USD 0.00012 |
+| `0.4.4` | `input_uncached` | `anthropic:claude-opus-5-5:global:standard:all:input_uncached` | USD 4.00 per million tokens | 4 | USD 0.000016 |
+| `0.4.4` | `cache_read` | `anthropic:claude-opus-5-5:global:standard:all:cache_read` | USD 0.20 per million tokens | 28767 | USD 0.0057534 |
+| `0.4.4` | `cache_write_5m` | `anthropic:claude-opus-5-5:global:standard:all:cache_write_5m` | USD 5.00 per million tokens | 5959 | USD 0.029795 |
+| `0.4.4` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 17 | USD 0.0000085 |
+| `0.4.4` | `output` | `anthropic:claude-opus-5-5:global:standard:all:output` | USD 20.00 per million tokens | 173 | USD 0.00346 |
+| `0.4.4` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 28767 | No amount: not priced |
 
 </details>
 
@@ -91,7 +91,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.3"
+      "0.4.4"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,

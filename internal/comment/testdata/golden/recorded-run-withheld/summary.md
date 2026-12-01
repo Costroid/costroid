@@ -6,7 +6,7 @@ These figures are a recorded run's, workflow run 42368537950 on 2026-11-07, not 
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| List-equivalent, not billed | `0.4.3` | client-side estimate, can pass the cap |
+| List-equivalent, not billed | `0.4.4` | client-side estimate, can pass the cap |
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 

@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"slices"
@@ -61,10 +62,10 @@ func embedded(t *testing.T, version string) *Catalog {
 }
 
 // TestEmbeddedReleaseCarriesTheFiveSheets holds that a run prices with
-// release 0.4.3 and its Anthropic, OpenAI, Google, GitHub Copilot and Cursor
-// sheets, and that releases 0.4.2, 0.4.1, 0.3.0, 0.2.0 and 0.1.0, embedded
-// beside it, still parse on their own with five sheets, five, five, three and
-// two.
+// release 0.4.4 and its Anthropic, OpenAI, Google, GitHub Copilot and Cursor
+// sheets, and that releases 0.4.3, 0.4.2, 0.4.1, 0.3.0, 0.2.0 and 0.1.0,
+// embedded beside it, still parse on their own with five sheets, five, five,
+// five, three and two.
 func TestEmbeddedReleaseCarriesTheFiveSheets(t *testing.T) {
 	five := map[string]string{"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google", "github-copilot": "GitHub", "cursor": "Cursor"}
 	releases := []struct {
@@ -72,14 +73,15 @@ func TestEmbeddedReleaseCarriesTheFiveSheets(t *testing.T) {
 		version   string
 		providers map[string]string
 	}{
-		{pinned(t), "0.4.3", five},
+		{pinned(t), "0.4.4", five},
+		{embedded(t, "0.4.3"), "0.4.3", five},
 		{embedded(t, "0.4.2"), "0.4.2", five},
 		{embedded(t, "0.4.1"), "0.4.1", five},
 		{embedded(t, "0.3.0"), "0.3.0", five},
 		{embedded(t, "0.2.0"), "0.2.0", map[string]string{"anthropic": "Anthropic", "openai": "OpenAI", "google": "Google"}},
 		{embedded(t, "0.1.0"), "0.1.0", map[string]string{"anthropic": "Anthropic", "openai": "OpenAI"}},
 	}
-	if versions := embeddedVersions(t); !slices.Equal(versions, []string{"0.1.0", "0.2.0", "0.3.0", "0.4.1", "0.4.2", "0.4.3"}) {
+	if versions := embeddedVersions(t); !slices.Equal(versions, []string{"0.1.0", "0.2.0", "0.3.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"}) {
 		t.Errorf("the binary carries releases %v", versions)
 	}
 	for _, release := range releases {
@@ -638,31 +640,34 @@ func TestARequestBeforeTheSheetDateIsPricedByItsRow(t *testing.T) {
 // promotion row of the default release ends with no row after it, the
 // fallback prices the class: the page no longer guarantees the price, and an
 // older release's open-ended copy of the promotion is not read in its place.
+// GPT-5.6 Sol on Cursor is 20 per million output tokens on 2026-11-21, and
+// Cursor's fallback of 150 from 2026-11-22; release 0.3.0 carries the same 20
+// with no end.
 func TestAnEndedPromotionFallsToTheFallbackNotAnOlderRelease(t *testing.T) {
-	q := query("openai", "gpt-5.6-sol", focus.Output)
-	q.At = time.Date(2026, 11, 30, 23, 0, 0, 0, time.UTC)
+	q := query("cursor", "gpt-5.6-sol", focus.Output)
+	q.At = time.Date(2026, 11, 21, 23, 0, 0, 0, time.UTC)
 	c := pinned(t)
 	last, err := c.Lookup(q)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if last.Fallback || last.ListUnitPrice.Cmp(decimal.MustParse("20.00")) != 0 {
-		t.Errorf("2026-11-30: %s at %s", last.SkuPriceID, last.ListUnitPrice)
+	if last.Fallback || last.ListUnitPrice.Cmp(decimal.MustParse("20")) != 0 {
+		t.Errorf("2026-11-21: %s at %s", last.SkuPriceID, last.ListUnitPrice)
 	}
-	q.At = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	q.At = time.Date(2026, 11, 22, 0, 0, 0, 0, time.UTC)
 	after, err := c.Lookup(q)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !after.Fallback || after.SkuPriceID != "openai:fallback:output" || after.ListUnitPrice.Cmp(decimal.MustParse("600.00")) != 0 {
-		t.Errorf("2026-12-01: %s at %s, fallback %t", after.SkuPriceID, after.ListUnitPrice, after.Fallback)
+	if !after.Fallback || after.SkuPriceID != "cursor:fallback:output" || after.ListUnitPrice.Cmp(decimal.MustParse("150")) != 0 {
+		t.Errorf("2026-11-22: %s at %s, fallback %t", after.SkuPriceID, after.ListUnitPrice, after.Fallback)
 	}
-	older, err := embedded(t, "0.1.0").Lookup(q)
+	older, err := embedded(t, "0.3.0").Lookup(q)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if older.Fallback || older.ListUnitPrice.Cmp(decimal.MustParse("20.00")) != 0 {
-		t.Errorf("release 0.1.0 no longer holds the open-ended promotion row this test guards against: %+v", older)
+	if older.Fallback || older.ListUnitPrice.Cmp(decimal.MustParse("20")) != 0 {
+		t.Errorf("release 0.3.0 no longer holds the open-ended promotion row this test guards against: %+v", older)
 	}
 }
 
@@ -862,10 +867,13 @@ func TestGemini4CarbonPricesByDay(t *testing.T) {
 // marked as a fallback. The days are those the catalog's release report names.
 func TestAPromotionThatEndsFallsToTheFallback(t *testing.T) {
 	ends := []struct{ provider, model, day string }{
-		{ProviderOpenAI, "gpt-5.6-sol", "2026-12-01"},
 		{ProviderOpenAI, "gpt-6-astra-law", "2027-01-01"},
 		{ProviderOpenAI, "gpt-6.2-astra-law", "2027-01-01"},
 		{ProviderOpenAI, "gpt-6-rosalind", "2027-01-01"},
+		{ProviderOpenAI, "gpt-6.2-astra-healthcare", "2027-01-01"},
+		{ProviderOpenAI, "gpt-6.2-sol-healthcare", "2027-01-01"},
+		{ProviderOpenAI, "gpt-6-astra-healthcare", "2027-01-01"},
+		{ProviderOpenAI, "gpt-6.1-sol-healthcare", "2027-01-01"},
 		{"github-copilot", "gemini-3.8-flash", "2027-01-01"},
 		{"github-copilot", "gemini-4-argon", "2026-12-01"},
 		{"cursor", "gpt-5.6-sol", "2026-11-22"},
@@ -1236,6 +1244,234 @@ func TestAModelThatLeftAPageKeepsItsRow(t *testing.T) {
 	for _, r := range c.sheets["github-copilot"].Rows {
 		if r.ModelID == "claude-opus-5" && (r.EffectiveStart != "2026-11-14" || r.EffectiveEnd != nil) {
 			t.Errorf("%s starts %s and ends %v, not as release 0.4.2 read it on 2026-11-14 with no end", r.SkuPriceID, r.EffectiveStart, r.EffectiveEnd)
+		}
+	}
+}
+
+// TestAPromotionThatEndedIsFollowedByItsListPrice holds GPT-5.6 Sol on
+// OpenAI's sheet of the default release, whose promotion ended on 2026-12-01
+// and whose list price OpenAI's page states from that day, in USD per million
+// tokens of input, output and cache read. On 2026-11-30 a request prices at
+// the promotion's rows, 4.00, 20.00 and 0.40 up to 272,000 input tokens and
+// 8.00, 30.00 and 0.80 above; on 2026-12-01 at the list rows, 5.00, 30.00
+// and 0.50, then 10.00, 45.00 and 1.00. Neither is the fallback, and neither
+// says a price ended.
+func TestAPromotionThatEndedIsFollowedByItsListPrice(t *testing.T) {
+	type prices struct{ input, output, cacheRead string }
+	cases := []struct {
+		context          string
+		inputTokens      int64
+		promotion, after prices
+	}{
+		{"to-272000", 272000, prices{"4.00", "20.00", "0.40"}, prices{"5.00", "30.00", "0.50"}},
+		{"over-272000", 272001, prices{"8.00", "30.00", "0.80"}, prices{"10.00", "45.00", "1.00"}},
+	}
+	byClass := func(p prices) map[focus.TokenClass]string {
+		return map[focus.TokenClass]string{focus.InputUncached: p.input, focus.Output: p.output, focus.CacheRead: p.cacheRead}
+	}
+	c := pinned(t)
+	for _, tc := range cases {
+		after := byClass(tc.after)
+		for class, price := range byClass(tc.promotion) {
+			id := "openai:gpt-5.6-sol:global:standard:" + tc.context + ":" + string(class)
+			for _, day := range []struct {
+				at        time.Time
+				id, price string
+			}{
+				{time.Date(2026, 11, 30, 23, 59, 59, 0, time.UTC), id, price},
+				{time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), id + ":from-2026-12-01", after[class]},
+			} {
+				q := query(ProviderOpenAI, "gpt-5.6-sol", class)
+				q.ContextInputTokens, q.At = tc.inputTokens, day.at
+				got, err := c.Lookup(q)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got.Fallback || got.EndedOn != "" || got.SkuPriceID != day.id || got.ListUnitPrice.Cmp(decimal.MustParse(day.price)) != 0 {
+					t.Errorf("%s %s on %s: %s at %s, fallback %t, ended on %q; want %s at %s", tc.context, class, day.at.Format(time.DateTime), got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.EndedOn, day.id, day.price)
+				}
+			}
+		}
+	}
+}
+
+// TestAPriceThatEndedWithNothingAfterItSaysSo holds two prices of the default
+// release that end on 2026-12-01 with no row after them, in USD per million
+// tokens. Gemini 4 Argon on GitHub Copilot is 2.00 input, 10.00 output and
+// 0.10 cache read on 2026-11-30, and GitHub Copilot's fallback, 20.00, 75.00
+// and 2.00, from 2026-12-01. Claude Opus 4.8 in fast mode is 10 input and 50
+// output on 2026-11-30, with cache reads at 0.1 times the fast input, and
+// Anthropic's fallback, 16, 80 and 1.50, from 2026-12-01; its standard tier
+// still prices at its own row, 5 input. Each fallback says the price ended on
+// 2026-12-01, in the note a run's row carries.
+func TestAPriceThatEndedWithNothingAfterItSaysSo(t *testing.T) {
+	const ended = "priced at the catalog fallback tier: the sheet's price for this model, tier and class ended on 2026-12-01"
+	cases := []struct {
+		provider, model, tier string
+		class                 focus.TokenClass
+		id, price, fallback   string
+	}{
+		{"github-copilot", "gemini-4-argon", TierStandard, focus.InputUncached, "github-copilot:gemini-4-argon:global:standard:all:input_uncached", "2.00", "20.00"},
+		{"github-copilot", "gemini-4-argon", TierStandard, focus.Output, "github-copilot:gemini-4-argon:global:standard:all:output", "10.00", "75.00"},
+		{"github-copilot", "gemini-4-argon", TierStandard, focus.CacheRead, "github-copilot:gemini-4-argon:global:standard:all:cache_read", "0.10", "2.00"},
+		{ProviderAnthropic, "claude-opus-4-8", TierFast, focus.InputUncached, "anthropic:claude-opus-4-8:global:fast:all:input_uncached", "10", "16"},
+		{ProviderAnthropic, "claude-opus-4-8", TierFast, focus.Output, "anthropic:claude-opus-4-8:global:fast:all:output", "50", "80"},
+		{ProviderAnthropic, "claude-opus-4-8", TierFast, focus.CacheRead, "anthropic:claude-opus-4-8:global:fast:all:cache_read", "1", "1.50"},
+	}
+	c := pinned(t)
+	for _, tc := range cases {
+		q := query(tc.provider, tc.model, tc.class)
+		q.ServiceTier, q.At = tc.tier, time.Date(2026, 11, 30, 23, 59, 59, 0, time.UTC)
+		last, err := c.Lookup(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if last.Fallback || last.EndedOn != "" || last.SkuPriceID != tc.id || last.ListUnitPrice.Cmp(decimal.MustParse(tc.price)) != 0 {
+			t.Errorf("%s %s %s on 2026-11-30: %s at %s, fallback %t; want %s at %s", tc.provider, tc.model, tc.class, last.SkuPriceID, last.ListUnitPrice, last.Fallback, tc.id, tc.price)
+		}
+		q.At = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+		got, err := c.Lookup(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := tc.provider + ":fallback:" + string(tc.class)
+		if !got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(tc.fallback)) != 0 || focus.FallbackNote(got.EndedOn) != ended {
+			t.Errorf("%s %s %s on 2026-12-01: %s at %s, fallback %t, note %q; want %s at %s, noted %q", tc.provider, tc.model, tc.class, got.SkuPriceID, got.ListUnitPrice, got.Fallback, focus.FallbackNote(got.EndedOn), id, tc.fallback, ended)
+		}
+	}
+	q := query(ProviderAnthropic, "claude-opus-4-8", focus.InputUncached)
+	q.At = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	standard, err := c.Lookup(q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if standard.Fallback || standard.SkuPriceID != "anthropic:claude-opus-4-8:global:standard:all:input_uncached" || standard.ListUnitPrice.Cmp(decimal.MustParse("5")) != 0 {
+		t.Errorf("claude-opus-4-8 standard input on 2026-12-01: %s at %s, fallback %t; want its own row at 5", standard.SkuPriceID, standard.ListUnitPrice, standard.Fallback)
+	}
+}
+
+// excludedFromTheTokenRate lists the models a release's Cursor sheet exempts
+// from Cursor's token rate. The lookup does not add the rate, so the
+// exemption is held as the sheet states it.
+func excludedFromTheTokenRate(t *testing.T, version string) []string {
+	t.Helper()
+	names, err := fs.Glob(catalogdata.Sheets, version+"/cursor-*.json")
+	if err != nil || len(names) != 1 {
+		t.Fatalf("release %s: Cursor sheets %v, %v", version, names, err)
+	}
+	data, err := fs.ReadFile(catalogdata.Sheets, names[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var s struct {
+		Rows []struct {
+			SkuPriceID     string   `json:"SkuPriceId"`
+			ExcludedModels []string `json:"ExcludedModels"`
+		} `json:"rows"`
+	}
+	if err := json.Unmarshal(data, &s); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range s.Rows {
+		if r.SkuPriceID == "cursor:additive:cursor-token-rate" {
+			return r.ExcludedModels
+		}
+	}
+	t.Fatalf("release %s states no Cursor token rate", version)
+	return nil
+}
+
+// TestARowThePageNoLongerStatesKeepsItsPrice holds three Cursor prices that
+// Cursor's page stopped stating, which the default release keeps as release
+// 0.4.3 read them, in USD per million tokens. Grok 4.7 above 256,000 input
+// tokens is 4 input, 1 cache read and 12 output, and 6, 1.5 and 18 in fast
+// mode. In region us its price is the global one times the data residency
+// multiplier of 1.1: 4.4 input above 256,000 tokens. GPT-5.4 Nano is 0.2
+// input, 0.02 cache read and 1.25 output, and stays exempt from Cursor's
+// token rate. Both releases answer the same on 2026-12-01, and none is the
+// fallback.
+func TestARowThePageNoLongerStatesKeepsItsPrice(t *testing.T) {
+	cases := []struct {
+		model, tier, region string
+		inputTokens         int64
+		class               focus.TokenClass
+		id, price           string
+	}{
+		{"grok-4.7", TierStandard, RegionGlobal, 256001, focus.InputUncached, "cursor:grok-4.7:global:standard:over-256000-to-500000:input_uncached", "4"},
+		{"grok-4.7", TierStandard, RegionGlobal, 256001, focus.CacheRead, "cursor:grok-4.7:global:standard:over-256000-to-500000:cache_read", "1"},
+		{"grok-4.7", TierStandard, RegionGlobal, 256001, focus.Output, "cursor:grok-4.7:global:standard:over-256000-to-500000:output", "12"},
+		{"grok-4.7", TierFast, RegionGlobal, 256001, focus.InputUncached, "cursor:grok-4.7:global:fast:over-256000-to-500000:input_uncached", "6"},
+		{"grok-4.7", TierFast, RegionGlobal, 256001, focus.CacheRead, "cursor:grok-4.7:global:fast:over-256000-to-500000:cache_read", "1.5"},
+		{"grok-4.7", TierFast, RegionGlobal, 256001, focus.Output, "cursor:grok-4.7:global:fast:over-256000-to-500000:output", "18"},
+		{"grok-4.7", TierStandard, "us", 256001, focus.InputUncached, "cursor:grok-4.7:us:standard:over-256000-to-500000:input_uncached", "4.4"},
+		{"gpt-5.4-nano", TierStandard, RegionGlobal, 0, focus.InputUncached, "cursor:gpt-5.4-nano:global:standard:all:input_uncached", "0.2"},
+		{"gpt-5.4-nano", TierStandard, RegionGlobal, 0, focus.CacheRead, "cursor:gpt-5.4-nano:global:standard:all:cache_read", "0.02"},
+		{"gpt-5.4-nano", TierStandard, RegionGlobal, 0, focus.Output, "cursor:gpt-5.4-nano:global:standard:all:output", "1.25"},
+	}
+	c, before := pinned(t), embedded(t, "0.4.3")
+	for _, tc := range cases {
+		q := query("cursor", tc.model, tc.class)
+		q.ServiceTier, q.Region, q.ContextInputTokens, q.At = tc.tier, tc.region, tc.inputTokens, time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+		for _, release := range []*Catalog{before, c} {
+			got, err := release.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Fallback || got.SkuPriceID != tc.id || got.ListUnitPrice.Cmp(decimal.MustParse(tc.price)) != 0 || (tc.region != RegionGlobal) != (got.ResidencyMultiplier != nil) {
+				t.Errorf("release %s %s %s %s in %s: %s at %s, fallback %t, multiplier %v; want %s at %s", release.Version(), tc.model, tc.tier, tc.class, tc.region, got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.ResidencyMultiplier, tc.id, tc.price)
+			}
+		}
+	}
+	for _, release := range []*Catalog{before, c} {
+		if !slices.Contains(excludedFromTheTokenRate(t, release.Version()), "gpt-5.4-nano") {
+			t.Errorf("release %s does not exempt gpt-5.4-nano from Cursor's token rate", release.Version())
+		}
+	}
+}
+
+// TestTheModelsOfCatalog044PriceAtTheirOwnRows holds the four healthcare
+// models release 0.4.4 adds to their own standard rows on OpenAI's sheet, in
+// USD per million tokens of input and output, on 2026-12-01. GPT-6.2 Astra
+// Healthcare is 8.00 and 40.00 up to 272,000 input tokens and 16.00 and 60.00
+// above; GPT-6.2 Sol Healthcare and GPT-6.1 Sol Healthcare are 2.00 and
+// 10.00, then 4.00 and 15.00; GPT-6 Astra Healthcare is 10.00 and 50.00, then
+// 20.00 and 75.00. None is the fallback. Release 0.4.3 named none of them,
+// and priced each at the fallback.
+func TestTheModelsOfCatalog044PriceAtTheirOwnRows(t *testing.T) {
+	cases := []struct {
+		model, context string
+		inputTokens    int64
+		input, output  string
+	}{
+		{"gpt-6.2-astra-healthcare", "to-272000", 272000, "8.00", "40.00"},
+		{"gpt-6.2-astra-healthcare", "over-272000", 272001, "16.00", "60.00"},
+		{"gpt-6.2-sol-healthcare", "to-272000", 272000, "2.00", "10.00"},
+		{"gpt-6.2-sol-healthcare", "over-272000", 272001, "4.00", "15.00"},
+		{"gpt-6-astra-healthcare", "to-272000", 272000, "10.00", "50.00"},
+		{"gpt-6-astra-healthcare", "over-272000", 272001, "20.00", "75.00"},
+		{"gpt-6.1-sol-healthcare", "to-272000", 272000, "2.00", "10.00"},
+		{"gpt-6.1-sol-healthcare", "over-272000", 272001, "4.00", "15.00"},
+	}
+	c, before := pinned(t), embedded(t, "0.4.3")
+	for _, tc := range cases {
+		for class, price := range map[focus.TokenClass]string{focus.InputUncached: tc.input, focus.Output: tc.output} {
+			q := query(ProviderOpenAI, tc.model, class)
+			q.ContextInputTokens, q.At = tc.inputTokens, time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+			got, err := c.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := "openai:" + tc.model + ":global:standard:" + tc.context + ":" + string(class)
+			if got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(price)) != 0 {
+				t.Errorf("%s %s: %s at %s, fallback %t; want %s at %s", tc.model, class, got.SkuPriceID, got.ListUnitPrice, got.Fallback, id, price)
+			}
+			old, err := before.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !old.Fallback || old.SkuPriceID != "openai:fallback:"+string(class) {
+				t.Errorf("release 0.4.3 %s %s: %s at %s, fallback %t; want the fallback", tc.model, class, old.SkuPriceID, old.ListUnitPrice, old.Fallback)
+			}
 		}
 	}
 }

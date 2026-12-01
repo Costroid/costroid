@@ -15,7 +15,7 @@ Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`. The verdic
 
 Over budget, the rule would warn until the warn-only period ends, then fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. Attribution: 19 rows name a credential, a pull request and a head commit, and stay unattributed until a ledger checks them against the job's OIDC token. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.3`, prices read 2026-11-21.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.4`, prices read 2026-12-01.
 
 Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
 

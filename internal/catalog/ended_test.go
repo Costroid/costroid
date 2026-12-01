@@ -15,8 +15,9 @@ import (
 // multiple of its fast input price, which ends on 2026-12-01 too. Model steps'
 // price ends on 2026-12-01 and its next price starts that day; the next one
 // comes first, so row order cannot pass a test. Model later's only price
-// starts on 2027-01-01. A data residency multiplier of 1.1 in region us
-// applies to ends and steps.
+// starts on 2027-01-01. Model gone's only price ended on 2026-11-15, before
+// the sheet's date. A data residency multiplier of 1.1 in region us applies to
+// ends and steps.
 const endingSheet = `{"Provider":"openai","ServiceProviderName":"OpenAI","SheetDate":"2026-11-21","rows":[
 {"RowType":"unit_price","SkuPriceId":"openai:ends:global:standard:all:output:first","ModelId":"ends","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"8","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-11-25"},
 {"RowType":"unit_price","SkuPriceId":"openai:ends:global:standard:all:output","ModelId":"ends","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-25","EffectiveEnd":"2026-12-01"},
@@ -24,6 +25,7 @@ const endingSheet = `{"Provider":"openai","ServiceProviderName":"OpenAI","SheetD
 {"RowType":"multiplier","SkuPriceId":"openai:prompt-cache:cache_read","ModifierKind":"prompt_cache","Multiplier":"0.1","AppliesToTokenClasses":["cache_read"],"RegionId":"global","EffectiveStart":"2026-11-01","EffectiveEnd":null},
 {"RowType":"unit_price","SkuPriceId":"openai:steps:global:standard:all:output:from-2026-12-01","ModelId":"steps","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"12","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-12-01","EffectiveEnd":null},
 {"RowType":"unit_price","SkuPriceId":"openai:steps:global:standard:all:output","ModelId":"steps","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-01"},
+{"RowType":"unit_price","SkuPriceId":"openai:gone:global:standard:all:output","ModelId":"gone","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-11-15"},
 {"RowType":"unit_price","SkuPriceId":"openai:later:global:standard:all:output","ModelId":"later","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2027-01-01","EffectiveEnd":null},
 {"RowType":"multiplier","SkuPriceId":"openai:multiplier:data-residency-us","ModifierKind":"data_residency","Multiplier":"1.1","AppliesToModels":["ends","steps"],"RegionId":"us","EffectiveStart":"2026-11-01","EffectiveEnd":null},
 {"RowType":"fallback","SkuPriceId":"openai:fallback:output","TokenClass":"output","ListUnitPrice":"600","PricingUnit":"1000000 Tokens","FallbackBasis":"openai:x:global:standard:all:output","EffectiveStart":"2026-11-01","EffectiveEnd":null},
@@ -51,7 +53,8 @@ func day(t *testing.T, text string) time.Time {
 // the day the last of the sheet's rows for the model, tier and class ended,
 // on that day and after it. Before it, the model's own row prices it. A model
 // the sheet never names, a price that steps to a new row, and a price that has
-// not started carry no day: none of them is a price that ended. The figure is
+// not started carry no day: none of them is a price that ended. A price that
+// ended before the sheet's date carries its day like any other. The figure is
 // the fallback's either way.
 func TestAnEndedPriceSaysTheDayItEnded(t *testing.T) {
 	c := endingCatalog(t)
@@ -69,6 +72,7 @@ func TestAnEndedPriceSaysTheDayItEnded(t *testing.T) {
 		{"a model the sheet never names", "unknown", TierStandard, "2026-12-01", focus.Output, "600", "", true},
 		{"a price that steps to a new row", "steps", TierStandard, "2026-12-01", focus.Output, "12", "", false},
 		{"a price that has not started", "later", TierStandard, "2026-12-01", focus.Output, "600", "", true},
+		{"a price that ended before the sheet's date", "gone", TierStandard, "2026-11-30", focus.Output, "600", "2026-11-15", true},
 	}
 	for _, tc := range cases {
 		q := query("openai", tc.model, tc.class)
@@ -124,12 +128,14 @@ func TestARegionalRequestEndsWhenItsGlobalPriceDoes(t *testing.T) {
 }
 
 // TestEndedNamesEachModelNoRowPricesAnyLonger holds the list doctor and
-// version read: a model whose every price ended by the day asked, with the
-// day the last one ended. A model whose price steps to a new row, or whose
-// price has not started, is not on it. On embedded catalog 0.4.3, a day on
-// each side of 2026-12-01: GPT-5.6 Sol's price on Cursor ended on 2026-11-22,
-// and its price on OpenAI and Gemini 4 Argon's on GitHub Copilot on
-// 2026-12-01.
+// version read: a model whose every price ended by the day asked, the last of
+// them after its sheet's date, with the day the last one ended. A model whose
+// price steps to a new row, whose price has not started, or whose prices had
+// all ended by the sheet's date is not on it. On the default release, 0.4.4,
+// read on 2026-12-01, no model is on it before 2027-01-01: GPT-5.6 Sol's price
+// on Cursor ended on 2026-11-22 and Gemini 4 Argon's on GitHub Copilot on
+// 2026-12-01, both by the sheet's date. On 2027-01-01 seven OpenAI models' and
+// Gemini 3.8 Flash's on GitHub Copilot end.
 func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	c := endingCatalog(t)
 	for on, want := range map[string][]Ended{
@@ -141,18 +147,31 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", on, got, want)
 		}
 	}
-	release := embedded(t, "0.4.3")
+	release := pinned(t)
+	if release.Version() != "0.4.4" {
+		t.Fatalf("the days of this test are catalog 0.4.4's, and the binary carries %s: state the new catalog's", release.Version())
+	}
+	newYear := func(provider, name, model string) Ended {
+		return Ended{Provider: provider, ServiceProviderName: name, Model: model, On: "2027-01-01"}
+	}
 	for on, want := range map[string][]Ended{
 		"2026-11-21": nil,
-		"2026-11-30": {{Provider: "cursor", ServiceProviderName: "Cursor", Model: "gpt-5.6-sol", On: "2026-11-22"}},
-		"2026-12-01": {
-			{Provider: "cursor", ServiceProviderName: "Cursor", Model: "gpt-5.6-sol", On: "2026-11-22"},
-			{Provider: "github-copilot", ServiceProviderName: "GitHub", Model: "gemini-4-argon", On: "2026-12-01"},
-			{Provider: "openai", ServiceProviderName: "OpenAI", Model: "gpt-5.6-sol", On: "2026-12-01"},
+		"2026-11-22": nil,
+		"2026-12-01": nil,
+		"2026-12-31": nil,
+		"2027-01-01": {
+			newYear("github-copilot", "GitHub", "gemini-3.8-flash"),
+			newYear("openai", "OpenAI", "gpt-6-astra-healthcare"),
+			newYear("openai", "OpenAI", "gpt-6-astra-law"),
+			newYear("openai", "OpenAI", "gpt-6-rosalind"),
+			newYear("openai", "OpenAI", "gpt-6.1-sol-healthcare"),
+			newYear("openai", "OpenAI", "gpt-6.2-astra-healthcare"),
+			newYear("openai", "OpenAI", "gpt-6.2-astra-law"),
+			newYear("openai", "OpenAI", "gpt-6.2-sol-healthcare"),
 		},
 	} {
 		if got := release.Ended(day(t, on)); !slices.Equal(got, want) {
-			t.Errorf("catalog 0.4.3 on %s: %+v, want %+v", on, got, want)
+			t.Errorf("catalog 0.4.4 on %s: %+v, want %+v", on, got, want)
 		}
 	}
 }

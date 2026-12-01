@@ -8,7 +8,7 @@ The sheets are published in [Costroid/costroid-catalog](https://github.com/Costr
 
 From 0.3.0, the catalog's release workflow signs each release's `SHA256SUMS` at the release's tag. This repository embeds the same files under `catalog/<version>/`, and its CI checks that signature, then each sheet against the signed `SHA256SUMS`.
 
-Catalog 0.4.3 holds five sheets, each dated 2026-11-21: `anthropic-2026-11-21.json`, `cursor-2026-11-21.json`, `github-copilot-2026-11-21.json`, `google-2026-11-21.json` and `openai-2026-11-21.json`. Their prices were read on 2026-11-01, 2026-11-08, 2026-11-14 and 2026-11-21. A row read before 2026-11-21 prices a model its provider's page no longer lists, and the release keeps it as an earlier release read it.
+Catalog 0.4.4 holds five sheets, each dated 2026-12-01: `anthropic-2026-12-01.json`, `cursor-2026-12-01.json`, `github-copilot-2026-12-01.json`, `google-2026-12-01.json` and `openai-2026-12-01.json`. Their prices were read on 2026-11-01, 2026-11-08, 2026-11-14, 2026-11-21 and 2026-12-01. A row read before 2026-11-21 prices a model its provider's page no longer lists, and the release keeps it as an earlier release read it.
 
 ## How a price names its source
 
@@ -20,7 +20,9 @@ A sheet's `unit_price` row is one list price in USD for a model, a service tier,
 | `RetrievalDate` | The UTC day the page was read |
 | `SourceSha256` | The SHA-256 of the page as it was read, so a later change to the page shows |
 
-`EffectiveStart` is the first day the price holds. `EffectiveEnd`, when a row states one, is the first day it no longer holds: a price with an end has ended on that day. The column names follow FOCUS's pricing columns, and the catalog's [schema](https://github.com/Costroid/costroid-catalog/tree/main/schema/v0.1) defines each.
+`EffectiveStart` is the day the price took effect. `EffectiveEnd`, when a row states one, is the first day it no longer holds: a price with an end has ended on that day. The column names follow FOCUS's pricing columns, and the catalog's [schema](https://github.com/Costroid/costroid-catalog/tree/main/schema/v0.1) defines each.
+
+A request is priced by the row that holds on its UTC day. A row holds from its `EffectiveStart` to the day before its `EffectiveEnd`. A row that starts on or before its sheet's `SheetDate` also holds on every earlier day, because a request made before the sheet was read is still priced by the release that carries it. The exception is a row that follows an earlier price: when a row of the same model, service tier, region, token class and context tier ended on or before its start, it holds from its start only. In catalog 0.4.4, whose sheets are dated 2026-12-01, `gpt-5.6-sol`'s standard output up to 272,000 input tokens has a promotion row from 2026-11-21 that ends on 2026-12-01, and a list row from 2026-12-01. A request on 2026-11-30 is priced at the promotion, USD 20.00 per million tokens, and one on 2026-12-01 at the list price, USD 30.00. The list row follows the promotion, so it prices no day before 2026-12-01.
 
 A row Costroid writes names its price in `SkuPriceId`, such as `anthropic:claude-fable-5-1:global:standard:all:input_uncached`, and the catalog release in `x_CostroidCatalogVersion`. Those two find the sheet row, and the sheet row finds the page.
 
@@ -40,17 +42,19 @@ A provider with no sheet has no fallback tier, and Costroid does not price its r
 costroid version
 ```
 
-It prints the release, then the catalog and the day its sheets state, such as `catalog 0.4.3, prices read 2026-11-21`. `costroid run` names the same version in its summary line, and the action's `catalog_version` output on the report job states it. The dates are in that release's sheets: their file names and `SheetDate` give the sheet's day, which `prices read` names, and each row's `RetrievalDate` the day its own price was read.
+It prints the release, then the catalog and the day its sheets state, such as `catalog 0.4.4, prices read 2026-12-01`. `costroid run` names the same version in its summary line, and the action's `catalog_version` output on the report job states it. The dates are in that release's sheets: their file names and `SheetDate` give the sheet's day, which `prices read` names, and each row's `RetrievalDate` the day its own price was read.
 
 ## A price that ended
 
-A sheet can state when a price ends, as when a provider's page gives a promotion's last day. From that day the price no longer holds, and when no later row prices the model, every request for it prices at the fallback tier. `costroid version --verbose` and `costroid doctor` say so for each such model, one warning line each, with the day its last price ended:
+A sheet can state when a price ends, as when a provider's page gives a promotion's last day. From that day the price no longer holds, and when no later row prices the model, every request for it prices at the fallback tier. `costroid version --verbose` and `costroid doctor` say so for each such model whose last price ended after the catalog's sheets were read, one warning line each, with the day its last price ended:
 
 ```text
-costroid: warning: catalog 0.4.3's price for gpt-5.6-sol on OpenAI ended on 2026-12-01, so the fallback tier prices it: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
+costroid: warning: catalog 0.4.4's price for gpt-6-rosalind on OpenAI ended on 2027-01-01, so the fallback tier prices it: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
 ```
 
 `doctor` prints the same words as a `warn:` line. The plain `costroid version` and `costroid version --json` print none, because scripts and job logs read them. Neither command fails on it: `version` exits 0, and a `warn` line never fails `doctor`. A newer release carries a newer catalog, and when the provider's page states a later price, its catalog prices the model again. When the line remains on the newest release, the page states no price after the one that ended.
+
+A price that had ended by the day the sheets were read draws no line. The sheet carries it for the days before its end, and a newer release cannot price the model on that account. A request for such a model on a later day still prices at the fallback tier, and its row still says the sheet's price ended, and on which day.
 
 ## A newer catalog
 

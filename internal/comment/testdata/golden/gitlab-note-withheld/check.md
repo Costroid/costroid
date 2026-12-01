@@ -19,7 +19,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 
 Over budget, the rule would warn until the warn-only period ends, then fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. A change to `costroid.yml` in this merge request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.3`, prices read 2026-11-21.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.4`, prices read 2026-12-01.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
 
@@ -30,13 +30,13 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 | Catalog | Token class |
 | --- | --- |
-| `0.4.3` | `input_uncached` |
-| `0.4.3` | `cache_read` |
-| `0.4.3` | `cache_write_5m` |
-| `0.4.3` | `cache_write_1h` |
-| `0.4.3` | `output` |
-| `0.4.3` | `reasoning_output` |
-| `0.4.3` | `cached_input_reported` |
+| `0.4.4` | `input_uncached` |
+| `0.4.4` | `cache_read` |
+| `0.4.4` | `cache_write_5m` |
+| `0.4.4` | `cache_write_1h` |
+| `0.4.4` | `output` |
+| `0.4.4` | `reasoning_output` |
+| `0.4.4` | `cached_input_reported` |
 
 Token counts are withheld with the amounts. The rows carry them.
 
@@ -98,7 +98,7 @@ Token counts are withheld with the amounts. The rows carry them.
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.3"
+      "0.4.4"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,
