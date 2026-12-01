@@ -372,6 +372,9 @@ func goldenStates(t *testing.T) map[string]Input {
 	fallback.Ledger = ledgerOf(t, sampleFields(), fallbackFields())
 	states["fallback-price"] = fallback
 	states["fallback-price-withheld"] = withheld(fallback)
+	ended := realInput(t)
+	ended.Ledger = ledgerOf(t, sampleFields(), endedFields("gpt-5.6-sol", "2026-12-01"))
+	states["fallback-price-ended"] = ended
 
 	states["figures-omitted"] = manyFigures(t)
 	states["figures-omitted-withheld"] = withheld(manyFigures(t))

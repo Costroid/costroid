@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
@@ -23,7 +22,6 @@ import (
 	"testing/fstest"
 	"time"
 
-	catalogdata "github.com/Costroid/costroid/catalog"
 	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/agenttest"
 	"github.com/Costroid/costroid/internal/catalog"
@@ -61,12 +59,17 @@ const (
 )
 
 // TestMain turns the test binary into the fake agent when the harness runs it
-// under the name of a real one. Otherwise it runs the tests with a stub first
-// on PATH for every agent, so no test can start the machine's own.
+// under the name of a real one. Otherwise it hands the tests' clock to every
+// fake agent it starts, and runs the tests with a stub first on PATH for every
+// agent, so no test can start the machine's own.
 func TestMain(m *testing.M) {
 	if mode := os.Getenv(fakeMode); mode != "" {
 		fakeAgent(mode)
 		return
+	}
+	if err := os.Setenv(clockShiftVariable, strconv.FormatInt(int64(clockShift), 10)); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 	os.Exit(agenttest.Main(m.Run))
 }
@@ -338,7 +341,7 @@ func writeNestedSession(template string) {
 	if err != nil {
 		os.Exit(95)
 	}
-	now := time.Now().UTC().Format(time.RFC3339Nano)
+	now := testClock().UTC().Format(time.RFC3339Nano)
 	session := strings.NewReplacer(
 		"@session", nestedSession, "@request", "req_fixture_nested", "@start", now, "@end", now,
 		`"cwd":"/work"`, `"cwd":"`+os.Getenv(fakeNestedCWD)+`"`,
@@ -361,15 +364,6 @@ func agentNamed(t *testing.T, name string) string {
 		t.Fatal(err)
 	}
 	return path
-}
-
-func pinned(t *testing.T) *catalog.Catalog {
-	t.Helper()
-	c, err := catalog.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
 }
 
 type outcome struct {
@@ -398,6 +392,7 @@ func runAgentIn(t *testing.T, ci cicontext.Context, argv []string, budget string
 		Stderr:  &stderr,
 		Catalog: c,
 		Grace:   200 * time.Millisecond,
+		Now:     testClock,
 	})
 	return outcome{result: result, stdout: stdout.String(), stderr: stderr.String(), err: err, rows: parseRows(t, rows.Bytes())}
 }
@@ -697,6 +692,7 @@ func TestSlowStdinProducerReachesTheAgentUnchanged(t *testing.T) {
 		Stdout:  io.Discard,
 		Stderr:  io.Discard,
 		Catalog: pinned(t),
+		Now:     testClock,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -953,16 +949,8 @@ func TestListTotalIsTheHandDerivedFigure(t *testing.T) {
 // priceChanged is a test copy of the pinned sheets with one row's price replaced.
 func priceChanged(t *testing.T, sku, from, to string) *catalog.Catalog {
 	t.Helper()
-	release := fstest.MapFS{}
 	edited := false
-	err := fs.WalkDir(catalogdata.Sheets, catalogdata.Version, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
-		}
-		data, err := fs.ReadFile(catalogdata.Sheets, path)
-		if err != nil {
-			return err
-		}
+	c := endedRelease(t, func(_ string, data []byte) []byte {
 		lines := bytes.Split(data, []byte("\n"))
 		for i, line := range lines {
 			if bytes.Contains(line, []byte(`"SkuPriceId":"`+sku+`"`)) {
@@ -970,18 +958,10 @@ func priceChanged(t *testing.T, sku, from, to string) *catalog.Catalog {
 				edited = !bytes.Equal(line, lines[i])
 			}
 		}
-		release[filepath.Base(path)] = &fstest.MapFile{Data: bytes.Join(lines, []byte("\n"))}
-		return nil
+		return bytes.Join(lines, []byte("\n"))
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
 	if !edited {
 		t.Fatalf("no row %s at price %s", sku, from)
-	}
-	c, err := catalog.Parse(catalogdata.Version, release)
-	if err != nil {
-		t.Fatal(err)
 	}
 	return c
 }
@@ -1108,6 +1088,52 @@ func TestUnknownModelRowSaysItWasPricedAtTheFallback(t *testing.T) {
 	}
 	if !strings.Contains(row.ChargeDescription, "fallback tier") {
 		t.Errorf("description %q", row.ChargeDescription)
+	}
+}
+
+// TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure prices one turn of a
+// model whose only price, a promotion, ends on 2026-12-01, on each side of
+// that day, and an unknown model beside it. On 2026-11-30 the model's own row
+// prices it. On 2026-12-01 the fallback prices it at the figure it gives the
+// unknown model, and its row says the sheet's price ended and on which day,
+// where the unknown model's row says the sheet does not name it.
+func TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure(t *testing.T) {
+	c, err := catalog.Parse("0.0.1", fstest.MapFS{"openai-2026-11-21.json": {Data: []byte(`{"Provider":"openai","ServiceProviderName":"OpenAI","SheetDate":"2026-11-21","rows":[
+{"RowType":"unit_price","SkuPriceId":"openai:promoted:global:standard:all:output","ModelId":"promoted","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-21","EffectiveEnd":"2026-12-01"},
+{"RowType":"fallback","SkuPriceId":"openai:fallback:output","TokenClass":"output","ListUnitPrice":"600","PricingUnit":"1000000 Tokens","FallbackBasis":"openai:x:global:standard:all:output","EffectiveStart":"2026-11-21","EffectiveEnd":null}]}`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	builder := rowBuilder{catalog: c, agent: "codex", enforcement: adapter.Enforcement{Grade: adapter.GradeWrapperWatchdog, Note: "note"}}
+	turn := func(model string, on time.Time) adapter.Request {
+		return adapter.Request{
+			ID: model + ":turn:1", Provider: "openai", Model: model, Grain: adapter.PerTurn,
+			ServiceTier: catalog.TierStandard, Region: catalog.RegionGlobal,
+			Start: on, End: on.Add(time.Second), Tokens: adapter.Tokens{Output: 1000000},
+		}
+	}
+	lastDay, ended := time.Date(2026, 11, 30, 23, 59, 0, 0, time.UTC), time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		model             string
+		on                time.Time
+		price, cost, note string
+	}{
+		{"promoted", lastDay, "openai:promoted:global:standard:all:output", "10", ""},
+		{"promoted", ended, "openai:fallback:output", "600", "priced at the catalog fallback tier: the sheet's price for this model, tier and class ended on 2026-12-01"},
+		{"unknown", ended, "openai:fallback:output", "600", focus.NoteFallback},
+	} {
+		rows, err := builder.rows(adapter.Report{CostBasis: focus.ListEquivalent, CostSource: "agent_stream", Requests: []adapter.Request{turn(tc.model, tc.on)}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := rows[0]
+		said := strings.Contains(row.ChargeDescription, "fallback tier")
+		if row.SkuPriceID != tc.price || row.ListCost.String() != tc.cost || said != (tc.note != "") || !strings.Contains(row.ChargeDescription, tc.note) {
+			t.Errorf("%s on %s: %s at %s, %q; want %s at %s, noting %q", tc.model, tc.on.Format(time.DateOnly), row.SkuPriceID, row.ListCost, row.ChargeDescription, tc.price, tc.cost, tc.note)
+		}
+		if tc.model == "promoted" && strings.Contains(row.ChargeDescription, "does not name") {
+			t.Errorf("%s on %s: the row says the sheet does not name a model it prices until 2026-12-01: %q", tc.model, tc.on.Format(time.DateOnly), row.ChargeDescription)
+		}
 	}
 }
 

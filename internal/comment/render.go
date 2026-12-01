@@ -981,23 +981,66 @@ func (i Input) agentErrorBesideFigures() string {
 	return fmt.Sprintf("The agent ended with `%s` after the requests these figures cover: %s.", i.AgentError, reason.AgentErrorFix(i.AgentError))
 }
 
-// fallbackSentence names the models the catalog does not price and the
-// fallback prices that priced them. It is empty when no row used one.
+// fallbackSentence names the models the fallback tier priced, why, and the
+// fallback prices that priced them: the catalog does not name them, or its
+// price for them ended, and on which day. It is empty when no row used one.
 func fallbackSentence(ledger Ledger) string {
-	if len(ledger.FallbackModels) == 0 {
-		return ""
-	}
-	verb, object := "is", "it"
-	if len(ledger.FallbackModels)+ledger.FallbackModelsOmitted > 1 {
-		verb, object = "are", "them"
-	}
 	catalog := "the catalog"
 	if len(ledger.FallbackCatalogs) > 0 {
 		catalog = "catalog " + spans(ledger.FallbackCatalogs)
 	}
-	return fmt.Sprintf("Fallback price: %s %s not in %s for the tier and token class used, so %s priced %s.",
-		spans(ledger.FallbackModels)+more(ledger.FallbackModelsOmitted), verb, catalog,
-		spans(ledger.FallbackPrices)+more(ledger.FallbackPricesOmitted), object)
+	var sentences []string
+	if rows := ledger.NotNamed; len(rows.Models) > 0 {
+		verb := "is"
+		if rows.several() {
+			verb = "are"
+		}
+		sentences = append(sentences, fmt.Sprintf("Fallback price: %s %s not in %s for the tier and token class used, so %s priced %s.",
+			spans(rows.names())+more(rows.ModelsOmitted), verb, catalog, rows.prices(), rows.object()))
+	}
+	if rows := ledger.Ended; len(rows.Models) > 0 {
+		sentences = append(sentences, fmt.Sprintf("Fallback price: in %s, the price for the tier and token class used ended %s, so %s priced %s.",
+			catalog, rows.endedOn(), rows.prices(), rows.object()))
+	}
+	return strings.Join(sentences, " ")
+}
+
+func (f FallbackRows) several() bool {
+	return len(f.Models)+f.ModelsOmitted > 1
+}
+
+func (f FallbackRows) object() string {
+	if f.several() {
+		return "them"
+	}
+	return "it"
+}
+
+func (f FallbackRows) names() []Data {
+	names := make([]Data, len(f.Models))
+	for index, model := range f.Models {
+		names[index] = model.Name
+	}
+	return names
+}
+
+func (f FallbackRows) prices() string {
+	return spans(f.Prices) + more(f.PricesOmitted)
+}
+
+// endedOn names each day a price ended with the models whose price ended on
+// it, as in "on 2026-12-01 for `gpt-5.6-sol`". The models come ordered by day.
+func (f FallbackRows) endedOn() string {
+	var days []string
+	for start := 0; start < len(f.Models); {
+		end := start + 1
+		for end < len(f.Models) && f.Models[end].EndedOn == f.Models[start].EndedOn {
+			end++
+		}
+		days = append(days, "on "+f.Models[start].EndedOn+" for "+spans(FallbackRows{Models: f.Models[start:end]}.names()))
+		start = end
+	}
+	return strings.Join(days, ", and ") + more(f.ModelsOmitted)
 }
 
 func more(omitted int) string {

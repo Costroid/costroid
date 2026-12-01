@@ -641,7 +641,7 @@ func fakeGh(t *testing.T, message string) doctorHost {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin)
-	return doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput}
+	return doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput, now: func() time.Time { return connectNow }}
 }
 
 func TestDoctorNamesAMissingRemote(t *testing.T) {
@@ -788,7 +788,7 @@ func gitAndGh(t *testing.T, message string) doctorHost {
 		}
 	}
 	t.Setenv("PATH", bin)
-	return doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput}
+	return doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput, now: func() time.Time { return connectNow }}
 }
 
 // TestDoctorWarnsOfARepositoryWithNoRemoteWithoutGh runs doctor in a
@@ -867,7 +867,7 @@ func TestDoctorOutsideARepositorySaysSo(t *testing.T) {
 	mark := markingGh(t)
 	directory := t.TempDir()
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(directory))
-	host := doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput}
+	host := doctorHost{getenv: func(string) string { return "" }, lookPath: exec.LookPath, output: runOutput, now: func() time.Time { return connectNow }}
 	var stdout, stderr bytes.Buffer
 	code := doctor(context.Background(), directory, releaseBuild, host, nil, &stdout, &stderr)
 	if code != exitRejected || lineWith(stdout.String(), "fail: ") != outside {

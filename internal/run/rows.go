@@ -225,7 +225,7 @@ func (b rowBuilder) credentialID() string {
 func priceNotes(price catalog.Price, request adapter.Request, class focus.TokenClass) []string {
 	var notes []string
 	if price.Fallback {
-		notes = append(notes, focus.NoteFallback)
+		notes = append(notes, focus.FallbackNote(price.EndedOn))
 	}
 	if price.CacheMultiplier != nil {
 		notes = append(notes, price.CacheMultiplier.CacheNote(class))

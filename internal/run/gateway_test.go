@@ -191,7 +191,7 @@ func TestAClaimedCredentialStaysAsStated(t *testing.T) {
 	var rows bytes.Buffer
 	_, err := Run(context.Background(), Options{
 		Argv: []string{agentNamed(t, "claude"), "-p", "work"}, Budget: decimal.MustParse("5"), Credential: claimedKey,
-		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}, Catalog: pinned(t),
+		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &bytes.Buffer{}, Stderr: &bytes.Buffer{}, Catalog: pinned(t), Now: testClock,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -318,7 +318,7 @@ func codexGatewayRun(t *testing.T, extra ...string) (outcome, []string, []string
 	var rows, stdout, stderr bytes.Buffer
 	result, err := Run(context.Background(), Options{
 		Argv: append(argv, "work"), Budget: decimal.MustParse("0.01"), CI: cicontext.Context{Run: gatewayRun},
-		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t), Gateway: session,
+		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t), Gateway: session, Now: testClock,
 	})
 	got := outcome{result: result, stdout: stdout.String(), stderr: stderr.String(), err: err, rows: parseRows(t, rows.Bytes())}
 	if err != nil || len(got.rows) == 0 {

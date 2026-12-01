@@ -195,6 +195,40 @@ func (f buildFacts) verbose() []string {
 	}
 }
 
+// catalogClock gives the day version --verbose reads the embedded catalog's
+// ended prices on.
+var catalogClock = time.Now
+
+// endedPrices is a warn line for each model whose every price in the embedded
+// catalog ended by at's day: the fallback tier prices it from then on.
+func endedPrices(at time.Time) ([]finding, error) {
+	pinned, err := catalog.Load()
+	if err != nil {
+		return nil, err
+	}
+	var lines []finding
+	for _, ended := range pinned.Ended(at) {
+		lines = append(lines, warn(
+			fmt.Sprintf("catalog %s's price for %s on %s ended on %s, so the fallback tier prices it", pinned.Version(), ended.Model, ended.ServiceProviderName, ended.On),
+			"install the newest release, as README.md#install shows; if this line remains, the provider states no later price"))
+	}
+	return lines, nil
+}
+
+// warnEnded says, on stderr, which models of the embedded catalog price at
+// the fallback tier today because every price of theirs ended. A bug report
+// carries it; the plain line, which scripts and job logs read, does not.
+func warnEnded(std stdio) int {
+	ended, err := endedPrices(catalogClock())
+	if err != nil {
+		return cli.Fail(std.stderr, err)
+	}
+	for _, line := range ended {
+		fmt.Fprintf(std.stderr, "costroid: warning: %s: %s\n", line.fact, line.fix)
+	}
+	return 0
+}
+
 func versionCommand(_ context.Context, args []string, std stdio) int {
 	set := flag.NewFlagSet("version", flag.ContinueOnError)
 	verbose := set.Bool("verbose", false, "add what a bug report needs")
@@ -217,13 +251,16 @@ func versionCommand(_ context.Context, args []string, std stdio) int {
 		if err := printObject(std.stdout, facts); err != nil {
 			return cli.Fail(std.stderr, err)
 		}
-		return 0
-	}
-	fmt.Fprintln(std.stdout, facts.line())
-	if *verbose {
-		for _, line := range facts.verbose() {
-			fmt.Fprintln(std.stdout, line)
+	} else {
+		fmt.Fprintln(std.stdout, facts.line())
+		if *verbose {
+			for _, line := range facts.verbose() {
+				fmt.Fprintln(std.stdout, line)
+			}
 		}
+	}
+	if *verbose && !*asJSON {
+		return warnEnded(std)
 	}
 	return 0
 }

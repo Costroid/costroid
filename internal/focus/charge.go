@@ -29,10 +29,42 @@ const (
 // Notes more than one writer of rows puts in ChargeDescription.
 const (
 	NoteInformational = "informational"
-	NoteFallback      = "priced at the catalog fallback tier: the sheet does not name this model, tier and class"
+	// NoteFallback marks a row the catalog's fallback tier priced because its
+	// sheet never named the model, tier and class.
+	NoteFallback = fallbackTier + "the sheet does not name this model, tier and class"
 	// NoteSubscription marks a row of a run that proved a subscription login.
 	NoteSubscription = "subscription: list-equivalent, no provider report to reconcile"
 )
+
+// fallbackTier opens each note of a row the fallback tier priced, and
+// endedPrice follows it when the sheet's own price ended.
+const (
+	fallbackTier = "priced at the catalog fallback tier: "
+	endedPrice   = "the sheet's price for this model, tier and class ended on "
+)
+
+// FallbackNote is the note of a row the catalog's fallback tier priced. ended
+// is the day the sheet's own price for the row's model, tier and class ended,
+// as YYYY-MM-DD, and empty when the sheet never named them.
+func FallbackNote(ended string) string {
+	if ended == "" {
+		return NoteFallback
+	}
+	return fallbackTier + endedPrice + ended
+}
+
+// FallbackNoted reports whether a row's description notes the fallback tier,
+// and the day the sheet's own price ended when the note says one. The ended
+// note must be one whole note of the description, with a calendar day.
+func FallbackNoted(description string) (noted bool, endedOn string) {
+	for note := range strings.SplitSeq(description, "; ") {
+		day, ended := strings.CutPrefix(note, fallbackTier+endedPrice)
+		if _, err := time.Parse(time.DateOnly, day); ended && err == nil {
+			return true, day
+		}
+	}
+	return strings.Contains(description, NoteFallback), ""
+}
 
 // ResidencyNote states a residency multiplier in ChargeDescription.
 func ResidencyNote(multiplier decimal.Decimal, region string) string {

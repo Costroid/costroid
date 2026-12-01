@@ -1150,9 +1150,10 @@ func TestAStatedPriceStepAppliesFromItsDay(t *testing.T) {
 // and 1.00 up to 272,000 input tokens and 20.00, 75.00 and 2.00 above. On
 // 2027-01-01 the lookup finds no row of the model, so the request prices at
 // OpenAI's fallback, 150.00, 600.00 and 12.00, marked as a fallback with its
-// basis, and not at another model's or tier's row: a run's row for it carries
-// the fallback note. Release 0.4.2 priced the model at 15.00, 75.00 and 1.50,
-// then 30.00, 112.50 and 3.00, with no end.
+// basis and as a price that ended on 2027-01-01, and not at another model's
+// or tier's row: a run's row for it says the price ended. Release 0.4.2
+// priced the model at 15.00, 75.00 and 1.50, then 30.00, 112.50 and 3.00,
+// with no end.
 func TestAnEndedPromotionPricesAtTheFallback(t *testing.T) {
 	type prices struct{ input, output, cacheRead string }
 	cases := []struct {
@@ -1189,8 +1190,8 @@ func TestAnEndedPromotionPricesAtTheFallback(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := "openai:fallback:" + string(class); !got.Fallback || got.FallbackBasis == "" || got.SkuPriceID != want || got.ListUnitPrice.Cmp(decimal.MustParse(fallback[class])) != 0 {
-				t.Errorf("%s on 2027-01-01: %s at %s, fallback %t, basis %q; want %s at %s, marked as a fallback", id, got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.FallbackBasis, want, fallback[class])
+			if want := "openai:fallback:" + string(class); !got.Fallback || got.FallbackBasis == "" || got.SkuPriceID != want || got.ListUnitPrice.Cmp(decimal.MustParse(fallback[class])) != 0 || got.EndedOn != "2027-01-01" {
+				t.Errorf("%s on 2027-01-01: %s at %s, fallback %t, basis %q, ended on %q; want %s at %s, marked as a fallback for a price that ended on 2027-01-01", id, got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.FallbackBasis, got.EndedOn, want, fallback[class])
 			}
 			for _, at := range []time.Time{lastDay, ended} {
 				q.At = at

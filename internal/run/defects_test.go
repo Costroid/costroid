@@ -23,13 +23,14 @@ import (
 	"github.com/Costroid/costroid/internal/reason"
 )
 
-// sheetPrice asks the pinned sheet for one gpt-5.6-sol class at a context size.
-func sheetPrice(t *testing.T, c *catalog.Catalog, class focus.TokenClass, input int64) catalog.Price {
+// sheetPrice asks the pinned sheet for one gpt-5.6-sol class at a context
+// size, on the day a request was made.
+func sheetPrice(t *testing.T, c *catalog.Catalog, class focus.TokenClass, input int64, at time.Time) catalog.Price {
 	t.Helper()
 	price, err := c.Lookup(catalog.Query{
 		Provider: "openai", Model: "gpt-5.6-sol", Class: class,
 		ServiceTier: catalog.TierStandard, Region: catalog.RegionGlobal,
-		ContextInputTokens: input, At: time.Now(),
+		ContextInputTokens: input, At: at,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -47,12 +48,12 @@ func sheetPrice(t *testing.T, c *catalog.Catalog, class focus.TokenClass, input 
 // unknown and the figure may read high, never that it is an upper bound.
 func TestCodexTurnSumPastTheBoundaryTakesTheLongTier(t *testing.T) {
 	c := pinned(t)
-	inputPrice, outputPrice := sheetPrice(t, c, focus.InputUncached, 1), sheetPrice(t, c, focus.Output, 1)
+	inputPrice, outputPrice := sheetPrice(t, c, focus.InputUncached, 1, pricedOn), sheetPrice(t, c, focus.Output, 1, pricedOn)
 	if inputPrice.ContextTierMax == nil {
 		t.Fatal("the sheet states no context tier for gpt-5.6-sol")
 	}
 	boundary := *inputPrice.ContextTierMax
-	inputAbove, outputAbove := sheetPrice(t, c, focus.InputUncached, boundary+1), sheetPrice(t, c, focus.Output, boundary+1)
+	inputAbove, outputAbove := sheetPrice(t, c, focus.InputUncached, boundary+1, pricedOn), sheetPrice(t, c, focus.Output, boundary+1, pricedOn)
 	if inputAbove.SkuPriceID == inputPrice.SkuPriceID {
 		t.Fatalf("the sheet prices %d input tokens in the lowest tier", boundary+1)
 	}
@@ -150,7 +151,7 @@ func TestCodexRequestOverTheBoundaryTakesTheLongTier(t *testing.T) {
 	priceOf := map[string]string{}
 	for i, request := range report.Requests {
 		for _, count := range request.Tokens.Counts() {
-			price := sheetPrice(t, c, count.Class, request.ContextInputTokens)
+			price := sheetPrice(t, c, count.Class, request.ContextInputTokens, request.Start)
 			want = want.Add(price.ListUnitPrice.Mul(decimal.FromInt(count.Tokens).DivPow10(6)))
 			priceOf[focus.RowIdentity(request.ID, count.Class)] = price.SkuPriceID
 			if long := strings.Contains(price.SkuPriceID, ":over-272000:"); long != (i == 0) {
@@ -449,7 +450,7 @@ func TestConcurrentAgentsRefused(t *testing.T) {
 	go func() {
 		result, err := Run(context.Background(), Options{
 			Argv: argv, Budget: decimal.MustParse("5"), Rows: io.Discard, Stdin: strings.NewReader(""),
-			Stdout: io.Discard, Stderr: io.Discard, Catalog: c, Grace: 200 * time.Millisecond,
+			Stdout: io.Discard, Stderr: io.Discard, Catalog: c, Grace: 200 * time.Millisecond, Now: testClock,
 		})
 		outer <- finished{result, err}
 	}()

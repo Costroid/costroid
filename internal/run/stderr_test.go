@@ -45,6 +45,7 @@ func TestTheRunSharesItsStderrWithTheAgent(t *testing.T) {
 				Stderr:  &stderr,
 				Catalog: pinned(t),
 				Grace:   200 * time.Millisecond,
+				Now:     testClock,
 			}
 			want := string(stream) + warning
 			if name == "one writer" {

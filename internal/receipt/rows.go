@@ -108,7 +108,7 @@ func (s Session) rows(prices *catalog.Catalog, serviceProvider string, ci map[st
 		}
 		notes := []string{rowNote}
 		if price.Fallback {
-			notes = append(notes, focus.NoteFallback)
+			notes = append(notes, focus.FallbackNote(price.EndedOn))
 		}
 		row := focus.NewRow(focus.Charge{
 			RowID:               focus.RowIdentity(standIn, entry.class),

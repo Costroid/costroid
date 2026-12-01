@@ -75,6 +75,7 @@ func runAgentAs(t *testing.T, agent string, argv []string, budget string) outcom
 		Stderr:  &stderr,
 		Catalog: pinned(t),
 		Grace:   200 * time.Millisecond,
+		Now:     testClock,
 	})
 	return outcome{result: result, stdout: stdout.String(), stderr: stderr.String(), err: err, rows: parseRows(t, rows.Bytes())}
 }

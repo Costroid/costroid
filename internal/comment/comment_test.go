@@ -59,6 +59,16 @@ func fallbackFields() rowFields {
 	return fields
 }
 
+// endedFields is a row of a model whose price the catalog states until a day
+// before the request, priced by the fallback row the way the run writes it.
+func endedFields(model, on string) rowFields {
+	fields := sampleFields()
+	fields.model, fields.cost = model, "600"
+	fields.priceID = "openai:fallback:output"
+	fields.description = model + " output tokens; " + focus.FallbackNote(on)
+	return fields
+}
+
 func ledgerOf(t testing.TB, rows ...rowFields) Ledger {
 	t.Helper()
 	lines := make([]string, len(rows))
@@ -1294,6 +1304,50 @@ func TestARunLinkOutsideItsFormIsDropped(t *testing.T) {
 		input.RunURL = link
 		if body := commentOf(t, input); strings.Contains(body, "[CI run]") {
 			t.Errorf("%q was linked:\n%s", link, visiblePart(body))
+		}
+	}
+}
+
+// TestAnEndedPriceIsNamedWithTheDayItEnded holds the comment's sentence for
+// rows the fallback priced because the catalog's own price for their model
+// ended: the day it ended and the models, a day at a time, beside the
+// sentence for a model the catalog does not name. Both count as fallback rows
+// in the figure's mark and in the result object, which names every such model.
+func TestAnEndedPriceIsNamedWithTheDayItEnded(t *testing.T) {
+	cases := []struct {
+		name    string
+		rows    []rowFields
+		say     []string
+		models  string
+		figures int
+	}{
+		{"one model whose price ended, beside one the catalog does not name", []rowFields{endedFields("gpt-5.6-sol", "2026-12-01"), fallbackFields(), sampleFields()}, []string{
+			"Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it. " +
+				"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-12-01 for `gpt-5.6-sol`, so `openai:fallback:output` priced it.",
+		}, `"gpt-5.6-sol",` + "\n" + `      "gpt-9-preview"`, 2},
+		{"three models whose prices ended on two days", []rowFields{endedFields("gpt-5.6-sol", "2026-12-01"), endedFields("gemini-4-argon", "2026-12-01"), endedFields("gpt-5.5-terra", "2026-11-22")}, []string{
+			"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-11-22 for `gpt-5.5-terra`, and on 2026-12-01 for `gemini-4-argon`, `gpt-5.6-sol`, so `openai:fallback:output` priced them.",
+		}, `"gemini-4-argon",`, 3},
+	}
+	for _, tc := range cases {
+		ledger := ledgerOf(t, tc.rows...)
+		if len(ledger.Figures) != 1 || ledger.Figures[0].FallbackRows != tc.figures {
+			t.Fatalf("%s: figures = %+v", tc.name, ledger.Figures)
+		}
+		input := Input{Ledger: ledger, State: Reported, HeadSHA: sampleHead, Amounts: AmountsShown}
+		output, err := Check(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for where, text := range map[string]string{"comment": visiblePart(commentOf(t, input)), "summary": output.Summary} {
+			for _, sentence := range tc.say {
+				if !strings.Contains(text, sentence) || !strings.Contains(text, ", fallback price |") || strings.Contains(text, "`gpt-5.6-sol` is not in") {
+					t.Errorf("%s: the %s does not say %q beside the mark:\n%s", tc.name, where, sentence, text)
+				}
+			}
+		}
+		if want := fmt.Sprintf(`"fallback_rows": %d`, tc.figures); !strings.Contains(output.Text, want) || !strings.Contains(output.Text, tc.models) {
+			t.Errorf("%s: no %s and %s in\n%s", tc.name, want, tc.models, output.Text)
 		}
 	}
 }

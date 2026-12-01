@@ -13,8 +13,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/gateway"
@@ -384,6 +386,41 @@ func TestAnUnknownModelFallsToANonZeroPrice(t *testing.T) {
 	record := ledger.only(t, tenantA)
 	if record.Row.ListCost.Sign() <= 0 || !strings.Contains(record.Row.ChargeDescription, "fallback") {
 		t.Fatalf("%+v", record.Row)
+	}
+}
+
+// TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure prices a row of a model
+// whose only price ends on 2026-11-01, on each side of that day, on a sheet
+// of its own. The day before, its own row prices it. On the day, the fallback
+// prices it at the figure it gives a model the sheet never names, and the
+// stored row says the sheet's price ended and on which day.
+func TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure(t *testing.T) {
+	ending, err := catalog.Parse("0.0.1", fstest.MapFS{"anthropic-2026-10-01.json": {Data: []byte(`{"Provider":"anthropic","ServiceProviderName":"Anthropic","SheetDate":"2026-10-01","rows":[
+{"RowType":"unit_price","SkuPriceId":"anthropic:claude-promoted:global:standard:all:output","ModelId":"claude-promoted","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-10-01","EffectiveEnd":"2026-11-01"},
+{"RowType":"fallback","SkuPriceId":"anthropic:fallback:output","TokenClass":"output","ListUnitPrice":"600","PricingUnit":"1000000 Tokens","FallbackBasis":"anthropic:x:global:standard:all:output","EffectiveStart":"2026-10-01","EffectiveEnd":null}]}`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		model, start, price, cost, note string
+	}{
+		{"claude-promoted", "2026-10-31T10:00:00Z", "anthropic:claude-promoted:global:standard:all:output", "10", ""},
+		{"claude-promoted", "2026-11-01T10:00:00Z", "anthropic:fallback:output", "600", "priced at the catalog fallback tier: the sheet's price for this model, tier and class ended on 2026-11-01"},
+		{"claude-unreleased", "2026-11-01T10:00:00Z", "anthropic:fallback:output", "600", focus.NoteFallback},
+	} {
+		w, ledger := memoryWorld(t)
+		w.server.Catalog = ending
+		r := row("req-1", focus.Output, 1000000)
+		r["SkuId"] = "anthropic/" + tc.model + "/output"
+		r["SkuPriceId"] = "anthropic:" + tc.model + ":global:standard:all:output"
+		r["ChargePeriodStart"], r["ChargePeriodEnd"] = tc.start, strings.Replace(tc.start, ":00Z", ":01Z", 1)
+		tags(r)[focus.TagModel] = tc.model
+		w.rows(w.token(), lines(t, r)).want(t, http.StatusOK)
+		got := ledger.only(t, tenantA).Row
+		said := strings.Contains(got.ChargeDescription, "fallback tier")
+		if got.SkuPriceID != tc.price || got.ListCost.String() != tc.cost || said != (tc.note != "") || !strings.Contains(got.ChargeDescription, tc.note) {
+			t.Errorf("%s at %s: %s at %s, %q; want %s at %s, noting %q", tc.model, tc.start, got.SkuPriceID, got.ListCost, got.ChargeDescription, tc.price, tc.cost, tc.note)
+		}
 	}
 }
 

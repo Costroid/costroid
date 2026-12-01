@@ -247,7 +247,7 @@ func runArgv(t *testing.T, argv ...string) (Result, []map[string]any, error) {
 	var rows bytes.Buffer
 	result, err := Run(context.Background(), Options{
 		Argv: argv, Budget: decimal.MustParse("5"),
-		Rows: &rows, Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: io.Discard, Catalog: pinned(t),
+		Rows: &rows, Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: io.Discard, Catalog: pinned(t), Now: testClock,
 	})
 	return result, parseRows(t, rows.Bytes()), err
 }

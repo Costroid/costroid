@@ -34,7 +34,7 @@ func recordedSubagentRows(t *testing.T) []byte {
 	var rows, stderr bytes.Buffer
 	result, err := Run(context.Background(), Options{
 		Argv: []string{agentNamed(t, "claude"), "-p", "work"}, Budget: decimal.MustParse("5"),
-		Rows: &rows, Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: &stderr, Catalog: pinned(t),
+		Rows: &rows, Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: &stderr, Catalog: pinned(t), Now: testClock,
 	})
 	if err != nil {
 		t.Fatalf("%v: %s", err, stderr.String())

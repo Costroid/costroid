@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -43,11 +44,17 @@ type Query struct {
 
 // Price is the answer to a Query.
 type Price struct {
-	SkuPriceID          string
-	ListUnitPrice       decimal.Decimal
-	PricingUnit         string
-	Fallback            bool
-	FallbackBasis       string
+	SkuPriceID    string
+	ListUnitPrice decimal.Decimal
+	PricingUnit   string
+	Fallback      bool
+	FallbackBasis string
+	// EndedOn is set on a fallback price when the sheet names the model, tier
+	// and class, and their rows that held before the query's day had all
+	// ended by it: the day the last of them ended, as YYYY-MM-DD. It is empty
+	// when no row of theirs ended by that day, as for a model the sheet never
+	// names.
+	EndedOn             string
 	ResidencyMultiplier *decimal.Decimal
 	// CacheMultiplier is the sheet's prompt_cache multiplier when the sheet
 	// states the tier's input price and not the class's, and the price is the
@@ -160,7 +167,8 @@ func (c *Catalog) ServiceProviderName(provider string) (string, error) {
 // Lookup prices one token class. At the fast tier, a cache class the sheet
 // prices only as a multiple of the input price is the fast input price times
 // the class's prompt_cache multiplier. A model, tier or class the sheet does
-// not name falls to the sheet's non-zero fallback row, and the Price says so.
+// not name, or whose price ended before the query's day, falls to the sheet's
+// non-zero fallback row, and the Price says so, and which of the two it was.
 func (c *Catalog) Lookup(q Query) (Price, error) {
 	s, ok := c.sheets[q.Provider]
 	if !ok {
@@ -387,6 +395,7 @@ func (s *sheet) fallback(r *row, q Query) (Price, error) {
 		PricingUnit:   r.PricingUnit,
 		Fallback:      true,
 		FallbackBasis: r.FallbackBasis,
+		EndedOn:       s.endedOn(q),
 	}
 	factor, err := s.fallbackResidency(q)
 	if err != nil || factor == nil {
@@ -395,4 +404,79 @@ func (s *sheet) fallback(r *row, q Query) (Price, error) {
 	answer.ListUnitPrice = price.Mul(*factor)
 	answer.ResidencyMultiplier = factor
 	return answer, nil
+}
+
+// endedOn is the day the sheet's price for the query's model, tier, class and
+// context tier ended, for a query no row of theirs prices: the latest end
+// among their rows that ended by the query's day. It is empty when none did.
+// A fast-tier class the sheet prices as a multiple of the input price ended
+// when the input price did.
+func (s *sheet) endedOn(q Query) string {
+	if ended := s.lastEnd(q); ended != "" || q.ServiceTier != TierFast {
+		return ended
+	}
+	input := q
+	input.Class = focus.InputUncached
+	return s.lastEnd(input)
+}
+
+func (s *sheet) lastEnd(q Query) string {
+	day := q.At.UTC().Format(dayLayout)
+	last := ""
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		if r.RowType != "unit_price" || r.ModelID != q.Model || r.TokenClass != string(q.Class) ||
+			r.ServiceTier != q.ServiceTier || r.RegionID != RegionGlobal || !r.holdsContext(q.ContextInputTokens) ||
+			r.EffectiveEnd == nil || *r.EffectiveEnd > day {
+			continue
+		}
+		last = max(last, *r.EffectiveEnd)
+	}
+	return last
+}
+
+// Ended is a model a sheet prices on no day from the one asked about on.
+type Ended struct {
+	Provider            string
+	ServiceProviderName string
+	Model               string
+	// On is the first day none of the model's prices holds, as YYYY-MM-DD.
+	On string
+}
+
+// Ended lists, by provider and then model, each model whose every unit price
+// in its sheet ended by at's day. Such a model prices at the fallback tier
+// from On, whatever its tier and class.
+func (c *Catalog) Ended(at time.Time) []Ended {
+	day := at.UTC().Format(dayLayout)
+	var ended []Ended
+	for _, provider := range slices.Sorted(maps.Keys(c.sheets)) {
+		s := c.sheets[provider]
+		last := map[string]string{}
+		var models []string
+		for i := range s.Rows {
+			r := &s.Rows[i]
+			if r.RowType != "unit_price" {
+				continue
+			}
+			on, seen := last[r.ModelID]
+			if !seen {
+				models = append(models, r.ModelID)
+			}
+			if r.EffectiveEnd == nil || *r.EffectiveEnd > day || (seen && on == "") {
+				last[r.ModelID] = ""
+				continue
+			}
+			if !seen || *r.EffectiveEnd > on {
+				last[r.ModelID] = *r.EffectiveEnd
+			}
+		}
+		slices.Sort(models)
+		for _, model := range models {
+			if on := last[model]; on != "" {
+				ended = append(ended, Ended{Provider: provider, ServiceProviderName: s.ServiceProviderName, Model: model, On: on})
+			}
+		}
+	}
+	return ended
 }

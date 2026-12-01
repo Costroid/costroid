@@ -79,7 +79,7 @@ func TestRunAgentFlagPlansNpx(t *testing.T) {
 		var rows, stdout, stderr bytes.Buffer
 		_, err := Run(context.Background(), Options{
 			Agent: claudecode.Name, Argv: []string{npx, "-y", "@anthropic-ai/claude-code@2.1.316", "-p", "work"},
-			Budget: budget, Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t),
+			Budget: budget, Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t), Now: testClock,
 		})
 		var reader *ReaderError
 		if !errors.As(err, &reader) {
@@ -133,23 +133,28 @@ func TestRunAgentFlagPlansNpx(t *testing.T) {
 
 // sdkProgramScript stands in for a program that runs Claude Code through the
 // Agent SDK: Claude Code writes the recorded session in its config directory,
-// timed now, and the program prints the recorded stream as its own output.
+// timed now by the tests' clock, and the program prints the recorded stream as
+// its own output.
 //
 // The time is written as Claude Code writes it, in whole milliseconds, cut
 // down. It is cut from date's nine digits of nanoseconds, never taken from
 // %3N: uutils coreutils 0.10.0's date drops the leading zeros of %3N, so in
 // the first 100 ms of every second it printed a time up to 0.9 s ahead, often
 // after the program had ended, and the session then read as outside the run.
-// A date that prints no nine digits stops the program with a message.
+// A date that prints no nine digits stops the program with a message. The
+// tests' clock stands the shift the run's tests hand it behind the wall clock.
 const sdkProgramScript = `#!/bin/sh
 printf '%%s\n' "$@" > %[1]q.argv
 env > %[1]q.env
-stamp=$(date -u +%%Y-%%m-%%dT%%H:%%M:%%S.%%N)
-case $stamp in
+wall=$(date -u +%%s.%%N)
+case $wall in
 *.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) ;;
-*) echo "date printed $stamp, not nine digits of nanoseconds" >&2; exit 3 ;;
+*) echo "date printed $wall, not nine digits of nanoseconds" >&2; exit 3 ;;
 esac
-now=${stamp%%??????}Z
+at=$(( ${wall%%.*}${wall#*.} - %[4]s ))
+seconds=${at%%?????????}
+now=$(date -u -d "@$seconds" +%%Y-%%m-%%dT%%H:%%M:%%S).${at#"$seconds"}
+now=${now%%??????}Z
 mkdir -p "$CLAUDE_CONFIG_DIR/projects/-work"
 sed "s/\"timestamp\":\"[^\"]*\"/\"timestamp\":\"$now\"/g" %[2]q > "$CLAUDE_CONFIG_DIR/projects/-work/00000000-0000-4000-8000-000000000001.jsonl"
 cat %[3]q
@@ -166,12 +171,12 @@ func sdkRun(t *testing.T, dir string, session *gateway.Session) (outcome, string
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	log := filepath.Join(t.TempDir(), "program")
 	recording := mustAbs(t, dir)
-	program := writeScript(t, "node", fmt.Sprintf(sdkProgramScript, log, filepath.Join(recording, "session.jsonl"), filepath.Join(recording, "stream.jsonl")))
+	program := writeScript(t, "node", fmt.Sprintf(sdkProgramScript, log, filepath.Join(recording, "session.jsonl"), filepath.Join(recording, "stream.jsonl"), "$"+clockShiftVariable))
 	var rows, stdout, stderr bytes.Buffer
 	result, err := Run(context.Background(), Options{
 		Agent: claudecode.SDKName, Argv: []string{program, "dist/agent.js"},
 		Budget: decimal.MustParse("0.01"), CI: cicontext.Context{Run: gatewayRun},
-		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t), Gateway: session,
+		Rows: &rows, Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr, Catalog: pinned(t), Gateway: session, Now: testClock,
 	})
 	return outcome{result: result, stdout: stdout.String(), stderr: stderr.String(), err: err, rows: parseRows(t, rows.Bytes())}, log
 }
@@ -318,12 +323,12 @@ func TestCodexSDKProgramIsStoppedAtTheCap(t *testing.T) {
 	}
 }
 
-// runAgentWith runs options with the test's catalog and buffers.
+// runAgentWith runs options with the test's catalog, clock and buffers.
 func runAgentWith(t *testing.T, options Options) outcome {
 	t.Helper()
 	var rows, stdout, stderr bytes.Buffer
 	options.Rows, options.Stdin, options.Stdout, options.Stderr = &rows, strings.NewReader(""), &stdout, &stderr
-	options.Catalog, options.Grace = pinned(t), 200*time.Millisecond
+	options.Catalog, options.Grace, options.Now = pinned(t), 200*time.Millisecond, testClock
 	result, err := Run(context.Background(), options)
 	return outcome{result: result, stdout: stdout.String(), stderr: stderr.String(), err: err, rows: parseRows(t, rows.Bytes())}
 }

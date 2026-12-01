@@ -302,7 +302,7 @@ func (s *Server) applyPrice(priced *focus.Charge, c *charge) error {
 	}
 	priced.Price = &focus.Price{SkuPriceID: price.SkuPriceID, PricingUnit: price.PricingUnit, ListUnitPrice: price.ListUnitPrice}
 	if price.Fallback {
-		priced.Notes = append(priced.Notes, focus.NoteFallback)
+		priced.Notes = append(priced.Notes, focus.FallbackNote(price.EndedOn))
 	}
 	if price.ResidencyMultiplier != nil {
 		priced.Notes = append(priced.Notes, focus.ResidencyNote(*price.ResidencyMultiplier, c.region))

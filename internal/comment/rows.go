@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -106,6 +107,11 @@ type Ledger struct {
 	FallbackPrices        []Data
 	FallbackPricesOmitted int
 	FallbackCatalogs      []Data
+	// NotNamed and Ended split the fallback rows by why the fallback tier
+	// priced them: the sheet never named the model, tier and class, or the
+	// sheet's own price for them had ended.
+	NotNamed FallbackRows
+	Ended    FallbackRows
 	// Infrastructure is what the rows that are not an agent's say. Rows and
 	// every field above count an agent's rows alone.
 	Infrastructure Infrastructure
@@ -114,6 +120,23 @@ type Ledger struct {
 	// ran are the agent, the provider and the basis the agent rows name, up
 	// to two.
 	ran []agentProvider
+}
+
+// FallbackRows names some of the rows the fallback tier priced: their models,
+// each with the day the sheet's own price ended when it did, and the price ids
+// that priced them.
+type FallbackRows struct {
+	Models        []FallbackModel
+	ModelsOmitted int
+	Prices        []Data
+	PricesOmitted int
+}
+
+// FallbackModel is a model the fallback tier priced, and the day the sheet's
+// own price for it ended, empty when the sheet never named it.
+type FallbackModel struct {
+	Name    Data
+	EndedOn string
 }
 
 // agentProvider is the agent a row's tag names, the provider its price id
@@ -173,7 +196,8 @@ func (r row) proxyCap() string {
 // fallback reports whether the writer noted the fallback tier. The note is
 // matched, never shown.
 func (r row) fallback() bool {
-	return strings.Contains(r.ChargeDescription, focus.NoteFallback)
+	noted, _ := focus.FallbackNoted(r.ChargeDescription)
+	return noted
 }
 
 // subscription reports whether the writer noted a run that proved a
@@ -249,6 +273,7 @@ type tally struct {
 	fallbackModels   map[Data]struct{}
 	fallbackPrices   map[Data]struct{}
 	fallbackCatalogs map[Data]struct{}
+	notNamed, ended  fallbackTally
 	infrastructure   infrastructureTally
 	ran              []agentProvider
 }
@@ -268,6 +293,8 @@ func ReadRows(source io.Reader) (Ledger, error) {
 		fallbackModels:   map[Data]struct{}{},
 		fallbackPrices:   map[Data]struct{}{},
 		fallbackCatalogs: map[Data]struct{}{},
+		notNamed:         newFallbackTally(),
+		ended:            newFallbackTally(),
 		infrastructure:   infrastructureTally{figures: map[infrastructureKey]*InfrastructureFigure{}},
 	}
 	err := focus.EachLine(source, total.add)
@@ -532,18 +559,46 @@ func (t *tally) note(parsed row) {
 	}
 }
 
-// noteFallback keeps what the fallback sentence names. A row without a model
+// noteFallback keeps what the fallback sentences name. A row without a model
 // tag still counts, as a model not shown.
 func (t *tally) noteFallback(parsed row) {
 	model, err := parsed.Tags.Text(focus.TagModel)
 	if err != nil {
 		model = string(notShown)
 	}
-	t.fallbackModels[Clean(model)] = struct{}{}
-	t.fallbackPrices[Clean(parsed.SkuPriceID)] = struct{}{}
+	name, price := Clean(model), Clean(parsed.SkuPriceID)
+	t.fallbackModels[name] = struct{}{}
+	t.fallbackPrices[price] = struct{}{}
 	if catalog := parsed.catalog(); catalog != "" {
 		t.fallbackCatalogs[catalog] = struct{}{}
 	}
+	why := &t.notNamed
+	_, ended := focus.FallbackNoted(parsed.ChargeDescription)
+	if ended != "" {
+		why = &t.ended
+	}
+	why.models[FallbackModel{Name: name, EndedOn: ended}] = struct{}{}
+	why.prices[price] = struct{}{}
+}
+
+// fallbackTally gathers one reason's fallback models and price ids.
+type fallbackTally struct {
+	models map[FallbackModel]struct{}
+	prices map[Data]struct{}
+}
+
+func newFallbackTally() fallbackTally {
+	return fallbackTally{models: map[FallbackModel]struct{}{}, prices: map[Data]struct{}{}}
+}
+
+// rows orders the models by the day their price ended, then by name, and
+// caps both lists as every list of names is capped.
+func (f fallbackTally) rows() FallbackRows {
+	models, modelsOmitted := cappedBy(f.models, func(a, b FallbackModel) int {
+		return cmp.Or(cmp.Compare(a.EndedOn, b.EndedOn), cmp.Compare(a.Name, b.Name))
+	})
+	prices, pricesOmitted := capped(f.prices)
+	return FallbackRows{Models: models, ModelsOmitted: modelsOmitted, Prices: prices, PricesOmitted: pricesOmitted}
 }
 
 func (t *tally) ledger() Ledger {
@@ -581,6 +636,8 @@ func (t *tally) ledger() Ledger {
 		FallbackPrices:        fallbackPrices,
 		FallbackPricesOmitted: fallbackPricesOmitted,
 		FallbackCatalogs:      fallbackCatalogs,
+		NotNamed:              t.notNamed.rows(),
+		Ended:                 t.ended.rows(),
 		Infrastructure:        t.infrastructure.infrastructure(),
 		requests:              t.requests,
 		ran:                   t.ran,
@@ -627,11 +684,12 @@ func capTraces(figures []Figure) {
 }
 
 func capped(names map[Data]struct{}) ([]Data, int) {
-	sorted := make([]Data, 0, len(names))
-	for name := range names {
-		sorted = append(sorted, name)
-	}
-	slices.Sort(sorted)
+	return cappedBy(names, cmp.Compare[Data])
+}
+
+// cappedBy is capped for names that compare does the ordering of.
+func cappedBy[T comparable](names map[T]struct{}, compare func(a, b T) int) ([]T, int) {
+	sorted := slices.SortedFunc(maps.Keys(names), compare)
 	shown := min(len(sorted), maxNames)
 	return sorted[:shown], len(sorted) - shown
 }
