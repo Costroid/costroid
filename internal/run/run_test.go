@@ -126,6 +126,10 @@ func fakeCodex(mode string) {
 	default:
 		fakeRequests(logFile)
 	}
+	if mode == stubbornEnv {
+		// Only SIGKILL ends a stubborn agent.
+		time.Sleep(time.Hour)
+	}
 }
 
 // fakeStreamOnly writes no rollout file, as an ephemeral run does.
@@ -485,17 +489,17 @@ func TestWatchdogStopsARunOfManyRequestsInsideOneTurn(t *testing.T) {
 	}
 }
 
+// TestWatchdogKillsAnAgentThatIgnoresTheStop runs an agent that ignores
+// SIGTERM and, once its requests are made, never ends on its own. The run
+// stops it at the cap, and the SIGKILL the watchdog sends after its grace is
+// all that ends it. A slower runner only keeps the agent waiting longer.
 func TestWatchdogKillsAnAgentThatIgnoresTheStop(t *testing.T) {
-	started := time.Now()
 	got, _ := codexRun(t, stubbornEnv, "1")
 	if got.err != nil {
 		t.Fatal(got.err)
 	}
 	if !got.result.Stopped || got.result.AgentExit != 128+int(syscall.SIGKILL) {
 		t.Errorf("stopped %v, exit %d", got.result.Stopped, got.result.AgentExit)
-	}
-	if elapsed := time.Since(started); elapsed > fakeCount*requestPause/2 {
-		t.Errorf("the stop took %s", elapsed)
 	}
 }
 

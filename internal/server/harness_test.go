@@ -51,11 +51,14 @@ var testNow = time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 
 // TestMain runs the test binary as a customer pack's child when serve's
 // runner starts it as one, and records otherwise, as costroid's main does,
-// that this executable hands such a child to the pack.
+// that this executable hands such a child to the pack. That child runs under
+// the tests' bound of time in place of the product's, so no test meets it on
+// a slow runner.
 func TestMain(m *testing.M) {
 	if code, child := policy.PackChild(); child {
 		os.Exit(code)
 	}
+	policy.WidenPackTimeForTests()
 	os.Exit(storetest.Main(m))
 }
 

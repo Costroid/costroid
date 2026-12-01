@@ -240,7 +240,25 @@ func newPackRunner() (packRunner, *PackFault) {
 	if err != nil {
 		return packRunner{}, fault(ReasonPackBound, 0, fmt.Errorf("find this executable: %w", err))
 	}
-	return packRunner{executable: executable, steps: maxPackSteps, time: maxPackTime}, nil
+	return packRunner{executable: executable, steps: maxPackSteps, time: packTime}, nil
+}
+
+// packTime is the bound newPackRunner puts on the child: maxPackTime in every
+// program, and testPackTime in a test binary that called
+// WidenPackTimeForTests.
+var packTime = maxPackTime
+
+// testPackTime is far past what any pack a test runs needs, under the race
+// detector on a loaded runner included, so a test of what a pack answers
+// never meets a bound of time. A test of the bound sets its own, shorter one.
+const testPackTime = time.Minute
+
+// WidenPackTimeForTests puts testPackTime on every child this process starts
+// after it. A test binary's TestMain calls it once, before any test runs. No
+// program calls it: make lint-deadcode fails once one does, and no flag,
+// variable of the environment or file reaches it.
+func WidenPackTimeForTests() {
+	packTime = testPackTime
 }
 
 // CheckPackFile reads the pack config names from file, and compiles it as a

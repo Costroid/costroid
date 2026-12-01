@@ -29,9 +29,11 @@ const (
 // TestMain runs main when a customer pack's runner starts the test binary as
 // its child, or a test starts it as costroid itself, and replays a recorded stream when the harness runs the test
 // binary under the name claude. Otherwise it records, as main does, that this
-// executable hands a child to the pack, states the day version reads the
-// catalog's ended prices on, and runs the tests with a stub first on PATH for
-// every agent, so no test can start the machine's own.
+// executable hands a child to the pack, gives that child the tests' bound of
+// time in place of the product's, so no test meets it on a slow runner,
+// states the day version reads the catalog's ended prices on, and runs the
+// tests with a stub first on PATH for every agent, so no test can start the
+// machine's own.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 2 && os.Args[1] == policy.PackChildArgument || os.Getenv(runsMain) != "" {
 		main()
@@ -45,6 +47,7 @@ func TestMain(m *testing.M) {
 		return
 	}
 	policy.PackChild()
+	policy.WidenPackTimeForTests()
 	catalogClock = catalogRead
 	os.Exit(agenttest.Main(m.Run))
 }

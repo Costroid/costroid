@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -178,4 +181,42 @@ func TestCustomerPackIsNeverReadFromTheHead(t *testing.T) {
 			t.Errorf("the check does not say the change applies after the merge:\n%s", check.Summary)
 		}
 	})
+}
+
+// TestCostroidKillsAPackAtTwoSeconds runs costroid policy as a process of its
+// own, as the binary a release ships does, on a pack whose one membership
+// test visits 2^30 leaves: over a minute of work that no step counts. costroid
+// kills its child at the product's 2 seconds, whatever bound this test binary
+// puts on the children it starts itself, as docs/policy.md says. A slower
+// runner only takes the child further past the bound.
+func TestCostroidKillsAPackAtTwoSeconds(t *testing.T) {
+	if page := readFile(t, filepath.Join(sourceDir, "..", "..", "docs", "policy.md")); !strings.Contains(page, "The child is killed at 2 seconds") {
+		t.Error("docs/policy.md does not say the child is killed at 2 seconds")
+	}
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pack strings.Builder
+	pack.WriteString("package costroid.pack\n\n")
+	for _, side := range []string{"a", "b"} {
+		fmt.Fprintf(&pack, "%s_0 := {\"rows\": input.rows}\n", side)
+		for depth := 1; depth <= 30; depth++ {
+			fmt.Fprintf(&pack, "%s_%d := object.union({\"left\": %[1]s_%[3]d}, {\"right\": %[1]s_%[3]d})\n", side, depth, depth-1)
+		}
+	}
+	pack.WriteString("\nresults contains {\"rule\": \"team_rule\", \"outcome\": \"warn\", \"reason\": \"reached\"} if {\n\ta_30 in [b_30]\n}\n")
+	directory := t.TempDir()
+	config, source := filepath.Join(directory, "costroid.yml"), filepath.Join(directory, "pack.rego")
+	writeFile(t, config, "policy_pack: pack.rego\n")
+	writeFile(t, source, pack.String())
+	command := exec.Command(self, "policy", "--rows", recordedRows, "--config", config, "--pack", source)
+	command.Dir = directory
+	command.Env = append(os.Environ(), runsMain+"=1", "GITHUB_ACTIONS=", "GITLAB_CI=")
+	var stderr bytes.Buffer
+	command.Stderr = &stderr
+	err = command.Run()
+	if want := "costroid: warning: policy: customer pack: " + policy.ReasonPackBound + ": the pack did not answer within 2s\n"; err != nil || stderr.String() != want {
+		t.Errorf("costroid policy ended with %v and wrote %q; want exit 0, as the warn-only period holds the failure, and %q", err, stderr.String(), want)
+	}
 }

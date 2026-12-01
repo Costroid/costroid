@@ -19,9 +19,9 @@ import (
 // parent's reached it: a variable of the environment, a file in its working
 // directory, or a descriptor beyond its pipes. Started under a name in
 // fakeChildren, it then answers as that child does. Otherwise it records, as
-// costroid's main does, that this executable hands a child to the pack, and
-// runs the tests with a stub first on PATH for every agent, since the package
-// starts processes.
+// costroid's main does, that this executable hands a child to the pack, puts
+// testPackTime on that child in place of maxPackTime, and runs the tests with
+// a stub first on PATH for every agent, since the package starts processes.
 func TestMain(m *testing.M) {
 	if len(os.Args) == 2 && os.Args[1] == PackChildArgument {
 		if problem := inheritedProblem(); problem != "" {
@@ -30,12 +30,13 @@ func TestMain(m *testing.M) {
 		}
 		if child, fake := fakeChildren[filepath.Base(os.Args[0])]; fake {
 			child()
-			os.Exit(0)
+			exitChild(0)
 		}
 		code, _ := PackChild()
-		os.Exit(code)
+		exitChild(code)
 	}
 	PackChild()
+	WidenPackTimeForTests()
 	os.Exit(agenttest.Main(m.Run))
 }
 
@@ -139,15 +140,15 @@ func fakeRunner(t *testing.T, name string) packRunner {
 	if err := os.Symlink(self, link); err != nil {
 		t.Fatal(err)
 	}
-	return packRunner{executable: link, steps: maxPackSteps, time: maxPackTime}
+	return packRunner{executable: link, steps: maxPackSteps, time: packTime}
 }
 
-// childRunner is the runner RunCustomerPack builds.
+// childRunner is the runner RunCustomerPack builds in this test binary.
 func childRunner(t testing.TB) packRunner {
 	t.Helper()
-	executable, err := selfExecutable()
-	if err != nil {
-		t.Fatal(err)
+	runner, problem := newPackRunner()
+	if problem != nil {
+		t.Fatal(problem)
 	}
-	return packRunner{executable: executable, steps: maxPackSteps, time: maxPackTime}
+	return runner
 }

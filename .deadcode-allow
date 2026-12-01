@@ -1,9 +1,12 @@
 # Functions that no program of this module calls yet, each with the date it
 # was listed and the change that will call it. make lint-deadcode fails on an
 # unreached function missing here, and on a line whose function is reached.
-# A line still here when its change is dropped goes, with its function.
+# A line still here when its change is dropped goes, with its function. A
+# function that only a test binary may call stays listed for good, with the
+# reason, so the list fails the day a program calls it.
 #
 # The catalog's Sigstore bundles, catalog.Signatures, are a variable, which
 # deadcode does not judge. Only tests read them until the binary verifies the
 # catalog against Sigstore's trusted root.
 
+2026-12-01 internal/policy.WidenPackTimeForTests only a test binary's TestMain calls it; a program that did would run customer packs past the 2 seconds

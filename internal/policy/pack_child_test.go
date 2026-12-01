@@ -23,10 +23,15 @@ func hostilePack(t *testing.T, name string) []byte {
 	return data
 }
 
+// deadlineFault opens the detail of a fault whose child the parent killed at
+// its bound of time.
+const deadlineFault = ReasonPackBound + ": the pack did not answer within "
+
 // assertChildFault runs a pack through runner and holds the run to a fault
-// of reason, an answer within the deadline and a second, no process left
-// behind, and a verdict it fails.
-func assertChildFault(t *testing.T, name string, runner packRunner, source []byte, reason string) time.Duration {
+// of reason, no process left behind, and a verdict it fails. A runner under
+// testPackTime must end by its own cause, never at that bound; one under a
+// shorter bound a test set must end at it, and no sooner.
+func assertChildFault(t *testing.T, name string, runner packRunner, source []byte, reason string) {
 	t.Helper()
 	cases := baseCases(t)
 	start := time.Now()
@@ -35,8 +40,9 @@ func assertChildFault(t *testing.T, name string, runner packRunner, source []byt
 	if problem == nil || problem.Reason() != reason || len(results) > 0 {
 		t.Fatalf("%s: %+v, %v", name, results, problem)
 	}
-	if elapsed > runner.time+time.Second {
-		t.Errorf("%s: answered after %s, past %s", name, elapsed, runner.time)
+	atBound := strings.HasPrefix(problem.Detail(), deadlineFault+runner.time.String())
+	if atBound != (runner.time < testPackTime) || (atBound && elapsed < runner.time) {
+		t.Errorf("%s: %q after %s, under a bound of %s", name, problem.Detail(), elapsed, runner.time)
 	}
 	if children := livingChildren(t); len(children) > 0 {
 		t.Errorf("%s left %d processes: %q", name, len(children), children)
@@ -49,7 +55,6 @@ func assertChildFault(t *testing.T, name string, runner packRunner, source []byt
 		}
 	}
 	t.Logf("%s: %v after %s", name, problem, elapsed)
-	return elapsed
 }
 
 func TestAPackThatCrashesItsChildIsAFault(t *testing.T) {
@@ -64,14 +69,23 @@ func TestAPackThatCrashesItsChildIsAFault(t *testing.T) {
 	}
 }
 
+// TestAPackPastItsDeadlineLeavesNoProcess puts a bound of a quarter second
+// on a child that sleeps for an hour, and on the pack's own child running
+// each of two packs whose work no step counts: a type check of about 12
+// seconds, and one comparison of about 6 seconds. Each child is killed at the
+// bound and no sooner, the fault names the bound, and no process is left. A
+// slower runner only takes each child further past the bound.
 func TestAPackPastItsDeadlineLeavesNoProcess(t *testing.T) {
-	for _, name := range []string{"type-check.rego", "doubling-step.rego"} {
-		if elapsed := assertChildFault(t, name, childRunner(t), hostilePack(t, name), ReasonPackBound); elapsed < maxPackTime {
-			t.Errorf("%s ended after %s, before the deadline it should have reached", name, elapsed)
-		}
-	}
+	const bound = 250 * time.Millisecond
 	warn := []byte("package costroid.pack\n\nresults contains {\"rule\": \"team_rule\", \"outcome\": \"warn\", \"reason\": \"x\"}\n")
-	assertChildFault(t, "a child that never answers", fakeRunner(t, "hang-child"), warn, ReasonPackBound)
+	hang := fakeRunner(t, "hang-child")
+	hang.time = bound
+	assertChildFault(t, "a child that never answers", hang, warn, ReasonPackBound)
+	for _, name := range []string{"type-check.rego", "doubling-step.rego"} {
+		runner := childRunner(t)
+		runner.time = bound
+		assertChildFault(t, name, runner, hostilePack(t, name), ReasonPackBound)
+	}
 }
 
 func TestTheChildSeesAnEmptyEnvironment(t *testing.T) {
