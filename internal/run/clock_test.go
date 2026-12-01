@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -52,13 +53,31 @@ var startedOn = time.Now().UTC().Format(time.DateOnly)
 // or failing by the calendar.
 func pinned(t *testing.T) *catalog.Catalog {
 	t.Helper()
-	return endedRelease(t, func(_ string, data []byte) []byte { return data })
+	c, err := pinnedOnce()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
+
+// pinnedOnce builds that catalog once for the test binary. A parsed catalog
+// is only read, so every test shares it.
+var pinnedOnce = sync.OnceValues(func() (*catalog.Catalog, error) {
+	return endRelease(func(_ string, data []byte) []byte { return data })
+})
 
 // endedRelease reads the embedded release, passes each sheet through edit,
 // ends every row on the day the test binary started and parses the result.
 func endedRelease(t *testing.T, edit func(name string, data []byte) []byte) *catalog.Catalog {
 	t.Helper()
+	c, err := endRelease(edit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func endRelease(edit func(name string, data []byte) []byte) (*catalog.Catalog, error) {
 	release := fstest.MapFS{}
 	err := fs.WalkDir(catalogdata.Sheets, catalogdata.Version, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() || filepath.Ext(path) != ".json" {
@@ -76,13 +95,9 @@ func endedRelease(t *testing.T, edit func(name string, data []byte) []byte) *cat
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
-	c, err := catalog.Parse(catalogdata.Version, release)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return c
+	return catalog.Parse(catalogdata.Version, release)
 }
 
 // endEveryRow ends each row of a sheet on day at the latest: a row that ends

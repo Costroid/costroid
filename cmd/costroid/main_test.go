@@ -14,7 +14,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/Costroid/costroid/internal/agenttest"
 	"github.com/Costroid/costroid/internal/cli"
@@ -46,7 +45,7 @@ func TestMain(m *testing.M) {
 		return
 	}
 	policy.PackChild()
-	catalogClock = func() time.Time { return catalogRead }
+	catalogClock = catalogRead
 	os.Exit(agenttest.Main(m.Run))
 }
 

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,15 +15,18 @@ import (
 
 // catalogRead is the day the tests' version and doctor read the embedded
 // catalog's ended prices on: the day its sheets were read, before any price
-// in them ended. A test that means another day states it.
-var catalogRead = func() time.Time {
+// in them ended. A test that means another day states it. It is read on its
+// first use and never when the binary starts: the binary also starts as a
+// customer pack's child, which has two seconds to answer, and as main for
+// the tests that run a command, and neither reads a sheet for this.
+var catalogRead = sync.OnceValue(func() time.Time {
 	day, known := catalog.PricesRead(catalogdata.Version)
 	read, err := time.Parse(time.DateOnly, day)
 	if !known || err != nil {
 		panic("the embedded catalog states no day its prices were read")
 	}
 	return read
-}()
+})
 
 // endedOn lists catalog 0.4.3's models whose every price ended by a day, as
 // version and doctor say each, from the day the sheets were read to a day
@@ -67,7 +71,7 @@ func TestVersionWarnsOfEachPriceThatEnded(t *testing.T) {
 	t.Cleanup(func() { catalogClock = running })
 	want := map[string]string{}
 	for _, args := range [][]string{{"version", "--verbose"}, {"version"}, {"--version"}, {"version", "--json"}} {
-		catalogClock = func() time.Time { return catalogRead }
+		catalogClock = catalogRead
 		_, want[strings.Join(args, " ")], _ = execute(t, args...)
 	}
 	shown := docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/catalog.md", Heading: "A price that ended", Language: "text"})
