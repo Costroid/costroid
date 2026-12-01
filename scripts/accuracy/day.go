@@ -116,7 +116,8 @@ func digestOf(directory string) (string, error) {
 }
 
 // reconciledRow is one row of `costroid reconcile --out`. Amounts stay the
-// strings the command wrote.
+// strings the command wrote. rounding is the cost report's rounding, read
+// from the row's own figures as `costroid reconcile` reads it.
 type reconciledRow struct {
 	Source     string        `json:"source"`
 	Credential string        `json:"credential"`
@@ -125,6 +126,7 @@ type reconciledRow struct {
 	Tokens     []tokenFigure `json:"tokens"`
 	Dollars    *dollarFigure `json:"dollars"`
 	Span       *spanFigure   `json:"span"`
+	rounding   reconcile.Rounding
 }
 
 // spanFigure is the days a run crossed midnight UTC over, compared as one on
@@ -264,6 +266,11 @@ func readReconciled(path string) ([]reconciledRow, error) {
 		if err := json.Unmarshal(scanner.Bytes(), &row); err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+		rounding, err := reconcile.StoredRounding(scanner.Bytes())
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		row.rounding = rounding
 		rows = append(rows, row)
 	}
 	return rows, scanner.Err()
@@ -466,17 +473,18 @@ func judgeIn(row reconciledRow, pass []reconciledRow) (line, error) {
 	if err != nil {
 		return line{}, err
 	}
-	judged.day, judged.tokens, judged.dollars = row.Day, nil, nil
+	judged.day, judged.tokens, judged.dollars, judged.rounding = row.Day, nil, nil, reconcile.Rounding{}
 	return judged, nil
 }
 
 // judge reads one reconciliation row. Tokens and prices pass only as
-// `reconcile` judged them. Each class's dollars pass within 1%, as
-// `reconcile` judged them, where the cost report splits them. The day's
-// dollars pass within 10%, or within 10% once the named causes are taken out
-// of the residual.
+// `reconcile` judged them, at the precision the cost report states. Each
+// class's dollars pass within 1%, as `reconcile` judged them, where the cost
+// report splits them, or by less than the report's rounding of the lines in
+// the class. The day's dollars pass within 10%, or within 10% once the named
+// causes are taken out of the residual.
 func judge(row reconciledRow) (line, error) {
-	judged := line{day: row.Day, tokens: row.Tokens, dollars: row.Dollars}
+	judged := line{day: row.Day, tokens: row.Tokens, dollars: row.Dollars, rounding: row.rounding}
 	switch reconcile.State(row.State) {
 	case reconcile.Pending:
 		judged.failures = append(judged.failures, failPending)
@@ -492,7 +500,11 @@ func judge(row reconciledRow) (line, error) {
 	if row.Dollars == nil {
 		return line{}, errors.New("a settled row has no dollar figures")
 	}
-	if slices.ContainsFunc(row.Dollars.Classes, func(class classFigure) bool { return !class.Within }) {
+	missed := func(class classFigure) bool {
+		_, rounded := row.rounding.Within(focus.TokenClass(class.Class))
+		return !class.Within && !rounded
+	}
+	if slices.ContainsFunc(row.Dollars.Classes, missed) {
 		judged.failures = append(judged.failures, failClassDollars)
 	}
 	switch reconcile.DollarVerdict(row.Dollars.Verdict) {

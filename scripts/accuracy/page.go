@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/reconcile"
 )
 
@@ -26,7 +27,8 @@ const (
 // it. A line with no failures passed. explained says it passed only once the
 // residual's named causes were taken out. writer is the Costroid release the
 // day's agent ran under, empty when the day does not name it. shared is the
-// runs that spent on the key that day outside Costroid.
+// runs that spent on the key that day outside Costroid. rounding is the cost
+// report's rounding the dollars were compared at.
 type line struct {
 	day string
 	named
@@ -34,6 +36,7 @@ type line struct {
 	shared    []sharedRun
 	tokens    []tokenFigure
 	dollars   *dollarFigure
+	rounding  reconcile.Rounding
 	failures  []string
 	explained bool
 	digest    string
@@ -116,7 +119,9 @@ Through 2026-11-15 other workflows in that repository spent on the same key, and
 
 Measured cost is what the day's rows on the key cost at list price, from Costroid's own rows. It reads on a day with no provider report as well, so the test's spend is always on the page.
 
-` + "`go run ./scripts/accuracy -write docs/accuracy.md -record internal/accuracy/record.go`" + ` re-runs ` + "`costroid reconcile`" + ` on each day's inputs and writes this page. A day passes when every token class matches the usage report within 1%, every price the cost report implies equals the catalog's to the last digit the report states, each token class's list-price dollars land within 1% of the cost report's where the report splits them by class, and the day's list-price dollars land within 10% of the cost report, or within 10% once the residual's named causes are taken out. [Compare a ledger with a provider's report](reconcile.md) defines each step and each cause.
+` + "`go run ./scripts/accuracy -write docs/accuracy.md -record internal/accuracy/record.go`" + ` re-runs ` + "`costroid reconcile`" + ` on each day's inputs and writes this page. A day passes when every token class matches the usage report within 1%, every price the cost report implies equals the catalog's to the last digit the report states, each token class's list-price dollars land within 1% of the cost report's, or less than the report's rounding from it, where the report splits them by class, and the day's list-price dollars land within 10% of the cost report, or within 10% once the residual's named causes are taken out. [Compare a ledger with a provider's report](reconcile.md) defines each step and each cause.
+
+Anthropic's cost report writes cents to six places, so its last written digit is USD 0.00000001, and a day is compared at that unit. From the day 2026-11-23 the reports this test saves round each line to USD 0.000001 and fill the last two places with zeros. A day from 2026-11-23 whose every figure from the report is a whole multiple of USD 0.000001 is compared at USD 0.000001 instead, and its line says so. The report rounds each line to the nearest unit, so its figure sits at most half a unit from the true amount. The rule allows less than one unit a line, the rule the reconciliation contract states for a price, so it holds whichever way a provider rounds. A price matches when the catalog's figure lands less than one unit a line from the report's. A class's dollars more than 1% from the report's pass when the difference is less than one unit a line, and the class names that rounding.
 
 Each day names the Costroid release its agent ran under, which the agent's job records on the day it runs. A day fails when it names no release or a build that is no release. It also fails when its release was superseded more than 7 days before the day. Several releases can ship in one day, so the rule counts days, not releases: a release passes when it was the newest at some moment in the 7 days before the day or on the day itself.
 
@@ -195,7 +200,7 @@ func renderDays(w io.Writer, lines []line) {
 	fmt.Fprintln(w, "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	for _, l := range lines {
 		fmt.Fprintf(w, "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | `%s` |\n", l.day, cell(l.source), writerCell(l), cell(l.catalog), cell(l.measured),
-			tokensCell(l.tokens), dollarsCell(l.dollars), residualCell(l.dollars), causesCell(l.dollars, l.shared), l.verdict(), l.digest)
+			tokensCell(l.tokens), dollarsCell(l.dollars, l.rounding), residualCell(l.dollars), causesCell(l.dollars, l.shared), l.verdict(), l.digest)
 	}
 }
 
@@ -221,7 +226,11 @@ func tokensCell(checks []tokenFigure) string {
 	return strings.Join(parts, "; ")
 }
 
-func dollarsCell(dollars *dollarFigure) string {
+// dollarsCell states the day's dollars and each class's. A class that passed
+// by less than the report's rounding, outside 1%, names that rounding, and a
+// day the report rounds to fewer places than it writes names the precision
+// it was compared at.
+func dollarsCell(dollars *dollarFigure, rounding reconcile.Rounding) string {
 	if dollars == nil {
 		return noFigure
 	}
@@ -232,7 +241,14 @@ func dollarsCell(dollars *dollarFigure) string {
 	parts := []string{fmt.Sprintf("%s / %s (%s)", cell(dollars.Ledger), cell(dollars.Provider), gap)}
 	for _, class := range dollars.Classes {
 		gap, _ := gapOf(class.Delta, class.Provider)
-		parts = append(parts, fmt.Sprintf("%s %s / %s (%s)", cell(class.Class), cell(class.Ledger), cell(class.Provider), gap))
+		said := gap.String()
+		if _, rounded := rounding.Within(focus.TokenClass(class.Class)); rounded {
+			said += ", " + rounding.Inside()
+		}
+		parts = append(parts, fmt.Sprintf("%s %s / %s (%s)", cell(class.Class), cell(class.Ledger), cell(class.Provider), said))
+	}
+	if rounding.Precision.Rounded {
+		parts = append(parts, "compared at USD "+rounding.Precision.Unit().String()+", the cost report's precision on this day")
 	}
 	return strings.Join(parts, "; ")
 }

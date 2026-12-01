@@ -102,20 +102,60 @@ type priceKey struct {
 }
 
 // lineFigure is the report's list figure for one priceKey: the sum of its
-// lines, and the sum of their last digits, which bounds how far the sum can
-// sit from the exact amount. unstated marks a line with no list figure.
+// lines, the sum of their last written digits, and how many lines it sums.
+// The units bound how far the sum can sit from the exact amount. unstated
+// marks a line with no list figure.
 type lineFigure struct {
 	list, unit decimal.Decimal
+	lines      int64
 	unstated   bool
 }
 
-// prices proves each price the day's cost report implies. The proof reads
-// the provider's two reports and the catalog. The ledger only names which
-// context tier a price is held to, where the catalog prices more than one.
-func (c comparison) prices(key Key, group *ledgerGroup, usage []Usage) ([]PriceCheck, []string, error) {
+// within is how far the figure may sit from the exact amount: the sum of its
+// lines' last written digits, or one unit of the precision per line where the
+// report rounds to fewer places than it writes.
+func (f *lineFigure) within(precision Precision) decimal.Decimal {
+	if precision.Rounded {
+		return precision.Unit().Mul(decimal.FromInt(f.lines))
+	}
+	return f.unit
+}
+
+// proof is one line's price check before it is judged, with what judging it
+// reads, or the note that says why the line proves no price.
+type proof struct {
+	check  *PriceCheck
+	figure *lineFigure
+	price  catalog.Price
+	tiers  []catalog.Price
+	note   string
+}
+
+// judgePrices judges each proof at the report's precision, in order, and
+// returns the checks, and the notes with each proof's note after them.
+func judgePrices(proofs []proof, precision Precision, notes []string) ([]PriceCheck, []string) {
+	checks := []PriceCheck{}
+	for _, each := range proofs {
+		if each.check == nil {
+			notes = appendNote(notes, each.note)
+			continue
+		}
+		bound := each.figure.within(precision)
+		each.check.Match = proves(each.figure.list, bound, each.check.Tokens, each.price)
+		checks = append(checks, *each.check)
+		notes = appendNote(notes, why(each.check, each.price, each.tiers, each.figure.list, bound))
+	}
+	return checks, notes
+}
+
+// prices places each price the day's cost report implies, for judging. The
+// proof reads the provider's two reports and the catalog. The ledger only
+// names which context tier a price is held to, where the catalog prices more
+// than one.
+func (c comparison) prices(key Key, group *ledgerGroup, usage []Usage) ([]proof, []string, error) {
 	figures, tiered, unread, notes := splitLines(c.report.costLines(key))
 	if figures == nil {
-		return []PriceCheck{}, notes, nil
+		return nil, notes, nil
 	}
 	for _, record := range usage {
 		for class, tokens := range record.Tokens {
@@ -133,18 +173,15 @@ func (c comparison) prices(key Key, group *ledgerGroup, usage []Usage) ([]PriceC
 		}
 	}
 	walk := walker{catalog: c.options.Catalog, source: c.report.Source, at: parseDay(key.Day)}
-	checks := []PriceCheck{}
+	var proofs []proof
 	for _, line := range sortedLines(figures) {
-		check, note, err := walk.prove(line, figures[line], group, usage)
+		placed, err := walk.prove(line, figures[line], group, usage)
 		if err != nil {
 			return nil, nil, err
 		}
-		if check != nil {
-			checks = append(checks, *check)
-		}
-		notes = appendNote(notes, note)
+		proofs = append(proofs, placed)
 	}
-	return checks, notes, nil
+	return proofs, notes, nil
 }
 
 // splitLines totals the token lines by model and class. It returns no figures
@@ -184,6 +221,7 @@ func splitLines(lines []Cost) (map[priceKey]*lineFigure, bool, map[string]bool, 
 		}
 		figure.list = figure.list.Add(line.ListFigure.Value)
 		figure.unit = figure.unit.Add(line.ListFigure.Unit)
+		figure.lines++
 	}
 	if figures == nil && whole {
 		notes = appendNote(notes, "the cost report does not split token cost by class, so no price is proven")
@@ -203,9 +241,10 @@ func sortedLines(figures map[priceKey]*lineFigure) []priceKey {
 	return lines
 }
 
-// prove holds one line to the catalog. It returns no check, and a note that
-// says why, for a line no single list price can be proven on.
-func (w walker) prove(line priceKey, figure *lineFigure, group *ledgerGroup, usage []Usage) (*PriceCheck, string, error) {
+// prove places one line against the catalog, for judging. It returns no
+// check, and a note that says why, for a line no single list price can be
+// proven on.
+func (w walker) prove(line priceKey, figure *lineFigure, group *ledgerGroup, usage []Usage) (proof, error) {
 	tokens, served := servedTokens(usage, line)
 	name := line.model + " " + string(line.class)
 	if line.tier == "" {
@@ -215,28 +254,28 @@ func (w walker) prove(line priceKey, figure *lineFigure, group *ledgerGroup, usa
 		case 1:
 			line.tier, line.region = served[0].tier, served[0].region
 		default:
-			return nil, fmt.Sprintf("%s was served at %d tiers the cost report does not split, so its price is not proven", name, len(served)), nil
+			return proof{note: fmt.Sprintf("%s was served at %d tiers the cost report does not split, so its price is not proven", name, len(served))}, nil
 		}
 	}
 	switch {
 	case w.source == SourceAnthropic && line.tier == tierPriority:
-		return nil, fmt.Sprintf("%s at the priority tier carries no token cost on the report, because the commitment is billed elsewhere, so its price is not proven", name), nil
+		return proof{note: fmt.Sprintf("%s at the priority tier carries no token cost on the report, because the commitment is billed elsewhere, so its price is not proven", name)}, nil
 	case figure.unstated:
-		return nil, fmt.Sprintf("the report states no list figure for %s, so its price is not proven", name), nil
+		return proof{note: fmt.Sprintf("the report states no list figure for %s, so its price is not proven", name)}, nil
 	case tokens.Sign() == 0 && figure.list.Sign() == 0:
-		return nil, "", nil
+		return proof{}, nil
 	}
 	tiers, err := w.contextTiers(line)
 	if err != nil {
-		return nil, "", err
+		return proof{}, err
 	}
 	price, held := heldTo(tiers, group.skus[line], line.region)
 	if !held {
-		return nil, fmt.Sprintf("the catalog prices %s at %d context tiers, and the report does not say which the tokens fell in, so its price is not proven", name, len(tiers)), nil
+		return proof{note: fmt.Sprintf("the catalog prices %s at %d context tiers, and the report does not say which the tokens fell in, so its price is not proven", name, len(tiers))}, nil
 	}
 	implied, err := impliedPrice(figure.list, tokens)
 	if err != nil {
-		return nil, "", err
+		return proof{}, err
 	}
 	check := &PriceCheck{
 		Model:            line.model,
@@ -248,21 +287,22 @@ func (w walker) prove(line priceKey, figure *lineFigure, group *ledgerGroup, usa
 		ImpliedUnitPrice: implied,
 		CatalogUnitPrice: price.ListUnitPrice,
 		SkuPriceID:       price.SkuPriceID,
-		Match:            proves(figure, tokens, price),
 	}
-	return check, why(check, price, tiers, figure), nil
+	return proof{check: check, figure: figure, price: price, tiers: tiers}, nil
 }
 
-// proves reports whether tokens at the price land within the report's last
-// stated digit of its figure.
-func proves(figure *lineFigure, tokens decimal.Decimal, price catalog.Price) bool {
+// proves reports whether tokens at the price land less than bound from the
+// report's figure. The bound is one unit of the last digit the report states
+// per line, so the figure is ours rounded to that digit, up, down or to the
+// nearest.
+func proves(list, bound, tokens decimal.Decimal, price catalog.Price) bool {
 	expected := tokens.Mul(price.ListUnitPrice).DivPow10(tokensPerMillion)
-	return absolute(figure.list.Sub(expected)).Cmp(figure.unit) < 0
+	return absolute(list.Sub(expected)).Cmp(bound) < 0
 }
 
 // why names what a reader needs beside a check: a fallback price, or another
 // context tier the report's figure matches.
-func why(check *PriceCheck, price catalog.Price, tiers []catalog.Price, figure *lineFigure) string {
+func why(check *PriceCheck, price catalog.Price, tiers []catalog.Price, list, bound decimal.Decimal) string {
 	if price.Fallback {
 		return fmt.Sprintf("the catalog has no price for %s %s at the %s tier, so it is held to the fallback %s", check.Model, check.Class, check.Tier, price.SkuPriceID)
 	}
@@ -270,7 +310,7 @@ func why(check *PriceCheck, price catalog.Price, tiers []catalog.Price, figure *
 		return ""
 	}
 	for _, other := range tiers {
-		if other.SkuPriceID != price.SkuPriceID && proves(figure, check.Tokens, other) {
+		if other.SkuPriceID != price.SkuPriceID && proves(list, bound, check.Tokens, other) {
 			return fmt.Sprintf("the report prices %s %s at the catalog's %s, not %s, which the ledger priced it at", check.Model, check.Class, other.SkuPriceID, price.SkuPriceID)
 		}
 	}

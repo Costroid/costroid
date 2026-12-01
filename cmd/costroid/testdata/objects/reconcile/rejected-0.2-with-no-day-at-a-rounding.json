@@ -1,0 +1,25 @@
+{
+  "schema": "costroid.reconcile/0.2",
+  "rows": [
+    {
+      "source": "anthropic",
+      "credential": "apikey_01Example",
+      "day": "2026-11-22",
+      "state": "matched"
+    }
+  ],
+  "unmatched": [],
+  "refused": [],
+  "count": {
+    "misses": 0
+  },
+  "compared_at": [
+    {
+      "source": "anthropic",
+      "credential": "apikey_01Example",
+      "day": "2026-11-22",
+      "unit": "0.00000001",
+      "read": "written_digit"
+    }
+  ]
+}

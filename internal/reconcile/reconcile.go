@@ -307,32 +307,54 @@ func (c comparison) row(key Key) (Row, error) {
 	if group.upstream {
 		row.Notes = append(row.Notes, "rows drawn on a gateway's run keys are compared under the provider key the gateway holds, so the provider's figure counts every request the gateway sent with it")
 	}
-	prices, notes, err := c.prices(key, group, usage)
+	proofs, notes, err := c.prices(key, group, usage)
 	if err != nil {
 		return Row{}, err
 	}
+	var dollarNotes []string
+	if !row.laterInSpan() {
+		days := []string{key.Day}
+		if row.Span != nil {
+			days = daysFrom(row.Span.From, row.Span.To)
+		}
+		dollars, said, err := c.dollars(key, days, joined)
+		if err != nil {
+			return Row{}, err
+		}
+		row.Dollars, dollarNotes = &dollars, said
+	}
+	for _, placed := range proofs {
+		if placed.check != nil {
+			row.Prices = append(row.Prices, *placed.check)
+		}
+	}
+	precision, _ := precisionOf(key.Source, key.Day, row.reportFigures())
+	prices, notes := judgePrices(proofs, precision, notes)
 	row.Prices = prices
 	row.Notes = append(row.Notes, notes...)
+	if precision.Rounded {
+		row.Notes = append(row.Notes, fmt.Sprintf("the cost report rounds this day's amounts to USD %s and writes them to six places of a cent, so each price is held to USD %s per line of the report", precision.Unit(), precision.Unit()))
+	}
 	if priceMissed(prices) {
 		if row.State == Matched {
 			row.State = PriceMiss
 		}
 		row.Notes = append(row.Notes, "a price the report implies missed the catalog past the report's last stated digit: this is a defect")
 	}
-	if row.laterInSpan() {
-		return row, nil
+	row.Notes = append(row.Notes, dollarNotes...)
+	rounding := row.Rounding()
+	for _, held := range rounding.Classes {
+		row.Notes = append(row.Notes, roundingNote(row.Dollars, held, rounding))
 	}
-	days := []string{key.Day}
-	if row.Span != nil {
-		days = daysFrom(row.Span.From, row.Span.To)
-	}
-	dollars, notes, err := c.dollars(key, days, joined)
-	if err != nil {
-		return Row{}, err
-	}
-	row.Dollars = &dollars
-	row.Notes = append(row.Notes, notes...)
 	return row, nil
+}
+
+// roundingNote says why a class reads within false on a row that matched:
+// its difference is more than 1% and inside the report's rounding.
+func roundingNote(dollars *DollarCheck, held ClassRounding, rounding Rounding) string {
+	index := slices.IndexFunc(dollars.Classes, func(class ClassDollars) bool { return class.Class == held.Class })
+	delta := dollars.Classes[index].Delta
+	return fmt.Sprintf("%s list dollars differ from the cost report's by %s USD, more than 1%%, and the difference is %s", held.Class, absolute(delta), rounding.Inside())
 }
 
 // spanKey is one span of one credential.

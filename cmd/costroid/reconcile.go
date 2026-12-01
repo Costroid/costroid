@@ -48,10 +48,15 @@ type reconcileFlags struct {
 	json bool
 }
 
-// reconcileSchema names the object reconcile --json prints.
-const reconcileSchema = "costroid.reconcile/0.1"
+// reconcileSchema names the object reconcile --json prints. Version 0.2 adds
+// compared_at, and is written only when a row was compared at the report's
+// rounding, which 0.1 cannot state: every other object is 0.1, byte for byte.
+const (
+	reconcileSchema    = "costroid.reconcile/0.1"
+	reconcileSchemaV02 = "costroid.reconcile/0.2"
+)
 
-// comparison is what reconcile found: costroid.reconcile/0.1.
+// comparison is what reconcile found: costroid.reconcile/0.1 or 0.2.
 type comparison struct {
 	Schema string `json:"schema"`
 	// Rows are the reconciliation rows, as --out keeps them.
@@ -64,6 +69,9 @@ type comparison struct {
 		// Misses counts the comparisons with a token miss or a price miss.
 		Misses int `json:"misses"`
 	} `json:"count"`
+	// ComparedAt states, for each row that compared figures, the unit its
+	// dollars were compared at and how it was read. Version 0.2 only.
+	ComparedAt []reconcile.ComparedAt `json:"compared_at,omitempty"`
 }
 
 type unmatchedCredential struct {
@@ -92,6 +100,9 @@ func comparisonOf(result reconcile.Result) comparison {
 		found.Refused = append(found.Refused, refusedDay{Key: refused.Key, Field: refused.Field, Figure: refused.Figure, Message: refused.Error()})
 	}
 	found.Count.Misses = result.Misses()
+	if compared, rounded := reconcile.ComparedAtOf(result.Rows); rounded {
+		found.Schema, found.ComparedAt = reconcileSchemaV02, compared
+	}
 	return found
 }
 

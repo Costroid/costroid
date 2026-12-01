@@ -122,7 +122,7 @@ func TestOnePriceOffByOneCentPerMillionIsADefect(t *testing.T) {
 		"0.5005":       false,
 		"0.4999999999": true,
 	} {
-		if got := proves(&lineFigure{list: decimal.MustParse(figure), unit: unit}, tokens, price); got != match {
+		if got := proves(decimal.MustParse(figure), unit, tokens, price); got != match {
 			t.Errorf("%s USD for 50000 tokens at 10 per 1M with a last digit of 0.00000001: match %t, want %t", figure, got, match)
 		}
 	}

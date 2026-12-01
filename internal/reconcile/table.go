@@ -64,6 +64,7 @@ func renderTokens(w io.Writer, row Row) {
 }
 
 func renderPrices(w io.Writer, row Row) {
+	precision := row.Rounding().Precision
 	for _, check := range row.Prices {
 		implied := notApplicable
 		if check.ImpliedUnitPrice != nil {
@@ -72,6 +73,9 @@ func renderPrices(w io.Writer, row Row) {
 		verdict := "match"
 		if !check.Match {
 			verdict = "MISS"
+		}
+		if precision.Rounded {
+			verdict += " at USD " + precision.Unit().String()
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", row.Source, row.Credential, row.Day, check.Model, check.Tier, check.Region,
 			check.Class, check.Tokens, check.ProviderList, implied, check.CatalogUnitPrice, verdict)
@@ -82,10 +86,14 @@ func renderClassDollars(w io.Writer, row Row) {
 	if row.Dollars == nil {
 		return
 	}
+	rounding := row.Rounding()
 	for _, check := range row.Dollars.Classes {
 		verdict := "within 1%"
 		if !check.Within {
 			verdict = "outside 1%"
+		}
+		if _, held := rounding.Within(check.Class); held {
+			verdict += ", " + rounding.Inside()
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", row.Source, row.Credential, row.Day, check.Class,
 			check.Ledger, check.Provider, check.Delta, PercentOf(check.Delta, check.Provider), verdict)
