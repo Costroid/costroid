@@ -50,7 +50,7 @@ jobs:
       - name: Install the program's packages
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix agent
       - name: Install costroid
-        uses: Costroid/costroid/action@5c8c355e51d9d2d7dd5121d75437f825663d7fce # v1.0.0-alpha.37
+        uses: Costroid/costroid/action@14205508fcb3543fc72621c1428f069f9fb59590 # v1.0.0-alpha.38
         with:
           stage: install
       - name: Write the pull request's diff
@@ -108,7 +108,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@5c8c355e51d9d2d7dd5121d75437f825663d7fce # v1.0.0-alpha.37
+      - uses: Costroid/costroid/action@14205508fcb3543fc72621c1428f069f9fb59590 # v1.0.0-alpha.38
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -130,7 +130,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@5c8c355e51d9d2d7dd5121d75437f825663d7fce # v1.0.0-alpha.37
+      - uses: Costroid/costroid/action@14205508fcb3543fc72621c1428f069f9fb59590 # v1.0.0-alpha.38
         with:
           stage: report
           # A skipped agent job then reads as skipped, not as a run with no rows.
