@@ -2,6 +2,24 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.40 (2026-12-02)
+
+### Read this if you run `costroid serve`
+
+- The service follows a repository through a rename of it or of its owner. Every CI token states the repository's id, and the service now keeps it beside each row, attestation, spend, failing verdict, demotion and request write id a token sends. A token reads its pull request's rows, the gateway's figure, the override record and the demotions under every name its repository's id has carried in the tenant, and leaves out what another repository's id stated under any of them. A spend stated after a rename is kept for a key attested before it.
+- Migration 0016 runs at start and changes only the catalog: 48 ms on 1,000,000 rows on 2026-12-02. Nothing stored is rewritten. A statement kept before this release holds no id, and is read under its name by each repository that has presented that name since the upgrade.
+
+What to do: nothing. The first job of each repository after the upgrade notes its name for its id, and from then on its history follows it. [`docs/serve.md`](docs/serve.md#a-rename) says what does not follow: a repository renamed before its first job on this release, a name two repositories have held, and a run re-run after a rename, whose rows the view counts twice and reports in `contested_rows`.
+
+### Changed
+
+- `costroid policy --json` prints `costroid.policy/0.2`: every object gains a second key, `rows_origin`, which reads `"recording"` for the rows `costroid demo --out` writes and `null` for a run's own rows. No other key moves. The `policy_check` tool of `costroid mcp` answers as before.
+- `costroid policy` refuses `--history` and `--baseline` beside the rows `costroid demo --out` writes, and `costroid report --preview` refuses `--recorded` beside them, each with exit code 2 and a line that names the flag to leave out. A recording joins no pull request's total and no baseline, and is no CI run's. Before, `--history` added the recorded run's cost to the pull request's runs.
+- A preview of the demo's recorded run says so in its result object: `costroid report --preview` on those rows prints an object that is `costroid.result/0.15` and states `rows_origin` `"recording"`, as [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15) in Costroid/costroid-schemas defines it. Every other result object is the version and the bytes it was. No check run carries a 0.15 object: given one, `costroid result`, `costroid approve` and the `pull_result` tool refuse it for its version, a pull request's total counts it among the check runs it cannot read, and no baseline is read from a head that carries one.
+- The rows `costroid demo --out` writes hold to version 0.7 of the row contract in Costroid/costroid-schemas.
+- `costroid version --verbose` and `--json` list `0.15` among the result versions written.
+- Two lines that refuse a check run's result object end on the versions this release reads, `costroid.result/0.5` to `0.14`. They named the versions it writes. The warning for a baseline left out reads `1 costroid check run on <head> holds no result object this release reads` where it counts one.
+
 ## 1.0.0-alpha.39 (2026-12-02)
 
 ### Read this if you run `costroid serve`
