@@ -169,10 +169,11 @@ func TestMintAttestsToAnOlderLedgerWithoutThem(t *testing.T) {
 			w := newAttestWorld(t)
 			ledger := newAnsweringLedger(t, tc.answer)
 			t.Setenv(ingestURLVariable, ledger.URL+"/v1/rows")
-			attestation := gateway.AttestationFor(attestedKeyID, gateway.Binding{Repository: "github.com/acme/widgets", Run: attestedRunID, Attempt: attestedAttempt}, headCommit)
+			run := gateway.Binding{Repository: "github.com/acme/widgets", Run: attestedRunID, Attempt: attestedAttempt}
+			attestation := gateway.AttestationFor(attestedKeyID, run, headCommit)
 			attestation.PullRequests = tc.pulls
 			var stderr bytes.Buffer
-			_, err := attestKey(context.Background(), ledger.Client(), attestation, true, &stderr)
+			err := stateKey(context.Background(), ledger.Client(), attestation, run, true, statementPace.limit, &stderr)
 			var refused ledgerRefusal
 			if errors.As(err, &refused) != tc.refused || (!tc.refused && err != nil) {
 				t.Fatalf("attest: %v", err)

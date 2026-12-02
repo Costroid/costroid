@@ -78,7 +78,7 @@ func TestMintAttestsTheKeyToTheLedgerUnderTheJobsToken(t *testing.T) {
 	t.Setenv(ingestURLVariable, w.ledger.URL+"/ledger/v1/rows")
 	run := gateway.Binding{Repository: "github.com/acme/widgets", Run: attestedRunID, Attempt: attestedAttempt}
 	var stderr bytes.Buffer
-	if _, err := attestKey(context.Background(), w.ledger.Client(), gateway.AttestationFor(attestedKeyID, run, headCommit), false, &stderr); err != nil {
+	if err := stateKey(context.Background(), w.ledger.Client(), gateway.AttestationFor(attestedKeyID, run, headCommit), run, false, statementPace.limit, &stderr); err != nil {
 		t.Fatal(err)
 	}
 	if w.audience != ingestAudience || w.bearer != "Bearer "+issuedToken {
@@ -95,7 +95,7 @@ func TestMintAttestsTheKeyToTheLedgerUnderTheJobsToken(t *testing.T) {
 func TestMintWithNoLedgerAttestsNothing(t *testing.T) {
 	w := newAttestWorld(t)
 	t.Setenv(ingestURLVariable, "")
-	if _, err := attestKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, false, io.Discard); err != nil {
+	if err := stateKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, gateway.Binding{}, false, statementPace.limit, io.Discard); err != nil {
 		t.Fatal(err)
 	}
 	if w.bearer != "" || w.audience != "" {
@@ -106,13 +106,13 @@ func TestMintWithNoLedgerAttestsNothing(t *testing.T) {
 func TestMintRefusesToAttestOverPlainHTTPOrWithoutTheIDTokenPermission(t *testing.T) {
 	w := newAttestWorld(t)
 	t.Setenv(ingestURLVariable, "http://ledger.example/v1/rows")
-	_, err := attestKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, false, io.Discard)
+	err := stateKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, gateway.Binding{}, false, statementPace.limit, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "https") {
 		t.Fatalf("plain http: %v", err)
 	}
 	t.Setenv(ingestURLVariable, w.ledger.URL+"/v1/rows")
 	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "")
-	_, err = attestKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, false, io.Discard)
+	err = stateKey(context.Background(), w.ledger.Client(), gateway.Attestation{KeyID: attestedKeyID}, gateway.Binding{}, false, statementPace.limit, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "id-token") {
 		t.Fatalf("no id-token permission: %v", err)
 	}
@@ -538,7 +538,7 @@ func TestCloseAttestsSpend(t *testing.T) {
 		}
 	}
 	var stdout, stderr bytes.Buffer
-	if err := closeKey(ctx, counter, 0, w.ledger.Client(), false, &stdout, &stderr); err != nil {
+	if err := closeKey(ctx, counter, 0, w.ledger.Client(), false, statementPace.limit, &stdout, &stderr); err != nil {
 		t.Fatalf("%v: %s", err, stderr.String())
 	}
 	if _, ok := stub.Key(gatewayAlias); ok || stdout.String() != "deleted\n" {
@@ -566,7 +566,7 @@ func TestCloseAttestsSpend(t *testing.T) {
 		listed := 0
 		stub.BeforeList = func(int) { listed++ }
 		var stdout bytes.Buffer
-		if err := closeKey(ctx, counter, 0, w.ledger.Client(), false, &stdout, io.Discard); err != nil || stdout.String() != "deleted\n" {
+		if err := closeKey(ctx, counter, 0, w.ledger.Client(), false, statementPace.limit, &stdout, io.Discard); err != nil || stdout.String() != "deleted\n" {
 			t.Fatalf("%v, %q", err, stdout.String())
 		}
 		if listed != 0 || w.path != "" {
@@ -577,7 +577,7 @@ func TestCloseAttestsSpend(t *testing.T) {
 		w.path = ""
 		stub, counter := opened(t, "-1")
 		var stdout bytes.Buffer
-		err := closeKey(ctx, counter, 0, w.ledger.Client(), false, &stdout, io.Discard)
+		err := closeKey(ctx, counter, 0, w.ledger.Client(), false, statementPace.limit, &stdout, io.Discard)
 		if err == nil || !strings.Contains(err.Error(), "not read before the delete") || stdout.String() != "deleted\n" {
 			t.Fatalf("%v, %q", err, stdout.String())
 		}
@@ -588,7 +588,7 @@ func TestCloseAttestsSpend(t *testing.T) {
 	t.Run("a ledger over plain http fails the step after the delete", func(t *testing.T) {
 		stub, counter := opened(t, "0.5")
 		t.Setenv(ingestURLVariable, "http://ledger.example/v1/rows")
-		err := closeKey(ctx, counter, 0, w.ledger.Client(), false, io.Discard, io.Discard)
+		err := closeKey(ctx, counter, 0, w.ledger.Client(), false, statementPace.limit, io.Discard, io.Discard)
 		if err == nil || !strings.Contains(err.Error(), "https") {
 			t.Fatalf("plain http: %v", err)
 		}
@@ -613,7 +613,7 @@ func TestCloseAttestsASettledSpend(t *testing.T) {
 		return "0.018"
 	})
 	var stdout, stderr bytes.Buffer
-	if err := closeKey(context.Background(), counter, 0, w.ledger.Client(), false, &stdout, &stderr); err != nil {
+	if err := closeKey(context.Background(), counter, 0, w.ledger.Client(), false, statementPace.limit, &stdout, &stderr); err != nil {
 		t.Fatalf("%v: %s", err, stderr.String())
 	}
 	var body gateway.SpendAttestation
@@ -677,7 +677,7 @@ func TestCloseSendsNoFigureThatHasNotSettled(t *testing.T) {
 			w.raw = nil
 			stub, counter := settlingGateway(t, run, tc.written)
 			var stdout, stderr bytes.Buffer
-			if err := closeKey(context.Background(), counter, 0, w.ledger.Client(), true, &stdout, &stderr); err != nil {
+			if err := closeKey(context.Background(), counter, 0, w.ledger.Client(), true, statementPace.limit, &stdout, &stderr); err != nil {
 				t.Fatalf("%v: %s", err, stderr.String())
 			}
 			if _, held := stub.Key(gatewayAlias); held || stdout.String() != "deleted\n" {

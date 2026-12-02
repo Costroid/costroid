@@ -11,6 +11,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -50,9 +51,9 @@ var gatewayUsage = cli.Page{
 		"                      --max-request-tokens N [--max-parallel-requests N]",
 		"                      [--repository-daily-cap-usd N]",
 		"                      [--author-daily-cap-usd N] [--request FILE]",
-		"                      [--for-triggering-run]",
+		"                      [--for-triggering-run] [--send-for DURATION]",
 		"costroid gateway close --url URL [--retry-after DURATION]",
-		"                       [--for-triggering-run]",
+		"                       [--for-triggering-run] [--send-for DURATION]",
 	},
 	Examples: []string{
 		"costroid gateway keygen --out sealing-key",
@@ -77,6 +78,7 @@ var gatewayUsage = cli.Page{
 		{"--request FILE", "a sealed request file, in place of this run's artifact"},
 		{"--retry-after DURATION", "when no key is found, how long to wait for a mint that may still be running before deleting once more; the recipe runs close after mint, so it needs none"},
 		{"--for-triggering-run", "mint or close the key of the run a workflow_run event follows, in place of this run's"},
+		{"--send-for DURATION", "how long, from the first send, a statement a ledger or Costroid Platform answers later is sent again: 2m30s by default, at most 4m0s"},
 	},
 	Sections: []cli.Section{
 		{Heading: "keygen and public-key", Body: []cli.Block{cli.Text(`keygen draws a sealing key pair at random. It writes the private half to FILE,
@@ -146,24 +148,38 @@ gives the ledger's warning: mint and close warn and go on. Any other refusal
 names its code and the contract's sentence, and the step exits 1, as a
 ledger's refusal does; a platform or a ledger that could not be reached exits
 125. 409 INSTALLATION_NOT_BOUND warns and goes on: the rows read windowed
-there until costroid connect binds the installation. A server error is sent
-again under the same token every 2 s, or after Retry-After, while the send
-would start within 150 s, three sends under the contract's Retry-After of
-60 s. While it waits, the command says so every 10 s on standard error.
-Without
+there until costroid connect binds the installation. Without
 --for-triggering-run, mint and close state nothing to Costroid Platform, and
 warn when it is named.`)}},
+		{Heading: "When a ledger or the platform answers later", Body: []cli.Block{cli.Text(`A statement that a ledger or Costroid Platform answers with a server error,
+such as a 503 while it cannot read GitHub's signing keys, or that could not
+reach it, is sent again under the same token: after the Retry-After it named,
+or 2 s, whichever is longer, while the send would start within 150 s of the
+first, or the --send-for given, at most 4 minutes. That is three sends under
+a Retry-After of 60 s. The ledger and the platform are sent to in turns
+within the one bound, so the two take no longer than one. A 4xx is never sent again. The first wait says why, and
+every 10 s the command says on standard error what it still waits for.`)}},
 		{Heading: "close", Body: []cli.Block{cli.Text(`close deletes the run's key by its alias, and prints deleted, or absent when no
 key was left. Run it when the job ends, also on failure. When it finds no key,
 mint may still be waiting for the request, so close waits --retry-after, no
 time by default, and deletes once more. The recipe runs close after mint, so
 it waits none. When COSTROID_INGEST_URL is set,
-close first reads what the gateway counted on the key, waiting up to 30 seconds
-for the figure to settle, and after the delete attests it to that ledger under
-the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write.
-Only an attested count lets a budget on the run's rows pass. A ledger that takes a count only from a run of a protected default branch refuses close's own run, and close warns. A figure that has
+close first blocks the key, so nothing spends on it, then reads what the
+gateway counted on it, waiting up to 30 seconds for the figure to settle,
+and attests it to that ledger under the job's OIDC token, for
+COSTROID_INGEST_AUDIENCE, which needs id-token: write, before it deletes the
+key. When the gateway does not block the key, as when the admin key may not
+call /key/block, close warns once, naming the route to add, and reads the
+count, deletes the key and then sends the figure, as releases before the
+block did. Only an attested count lets a budget on the run's rows pass.
+A ledger that takes a count only from a run of a protected default branch refuses close's own run, and close warns. A figure that has
 not settled by then is not attested, and close warns: the ledger keeps the
-first figure it takes for a key.`)}},
+first figure it takes for a key. When the ledger or the platform could not
+be reached, or still answered a server error when the bound passed, close
+keeps the key blocked, prints kept, names the key, the run, the attempt and
+the figure, and fails the step: the close job run again reads the same
+figure from the key and states it. Nothing can spend on the kept key, and
+the gateway holds it until a close deletes it. A refusal deletes the key.`)}},
 		{Heading: "The gateway's URL", Body: []cli.Block{cli.Text("The gateway's URL must be https, except on localhost and 127.0.0.1.")}},
 	},
 	Environment: []cli.Block{cli.Rows{
@@ -372,6 +388,7 @@ type mintFlags struct {
 	requestTokens int64
 	caps          gateway.DailyCaps
 	triggering    bool
+	sendFor       time.Duration
 }
 
 func parseMint(args []string, stdout, stderr io.Writer) (mintFlags, error) {
@@ -385,7 +402,11 @@ func parseMint(args []string, stdout, stderr io.Writer) (mintFlags, error) {
 	author := set.String("author-daily-cap-usd", "", "the author's budget per day, as a user's")
 	request := set.String("request", "", "a sealed request file, in place of this run's artifact")
 	triggering := set.Bool("for-triggering-run", false, "mint the key of the run a workflow_run event follows")
+	sendFor := set.Duration("send-for", statementPace.limit, "how long a statement a ledger or Costroid Platform answers later is sent again")
 	if err := parseFlags(set, args, gatewayUsage, stdout, stderr); err != nil {
+		return mintFlags{}, err
+	}
+	if err := checkSendFor(*sendFor); err != nil {
 		return mintFlags{}, err
 	}
 	if err := cli.NoArgument(set); err != nil {
@@ -403,7 +424,7 @@ func parseMint(args []string, stdout, stderr io.Writer) (mintFlags, error) {
 	}
 	flags := mintFlags{
 		url: *address, request: *request, budget: amount,
-		lifetime: time.Duration(*minutes) * time.Minute, parallel: *parallel, requestTokens: *tokens, triggering: *triggering,
+		lifetime: time.Duration(*minutes) * time.Minute, parallel: *parallel, requestTokens: *tokens, triggering: *triggering, sendFor: *sendFor,
 	}
 	if flags.caps.Repository, err = dailyCap("repository-daily-cap-usd", *repository); err != nil {
 		return mintFlags{}, cli.Mistaken("gateway", err)
@@ -470,13 +491,7 @@ func gatewayMint(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	client := asking(&http.Client{Timeout: 30 * time.Second}, stderr)
 	attestation := gateway.AttestationFor(id, target.run, target.head)
 	attestation.PullRequests = target.pullRequests
-	warned, ledger := attestKey(ctx, client, attestation, flags.triggering, stderr)
-	stating, err := platformFor(flags.triggering, client, keyWrite, stderr)
-	if stating != nil {
-		stating.warned = warned
-		err = stating.stateKey(ctx, id, target.run, target.head)
-	}
-	return both(stderr, ledger, err)
+	return stateKey(ctx, client, attestation, target.run, flags.triggering, flags.sendFor, stderr)
 }
 
 // mintTarget is the run a key is minted for, its sealed request, and what the
@@ -609,60 +624,179 @@ func warnUnprotected(stderr io.Writer, triggering bool, branch, own string) {
 	fmt.Fprint(stderr, own)
 }
 
-// attestKey tells the ledger the key was minted for a run. Without a ledger
-// there is nothing to tell. A failure fails the step, and the key stays
-// registered for the agent: a refusal the ledger answered exits 1, and a
-// ledger that could not be reached 125. A ledger that takes only a protected
-// run's word refuses a job of the agent's own workflow, and a run of a default
-// branch no rule protects: that refusal alone warns and goes on, so the run
-// completes at the windowed grade, the true reading. It reports whether it
-// gave that warning.
-func attestKey(ctx context.Context, client *http.Client, attestation gateway.Attestation, triggering bool, stderr io.Writer) (bool, error) {
-	ingest := os.Getenv(ingestURLVariable)
-	if ingest == "" {
-		return false, nil
+// stateKey tells the ledger and Costroid Platform, each when one is named,
+// that the key was minted for the run, through client, and sends each again
+// by sendEach's rule. A failure fails the step, and the key stays registered
+// for the agent: a refusal exits 1, and a destination that could not be
+// reached 125. A ledger that takes only a protected run's word refuses a job
+// of the agent's own workflow, and a run of a default branch no rule
+// protects: that refusal alone warns and goes on, so the run completes at
+// the windowed grade, the true reading.
+func stateKey(ctx context.Context, client *http.Client, attestation gateway.Attestation, run gateway.Binding, triggering bool, bound time.Duration, stderr io.Writer) error {
+	ledger, ledgerErr := ledgerAttestationFor(ctx, client, attestation)
+	stating, platformErr := platformFor(triggering, client, keyWrite, stderr)
+	var platform *platformStatement
+	if stating != nil {
+		platform = stating.keyStatement(attestation.KeyID, run, attestation.HeadSHA)
 	}
-	target, err := gateway.CredentialsURL(ingest)
-	if err != nil {
-		return false, err
+	sendEach(ctx, bound, keyWrite.what, stderr, ledger.statement(), platform.statement())
+	warned := false
+	if ledger != nil {
+		warned, ledgerErr = ledger.attested(triggering, stderr)
 	}
-	token, err := gateway.ActionsToken(ctx, client, os.Getenv, os.Getenv(ingestAudienceVariable))
-	if err != nil {
-		return false, err
+	if platform != nil {
+		stating.warned = warned
+		platformErr = platform.finish()
 	}
-	err = sendAttestation(ctx, client, target, token, attestation, stderr)
-	if gateway.Unprotected(err) {
-		warnUnprotected(stderr, triggering, unprotectedBranchKey, unprotectedKey)
-		return true, nil
-	}
-	if err != nil {
-		return false, ledgerFailure(fmt.Errorf("the key is registered and not attested, so the run's rows cannot read exact: %w", err))
-	}
-	cli.Say(stderr, "attested to the ledger\n")
-	return false, nil
+	return both(stderr, ledgerErr, platformErr)
 }
 
 // olderLedger warns of a ledger that took the attestation only without the
 // pull requests it names.
 const olderLedger = "costroid: warning: the ledger took the attestation only without the pull requests it names, so it is a costroid serve from before it kept them, and a budget in its verdict can pass while a run's rows are missing: upgrade costroid serve, as https://docs.costroid.com/serve says\n"
 
-// sendAttestation sends the attestation. A ledger from before attestations
-// named pull requests refuses the field as it refuses any body it cannot
-// read, 400 BODY_MALFORMED, and says nothing more. So an attestation that
-// names pull requests and is refused so is sent again without them, and the
-// ledger's taking that body shows the field alone was refused: the step then
-// warns. A refusal of the second body is the answer.
-func sendAttestation(ctx context.Context, client *http.Client, target, token string, attestation gateway.Attestation, stderr io.Writer) error {
-	err := gateway.Attest(ctx, client, target, token, attestation)
-	if len(attestation.PullRequests) == 0 || !gateway.Malformed(err) {
+// ledgerWrite is a statement on its way to the ledger COSTROID_INGEST_URL
+// names, under the job's OIDC token for COSTROID_INGEST_AUDIENCE.
+type ledgerWrite struct {
+	client        *http.Client
+	target, token string
+	sending       statement
+}
+
+// ledgerFor reads the ledger COSTROID_INGEST_URL names, at the URL where
+// reads from it, and asks GitHub for the job's token. It answers nil when no
+// ledger is named.
+func ledgerFor(ctx context.Context, client *http.Client, where func(ingest string) (string, error)) (*ledgerWrite, error) {
+	ingest := os.Getenv(ingestURLVariable)
+	if ingest == "" {
+		return nil, nil
+	}
+	target, err := where(ingest)
+	if err != nil {
+		return nil, err
+	}
+	token, err := gateway.ActionsToken(ctx, client, os.Getenv, os.Getenv(ingestAudienceVariable))
+	if err != nil {
+		return nil, err
+	}
+	return &ledgerWrite{client: client, target: target, token: token, sending: statement{to: "the ledger"}}, nil
+}
+
+// ledgerAttestation is mint's attestation on its way to the ledger.
+type ledgerAttestation struct {
+	*ledgerWrite
+	body gateway.Attestation
+	// older says the ledger refused the pull requests the body named, so the
+	// body goes without them.
+	older bool
+}
+
+// ledgerAttestationFor is the attestation on its way to the ledger, or nil when no
+// ledger is named.
+func ledgerAttestationFor(ctx context.Context, client *http.Client, attestation gateway.Attestation) (*ledgerAttestation, error) {
+	write, err := ledgerFor(ctx, client, gateway.CredentialsURL)
+	if write == nil {
+		return nil, err
+	}
+	key := &ledgerAttestation{ledgerWrite: write, body: attestation}
+	key.sending.send = key.send
+	return key, nil
+}
+
+// statement is the attestation as sendEach sends it, or nil.
+func (k *ledgerAttestation) statement() *statement {
+	if k == nil {
+		return nil
+	}
+	return &k.sending
+}
+
+// send sends the attestation once. A ledger from before attestations named
+// pull requests refuses the field as it refuses any body it cannot read, 400
+// BODY_MALFORMED, and says nothing more. So an attestation that names pull
+// requests and is refused so is sent again at once without them, as is every
+// later send, and the ledger's taking that body shows the field alone was
+// refused. A refusal of the second body is the answer.
+func (k *ledgerAttestation) send(ctx context.Context) error {
+	err := gateway.Attest(ctx, k.client, k.target, k.token, k.body)
+	if len(k.body.PullRequests) == 0 || !gateway.Malformed(err) {
 		return err
 	}
-	attestation.PullRequests = nil
-	if err := gateway.Attest(ctx, client, target, token, attestation); err != nil {
-		return err
+	k.body.PullRequests, k.older = nil, true
+	return gateway.Attest(ctx, k.client, k.target, k.token, k.body)
+}
+
+// attested prints what came of the attestation and answers the error the step
+// ends on, and whether it warned of a run no protected branch holds.
+func (k *ledgerAttestation) attested(triggering bool, stderr io.Writer) (bool, error) {
+	err := k.sending.err
+	switch {
+	case gateway.Unprotected(err):
+		warnUnprotected(stderr, triggering, unprotectedBranchKey, unprotectedKey)
+		return true, nil
+	case err != nil:
+		return false, ledgerFailure(fmt.Errorf("the key is registered and not attested, so the run's rows cannot read exact: %w", err))
 	}
-	fmt.Fprint(stderr, olderLedger)
-	return nil
+	if k.older {
+		fmt.Fprint(stderr, olderLedger)
+	}
+	cli.Say(stderr, "attested to the ledger\n")
+	return false, nil
+}
+
+// ledgerCount is close's count on its way to the ledger.
+type ledgerCount struct {
+	*ledgerWrite
+	body gateway.SpendAttestation
+}
+
+// ledgerCountFor is the count on its way to the ledger, or nil when no ledger
+// is named.
+func ledgerCountFor(ctx context.Context, client *http.Client, count gateway.Count, run gateway.Binding) (*ledgerCount, error) {
+	write, err := ledgerFor(ctx, client, func(ingest string) (string, error) { return gateway.SpendURL(ingest, count.KeyID) })
+	if write == nil {
+		return nil, err
+	}
+	spend := &ledgerCount{ledgerWrite: write, body: gateway.SpendFor(count, run)}
+	spend.sending.send = func(ctx context.Context) error {
+		return gateway.AttestSpend(ctx, spend.client, spend.target, spend.token, spend.body)
+	}
+	return spend, nil
+}
+
+// statement is the count as sendEach sends it, or nil.
+func (s *ledgerCount) statement() *statement {
+	if s == nil {
+		return nil
+	}
+	return &s.sending
+}
+
+// attested prints what came of the count and answers the error the step ends
+// on, and whether it warned of a run no protected branch holds, as a key's
+// attestation does.
+func (s *ledgerCount) attested(triggering bool, stderr io.Writer) (bool, error) {
+	err := s.sending.err
+	switch {
+	case gateway.Unprotected(err):
+		warnUnprotected(stderr, triggering, unprotectedBranchCount, unprotectedCount)
+		return true, nil
+	case err != nil:
+		return false, ledgerFailure(fmt.Errorf("the gateway's count is not attested, so no budget on the run's rows can pass on it: %w", err))
+	}
+	cli.Say(stderr, "attested the gateway's count of USD %s to the ledger\n", s.body.Spend)
+	return false, nil
+}
+
+// handForm is the count as the ledger takes it: the method, the path and the
+// body, which a person can read and a closing run's token alone can send.
+func (s *ledgerCount) handForm() string {
+	body, _ := json.Marshal(s.body)
+	path := s.target
+	if parsed, err := url.Parse(s.target); err == nil {
+		path = parsed.Path
+	}
+	return fmt.Sprintf("POST %s %s", path, body)
 }
 
 // ledgerRefusal is a statement the ledger took and refused. The step names
@@ -773,7 +907,11 @@ func gatewayClose(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	address := set.String("url", os.Getenv(gatewayURLVar), "the gateway's URL")
 	retry := set.Duration("retry-after", 0, "when no key is found, how long to wait for a mint that may still be running before deleting once more; the recipe runs close after mint, so it needs none")
 	triggering := set.Bool("for-triggering-run", false, "close the key of the run a workflow_run event follows")
+	sendFor := set.Duration("send-for", statementPace.limit, "how long a statement a ledger or Costroid Platform answers later is sent again")
 	if err := parseFlags(set, args, gatewayUsage, stdout, stderr); err != nil {
+		return err
+	}
+	if err := checkSendFor(*sendFor); err != nil {
 		return err
 	}
 	if err := cli.NoArgument(set); err != nil {
@@ -797,7 +935,21 @@ func gatewayClose(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		Client: gateway.NewClient(*address), AdminKey: admin, Run: binding,
 		Poll: gatewayPoll, Stable: gatewaySpendStable, Settle: gatewaySpendSettle,
 	}
-	return closeKey(ctx, counter, *retry, &http.Client{Timeout: 30 * time.Second}, *triggering, stdout, stderr)
+	return closeKey(ctx, counter, *retry, &http.Client{Timeout: 30 * time.Second}, *triggering, *sendFor, stdout, stderr)
+}
+
+// maxSendFor bounds --send-for. A ledger and Costroid Platform take a
+// statement under a token that lives 300 s from when GitHub issues it, which
+// mint and close ask for before the first send, so a send that starts 4
+// minutes after the first, with up to 30 s before it, is still inside it.
+const maxSendFor = 4 * time.Minute
+
+// checkSendFor refuses a bound of no time or past maxSendFor.
+func checkSendFor(bound time.Duration) error {
+	if bound <= 0 || bound > maxSendFor {
+		return cli.Mistaken("gateway", fmt.Errorf("--send-for must be above 0 and at most %s, inside the 300 s a statement's token lives", maxSendFor))
+	}
+	return nil
 }
 
 // closingRun is the run whose key close deletes: this run, or the run a
@@ -810,14 +962,18 @@ func closingRun(triggering bool) (gateway.Binding, error) {
 	return run.Binding, err
 }
 
-// closeKey deletes the run's key, and when a ledger or Costroid Platform is
-// named, reads the key's spend before the delete and states it to each after,
-// through client. triggering says the key is the run's a workflow_run event
-// follows, the one run whose count Costroid Platform takes.
-func closeKey(ctx context.Context, counter gateway.Counter, retry time.Duration, client *http.Client, triggering bool, stdout, stderr io.Writer) error {
+// closeKey deletes the run's key. When a ledger or Costroid Platform is
+// named, it reads the key's settled spend first, and states it to each before
+// the delete, through client, as stateCount says. triggering says the key is
+// the run's a workflow_run event follows, the one run whose count Costroid
+// Platform takes.
+func closeKey(ctx context.Context, counter gateway.Counter, retry time.Duration, client *http.Client, triggering bool, bound time.Duration, stdout, stderr io.Writer) error {
 	ledger := os.Getenv(ingestURLVariable) != ""
 	counted := ledger || triggering && os.Getenv(platformVariable) != ""
-	count, unread := readCount(ctx, counter, counted, stderr)
+	count, blocked, unread := readCount(ctx, counter, counted, stderr)
+	if count != nil {
+		return stateCount(ctx, counter, *count, client, triggering, blocked, bound, stdout, stderr)
+	}
 	deleted, err := gateway.Close(ctx, counter.Client, counter.AdminKey, counter.Run)
 	if err == nil && !deleted {
 		cli.Say(stderr, "no key yet: waiting %s for a late mint, then deleting once more\n", retry)
@@ -826,17 +982,15 @@ func closeKey(ctx context.Context, counter gateway.Counter, retry time.Duration,
 			return ctx.Err()
 		case <-time.After(retry):
 		}
-		count, unread = readCount(ctx, counter, counted, stderr)
+		if count, blocked, unread = readCount(ctx, counter, counted, stderr); count != nil {
+			return stateCount(ctx, counter, *count, client, triggering, blocked, bound, stdout, stderr)
+		}
 		deleted, err = gateway.Close(ctx, counter.Client, counter.AdminKey, counter.Run)
 	}
 	if err != nil {
 		return err
 	}
-	if deleted {
-		fmt.Fprintln(stdout, "deleted")
-	} else {
-		fmt.Fprintln(stdout, "absent")
-	}
+	printClosed(stdout, deleted)
 	var afterClose *gateway.RegisteredAfterClose
 	switch {
 	case errors.As(unread, &afterClose) && deleted:
@@ -845,66 +999,130 @@ func closeKey(ctx context.Context, counter gateway.Counter, retry time.Duration,
 	case unread != nil:
 		return fmt.Errorf("the key's spend was not read before the delete, so the ledger holds no gateway count for this run: %w", unread)
 	}
-	stating, err := platformFor(triggering, client, countWrite, stderr)
-	if count == nil {
+	_, err = platformFor(triggering, client, countWrite, stderr)
+	return err
+}
+
+// printClosed prints what became of the key: deleted, or absent when no key
+// was left.
+func printClosed(stdout io.Writer, deleted bool) {
+	if deleted {
+		fmt.Fprintln(stdout, "deleted")
+		return
+	}
+	fmt.Fprintln(stdout, "absent")
+}
+
+// stateCount states the key's settled count to the ledger and to Costroid
+// Platform, each when one is named, and sends each again by sendEach's rule.
+// When close blocked the key, it states the figure before it deletes the key.
+// A destination that took the figure, or refused it, has answered, and then
+// close deletes the key. When one could not be reached, or still asked for
+// the figure later when the bound passed, close keeps the key and prints
+// kept: the close job run again reads the same settled figure from it and
+// states it, which a ledger and the platform take as a repeat where they hold
+// it. Nothing can spend on the kept key. When the gateway did not block the
+// key, close deletes it first, as releases before the block did, so the key's
+// use ends at once, and a figure no destination took cannot be read again.
+// Either way close then names the key, the run, the attempt and the figure,
+// and the write each destination takes, so the figure is in the job's log.
+func stateCount(ctx context.Context, counter gateway.Counter, count gateway.Count, client *http.Client, triggering, blocked bool, bound time.Duration, stdout, stderr io.Writer) error {
+	ledger, ledgerErr := ledgerCountFor(ctx, client, count, counter.Run)
+	stating, platformErr := platformFor(triggering, client, countWrite, stderr)
+	var platform *platformStatement
+	if stating != nil {
+		platform = stating.spendStatement(count, counter.Run)
+	}
+	if !blocked {
+		deleted, err := gateway.Close(ctx, counter.Client, counter.AdminKey, counter.Run)
+		if err != nil {
+			return err
+		}
+		printClosed(stdout, deleted)
+	}
+	sendEach(ctx, bound, countWrite.what, stderr, ledger.statement(), platform.statement())
+	warned := false
+	if ledger != nil {
+		warned, ledgerErr = ledger.attested(triggering, stderr)
+	}
+	if platform != nil {
+		stating.warned = warned
+		platformErr = platform.finish()
+	}
+	unanswered := ledger.statement().unanswered() || platform.statement().unanswered() || ctx.Err() != nil
+	spend := gateway.SpendFor(count, counter.Run).Spend
+	switch {
+	case unanswered && !blocked:
+		fmt.Fprintf(stderr, "costroid: close deleted the key %s of run %s, attempt %s, at the gateway's settled count of USD %s, so no close can read the figure again: the lines below are its record\n",
+			count.KeyID, counter.Run.Run, counter.Run.Attempt, spend)
+		printForms(stderr, ledger, platform)
+		return both(stderr, ledgerErr, platformErr)
+	case unanswered:
+		fmt.Fprintln(stdout, "kept")
+		fmt.Fprintf(stderr, "costroid: close keeps the key %s of run %s, attempt %s, blocked at the gateway's settled count of USD %s, so the close job run again can state it: nothing can spend on the key, and the gateway holds it until a close deletes it\n",
+			count.KeyID, counter.Run.Run, counter.Run.Attempt, spend)
+		printForms(stderr, ledger, platform)
+		return both(stderr, ledgerErr, platformErr)
+	case !blocked:
+		return both(stderr, ledgerErr, platformErr)
+	}
+	deleted, err := gateway.Close(ctx, counter.Client, counter.AdminKey, counter.Run)
+	if err != nil {
+		if stated := both(stderr, ledgerErr, platformErr); stated != nil && !errors.Is(stated, errStatementRefused) {
+			cli.Explain(stderr, stated)
+		}
 		return err
 	}
-	var attested error
-	var warned bool
-	if ledger {
-		warned, attested = attestSpend(ctx, client, *count, counter.Run, triggering, stderr)
-	}
-	if stating != nil {
-		stating.warned = warned
-		err = stating.stateSpend(ctx, *count, counter.Run)
-	}
-	return both(stderr, attested, err)
+	printClosed(stdout, deleted)
+	return both(stderr, ledgerErr, platformErr)
 }
+
+// printForms prints the write each destination that did not answer takes,
+// as a person reads it.
+func printForms(stderr io.Writer, ledger *ledgerCount, platform *platformStatement) {
+	if ledger.statement().unanswered() {
+		fmt.Fprintf(stderr, "costroid: the ledger takes it as %s\n", ledger.handForm())
+	}
+	if platform.statement().unanswered() {
+		fmt.Fprintf(stderr, "costroid: Costroid Platform takes it as %s\n", platform.handForm())
+	}
+}
+
+// Close blocks the key before it reads the count. A gateway that does not
+// let the admin key block it, and one whose block fails otherwise, gets the
+// order of the releases before the block: close reads the settled count,
+// deletes the key, then sends the figure. Each warns once.
+const (
+	unofferedBlock = "costroid: warning: %v. Close read the count of a key that could still spend, then deleted the key and sent the figure, as releases before this one did: add /key/block to the admin key's allowed_routes, so that close blocks the key before it reads the figure it states, as https://docs.costroid.com/gateway says\n"
+	failedBlock    = "costroid: warning: %v. Close read the count all the same, then deleted the key and sent the figure, as releases before this one did\n"
+)
 
 // readCount reads what the gateway counted on the run's key, when a ledger or
-// Costroid Platform is named to attest it to. It answers nil when neither is
-// named or no key is there. A ledger keeps the first figure it takes for a key
-// and never a later one, and so does the platform, so a figure that may not
-// have settled is not attested: close warns and sends none.
-func readCount(ctx context.Context, counter gateway.Counter, counted bool, stderr io.Writer) (*gateway.Count, error) {
+// Costroid Platform is named to attest it to, and reports whether the
+// gateway blocked the key first. It answers nil when neither is named or no
+// key is there. A ledger keeps the first figure it takes for a key and never
+// a later one, and so does the platform, so a figure that may not have
+// settled is not attested: close warns and sends none.
+func readCount(ctx context.Context, counter gateway.Counter, counted bool, stderr io.Writer) (*gateway.Count, bool, error) {
 	if !counted {
-		return nil, nil
+		return nil, true, nil
 	}
 	count, found, err := counter.Settled(ctx)
-	if errors.Is(err, gateway.ErrUnsettled) {
+	var notBlocked *gateway.NotBlocked
+	switch {
+	case errors.Is(err, gateway.ErrUnsettled):
 		fmt.Fprintf(stderr, "costroid: warning: %v. A ledger keeps the first figure it takes for a key, so close attests none, and no budget on the run's rows can pass on the gateway's count\n", err)
-		return nil, nil
+		return nil, true, nil
+	case errors.As(err, &notBlocked) && notBlocked.Unoffered():
+		fmt.Fprintf(stderr, unofferedBlock, notBlocked)
+		return &count, false, nil
+	case errors.As(err, &notBlocked):
+		fmt.Fprintf(stderr, failedBlock, notBlocked)
+		return &count, false, nil
+	case err != nil || !found:
+		return nil, true, err
 	}
-	if err != nil || !found {
-		return nil, err
-	}
-	return &count, nil
-}
-
-// attestSpend tells the ledger what the gateway counted on the run's key. A
-// failure fails the step, as attestKey's does. The key is deleted by then. A
-// refusal of a run no protected branch holds warns and goes on, as attestKey's
-// does, and it reports whether it gave that warning.
-func attestSpend(ctx context.Context, client *http.Client, count gateway.Count, binding gateway.Binding, triggering bool, stderr io.Writer) (bool, error) {
-	target, err := gateway.SpendURL(os.Getenv(ingestURLVariable), count.KeyID)
-	if err != nil {
-		return false, err
-	}
-	token, err := gateway.ActionsToken(ctx, client, os.Getenv, os.Getenv(ingestAudienceVariable))
-	if err != nil {
-		return false, err
-	}
-	attestation := gateway.SpendFor(count, binding)
-	err = gateway.AttestSpend(ctx, client, target, token, attestation)
-	if gateway.Unprotected(err) {
-		warnUnprotected(stderr, triggering, unprotectedBranchCount, unprotectedCount)
-		return true, nil
-	}
-	if err != nil {
-		return false, ledgerFailure(fmt.Errorf("the key is deleted and the gateway's count is not attested, so no budget on the run's rows can pass on it: %w", err))
-	}
-	cli.Say(stderr, "attested the gateway's count of USD %s to the ledger\n", attestation.Spend)
-	return false, nil
+	return &count, true, nil
 }
 
 // Costroid Platform takes a key's attestation and its count by
@@ -916,17 +1134,6 @@ const (
 	// it does not mount: a version it does not speak, or a closed door.
 	notMounted = "NOT_FOUND"
 )
-
-// statementPace is how often a statement Costroid Platform answered with a
-// server error, or never answered, is sent again, and for how long. The
-// platform answers INSTALLATION_PROOF_KEYS_UNAVAILABLE with a Retry-After of
-// 60 s and asks for the same token again inside its window of 300 s, so the
-// bound is 150 s: the write goes three times at that pace, and half the
-// window is left.
-var statementPace = verdictPace{interval: 2 * time.Second, limit: 150 * time.Second, every: saidEvery}
-
-// retryAfterSecond is one second of a Retry-After.
-var retryAfterSecond = time.Second
 
 // errStatementRefused is a statement Costroid Platform took and refused. Its
 // line is printed already, and the step exits 1.
@@ -980,7 +1187,7 @@ var (
 		workflowRun: "costroid: warning: Costroid Platform takes a gateway count only from a run that workflow_run started, so close stated none to it: mint and close the run's key with recipes/github-gateway.yml, as https://docs.costroid.com/gateway shows\n",
 		notOffered:  "costroid: warning: Costroid Platform answered 404 NOT_FOUND to the gateway's count: it speaks no integration/v0.7, or its integration paths are shut, so no budget on the rows of the run the key serves passes on the count there\n",
 		unprotected: unprotectedBranchCount,
-		unstated:    "the key is deleted and the gateway's count is not stated to Costroid Platform, so no budget on the run's rows can pass on it there",
+		unstated:    "the gateway's count is not stated to Costroid Platform, so no budget on the run's rows can pass on it there",
 		sentences: withSentences(map[string]string{
 			"TOOL_INPUT_INVALID": "The key id in the path is malformed, a header is missing or malformed, or the body is not a spend of this version",
 			"RUN_TOKEN_INVALID":  "The run token is not valid for this spend's audience",
@@ -999,9 +1206,6 @@ func withSentences(own map[string]string) map[string]string {
 type keyPlatform struct {
 	target       platform
 	installation string
-	pace         verdictPace
-	// second is how long one second of Retry-After waits.
-	second time.Duration
 	// warned says a ledger already gave the warning for a run no protected
 	// branch holds, which the platform's same refusal does not repeat.
 	warned bool
@@ -1040,98 +1244,141 @@ func platformFor(triggering bool, client *http.Client, write credentialWrite, st
 	return &keyPlatform{
 		target:       platform{client: &following, origin: origin, token: token},
 		installation: installation,
-		pace:         statementPace,
-		second:       retryAfterSecond,
 		stderr:       stderr,
 	}, nil
 }
 
-// stateKey attests to the platform that the key is for the run at the head.
-func (k *keyPlatform) stateKey(ctx context.Context, keyID string, run gateway.Binding, head string) error {
-	statement, err := gateway.NewKeyStatement(keyID, run, head)
-	if err != nil {
-		return fmt.Errorf("%s: %w", keyWrite.unstated, err)
-	}
-	audience := func(tenant string) string { return gateway.KeyAudience(tenant, keyID, run) }
-	return k.state(ctx, keyWrite, "/credentials/"+keyID, audience, statement, "")
+// platformStatement is one write of mint or close on its way to Costroid
+// Platform.
+type platformStatement struct {
+	k        *keyPlatform
+	write    credentialWrite
+	path     string
+	audience func(tenant string) string
+	body     []byte
+	// spend is the figure a count states, and empty for an attestation.
+	spend string
+	// token is the run token, asked of GitHub once the tenant is read, and
+	// sent with every send of the write, as the contract asks.
+	token string
+	// status and answer are what the platform answered a write it took.
+	status  int
+	answer  []byte
+	sending statement
 }
 
-// stateSpend states to the platform what the gateway counted on the run's key.
-func (k *keyPlatform) stateSpend(ctx context.Context, count gateway.Count, run gateway.Binding) error {
-	statement, err := gateway.NewSpendStatement(count, run)
-	if err != nil {
-		return fmt.Errorf("%s: %w", countWrite.unstated, err)
-	}
-	audience := func(tenant string) string { return gateway.SpendAudience(tenant, count.KeyID, run) }
-	return k.state(ctx, countWrite, "/credentials/"+count.KeyID+"/spend", audience, statement, statement.Spend)
-}
-
-// state reads the tenant from GET /identity of integration/v0.7, asks GitHub
-// for the job's ID token under the write's audience, sends the write, and
-// prints what came of it. It answers nil when the platform took the write,
-// and when it does not mount the path or refused a run no protected branch
-// holds, each of which warns and lets the step go on; errStatementRefused
-// when it refused the write otherwise; and the error when the platform or
-// GitHub could not be reached.
-func (k *keyPlatform) state(ctx context.Context, write credentialWrite, path string, audience func(string) string, body any, spend string) error {
+// statement is the write of body to path, under a run token for the audience
+// the tenant gives, on its way to the platform.
+func (k *keyPlatform) statement(write credentialWrite, path string, audience func(string) string, body any, spend string) *platformStatement {
+	s := &platformStatement{k: k, write: write, path: path, audience: audience, spend: spend}
+	s.sending = statement{to: "Costroid Platform", send: s.send}
 	data, err := json.Marshal(body)
 	if err != nil {
-		return fmt.Errorf("%s: %w", write.unstated, err)
+		s.fail(err)
 	}
-	tenant, err := k.target.identityUnder(ctx, contractV07)
-	if err == nil {
-		k.target.under(contractV07)
-		var token string
-		if token, err = gateway.ActionsToken(ctx, k.target.client, os.Getenv, audience(tenant)); err != nil {
-			return fmt.Errorf("%s: %w", write.unstated, err)
-		}
-		var status int
-		if status, data, err = k.put(ctx, write, path, data, token); err == nil {
-			k.taken(status, data, spend)
-			return nil
-		}
-	}
-	return k.refused(write, err)
+	s.body = data
+	return s
 }
 
-// put sends the write, and sends it again under the same token on a server
-// error or a lost connection, after the seconds Retry-After names or the
-// pace's interval, whichever is longer, while the send after the wait would
-// start inside the pace's limit. The token lives 300 s and the limit is
-// 150 s, so a write sent again is inside its window, and the contract answers
-// the same write the same way.
-func (k *keyPlatform) put(ctx context.Context, write credentialWrite, path string, body []byte, token string) (int, []byte, error) {
-	deadline := time.Now().Add(k.pace.limit)
-	waiting := stillWaiting{stderr: k.stderr, what: "Costroid Platform to take " + write.what, every: k.pace.every, limit: k.pace.limit}
-	for {
-		request, err := k.target.request(ctx, http.MethodPut, path, bytes.NewReader(body))
-		if err != nil {
-			return 0, nil, err
-		}
-		request.Header.Set("Content-Type", "application/json")
-		request.Header.Set("Costroid-Installation-Id", k.installation)
-		request.Header.Set("Costroid-Run-Token", token)
-		response, data, err := k.target.do(request, write.what)
-		var refused *refusal
-		switch {
-		case err == nil:
-			return response.StatusCode, data, nil
-		case errors.As(err, &refused) && refused.status < http.StatusInternalServerError:
-			return 0, nil, err
-		}
-		wait := k.pace.interval
-		if errors.As(err, &refused) {
-			if seconds, parsed := strconv.Atoi(refused.retryAfter); parsed == nil && time.Duration(seconds)*k.second > wait {
-				wait = time.Duration(seconds) * k.second
-			}
-		}
-		if time.Now().Add(wait).After(deadline) {
-			return 0, nil, err
-		}
-		if !waiting.sleep(ctx, wait) {
-			return 0, nil, err
-		}
+// fail ends the write before anything is sent.
+func (s *platformStatement) fail(err error) {
+	s.sending.err = finalFailure{fmt.Errorf("%s: %w", s.write.unstated, err)}
+	s.sending.done = true
+}
+
+// keyStatement attests to the platform that the key is for the run at the
+// head.
+func (k *keyPlatform) keyStatement(keyID string, run gateway.Binding, head string) *platformStatement {
+	body, err := gateway.NewKeyStatement(keyID, run, head)
+	audience := func(tenant string) string { return gateway.KeyAudience(tenant, keyID, run) }
+	s := k.statement(keyWrite, "/credentials/"+keyID, audience, body, "")
+	if err != nil {
+		s.fail(err)
 	}
+	return s
+}
+
+// spendStatement states to the platform what the gateway counted on the
+// run's key.
+func (k *keyPlatform) spendStatement(count gateway.Count, run gateway.Binding) *platformStatement {
+	body, err := gateway.NewSpendStatement(count, run)
+	audience := func(tenant string) string { return gateway.SpendAudience(tenant, count.KeyID, run) }
+	s := k.statement(countWrite, "/credentials/"+count.KeyID+"/spend", audience, body, body.Spend)
+	if err != nil {
+		s.fail(err)
+	}
+	return s
+}
+
+// statement is the write as sendEach sends it, or nil.
+func (s *platformStatement) statement() *statement {
+	if s == nil {
+		return nil
+	}
+	return &s.sending
+}
+
+// send sends the write once. Before the first send it reads the tenant from
+// GET /identity of integration/v0.7 and asks GitHub for the job's ID token
+// under the write's audience, and a write sent again goes under the same
+// token: it lives 300 s and the bound is 150 s, so it is inside its window,
+// and the contract answers the same write the same way. A token GitHub does
+// not issue ends the write.
+func (s *platformStatement) send(ctx context.Context) error {
+	if s.token == "" {
+		tenant, err := s.k.target.identityUnder(ctx, contractV07)
+		if err != nil {
+			return err
+		}
+		s.k.target.under(contractV07)
+		token, err := gateway.ActionsToken(ctx, s.k.target.client, os.Getenv, s.audience(tenant))
+		if err != nil {
+			return finalFailure{fmt.Errorf("%s: %w", s.write.unstated, err)}
+		}
+		s.token = token
+	}
+	var err error
+	s.status, s.answer, err = s.k.put(ctx, s.write, s.path, s.body, s.token)
+	return err
+}
+
+// finish prints what came of the write and answers the error the step ends
+// on: nil when the platform took it, and when it does not mount the path or
+// refused a run no protected branch holds, each of which warns and lets the
+// step go on; errStatementRefused when it refused the write otherwise; and
+// the error when the platform or GitHub could not be reached.
+func (s *platformStatement) finish() error {
+	var final finalFailure
+	switch {
+	case s.sending.err == nil:
+		s.k.taken(s.status, s.answer, s.spend)
+		return nil
+	case errors.As(s.sending.err, &final):
+		return final.error
+	}
+	return s.k.refused(s.write, s.sending.err)
+}
+
+// handForm is the write as the platform takes it: the method, the path and
+// the body, which a person can read and a closing run's token alone can send.
+func (s *platformStatement) handForm() string {
+	return fmt.Sprintf("PUT %s%s %s", contractV07.path(), s.path, s.body)
+}
+
+// put sends the write once, under the run token.
+func (k *keyPlatform) put(ctx context.Context, write credentialWrite, path string, body []byte, token string) (int, []byte, error) {
+	request, err := k.target.request(ctx, http.MethodPut, path, bytes.NewReader(body))
+	if err != nil {
+		return 0, nil, finalFailure{fmt.Errorf("%s: %w", write.unstated, err)}
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Costroid-Installation-Id", k.installation)
+	request.Header.Set("Costroid-Run-Token", token)
+	response, data, err := k.target.do(request, write.what)
+	if err != nil {
+		return 0, nil, err
+	}
+	return response.StatusCode, data, nil
 }
 
 // statedBy is the part of a stored attestation or spend that names the run

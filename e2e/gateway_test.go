@@ -137,12 +137,15 @@ type gatewayStack struct {
 	// minter is a key limited to the routes mint and close call. The jobs
 	// hold it as their admin key; the test reads the gateway with admin.
 	minter string
-	env    []string
+	// nineRoutes is a key limited to the nine routes releases before the
+	// block called, all of minter's but /key/block.
+	nineRoutes string
+	env        []string
 }
 
 // minterRoutes are the routes costroid gateway mint and close call, and the
 // only ones the minting key may.
-var minterRoutes = []string{"/key/generate", "/key/list", "/key/delete", "/team/info", "/team/new", "/team/update", "/user/info", "/user/new", "/user/update"}
+var minterRoutes = []string{"/key/generate", "/key/list", "/key/block", "/key/delete", "/team/info", "/team/new", "/team/update", "/user/info", "/user/new", "/user/update"}
 
 const minterUser = "costroid-minter"
 
@@ -154,6 +157,7 @@ func composeGateway(t *testing.T, mock *mockUpstream) *gatewayStack {
 		admin:   "sk-e2e-admin-" + strconv.Itoa(os.Getpid()),
 		minter:  "sk-e2e-minter-" + strconv.Itoa(os.Getpid()),
 	}
+	s.nineRoutes = "sk-e2e-nine-routes-" + strconv.Itoa(os.Getpid())
 	s.env = append(os.Environ(), "LITELLM_MASTER_KEY="+s.admin, "MOCK_UPSTREAM="+mock.url, "LITELLM_PORT=0")
 	t.Cleanup(s.down)
 	if out, err := s.docker("up", "--detach", "--wait"); err != nil {
@@ -163,6 +167,8 @@ func composeGateway(t *testing.T, mock *mockUpstream) *gatewayStack {
 	s.awaitStore("connected")
 	s.adminCall(http.MethodPost, "/user/new", map[string]any{"user_id": minterUser, "user_role": "proxy_admin"}, http.StatusOK)
 	s.adminCall(http.MethodPost, "/key/generate", map[string]any{"key": s.minter, "user_id": minterUser, "allowed_routes": minterRoutes}, http.StatusOK)
+	nine := slices.DeleteFunc(slices.Clone(minterRoutes), func(route string) bool { return route == "/key/block" })
+	s.adminCall(http.MethodPost, "/key/generate", map[string]any{"key": s.nineRoutes, "user_id": minterUser, "allowed_routes": nine}, http.StatusOK)
 	return s
 }
 
@@ -575,7 +581,14 @@ func (j *gatewayJob) close(attempt int, closing ...string) string {
 // closing job's secret and flags given.
 func (j *gatewayJob) closeIn(env []string, flags ...string) (int, string, string) {
 	j.t.Helper()
-	env = append(env, "COSTROID_GATEWAY_ADMIN_KEY="+j.stack.minter)
+	return j.closeWith(j.stack.minter, env, flags...)
+}
+
+// closeWith runs costroid gateway close as closeIn does, with the admin key
+// given.
+func (j *gatewayJob) closeWith(admin string, env []string, flags ...string) (int, string, string) {
+	j.t.Helper()
+	env = append(env, "COSTROID_GATEWAY_ADMIN_KEY="+admin)
 	code, stdout, stderr := j.costroid(env, append([]string{"gateway", "close", "--url", j.stack.url}, flags...)...)
 	if strings.Contains(stdout+stderr, j.stack.minter) {
 		j.t.Fatal("gateway close printed the admin key")
@@ -681,7 +694,7 @@ func holdClaudeCode(t *testing.T, stack *gatewayStack, mock *mockUpstream) {
 		t.Errorf("the base URL in the checkout's .claude/settings.json received %d requests", sent)
 	}
 
-	counted := holdTheBudgetToTheClosingJobsCount(t, ledger, job, total)
+	counted := holdTheBudgetToTheClosingJobsCount(t, ledger, job, key, total)
 	if status := stack.keyStatus(id); status != "deleted" {
 		t.Errorf("after close the gateway reads the key as %q", status)
 	}
@@ -1135,7 +1148,7 @@ func (v ledgerVerdict) outcomes() map[string]string {
 // ledger has no GitHub App, so it reads no costroid.yml itself, and the
 // verdict on the policy the request states concludes neutral at best,
 // config_unread. It returns the figure close attested.
-func holdTheBudgetToTheClosingJobsCount(t *testing.T, ledger *gatewayLedger, job *gatewayJob, total decimal.Decimal) decimal.Decimal {
+func holdTheBudgetToTheClosingJobsCount(t *testing.T, ledger *gatewayLedger, job *gatewayJob, key string, total decimal.Decimal) decimal.Decimal {
 	t.Helper()
 	rows, err := os.ReadFile(job.rows)
 	if err != nil {
@@ -1149,11 +1162,15 @@ func holdTheBudgetToTheClosingJobsCount(t *testing.T, ledger *gatewayLedger, job
 		t.Fatalf("the verdict on the agent's own counts: %s", data)
 	}
 
+	kept := holdAKeptKeyClosedToSpend(t, ledger, job, key)
 	stderr := job.close(1, ledger.jobEnv(closeJob, 1)...)
 	attested, found := strings.CutPrefix(strings.TrimSpace(stderr), "attested the gateway's count of USD ")
 	attested, ended := strings.CutSuffix(attested, " to the ledger")
 	if !found || !ended {
 		t.Fatalf("close attested nothing: %s", stderr)
+	}
+	if attested != kept {
+		t.Errorf("the close job run again attested USD %s, and the close that kept the key read USD %s", attested, kept)
 	}
 	if figure, err := decimal.Parse(attested); err != nil || !gateway.SameSpend(figure, total) {
 		t.Fatalf("close attested USD %s, and the rows come to USD %s", attested, total)
@@ -1173,6 +1190,66 @@ func holdTheBudgetToTheClosingJobsCount(t *testing.T, ledger *gatewayLedger, job
 	}
 	return decimal.MustParse(attested)
 }
+
+// holdAKeptKeyClosedToSpend runs the gateway recipe's close job for the
+// agent run's first attempt while the ledger cannot be reached, with a bound
+// of 4 s. Close blocks the key before it reads the settled figure, sends the
+// figure while the bound lasts, and keeps the key: it prints kept, exits 125
+// and names the figure. On the real gateway the kept key then authenticates
+// no request, a model request on it is refused, and the gateway still lists
+// it under the run's alias with the spend close named. It returns the figure.
+func holdAKeptKeyClosedToSpend(t *testing.T, ledger *gatewayLedger, job *gatewayJob, key string) string {
+	t.Helper()
+	alias := "costroid:" + repository + ":" + runID + ":1"
+	job.runs.end(1)
+	unreachable := append(ledger.jobEnv(closeJob, 1), "COSTROID_INGEST_URL=https://127.0.0.1:1/v1/rows")
+	code, stdout, stderr := job.closeIn(append(job.triggered(closingRunID, 1), unreachable...), "--for-triggering-run", "--send-for", "4s")
+	opening := "costroid: close keeps the key " + keyID(key) + " of run " + runID + ", attempt 1, blocked at the gateway's settled count of USD "
+	_, line, found := strings.Cut(stderr, opening)
+	figure, _, ended := strings.Cut(line, ", so the close job run again can state it: nothing can spend on the key, and the gateway holds it until a close deletes it\n")
+	if code != 125 || stdout != "kept\n" || !found || !ended {
+		t.Fatalf("close with the ledger out of reach: exit %d, %q: %s", code, stdout, stderr)
+	}
+	t.Logf("close with the ledger out of reach said: %s", strings.TrimSpace(stderr))
+	if job.stack.authenticates(key) {
+		t.Error("the key close kept still authenticates")
+	}
+	body := map[string]any{"model": "claude-haiku-5-5", "max_tokens": 16, "messages": []map[string]string{{"role": "user", "content": "hello"}}}
+	if status, answer := job.stack.call(key, http.MethodPost, "/v1/messages", body); status != http.StatusUnauthorized {
+		t.Errorf("a model request on the key close kept answered %d, want 401: %.200s", status, answer)
+	}
+	spend := job.stack.spendUnder(alias)
+	if counted, err := decimal.Parse(figure); err != nil || spend.Sign() <= 0 || !gateway.SameSpend(counted, spend) {
+		t.Errorf("close kept the key at USD %s, and the gateway lists its spend as USD %s", figure, spend)
+	}
+	return figure
+}
+
+// spendUnder reads the spend of the one live key the gateway lists under the
+// alias.
+func (s *gatewayStack) spendUnder(alias string) decimal.Decimal {
+	s.t.Helper()
+	status, body := s.call(s.admin, http.MethodGet, "/key/list?return_full_object=true&key_alias="+url.QueryEscape(alias), nil)
+	var answer struct {
+		Keys []struct {
+			Spend json.Number `json:"spend"`
+		} `json:"keys"`
+	}
+	decoder := json.NewDecoder(strings.NewReader(body))
+	decoder.UseNumber()
+	if err := decoder.Decode(&answer); status != http.StatusOK || err != nil || len(answer.Keys) != 1 {
+		s.t.Fatalf("the gateway's key list answered %d: %.200s", status, body)
+	}
+	spend, err := decimal.ParseNumber(answer.Keys[0].Spend.String())
+	if err != nil {
+		s.t.Fatalf("the gateway lists a spend of %q: %v", answer.Keys[0].Spend, err)
+	}
+	return spend
+}
+
+// nineRouteWarning opens what close says when the admin key may not call
+// /key/block, as LiteLLM answers for a route outside its allowed_routes.
+const nineRouteWarning = "costroid: warning: gateway: the key was not blocked: gateway: the admin key may not call the route: POST /key/block answered 403. Close read the count of a key that could still spend, then deleted the key and sent the figure, as releases before this one did: add /key/block to the admin key's allowed_routes"
 
 // heldKeyLine is what mint says when the gateway holds the run's key as mint
 // registers it.
@@ -1294,9 +1371,12 @@ const (
 // from the minting run's second attempt. Run a third time, its attestation is
 // refused: the ledger takes one attestation of a key, and the same again only
 // from the attesting run and attempt that sent it. The agent runs on the
-// second attempt's key, the ledger grades the rows of both attempts exact,
-// and once the second closing run attests its count, the pull request's
-// gateway figure is the two attempts' counts together.
+// second attempt's key, the ledger grades the rows of both attempts exact.
+// The second closing run closes the key with an admin key limited to the nine
+// routes releases before the block called: LiteLLM refuses it /key/block, so
+// close warns, naming the route to add, reads the count, deletes the key and
+// attests the figure, as the release before did. The pull request's gateway
+// figure is then the two attempts' counts together.
 func holdAReRunToItsOwnKey(t *testing.T, stack *gatewayStack, ledger *gatewayLedger, job *gatewayJob, mock *mockUpstream, first decimal.Decimal) {
 	t.Helper()
 	const attempt = 2
@@ -1304,7 +1384,7 @@ func holdAReRunToItsOwnKey(t *testing.T, stack *gatewayStack, ledger *gatewayLed
 	id := keyID(key)
 	minting := job.triggered(rerunMintingRunID, attempt)
 	unreachable := append(ledger.runEnv(mintJob, attempt, rerunMintingRunID, 1), "COSTROID_INGEST_URL=https://127.0.0.1:1/v1/rows")
-	code, stdout, stderr := job.mint(append(slices.Clone(minting), unreachable...), "--for-triggering-run")
+	code, stdout, stderr := job.mint(append(slices.Clone(minting), unreachable...), "--for-triggering-run", "--send-for", "4s")
 	if code != 125 || strings.TrimSpace(stdout) != id || strings.Contains(stderr, heldKeyLine) {
 		t.Fatalf("the re-run's mint with the ledger out of reach: exit %d, %q, %s", code, stdout, stderr)
 	}
@@ -1334,12 +1414,14 @@ func holdAReRunToItsOwnKey(t *testing.T, stack *gatewayStack, ledger *gatewayLed
 	}
 
 	job.runs.end(attempt)
-	code, stdout, stderr = job.closeIn(append(job.triggered(rerunClosingRunID, attempt), ledger.runEnv(closeJob, attempt, rerunClosingRunID, 1)...), "--for-triggering-run")
-	figure, found := strings.CutPrefix(strings.TrimSpace(stderr), "attested the gateway's count of USD ")
+	code, stdout, stderr = job.closeWith(stack.nineRoutes, append(job.triggered(rerunClosingRunID, attempt), ledger.runEnv(closeJob, attempt, rerunClosingRunID, 1)...), "--for-triggering-run")
+	warned, attestedLine, _ := strings.Cut(stderr, "\n")
+	figure, found := strings.CutPrefix(strings.TrimSpace(attestedLine), "attested the gateway's count of USD ")
 	figure, ended := strings.CutSuffix(figure, " to the ledger")
-	if code != 0 || stdout != "deleted\n" || !found || !ended {
-		t.Fatalf("the re-run's close: exit %d, %q, %s", code, stdout, stderr)
+	if code != 0 || stdout != "deleted\n" || !found || !ended || !strings.HasPrefix(warned, nineRouteWarning) {
+		t.Fatalf("the re-run's close with an admin key limited to the nine routes: exit %d, %q, %s", code, stdout, stderr)
 	}
+	t.Logf("the re-run's close with an admin key limited to the nine routes said: %s", strings.TrimSpace(stderr))
 	if counted, err := decimal.Parse(figure); err != nil || !gateway.SameSpend(counted, second) {
 		t.Errorf("close attested USD %s, and the re-run's rows come to USD %s", figure, second)
 	}

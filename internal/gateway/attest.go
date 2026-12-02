@@ -119,7 +119,7 @@ func send(client *http.Client, request *http.Request, what string, answer any) e
 		return fmt.Errorf("gateway: read %s: %w", what, err)
 	}
 	if response.StatusCode/100 != 2 {
-		return &Refusal{What: what, Status: response.StatusCode, Code: refusalCode(data)}
+		return &Refusal{What: what, Status: response.StatusCode, Code: refusalCode(data), RetryAfter: response.Header.Get("Retry-After")}
 	}
 	if answer == nil {
 		return nil
@@ -146,11 +146,12 @@ func Malformed(err error) bool {
 }
 
 // Refusal is a status other than 2xx in answer to what was asked, with the
-// ledger's typed code, or "no code".
+// ledger's typed code, or "no code", and the Retry-After it sent, if any.
 type Refusal struct {
-	What   string
-	Status int
-	Code   string
+	What       string
+	Status     int
+	Code       string
+	RetryAfter string
 }
 
 func (r *Refusal) Error() string {

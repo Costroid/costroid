@@ -80,7 +80,10 @@ jobs:
       && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # Close waits up to 30 s for the count to settle and sends it for up to
+    # 150 s to a ledger or Costroid Platform that answers later, about 5
+    # minutes at worst. docs/gateway.md says why.
+    timeout-minutes: 10
     environment: costroid-gateway
     permissions:
       # Attests what the gateway counted on the key to the ledger and to

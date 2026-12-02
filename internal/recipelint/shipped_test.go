@@ -515,10 +515,15 @@ func TestGitLabDocsStateWhatRanAndCiteTheToken(t *testing.T) {
 
 func (s *shell) stubOIDC() []string {
 	s.t.Helper()
-	s.stub("curl", `cat > "`+s.root+`/headers-$(ls "`+s.root+`" | wc -l)"
+	s.stub("curl", `[ "$1" = --version ] && { echo "curl ${STUB_CURL_VERSION-8.5.0}"; exit 0; }
+cat > "`+s.root+`/headers-$(ls "`+s.root+`" | wc -l)"
 for arg; do [ "$arg" = "--get" ] && { echo '{"value":"a-token"}'; exit 0; }; done
 printf '%s\n' "$@" > "`+s.root+`/post"
-exit ${STUB_POST_EXIT:-0}`)
+echo post >> "`+s.root+`/sends"
+answer=$(printf '%s\n' "${STUB_POST_ANSWERS:-200 }" | tr ';' '\n' | sed -n "$(wc -l < "`+s.root+`/sends")p")
+case $answer in exit*) exit "${answer#exit }" ;; esac
+printf '%s' "${answer:-200 }"`)
+	s.stub("sleep", `echo "$1" >> "`+s.root+`/slept"`)
 	rows := filepath.Join(s.root, "rows.jsonl")
 	if err := os.WriteFile(rows, []byte("{}\n"), 0o644); err != nil {
 		s.t.Fatal(err)
@@ -551,8 +556,8 @@ func TestIngestPostsTheRowsUnderTheJobsToken(t *testing.T) {
 func TestIngestFailureWarnsAndNeverFailsTheJob(t *testing.T) {
 	s := newShell(t)
 	env := s.stubOIDC()
-	code, output := s.run("ingest.sh", append(env, "STUB_POST_EXIT=22")...)
-	if code != 0 || !strings.Contains(output, "::warning::costroid: the ledger refused the rows") {
+	code, output := s.run("ingest.sh", append(env, "STUB_POST_ANSWERS=409 ")...)
+	if code != 0 || !strings.Contains(output, "::warning::costroid: the ledger refused the rows: it answered 409") {
 		t.Fatalf("exit %d: %s", code, output)
 	}
 }

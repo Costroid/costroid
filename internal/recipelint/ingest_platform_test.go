@@ -81,7 +81,7 @@ func TestIngestToThePlatformNeedsTheTokenAndTheInstallation(t *testing.T) {
 func TestIngestSendsToBothWhenTheLedgerRefuses(t *testing.T) {
 	s := newShell(t)
 	env := append(s.stubOIDC(), s.stubExport()...)
-	code, output := s.run("ingest.sh", append(env, "STUB_POST_EXIT=22")...)
+	code, output := s.run("ingest.sh", append(env, "STUB_POST_ANSWERS=409 ")...)
 	if code != 0 || !strings.Contains(output, "::warning::costroid: the ledger refused the rows") {
 		t.Fatalf("exit %d: %s", code, output)
 	}

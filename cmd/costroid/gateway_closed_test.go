@@ -126,13 +126,14 @@ func newGatewayJobs(t *testing.T) (*gatewayJobs, string) {
 	return jobs, key
 }
 
-// mint runs the mint job in the minting run's attempt given.
-func (j *gatewayJobs) mint(t *testing.T, attempt string) (int, string, string) {
+// mint runs the mint job in the minting run's attempt given, with any flags
+// beside the recipe's.
+func (j *gatewayJobs) mint(t *testing.T, attempt string, flags ...string) (int, string, string) {
 	t.Helper()
 	t.Setenv("GITHUB_RUN_ID", mintingRunID)
 	t.Setenv("GITHUB_RUN_ATTEMPT", attempt)
 	j.world.jobToken = func() string { return j.world.protectedRunToken(mintingRunID, attempt) }
-	return j.job.mint(t, j.stub, "--for-triggering-run", "--request", filepath.Join(j.job.dir, gateway.RequestFile))
+	return j.job.mint(t, j.stub, append([]string{"--for-triggering-run", "--request", filepath.Join(j.job.dir, gateway.RequestFile)}, flags...)...)
 }
 
 // close runs the close job in the closing run's attempt given, and returns
@@ -151,12 +152,14 @@ func (j *gatewayJobs) close(t *testing.T, attempt string) (string, string, error
 		Poll: time.Millisecond, Stable: 20 * time.Millisecond, Settle: 200 * time.Millisecond,
 	}
 	var stdout, stderr bytes.Buffer
-	err = closeKey(context.Background(), counter, 0, j.world.serve.Client(), true, &stdout, &stderr)
+	err = closeKey(context.Background(), counter, 0, j.world.serve.Client(), true, statementPace.limit, &stdout, &stderr)
 	return stdout.String(), stderr.String(), err
 }
 
 // firstClose is how the first close of the run's key ended: its figure stated
-// to the ledger, or lost on the way, as when the ledger could not be reached.
+// to the ledger, or never stated, as by a close whose figure had not settled,
+// or by one of an earlier release that sent the figure once, to a ledger that
+// could not be reached, after it had deleted the key.
 type firstClose struct {
 	reached bool
 	// held is the figure the ledger holds for the key once it is stated.
@@ -176,14 +179,15 @@ func (j *gatewayJobs) closeOnce(t *testing.T, key string, first firstClose) (str
 	j.stub.SetSpend(gatewayAlias, "0.018")
 	j.github.complete(gatewayRunID)
 	if !first.reached {
-		unreachable := unanswered(t)
-		t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
+		deleted, err := gateway.Close(context.Background(), gateway.NewClient(j.stub.URL), gatewayAdmin, gateway.Binding{Repository: "github.com/acme/widgets", Run: gatewayRunID, Attempt: "1"})
+		if err != nil || !deleted {
+			t.Fatalf("the key was not deleted: %v", err)
+		}
+		return id, registered
 	}
-	stdout, stderr, err := j.close(t, "1")
-	if stdout != "deleted\n" || (err == nil) != first.reached {
+	if stdout, stderr, err := j.close(t, "1"); stdout != "deleted\n" || err != nil {
 		t.Fatalf("close: %q, %v: %s", stdout, err, stderr)
 	}
-	t.Setenv(ingestURLVariable, j.world.serve.URL+"/v1/rows")
 	return id, registered
 }
 
@@ -213,7 +217,7 @@ func TestAKeyIsNeverMintedAgainOnceItsRunHasCompleted(t *testing.T) {
 		rerun bool
 	}{
 		"the first close stated its figure":              {firstClose{true, "0.018"}, false},
-		"the first close's figure was lost":              {firstClose{false, ""}, false},
+		"the first close stated no figure":               {firstClose{false, ""}, false},
 		"a re-run of the agent's run is in progress now": {firstClose{true, "0.018"}, true},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -259,7 +263,7 @@ func TestAKeyIsNeverMintedAgainOnceItsRunHasCompleted(t *testing.T) {
 func TestCloseStatesNoCountForAKeyRegisteredAfterTheRunsClose(t *testing.T) {
 	for name, first := range map[string]firstClose{
 		"the first close stated its figure": {true, "0.018"},
-		"the first close's figure was lost": {false, ""},
+		"the first close stated no figure":  {false, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			jobs, key := newGatewayJobs(t)

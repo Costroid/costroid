@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -148,6 +149,8 @@ type serveWorld struct {
 	ledger *memoryLedger
 	issuer *oidctest.Issuer
 	serve  *httptest.Server
+	// down, when set, answers in serve's place while the ledger is down.
+	down atomic.Pointer[outage]
 	// jobToken is the token the endpoint answers: a job of the pull
 	// request's own run in the gateway's environment, unless a test sets
 	// another.
@@ -164,10 +167,15 @@ func newServeWorld(t *testing.T) *serveWorld {
 	w.jobToken = func() string { return w.token("costroid-gateway") }
 	verifier := oidc.NewVerifier(ingestAudience, w.issuer.Server.Client(), nil,
 		oidc.Issuer{Kind: oidc.GitHubActions, URL: w.issuer.URL(), JWKSURL: w.issuer.URL() + "/keys", Host: "github.com"})
-	w.serve = httptest.NewTLSServer(server.New(server.Config{
+	serve := server.New(server.Config{
 		Ledger: w.ledger, Verifier: verifier, Catalog: pinned, PseudonymKey: bytes.Repeat([]byte("k"), 32),
 		GatewayEnvironment: "costroid-gateway", Spend: w.ledger, Logger: slog.New(slog.DiscardHandler),
-	}).Handler())
+	}).Handler()
+	w.serve = httptest.NewTLSServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+		if !w.down.Load().answers(rw, r) {
+			serve.ServeHTTP(rw, r)
+		}
+	}))
 	t.Cleanup(w.serve.Close)
 	tokens := httptest.NewTLSServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(rw).Encode(map[string]string{"value": w.jobToken()})
@@ -284,7 +292,7 @@ func TestTheOldRecipeWarnsAndItsRowsReadWindowed(t *testing.T) {
 		Poll: time.Millisecond, Stable: 50 * time.Millisecond, Settle: 200 * time.Millisecond,
 	}
 	var closed, warned bytes.Buffer
-	if err := closeKey(context.Background(), counter, 0, world.serve.Client(), false, &closed, &warned); err != nil || closed.String() != "deleted\n" || !strings.Contains(warned.String(), unprotectedCount) {
+	if err := closeKey(context.Background(), counter, 0, world.serve.Client(), false, statementPace.limit, &closed, &warned); err != nil || closed.String() != "deleted\n" || !strings.Contains(warned.String(), unprotectedCount) {
 		t.Fatalf("close in the pull request's own run: %v, %q, %s", err, closed.String(), warned.String())
 	}
 
@@ -301,6 +309,7 @@ func TestTheOldRecipeWarnsAndItsRowsReadWindowed(t *testing.T) {
 	}
 
 	t.Run("every other failure fails the step", func(t *testing.T) {
+		quickStatements(t, time.Millisecond)
 		for name, answer := range map[string]struct {
 			status int
 			body   string
@@ -316,7 +325,7 @@ func TestTheOldRecipeWarnsAndItsRowsReadWindowed(t *testing.T) {
 			}))
 			t.Setenv(ingestURLVariable, ledger.URL+"/v1/rows")
 			for _, triggering := range []bool{false, true} {
-				if _, err := attestKey(context.Background(), ledger.Client(), gateway.AttestationFor(id, counter.Run, headCommit), triggering, io.Discard); !refusedByLedger(err) {
+				if err := stateKey(context.Background(), ledger.Client(), gateway.AttestationFor(id, counter.Run, headCommit), counter.Run, triggering, statementPace.limit, io.Discard); !refusedByLedger(err) {
 					t.Errorf("%s, for the triggering run %t: mint went on, or the refusal is not the ledger's: %v", name, triggering, err)
 				}
 			}
@@ -324,7 +333,7 @@ func TestTheOldRecipeWarnsAndItsRowsReadWindowed(t *testing.T) {
 		}
 		unreachable := unanswered(t)
 		t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
-		if _, err := attestKey(context.Background(), unreachable.Client(), gateway.AttestationFor(id, counter.Run, headCommit), false, io.Discard); err == nil || refusedByLedger(err) {
+		if err := stateKey(context.Background(), unreachable.Client(), gateway.AttestationFor(id, counter.Run, headCommit), counter.Run, false, statementPace.limit, io.Discard); err == nil || refusedByLedger(err) {
 			t.Errorf("a ledger that cannot be reached: mint went on, or it reads as a refusal: %v", err)
 		}
 	})
@@ -375,7 +384,7 @@ func TestTheNewRecipeOnAnUnprotectedBranchWarnsAndItsRowsReadWindowed(t *testing
 		Poll: time.Millisecond, Stable: 50 * time.Millisecond, Settle: 200 * time.Millisecond,
 	}
 	var closed, warned bytes.Buffer
-	if err := closeKey(context.Background(), counter, 0, world.serve.Client(), true, &closed, &warned); err != nil || closed.String() != "deleted\n" || !strings.Contains(warned.String(), unprotectedBranchCount) {
+	if err := closeKey(context.Background(), counter, 0, world.serve.Client(), true, statementPace.limit, &closed, &warned); err != nil || closed.String() != "deleted\n" || !strings.Contains(warned.String(), unprotectedBranchCount) {
 		t.Fatalf("close on an unprotected default branch: %v, %q, %s", err, closed.String(), warned.String())
 	}
 	t.Logf("mint said: %s", strings.TrimSpace(stderr))

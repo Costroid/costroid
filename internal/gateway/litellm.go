@@ -25,6 +25,15 @@ const (
 // ErrNotFound is a gateway's answer that the key, team or user is absent.
 var ErrNotFound = errors.New("gateway: not found")
 
+// ErrRouteRefused is LiteLLM's 403 for a route outside the admin key's
+// allowed_routes, which says "not allowed to call this route" in its answer:
+// RouteChecks in litellm/proxy/auth/route_checks.py at v1.108.1.
+var ErrRouteRefused = errors.New("gateway: the admin key may not call the route")
+
+// routeRefusal is the words of LiteLLM's answer for a route outside the admin
+// key's allowed_routes.
+var routeRefusal = []byte("not allowed to call this route")
+
 // Client speaks LiteLLM's proxy API. It never logs a key: errors name the
 // route and the status, and quote no request.
 type Client struct {
@@ -135,6 +144,18 @@ func (c *Client) Delete(ctx context.Context, adminKey, alias string) (bool, erro
 	return len(answer.Deleted) > 0, err
 }
 
+// Block stops the key with the id from authenticating any request, as the
+// gateway's admin, and keeps it and its spend. LiteLLM v1.108.1 sets the
+// key's blocked field, which its authentication refuses before any other
+// check, and evicts the key from its cache: /key/block in
+// litellm/proxy/management_endpoints/key_management_endpoints.py, and the
+// check in litellm/proxy/auth/user_api_key_auth.py. Neither checks for an
+// Enterprise licence. A request already past authentication still ends, and
+// its spend is written in the next batch.
+func (c *Client) Block(ctx context.Context, adminKey, keyID string) error {
+	return c.call(ctx, http.MethodPost, "/key/block", adminKey, map[string]string{"key": keyID}, nil)
+}
+
 // ExpiresAt reads the key's expiry. A key with none reads false. An expiry
 // that is not an RFC 3339 time with a zone offset is an error naming the field.
 func (k KeyInfo) ExpiresAt() (time.Time, bool, error) {
@@ -220,6 +241,9 @@ func (c *Client) call(ctx context.Context, method, route, bearer string, body, a
 	}
 	if response.StatusCode == http.StatusNotFound || notFound(data) {
 		return fmt.Errorf("%w: %s %s", ErrNotFound, method, routeName(route))
+	}
+	if response.StatusCode == http.StatusForbidden && bytes.Contains(data, routeRefusal) {
+		return fmt.Errorf("%w: %s %s answered %d", ErrRouteRefused, method, routeName(route), response.StatusCode)
 	}
 	if response.StatusCode/100 != 2 {
 		return fmt.Errorf("gateway: %s %s answered %d", method, routeName(route), response.StatusCode)

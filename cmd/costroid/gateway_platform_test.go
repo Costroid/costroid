@@ -335,6 +335,22 @@ func (p *statementPlatform) names(t *testing.T) {
 	})
 }
 
+// stateKey states the key's attestation to the platform alone, as mint
+// states it beside a ledger.
+func (k *keyPlatform) stateKey(ctx context.Context, keyID string, run gateway.Binding, head string) error {
+	write := k.keyStatement(keyID, run, head)
+	sendEach(ctx, statementPace.limit, keyWrite.what, k.stderr, write.statement())
+	return write.finish()
+}
+
+// stateSpend states the gateway's count to the platform alone, as close
+// states it beside a ledger.
+func (k *keyPlatform) stateSpend(ctx context.Context, count gateway.Count, run gateway.Binding) error {
+	write := k.spendStatement(count, run)
+	sendEach(ctx, statementPace.limit, countWrite.what, k.stderr, write.statement())
+	return write.finish()
+}
+
 // exampleJob is a job of the gateway recipe for the examples' run: its key
 // sealed in that run, of example/widgets, and the job started by workflow_run
 // after it, whose event names that run, its attempt and its head.
@@ -373,7 +389,7 @@ func closeFor(t *testing.T, key, spend string) (string, error) {
 		Poll: time.Millisecond, Stable: 20 * time.Millisecond, Settle: 200 * time.Millisecond,
 	}
 	var stdout, stderr bytes.Buffer
-	err = closeKey(context.Background(), counter, 0, &http.Client{Timeout: 10 * time.Second}, true, &stdout, &stderr)
+	err = closeKey(context.Background(), counter, 0, &http.Client{Timeout: 10 * time.Second}, true, statementPace.limit, &stdout, &stderr)
 	if _, held := stub.Key(run.Alias()); held || stdout.String() != "deleted\n" {
 		t.Fatalf("the key was not deleted: %q, %s", stdout.String(), stderr.String())
 	}
@@ -491,7 +507,7 @@ func TestCloseStatesTheSettledFigureToThePlatformOnce(t *testing.T) {
 		stub, counter := settlingGateway(t, run, func(_ time.Duration, call int) string { return "0." + itoa(call) + "1" })
 		stub.Add(gatewaytest.Key{Key: key, Alias: run.Alias()})
 		var stdout, stderr bytes.Buffer
-		if err := closeKey(context.Background(), counter, 0, &http.Client{Timeout: 10 * time.Second}, true, &stdout, &stderr); err != nil {
+		if err := closeKey(context.Background(), counter, 0, &http.Client{Timeout: 10 * time.Second}, true, statementPace.limit, &stdout, &stderr); err != nil {
 			t.Fatalf("%v: %s", err, stderr.String())
 		}
 		if after, _ := platform.sent(); len(after) != len(before) || !strings.Contains(stderr.String(), "may not have settled") {
@@ -610,6 +626,9 @@ func TestEachRefusalOfAStatementNamesItsCodeAndTheContractsSentence(t *testing.T
 				err = write.state(stating)
 				sentence, known := write.write.sentences[code]
 				want := "costroid: Costroid Platform refused " + write.write.what + ": " + itoa(status[code]) + " " + code + ". " + sentence + ". Nothing was stored\n"
+				if code == "INSTALLATION_PROOF_KEYS_UNAVAILABLE" {
+					want = "costroid: Costroid Platform refused " + write.write.what + ": 503 " + code + ", so it is sent again for up to " + span(statementPace.limit) + "\n" + want
+				}
 				if !known || !errors.Is(err, errStatementRefused) || stderr.String() != want {
 					t.Errorf("%v, stderr %q, want %q", err, stderr.String(), want)
 				}
@@ -697,7 +716,7 @@ func TestAStatementIsSentAgainOnlyWithinTheBound(t *testing.T) {
 	}
 	platform.turns = nil
 
-	platform.server.Close()
+	t.Setenv(platformVariable, unanswered(t).URL)
 	code, _, stderr = job.mintFor(t, gatewaytest.New(t, gatewayAdmin))
 	if code != exitFailure || !strings.Contains(stderr, keyWrite.unstated) {
 		t.Errorf("a platform that cannot be reached: exit %d: %s", code, stderr)

@@ -178,10 +178,12 @@ func (r *RegisteredAfterClose) Error() string {
 	return fmt.Sprintf("gateway: the gateway deleted the key of run %s, attempt %s, already, and holds a key under its alias again, registered after that", r.Run.Run, r.Run.Attempt)
 }
 
-// Settled reads the run's key until its spend has settled as settle reads it,
-// with no figure accepted early, since close has no rows to compare with. It
-// answers false when no key has the run's alias. A figure still moving when
-// Settle passes is answered with an error wrapping ErrUnsettled. When the
+// Settled blocks the run's key and reads it until its spend has settled as
+// settle reads it, with no figure accepted early, since close has no rows to
+// compare with. It answers false when no key has the run's alias. A figure
+// still moving when Settle passes is answered with an error wrapping
+// ErrUnsettled, and a settled figure of a key the gateway did not block with
+// a *NotBlocked. When the
 // gateway deleted a key under the alias before, a key it holds there now was
 // registered after the run's close: its count is answered once, unsettled,
 // with a *RegisteredAfterClose.
@@ -203,14 +205,48 @@ func (c Counter) Settled(ctx context.Context) (Count, bool, error) {
 		if err == nil {
 			err = &RegisteredAfterClose{Run: c.Run}
 		}
-	} else {
-		wait := settling{poll: c.Poll, stable: c.Stable, bound: c.Settle}
-		count, err = wait.settle(ctx, read, func(Count) bool { return false })
+	} else if count, err = read(ctx); err == nil {
+		count, err = c.blockAndSettle(ctx, count.KeyID, read)
 	}
 	if errors.Is(err, errNoKey) {
 		return Count{}, false, nil
 	}
 	return count, true, err
+}
+
+// blockAndSettle blocks the key, so nothing spends on it from then on, and
+// then reads its spend until it settles. A request that passed the gateway's
+// authentication before the block can still end after it: its spend lands in
+// a batch written 10 to 15 seconds after it ends, which the wait sees as a
+// move when it lands inside the wait. A key the gateway did not block is read
+// all the same, as releases before the block read every key, and a settled
+// count comes with a *NotBlocked beside it.
+func (c Counter) blockAndSettle(ctx context.Context, keyID string, read func(context.Context) (Count, error)) (Count, error) {
+	blocked := c.Client.Block(ctx, c.AdminKey, keyID)
+	wait := settling{poll: c.Poll, stable: c.Stable, bound: c.Settle}
+	count, err := wait.settle(ctx, read, func(Count) bool { return false })
+	if err != nil || blocked == nil {
+		return count, err
+	}
+	return count, &NotBlocked{Err: blocked}
+}
+
+// NotBlocked is a key the gateway did not block before close read its count,
+// so the key could still spend while close stated the figure.
+type NotBlocked struct {
+	Err error
+}
+
+func (n *NotBlocked) Error() string {
+	return fmt.Sprintf("gateway: the key was not blocked: %v", n.Err)
+}
+
+func (n *NotBlocked) Unwrap() error { return n.Err }
+
+// Unoffered reports a block the gateway does not offer the admin key: a route
+// outside its allowed_routes, or one the gateway does not serve.
+func (n *NotBlocked) Unoffered() bool {
+	return errors.Is(n.Err, ErrRouteRefused) || errors.Is(n.Err, ErrNotFound)
 }
 
 // SpendAttestation tells the ledger what the gateway counted on a key minted

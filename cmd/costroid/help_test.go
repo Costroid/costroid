@@ -905,6 +905,7 @@ var withdrawn = map[string][]string{
 	"egress":       {"125 costroid could not read the command line or the database"},
 	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it."},
 	"follow-up":    {"125 GitHub Actions was not detected, or the flags could not be read"},
+	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
 	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows"},
 	"init":         {"2 the directory is in no git repository", "125 costroid could not read or write a file, refused to, or a command --pr runs failed"},
 	"keys":         {"125 costroid could not read the command line, reach the database or find the tenant or the key"},

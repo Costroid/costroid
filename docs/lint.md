@@ -19,7 +19,7 @@ A workflow is judged when one of its jobs has an agent step:
 - a script that runs `costroid run --agent`, such as a program on the Claude Agent SDK or the Codex SDK ([docs/sdk.md](sdk.md));
 - a script that runs `costroid run` with no `--agent` on a command named `claude`, `codex`, `copilot` or `opencode`, the agent `costroid run` picks by that name.
 
-Any other workflow passes with nothing said. The last line counts the files read and the workflows judged.
+In every workflow, judged or not, a job that runs `costroid gateway close` with a `timeout-minutes` below 10 is a medium finding: close can need about 5 minutes, as [When a ledger or the platform answers later](gateway.md#when-a-ledger-or-the-platform-answers-later) says. Any other workflow passes with nothing said. The last line counts the files read and the workflows judged.
 
 ## The rules
 
@@ -34,6 +34,7 @@ Any other workflow passes with nothing said. The last line counts the files read
 | medium   | `agent-prompt-input`   | A comment, review, issue, discussion, title, body or branch name reaches the agent's job |
 | medium   | `agent-open`           | `claude-code-action` names users in `allowed_non_write_users` or bots in `allowed_bots`; or `codex-action` sets `allow-users: "*"` or `allow-bots` |
 | medium   | `two-caps`             | Two steps that share a run state different caps in USD: `budget-usd` on Costroid's action, `--max-budget-usd` in `claude_args` or `claude-args`, or `--budget-usd` in a script. Claude Code stops at one, the `read` step grades the run against the one it is told, and the report states the one the run recorded, so a second figure misreads the run. Jobs that `needs` does not link may hold different caps, and a figure the file does not set, such as `${{ vars.CAP }}`, is not read |
+| medium   | `gateway-close-timeout` | A job runs `costroid gateway close` and sets a `timeout-minutes` below 10, as a copy of the gateway recipe made before close sent its count again does with 5. Close can need about 5 minutes: up to 30 s for the key's count to settle and 150 s of sends to a ledger or Costroid Platform that answers later. GitHub ends a job at its timeout, which leaves the key blocked and the figure unsent until the close job runs again |
 | note     | `agent-contents-write` | The agent's job can write to your code, or declares no permissions and takes the repository's default token                                                    |
 | note     | `subscription-token`   | The agent signs in with `claude_code_oauth_token` or `CLAUDE_CODE_OAUTH_TOKEN`. Costroid reports such a run's tokens at API list price as list-equivalent, never as billed |
 | note     | `agent-budget`         | A `claude-code-action` step's `claude_args` hold no `--max-budget-usd`, so no cap stops a run, whatever it spends. A line of `claude_args` that starts with `#` is a comment, and a `claude_args` that is one expression is not read |

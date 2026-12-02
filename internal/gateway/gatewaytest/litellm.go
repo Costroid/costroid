@@ -1,7 +1,8 @@
 // Package gatewaytest serves the LiteLLM proxy routes costroid gateway calls,
 // as LiteLLM v1.108.1 answered them on 2026-11-07, for tests. It holds keys,
 // teams and users in memory and takes only its own admin key on the admin
-// routes. A key it deletes goes to an archive, with the spend it held and when
+// routes. A key it blocks stays, with its spend, and authenticates nothing.
+// A key it deletes goes to an archive, with the spend it held and when
 // it was deleted, as LiteLLM v1.108.1 keeps deleted keys: a key registered
 // again under the same alias starts at a spend of 0.
 package gatewaytest
@@ -12,6 +13,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -55,13 +57,16 @@ type LiteLLM struct {
 	admin   string
 	mu      sync.Mutex
 	keys    map[string]Key
-	expires map[string]time.Time
-	spend   map[string]string
-	budgets map[string]Budget
-	archive []archived
-	deletes int
-	lists   int
-	refused int
+	blocked map[string]bool
+	// refusals answers a route with a status in place of serving it.
+	refusals map[string]int
+	expires  map[string]time.Time
+	spend    map[string]string
+	budgets  map[string]Budget
+	archive  []archived
+	deletes  int
+	lists    int
+	refused  int
 	// generated counts the calls to /key/generate, and budgetWrites those
 	// that create or set a team's or a user's budget.
 	generated    int
@@ -71,12 +76,13 @@ type LiteLLM struct {
 // New starts the stub for the admin key given and closes it when the test ends.
 func New(t testing.TB, admin string) *LiteLLM {
 	t.Helper()
-	l := &LiteLLM{admin: admin, keys: map[string]Key{}, expires: map[string]time.Time{}, spend: map[string]string{}, budgets: map[string]Budget{}}
+	l := &LiteLLM{admin: admin, keys: map[string]Key{}, blocked: map[string]bool{}, refusals: map[string]int{}, expires: map[string]time.Time{}, spend: map[string]string{}, budgets: map[string]Budget{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /key/generate", l.adminOnly(l.generate))
 	mux.HandleFunc("GET /key/info", l.info)
 	mux.HandleFunc("GET /key/list", l.adminOnly(l.list))
 	mux.HandleFunc("POST /key/delete", l.adminOnly(l.delete))
+	mux.HandleFunc("POST /key/block", l.adminOnly(l.block))
 	for _, kind := range []string{"team", "user"} {
 		mux.HandleFunc("GET /"+kind+"/info", l.adminOnly(l.budgetInfo(kind)))
 		mux.HandleFunc("POST /"+kind+"/new", l.adminOnly(l.budgetSet(kind)))
@@ -125,6 +131,36 @@ func (l *LiteLLM) Key(alias string) (Key, bool) {
 	return key, ok
 }
 
+// Blocked reports whether the key with the alias is blocked.
+func (l *LiteLLM) Blocked(alias string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.blocked[alias]
+}
+
+// block blocks the key the body names by its id or the key itself, as
+// LiteLLM v1.108.1 does: the key stays, with its spend, and authenticates no
+// request after. A key it does not hold answers 404.
+func (l *LiteLLM) block(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Key string `json:"key"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&body)
+	l.mu.Lock()
+	found := false
+	for alias, key := range l.keys {
+		if keyID(key.Key) == body.Key || key.Key == body.Key {
+			l.blocked[alias], found = true, true
+		}
+	}
+	l.mu.Unlock()
+	if !found {
+		answer(w, http.StatusNotFound, `{"error":{"message":"Key not found.","code":"404"}}`)
+		return
+	}
+	answer(w, http.StatusOK, `{}`)
+}
+
 // Budget returns the team's or the user's budget: kind is team or user.
 func (l *LiteLLM) Budget(kind, id string) (Budget, bool) {
 	l.mu.Lock()
@@ -149,13 +185,35 @@ func (l *LiteLLM) Refused() int {
 	return l.refused
 }
 
+// Refuse answers the admin route with the status from then on, as LiteLLM
+// v1.108.1 answers: 403 says the admin key's allowed_routes leave the route
+// out, 404 is a route the gateway does not serve, and any other status comes
+// with no detail.
+func (l *LiteLLM) Refuse(route string, status int) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.refusals[route] = status
+}
+
 func (l *LiteLLM) adminOnly(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer "+l.admin {
 			l.refuse(w)
 			return
 		}
-		next(w, r)
+		l.mu.Lock()
+		status, refused := l.refusals[r.URL.Path]
+		l.mu.Unlock()
+		switch {
+		case !refused:
+			next(w, r)
+		case status == http.StatusForbidden:
+			answer(w, status, `{"error":{"message":"Virtual key is not allowed to call this route. Only allowed to call routes: ['/key/generate', '/key/list', '/key/delete']. Tried to call route: `+r.URL.Path+`","type":"auth_error","param":"None","code":"403"}}`)
+		case status == http.StatusNotFound:
+			answer(w, status, `{"detail":"Not Found"}`)
+		default:
+			answer(w, status, `{"error":{"message":"Internal Server Error","code":"`+strconv.Itoa(status)+`"}}`)
+		}
 	}
 }
 
@@ -190,7 +248,12 @@ func (l *LiteLLM) info(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 	}
+	blocked := found != nil && bearer != "Bearer "+l.admin && l.blocked[found.Alias]
 	l.mu.Unlock()
+	if blocked {
+		l.refuse(w)
+		return
+	}
 	if found == nil {
 		if bearer == "Bearer "+l.admin {
 			answer(w, http.StatusNotFound, `{"error":{"message":"Key not found in database","code":"404"}}`)
@@ -291,6 +354,7 @@ func (l *LiteLLM) delete(w http.ResponseWriter, r *http.Request) {
 		if key, ok := l.keys[alias]; ok {
 			l.archive = append(l.archive, archived{key: key, spend: l.spendOf(alias), at: time.Now()})
 			delete(l.keys, alias)
+			delete(l.blocked, alias)
 			delete(l.spend, alias)
 			delete(l.expires, alias)
 			deleted = append(deleted, alias)

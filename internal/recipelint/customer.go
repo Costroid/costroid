@@ -65,8 +65,9 @@ const (
 )
 
 // LintCustomer checks one of a team's own workflows. Only a workflow with an
-// agent step is judged; any other file passes with nothing said, and Agents
-// stays 0. A file that is not YAML is a high finding, because nothing in it
+// agent step is judged, and in any workflow a job that runs costroid gateway
+// close ending sooner than close can need; any other file passes with nothing
+// said, and Agents stays 0. A file that is not YAML is a high finding, because nothing in it
 // could be judged.
 func LintCustomer(path string, data []byte) Report {
 	l := &linter{path: path}
@@ -76,7 +77,11 @@ func LintCustomer(path string, data []byte) Report {
 		return l.report
 	}
 	for _, root := range documents {
-		if field(root, "jobs") != nil && field(root, "on") != nil && l.customerWorkflow(root) {
+		if field(root, "jobs") == nil || field(root, "on") == nil {
+			continue
+		}
+		l.gatewayCloseTimeout(root)
+		if l.customerWorkflow(root) {
 			l.report.Agents++
 		}
 	}
