@@ -85,7 +85,7 @@ jobs:
           allow-users: ""
       - name: Read what the run cost
         if: always() && steps.codex.outcome != 'skipped'
-        uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+        uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: read
           minimum-agent-version: 0.164.0-alpha.11.1
@@ -105,7 +105,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+      - uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -127,7 +127,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+      - uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: report
           agent-result: ${{ needs.agent.result }}

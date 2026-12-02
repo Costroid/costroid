@@ -52,7 +52,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: git diff "$BASE...$HEAD" > pull-request.diff
       - name: Run Codex under the budget
-        uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+        uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: run
           agent: codex
@@ -91,7 +91,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+      - uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -113,7 +113,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@a90a1944195d3b2a933ccf7b00db5cbf76b63306 # v1.0.0-alpha.41
+      - uses: Costroid/costroid/action@d23e1882a927ae747b3116cd5169e65759530419 # v1.0.0-alpha.42
         with:
           stage: report
           # A skipped agent job then reads as skipped, not as a run with no rows.
