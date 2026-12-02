@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/url"
@@ -17,6 +18,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -160,7 +162,13 @@ reads it.
 
 On GitHub Actions the batch id is the repository id, the run id and the run
 attempt, joined by hyphens, so sending a run's rows again restates its batch.
-A later attempt sends a batch of its own.
+The attempt is the one that wrote the rows, as the run's result object beside
+the rows file states it, so the sending job run again alone restates the batch
+too. An attempt that runs the agent again writes rows of its own and sends a
+batch of its own. Rows beside no result object of this run, as on standard
+input, are named for the job's own attempt. A rows file that does not begin
+with the rows its result object states is refused, because export cannot tell
+which attempts wrote it.
 The job's OIDC token rides with the batch and names the run. That needs
 id-token: write on the job, and identity:read beside rows:write on the token.
 A row that names this run in GITHUB_RUN_ID and this repository in
@@ -225,7 +233,8 @@ the platform answered 402, 409 INSTALLATION_NOT_BOUND or
 429, or --format wrote its files`},
 		{"1", `the platform refused or the batch failed, and the line
 names its code, or the format refused rows, and the line
-names them`},
+names them, or the rows file does not begin with the rows
+its result object states`},
 		cli.UsageExit,
 		{"125", "costroid could not read the rows, reach the platform or write a file"},
 	},
@@ -327,8 +336,12 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 	target := platform{client: client, origin: flags.origin, token: getenv(platformTokenVariable)}
 	sent, err := sendBatch(ctx, flags, &target, getenv, stderr)
 	var refused *refusal
+	var notTheRuns *notTheRunsRows
 	switch {
 	case err == nil:
+	case errors.As(err, &notTheRuns):
+		fmt.Fprintf(stderr, "costroid: %s does not begin with the rows attempt %s of run %s wrote, as the run's result object %s states them, so export cannot tell which attempts wrote its rows, and sends them as no batch. Nothing was sent\n", flags.rows, notTheRuns.attempt, notTheRuns.run, notTheRuns.object)
+		return exitRejected
 	case errors.As(err, &refused) && refused.later():
 		retry := ""
 		if runNumberPattern.MatchString(refused.retryAfter) {
@@ -631,7 +644,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if err != nil || stamped.rows == 0 {
 		return sentBatch{}, err
 	}
-	batch, err := batchID(flags.batch, getenv)
+	batch, err := batchID(flags.batch, flags.rows, stamped.file, getenv, stderr)
 	if err != nil {
 		return sentBatch{}, err
 	}
@@ -671,9 +684,10 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 }
 
 // stampedRows is a rows file as the batch's CSV, each row's run identity
-// stamped.
+// stamped, and the file as it was read.
 type stampedRows struct {
 	body     []byte
+	file     []byte
 	rows     int
 	verified int
 	pulls    []pullRequest
@@ -693,13 +707,17 @@ func readStamped(from rowsFile, claim runClaim) (stampedRows, error) {
 	if err != nil {
 		return stampedRows{}, fmt.Errorf("%s: %w", from, err)
 	}
-	return stampedRows{body: body.Bytes(), rows: rows, verified: verified, pulls: pulls}, nil
+	return stampedRows{body: body.Bytes(), file: data, rows: rows, verified: verified, pulls: pulls}, nil
 }
 
-// batchID is the flag's, or on GitHub Actions the run's: the repository id,
-// the run id and the run attempt. A retry of one run's send restates its
-// batch, and a re-run attempt, which runs the agent again, adds one.
-func batchID(given string, getenv func(string) string) (string, error) {
+// batchID is the flag's, or on GitHub Actions the repository id, the run id
+// and the attempt that wrote the rows. The run's result object beside the rows
+// file states that attempt, so a retry of the send, or the sending job run
+// again alone, names the same batch, and an attempt that runs the agent again
+// writes rows and an object of its own, and names a batch of its own. Rows
+// beside no object of this run, as on standard input, are named for the
+// job's own attempt.
+func batchID(given string, rows rowsFile, file []byte, getenv func(string) string, stderr io.Writer) (string, error) {
 	if given != "" {
 		return given, nil
 	}
@@ -714,7 +732,95 @@ func batchID(given string, getenv func(string) string) (string, error) {
 			return "", fmt.Errorf("%s is %q, not a number, so no batch id can be derived: pass --batch-id", name, parts[i])
 		}
 	}
+	wrote, err := recordedAttempt(rows, file, parts[1])
+	if err != nil {
+		return "", err
+	}
+	if wrote != "" && wrote != parts[2] {
+		cli.Say(stderr, "costroid: attempt %s of run %s wrote the rows, so the batch is named for that attempt, not for this job's attempt %s\n", wrote, parts[1], parts[2])
+		parts[2] = wrote
+	}
 	return strings.Join(parts, "-"), nil
+}
+
+// statedRun is what export reads of the result object costroid run and
+// ingest-run write beside the rows file: the CI run that wrote it and the
+// digest of every byte the run wrote.
+type statedRun struct {
+	CIRun *struct {
+		ID      int64 `json:"id"`
+		Attempt int   `json:"attempt"`
+	} `json:"ci_run"`
+	RowsFileSHA256 *string `json:"rows_file_sha256"`
+}
+
+// notTheRunsRows refuses a rows file that does not begin with the bytes the
+// run its result object names wrote. Rows the run's own job adds after them,
+// as an infrastructure estimate, keep the run's bytes first. A file that does
+// not hold them first holds rows that run did not write, so export cannot tell
+// which attempts wrote its rows.
+type notTheRunsRows struct {
+	object, run, attempt string
+}
+
+func (n *notTheRunsRows) Error() string {
+	return fmt.Sprintf("the rows file does not begin with the rows attempt %s of run %s wrote", n.attempt, n.run)
+}
+
+// recordedAttempt is the attempt of run that wrote the rows, as the result
+// object beside the rows file states it, or empty where no object of this run
+// stands beside them: rows on standard input, a file an earlier release or a
+// person wrote, an object of another run or of a run outside GitHub Actions.
+// The agent's job wrote the object, so it names an attempt of this run alone,
+// never another run, and a file that does not begin with the bytes it states
+// is refused rather than named for it. An object of a release before
+// rows_file_sha256 states no bytes, so its attempt is taken as it stands.
+func recordedAttempt(rows rowsFile, file []byte, run string) (string, error) {
+	if rows.onStandardInput() {
+		return "", nil
+	}
+	path := runResultPath(rows.path)
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	var stated statedRun
+	switch {
+	case err != nil:
+	case !info.Mode().IsRegular():
+		err = errors.New("not a regular file")
+	case info.Size() > maxRunResult:
+		err = fmt.Errorf("larger than %d bytes", maxRunResult)
+	default:
+		err = readJSON(path, &stated)
+	}
+	if err == nil && stated.CIRun != nil && stated.CIRun.Attempt < 1 {
+		err = fmt.Errorf("its attempt is %d", stated.CIRun.Attempt)
+	}
+	if err != nil {
+		return "", fmt.Errorf("the run's result object %s cannot be read: %v, so no batch id can be derived: pass --batch-id", path, err)
+	}
+	if stated.CIRun == nil || strconv.FormatInt(stated.CIRun.ID, 10) != run {
+		return "", nil
+	}
+	attempt := strconv.Itoa(stated.CIRun.Attempt)
+	if stated.RowsFileSHA256 != nil && !beginsWith(file, *stated.RowsFileSHA256) {
+		return "", &notTheRunsRows{object: path, run: run, attempt: attempt}
+	}
+	return attempt, nil
+}
+
+// beginsWith reports whether the bytes up to the end of one of file's lines,
+// or none of them, have the SHA-256 digest, in lower-case hex.
+func beginsWith(file []byte, digest string) bool {
+	sum := sha256.New()
+	for line := range bytes.Lines(file) {
+		if hex.EncodeToString(sum.Sum(nil)) == digest {
+			return true
+		}
+		sum.Write(line)
+	}
+	return hex.EncodeToString(sum.Sum(nil)) == digest
 }
 
 // runToken is the job's OIDC token for the tenant's rows audience, on GitHub

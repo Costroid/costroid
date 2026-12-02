@@ -3,16 +3,23 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/focus"
 )
 
 // pullRequestRun is a pull_request run of the example rows, whose token names
@@ -177,24 +184,46 @@ func TestExportFallsBackFromVersion07(t *testing.T) {
 	}
 }
 
-// attemptPlatform is a platform of integration/v0.7 that keeps the attempt
-// each batch's token_verified rows came from, and refuses a restatement from
-// any other attempt with EXPORT_BATCH_RUN_BOUND, as the contract does. The
-// token GitHub issues names the attempt the test sets.
+// attemptPlatform is a platform of integration/v0.7 that keeps each batch's
+// bytes and the attempt whose run token sent them, and answers a batch as the
+// contract's table of a batch id does. The same bytes again answer 200 and
+// change nothing, whichever attempt's token carries them. Other bytes replace
+// the batch's rows, unless the batch holds token_verified rows and the token
+// names another attempt: that is EXPORT_BATCH_RUN_BOUND, and nothing is
+// stored. The token GitHub issues names the attempt of the job that sends.
 type attemptPlatform struct {
-	server  *httptest.Server
-	attempt string
+	server *httptest.Server
+	env    map[string]string
 
 	mu      sync.Mutex
-	batches map[string]string
+	attempt string
+	batches map[string]heldBatch
 	sent    []string
+	// answered is the status each PUT was answered with, in order.
+	answered []int
 }
 
+// heldBatch is a batch's active bytes, the attempt that sent them, and its
+// rows.
+type heldBatch struct {
+	body     []byte
+	attempt  string
+	rows     int
+	verified bool
+}
+
+// newAttemptPlatform serves run 16873409921 of example/widgets, repository
+// 903114, as the contract's restatement vectors name it.
 func newAttemptPlatform(t *testing.T) *attemptPlatform {
 	t.Helper()
-	p := &attemptPlatform{batches: map[string]string{}}
+	p := &attemptPlatform{batches: map[string]heldBatch{}}
 	p.server = httptest.NewTLSServer(http.HandlerFunc(p.serve))
 	t.Cleanup(p.server.Close)
+	p.env = map[string]string{
+		"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": testRepository, "GITHUB_REPOSITORY_ID": "903114",
+		"GITHUB_RUN_ID": testRun, "ACTIONS_ID_TOKEN_REQUEST_URL": p.server.URL + "/oidc?api-version=2.0",
+		"ACTIONS_ID_TOKEN_REQUEST_TOKEN": testRequestToken, platformTokenVariable: testIntegrationToken,
+	}
 	return p
 }
 
@@ -209,80 +238,119 @@ func (p *attemptPlatform) serve(w http.ResponseWriter, r *http.Request) {
 		stated, _ := json.Marshal(contractV07)
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `"}}`))
 	case put && r.Method == http.MethodPut:
-		attempt := strings.TrimPrefix(r.Header.Get("Costroid-Run-Token"), "run-token-of-attempt-")
 		p.sent = append(p.sent, batch)
-		if bound, held := p.batches[batch]; held && bound != attempt {
-			w.WriteHeader(http.StatusConflict)
-			w.Write([]byte(`{"error":{"code":"EXPORT_BATCH_RUN_BOUND","message":"This batch belongs to attempt ` + bound + ` of its run."}}`))
-			return
-		}
-		p.batches[batch] = attempt
-		w.WriteHeader(http.StatusAccepted)
-		w.Write([]byte(`{"status":"accepted"}`))
+		status, answer := p.put(batch, r)
+		p.answered = append(p.answered, status)
+		w.WriteHeader(status)
+		w.Write([]byte(answer))
 	case put:
-		w.Write([]byte(ingested(11, 0).body))
+		w.Write([]byte(ingested(p.batches[batch].rows, 0).body))
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		w.Write([]byte(contractExamples["Error.not-mounted.json"].body))
 	}
 }
 
-// TestALaterAttemptSendsABatchOfItsOwn sends one run's rows from its first
-// attempt and again from its second, against a platform that binds a batch
-// to its attempt. The second attempt sends a batch of its own, never the
-// first attempt's, so both stand, as the contract's restatement vector of a
-// later attempt requires. A job that names one batch id for both attempts
-// meets EXPORT_BATCH_RUN_BOUND, keeps its rows, says the batch belongs to the
-// attempt that sent it, and says to drop --batch-id on GitHub Actions.
-func TestALaterAttemptSendsABatchOfItsOwn(t *testing.T) {
-	var vector struct {
-		BatchID string `json:"batch_id"`
-		Run     struct {
-			Repository string `json:"repository"`
-			RunID      string `json:"run_id"`
-			RunAttempt string `json:"run_attempt"`
-		} `json:"run"`
-		Refusal string `json:"refusal"`
+// put answers PUT /exports/{batch_id} by the contract's table.
+func (p *attemptPlatform) put(batch string, r *http.Request) (int, string) {
+	attempt := strings.TrimPrefix(r.Header.Get("Costroid-Run-Token"), "run-token-of-attempt-")
+	body, err := io.ReadAll(r.Body)
+	records, csvErr := csv.NewReader(bytes.NewReader(body)).ReadAll()
+	if err != nil || csvErr != nil || len(records) < 2 {
+		return http.StatusBadRequest, `{"error":{"code":"TOOL_INPUT_INVALID","message":"Not a CSV of rows."}}`
 	}
-	if err := json.Unmarshal(example(t, "rejected/RestatementCase.EXPORT_BATCH_RUN_BOUND.a-later-attempt.json"), &vector); err != nil {
+	held, found := p.batches[batch]
+	switch {
+	case found && bytes.Equal(held.body, body):
+		return http.StatusOK, ingested(held.rows, 0).body
+	case found && held.verified && held.attempt != attempt:
+		return http.StatusConflict, `{"error":{"code":"EXPORT_BATCH_RUN_BOUND","message":"This batch belongs to attempt ` + held.attempt + ` of its run."}}`
+	}
+	p.batches[batch] = heldBatch{body: body, attempt: attempt, rows: len(records) - 1, verified: bytes.Contains(body, []byte(tokenVerified))}
+	return http.StatusAccepted, `{"status":"accepted"}`
+}
+
+// stored counts the rows of every batch the platform holds: what its totals
+// count.
+func (p *attemptPlatform) stored() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	rows := 0
+	for _, batch := range p.batches {
+		rows += batch.rows
+	}
+	return rows
+}
+
+// send runs export from a job of attempt, whose run token names that attempt,
+// and returns its exit and everything it printed.
+func (p *attemptPlatform) send(t *testing.T, attempt string, args ...string) (int, string) {
+	t.Helper()
+	p.mu.Lock()
+	p.attempt, p.env["GITHUB_RUN_ATTEMPT"] = attempt, attempt
+	p.mu.Unlock()
+	var stdout, stderr bytes.Buffer
+	args = append([]string{"--platform-url", p.server.URL, "--installation-id", testInstallation}, args...)
+	code := export(context.Background(), args, p.server.Client(), func(name string) string { return p.env[name] }, testPace, stdio{stdout: &stdout, stderr: &stderr})
+	return code, stdout.String() + stderr.String()
+}
+
+// rowsOfAttempt writes rows as the run of attempt wrote them: the rows file in
+// a directory of its own, and beside it the two fields export reads of the
+// result object costroid run writes there, the run and its attempt and the
+// digest of the rows file. TestTheRunsResultObjectStatesTheAttemptExportReads
+// holds the writer to them.
+func rowsOfAttempt(t *testing.T, rows []byte, attempt int) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+	if err := os.WriteFile(path, rows, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	platform := newAttemptPlatform(t)
-	env := map[string]string{
-		"GITHUB_ACTIONS": "true", "GITHUB_REPOSITORY": vector.Run.Repository, "GITHUB_REPOSITORY_ID": "903114",
-		"GITHUB_RUN_ID": vector.Run.RunID, "ACTIONS_ID_TOKEN_REQUEST_URL": platform.server.URL + "/oidc?api-version=2.0",
-		"ACTIONS_ID_TOKEN_REQUEST_TOKEN": testRequestToken, platformTokenVariable: testIntegrationToken,
+	object := fmt.Sprintf(`{"ci_run":{"id":%s,"attempt":%d},"rows_file_sha256":"%x"}`+"\n", testRun, attempt, sha256.Sum256(rows))
+	if err := os.WriteFile(runResultPath(path), []byte(object), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	send := func(attempt string, extra ...string) (int, string) {
-		t.Helper()
-		platform.attempt, env["GITHUB_RUN_ATTEMPT"] = attempt, attempt
-		var stdout, stderr bytes.Buffer
-		args := append([]string{"--rows", exampleRows, "--platform-url", platform.server.URL, "--installation-id", testInstallation}, extra...)
-		code := export(context.Background(), args, platform.server.Client(), func(name string) string { return env[name] }, testPace, stdio{stdout: &stdout, stderr: &stderr})
-		return code, stdout.String() + stderr.String()
-	}
-	for _, attempt := range []string{"1", vector.Run.RunAttempt} {
-		if code, said := send(attempt); code != 0 || strings.Contains(said, exportBatchRunBound) {
-			t.Fatalf("attempt %s: exit %d: %s", attempt, code, said)
-		}
-	}
-	want := []string{"903114-16873409921-1", "903114-16873409921-2"}
-	if !slices.Equal(platform.sent, want) || platform.sent[1] == vector.BatchID || len(platform.batches) != 2 {
-		t.Errorf("the attempts sent %q, want %q, each attempt's batch its own", platform.sent, want)
-	}
+	return path
+}
 
-	rows, err := os.ReadFile(exampleRows)
+// TestTheRunsResultObjectStatesTheAttemptExportReads writes a run's rows and
+// its result object as costroid run does, in attempt 3 of the example's run,
+// and reads back the attempt export names a batch for. An object as releases
+// before rows_file_sha256 wrote it names its attempt too.
+func TestTheRunsResultObjectStatesTheAttemptExportReads(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+	rows := []byte(readFile(t, filepath.Join("..", "..", "internal", "comment", "testdata", "rows.jsonl")))
+	if err := os.WriteFile(path, rows, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run, err := strconv.ParseInt(testRun, 10, 64)
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, said := send(vector.Run.RunAttempt, "--batch-id", vector.BatchID)
-	line := "costroid: Costroid Platform refused batch " + vector.BatchID + ": 409 " + vector.Refusal + ". The batch holds token_verified rows, so it belongs to the run and the attempt that sent it, and only that attempt restates it. Nothing was stored, and " + exampleRows + " is kept. On GitHub Actions export names a batch for each attempt itself, so drop --batch-id there\n"
-	if code != exitRejected || !strings.HasSuffix(said, line) || strings.Contains(said, "belongs to attempt") {
-		t.Errorf("a later attempt that names the first attempt's batch: exit %d: %s", code, said)
+	var stderr bytes.Buffer
+	if recordRunResult(io.Discard, &stderr, runRecord{out: path, ciRun: &comment.BlockCIRun{ID: run, Attempt: 3}}) == "" || stderr.Len() > 0 {
+		t.Fatalf("the result object was not written: %s", stderr.String())
 	}
-	if after, err := os.ReadFile(exampleRows); err != nil || !bytes.Equal(after, rows) {
-		t.Errorf("the rows file changed: %v", err)
+	if attempt, err := recordedAttempt(rowsFile{path: path}, rows, testRun); attempt != "3" || err != nil {
+		t.Errorf("export reads attempt %q, %v, from %s", attempt, err, readFile(t, runResultPath(path)))
 	}
+
+	earlier := `{"schema":"costroid.result/0.5","ci_run":{"id":` + testRun + `,"attempt":2}}` + "\n"
+	if err := os.WriteFile(runResultPath(path), []byte(earlier), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if attempt, err := recordedAttempt(rowsFile{path: path}, rows, testRun); attempt != "2" || err != nil {
+		t.Errorf("export reads attempt %q, %v, from an object that states no rows_file_sha256", attempt, err)
+	}
+}
+
+// otherRows are the example rows of another session, as a later attempt that
+// ran the agent again wrote them.
+func otherRows(t *testing.T) []byte {
+	t.Helper()
+	return []byte(readFile(t, writeRows(t, func(_ int, tags map[string]string) {
+		tags[focus.TagSessionID] = "5a2d0b81-3c2f-4d66-8b2e-8cf1b4d2e3f0"
+	})))
 }
 
 // vectorRun is the run token of one of the contract's ingest vectors.
