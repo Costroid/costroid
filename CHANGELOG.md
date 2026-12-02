@@ -2,6 +2,33 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.37 (2026-12-02)
+
+### Read this if you use the gateway recipe
+
+A gateway key's count could be stated as USD 0 for a run that spent. `costroid gateway close` deletes a run's key once the run has completed. A mint job run again after that registered the same key anew, at a spend of 0, and a close job run again then read USD 0. A ledger and Costroid Platform keep the first figure they take for a key and refuse another, so the 0 stood only where the first close's figure never arrived, as when the ledger could not be reached. A budget held to the gateway's count then passed on USD 0. It took someone who can run a workflow's jobs again.
+
+- `costroid gateway mint --for-triggering-run` reads the run from GitHub before it asks the gateway anything, and registers nothing for an attempt that has completed. It exits 125 and says why. A first mint that starts late and a re-run's mint register their key as before. Mint needs `GITHUB_TOKEN` with `actions: read`, as the gateway recipe gives it; without it, mint registers nothing.
+- `costroid gateway close` reads the gateway's deleted keys first. A key the gateway holds under a run's alias after it deleted one there was registered after the run's close: close deletes it, states no count for it and exits 125.
+
+What to do: nothing in a copy of `recipes/github-gateway.yml`, which already passes the token. [`docs/gateway.md`](docs/gateway.md#a-run-that-has-completed) says what each command reads. GitHub re-runs only a run that has completed: its API refused a re-run of a run in progress three ways (a recorded GitHub Actions run 46745630217).
+
+### What you can now do
+
+- Try your own `costroid.yml` before any agent has run. `costroid demo --out FILE` writes the rows of the demo's recorded run, each marked `costroid/origin` `recording`. `costroid policy --rows FILE` and `costroid report --preview --rows FILE` read them and say that the figures are from the demo's recorded run and are no spend of yours. `--out` keeps a file that exists unless `--force` is given. [`docs/configuration.md`](docs/configuration.md#try-a-file-on-a-recorded-run) shows the commands.
+- Nothing sends a recording. `export`, `emit-otlp`, `reconcile`, a report in a job and `costroid serve` refuse a file that holds a recorded row, whole, and so does a file that mixes one into a run's rows. Version 0.6 of the tag set, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas), defines the value.
+
+### Changed
+
+- `costroid validate` on a valid file ends, on standard error, on `Next: costroid demo --out FILE writes a recorded run's rows to try this file on.`
+- `costroid report --preview` on a rows path with no file names `costroid demo --out FILE`.
+
+### Fixed
+
+- `costroid serve` answers the same gateway figure sent again for a key as it answered the first, whichever closing run and attempt sends it, as the integration contract says. It refused the same figure from another closing run with `409 CREDENTIAL_SPEND_HELD`. Another figure for the key is still refused. A closing run and attempt still writes one figure, where the service is narrower than the contract; [`docs/serve.md`](docs/serve.md) says so.
+- `costroid gateway mint` no longer waits ten minutes for the request of an attempt that a re-run has superseded.
+- Costroid's own tests no longer meet the two-second bound on a policy pack on a slow machine. The product's bound is unchanged: a pack that does not answer within two seconds is stopped, and the check fails.
+
 ## 1.0.0-alpha.36 (2026-12-01)
 
 ### Read this if a run used GPT-5.6 Sol since 2026-12-01
