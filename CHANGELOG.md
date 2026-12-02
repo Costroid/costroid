@@ -2,6 +2,21 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.42 (2026-12-02)
+
+### Read this if you use the gh-aw follow-up recipe
+
+1.0.0-alpha.41 named one case as not yet closed: [`recipes/github-gh-aw-follow-up.yml`](recipes/github-gh-aw-follow-up.yml) writes its rows in a job that did not run the agent, so its `read` job run again alone sent the same rows as a second batch, and Costroid Platform could count that gh-aw run twice.
+
+- `costroid export` names the batch of such rows for the attempt of the gh-aw run they were read from, which the follow-up's `workflow_run` event names. GitHub hands every attempt of the follow-up run the same event (a recorded GitHub Actions run, 46667362937, 2026-12-02), so the `read` job run again sends the same batch id and the same bytes, and the platform answers it as a repeat. It names a batch so only when every row is gh-aw's and the run was started by a `workflow_run` event of a run that completed.
+- When the `read` job run again reads other rows than the first attempt sent, the platform answers `409` `EXPORT_BATCH_RUN_BOUND` and keeps the first attempt's rows, and export's line says so.
+
+What to do: move the recipe's pin to this release. You can run the follow-up again whether or not its `ingest` job sent the rows.
+
+### Changed
+
+- The per-PR view's benchmark reads a slow request's pull request again: slow twice fails the run, and a single slow request is printed as a stall of the machine with its phases and the load. [`docs/performance.md`](docs/performance.md) states the bound and what was measured.
+
 ## 1.0.0-alpha.41 (2026-12-02)
 
 ### Read this if you send rows to Costroid Platform
