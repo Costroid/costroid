@@ -2,6 +2,45 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.39 (2026-12-02)
+
+### Read this if you run `costroid serve`
+
+The service bound a tenant to an owner's login. A login can be given up, by a rename or a deleted account, and registered by another account. That account's CI tokens then reached the tenant: they could write rows to it, and read the cost history of a repository whose name they created again. No use of this is known; it was found by reading the code against GitHub's and GitLab's own pages.
+
+- `costroid serve` binds an owner by the number its CI tokens state, which stays with the account: `--bind github-owner:<id>`, `--bind gitlab-namespace:<id>`, or `gitlab-namespace:<id>@<host>` on a `--gitlab-host`. `costroid keys create --owner` takes the same forms. A `--bind <host>:<login>` that the ledger does not already hold stops the start with exit code 2.
+- A ledger bound by login keeps its jobs on upgrading, while the command line still states the login: the next verified token of that login pins its owner's id, logged as `binding by login, carried by its owner id`, and from then on only that id matches. A login the ledger holds and the command line does not state pins nothing: its jobs answer `403` `TENANT_NOT_BOUND` until the login is stated, and the log names it. The first release on or after 2027-01-15 ends each binding by login that no token carried over.
+- A CI token without its owner's and its repository's ids (`repository_owner_id` and `repository_id` on GitHub, `namespace_id` and `project_id` on GitLab) answers `401` `AUTH_TOKEN_INVALID`.
+- A GitHub App delivery without `repository.owner.id` answers 400. An approval is kept for the tenant that binds that id.
+- A binding added on a later start joins the instance's tenant. It used to start a second, empty one.
+- The log names the id and the login of each token refused for its owner, once an hour, and at error level when a login carried over to one id arrives under another.
+
+What to do, on a ledger bound by login: upgrade and keep `--bind <host>:<login>` as it is. After the next job, find `binding by login, carried by its owner id` in the log and check its `owner_id` against a run of your own repository (`${{ github.repository_owner_id }}` on GitHub, `CI_PROJECT_NAMESPACE_ID` on GitLab). If they differ, stop the service and do not bind that id. If they match, replace the flag with the line's `replace_with` and restart. [`docs/serve.md`](docs/serve.md#a-ledger-bound-by-login) has the steps in order.
+
+Not yet in this release: a repository's history does not follow a rename. The owner reaches its tenant under its new login, and a pull request open across the rename reads only the rows sent after it.
+
+### Read this if you use the gateway recipe
+
+`costroid gateway mint` and `costroid gateway close` sent a statement to a ledger once. A ledger that answered a server error, or could not be reached at that moment, never got it, and after a close the key was gone, so the run's count was sent nowhere.
+
+- `mint` and `close` send a statement to a ledger again when it answers a server error or cannot be reached, as they did for Costroid Platform: after the `Retry-After` or 2 s, within one bound of 150 s that the ledger and the platform share. A 4xx is never sent again. `--send-for` sets the bound, up to 4 minutes.
+- `close` blocks the run's key with LiteLLM's `/key/block` before it reads the count, and states the settled figure before it deletes the key. When a ledger or the platform could not take the figure within the bound, close keeps the key blocked, prints `kept`, names the key, the run, the attempt and the figure, and fails the step. The close job run again states the figure and deletes the key.
+- The ingest stage sends the rows again when the ledger answers a server error or cannot be reached, for up to 150 s, and names the artifact that holds them when it gives up. With a curl before 7.84.0, as on Ubuntu 22.04, it waits a fixed 60 s after a server error, and says so.
+- The gateway recipe's close job times out after 10 minutes. `costroid lint` flags a job that runs `gateway close` with a shorter timeout (`gateway-close-timeout`, medium).
+
+What to do: add `/key/block` to the `allowed_routes` of the gateway's admin key. Until then close warns, naming the route, and keeps the earlier order: it reads the count, deletes the key and then sends the figure. Copy the close job's `timeout-minutes: 10` from `recipes/github-gateway.yml`. [`docs/gateway.md`](docs/gateway.md) lists the routes.
+
+### What you can now do
+
+- Price with catalog 0.4.5, read on 2026-12-02. Gemini 4 Argon's Contributor tier on Google is USD 2.00 input, USD 10.00 output and USD 0.10 cache read per million tokens from 2026-12-02; a request dated before that day still prices at USD 1.00, USD 5.00 and USD 0.05. Google's page gives no day for the change, so the catalog dates it from the day it read the page.
+- Claude Opus 4.8 in fast mode on GitHub Copilot prices at the fallback tier from 2026-12-02, because GitHub's page no longer lists fast mode for it, and each such row says the sheet's price ended on that day. Its standard tier prices as before.
+- Gemini 2.5 Pro and Gemini 2.5 Flash keep their prices as catalog 0.4.4 read them, after Google's page stopped listing them.
+
+### Changed
+
+- `the key is deleted and the gateway's count is not attested, ...` now reads `the gateway's count is not attested, ...`, since close may keep the key. The ingest stage no longer prints curl's own `(22)` line.
+- `costroid help serve` and `costroid help keys` show an owner by its id.
+
 ## 1.0.0-alpha.38 (2026-12-02)
 
 ### Read this if you run `costroid serve`
