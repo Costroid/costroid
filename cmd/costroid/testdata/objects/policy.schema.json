@@ -1,12 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/Costroid/costroid/main/cmd/costroid/testdata/objects/policy.schema.json",
-  "title": "What costroid policy --json prints, version 0.1",
-  "description": "The verdict costroid policy gives offline, as the check's machine block carries it under policy, with the object's name in its first key. docs/policy.md describes each field of the verdict.",
+  "title": "What costroid policy --json prints, version 0.2",
+  "description": "The verdict costroid policy gives offline, as the check's machine block carries it under policy, with the object's name in its first key and what its rows are in its second. docs/policy.md describes each field of the verdict.",
   "type": "object",
   "properties": {
     "schema": {
-      "const": "costroid.policy/0.1"
+      "const": "costroid.policy/0.2"
+    },
+    "rows_origin": {
+      "description": "What the rows are when they are no run's own. recording: every row states costroid/origin recording, the rows costroid demo --out writes, and the verdict judged no spend of the reader's. Null for a run's own rows.",
+      "enum": [
+        null,
+        "recording"
+      ]
     },
     "conclusion": {
       "description": "What the check would conclude on this verdict.",
@@ -52,6 +59,7 @@
   },
   "required": [
     "schema",
+    "rows_origin",
     "conclusion",
     "results"
   ]

@@ -61,6 +61,11 @@ type Block struct {
 	// the pull request's own, null on a report on the pull request's rows.
 	// A withheld copy states it too: it is no amount.
 	Recorded *BlockRecorded `json:"recorded"`
+	// RowsOrigin says what the rows are when they are no run's own, as the
+	// row tag costroid/origin states it: recording, the rows of the demo's
+	// recorded run. Only a result/0.15 object holds it, and no check run
+	// carries one.
+	RowsOrigin string `json:"rows_origin,omitempty"`
 	// Estimates are the figures of the rows that are not an agent's, and an
 	// estimate the workflow named that was not available. They stand apart
 	// from Figures and are never added to them. EstimatesOmitted counts the
@@ -213,10 +218,14 @@ func Result(input Input) (string, error) {
 }
 
 // block writes the object with its receipts. A receipt makes it result/0.13,
-// unless it holds a demoted result, which only 0.14 holds.
+// unless it holds a demoted result, which only 0.14 holds, or its rows are a
+// recording, which only 0.15 states.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
-	if addedIn(addedValues("", block), schemaV014) {
+	switch {
+	case block.RowsOrigin != "":
+		block.Schema = schemaV015
+	case addedIn(addedValues("", block), schemaV014):
 		block.Schema = schemaV014
 	}
 	return block.encode()
@@ -239,6 +248,7 @@ func (i Input) fields() Block {
 		AgentSkipped:   i.agentSkipped(),
 		HeadSHA:        i.headSHA(),
 		Recorded:       i.blockRecorded(),
+		RowsOrigin:     i.rowsOrigin(),
 		CIRun:          i.ciRun(),
 		RowsSHA256:     i.rowsDigest(),
 		RowsFileSHA256: digestOrNil(i.RowsFileSHA256),
@@ -286,6 +296,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case block.RowsOrigin != "":
+		block.Schema = schemaV015
 	case addedIn(added, schemaV014):
 		block.Schema = schemaV014
 	case addedIn(added, schemaV012):
@@ -335,6 +347,18 @@ func (i Input) blockRecorded() *BlockRecorded {
 	return &BlockRecorded{RunID: recorded.RunID, Date: recorded.Date}
 }
 
+// rowsOrigin is what the object states of rows that are no run's own:
+// recording when every row it reports is the demo's recorded run's, and
+// nothing otherwise. result/v0.15 holds recorded null beside it, and the
+// preview refuses --recorded beside a recording, so an input that states
+// both names the run alone and never writes an object the contract refuses.
+func (i Input) rowsOrigin() string {
+	if !i.recordingShown() || i.recorded() != nil {
+		return ""
+	}
+	return policy.OriginRecording
+}
+
 // verdict is the policy's conclusion, neutral when no policy ran.
 func (b Block) verdict() string {
 	if b.Policy == nil {
@@ -367,6 +391,10 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // agent_stated from gh-aw alone. 0.7 holds no recorded either, 0.6 holds no
 // agent_stated, and 0.5 holds none of rows_sha256, rows_file_sha256 and
 // lifetime as well.
+//
+// 0.15 holds the fields of 0.14 and rows_origin. This release writes it only
+// for an object whose rows are a recording. A preview prints that object and
+// no job posts it, so ParseResult never reads one.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -376,19 +404,34 @@ const (
 	schemaV011 = "costroid.result/0.11"
 	schemaV012 = "costroid.result/0.12"
 	schemaV014 = "costroid.result/0.14"
+	schemaV015 = "costroid.result/0.15"
 )
 
 var (
-	// readSchemas are the versions ParseResult reads, oldest first.
-	readSchemas = []string{schemaV05, schemaV06, schemaV07, schemaV08, schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014}
-	// writtenSchemas are the versions this release writes.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014}
+	// postedSchemas are the versions this release writes into a check run.
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014}
+	// readSchemas are the versions ParseResult reads, oldest first: every
+	// version a check run can carry.
+	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
+	// writtenSchemas are the versions this release writes: the posted ones,
+	// then 0.15, the object of a recording, which is printed and never posted.
+	writtenSchemas = append(slices.Clone(postedSchemas), schemaV015)
+	// knownSchemas order every version this release names, oldest first.
+	knownSchemas = append(slices.Clone(readSchemas), schemaV015)
 )
 
 // WrittenSchemas are the versions of the result object this release writes,
-// oldest first. A reader of the check runs this release posts reads each.
+// oldest first.
 func WrittenSchemas() []string {
 	return slices.Clone(writtenSchemas)
+}
+
+// PostedSchemas are the versions of the result object a check run this
+// release posts carries, oldest first. A reader of check runs reads each, and
+// never result/0.15: its figures are a recording's, and no spend of any pull
+// request.
+func PostedSchemas() []string {
+	return slices.Clone(postedSchemas)
 }
 
 // versions names a list of versions as a sentence does.
@@ -446,7 +489,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -522,7 +565,8 @@ func (i Input) agentStatedLine(shown bool) string {
 // ParseResult reads the fenced result object a check run's text carries. It
 // takes an object of a version in readSchemas, and only one a release that
 // writes that version would write byte for byte, so a check that repeats it
-// changes nothing it does not mean to.
+// changes nothing it does not mean to. It refuses a result/0.15 object for
+// its version: no job posts one.
 func ParseResult(text string) (Block, error) {
 	object, fencedOpen := strings.CutPrefix(text, "```json\n")
 	object, fencedClose := strings.CutSuffix(object, "\n```")
@@ -538,13 +582,13 @@ func ParseResult(text string) (Block, error) {
 	if err := decoder.Decode(&block); err != nil {
 		return Block{}, fmt.Errorf("comment: read the result object: %w", err)
 	}
+	read := versions(readSchemas)
 	if !slices.Contains(readSchemas, block.Schema) {
-		return Block{}, fmt.Errorf("comment: the result object's schema is %q, and this release reads %s", string(Clean(block.Schema)), versions(readSchemas))
+		return Block{}, fmt.Errorf("comment: the result object's schema is %q, and this release reads %s", string(Clean(block.Schema)), read)
 	}
-	written := versions(writtenSchemas)
 	added := addedValues(object, block)
 	if newer, ok := newerValue(added, block); ok {
-		return Block{}, fmt.Errorf("comment: the result object holds %s, which only %s defines, so it is not one %s holds, and this release writes %s", newer.name, newer.version, block.Schema, written)
+		return Block{}, fmt.Errorf("comment: the result object holds %s, which only %s defines, so it is not one %s holds, and this release reads %s", newer.name, newer.version, block.Schema, read)
 	}
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
@@ -557,8 +601,8 @@ func ParseResult(text string) (Block, error) {
 	if again, err := block.encode(); err == nil && again == object {
 		return block, nil
 	}
-	if !slices.Contains(writtenSchemas, block.Schema) {
-		return Block{}, fmt.Errorf("comment: the result object is not one %s holds, and this release writes %s", block.Schema, written)
+	if !slices.Contains(postedSchemas, block.Schema) {
+		return Block{}, fmt.Errorf("comment: the result object is not one %s holds, and this release reads %s", block.Schema, read)
 	}
 	return Block{}, errors.New("comment: the result object is not one this release writes")
 }
@@ -593,6 +637,7 @@ var (
 	fieldsAdded = []addedValue{
 		{"rows_sha256", schemaV06}, {"rows_file_sha256", schemaV06}, {"lifetime", schemaV06}, {"agent_stated", schemaV07},
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
+		{"rows_origin", schemaV015},
 	}
 )
 
@@ -600,9 +645,9 @@ var (
 // after its own defines. An object holding one was not written by a release
 // of its version, so ParseResult names the value it refuses for.
 func newerValue(values []addedValue, block Block) (addedValue, bool) {
-	own := slices.Index(readSchemas, block.Schema)
+	own := slices.Index(knownSchemas, block.Schema)
 	for _, added := range values {
-		if slices.Index(readSchemas, added.version) > own {
+		if slices.Index(knownSchemas, added.version) > own {
 			return added, true
 		}
 	}

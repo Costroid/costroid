@@ -48,9 +48,6 @@ type telling struct {
 	besideEstimates bool
 	// request is what the host calls the change the run was for.
 	request string
-	// recording says the figures are the demo's recorded run's, which the
-	// object has no word for.
-	recording bool
 }
 
 // recordingShown reports figures that are the demo's recorded run's: a
@@ -72,7 +69,6 @@ func (i Input) telling() telling {
 	if i.approved() {
 		told.approval = i.Approval
 	}
-	told.recording = i.recordingShown()
 	return told
 }
 
@@ -583,9 +579,10 @@ func (b telling) runCost(said cut) string {
 // subject names the run the figures are: this pull request's own, or the
 // recorded run a report shows in its place, so no sentence gives a recorded
 // run's cost as the pull request's. The demo's recorded run is one too, and
-// no spend of the reader's.
-func (b telling) subject() string {
-	if b.Recorded != nil || b.recording {
+// no spend of the reader's. Both are read from the object, so a reader that
+// holds the object alone words the sentence the same.
+func (b Block) subject() string {
+	if b.Recorded != nil || b.RowsOrigin == policy.OriginRecording {
 		return "the recorded run"
 	}
 	return "this run"

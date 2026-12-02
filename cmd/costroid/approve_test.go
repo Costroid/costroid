@@ -693,7 +693,7 @@ func TestApproveRepostsOnlyAnObjectItWrites(t *testing.T) {
 	}
 	repository.Checks[0].Text = strings.Replace(text, `"costroid.result/0.9"`, `"costroid.result/0.5"`, 1)
 	repository.Reviews = []map[string]any{review(31, approver, "APPROVED", headCommit, time.Now().Add(-time.Hour))}
-	if code, stderr := approve(t, reviewEventJSON("submitted", approver, headCommit)); code != 0 || len(repository.Checks) != 1 || !strings.Contains(stderr, "and this release writes costroid.result/0.9") {
+	if code, stderr := approve(t, reviewEventJSON("submitted", approver, headCommit)); code != 0 || len(repository.Checks) != 1 || !strings.Contains(stderr, "and this release reads costroid.result/0.5") {
 		t.Errorf("exit %d, %d checks: %s", code, len(repository.Checks), stderr)
 	}
 }

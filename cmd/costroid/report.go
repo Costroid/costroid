@@ -507,8 +507,13 @@ var previewClock clock = time.Now
 // and reads and posts nothing on any host. The verdict holds the rows to
 // costroid.yml in the working directory, as costroid policy does, the
 // comment says so, and the amounts are shown. A rows file that is not there
-// is refused: no job ran that could say why.
+// is refused: no job ran that could say why. So is --recorded beside the
+// demo's recorded run: the flag names a CI run whose rows a report shows in
+// place of a pull request's own, and a recording is no CI run's.
 func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout, stderr io.Writer) int {
+	if flags.recorded != nil && holdsRecording(flags.rows) {
+		return cli.Fail(stderr, cli.Mistaken("report", fmt.Errorf("--recorded names a CI run whose rows these are, and %s holds the demo's recorded run, which is no CI run's: leave --recorded out", flags.rows)))
+	}
 	err := previewRowsExist(flags)
 	if err == nil {
 		input := heldRowsInput(flags, stderr)
@@ -555,6 +560,14 @@ func printPreview(stdout, stderr io.Writer, input comment.Input, rows rowsFile) 
 	}
 	_, err = fmt.Fprintln(notes, sentence)
 	return err
+}
+
+// holdsRecording says whether the rows are the demo's recorded run, as
+// costroid policy and a preview read them. Rows that do not read are none:
+// the command that reads them says what is wrong.
+func holdsRecording(rows rowsFile) bool {
+	reading, err := readHeldRows(rows)
+	return err == nil && reading.state == comment.Reported && reading.ledger.Recording
 }
 
 // recordingNote says that a rows file holds the demo's recorded run, on

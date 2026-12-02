@@ -79,6 +79,9 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.rows.hold(std.stdin); err != nil {
 		return cli.Fail(stderr, err)
 	}
+	if err := flags.besideRecording(); err != nil {
+		return cli.Fail(stderr, cli.Mistaken("policy", err))
+	}
 	verdict, runs, recording, err := offlineCheck(ctx, flags)
 	if err != nil {
 		return cli.Fail(stderr, cli.Without("policy", cli.File(err)))
@@ -90,13 +93,26 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	if recording {
 		sayRecording(stderr, flags.rows)
 	}
-	if err := printVerdict(stdout, verdict, runs.lifetime, flags); err != nil {
+	if err := printVerdict(stdout, verdict, runs.lifetime, recording, flags); err != nil {
 		return cli.Fail(stderr, err)
 	}
 	if verdict.Conclusion == policy.Failure {
 		return exitRejected
 	}
 	return 0
+}
+
+// besideRecording refuses --history and --baseline beside the demo's recorded
+// run. Each reads this run among a pull request's or a base branch's runs,
+// and a recording joins no pull request's total and no baseline.
+func (f policyFlags) besideRecording() error {
+	if f.history == "" && f.baseline == "" || !holdsRecording(f.rows) {
+		return nil
+	}
+	if f.history != "" {
+		return fmt.Errorf("--history adds this run to a pull request's earlier runs, and %s holds the demo's recorded run, which no pull request spent: leave --history out", f.rows)
+	}
+	return fmt.Errorf("--baseline holds this run to the base branch's runs, and %s holds the demo's recorded run, which is no run of this repository: leave --baseline out", f.rows)
 }
 
 // offlineVerdict gives the verdict alone, to a caller with no line beside it
@@ -224,22 +240,32 @@ func historyOf(ctx context.Context, flags policyFlags, config policy.ConfigFile)
 }
 
 // policySchema names the object policy --json prints.
-const policySchema = "costroid.policy/0.1"
+const policySchema = "costroid.policy/0.2"
 
 // namedVerdict is that object: the verdict as the check's machine block
-// carries it, under its name.
+// carries it, under its name and what its rows are. RowsOrigin is recording
+// for the demo's recorded run and null for a run's own rows, as the result
+// object's rows_origin is, so a reader that holds the object alone knows
+// whose cost the verdict judged.
 type namedVerdict struct {
-	Schema string `json:"schema"`
+	Schema     string  `json:"schema"`
+	RowsOrigin *string `json:"rows_origin"`
 	policy.Verdict
 }
 
 // printVerdict prints what the verdict sentence leaves unsaid, one sentence a
 // line, and last the sentence itself, which names the rows' figures and,
 // under --history, the bases of lifetime, the pull request's total. --json
-// prints the verdict alone.
-func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Lifetime, flags policyFlags) error {
+// prints the verdict alone, and says whether the rows are the demo's
+// recorded run, as recording tells it.
+func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Lifetime, recording bool, flags policyFlags) error {
 	if flags.json {
-		encoded, err := json.MarshalIndent(namedVerdict{Schema: policySchema, Verdict: verdict}, "", "  ")
+		named := namedVerdict{Schema: policySchema, Verdict: verdict}
+		if recording {
+			origin := policy.OriginRecording
+			named.RowsOrigin = &origin
+		}
+		encoded, err := json.MarshalIndent(named, "", "  ")
 		if err != nil {
 			return fmt.Errorf("encode the verdict: %w", err)
 		}

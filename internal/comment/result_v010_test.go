@@ -188,7 +188,7 @@ func TestMachineBlockStatesEveryEstimateFigureOrCountsIt(t *testing.T) {
 
 // TestResultWithoutAnEstimateIsWhatItWas holds every golden state that states
 // no estimate, and holds no value only result/v0.11, result/v0.12,
-// result/v0.13 or result/v0.14 defines, to result/v0.9:
+// result/v0.13, result/v0.14 or result/v0.15 defines, to result/v0.9:
 // its schema string, no estimates field, and the copied 0.9 schema. A note
 // whose reason is off the closed list states no line, so it states no
 // estimate either.
@@ -204,7 +204,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			stated++
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -344,9 +344,15 @@ func TestResultV010SchemaCopyMatchesItsDigest(t *testing.T) {
 }
 
 // blockKeys are Block's JSON keys, sorted, but receipts, which only
-// result/v0.13 holds.
+// result/v0.13 holds, and rows_origin.
 func blockKeys() []string {
-	return slices.DeleteFunc(allBlockKeys(), func(key string) bool { return key == "receipts" })
+	return slices.DeleteFunc(postedBlockKeys(), func(key string) bool { return key == "receipts" })
+}
+
+// postedBlockKeys are Block's JSON keys, sorted, but rows_origin, which only
+// result/v0.15 holds, the one version no check run carries.
+func postedBlockKeys() []string {
+	return slices.DeleteFunc(allBlockKeys(), func(key string) bool { return key == "rows_origin" })
 }
 
 // allBlockKeys are Block's JSON keys, sorted.

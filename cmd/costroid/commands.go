@@ -562,7 +562,7 @@ var reportHelp = cli.Page{
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, report reads the rows from standard input, and no result
 object: none stands beside them. --preview reads the rows costroid demo --out
 writes and says they are the demo's recorded run. A report in a job refuses
-them.`)}},
+them, and --preview refuses --recorded beside them.`)}},
 		{Heading: "What it posts", Body: []cli.Block{cli.Text(`On a pull
 request it reads costroid.yml at the head of the base branch when it runs, and
 at the event's base commit when that head cannot be read. On GitHub
@@ -778,7 +778,8 @@ policy keys of the costroid.yml named, which should be the base branch's.`,
 	Sections: []cli.Section{
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, policy reads the rows from standard input. It reads the rows
 costroid demo --out writes as a run's rows, and says on standard error that
-they are the demo's recorded run.`)}},
+they are the demo's recorded run. Beside them it refuses --history and
+--baseline.`)}},
 		{Heading: "The policy pack", Body: []cli.Block{cli.Text(`--pack names the file of the policy pack its policy_pack names, as the base
 branch holds it. Without --pack, the path policy_pack names is read from the
 directory that holds the costroid.yml named.`)}},
@@ -794,9 +795,10 @@ ran, both as RFC 3339. Without --workflow-added the warn-only period has not
 ended.`)}},
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`The last line is the verdict sentence, the title the check gets. --json
 prints the verdict as the check's machine block carries it. Its first key,
-schema, names the object costroid.policy/0.1. At a terminal each sentence is
-wrapped at 80 columns, a blank line apart, and the last paragraph is the
-verdict sentence.`)}},
+schema, names the object costroid.policy/0.2. Its second, rows_origin, reads
+recording for the rows costroid demo --out writes and null for a run's own.
+At a terminal each sentence is wrapped at 80 columns, a blank line apart, and
+the last paragraph is the verdict sentence.`)}},
 	},
 	Exits: []cli.Row{
 		{"0", "success or neutral"},

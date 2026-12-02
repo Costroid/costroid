@@ -329,7 +329,7 @@ The check run's machine block carries the verdict under `policy`. It records eac
 }
 ```
 
-A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd` when it withholds amounts. The check run's block keeps them. A block whose verdict holds a pack, under `policy.pack`, is `costroid.result/0.12`, and its `policy.results` can hold Costroid's `customer_pack` result with `line`. Any other block whose verdict holds a `run_p95` result is `costroid.result/0.11`. Every other block is `costroid.result/0.10` when it states an estimate and `costroid.result/0.9` when it does not, as before. A block that holds a receipt, under `receipts`, is `costroid.result/0.13`, unless it holds a demoted result. A block whose verdict holds a result with `demoted` is `costroid.result/0.14`, whatever else it holds, and only a ledger's verdict holds one. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
+A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which are amounts, `limit_percent`, `limit_factor`, `baseline_runs`, and `models`, the models off the list. `cost_usd` is the run's cost, except under `pr_budget`, where it is the pull request's total. `p95_usd`, `limit_factor` and `baseline_runs` are `run_p95`'s alone. The comment's copy of the block drops `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd` when it withholds amounts. The check run's block keeps them. A block whose verdict holds a pack, under `policy.pack`, is `costroid.result/0.12`, and its `policy.results` can hold Costroid's `customer_pack` result with `line`. Any other block whose verdict holds a `run_p95` result is `costroid.result/0.11`. Every other block is `costroid.result/0.10` when it states an estimate and `costroid.result/0.9` when it does not, as before. A block that holds a receipt, under `receipts`, is `costroid.result/0.13`, unless it holds a demoted result. A block whose verdict holds a result with `demoted` is `costroid.result/0.14`, whatever else it holds, and only a ledger's verdict holds one. A block whose rows are the demo's recorded run states `rows_origin` `"recording"` and is `costroid.result/0.15`. Only `costroid report --preview` prints one, and no check run carries it. The action's `conclusion` output carries the check's conclusion, and its `result` output the whole object.
 
 ## The engine
 
@@ -354,7 +354,7 @@ git show origin/main:.costroid/policy.rego > base.rego
 costroid policy --rows rows.jsonl --config base.yml --pack base.rego
 ```
 
-The pack runs as the report runs it, and the lines list its results. `--json` prints the verdict as the machine block carries it, with a first key, `schema`, that names the object `costroid.policy/0.1`. `--workflow-added` and `--at` take the period's start and the time of the check, both as RFC 3339, so the command gives the same verdict the check gave. Without `--workflow-added` the period counts as not ended, as it does in the report, and the line for it says that no such commit is read.
+The pack runs as the report runs it, and the lines list its results. `--json` prints the verdict as the machine block carries it, with a first key, `schema`, that names the object `costroid.policy/0.2`, and a second, `rows_origin`: `"recording"` when the rows are the ones `costroid demo --out` writes, and `null` for a run's own rows. `--workflow-added` and `--at` take the period's start and the time of the check, both as RFC 3339, so the command gives the same verdict the check gave. Without `--workflow-added` the period counts as not ended, as it does in the report, and the line for it says that no such commit is read.
 
 `--history` takes the result objects of the pull request's earlier check runs, one object per line, each with its `check_run_id`. The command reads the pull request's total and the count that ends the warn-only period from them, as the report reads them from the check runs, with the rows as this run's report. A line that is not a JSON object, or that names no check run, refuses the file with its line number. An object the report would skip, such as one that withholds its amounts, is skipped. This collects the objects on one commit:
 
@@ -375,5 +375,7 @@ gh api 'repos/OWNER/REPO/pulls?state=closed&base=main&sort=updated&direction=des
   done > merged.jsonl
 costroid policy --rows rows.jsonl --config base.yml --history earlier.jsonl --baseline merged.jsonl
 ```
+
+Beside the rows `costroid demo --out` writes, `--history` and `--baseline` are refused: a recording joins no pull request's total and no baseline.
 
 It exits 0 on `success` or `neutral`, 1 on `failure`, 2 when its command line is wrong, and 125 when it cannot read a file.

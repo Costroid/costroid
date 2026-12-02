@@ -584,18 +584,18 @@ func TestAPullRequestsTotalCountsAV011Report(t *testing.T) {
 	}
 }
 
-// TestEveryVersionAReleaseWritesIsRead holds every reader of check runs to the
-// versions this release writes: the history reader adds each up and reads its
-// rows digest, and comment.ParseResult, which costroid approve, costroid
-// result, the MCP server and serve's webhook read through, never refuses one
-// for its version. A next version the writer gains fails here until each
-// reader reads it.
-func TestEveryVersionAReleaseWritesIsRead(t *testing.T) {
-	written := comment.WrittenSchemas()
-	if len(written) == 0 {
+// TestEveryVersionAReleasePostsIsRead holds every reader of check runs to the
+// versions this release writes into a check run: the history reader adds each
+// up and reads its rows digest, and comment.ParseResult, which costroid
+// approve, costroid result, the MCP server and serve's webhook read through,
+// never refuses one for its version. A next version the writer posts fails
+// here until each reader reads it.
+func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
+	versions := comment.PostedSchemas()
+	if len(versions) == 0 {
 		t.Fatal("the writer names no version")
 	}
-	for _, version := range written {
+	for _, version := range versions {
 		object := withSchema(withDigest(checkText(t, figure("USD", "measured", "0.1")), plantedDigest), version)
 		object = strings.TrimSuffix(strings.TrimPrefix(object, "```json\n"), "\n```")
 		report, err := history.Parse([]byte(object))

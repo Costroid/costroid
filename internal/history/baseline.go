@@ -42,7 +42,10 @@ func Merged(ctx context.Context, host scm.Merged, base string, number int, head 
 			return nil, 0, fmt.Errorf("history: read the check runs on %s: %w", sha, err)
 		}
 		reports, unread := checkReports(checks)
-		if unread > 0 {
+		switch {
+		case unread == 1:
+			return nil, 0, fmt.Errorf("history: 1 costroid check run on %s holds no result object this release reads", sha)
+		case unread > 1:
 			return nil, 0, fmt.Errorf("history: %d costroid check runs on %s hold no result object this release reads", unread, sha)
 		}
 		return reports, 0, nil

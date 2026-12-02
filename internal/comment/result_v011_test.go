@@ -101,7 +101,7 @@ func TestResultV011SchemaCopyMatchesItsDigest(t *testing.T) {
 // TestAnObjectWithAPackIsWrittenAsV012 holds. The goldens hold each object
 // byte for byte.
 func TestAnObjectWithNothingNewIsNotWrittenAsV011(t *testing.T) {
-	compiled := map[string]string{schemaV09: resultSchemaPath, schema: resultV010SchemaPath, schemaV011: resultV011SchemaPath, schemaV012: resultV012SchemaPath, schemaV013: resultV013SchemaPath, schemaV014: resultV014SchemaPath}
+	compiled := map[string]string{schemaV09: resultSchemaPath, schema: resultV010SchemaPath, schemaV011: resultV011SchemaPath, schemaV012: resultV012SchemaPath, schemaV013: resultV013SchemaPath, schemaV014: resultV014SchemaPath, schemaV015: resultV015SchemaPath}
 	newer := []string{`"run_p95"`, `"p95_usd"`, `"limit_factor"`, `"baseline_runs"`, `"pack"`, `"customer_pack"`, `"line"`}
 	written := map[string]int{}
 	for name, input := range goldenStates(t) {
@@ -118,7 +118,7 @@ func TestAnObjectWithNothingNewIsNotWrittenAsV011(t *testing.T) {
 			}
 			written[head.Schema]++
 			holds := slices.ContainsFunc(newer, func(key string) bool { return strings.Contains(object, key) })
-			newest := head.Schema == schemaV011 || head.Schema == schemaV012 || head.Schema == schemaV013 || head.Schema == schemaV014
+			newest := head.Schema == schemaV011 || head.Schema == schemaV012 || head.Schema == schemaV013 || head.Schema == schemaV014 || head.Schema == schemaV015
 			if (head.Schema == schemaV011) != (holdsP95(input) && !holdsPack(input) && !holdsReceipt(input)) || (!newest && holds) {
 				t.Errorf("%s, %s: written as %s, holding a run_p95 result %t, holding a key of 0.11 or 0.12 %t", name, copied, head.Schema, holdsP95(input), holds)
 			}

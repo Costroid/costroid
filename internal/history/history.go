@@ -33,9 +33,11 @@ const (
 var schemas = append([]string{"costroid.result/0.3", "costroid.result/0.4", "costroid.result/0.5"}, digestSchemas...)
 
 // digestSchemas are the result objects that state the digest of their rows:
-// 0.6 to 0.8, and every version this release writes, so a check run this
-// release posts is always one it adds up again.
-var digestSchemas = append([]string{"costroid.result/0.6", "costroid.result/0.7", "costroid.result/0.8"}, comment.WrittenSchemas()...)
+// 0.6 to 0.8, and every version this release posts, so a check run this
+// release posts is always one it adds up again. result/0.15 is none of them:
+// its figures are a recording's, which no job posts and no total or baseline
+// takes.
+var digestSchemas = append([]string{"costroid.result/0.6", "costroid.result/0.7", "costroid.result/0.8"}, comment.PostedSchemas()...)
 
 // usd is the one currency the policy's pull request budget is held in.
 const usd = "USD"

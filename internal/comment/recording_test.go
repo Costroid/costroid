@@ -54,14 +54,23 @@ func TestARecordingIsReadByAPreviewAndRefusedInAJob(t *testing.T) {
 	}
 }
 
+// withoutItsWord is a text that holds a recording's object, with the two
+// things that object states of a recording taken out: its version, set to
+// the one a run's own rows give, and rows_origin.
+func withoutItsWord(text string) string {
+	text = strings.Replace(text, `"`+schemaV015+`"`, `"`+schemaV09+`"`, 1)
+	return strings.Replace(text, "\n  \"rows_origin\": \"recording\",", "", 1)
+}
+
 // TestAPreviewOfARecordingSaysWhoseFiguresItShows holds the preview of the
 // demo's recorded run to the same preview of a run's own rows. Its verdict
 // sentence names the recorded run where the other names this run, in the
 // comment, the check and the job summary alike, and a paragraph under the
 // sentence says the figures are the demo's and no spend of the reader's.
-// Nothing else differs. The machine block is the same, since the result
-// object has no word for a recording, and costroid policy's last line, which
-// is the sentence, names the recorded run too.
+// Nothing else a person reads differs. The object differs by its version
+// and by rows_origin, its word for a recording, and by nothing else, and
+// costroid policy's last line, which is the sentence, names the recorded run
+// too.
 func TestAPreviewOfARecordingSaysWhoseFiguresItShows(t *testing.T) {
 	states := goldenStates(t)
 	demo, own := states["preview-recording"], states["preview-no-cap-held"]
@@ -89,15 +98,18 @@ func TestAPreviewOfARecordingSaysWhoseFiguresItShows(t *testing.T) {
 		if !strings.Contains(body, "**"+sentence+"**\n\n"+said+"\n\n") {
 			t.Errorf("%s: the line does not stand under the verdict sentence:\n%s", name, body)
 		}
-		if strings.ReplaceAll(strings.Replace(body, said+"\n\n", "", 1), sentence, ownSentence) != plain {
-			t.Errorf("%s: the preview of a recording differs from a run's by more than its subject and the line:\n%s", name, body)
+		if strings.ReplaceAll(strings.Replace(withoutItsWord(body), said+"\n\n", "", 1), sentence, ownSentence) != plain {
+			t.Errorf("%s: the preview of a recording differs from a run's by more than its subject, the line and its object's word:\n%s", name, body)
 		}
 	}
 	if check, err := Check(demo); err != nil || check.Title != sentence {
 		t.Errorf("the check's title is %q, and the sentence is %q: %v", check.Title, sentence, err)
 	}
-	if mine, theirs := copies(t, demo), copies(t, own); !maps.Equal(mine, theirs) {
-		t.Errorf("the recording's object differs from a run's:\n%v\n%v", mine, theirs)
+	mine, theirs := copies(t, demo), copies(t, own)
+	for copied, object := range mine {
+		if !strings.Contains(object, "\n  \"rows_origin\": \"recording\",") || withoutItsWord(object) != theirs[copied] {
+			t.Errorf("%s: the recording's object differs from a run's by more than its version and rows_origin:\n%s\n%s", copied, object, theirs[copied])
+		}
 	}
 }
 

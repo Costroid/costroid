@@ -96,7 +96,7 @@ func New(options Options) *mcp.Server {
 	mcp.AddTool(server, readTool(PolicyCheck, false,
 		"The verdict the costroid check gives, worked out offline: the policy keys of a costroid.yml held to a rows file that costroid run wrote. "+
 			"Name the base branch's costroid.yml, which the check reads. "+
-			"The answer is the one costroid policy --json prints. Amounts are decimal strings in USD."),
+			"The answer is the verdict costroid policy --json prints, without its schema and rows_origin keys. Amounts are decimal strings in USD."),
 		options.policyCheck)
 	mcp.AddTool(server, readTool(LedgerPull, true,
 		"One pull request in the costroid serve ledger this server was started with: its totals per currency and cost basis, its budget spend and its lines. "+

@@ -219,9 +219,9 @@ func TestPolicyCheckMatchesPolicyCommand(t *testing.T) {
 			if result.IsError {
 				t.Fatalf("policy_check failed: %s", answer)
 			}
-			// The command prints the verdict under its name, in a first key
-			// the tool's answer does not carry.
-			named := "{\n  \"schema\": \"" + policySchema + "\",\n"
+			// The command prints the verdict under its name and what its
+			// rows are, in two first keys the tool's answer does not carry.
+			named := "{\n  \"schema\": \"" + policySchema + "\",\n  \"rows_origin\": null,\n"
 			printed, found := strings.CutPrefix(stdout, named)
 			if !found || compactJSON(t, answer) != compactJSON(t, "{\n"+printed) {
 				t.Errorf("policy_check answered\n%s\ncostroid policy printed\n%s", answer, stdout)

@@ -326,7 +326,7 @@ func TestResultV013SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.13/result.schema.json") {
 		t.Errorf("the copied schema is %s, want result/v0.13", document.ID)
 	}
-	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), allBlockKeys(); !slices.Equal(fromSchema, fromBlock) {
+	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), postedBlockKeys(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
 	entry := slices.Sorted(slices.Values(slices.Concat(slices.Collect(maps.Keys(document.Defs.ReceiptRead.Properties)), []string{"reason"})))
@@ -433,18 +433,18 @@ func TestV013ObjectsReadAndWriteAgain(t *testing.T) {
 	}
 }
 
-// TestEveryVersionAReleaseWritesIsRead holds comment.ParseResult, which
+// TestEveryVersionAReleasePostsIsRead holds comment.ParseResult, which
 // costroid approve, costroid result, the MCP server and serve's webhook read
-// through, to every version this release writes: an object of each, the
-// receipt's version with its receipt, is read and written again byte for
-// byte.
-func TestEveryVersionAReleaseWritesIsRead(t *testing.T) {
+// through, to every version this release writes into a check run: an object
+// of each, the receipt's version with its receipt, is read and written again
+// byte for byte.
+func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 	states := goldenStates(t)
 	examples := map[string]Input{
 		schemaV09: states["neutral-shown"], schema: states["infrastructure"], schemaV011: states["p95-over"],
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
 	}
-	for _, version := range WrittenSchemas() {
+	for _, version := range PostedSchemas() {
 		input, known := examples[version]
 		if !known {
 			t.Errorf("%s: no golden state writes it", version)

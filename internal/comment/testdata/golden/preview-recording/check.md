@@ -42,7 +42,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.15",
   "conclusion": "neutral",
   "state": "reported",
   "agent_error": null,
@@ -98,6 +98,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "lifetime": null,
   "agent_stated": null,
   "recorded": null,
+  "rows_origin": "recording",
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",

@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is [`result/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.9) in `Costroid/costroid-schemas`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -172,7 +172,9 @@ An agent can fail after some requests, so `agent_error` can sit beside figures. 
 
 Costroid never converts it and never adds it to `figures`, `cap` or `lifetime`. OpenCode's figure is in USD and is still not Costroid's: never add it to a figure in USD, and never set the two against each other.
 
-`recorded` names a recorded run whose rows the figures are, in place of the pull request's own: `{"run_id": 42368537950, "date": "2026-11-07"}`. `costroid report --recorded` fills it, and the comment then says, in the line under its first, that the figures are that run's, not the pull request's. It is null on every other report. The pull request's total never counts a recorded report.
+`recorded` names a recorded run whose rows the figures are, in place of the pull request's own: `{"run_id": 42368537950, "date": "2026-11-07"}`. `costroid report --recorded` fills it, and the comment then says, in the line under its first, that the figures are that run's, not the pull request's. It is null on every other report. The pull request's total never counts a recorded report. `costroid report --preview` refuses `--recorded` beside the rows `costroid demo --out` writes, which are no CI run's.
+
+`rows_origin` says what the rows are when they are no run's own. It reads `"recording"` in the object `costroid report --preview` prints for the rows `costroid demo --out` writes, where every row states the tag `costroid/origin` `recording`. That object is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15#rows-of-a-recording), and no other object holds the field. Its figures are a recorded run's and no spend of yours, so its verdict sentence names the recorded run. No check run carries such an object. Given one, `costroid result`, `costroid approve` and `pull_result` refuse it for its version, a pull request's total leaves it out, and no baseline is read from a head that carries one.
 
 ## Read the run's status
 
