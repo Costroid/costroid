@@ -224,7 +224,12 @@ func TestTheIngestStageRunAgainSendsTheFirstAttemptsBatch(t *testing.T) {
 // TestALedgerHoldsARowOnceWhenItsSendJobRunsAgain holds.
 func TestTheIngestStageRunAgainPostsTheSameRowsToTheLedger(t *testing.T) {
 	s := newShell(t)
+	// The stage pipes each request's bearer to curl, which reads it as curl
+	// does with --header @-. A stand-in that answered without reading could
+	// end before the stage wrote, and the stage would then read a broken pipe
+	// as no token.
 	s.stub("curl", `[ "$1" = --version ] && { echo "curl 8.5.0"; exit 0; }
+cat > /dev/null
 for arg; do [ "$arg" = --get ] && { echo '{"value":"a-token"}'; exit 0; }; done
 n=$(ls "`+s.root+`" | grep -c '^posted-' || true)
 printf '%s\n' "$@" > "`+s.root+`/argv-$n"
