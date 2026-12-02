@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"path"
 	"slices"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -118,6 +119,31 @@ func reordered(t *testing.T, version string, arrange func(rows []json.RawMessage
 		t.Fatal(err)
 	}
 	return c
+}
+
+var (
+	reversedMu sync.Mutex
+	reversed   = map[string]*Catalog{}
+)
+
+// reversedRelease is an embedded release with each sheet's rows in reverse
+// order, parsed once for the test binary.
+func reversedRelease(t *testing.T, version string) *Catalog {
+	t.Helper()
+	reversedMu.Lock()
+	defer reversedMu.Unlock()
+	if c, ok := reversed[version]; ok {
+		return c
+	}
+	c := reordered(t, version, slices.Reverse[[]json.RawMessage])
+	reversed[version] = c
+	return c
+}
+
+// rowIndex is the place of the row with the id in the sheet, -1 when the
+// sheet holds none.
+func rowIndex(s *sheet, id string) int {
+	return slices.IndexFunc(s.Rows, func(r row) bool { return r.SkuPriceID == id })
 }
 
 // shuffleSeed orders the rows of the shuffled release.

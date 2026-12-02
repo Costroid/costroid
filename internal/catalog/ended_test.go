@@ -131,11 +131,13 @@ func TestARegionalRequestEndsWhenItsGlobalPriceDoes(t *testing.T) {
 // version read: a model whose every price ended by the day asked, the last of
 // them after its sheet's date, with the day the last one ended. A model whose
 // price steps to a new row, whose price has not started, or whose prices had
-// all ended by the sheet's date is not on it. On the default release, 0.4.4,
-// read on 2026-12-01, no model is on it before 2027-01-01: GPT-5.6 Sol's price
+// all ended by the sheet's date is not on it. On the default release, 0.4.5,
+// read on 2026-12-02, no model is on it before 2027-01-01: GPT-5.6 Sol's price
 // on Cursor ended on 2026-11-22 and Gemini 4 Argon's on GitHub Copilot on
-// 2026-12-01, both by the sheet's date. On 2027-01-01 seven OpenAI models' and
-// Gemini 3.8 Flash's on GitHub Copilot end.
+// 2026-12-01, both by the sheet's date, and Claude Opus 4.8 on GitHub Copilot
+// keeps its standard price when its fast mode ends on 2026-12-02. On
+// 2027-01-01 seven OpenAI models' and Gemini 3.8 Flash's on GitHub Copilot
+// end.
 func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	c := endingCatalog(t)
 	for on, want := range map[string][]Ended{
@@ -148,8 +150,8 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		}
 	}
 	release := pinned(t)
-	if release.Version() != "0.4.4" {
-		t.Fatalf("the days of this test are catalog 0.4.4's, and the binary carries %s: state the new catalog's", release.Version())
+	if release.Version() != "0.4.5" {
+		t.Fatalf("the days of this test are catalog 0.4.5's, and the binary carries %s: state the new catalog's", release.Version())
 	}
 	newYear := func(provider, name, model string) Ended {
 		return Ended{Provider: provider, ServiceProviderName: name, Model: model, On: "2027-01-01"}
@@ -158,6 +160,7 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		"2026-11-21": nil,
 		"2026-11-22": nil,
 		"2026-12-01": nil,
+		"2026-12-02": nil,
 		"2026-12-31": nil,
 		"2027-01-01": {
 			newYear("github-copilot", "GitHub", "gemini-3.8-flash"),
@@ -171,7 +174,7 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		},
 	} {
 		if got := release.Ended(day(t, on)); !slices.Equal(got, want) {
-			t.Errorf("catalog 0.4.4 on %s: %+v, want %+v", on, got, want)
+			t.Errorf("catalog 0.4.5 on %s: %+v, want %+v", on, got, want)
 		}
 	}
 }

@@ -22,7 +22,7 @@ Last reconciliation of `apikey_03Example`: 2026-11-05, the provider had not fini
 
 Over budget, the rule would warn until the warn-only period ends, then fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.4`, prices read 2026-12-01.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.5`, prices read 2026-12-02.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
 
@@ -33,13 +33,13 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 | Catalog | Token class |
 | --- | --- |
-| `0.4.4` | `input_uncached` |
-| `0.4.4` | `cache_read` |
-| `0.4.4` | `cache_write_5m` |
-| `0.4.4` | `cache_write_1h` |
-| `0.4.4` | `output` |
-| `0.4.4` | `reasoning_output` |
-| `0.4.4` | `cached_input_reported` |
+| `0.4.5` | `input_uncached` |
+| `0.4.5` | `cache_read` |
+| `0.4.5` | `cache_write_5m` |
+| `0.4.5` | `cache_write_1h` |
+| `0.4.5` | `output` |
+| `0.4.5` | `reasoning_output` |
+| `0.4.5` | `cached_input_reported` |
 
 Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
 
@@ -88,7 +88,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.4"
+      "0.4.5"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,

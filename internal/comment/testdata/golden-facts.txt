@@ -61,7 +61,7 @@ accuracy-no-day	0.50
 accuracy-no-day	121
 accuracy-no-day	15605
 accuracy-no-day	19
-accuracy-no-day	2026-12-01
+accuracy-no-day	2026-12-02
 accuracy-no-day	272
 accuracy-no-day	3495
 accuracy-no-day	4.998380275
@@ -89,7 +89,7 @@ accuracy-no-day	](https://docs.costroid.com/accuracy)
 accuracy-no-day	](https://docs.costroid.com/export)
 accuracy-no-day	](https://docs.costroid.com/policy)
 accuracy-no-day	](https://github.com/example/widgets/actions/runs/19203384756)
-accuracy-no-day	`0.4.4`
+accuracy-no-day	`0.4.5`
 accuracy-no-day	`9f2c6e1`
 accuracy-no-day	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 accuracy-no-day	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -148,7 +148,7 @@ agent-error-beside-figures	0.50
 agent-error-beside-figures	121
 agent-error-beside-figures	15605
 agent-error-beside-figures	19
-agent-error-beside-figures	2026-12-01
+agent-error-beside-figures	2026-12-02
 agent-error-beside-figures	272
 agent-error-beside-figures	3495
 agent-error-beside-figures	4.998380275
@@ -176,7 +176,7 @@ agent-error-beside-figures	](https://docs.costroid.com/accuracy)
 agent-error-beside-figures	](https://docs.costroid.com/export)
 agent-error-beside-figures	](https://docs.costroid.com/policy)
 agent-error-beside-figures	](https://github.com/example/widgets/actions/runs/19203384756)
-agent-error-beside-figures	`0.4.4`
+agent-error-beside-figures	`0.4.5`
 agent-error-beside-figures	`9f2c6e1`
 agent-error-beside-figures	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 agent-error-beside-figures	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -214,7 +214,7 @@ approved-failure	121
 approved-failure	15605
 approved-failure	19
 approved-failure	2026-11-12
-approved-failure	2026-12-01
+approved-failure	2026-12-02
 approved-failure	272
 approved-failure	3495
 approved-failure	4.998380275
@@ -243,7 +243,7 @@ approved-failure	](https://docs.costroid.com/accuracy)
 approved-failure	](https://docs.costroid.com/export)
 approved-failure	](https://docs.costroid.com/policy)
 approved-failure	](https://github.com/example/widgets/actions/runs/19203384756)
-approved-failure	`0.4.4`
+approved-failure	`0.4.5`
 approved-failure	`9f2c6e1`
 approved-failure	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 approved-failure	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -267,7 +267,7 @@ approved-failure	`reasoning_output`
 approved-failure	| client-side estimate, can pass the cap |
 approved-failure-withheld	19
 approved-failure-withheld	2026-11-12
-approved-failure-withheld	2026-12-01
+approved-failure-withheld	2026-12-02
 approved-failure-withheld	List-equivalent, not billed
 approved-failure-withheld	Over budget, approved by octocat: this run is over its run budget, priced at list (List-equivalent, not billed). The approval covers commit 9f2c6e1 and ends with a new push. Amounts are withheld here.
 approved-failure-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -275,7 +275,7 @@ approved-failure-withheld	](https://docs.costroid.com/accuracy)
 approved-failure-withheld	](https://docs.costroid.com/export)
 approved-failure-withheld	](https://docs.costroid.com/policy)
 approved-failure-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-approved-failure-withheld	`0.4.4`
+approved-failure-withheld	`0.4.5`
 approved-failure-withheld	`9f2c6e1`
 approved-failure-withheld	`cache_read`
 approved-failure-withheld	`cache_write_1h`
@@ -380,7 +380,7 @@ config-unread	0.50
 config-unread	121
 config-unread	15605
 config-unread	19
-config-unread	2026-12-01
+config-unread	2026-12-02
 config-unread	272
 config-unread	3495
 config-unread	4.998380275
@@ -407,7 +407,7 @@ config-unread	](https://docs.costroid.com/accuracy)
 config-unread	](https://docs.costroid.com/export)
 config-unread	](https://docs.costroid.com/policy)
 config-unread	](https://github.com/example/widgets/actions/runs/19203384756)
-config-unread	`0.4.4`
+config-unread	`0.4.5`
 config-unread	`9f2c6e1`
 config-unread	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 config-unread	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -513,7 +513,7 @@ demoted-beside-a-failing-rule	15605
 demoted-beside-a-failing-rule	19
 demoted-beside-a-failing-rule	2
 demoted-beside-a-failing-rule	20
-demoted-beside-a-failing-rule	2026-12-01
+demoted-beside-a-failing-rule	2026-12-02
 demoted-beside-a-failing-rule	2026-12-12
 demoted-beside-a-failing-rule	272
 demoted-beside-a-failing-rule	3495
@@ -546,7 +546,7 @@ demoted-beside-a-failing-rule	](https://docs.costroid.com/approval)
 demoted-beside-a-failing-rule	](https://docs.costroid.com/export)
 demoted-beside-a-failing-rule	](https://docs.costroid.com/policy)
 demoted-beside-a-failing-rule	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-beside-a-failing-rule	`0.4.4`
+demoted-beside-a-failing-rule	`0.4.5`
 demoted-beside-a-failing-rule	`9f2c6e1`
 demoted-beside-a-failing-rule	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 demoted-beside-a-failing-rule	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -571,7 +571,7 @@ demoted-beside-a-failing-rule	| client-side estimate, can pass the cap |
 demoted-beside-a-failing-rule-withheld	19
 demoted-beside-a-failing-rule-withheld	2
 demoted-beside-a-failing-rule-withheld	20
-demoted-beside-a-failing-rule-withheld	2026-12-01
+demoted-beside-a-failing-rule-withheld	2026-12-02
 demoted-beside-a-failing-rule-withheld	2026-12-12
 demoted-beside-a-failing-rule-withheld	7
 demoted-beside-a-failing-rule-withheld	List-equivalent, not billed
@@ -584,7 +584,7 @@ demoted-beside-a-failing-rule-withheld	](https://docs.costroid.com/approval)
 demoted-beside-a-failing-rule-withheld	](https://docs.costroid.com/export)
 demoted-beside-a-failing-rule-withheld	](https://docs.costroid.com/policy)
 demoted-beside-a-failing-rule-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-beside-a-failing-rule-withheld	`0.4.4`
+demoted-beside-a-failing-rule-withheld	`0.4.5`
 demoted-beside-a-failing-rule-withheld	`9f2c6e1`
 demoted-beside-a-failing-rule-withheld	`auto_demote: false`
 demoted-beside-a-failing-rule-withheld	`cache_read`
@@ -617,7 +617,7 @@ demoted-request-budget	15605
 demoted-request-budget	19
 demoted-request-budget	2
 demoted-request-budget	20
-demoted-request-budget	2026-12-01
+demoted-request-budget	2026-12-02
 demoted-request-budget	2026-12-12
 demoted-request-budget	272
 demoted-request-budget	3495
@@ -647,7 +647,7 @@ demoted-request-budget	](https://docs.costroid.com/accuracy)
 demoted-request-budget	](https://docs.costroid.com/export)
 demoted-request-budget	](https://docs.costroid.com/policy)
 demoted-request-budget	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-request-budget	`0.4.4`
+demoted-request-budget	`0.4.5`
 demoted-request-budget	`9f2c6e1`
 demoted-request-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 demoted-request-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -672,7 +672,7 @@ demoted-request-budget	| client-side estimate, can pass the cap |
 demoted-request-budget-withheld	19
 demoted-request-budget-withheld	2
 demoted-request-budget-withheld	20
-demoted-request-budget-withheld	2026-12-01
+demoted-request-budget-withheld	2026-12-02
 demoted-request-budget-withheld	2026-12-12
 demoted-request-budget-withheld	7
 demoted-request-budget-withheld	List-equivalent, not billed
@@ -682,7 +682,7 @@ demoted-request-budget-withheld	](https://docs.costroid.com/accuracy)
 demoted-request-budget-withheld	](https://docs.costroid.com/export)
 demoted-request-budget-withheld	](https://docs.costroid.com/policy)
 demoted-request-budget-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-request-budget-withheld	`0.4.4`
+demoted-request-budget-withheld	`0.4.5`
 demoted-request-budget-withheld	`9f2c6e1`
 demoted-request-budget-withheld	`auto_demote: false`
 demoted-request-budget-withheld	`cache_read`
@@ -715,7 +715,7 @@ demoted-run-budget	15605
 demoted-run-budget	19
 demoted-run-budget	2
 demoted-run-budget	20
-demoted-run-budget	2026-12-01
+demoted-run-budget	2026-12-02
 demoted-run-budget	2026-12-12
 demoted-run-budget	272
 demoted-run-budget	3495
@@ -746,7 +746,7 @@ demoted-run-budget	](https://docs.costroid.com/accuracy)
 demoted-run-budget	](https://docs.costroid.com/export)
 demoted-run-budget	](https://docs.costroid.com/policy)
 demoted-run-budget	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-run-budget	`0.4.4`
+demoted-run-budget	`0.4.5`
 demoted-run-budget	`9f2c6e1`
 demoted-run-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 demoted-run-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -772,7 +772,7 @@ demoted-run-budget	| client-side estimate, can pass the cap |
 demoted-run-budget-withheld	19
 demoted-run-budget-withheld	2
 demoted-run-budget-withheld	20
-demoted-run-budget-withheld	2026-12-01
+demoted-run-budget-withheld	2026-12-02
 demoted-run-budget-withheld	2026-12-12
 demoted-run-budget-withheld	7
 demoted-run-budget-withheld	List-equivalent, not billed
@@ -782,7 +782,7 @@ demoted-run-budget-withheld	](https://docs.costroid.com/accuracy)
 demoted-run-budget-withheld	](https://docs.costroid.com/export)
 demoted-run-budget-withheld	](https://docs.costroid.com/policy)
 demoted-run-budget-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-demoted-run-budget-withheld	`0.4.4`
+demoted-run-budget-withheld	`0.4.5`
 demoted-run-budget-withheld	`9f2c6e1`
 demoted-run-budget-withheld	`auto_demote: false`
 demoted-run-budget-withheld	`cache_read`
@@ -839,7 +839,7 @@ fail-shown	0.50
 fail-shown	121
 fail-shown	15605
 fail-shown	19
-fail-shown	2026-12-01
+fail-shown	2026-12-02
 fail-shown	272
 fail-shown	3495
 fail-shown	4.998380275
@@ -869,7 +869,7 @@ fail-shown	](https://docs.costroid.com/approval)
 fail-shown	](https://docs.costroid.com/export)
 fail-shown	](https://docs.costroid.com/policy)
 fail-shown	](https://github.com/example/widgets/actions/runs/19203384756)
-fail-shown	`0.4.4`
+fail-shown	`0.4.5`
 fail-shown	`9f2c6e1`
 fail-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 fail-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -891,7 +891,7 @@ fail-shown	`policy.run_budget_usd`
 fail-shown	`reasoning_output`
 fail-shown	| client-side estimate, can pass the cap |
 fail-withheld	19
-fail-withheld	2026-12-01
+fail-withheld	2026-12-02
 fail-withheld	List-equivalent, not billed
 fail-withheld	Over budget: this run is over its run budget, priced at list (List-equivalent, not billed). Amounts are withheld here.
 fail-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -900,7 +900,7 @@ fail-withheld	](https://docs.costroid.com/approval)
 fail-withheld	](https://docs.costroid.com/export)
 fail-withheld	](https://docs.costroid.com/policy)
 fail-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-fail-withheld	`0.4.4`
+fail-withheld	`0.4.5`
 fail-withheld	`9f2c6e1`
 fail-withheld	`cache_read`
 fail-withheld	`cache_write_1h`
@@ -1039,7 +1039,7 @@ fork-failure-held	0.50
 fork-failure-held	121
 fork-failure-held	15605
 fork-failure-held	19
-fork-failure-held	2026-12-01
+fork-failure-held	2026-12-02
 fork-failure-held	272
 fork-failure-held	3495
 fork-failure-held	4.998380275
@@ -1068,7 +1068,7 @@ fork-failure-held	](https://docs.costroid.com/accuracy)
 fork-failure-held	](https://docs.costroid.com/export)
 fork-failure-held	](https://docs.costroid.com/policy)
 fork-failure-held	](https://github.com/example/widgets/actions/runs/19203384756)
-fork-failure-held	`0.4.4`
+fork-failure-held	`0.4.5`
 fork-failure-held	`9f2c6e1`
 fork-failure-held	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 fork-failure-held	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1104,7 +1104,7 @@ fork-failure-held-warn-only	0.50
 fork-failure-held-warn-only	121
 fork-failure-held-warn-only	15605
 fork-failure-held-warn-only	19
-fork-failure-held-warn-only	2026-12-01
+fork-failure-held-warn-only	2026-12-02
 fork-failure-held-warn-only	272
 fork-failure-held-warn-only	3495
 fork-failure-held-warn-only	4.998380275
@@ -1133,7 +1133,7 @@ fork-failure-held-warn-only	](https://docs.costroid.com/accuracy)
 fork-failure-held-warn-only	](https://docs.costroid.com/export)
 fork-failure-held-warn-only	](https://docs.costroid.com/policy)
 fork-failure-held-warn-only	](https://github.com/example/widgets/actions/runs/19203384756)
-fork-failure-held-warn-only	`0.4.4`
+fork-failure-held-warn-only	`0.4.5`
 fork-failure-held-warn-only	`9f2c6e1`
 fork-failure-held-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 fork-failure-held-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1155,7 +1155,7 @@ fork-failure-held-warn-only	`policy.run_budget_usd`
 fork-failure-held-warn-only	`reasoning_output`
 fork-failure-held-warn-only	| client-side estimate, can pass the cap |
 fork-failure-held-withheld	19
-fork-failure-held-withheld	2026-12-01
+fork-failure-held-withheld	2026-12-02
 fork-failure-held-withheld	List-equivalent, not billed
 fork-failure-held-withheld	Over budget, on a fork's own rows: this run is over its run budget, priced at list (List-equivalent, not billed). A fork's rows are the fork's own claim, so the check is neutral. Amounts are withheld here.
 fork-failure-held-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -1163,7 +1163,7 @@ fork-failure-held-withheld	](https://docs.costroid.com/accuracy)
 fork-failure-held-withheld	](https://docs.costroid.com/export)
 fork-failure-held-withheld	](https://docs.costroid.com/policy)
 fork-failure-held-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-fork-failure-held-withheld	`0.4.4`
+fork-failure-held-withheld	`0.4.5`
 fork-failure-held-withheld	`9f2c6e1`
 fork-failure-held-withheld	`cache_read`
 fork-failure-held-withheld	`cache_write_1h`
@@ -1192,7 +1192,7 @@ fork-limit-held	0.50
 fork-limit-held	121
 fork-limit-held	15605
 fork-limit-held	19
-fork-limit-held	2026-12-01
+fork-limit-held	2026-12-02
 fork-limit-held	272
 fork-limit-held	3495
 fork-limit-held	4.998380275
@@ -1221,7 +1221,7 @@ fork-limit-held	](https://docs.costroid.com/accuracy)
 fork-limit-held	](https://docs.costroid.com/export)
 fork-limit-held	](https://docs.costroid.com/policy)
 fork-limit-held	](https://github.com/example/widgets/actions/runs/19203384756)
-fork-limit-held	`0.4.4`
+fork-limit-held	`0.4.5`
 fork-limit-held	`9f2c6e1`
 fork-limit-held	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 fork-limit-held	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1256,7 +1256,7 @@ fork-within-budget	0.50
 fork-within-budget	121
 fork-within-budget	15605
 fork-within-budget	19
-fork-within-budget	2026-12-01
+fork-within-budget	2026-12-02
 fork-within-budget	272
 fork-within-budget	3495
 fork-within-budget	4.998380275
@@ -1284,7 +1284,7 @@ fork-within-budget	](https://docs.costroid.com/accuracy)
 fork-within-budget	](https://docs.costroid.com/export)
 fork-within-budget	](https://docs.costroid.com/policy)
 fork-within-budget	](https://github.com/example/widgets/actions/runs/19203384756)
-fork-within-budget	`0.4.4`
+fork-within-budget	`0.4.5`
 fork-within-budget	`9f2c6e1`
 fork-within-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 fork-within-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1404,7 +1404,7 @@ gitlab-note	0.50
 gitlab-note	121
 gitlab-note	15605
 gitlab-note	19
-gitlab-note	2026-12-01
+gitlab-note	2026-12-02
 gitlab-note	272
 gitlab-note	3495
 gitlab-note	4.998380275
@@ -1432,7 +1432,7 @@ gitlab-note	](https://docs.costroid.com/accuracy)
 gitlab-note	](https://docs.costroid.com/export)
 gitlab-note	](https://docs.costroid.com/policy)
 gitlab-note	](https://github.com/example/widgets/actions/runs/19203384756)
-gitlab-note	`0.4.4`
+gitlab-note	`0.4.5`
 gitlab-note	`9f2c6e1`
 gitlab-note	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 gitlab-note	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1467,7 +1467,7 @@ gitlab-note-request-budget	0.50
 gitlab-note-request-budget	121
 gitlab-note-request-budget	15605
 gitlab-note-request-budget	19
-gitlab-note-request-budget	2026-12-01
+gitlab-note-request-budget	2026-12-02
 gitlab-note-request-budget	272
 gitlab-note-request-budget	3495
 gitlab-note-request-budget	4.998380275
@@ -1495,7 +1495,7 @@ gitlab-note-request-budget	](https://docs.costroid.com/accuracy)
 gitlab-note-request-budget	](https://docs.costroid.com/export)
 gitlab-note-request-budget	](https://docs.costroid.com/policy)
 gitlab-note-request-budget	](https://github.com/example/widgets/actions/runs/19203384756)
-gitlab-note-request-budget	`0.4.4`
+gitlab-note-request-budget	`0.4.5`
 gitlab-note-request-budget	`9f2c6e1`
 gitlab-note-request-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 gitlab-note-request-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1516,7 +1516,7 @@ gitlab-note-request-budget	`output`
 gitlab-note-request-budget	`reasoning_output`
 gitlab-note-request-budget	| client-side estimate, can pass the cap |
 gitlab-note-withheld	19
-gitlab-note-withheld	2026-12-01
+gitlab-note-withheld	2026-12-02
 gitlab-note-withheld	List-equivalent, not billed
 gitlab-note-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 gitlab-note-withheld	](https://app.costroid.com/?installation=gitlab-namespace%3A4815162342)
@@ -1524,7 +1524,7 @@ gitlab-note-withheld	](https://docs.costroid.com/accuracy)
 gitlab-note-withheld	](https://docs.costroid.com/export)
 gitlab-note-withheld	](https://docs.costroid.com/policy)
 gitlab-note-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-gitlab-note-withheld	`0.4.4`
+gitlab-note-withheld	`0.4.5`
 gitlab-note-withheld	`9f2c6e1`
 gitlab-note-withheld	`cache_read`
 gitlab-note-withheld	`cache_write_1h`
@@ -1553,7 +1553,7 @@ increase-within	0.50
 increase-within	121
 increase-within	15605
 increase-within	19
-increase-within	2026-12-01
+increase-within	2026-12-02
 increase-within	272
 increase-within	3495
 increase-within	4.998380275
@@ -1581,7 +1581,7 @@ increase-within	](https://docs.costroid.com/accuracy)
 increase-within	](https://docs.costroid.com/export)
 increase-within	](https://docs.costroid.com/policy)
 increase-within	](https://github.com/example/widgets/actions/runs/19203384756)
-increase-within	`0.4.4`
+increase-within	`0.4.5`
 increase-within	`9f2c6e1`
 increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 increase-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1616,7 +1616,7 @@ infrastructure	1000.00
 infrastructure	121
 infrastructure	15605
 infrastructure	19
-infrastructure	2026-12-01
+infrastructure	2026-12-02
 infrastructure	2026-12
 infrastructure	25.488
 infrastructure	272
@@ -1649,7 +1649,7 @@ infrastructure	](https://docs.costroid.com/accuracy)
 infrastructure	](https://docs.costroid.com/export)
 infrastructure	](https://docs.costroid.com/policy)
 infrastructure	](https://github.com/example/widgets/actions/runs/19203384756)
-infrastructure	`0.4.4`
+infrastructure	`0.4.5`
 infrastructure	`9f2c6e1`
 infrastructure	`Amazon EC2`
 infrastructure	`Compute Engine`
@@ -1689,7 +1689,7 @@ infrastructure-not-available	0.50
 infrastructure-not-available	121
 infrastructure-not-available	15605
 infrastructure-not-available	19
-infrastructure-not-available	2026-12-01
+infrastructure-not-available	2026-12-02
 infrastructure-not-available	272
 infrastructure-not-available	3495
 infrastructure-not-available	4.998380275
@@ -1717,7 +1717,7 @@ infrastructure-not-available	](https://docs.costroid.com/accuracy)
 infrastructure-not-available	](https://docs.costroid.com/export)
 infrastructure-not-available	](https://docs.costroid.com/policy)
 infrastructure-not-available	](https://github.com/example/widgets/actions/runs/19203384756)
-infrastructure-not-available	`0.4.4`
+infrastructure-not-available	`0.4.5`
 infrastructure-not-available	`9f2c6e1`
 infrastructure-not-available	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 infrastructure-not-available	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1739,7 +1739,7 @@ infrastructure-not-available	`policy.run_budget_usd`
 infrastructure-not-available	`reasoning_output`
 infrastructure-not-available	| client-side estimate, can pass the cap |
 infrastructure-withheld	19
-infrastructure-withheld	2026-12-01
+infrastructure-withheld	2026-12-02
 infrastructure-withheld	2026-12
 infrastructure-withheld	List-equivalent, not billed
 infrastructure-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
@@ -1748,7 +1748,7 @@ infrastructure-withheld	](https://docs.costroid.com/accuracy)
 infrastructure-withheld	](https://docs.costroid.com/export)
 infrastructure-withheld	](https://docs.costroid.com/policy)
 infrastructure-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-infrastructure-withheld	`0.4.4`
+infrastructure-withheld	`0.4.5`
 infrastructure-withheld	`9f2c6e1`
 infrastructure-withheld	`Amazon EC2`
 infrastructure-withheld	`Compute Engine`
@@ -1800,7 +1800,7 @@ joinable-rows	0.50
 joinable-rows	121
 joinable-rows	15605
 joinable-rows	19
-joinable-rows	2026-12-01
+joinable-rows	2026-12-02
 joinable-rows	272
 joinable-rows	3495
 joinable-rows	4.998380275
@@ -1829,7 +1829,7 @@ joinable-rows	](https://docs.costroid.com/accuracy)
 joinable-rows	](https://docs.costroid.com/export)
 joinable-rows	](https://docs.costroid.com/policy)
 joinable-rows	](https://github.com/example/widgets/actions/runs/19203384756)
-joinable-rows	`0.4.4`
+joinable-rows	`0.4.5`
 joinable-rows	`9f2c6e1`
 joinable-rows	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 joinable-rows	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1864,7 +1864,7 @@ joinable-rows-no-budget	0.50
 joinable-rows-no-budget	121
 joinable-rows-no-budget	15605
 joinable-rows-no-budget	19
-joinable-rows-no-budget	2026-12-01
+joinable-rows-no-budget	2026-12-02
 joinable-rows-no-budget	272
 joinable-rows-no-budget	3495
 joinable-rows-no-budget	4.998380275
@@ -1892,7 +1892,7 @@ joinable-rows-no-budget	](https://docs.costroid.com/accuracy)
 joinable-rows-no-budget	](https://docs.costroid.com/export)
 joinable-rows-no-budget	](https://docs.costroid.com/policy)
 joinable-rows-no-budget	](https://github.com/example/widgets/actions/runs/19203384756)
-joinable-rows-no-budget	`0.4.4`
+joinable-rows-no-budget	`0.4.5`
 joinable-rows-no-budget	`9f2c6e1`
 joinable-rows-no-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 joinable-rows-no-budget	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1931,7 +1931,7 @@ lifetime	121
 lifetime	15605
 lifetime	19
 lifetime	2
-lifetime	2026-12-01
+lifetime	2026-12-02
 lifetime	250
 lifetime	272
 lifetime	3495
@@ -1963,7 +1963,7 @@ lifetime	](https://docs.costroid.com/accuracy)
 lifetime	](https://docs.costroid.com/export)
 lifetime	](https://docs.costroid.com/policy)
 lifetime	](https://github.com/example/widgets/actions/runs/19203384756)
-lifetime	`0.4.4`
+lifetime	`0.4.5`
 lifetime	`9f2c6e1`
 lifetime	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 lifetime	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -1985,7 +1985,7 @@ lifetime	`policy.run_budget_usd`
 lifetime	`reasoning_output`
 lifetime	| client-side estimate, can pass the cap |
 lifetime-withheld	19
-lifetime-withheld	2026-12-01
+lifetime-withheld	2026-12-02
 lifetime-withheld	List-equivalent, not billed
 lifetime-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 lifetime-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -1993,7 +1993,7 @@ lifetime-withheld	](https://docs.costroid.com/accuracy)
 lifetime-withheld	](https://docs.costroid.com/export)
 lifetime-withheld	](https://docs.costroid.com/policy)
 lifetime-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-lifetime-withheld	`0.4.4`
+lifetime-withheld	`0.4.5`
 lifetime-withheld	`9f2c6e1`
 lifetime-withheld	`cache_read`
 lifetime-withheld	`cache_write_1h`
@@ -2022,7 +2022,7 @@ limit-over	0.50
 limit-over	121
 limit-over	15605
 limit-over	19
-limit-over	2026-12-01
+limit-over	2026-12-02
 limit-over	272
 limit-over	3495
 limit-over	4.998380275
@@ -2052,7 +2052,7 @@ limit-over	](https://docs.costroid.com/approval)
 limit-over	](https://docs.costroid.com/export)
 limit-over	](https://docs.costroid.com/policy)
 limit-over	](https://github.com/example/widgets/actions/runs/19203384756)
-limit-over	`0.4.4`
+limit-over	`0.4.5`
 limit-over	`9f2c6e1`
 limit-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 limit-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2088,7 +2088,7 @@ model-off-list	121
 model-off-list	15605
 model-off-list	19
 model-off-list	2026-11-09
-model-off-list	2026-12-01
+model-off-list	2026-12-02
 model-off-list	272
 model-off-list	3495
 model-off-list	4.998380275
@@ -2117,7 +2117,7 @@ model-off-list	](https://docs.costroid.com/accuracy)
 model-off-list	](https://docs.costroid.com/export)
 model-off-list	](https://docs.costroid.com/policy)
 model-off-list	](https://github.com/example/widgets/actions/runs/19203384756)
-model-off-list	`0.4.4`
+model-off-list	`0.4.5`
 model-off-list	`9f2c6e1`
 model-off-list	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 model-off-list	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2153,7 +2153,7 @@ monthly-budget-not-decided	0.50
 monthly-budget-not-decided	121
 monthly-budget-not-decided	15605
 monthly-budget-not-decided	19
-monthly-budget-not-decided	2026-12-01
+monthly-budget-not-decided	2026-12-02
 monthly-budget-not-decided	272
 monthly-budget-not-decided	3495
 monthly-budget-not-decided	4.998380275
@@ -2181,7 +2181,7 @@ monthly-budget-not-decided	](https://docs.costroid.com/accuracy)
 monthly-budget-not-decided	](https://docs.costroid.com/export)
 monthly-budget-not-decided	](https://docs.costroid.com/policy)
 monthly-budget-not-decided	](https://github.com/example/widgets/actions/runs/19203384756)
-monthly-budget-not-decided	`0.4.4`
+monthly-budget-not-decided	`0.4.5`
 monthly-budget-not-decided	`9f2c6e1`
 monthly-budget-not-decided	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 monthly-budget-not-decided	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2215,7 +2215,7 @@ neutral-shown	0.50
 neutral-shown	121
 neutral-shown	15605
 neutral-shown	19
-neutral-shown	2026-12-01
+neutral-shown	2026-12-02
 neutral-shown	272
 neutral-shown	3495
 neutral-shown	4.998380275
@@ -2243,7 +2243,7 @@ neutral-shown	](https://docs.costroid.com/accuracy)
 neutral-shown	](https://docs.costroid.com/export)
 neutral-shown	](https://docs.costroid.com/policy)
 neutral-shown	](https://github.com/example/widgets/actions/runs/19203384756)
-neutral-shown	`0.4.4`
+neutral-shown	`0.4.5`
 neutral-shown	`9f2c6e1`
 neutral-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 neutral-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2265,7 +2265,7 @@ neutral-shown	`policy.run_budget_usd`
 neutral-shown	`reasoning_output`
 neutral-shown	| client-side estimate, can pass the cap |
 neutral-withheld	19
-neutral-withheld	2026-12-01
+neutral-withheld	2026-12-02
 neutral-withheld	List-equivalent, not billed
 neutral-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 neutral-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -2273,7 +2273,7 @@ neutral-withheld	](https://docs.costroid.com/accuracy)
 neutral-withheld	](https://docs.costroid.com/export)
 neutral-withheld	](https://docs.costroid.com/policy)
 neutral-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-neutral-withheld	`0.4.4`
+neutral-withheld	`0.4.5`
 neutral-withheld	`9f2c6e1`
 neutral-withheld	`cache_read`
 neutral-withheld	`cache_write_1h`
@@ -2443,7 +2443,7 @@ p95-over	121
 p95-over	15605
 p95-over	19
 p95-over	20
-p95-over	2026-12-01
+p95-over	2026-12-02
 p95-over	272
 p95-over	3495
 p95-over	4.998380275
@@ -2472,7 +2472,7 @@ p95-over	](https://docs.costroid.com/approval)
 p95-over	](https://docs.costroid.com/export)
 p95-over	](https://docs.costroid.com/policy)
 p95-over	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-over	`0.4.4`
+p95-over	`0.4.5`
 p95-over	`9f2c6e1`
 p95-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 p95-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2495,7 +2495,7 @@ p95-over	| client-side estimate, can pass the cap |
 p95-over-withheld	1.5
 p95-over-withheld	19
 p95-over-withheld	20
-p95-over-withheld	2026-12-01
+p95-over-withheld	2026-12-02
 p95-over-withheld	List-equivalent, not billed
 p95-over-withheld	Over limit: this run is over 1.5 times the P95 of this agent's latest 20 runs, priced at list (List-equivalent, not billed). Amounts are withheld here.
 p95-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -2504,7 +2504,7 @@ p95-over-withheld	](https://docs.costroid.com/approval)
 p95-over-withheld	](https://docs.costroid.com/export)
 p95-over-withheld	](https://docs.costroid.com/policy)
 p95-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-over-withheld	`0.4.4`
+p95-over-withheld	`0.4.5`
 p95-over-withheld	`9f2c6e1`
 p95-over-withheld	`cache_read`
 p95-over-withheld	`cache_write_1h`
@@ -2533,7 +2533,7 @@ p95-short-history	121
 p95-short-history	15605
 p95-short-history	19
 p95-short-history	20
-p95-short-history	2026-12-01
+p95-short-history	2026-12-02
 p95-short-history	272
 p95-short-history	3495
 p95-short-history	4.998380275
@@ -2561,7 +2561,7 @@ p95-short-history	](https://docs.costroid.com/accuracy)
 p95-short-history	](https://docs.costroid.com/export)
 p95-short-history	](https://docs.costroid.com/policy)
 p95-short-history	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-short-history	`0.4.4`
+p95-short-history	`0.4.5`
 p95-short-history	`9f2c6e1`
 p95-short-history	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 p95-short-history	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2583,7 +2583,7 @@ p95-short-history	`reasoning_output`
 p95-short-history	| client-side estimate, can pass the cap |
 p95-short-history-withheld	19
 p95-short-history-withheld	20
-p95-short-history-withheld	2026-12-01
+p95-short-history-withheld	2026-12-02
 p95-short-history-withheld	7
 p95-short-history-withheld	List-equivalent, not billed
 p95-short-history-withheld	Not decided: the P95 limit needs 20 earlier runs of this agent and 7 reached the check, so the rule did not run. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
@@ -2592,7 +2592,7 @@ p95-short-history-withheld	](https://docs.costroid.com/accuracy)
 p95-short-history-withheld	](https://docs.costroid.com/export)
 p95-short-history-withheld	](https://docs.costroid.com/policy)
 p95-short-history-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-short-history-withheld	`0.4.4`
+p95-short-history-withheld	`0.4.5`
 p95-short-history-withheld	`9f2c6e1`
 p95-short-history-withheld	`cache_read`
 p95-short-history-withheld	`cache_write_1h`
@@ -2624,7 +2624,7 @@ p95-warn-only	15605
 p95-warn-only	19
 p95-warn-only	20
 p95-warn-only	2026-11-09
-p95-warn-only	2026-12-01
+p95-warn-only	2026-12-02
 p95-warn-only	272
 p95-warn-only	3495
 p95-warn-only	4.998380275
@@ -2653,7 +2653,7 @@ p95-warn-only	](https://docs.costroid.com/accuracy)
 p95-warn-only	](https://docs.costroid.com/export)
 p95-warn-only	](https://docs.costroid.com/policy)
 p95-warn-only	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-warn-only	`0.4.4`
+p95-warn-only	`0.4.5`
 p95-warn-only	`9f2c6e1`
 p95-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 p95-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2679,7 +2679,7 @@ p95-warn-only-withheld	1.5
 p95-warn-only-withheld	19
 p95-warn-only-withheld	20
 p95-warn-only-withheld	2026-11-09
-p95-warn-only-withheld	2026-12-01
+p95-warn-only-withheld	2026-12-02
 p95-warn-only-withheld	7
 p95-warn-only-withheld	List-equivalent, not billed
 p95-warn-only-withheld	Over limit, warn-only: this run is over 1.5 times the P95 of this agent's latest 20 runs, priced at list (List-equivalent, not billed). After 2026-11-09 09:00 UTC this fails the check. Amounts are withheld here.
@@ -2688,7 +2688,7 @@ p95-warn-only-withheld	](https://docs.costroid.com/accuracy)
 p95-warn-only-withheld	](https://docs.costroid.com/export)
 p95-warn-only-withheld	](https://docs.costroid.com/policy)
 p95-warn-only-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-warn-only-withheld	`0.4.4`
+p95-warn-only-withheld	`0.4.5`
 p95-warn-only-withheld	`9f2c6e1`
 p95-warn-only-withheld	`cache_read`
 p95-warn-only-withheld	`cache_write_1h`
@@ -2721,7 +2721,7 @@ p95-within	121
 p95-within	15605
 p95-within	19
 p95-within	20
-p95-within	2026-12-01
+p95-within	2026-12-02
 p95-within	272
 p95-within	3495
 p95-within	4.998380275
@@ -2749,7 +2749,7 @@ p95-within	](https://docs.costroid.com/accuracy)
 p95-within	](https://docs.costroid.com/export)
 p95-within	](https://docs.costroid.com/policy)
 p95-within	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-within	`0.4.4`
+p95-within	`0.4.5`
 p95-within	`9f2c6e1`
 p95-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 p95-within	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2819,7 +2819,7 @@ p95-within-checked-withheld	| the wrapper stops the process at the cap |
 p95-within-withheld	1.5
 p95-within-withheld	19
 p95-within-withheld	20
-p95-within-withheld	2026-12-01
+p95-within-withheld	2026-12-02
 p95-within-withheld	List-equivalent, not billed
 p95-within-withheld	Within limit, by the job's own figures: this run is within 1.5 times the P95 of this agent's latest 20 runs, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 p95-within-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -2827,7 +2827,7 @@ p95-within-withheld	](https://docs.costroid.com/accuracy)
 p95-within-withheld	](https://docs.costroid.com/export)
 p95-within-withheld	](https://docs.costroid.com/policy)
 p95-within-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-p95-within-withheld	`0.4.4`
+p95-within-withheld	`0.4.5`
 p95-within-withheld	`9f2c6e1`
 p95-within-withheld	`cache_read`
 p95-within-withheld	`cache_write_1h`
@@ -2855,7 +2855,7 @@ pack-answer-refused	0.50
 pack-answer-refused	121
 pack-answer-refused	15605
 pack-answer-refused	19
-pack-answer-refused	2026-12-01
+pack-answer-refused	2026-12-02
 pack-answer-refused	272
 pack-answer-refused	3495
 pack-answer-refused	4.998380275
@@ -2883,7 +2883,7 @@ pack-answer-refused	](https://docs.costroid.com/approval)
 pack-answer-refused	](https://docs.costroid.com/export)
 pack-answer-refused	](https://docs.costroid.com/policy)
 pack-answer-refused	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-answer-refused	`0.4.4`
+pack-answer-refused	`0.4.5`
 pack-answer-refused	`9f2c6e1`
 pack-answer-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-answer-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -2904,7 +2904,7 @@ pack-answer-refused	`output`
 pack-answer-refused	`reasoning_output`
 pack-answer-refused	| client-side estimate, can pass the cap |
 pack-answer-refused-withheld	19
-pack-answer-refused-withheld	2026-12-01
+pack-answer-refused-withheld	2026-12-02
 pack-answer-refused-withheld	List-equivalent, not billed
 pack-answer-refused-withheld	Pack stopped (pack_result): the policy pack answered with something other than its results, so the check fails. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
 pack-answer-refused-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -2913,7 +2913,7 @@ pack-answer-refused-withheld	](https://docs.costroid.com/approval)
 pack-answer-refused-withheld	](https://docs.costroid.com/export)
 pack-answer-refused-withheld	](https://docs.costroid.com/policy)
 pack-answer-refused-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-answer-refused-withheld	`0.4.4`
+pack-answer-refused-withheld	`0.4.5`
 pack-answer-refused-withheld	`9f2c6e1`
 pack-answer-refused-withheld	`cache_read`
 pack-answer-refused-withheld	`cache_write_1h`
@@ -2942,7 +2942,7 @@ pack-beside-a-failing-budget	0.50
 pack-beside-a-failing-budget	121
 pack-beside-a-failing-budget	15605
 pack-beside-a-failing-budget	19
-pack-beside-a-failing-budget	2026-12-01
+pack-beside-a-failing-budget	2026-12-02
 pack-beside-a-failing-budget	272
 pack-beside-a-failing-budget	3495
 pack-beside-a-failing-budget	4.998380275
@@ -2973,7 +2973,7 @@ pack-beside-a-failing-budget	](https://docs.costroid.com/export)
 pack-beside-a-failing-budget	](https://docs.costroid.com/policy)
 pack-beside-a-failing-budget	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-beside-a-failing-budget	`.costroid/policy.rego`
-pack-beside-a-failing-budget	`0.4.4`
+pack-beside-a-failing-budget	`0.4.5`
 pack-beside-a-failing-budget	`9f2c6e1`
 pack-beside-a-failing-budget	`Opus models are not used on a change to docs/ alone.`
 pack-beside-a-failing-budget	`This run cost more than the team estimate in .costroid/estimates.md.`
@@ -3017,7 +3017,7 @@ pack-beside-the-p95-limit	121
 pack-beside-the-p95-limit	15605
 pack-beside-the-p95-limit	19
 pack-beside-the-p95-limit	20
-pack-beside-the-p95-limit	2026-12-01
+pack-beside-the-p95-limit	2026-12-02
 pack-beside-the-p95-limit	272
 pack-beside-the-p95-limit	3495
 pack-beside-the-p95-limit	4.998380275
@@ -3047,7 +3047,7 @@ pack-beside-the-p95-limit	](https://docs.costroid.com/export)
 pack-beside-the-p95-limit	](https://docs.costroid.com/policy)
 pack-beside-the-p95-limit	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-beside-the-p95-limit	`.costroid/policy.rego`
-pack-beside-the-p95-limit	`0.4.4`
+pack-beside-the-p95-limit	`0.4.5`
 pack-beside-the-p95-limit	`9f2c6e1`
 pack-beside-the-p95-limit	`This run cost more than the team estimate in .costroid/estimates.md.`
 pack-beside-the-p95-limit	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
@@ -3084,7 +3084,7 @@ pack-changed-at-head	0.50
 pack-changed-at-head	121
 pack-changed-at-head	15605
 pack-changed-at-head	19
-pack-changed-at-head	2026-12-01
+pack-changed-at-head	2026-12-02
 pack-changed-at-head	272
 pack-changed-at-head	3495
 pack-changed-at-head	4.998380275
@@ -3112,7 +3112,7 @@ pack-changed-at-head	](https://docs.costroid.com/export)
 pack-changed-at-head	](https://docs.costroid.com/policy)
 pack-changed-at-head	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-changed-at-head	`.costroid/policy.rego`
-pack-changed-at-head	`0.4.4`
+pack-changed-at-head	`0.4.5`
 pack-changed-at-head	`9f2c6e1`
 pack-changed-at-head	`This run cost more than the team estimate in .costroid/estimates.md.`
 pack-changed-at-head	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
@@ -3149,7 +3149,7 @@ pack-not-read	0.50
 pack-not-read	121
 pack-not-read	15605
 pack-not-read	19
-pack-not-read	2026-12-01
+pack-not-read	2026-12-02
 pack-not-read	272
 pack-not-read	3495
 pack-not-read	4.998380275
@@ -3176,7 +3176,7 @@ pack-not-read	](https://docs.costroid.com/accuracy)
 pack-not-read	](https://docs.costroid.com/export)
 pack-not-read	](https://docs.costroid.com/policy)
 pack-not-read	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-not-read	`0.4.4`
+pack-not-read	`0.4.5`
 pack-not-read	`9f2c6e1`
 pack-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-not-read	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3197,7 +3197,7 @@ pack-not-read	`output`
 pack-not-read	`reasoning_output`
 pack-not-read	| client-side estimate, can pass the cap |
 pack-not-read-withheld	19
-pack-not-read-withheld	2026-12-01
+pack-not-read-withheld	2026-12-02
 pack-not-read-withheld	List-equivalent, not billed
 pack-not-read-withheld	Not decided: the policy pack could not be read at the base commit, so none of its rules ran. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
 pack-not-read-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -3205,7 +3205,7 @@ pack-not-read-withheld	](https://docs.costroid.com/accuracy)
 pack-not-read-withheld	](https://docs.costroid.com/export)
 pack-not-read-withheld	](https://docs.costroid.com/policy)
 pack-not-read-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-not-read-withheld	`0.4.4`
+pack-not-read-withheld	`0.4.5`
 pack-not-read-withheld	`9f2c6e1`
 pack-not-read-withheld	`cache_read`
 pack-not-read-withheld	`cache_write_1h`
@@ -3233,7 +3233,7 @@ pack-not-valid	0.50
 pack-not-valid	121
 pack-not-valid	15605
 pack-not-valid	19
-pack-not-valid	2026-12-01
+pack-not-valid	2026-12-02
 pack-not-valid	272
 pack-not-valid	3495
 pack-not-valid	4
@@ -3261,7 +3261,7 @@ pack-not-valid	](https://docs.costroid.com/accuracy)
 pack-not-valid	](https://docs.costroid.com/export)
 pack-not-valid	](https://docs.costroid.com/policy)
 pack-not-valid	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-not-valid	`0.4.4`
+pack-not-valid	`0.4.5`
 pack-not-valid	`9f2c6e1`
 pack-not-valid	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-not-valid	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3282,7 +3282,7 @@ pack-not-valid	`output`
 pack-not-valid	`reasoning_output`
 pack-not-valid	| client-side estimate, can pass the cap |
 pack-not-valid-withheld	19
-pack-not-valid-withheld	2026-12-01
+pack-not-valid-withheld	2026-12-02
 pack-not-valid-withheld	4
 pack-not-valid-withheld	List-equivalent, not billed
 pack-not-valid-withheld	Not decided: the policy pack is not valid at line 4, so none of its rules ran. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
@@ -3291,7 +3291,7 @@ pack-not-valid-withheld	](https://docs.costroid.com/accuracy)
 pack-not-valid-withheld	](https://docs.costroid.com/export)
 pack-not-valid-withheld	](https://docs.costroid.com/policy)
 pack-not-valid-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-not-valid-withheld	`0.4.4`
+pack-not-valid-withheld	`0.4.5`
 pack-not-valid-withheld	`9f2c6e1`
 pack-not-valid-withheld	`cache_read`
 pack-not-valid-withheld	`cache_write_1h`
@@ -3319,7 +3319,7 @@ pack-past-its-bound	0.50
 pack-past-its-bound	121
 pack-past-its-bound	15605
 pack-past-its-bound	19
-pack-past-its-bound	2026-12-01
+pack-past-its-bound	2026-12-02
 pack-past-its-bound	272
 pack-past-its-bound	3495
 pack-past-its-bound	4.998380275
@@ -3347,7 +3347,7 @@ pack-past-its-bound	](https://docs.costroid.com/approval)
 pack-past-its-bound	](https://docs.costroid.com/export)
 pack-past-its-bound	](https://docs.costroid.com/policy)
 pack-past-its-bound	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-past-its-bound	`0.4.4`
+pack-past-its-bound	`0.4.5`
 pack-past-its-bound	`9f2c6e1`
 pack-past-its-bound	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-past-its-bound	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3382,7 +3382,7 @@ pack-past-its-bound-warn-only	121
 pack-past-its-bound-warn-only	15605
 pack-past-its-bound-warn-only	19
 pack-past-its-bound-warn-only	2026-11-09
-pack-past-its-bound-warn-only	2026-12-01
+pack-past-its-bound-warn-only	2026-12-02
 pack-past-its-bound-warn-only	272
 pack-past-its-bound-warn-only	3495
 pack-past-its-bound-warn-only	4.998380275
@@ -3410,7 +3410,7 @@ pack-past-its-bound-warn-only	](https://docs.costroid.com/accuracy)
 pack-past-its-bound-warn-only	](https://docs.costroid.com/export)
 pack-past-its-bound-warn-only	](https://docs.costroid.com/policy)
 pack-past-its-bound-warn-only	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-past-its-bound-warn-only	`0.4.4`
+pack-past-its-bound-warn-only	`0.4.5`
 pack-past-its-bound-warn-only	`9f2c6e1`
 pack-past-its-bound-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-past-its-bound-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3434,7 +3434,7 @@ pack-past-its-bound-warn-only	`reasoning_output`
 pack-past-its-bound-warn-only	| client-side estimate, can pass the cap |
 pack-past-its-bound-warn-only-withheld	19
 pack-past-its-bound-warn-only-withheld	2026-11-09
-pack-past-its-bound-warn-only-withheld	2026-12-01
+pack-past-its-bound-warn-only-withheld	2026-12-02
 pack-past-its-bound-warn-only-withheld	7
 pack-past-its-bound-warn-only-withheld	List-equivalent, not billed
 pack-past-its-bound-warn-only-withheld	Pack stopped (pack_bound): the policy pack passed its evaluation bound on this run's rows. This run was priced at list (List-equivalent, not billed). After 2026-11-09 09:00 UTC this fails the check. Amounts are withheld here.
@@ -3443,7 +3443,7 @@ pack-past-its-bound-warn-only-withheld	](https://docs.costroid.com/accuracy)
 pack-past-its-bound-warn-only-withheld	](https://docs.costroid.com/export)
 pack-past-its-bound-warn-only-withheld	](https://docs.costroid.com/policy)
 pack-past-its-bound-warn-only-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-past-its-bound-warn-only-withheld	`0.4.4`
+pack-past-its-bound-warn-only-withheld	`0.4.5`
 pack-past-its-bound-warn-only-withheld	`9f2c6e1`
 pack-past-its-bound-warn-only-withheld	`cache_read`
 pack-past-its-bound-warn-only-withheld	`cache_write_1h`
@@ -3460,7 +3460,7 @@ pack-past-its-bound-warn-only-withheld	`policy`
 pack-past-its-bound-warn-only-withheld	`reasoning_output`
 pack-past-its-bound-warn-only-withheld	| client-side estimate, can pass the cap |
 pack-past-its-bound-withheld	19
-pack-past-its-bound-withheld	2026-12-01
+pack-past-its-bound-withheld	2026-12-02
 pack-past-its-bound-withheld	List-equivalent, not billed
 pack-past-its-bound-withheld	Pack stopped (pack_bound): the policy pack passed its evaluation bound on this run's rows, so the check fails. This run was priced at list (List-equivalent, not billed). Amounts are withheld here.
 pack-past-its-bound-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -3469,7 +3469,7 @@ pack-past-its-bound-withheld	](https://docs.costroid.com/approval)
 pack-past-its-bound-withheld	](https://docs.costroid.com/export)
 pack-past-its-bound-withheld	](https://docs.costroid.com/policy)
 pack-past-its-bound-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-pack-past-its-bound-withheld	`0.4.4`
+pack-past-its-bound-withheld	`0.4.5`
 pack-past-its-bound-withheld	`9f2c6e1`
 pack-past-its-bound-withheld	`cache_read`
 pack-past-its-bound-withheld	`cache_write_1h`
@@ -3497,7 +3497,7 @@ pack-returned-nothing	0.50
 pack-returned-nothing	121
 pack-returned-nothing	15605
 pack-returned-nothing	19
-pack-returned-nothing	2026-12-01
+pack-returned-nothing	2026-12-02
 pack-returned-nothing	272
 pack-returned-nothing	3495
 pack-returned-nothing	4.998380275
@@ -3525,7 +3525,7 @@ pack-returned-nothing	](https://docs.costroid.com/export)
 pack-returned-nothing	](https://docs.costroid.com/policy)
 pack-returned-nothing	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-returned-nothing	`.costroid/policy.rego`
-pack-returned-nothing	`0.4.4`
+pack-returned-nothing	`0.4.5`
 pack-returned-nothing	`9f2c6e1`
 pack-returned-nothing	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pack-returned-nothing	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3559,7 +3559,7 @@ pack-rule-fails	0.50
 pack-rule-fails	121
 pack-rule-fails	15605
 pack-rule-fails	19
-pack-rule-fails	2026-12-01
+pack-rule-fails	2026-12-02
 pack-rule-fails	272
 pack-rule-fails	3495
 pack-rule-fails	4.998380275
@@ -3588,7 +3588,7 @@ pack-rule-fails	](https://docs.costroid.com/export)
 pack-rule-fails	](https://docs.costroid.com/policy)
 pack-rule-fails	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-fails	`.costroid/policy.rego`
-pack-rule-fails	`0.4.4`
+pack-rule-fails	`0.4.5`
 pack-rule-fails	`9f2c6e1`
 pack-rule-fails	`Opus models are not used on a change to docs/ alone.`
 pack-rule-fails	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
@@ -3626,7 +3626,7 @@ pack-rule-fails-warn-only	121
 pack-rule-fails-warn-only	15605
 pack-rule-fails-warn-only	19
 pack-rule-fails-warn-only	2026-11-09
-pack-rule-fails-warn-only	2026-12-01
+pack-rule-fails-warn-only	2026-12-02
 pack-rule-fails-warn-only	272
 pack-rule-fails-warn-only	3495
 pack-rule-fails-warn-only	4.998380275
@@ -3655,7 +3655,7 @@ pack-rule-fails-warn-only	](https://docs.costroid.com/export)
 pack-rule-fails-warn-only	](https://docs.costroid.com/policy)
 pack-rule-fails-warn-only	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-fails-warn-only	`.costroid/policy.rego`
-pack-rule-fails-warn-only	`0.4.4`
+pack-rule-fails-warn-only	`0.4.5`
 pack-rule-fails-warn-only	`9f2c6e1`
 pack-rule-fails-warn-only	`Opus models are not used on a change to docs/ alone.`
 pack-rule-fails-warn-only	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
@@ -3682,7 +3682,7 @@ pack-rule-fails-warn-only	`reasoning_output`
 pack-rule-fails-warn-only	| client-side estimate, can pass the cap |
 pack-rule-fails-warn-only-withheld	19
 pack-rule-fails-warn-only-withheld	2026-11-09
-pack-rule-fails-warn-only-withheld	2026-12-01
+pack-rule-fails-warn-only-withheld	2026-12-02
 pack-rule-fails-warn-only-withheld	7
 pack-rule-fails-warn-only-withheld	List-equivalent, not billed
 pack-rule-fails-warn-only-withheld	Pack rule failed, warn-only (no_opus_on_docs): this run was priced at list (List-equivalent, not billed). The rule is this repository's own. After 2026-11-09 09:00 UTC this fails the check. Amounts are withheld here.
@@ -3692,7 +3692,7 @@ pack-rule-fails-warn-only-withheld	](https://docs.costroid.com/export)
 pack-rule-fails-warn-only-withheld	](https://docs.costroid.com/policy)
 pack-rule-fails-warn-only-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-fails-warn-only-withheld	`.costroid/policy.rego`
-pack-rule-fails-warn-only-withheld	`0.4.4`
+pack-rule-fails-warn-only-withheld	`0.4.5`
 pack-rule-fails-warn-only-withheld	`9f2c6e1`
 pack-rule-fails-warn-only-withheld	`cache_read`
 pack-rule-fails-warn-only-withheld	`cache_write_1h`
@@ -3711,7 +3711,7 @@ pack-rule-fails-warn-only-withheld	`policy`
 pack-rule-fails-warn-only-withheld	`reasoning_output`
 pack-rule-fails-warn-only-withheld	| client-side estimate, can pass the cap |
 pack-rule-fails-withheld	19
-pack-rule-fails-withheld	2026-12-01
+pack-rule-fails-withheld	2026-12-02
 pack-rule-fails-withheld	List-equivalent, not billed
 pack-rule-fails-withheld	Pack rule failed (no_opus_on_docs): this run was priced at list (List-equivalent, not billed). The rule is this repository's own, read from the base branch. Amounts are withheld here.
 pack-rule-fails-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -3721,7 +3721,7 @@ pack-rule-fails-withheld	](https://docs.costroid.com/export)
 pack-rule-fails-withheld	](https://docs.costroid.com/policy)
 pack-rule-fails-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-fails-withheld	`.costroid/policy.rego`
-pack-rule-fails-withheld	`0.4.4`
+pack-rule-fails-withheld	`0.4.5`
 pack-rule-fails-withheld	`9f2c6e1`
 pack-rule-fails-withheld	`cache_read`
 pack-rule-fails-withheld	`cache_write_1h`
@@ -3751,7 +3751,7 @@ pack-rule-warns	0.50
 pack-rule-warns	121
 pack-rule-warns	15605
 pack-rule-warns	19
-pack-rule-warns	2026-12-01
+pack-rule-warns	2026-12-02
 pack-rule-warns	272
 pack-rule-warns	3495
 pack-rule-warns	4.998380275
@@ -3779,7 +3779,7 @@ pack-rule-warns	](https://docs.costroid.com/export)
 pack-rule-warns	](https://docs.costroid.com/policy)
 pack-rule-warns	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-warns	`.costroid/policy.rego`
-pack-rule-warns	`0.4.4`
+pack-rule-warns	`0.4.5`
 pack-rule-warns	`9f2c6e1`
 pack-rule-warns	`This run cost more than the team estimate in .costroid/estimates.md.`
 pack-rule-warns	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
@@ -3803,7 +3803,7 @@ pack-rule-warns	`over_team_estimate`
 pack-rule-warns	`reasoning_output`
 pack-rule-warns	| client-side estimate, can pass the cap |
 pack-rule-warns-withheld	19
-pack-rule-warns-withheld	2026-12-01
+pack-rule-warns-withheld	2026-12-02
 pack-rule-warns-withheld	List-equivalent, not billed
 pack-rule-warns-withheld	Pack rule warned (large_run): this run was priced at list (List-equivalent, not billed). The rule is this repository's own, and a warning never fails the check. Amounts are withheld here.
 pack-rule-warns-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -3812,7 +3812,7 @@ pack-rule-warns-withheld	](https://docs.costroid.com/export)
 pack-rule-warns-withheld	](https://docs.costroid.com/policy)
 pack-rule-warns-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
 pack-rule-warns-withheld	`.costroid/policy.rego`
-pack-rule-warns-withheld	`0.4.4`
+pack-rule-warns-withheld	`0.4.5`
 pack-rule-warns-withheld	`9f2c6e1`
 pack-rule-warns-withheld	`cache_read`
 pack-rule-warns-withheld	`cache_write_1h`
@@ -3887,7 +3887,7 @@ platform-pull	0.50
 platform-pull	121
 platform-pull	15605
 platform-pull	19
-platform-pull	2026-12-01
+platform-pull	2026-12-02
 platform-pull	272
 platform-pull	3495
 platform-pull	4.998380275
@@ -3915,7 +3915,7 @@ platform-pull	](https://docs.costroid.com/accuracy)
 platform-pull	](https://docs.costroid.com/export)
 platform-pull	](https://docs.costroid.com/policy)
 platform-pull	](https://github.com/example/widgets/actions/runs/19203384756)
-platform-pull	`0.4.4`
+platform-pull	`0.4.5`
 platform-pull	`9f2c6e1`
 platform-pull	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 platform-pull	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -3950,7 +3950,7 @@ policy-budget-no-cap	0.50
 policy-budget-no-cap	121
 policy-budget-no-cap	15605
 policy-budget-no-cap	19
-policy-budget-no-cap	2026-12-01
+policy-budget-no-cap	2026-12-02
 policy-budget-no-cap	272
 policy-budget-no-cap	3495
 policy-budget-no-cap	4450
@@ -3976,7 +3976,7 @@ policy-budget-no-cap	](https://docs.costroid.com/accuracy)
 policy-budget-no-cap	](https://docs.costroid.com/export)
 policy-budget-no-cap	](https://docs.costroid.com/policy)
 policy-budget-no-cap	](https://github.com/example/widgets/actions/runs/19203384756)
-policy-budget-no-cap	`0.4.4`
+policy-budget-no-cap	`0.4.5`
 policy-budget-no-cap	`9f2c6e1`
 policy-budget-no-cap	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 policy-budget-no-cap	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4062,7 +4062,7 @@ pull-request-budget-over	121
 pull-request-budget-over	15605
 pull-request-budget-over	19
 pull-request-budget-over	2
-pull-request-budget-over	2026-12-01
+pull-request-budget-over	2026-12-02
 pull-request-budget-over	272
 pull-request-budget-over	3495
 pull-request-budget-over	4.998380275
@@ -4092,7 +4092,7 @@ pull-request-budget-over	](https://docs.costroid.com/approval)
 pull-request-budget-over	](https://docs.costroid.com/export)
 pull-request-budget-over	](https://docs.costroid.com/policy)
 pull-request-budget-over	](https://github.com/example/widgets/actions/runs/19203384756)
-pull-request-budget-over	`0.4.4`
+pull-request-budget-over	`0.4.5`
 pull-request-budget-over	`9f2c6e1`
 pull-request-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 pull-request-budget-over	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4130,7 +4130,7 @@ receipt	19
 receipt	2
 receipt	2026-11-18
 receipt	2026-11-20
-receipt	2026-12-01
+receipt	2026-12-02
 receipt	272
 receipt	3495
 receipt	4.998380275
@@ -4160,7 +4160,7 @@ receipt	](https://docs.costroid.com/export)
 receipt	](https://docs.costroid.com/policy)
 receipt	](https://github.com/example/widgets/actions/runs/19203384756)
 receipt	](https://github.com/example/widgets/pull/7#issuecomment-2471000001)
-receipt	`0.4.4`
+receipt	`0.4.5`
 receipt	`9f2c6e1`
 receipt	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 receipt	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4196,7 +4196,7 @@ receipt-none	0.50
 receipt-none	121
 receipt-none	15605
 receipt-none	19
-receipt-none	2026-12-01
+receipt-none	2026-12-02
 receipt-none	272
 receipt-none	3495
 receipt-none	4.998380275
@@ -4224,7 +4224,7 @@ receipt-none	](https://docs.costroid.com/accuracy)
 receipt-none	](https://docs.costroid.com/export)
 receipt-none	](https://docs.costroid.com/policy)
 receipt-none	](https://github.com/example/widgets/actions/runs/19203384756)
-receipt-none	`0.4.4`
+receipt-none	`0.4.5`
 receipt-none	`9f2c6e1`
 receipt-none	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 receipt-none	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4259,7 +4259,7 @@ receipt-refused	0.50
 receipt-refused	121
 receipt-refused	15605
 receipt-refused	19
-receipt-refused	2026-12-01
+receipt-refused	2026-12-02
 receipt-refused	272
 receipt-refused	3495
 receipt-refused	4.998380275
@@ -4287,7 +4287,7 @@ receipt-refused	](https://docs.costroid.com/accuracy)
 receipt-refused	](https://docs.costroid.com/export)
 receipt-refused	](https://docs.costroid.com/policy)
 receipt-refused	](https://github.com/example/widgets/actions/runs/19203384756)
-receipt-refused	`0.4.4`
+receipt-refused	`0.4.5`
 receipt-refused	`9f2c6e1`
 receipt-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 receipt-refused	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4313,7 +4313,7 @@ receipt-withheld	19
 receipt-withheld	2
 receipt-withheld	2026-11-18
 receipt-withheld	2026-11-20
-receipt-withheld	2026-12-01
+receipt-withheld	2026-12-02
 receipt-withheld	List-equivalent, not billed
 receipt-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 receipt-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -4322,7 +4322,7 @@ receipt-withheld	](https://docs.costroid.com/export)
 receipt-withheld	](https://docs.costroid.com/policy)
 receipt-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
 receipt-withheld	](https://github.com/example/widgets/pull/7#issuecomment-2471000001)
-receipt-withheld	`0.4.4`
+receipt-withheld	`0.4.5`
 receipt-withheld	`9f2c6e1`
 receipt-withheld	`cache_read`
 receipt-withheld	`cache_write_1h`
@@ -4353,7 +4353,7 @@ reconciliation	121
 reconciliation	15605
 reconciliation	19
 reconciliation	2026-11-05
-reconciliation	2026-12-01
+reconciliation	2026-12-02
 reconciliation	272
 reconciliation	3495
 reconciliation	4.998380275
@@ -4381,7 +4381,7 @@ reconciliation	](https://docs.costroid.com/accuracy)
 reconciliation	](https://docs.costroid.com/export)
 reconciliation	](https://docs.costroid.com/policy)
 reconciliation	](https://github.com/example/widgets/actions/runs/19203384756)
-reconciliation	`0.4.4`
+reconciliation	`0.4.5`
 reconciliation	`9f2c6e1`
 reconciliation	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 reconciliation	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4408,7 +4408,7 @@ reconciliation	| client-side estimate, can pass the cap |
 reconciliation-withheld	1%
 reconciliation-withheld	19
 reconciliation-withheld	2026-11-05
-reconciliation-withheld	2026-12-01
+reconciliation-withheld	2026-12-02
 reconciliation-withheld	List-equivalent, not billed
 reconciliation-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 reconciliation-withheld	](https://app.costroid.com/?installation=github%3A58120394)
@@ -4416,7 +4416,7 @@ reconciliation-withheld	](https://docs.costroid.com/accuracy)
 reconciliation-withheld	](https://docs.costroid.com/export)
 reconciliation-withheld	](https://docs.costroid.com/policy)
 reconciliation-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-reconciliation-withheld	`0.4.4`
+reconciliation-withheld	`0.4.5`
 reconciliation-withheld	`9f2c6e1`
 reconciliation-withheld	`apikey_01Example`
 reconciliation-withheld	`apikey_02Example`
@@ -4448,7 +4448,7 @@ recorded-run	121
 recorded-run	15605
 recorded-run	19
 recorded-run	2026-11-07
-recorded-run	2026-12-01
+recorded-run	2026-12-02
 recorded-run	272
 recorded-run	3495
 recorded-run	4.998380275
@@ -4477,7 +4477,7 @@ recorded-run	](https://docs.costroid.com/accuracy)
 recorded-run	](https://docs.costroid.com/export)
 recorded-run	](https://docs.costroid.com/policy)
 recorded-run	](https://github.com/example/widgets/actions/runs/19203384756)
-recorded-run	`0.4.4`
+recorded-run	`0.4.5`
 recorded-run	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 recorded-run	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
 recorded-run	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
@@ -4499,7 +4499,7 @@ recorded-run	`reasoning_output`
 recorded-run	| client-side estimate, can pass the cap |
 recorded-run-withheld	19
 recorded-run-withheld	2026-11-07
-recorded-run-withheld	2026-12-01
+recorded-run-withheld	2026-12-02
 recorded-run-withheld	42368537950
 recorded-run-withheld	List-equivalent, not billed
 recorded-run-withheld	Within budget, by the job's own figures: the recorded run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
@@ -4508,7 +4508,7 @@ recorded-run-withheld	](https://docs.costroid.com/accuracy)
 recorded-run-withheld	](https://docs.costroid.com/export)
 recorded-run-withheld	](https://docs.costroid.com/policy)
 recorded-run-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-recorded-run-withheld	`0.4.4`
+recorded-run-withheld	`0.4.5`
 recorded-run-withheld	`cache_read`
 recorded-run-withheld	`cache_write_1h`
 recorded-run-withheld	`cache_write_5m`
@@ -4656,7 +4656,7 @@ two-rules-fail	0.50
 two-rules-fail	121
 two-rules-fail	15605
 two-rules-fail	19
-two-rules-fail	2026-12-01
+two-rules-fail	2026-12-02
 two-rules-fail	272
 two-rules-fail	3495
 two-rules-fail	4.998380275
@@ -4687,7 +4687,7 @@ two-rules-fail	](https://docs.costroid.com/approval)
 two-rules-fail	](https://docs.costroid.com/export)
 two-rules-fail	](https://docs.costroid.com/policy)
 two-rules-fail	](https://github.com/example/widgets/actions/runs/19203384756)
-two-rules-fail	`0.4.4`
+two-rules-fail	`0.4.5`
 two-rules-fail	`9f2c6e1`
 two-rules-fail	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 two-rules-fail	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4724,7 +4724,7 @@ warn-shown	121
 warn-shown	15605
 warn-shown	19
 warn-shown	2026-11-09
-warn-shown	2026-12-01
+warn-shown	2026-12-02
 warn-shown	272
 warn-shown	3495
 warn-shown	4.998380275
@@ -4754,7 +4754,7 @@ warn-shown	](https://docs.costroid.com/accuracy)
 warn-shown	](https://docs.costroid.com/export)
 warn-shown	](https://docs.costroid.com/policy)
 warn-shown	](https://github.com/example/widgets/actions/runs/19203384756)
-warn-shown	`0.4.4`
+warn-shown	`0.4.5`
 warn-shown	`9f2c6e1`
 warn-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
 warn-shown	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
@@ -4779,7 +4779,7 @@ warn-shown	`reasoning_output`
 warn-shown	| client-side estimate, can pass the cap |
 warn-withheld	19
 warn-withheld	2026-11-09
-warn-withheld	2026-12-01
+warn-withheld	2026-12-02
 warn-withheld	7
 warn-withheld	List-equivalent, not billed
 warn-withheld	Over budget, warn-only: this run is over its run budget, priced at list (List-equivalent, not billed). After 2026-11-09 09:00 UTC this fails the check. Amounts are withheld here.
@@ -4788,7 +4788,7 @@ warn-withheld	](https://docs.costroid.com/accuracy)
 warn-withheld	](https://docs.costroid.com/export)
 warn-withheld	](https://docs.costroid.com/policy)
 warn-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
-warn-withheld	`0.4.4`
+warn-withheld	`0.4.5`
 warn-withheld	`9f2c6e1`
 warn-withheld	`cache_read`
 warn-withheld	`cache_write_1h`
@@ -4805,7 +4805,7 @@ warn-withheld	`policy`
 warn-withheld	`reasoning_output`
 warn-withheld	| client-side estimate, can pass the cap |
 withheld-unsettled	19
-withheld-unsettled	2026-12-01
+withheld-unsettled	2026-12-02
 withheld-unsettled	List-equivalent, not billed
 withheld-unsettled	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
 withheld-unsettled	](https://app.costroid.com/?installation=github%3A58120394)
@@ -4813,7 +4813,7 @@ withheld-unsettled	](https://docs.costroid.com/accuracy)
 withheld-unsettled	](https://docs.costroid.com/export)
 withheld-unsettled	](https://docs.costroid.com/policy)
 withheld-unsettled	](https://github.com/example/widgets/actions/runs/19203384756)
-withheld-unsettled	`0.4.4`
+withheld-unsettled	`0.4.5`
 withheld-unsettled	`9f2c6e1`
 withheld-unsettled	`cache_read`
 withheld-unsettled	`cache_write_1h`

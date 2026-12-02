@@ -102,7 +102,7 @@ func TestActionOutputsCarryTheRecordedRunsFigures(t *testing.T) {
 	want := map[string]string{
 		"cost": realTotal, "currency": "USD", "cost_basis": "list_equivalent",
 		"tokens_input_uncached": "8", "tokens_cache_read": "15605", "tokens_cache_write": "7945", "tokens_output": "272",
-		"enforcement_grade": "agent-flag", "catalog_version": "0.4.4",
+		"enforcement_grade": "agent-flag", "catalog_version": "0.4.5",
 		"check_run_id": strconv.FormatInt(stub.Checks[0].ID, 10),
 		"conclusion":   "neutral",
 		"result":       compactJSON(t, checkBlock(t, stub.Checks[0].Text)),
@@ -221,7 +221,7 @@ func TestStepSummaryWithholdsAmountsAndTokenCountsOnAPublicRepository(t *testing
 	_, summaryPath := stepFiles(t)
 	execute(t, "report", "--rows", realRows, "--budget-usd", "5")
 	summary := readFile(t, summaryPath)
-	for _, want := range []string{"| Basis | Catalog | Enforcement |", "| List-equivalent, not billed | `0.4.4` | client-side estimate, can pass the cap |", "Amounts and token counts are off on this public repository"} {
+	for _, want := range []string{"| Basis | Catalog | Enforcement |", "| List-equivalent, not billed | `0.4.5` | client-side estimate, can pass the cap |", "Amounts and token counts are off on this public repository"} {
 		if !strings.Contains(summary, want) {
 			t.Errorf("no %q in\n%s", want, summary)
 		}
@@ -249,7 +249,7 @@ func TestStepSummaryWithholdsNothingWhereAmountsAreShown(t *testing.T) {
 	if !strings.Contains(summary, "Cap: USD 5.00 (client-side estimate, can pass the cap).") {
 		t.Errorf("no cap line in\n%s", summary)
 	}
-	if !strings.Contains(summary, "catalog `0.4.4`") || !strings.Contains(summary, "\nTokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.\n") {
+	if !strings.Contains(summary, "catalog `0.4.5`") || !strings.Contains(summary, "\nTokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.\n") {
 		t.Errorf("the fold lost the catalog or the token counts:\n%s", summary)
 	}
 }

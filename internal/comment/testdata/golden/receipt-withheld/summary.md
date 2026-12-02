@@ -4,7 +4,7 @@
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| List-equivalent, not billed | `0.4.4` | client-side estimate, can pass the cap |
+| List-equivalent, not billed | `0.4.5` | client-side estimate, can pass the cap |
 
 <details>
 <summary>Developer-machine sessions</summary>

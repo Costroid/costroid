@@ -162,7 +162,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
   "commit": "14205508fcb3543fc72621c1428f069f9fb59590",
   "os": "linux",
   "arch": "amd64",
-  "catalog": { "version": "0.4.4", "prices_read": "2026-12-01" },
+  "catalog": { "version": "0.4.5", "prices_read": "2026-12-02" },
   "result_schemas": ["costroid.result/0.9", "costroid.result/0.10", "costroid.result/0.11", "costroid.result/0.12", "costroid.result/0.13", "costroid.result/0.14"],
   "config": { "file": "costroid.yml", "found": false }
 }

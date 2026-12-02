@@ -15,7 +15,7 @@ Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.4`, prices read 2026-12-01.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.5`, prices read 2026-12-02.
 
 Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
 

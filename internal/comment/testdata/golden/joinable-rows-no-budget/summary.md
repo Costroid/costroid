@@ -15,7 +15,7 @@ Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at
 
 No rule applied: `costroid.yml` on the base branch sets no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget. Attribution: 19 rows name a credential, a pull request and a head commit, and stay unattributed until a ledger checks them against the job's OIDC token. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.4`, prices read 2026-12-01.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.5`, prices read 2026-12-02.
 
 Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
 
