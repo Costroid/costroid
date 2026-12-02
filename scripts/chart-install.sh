@@ -62,12 +62,9 @@ session=00000000-0000-4000-8000-000000000002
 recorded_total=0.001619725
 two_runs_total=0.00323945
 recorded_rows=19
-# This tree binds the owner by its id. The release before it bound owners by
-# login, so its install binds the login, and an upgrade carries that ledger
-# over: the bundled walk keeps the login on the command line, as a blind
-# upgrade does, and the external walk names the id instead.
+# The owner is bound by its id, in this tree and in the release it upgrades
+# from.
 owner=github-owner:7204411
-released_owner=github.com:example
 repository=github.com/example/widgets
 pull=7
 
@@ -475,11 +472,11 @@ walk_bundled() {
 
   namespace=costroid-bundled-upgrade
   phase="release $released"
-  helm_released "$namespace" --set "bindings={$released_owner}"
+  helm_released "$namespace" --set "bindings={$owner}"
   await_rollout "$namespace" statefulset "$service-postgres"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released" "$released_owner"
-  upgrade_and_read "$namespace" --set "bindings={$released_owner}"
+  ingest_and_read "$namespace" "release $released" "$owner"
+  upgrade_and_read "$namespace" --set "bindings={$owner}"
   uninstall "$namespace"
   phase="an install after the uninstall"
   helm_tree install "$namespace" --set "bindings={$owner}"
@@ -505,7 +502,7 @@ walk_external() {
   start_external_postgres "$namespace"
   helm_released "$namespace" --values "$released_chart/ci/external-postgres-values.yaml"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released" "$released_owner"
+  ingest_and_read "$namespace" "release $released" "$owner"
   upgrade_and_read "$namespace" --values "$chart/ci/external-postgres-values.yaml"
   uninstall "$namespace"
 }
