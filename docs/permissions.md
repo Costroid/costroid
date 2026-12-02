@@ -174,6 +174,15 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 | -------- | --------------- | ----------------------------------------------- | ---------- |
 | `upload` | `actions: read` | the repository's artifacts; an artifact's files | nothing    |
 
+### `report.yml`
+
+| Job      | Permission                     | Can read                                                                                                                                                | Can change               |
+| -------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                        | the `costroid` check run |
+| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; `costroid.yml` and the policy it names                                         | nothing                  |
+| `report` | `metadata: read`, held unasked | whether the repository is public; an approver's role                                                                                                    | nothing                  |
+| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; a pull request's reviews | Costroid's comment       |
+
 ### `gitlab-ci.yml`
 
 | Job               | Permission  | Can read                                                                                                                                              | Can change      |
@@ -228,10 +237,11 @@ The `costroid:report` job's token is `COSTROID_GITLAB_TOKEN`, and its user holds
 
 ## Steps of other publishers
 
-| Step                                            | Needs            | Why                                                                                   | Basis                                                                                                                                                     |
-| ----------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `actions/checkout`                              | `contents: read` | Checks out the code the agent works on.                                               | unverified. Another publisher's step, whose needs no page this file cites states.                                                                         |
-| `actions/download-artifact` with `github-token` | `actions: read`  | Downloads what another run kept, which the job's token reads only with actions: read. | unverified. Another publisher's step, whose needs no page this file cites states. The artifact calls it makes need actions: read, as the calls above say. |
+| Step                                            | Needs                            | Why                                                                                                                                                      | Basis                                                                                                                                                     |
+| ----------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `actions/checkout`                              | `contents: read`                 | Checks out the code the agent works on.                                                                                                                  | unverified. Another publisher's step, whose needs no page this file cites states.                                                                         |
+| `actions/checkout` with `repository`            | no permission of the job's token | The report workflow checks Costroid's own repository out at the commit its caller pinned, to run the action from it. It reads none of the caller's code. | unverified. Another publisher's step, whose needs no page this file cites states. The repository it reads is public.                                      |
+| `actions/download-artifact` with `github-token` | `actions: read`                  | Downloads what another run kept, which the job's token reads only with actions: read.                                                                    | unverified. Another publisher's step, whose needs no page this file cites states. The artifact calls it makes need actions: read, as the calls above say. |
 
 ## Through gh and git
 

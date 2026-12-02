@@ -8,8 +8,10 @@
 # Given no version and no sha256, it installs the release whose tag points at
 # this action's commit, and takes the SHA-256 from that release's SHA256SUMS
 # once cosign shows the release workflow signed it at that tag and commit.
-# The commit comes from the action's checkout path, because an action called
-# from another composite action gets an empty github.action_ref.
+# The commit comes from the release-commit input when it is set, as the report
+# workflow sets it for the action it runs from its own checkout. Otherwise it
+# comes from the action's checkout path, because an action called from another
+# composite action gets an empty github.action_ref.
 set -euo pipefail
 
 repository=Costroid/costroid
@@ -106,13 +108,18 @@ download() {
     "https://github.com/Costroid/costroid/releases/download/v$version/$1"
 }
 
-# action_commit prints this action's commit. The runner checks a remote action
-# out at _actions/<owner>/<repo>/<ref>/<path>, and that path holds the commit
-# even where github.action_ref is empty or names the calling action, so it wins
-# over the ref. Any other path, such as one named by a tag, leaves the ref.
+# action_commit prints the commit whose release to install. release-commit
+# comes first: find_release holds it to a release's tag and read_signed_sum to
+# the signature, as either source below. Without it, the runner checks a
+# remote action out at _actions/<owner>/<repo>/<ref>/<path>, and that path
+# holds the commit even where github.action_ref is empty or names the calling
+# action, so it wins over the ref. Any other path, such as one named by a tag,
+# leaves the ref.
 action_commit() {
   local path=${GITHUB_ACTION_PATH:-}
-  if [[ $path =~ /_actions/$repository/([0-9a-f]{40})/action$ ]]; then
+  if [[ -n ${COSTROID_RELEASE_COMMIT:-} ]]; then
+    echo "$COSTROID_RELEASE_COMMIT"
+  elif [[ $path =~ /_actions/$repository/([0-9a-f]{40})/action$ ]]; then
     echo "${BASH_REMATCH[1]}"
   else
     echo "${COSTROID_ACTION_REF:-}"

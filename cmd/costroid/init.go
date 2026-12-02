@@ -43,6 +43,7 @@ to.`,
 		"costroid init github --agent claude-code-action --auth subscription",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
+		"              [--report-workflow]",
 	},
 	Examples: []string{
 		"costroid init github --agent claude",
@@ -65,6 +66,7 @@ to.`,
 		{"--auth AUTH", "how the agent signs in: api-key or subscription"},
 		{"--existing PATH", "a workflow to print a patch for"},
 		{"--budget-usd AMOUNT", "the cap in USD --existing adds to claude_args that hold none"},
+		{"--report-workflow", "write the --existing patch's report job as one call to Costroid's report workflow"},
 	},
 	Sections: []cli.Section{
 		{Heading: "What it writes", Body: []cli.Block{cli.Text(`It runs anywhere inside a git repository and writes at its root:
@@ -92,7 +94,12 @@ when they hold no cap, or the amount in USD --budget-usd names, and gives the
 read step and the report job the cap they hold. On a codex-action step that
 sets no codex-home, the patch adds a step before it that makes one for the
 job under runner.temp, and gives the action that codex-home.
-https://docs.costroid.com/existing-workflow shows the result.`)}},
+https://docs.costroid.com/existing-workflow shows the result.
+
+--report-workflow writes that report job as one call to Costroid's report
+workflow, pinned to the read step's commit, in place of a job with one step.
+No run of the report workflow is recorded yet, so the job with one step stays
+the default.`)}},
 		{Heading: "What it can add", Body: []cli.Block{cli.Text(`--post-review adds post-review: "true" to the agent's step and the report's
 step, so the agent's own answer is posted as a second comment. https://docs.costroid.com/review
 says what that comment shows.
@@ -144,6 +151,7 @@ const (
 	githubHost         = "github"
 	gitlabHost         = "gitlab"
 	costroidActionPath = "Costroid/costroid/action"
+	reportWorkflowPath = "Costroid/costroid/.github/workflows/report.yml"
 	claudeCodeAction   = "anthropics/claude-code-action"
 	codexAction        = "openai/codex-action"
 	agentLabel         = "costroid-agent"
@@ -277,11 +285,21 @@ type pin struct {
 	fromTag         bool
 }
 
+// uses names Costroid's action at this pin, and reportWorkflow the report
+// workflow at the same commit, with the same note.
 func (p pin) uses() string {
+	return p.at(costroidActionPath)
+}
+
+func (p pin) reportWorkflow() string {
+	return p.at(reportWorkflowPath)
+}
+
+func (p pin) at(path string) string {
 	if p.version == "" {
-		return costroidActionPath + "@" + p.commit + " # set by costroid init --action-ref"
+		return path + "@" + p.commit + " # set by costroid init --action-ref"
 	}
-	return costroidActionPath + "@" + p.commit + " # v" + p.version
+	return path + "@" + p.commit + " # v" + p.version
 }
 
 // tree is the git ref of Costroid's repository at this pin: the release's
@@ -408,6 +426,7 @@ type initFlags struct {
 	host, agent, auth, out, existing, actionRef string
 	keyEnv, platformURL, budgetUSD              string
 	force, postReview, skills, pr, keepOrg      bool
+	reportWorkflow                              bool
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -428,6 +447,7 @@ func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
 	set.StringVar(&flags.keyEnv, "key-env", "", "the environment variable that holds the agent's key, for --pr")
 	set.BoolVar(&flags.keepOrg, "keep-org-secret", false, "set no repository secret, so the run reads the organization's, for --pr")
 	set.StringVar(&flags.budgetUSD, "budget-usd", "", "the cap in USD --existing adds to claude_args that hold none")
+	set.BoolVar(&flags.reportWorkflow, "report-workflow", false, "write the --existing patch's report job as one call to Costroid's report workflow")
 	// With the host first, any word after the flags is one too many, and the
 	// line below says so of that word. With the flags first, a flag after the
 	// host is shown where it goes.
@@ -559,6 +579,8 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 		return flags, false, cli.Mistaken("init", errors.New("--existing reads a GitHub workflow that runs claude-code-action or codex-action: pass one of those to --agent, or no --agent"))
 	case flags.existing == "" && flags.budgetUSD != "":
 		return flags, false, cli.Mistaken("init", errors.New("--budget-usd sets the cap the --existing patch adds to claude_args: the recipes init writes hold their own"))
+	case flags.existing == "" && flags.reportWorkflow:
+		return flags, false, cli.Mistaken("init", errors.New("--report-workflow writes the report job of the --existing patch: the recipes init writes hold their own"))
 	case switched && (flags.pr || flags.skills):
 		return flags, false, cli.Mistaken("init", fmt.Errorf("%s already runs %s, and init reads it as --existing does, which writes nothing: pass --agent to write a new workflow with --pr or --skills", filepath.ToSlash(flags.existing), actionFor(flags.agent).uses))
 	case flags.existing != "":
@@ -1685,7 +1707,12 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 	} else {
 		added = append(added, addInputs(readStep(dash, unit, stepID, release), flags.postReview, "execution-file:", readCap)...)
 	}
-	report := addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, release), flags.postReview, "stage: report", reportCap)
+	var report []string
+	if flags.reportWorkflow {
+		report = reportCall(jobIndent, unit, reportName, step.jobKey.Value, release, flags.postReview, reportCap)
+	} else {
+		report = addInputs(reportJob(jobIndent, unit, reportName, step.jobKey.Value, release), flags.postReview, "stage: report", reportCap)
+	}
 	jobsAdded := append([]string{""}, report...)
 	if flags.platformURL != "" {
 		ingestName, err := freeJobName(jobs, "ingest")
@@ -2201,6 +2228,29 @@ func reportJob(indent, unit int, name, agentJob string, release pin) []string {
 		step + strings.Repeat(" ", unit) + "stage: report",
 		step + strings.Repeat(" ", unit) + "agent-result: ${{ needs." + agentJob + ".result }}",
 	}
+}
+
+// reportCall is docs/existing-workflow.md's report job in one call: the
+// report workflow at the read step's commit, given the inputs the report
+// job's step takes, in the same order.
+func reportCall(indent, unit int, name, agentJob string, release pin, postReview bool, cap []string) []string {
+	at := func(level int) string { return strings.Repeat(" ", indent+level*unit) }
+	lines := []string{
+		at(0) + name + ":",
+		at(1) + "needs: " + agentJob,
+		at(1) + "if: " + pullRequestOnly,
+		at(1) + "permissions:",
+		at(2) + "checks: write",
+		at(2) + "contents: read",
+		at(2) + "pull-requests: write",
+		at(1) + "uses: " + release.reportWorkflow(),
+		at(1) + "with:",
+	}
+	if postReview {
+		lines = append(lines, at(2)+`post-review: "true"`)
+	}
+	lines = append(lines, indented(at(2), cap)...)
+	return append(lines, at(2)+"agent-result: ${{ needs."+agentJob+".result }}")
 }
 
 // ingestJob sends the rows the read step kept to Costroid Platform, as the

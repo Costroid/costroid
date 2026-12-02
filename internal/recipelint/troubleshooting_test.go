@@ -26,9 +26,9 @@ var (
 	placeholder = regexp.MustCompile(`<[a-z][a-z -]*>`)
 )
 
-// printedShapes reads every line the binary, the action and the install script
-// print that starts with costroid:, as a shape with a hole wherever a value
-// goes in.
+// printedShapes reads every line the binary, the action, the report workflow
+// and the install script print that starts with costroid:, as a shape with a
+// hole wherever a value goes in. The report workflow's lines are a script's.
 func printedShapes(t *testing.T) (map[string]string, string) {
 	t.Helper()
 	shapes := map[string]string{}
@@ -44,7 +44,7 @@ func printedShapes(t *testing.T) (map[string]string, string) {
 			}
 			sources.Write(data)
 			pattern, verb := goLine, goVerb
-			if strings.HasSuffix(path, ".sh") {
+			if strings.HasSuffix(path, ".sh") || strings.HasSuffix(path, ".yml") {
 				pattern, verb = shellLine, shellValue
 			}
 			for _, match := range pattern.FindAllStringSubmatch(string(data), -1) {
@@ -62,6 +62,7 @@ func printedShapes(t *testing.T) (map[string]string, string) {
 	walk("internal", goSource)
 	walk("action", func(path string) bool { return strings.HasSuffix(path, ".sh") })
 	walk("scripts", func(path string) bool { return filepath.ToSlash(path) == repositoryRoot+"/scripts/install.sh" })
+	walk(".github", func(path string) bool { return filepath.ToSlash(path) == repositoryRoot+"/"+reportWorkflowFile })
 	return shapes, sources.String()
 }
 

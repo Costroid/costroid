@@ -660,6 +660,70 @@ func TestInitExistingMatchesTheDocs(t *testing.T) {
 	}
 }
 
+// TestInitExistingWritesTheShortForm runs init --existing --report-workflow
+// on the test's workflows, with and without the flags that add to the report
+// job, and applies the patch. The report job is one call of the report
+// workflow at the read step's commit, the binary's own, given what the job
+// with one step is given, in the same order, and the workflow lints clean.
+// Without --existing the flag is refused.
+func TestInitExistingWritesTheShortForm(t *testing.T) {
+	name := workflowDir + "/review.yml"
+	for _, test := range []struct {
+		label, workflow string
+		args            []string
+		with            map[string]any
+	}{
+		{"two spaces", existingReview, nil, map[string]any{"budget-usd": "5", "agent-result": "${{ needs.review.result }}"}},
+		{"four spaces and a cap", existingReviewFourSpaces, []string{"--budget-usd", "2.50"}, map[string]any{"budget-usd": "2.50", "agent-result": "${{ needs.review.result }}"}},
+		{"the answer", existingReview, []string{"--post-review"}, map[string]any{"post-review": "true", "budget-usd": "5", "agent-result": "${{ needs.review.result }}"}},
+		{"codex-action", existingCodexReview, nil, map[string]any{"agent-result": "${{ needs.review.result }}"}},
+	} {
+		t.Run(test.label, func(t *testing.T) {
+			root := t.TempDir()
+			writeFile(t, filepath.Join(root, name), test.workflow)
+			code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, append([]string{"github", "--existing", name, "--report-workflow"}, test.args...)...)
+			if code != 0 {
+				t.Fatalf("exit %d, stderr %q", code, stderr)
+			}
+			patched := applyPatch(t, name, test.workflow, patch)
+			if report := recipelint.LintCustomer(name, []byte(patched)); report.Agents != 1 || len(report.Findings) > 0 {
+				t.Errorf("costroid lint on the patched workflow: %d agents, %v", report.Agents, report.Findings)
+			}
+			for _, finding := range recipelint.LintBytes(name, []byte(patched)).Findings {
+				if finding.Rule == recipelint.RuleReportJob || finding.Rule == recipelint.RuleTwoCaps {
+					t.Errorf("lint-recipes on the patched workflow: %s", finding)
+				}
+			}
+			if strings.Count(patched, costroidActionPath+"@"+testCommit+" # v"+testRelease+"\n") != 1 {
+				t.Errorf("the read step is not pinned to the release:\n%s", patch)
+			}
+			report := decodeYAML(t, patched)["jobs"].(map[string]any)["report"].(map[string]any)
+			want := map[string]any{
+				"needs":       "review",
+				"if":          pullRequestOnly,
+				"permissions": map[string]any{"checks": "write", "contents": "read", "pull-requests": "write"},
+				"uses":        reportWorkflowPath + "@" + testCommit,
+				"with":        test.with,
+			}
+			if !reflect.DeepEqual(report, want) {
+				t.Errorf("the report job reads %v, want %v", report, want)
+			}
+			if !strings.Contains(patched, " uses: "+reportWorkflowPath+"@"+testCommit+" # v"+testRelease+"\n") {
+				t.Errorf("the call does not record the release:\n%s", patched)
+			}
+		})
+	}
+
+	root := t.TempDir()
+	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude", "--report-workflow")
+	if code != exitUsage || stdout != "" || !strings.Contains(stderr, "--report-workflow writes the report job of the --existing patch") {
+		t.Errorf("--report-workflow without --existing: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if files := tree(t, root); len(files) != 0 {
+		t.Errorf("init wrote %v", files)
+	}
+}
+
 // TestInitExistingMatchesTheCodexDocs runs init --existing, as the release the
 // page pins, on a codex-action workflow whose step sets only openai-api-key
 // and prompt, and holds the page's diff to the start of the patch's hunk,

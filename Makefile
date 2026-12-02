@@ -142,8 +142,15 @@ lint-vulnerabilities: $(GOVULNCHECK)
 lint-shell: $(SHELLCHECK)
 	$(SHELLCHECK) action/*.sh e2e/*.sh scripts/*.sh
 
+# The report workflow reads job.workflow_sha and job.workflow_ref, which
+# GitHub documents and actionlint v1.7.12 does not know, so it is linted on its
+# own with exactly those two findings ignored. A release of actionlint whose
+# job context holds both lets the two ignores go, and the file joins the rest.
+REPORT_WORKFLOW = .github/workflows/report.yml
+
 lint-workflows: $(ACTIONLINT) $(SHELLCHECK)
-	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= .github/workflows/*.yml recipes/github-*.yml
+	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= $(filter-out $(REPORT_WORKFLOW),$(wildcard .github/workflows/*.yml)) recipes/github-*.yml
+	$(ACTIONLINT) -shellcheck=$(SHELLCHECK) -pyflakes= -ignore '^property "workflow_sha" is not defined in object type \{' -ignore '^property "workflow_ref" is not defined in object type \{' $(REPORT_WORKFLOW)
 
 # Fails on a function that no program of the module reaches and .deadcode-allow
 # does not name, and on a name in .deadcode-allow that a program now reaches.

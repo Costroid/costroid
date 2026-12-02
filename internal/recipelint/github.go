@@ -1,7 +1,9 @@
 package recipelint
 
 import (
+	"cmp"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -99,6 +101,7 @@ func (l *linter) workflow(root *yaml.Node) {
 	}
 	l.gatewayKeys(root)
 	l.twoCaps(root, "")
+	l.pinnedTogether(root)
 }
 
 // needsGuard reports whether a pull request could start the workflow. A
@@ -184,8 +187,10 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 
 	agent, agentStep := "", (*yaml.Node)(nil)
 	ingest, gateway := false, false
+	checkedOut := ""
 	for _, step := range steps {
-		l.step(step)
+		l.stepAfter(step, checkedOut)
+		checkedOut = cmp.Or(ownCheckout(step), checkedOut)
 		if name := stepAgent(step); name != "" {
 			agent, agentStep = name, step
 		}
@@ -193,6 +198,9 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 		gateway = gateway || attestsKeys(step)
 	}
 	granted := grants(permissions)
+	if callsReportWorkflow(job.value) {
+		l.reportCall(job, granted)
+	}
 	l.platform(root, job, steps, granted)
 	l.estimateInputs(steps)
 	l.receiptsInputs(steps)
@@ -207,14 +215,46 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 }
 
 func (l *linter) step(step *yaml.Node) {
+	l.stepAfter(step, "")
+}
+
+// stepAfter holds a step of a job in which an earlier step checked Costroid's
+// action out at the workflow's own commit, as ownCheckout reads it. A step
+// that runs the action from that checkout is pinned by that commit.
+func (l *linter) stepAfter(step *yaml.Node, checkedOut string) {
 	if uses := field(step, "uses"); uses != nil {
-		l.uses(step, uses)
+		if checkedOut == "" || uses.Value != checkedOut {
+			l.uses(step, uses)
+		}
 		l.downloadPath(step)
 		l.egress(step, uses)
 	}
 	if run := field(step, "run"); run != nil && strings.Contains(run.Value, "${{") {
 		l.add(run, RuleExpressionInScript, "an expression in a script is a shell injection: pass it through env")
 	}
+}
+
+// ownCheckout names the action a checkout step makes runnable from the
+// workspace when it checks Costroid's repository out at job.workflow_sha,
+// the commit GitHub runs a called workflow at, which the caller pinned. The
+// report workflow pins the action that way, because a file cannot name the
+// commit that holds it.
+func ownCheckout(step *yaml.Node) string {
+	uses := scalarField(step, "uses")
+	ref, _, _ := strings.Cut(strings.ToLower(uses), "@")
+	with := field(step, "with")
+	directory := scalarField(with, "path")
+	if ref != checkoutAction || !shaPin.MatchString(uses) || scalarField(with, "repository") != "Costroid/costroid" ||
+		scalarField(with, "ref") != "${{ job.workflow_sha }}" || !local(directory) {
+		return ""
+	}
+	return "./" + directory + "/action"
+}
+
+// local reports a path that stays inside the workspace and is written as
+// path.Clean writes it, so the uses: that names it can be compared as text.
+func local(directory string) bool {
+	return directory != "" && path.Clean(directory) == directory && !path.IsAbs(directory) && directory != ".." && !strings.HasPrefix(directory, "../")
 }
 
 // egress notes a harden-runner step that leaves the job's egress open or

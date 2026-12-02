@@ -145,7 +145,11 @@ func renderPermissions(m Manifest) string {
 		if step.Input != "" {
 			name += fmt.Sprintf(" with `%s`", step.Input)
 		}
-		rows = append(rows, []string{name, needs(step.Permissions), step.Why, basis(step.Source, step.Unverified)})
+		needed := needs(step.Permissions)
+		if len(step.Permissions) == 0 {
+			needed = "no permission of the job's token"
+		}
+		rows = append(rows, []string{name, needed, step.Why, basis(step.Source, step.Unverified)})
 	}
 	writeTable(&out, rows)
 	out.WriteString("## Through gh and git\n\n")

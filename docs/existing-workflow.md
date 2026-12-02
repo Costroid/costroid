@@ -70,6 +70,10 @@ jobs:
 
 `costroid lint` finds nothing in this workflow. A test runs `init --existing` on the lines above `id: claude`, applies its patch and gets this workflow back, byte for byte.
 
+## The report job in one call
+
+`costroid init github --existing <workflow> --report-workflow` writes the `report` job as one call to Costroid's report workflow, [`.github/workflows/report.yml`](../.github/workflows/report.yml), in place of the job with one step: the same `needs`, `if`, permissions and inputs, and `uses: Costroid/costroid/.github/workflows/report.yml@<commit> # v<release>` at the commit of the release `init` belongs to, the commit the `read` step is pinned to. The report workflow checks Costroid's repository out at that commit and runs the action from there, so the report installs the release the `read` step installed, checked by its signature. It runs on github.com alone: GitHub's [contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) marks `job.workflow_sha`, the commit a called workflow runs at, as not available on GitHub Enterprise Server (read 2026-11-12). No run of the report workflow has been recorded yet, so the job with one step stays the default. The workflow hands the action its commit as `release-commit`, which the action reads before its own path and `github.action_ref`, so the install does not rest on what `github.action_ref` holds for an action run from a checkout, which no recorded run shows yet.
+
 ## What changes and what does not
 
 Your job keeps the permissions you gave it. The `read` step runs inside it and asks for nothing more. If your job can write to the pull request, so can an injected agent, as before.

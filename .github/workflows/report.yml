@@ -1,0 +1,87 @@
+# The report job of Costroid's recipes, for a workflow to call as one job. It
+# posts the costroid check and the comment from the rows that the calling
+# run's agent job kept. A caller pins it to the commit of a release, the same
+# commit and comment as its read or run step:
+#
+#   report:
+#     needs: agent
+#     if: always()
+#     permissions:
+#       checks: write
+#       contents: read
+#       pull-requests: write
+#     uses: Costroid/costroid/.github/workflows/report.yml@<commit> # v<release>
+#     with:
+#       agent-result: ${{ needs.agent.result }}
+#
+# GitHub runs this file as it stands at that commit, and job.workflow_sha
+# names the commit. The job checks this repository out there and runs the
+# action from that checkout, so the action installs the release whose tag
+# names the commit, checked by its signature, as a step pinned to it would.
+# A file cannot name the commit that holds it, so no pin here can.
+#
+# actionlint v1.7.12 knows neither job.workflow_sha nor job.workflow_ref, and
+# the Makefile's lint-workflows ignores those two findings in this file alone.
+name: costroid-report
+
+on:
+  workflow_call:
+    inputs:
+      agent-result:
+        description: >-
+          The result of the agent's job, as needs.<job>.result gives it. skipped makes the
+          report say the agent did not run on the pull request.
+        type: string
+        default: ""
+      budget-usd:
+        description: The run's cap in USD, read only when the run left no result object.
+        type: string
+        default: ""
+      post-review:
+        description: >-
+          true posts the agent's own answer as a second comment. Set post-review on the agent's
+          step as well.
+        type: string
+        default: "false"
+
+permissions: {}
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit. Without it a private repository
+      # answers 403 and comment.show_cost cannot be read.
+      contents: read
+      pull-requests: write
+    steps:
+      # A copy of this file in another repository would name that repository's
+      # commit, which is no commit of a Costroid release.
+      - name: Hold the workflow to Costroid's own file
+        env:
+          WORKFLOW_REF: ${{ job.workflow_ref }}
+        run: |
+          case $WORKFLOW_REF in
+            Costroid/costroid/.github/workflows/report.yml@*) ;;
+            *)
+              echo "costroid: this job runs $WORKFLOW_REF: call Costroid/costroid/.github/workflows/report.yml, pinned to the commit of a release" >&2
+              exit 1
+              ;;
+          esac
+      - name: Check out the action at this workflow's commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Costroid/costroid
+          ref: ${{ job.workflow_sha }}
+          path: .costroid-report
+          persist-credentials: false
+      - name: Report on the pull request
+        uses: ./.costroid-report/action
+        with:
+          stage: report
+          release-commit: ${{ job.workflow_sha }}
+          agent-result: ${{ inputs.agent-result }}
+          budget-usd: ${{ inputs.budget-usd }}
+          post-review: ${{ inputs.post-review }}

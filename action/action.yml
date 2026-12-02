@@ -20,6 +20,14 @@ inputs:
   sha256:
     description: The SHA-256 of that release's binary for this runner. Set it with version, or neither.
     default: ""
+  release-commit:
+    description: >-
+      The commit of Costroid/costroid whose release to install, in place of the commit the
+      action was checked out at, as the report workflow sets it for the action it runs from its
+      own checkout. The release's tag must name this commit, and cosign must show that the
+      release workflow signed its SHA256SUMS at that tag and commit. Empty reads the action's
+      own commit.
+    default: ""
   agent:
     description: claude or codex.
     default: claude
@@ -216,6 +224,7 @@ runs:
         COSTROID_VERSION: ${{ inputs.version }}
         COSTROID_SHA256: ${{ inputs.sha256 }}
         COSTROID_ACTION_REF: ${{ github.action_ref }}
+        COSTROID_RELEASE_COMMIT: ${{ inputs.release-commit }}
         COSTROID_POST_REVIEW: ${{ inputs.post-review }}
       run: bash "$GITHUB_ACTION_PATH/install.sh"
 

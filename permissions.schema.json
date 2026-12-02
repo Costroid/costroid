@@ -21,7 +21,7 @@
       }
     },
     "steps": {
-      "description": "A step from another publisher that a recipe runs and that needs a permission of the job's token.",
+      "description": "A step from another publisher that a recipe or the report workflow runs, and the permissions of the job's token it needs, none where it reads only a public repository.",
       "type": "array",
       "items": {
         "$ref": "#/$defs/step"
@@ -256,6 +256,11 @@
         "why"
       ],
       "properties": {
+        "id": {
+          "description": "The name a grant's runs and steps give the step, where two steps share uses. Without it the name is uses.",
+          "type": "string",
+          "minLength": 1
+        },
         "uses": {
           "description": "The action, owner/name, without its pin.",
           "type": "string"
@@ -378,7 +383,7 @@
           "type": "string"
         },
         "file": {
-          "description": "The recipe, from the repository's root.",
+          "description": "The recipe, or the report workflow, from the repository's root.",
           "type": "string"
         },
         "job": {
@@ -393,7 +398,7 @@
           "type": "string"
         },
         "runs": {
-          "description": "Every command, script and step of the grant that makes a call or needs a permission.",
+          "description": "Every command, script and step of the grant that makes a call, needs a permission, or reads a repository with none.",
           "type": "array",
           "uniqueItems": true,
           "items": {

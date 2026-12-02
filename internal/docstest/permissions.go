@@ -92,9 +92,11 @@ type Call struct {
 	Unverified string  `json:"unverified,omitempty"`
 }
 
-// Step is a step from another publisher that needs a permission, when its
-// Input is set or, with no Input, always.
+// Step is a step from another publisher that a recipe or the report workflow
+// runs, with the permissions it needs, when its Input is set or, with no
+// Input, always. ID names it in a grant's runs where two steps share Uses.
 type Step struct {
+	ID          string            `json:"id,omitempty"`
 	Uses        string            `json:"uses"`
 	Input       string            `json:"input,omitempty"`
 	Permissions map[string]string `json:"permissions"`
@@ -124,6 +126,11 @@ type Granted struct {
 	Calls  []string `json:"calls"`
 	Steps  []string `json:"steps"`
 	Excess string   `json:"excess,omitempty"`
+}
+
+// Name is what a grant's runs and steps call the step: its ID, or its Uses.
+func (s Step) Name() string {
+	return cmp.Or(s.ID, s.Uses)
 }
 
 // ManifestFile and ManifestSchema are the manifest and its JSON Schema, from
@@ -165,6 +172,13 @@ func Permissions(t testing.TB, root string) Manifest {
 			t.Errorf("%s names the call %s twice", ManifestFile, call.ID)
 		}
 		ids[call.ID] = true
+	}
+	names := map[string]bool{}
+	for _, step := range manifest.Steps {
+		if names[step.Name()] {
+			t.Errorf("%s names the step %s twice: give one an id", ManifestFile, step.Name())
+		}
+		names[step.Name()] = true
 	}
 	return manifest
 }
@@ -214,7 +228,7 @@ func (m Manifest) Under(grant Grant, host string) ([]Call, []Step) {
 	}
 	var steps []Step
 	for _, step := range m.Steps {
-		if slices.Contains(grant.Runs, step.Uses) {
+		if slices.Contains(grant.Runs, step.Name()) {
 			steps = append(steps, step)
 		}
 	}
@@ -268,7 +282,7 @@ func (m Manifest) Problems(grant Grant, host string, asked, held map[string]stri
 		}
 		for _, step := range steps {
 			if _, found := step.Permissions[name]; found {
-				wantSteps = append(wantSteps, step.Uses)
+				wantSteps = append(wantSteps, step.Name())
 			}
 		}
 		if !slices.Equal(stated.Calls, wantCalls) || !slices.Equal(stated.Steps, wantSteps) {

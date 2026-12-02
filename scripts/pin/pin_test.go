@@ -332,3 +332,68 @@ func TestPinMovesTheChartAndCompose(t *testing.T) {
 		})
 	}
 }
+
+// shortFormRecipe is a recipe whose report job calls the report workflow,
+// pinned as its read step pins the action.
+func shortFormRecipe(actionCommit, actionVersion, workflowCommit, workflowVersion string) string {
+	return "steps:\n  - uses: Costroid/costroid/action@" + actionCommit + " # v" + actionVersion + "\n" +
+		"report:\n  uses: Costroid/costroid/.github/workflows/report.yml@" + workflowCommit + " # v" + workflowVersion + "\n"
+}
+
+// TestPinMovesTheReusableWorkflowReference pins a tree whose recipe and pages
+// call the report workflow, and every call moves with the action's pin.
+func TestPinMovesTheReusableWorkflowReference(t *testing.T) {
+	const recipe = "recipes/github-claude-code-action-infrastructure.yml"
+	before := pinnedTree()
+	before[recipe] = shortFormRecipe(oldCommit, oldVersion, oldCommit, oldVersion)
+	before["docs/existing-workflow.md"] = "```yaml\n  report:\n    uses: Costroid/costroid/.github/workflows/report.yml@" + oldCommit + " # v" + oldVersion + "\n```\n"
+	before["docs/recipes.md"] += "| `Costroid/costroid/.github/workflows/report.yml` | v" + oldVersion + " | `" + oldCommit + "` |\n"
+	root := before.write(t)
+	if code, _, stderr := runPin(t, root, newVersion, newCommit); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	after := readTree(t, root)
+	if want := shortFormRecipe(newCommit, newVersion, newCommit, newVersion); after[recipe] != want {
+		t.Errorf("%s reads\n%s\nwant\n%s", recipe, after[recipe], want)
+	}
+	for _, name := range []string{"docs/existing-workflow.md", "docs/recipes.md"} {
+		if want := moved(before[name]); after[name] != want || want == before[name] {
+			t.Errorf("%s reads\n%s\nwant\n%s", name, after[name], want)
+		}
+	}
+	if err := stillStanding(root, []string{recipe, "docs/existing-workflow.md"}, release{oldVersion, oldCommit}, release{newVersion, newCommit}); err != nil {
+		t.Errorf("a call of the report workflow still names the old release: %v", err)
+	}
+	if got, err := pinnedRelease(root); err != nil || got != (release{newVersion, newCommit}) {
+		t.Errorf("after the pin the recipes pin %v, %v", got, err)
+	}
+}
+
+// TestARecipeMayNotPinTheActionAndTheReportWorkflowApart refuses, and changes
+// nothing, when a recipe calls the report workflow at another commit or
+// another release than it pins the action to: the report would install
+// another release than the one that kept the rows. This repository's own
+// recipes pin one release.
+func TestARecipeMayNotPinTheActionAndTheReportWorkflowApart(t *testing.T) {
+	if _, err := pinnedRelease("../.."); err != nil {
+		t.Errorf("this repository's recipes: %v", err)
+	}
+	for name, recipe := range map[string]string{
+		"another commit":  shortFormRecipe(oldCommit, oldVersion, newCommit, oldVersion),
+		"another release": shortFormRecipe(oldCommit, oldVersion, oldCommit, newVersion),
+		"both":            shortFormRecipe(oldCommit, oldVersion, newCommit, newVersion),
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := pinnedTree()
+			files["recipes/github-claude-code-action-infrastructure.yml"] = recipe
+			root := files.write(t)
+			code, stdout, stderr := runPin(t, root, newVersion, newCommit)
+			if code != 1 || stdout != "" || !strings.Contains(stderr, "the recipes pin 2 releases") {
+				t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+			}
+			if after := readTree(t, root); !maps.Equal(after, files) {
+				t.Error("a refused pin changed files")
+			}
+		})
+	}
+}

@@ -122,11 +122,14 @@ func linkedJobs(jobs []entry) map[string]string {
 	return groups
 }
 
-// jobCaps lists the caps a job's steps state: budget-usd and claude-args on
-// Costroid's action, claude_args on claude-code-action, and a cap flag in a
-// script.
+// jobCaps lists the caps a job states: budget-usd and claude-args on
+// Costroid's action, claude_args on claude-code-action, a cap flag in a
+// script, and budget-usd on a call of the report workflow.
 func jobCaps(root *yaml.Node, job entry) []statedCap {
 	var stated []statedCap
+	if budget := field(field(job.value, "with"), "budget-usd"); budget != nil && callsReportWorkflow(job.value) {
+		stated = appendCap(stated, budget, "budget-usd", budget.Value, mergeVariables(field(root, "env")), false)
+	}
 	for _, step := range sequence(field(job.value, "steps")) {
 		env := mergeVariables(field(root, "env"), field(job.value, "env"), field(step, "env"))
 		with := field(step, "with")

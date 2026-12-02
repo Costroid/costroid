@@ -233,6 +233,7 @@ Set the variables `COSTROID_INGEST_URL` and `COSTROID_INGEST_AUDIENCE`. The `ing
 | No agent on a fork's pull request; a label before a first contributor's run | A stranger's pull request cannot spend your budget                                  |
 | GitLab's note token in `costroid:report` alone                              | The job that reads the pull request's content can never write to it                 |
 | `costroid:report` holds no code, no provider key and no id token            | The job with write access runs nothing the pull request wrote                       |
+| A job that calls the report workflow needs the agent's job, tests `always()`, grants `checks: write`, `contents: read` and `pull-requests: write` and nothing else, passes no secret and no input the workflow does not take, and is pinned to the commit and release of Costroid's action | The call starts, posts when the agent failed, and runs the release that kept the rows |
 | The follow-up checks out nothing and names no head commit in a step         | The job with your repository's token never holds a fork's code                      |
 | A follow-up reads the finished run's artifact only through `costroid follow-up --rows` and `costroid ingest-run --from gh-aw` | Another workflow wrote it, so nothing in it runs |
 

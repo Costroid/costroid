@@ -808,6 +808,15 @@
       "unverified": "Another publisher's step, whose needs no page this file cites states."
     },
     {
+      "id": "actions/checkout of another repository",
+      "uses": "actions/checkout",
+      "input": "repository",
+      "permissions": {},
+      "what": "Costroid's public repository at the commit the caller pinned",
+      "why": "The report workflow checks Costroid's own repository out at the commit its caller pinned, to run the action from it. It reads none of the caller's code.",
+      "unverified": "Another publisher's step, whose needs no page this file cites states. The repository it reads is public."
+    },
+    {
       "uses": "actions/download-artifact",
       "input": "github-token",
       "permissions": {
@@ -2004,6 +2013,50 @@
           "calls": [
             "list-artifacts",
             "download-artifact"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
+      "name": "report.yml, job report",
+      "file": ".github/workflows/report.yml",
+      "job": "report",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout of another repository",
+        "costroid report",
+        "costroid review --post"
+      ],
+      "permissions": {
+        "checks": {
+          "level": "write",
+          "calls": [
+            "create-check-run",
+            "update-check-run",
+            "list-check-runs"
+          ],
+          "steps": []
+        },
+        "contents": {
+          "level": "read",
+          "calls": [
+            "list-commits",
+            "get-branch-head",
+            "read-file"
+          ],
+          "steps": []
+        },
+        "pull-requests": {
+          "level": "write",
+          "calls": [
+            "list-comments",
+            "create-comment",
+            "update-comment",
+            "get-pull-request",
+            "list-pull-requests",
+            "list-pull-commits",
+            "list-reviews"
           ],
           "steps": []
         }

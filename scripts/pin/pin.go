@@ -22,9 +22,11 @@ type release struct {
 var (
 	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$`)
 	commitPattern  = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	recipePin      = regexp.MustCompile(`Costroid/costroid/action@([0-9a-f]{40}) # v(\S+)`)
-	chartVersions  = regexp.MustCompile(`(?m)^(version|appVersion): .*$`)
-	composeImage   = regexp.MustCompile(`\$\{COSTROID_IMAGE:-ghcr\.io/costroid/costroid:([^}]*)\}`)
+	// recipePin reads a pin of Costroid's action, or of its report workflow,
+	// which a recipe pins to the same release.
+	recipePin     = regexp.MustCompile(`Costroid/costroid/(?:action|\.github/workflows/report\.yml)@([0-9a-f]{40}) # v(\S+)`)
+	chartVersions = regexp.MustCompile(`(?m)^(version|appVersion): .*$`)
+	composeImage  = regexp.MustCompile(`\$\{COSTROID_IMAGE:-ghcr\.io/costroid/costroid:([^}]*)\}`)
 )
 
 func (r release) check() error {
@@ -138,7 +140,8 @@ func pin(root string, target release) (summary, error) {
 }
 
 // pinnedRelease reads the release every recipe pins, and refuses recipes
-// that pin two.
+// that pin two, among them a recipe that pins Costroid's action and its report
+// workflow apart.
 func pinnedRelease(root string) (release, error) {
 	names, err := filepath.Glob(filepath.Join(root, recipesDir, "*.yml"))
 	if err != nil {

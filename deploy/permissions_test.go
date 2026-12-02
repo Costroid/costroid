@@ -20,6 +20,9 @@ const (
 	checkWrites = "../cmd/costroid/testdata/check-writes.golden"
 	// workflowToken is the token a GitHub recipe's job holds.
 	workflowToken = "GITHUB_TOKEN"
+	// reportWorkflowFile is the report workflow, which a recipe's job can
+	// call, from the repository's root.
+	reportWorkflowFile = ".github/workflows/report.yml"
 )
 
 // recipeStep is a step of a recipe's job or of the action.
@@ -84,11 +87,15 @@ func newRecipeRuns(t *testing.T, manifest docstest.Manifest) recipeRuns {
 }
 
 // ofStep answers what one step runs. A step of the action runs that stage's
-// steps, and those of every stage, and each script they name.
+// steps, and those of every stage, and each script they name: the action
+// pinned by its commit, or run from a checkout in the workspace, as the
+// report workflow runs it. A step of another publisher is named by the
+// manifest's entry for it, and an entry whose input the step sets wins over
+// the entry that needs none.
 func (r recipeRuns) ofStep(t *testing.T, step recipeStep) []string {
 	t.Helper()
 	uses, _, _ := strings.Cut(step.Uses, "@")
-	if uses == "Costroid/costroid/action" {
+	if uses == "Costroid/costroid/action" || strings.HasPrefix(uses, "./") && strings.HasSuffix(uses, "/action") {
 		stage := step.With["stage"]
 		if stage == "" {
 			t.Errorf("a step runs the action with no stage")
@@ -99,11 +106,18 @@ func (r recipeRuns) ofStep(t *testing.T, step recipeStep) []string {
 		}
 		return runs
 	}
-	var runs []string
+	var runs, plain []string
 	for _, listed := range r.manifest.Steps {
-		if uses == listed.Uses && (listed.Input == "" || step.With[listed.Input] != "") {
-			runs = append(runs, listed.Uses)
+		switch {
+		case uses != listed.Uses:
+		case listed.Input == "":
+			plain = append(plain, listed.Name())
+		case step.With[listed.Input] != "":
+			runs = append(runs, listed.Name())
 		}
+	}
+	if len(runs) == 0 {
+		runs = plain
 	}
 	text := step.Run
 	for _, script := range actionScript.FindAllStringSubmatch(step.Run, -1) {
@@ -156,7 +170,7 @@ func githubJobs(t *testing.T, runs recipeRuns) []recipeJob {
 		t.Fatalf("no GitHub recipes: %v", err)
 	}
 	var jobs []recipeJob
-	for _, file := range files {
+	for _, file := range append(files, filepath.Join("..", reportWorkflowFile)) {
 		var workflow recipeWorkflow
 		if err := yaml.Unmarshal(read(t, file), &workflow); err != nil {
 			t.Fatalf("%s: %v", file, err)
@@ -170,10 +184,16 @@ func githubJobs(t *testing.T, runs recipeRuns) []recipeJob {
 			for _, step := range job.Steps {
 				made = append(made, runs.ofStep(t, step)...)
 			}
-			jobs = append(jobs, recipeJob{"recipes/" + filepath.Base(file), name, "github", job.Permissions, sortedUnique(made)})
+			jobs = append(jobs, recipeJob{repositoryPath(file), name, "github", job.Permissions, sortedUnique(made)})
 		}
 	}
 	return jobs
+}
+
+// repositoryPath is a file's path from the repository's root, as the
+// manifest names it.
+func repositoryPath(file string) string {
+	return filepath.ToSlash(strings.TrimPrefix(filepath.Clean(file), ".."+string(filepath.Separator)))
 }
 
 // gitlabJobs reads the template's jobs. A GitLab job asks nothing in the
@@ -201,8 +221,8 @@ func gitlabJobs(t *testing.T, runs recipeRuns) []recipeJob {
 	return jobs
 }
 
-// TestEveryRecipeAsksOnlyWhatItsCallsNeed reads every job of every recipe,
-// what it asks of its token and what it runs, the action's stages and scripts
+// TestEveryRecipeAsksOnlyWhatItsCallsNeed reads every job of every recipe and
+// of the report workflow, what it asks of its token and what it runs, the action's stages and scripts
 // included, and holds it to permissions.json: the manifest states each job's
 // grant as the recipe asks it, each permission is needed at the level asked
 // by a call or a step the job runs, and each call and step the job runs is
@@ -282,5 +302,46 @@ func holdRecordedWrites(t *testing.T, manifest docstest.Manifest) {
 	}
 	if held == 0 {
 		t.Fatalf("%s holds no write", checkWrites)
+	}
+}
+
+// TestTheReportWorkflowsCheckoutReadsNoneOfTheCallersCode holds the report
+// workflow's checkout of Costroid's public repository to a step of its own in
+// the manifest, which needs no permission of the job's token, so the scope
+// page never says the report job reads the caller's code. A checkout that
+// names no repository stays the step that reads the repository's code.
+func TestTheReportWorkflowsCheckoutReadsNoneOfTheCallersCode(t *testing.T) {
+	manifest := docstest.Permissions(t, "..")
+	runs := newRecipeRuns(t, manifest)
+	const another = "actions/checkout of another repository"
+	for _, test := range []struct {
+		step recipeStep
+		want []string
+	}{
+		{recipeStep{Uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", With: map[string]string{"repository": "Costroid/costroid", "ref": "${{ job.workflow_sha }}"}}, []string{another}},
+		{recipeStep{Uses: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", With: map[string]string{"persist-credentials": "false"}}, []string{"actions/checkout"}},
+	} {
+		if got := runs.ofStep(t, test.step); !slices.Equal(got, test.want) {
+			t.Errorf("a checkout with %v runs %v, want %v", test.step.With, got, test.want)
+		}
+	}
+	index := slices.IndexFunc(manifest.Steps, func(step docstest.Step) bool { return step.Name() == another })
+	if index < 0 || len(manifest.Steps[index].Permissions) != 0 {
+		t.Fatalf("%s states no %s that needs no permission", docstest.ManifestFile, another)
+	}
+	var jobs []recipeJob
+	for _, job := range githubJobs(t, runs) {
+		if job.file == reportWorkflowFile {
+			jobs = append(jobs, job)
+		}
+	}
+	if len(jobs) != 1 || !slices.Contains(jobs[0].runs, another) || slices.Contains(jobs[0].runs, "actions/checkout") {
+		t.Errorf("the report workflow's jobs run %v", jobs)
+	}
+	page := string(read(t, "../docs/permissions.md"))
+	_, section, found := strings.Cut(page, "\n### `report.yml`\n")
+	section, _, _ = strings.Cut(section, "\n### ")
+	if !found || !strings.Contains(section, "`contents: read`") || strings.Contains(section, "the repository's code") {
+		t.Errorf("docs/permissions.md states the report workflow's job as:\n%s", section)
 	}
 }
