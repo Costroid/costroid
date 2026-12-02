@@ -20,29 +20,55 @@ import (
 // KeyID is the stub's one key id.
 const KeyID = "key-1"
 
-// Issuer is a running stub.
+// Issuer is a running stub. It holds its port for the test's life, so an
+// issuer that fails is this stub answering otherwise, never a closed address
+// another server may take.
 type Issuer struct {
 	t      testing.TB
 	Key    *rsa.PrivateKey
 	Server *httptest.Server
 	hits   atomic.Int64
+	answer atomic.Pointer[http.Handler]
 }
 
 // New starts a stub that closes with the test.
 func New(t testing.TB) *Issuer {
 	t.Helper()
 	i := &Issuer{t: t, Key: NewKey(t)}
-	i.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	i.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		i.hits.Add(1)
-		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{
-			"kty": "RSA",
-			"kid": KeyID,
-			"n":   base64.RawURLEncoding.EncodeToString(i.Key.N.Bytes()),
-			"e":   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(i.Key.E)).Bytes()),
-		}}})
+		if answer := i.answer.Load(); answer != nil {
+			(*answer).ServeHTTP(w, r)
+			return
+		}
+		WriteKeySet(w, map[string]*rsa.PublicKey{KeyID: &i.Key.PublicKey})
 	}))
 	t.Cleanup(i.Server.Close)
 	return i
+}
+
+// Answer replaces what the key set endpoint answers, as an issuer that fails
+// or rotates its keys would. Nil restores the stub's own key set.
+func (i *Issuer) Answer(handler http.Handler) {
+	if handler == nil {
+		i.answer.Store(nil)
+		return
+	}
+	i.answer.Store(&handler)
+}
+
+// WriteKeySet answers a key set that holds each key under its id.
+func WriteKeySet(w http.ResponseWriter, keys map[string]*rsa.PublicKey) {
+	entries := make([]map[string]string, 0, len(keys))
+	for id, key := range keys {
+		entries = append(entries, map[string]string{
+			"kty": "RSA",
+			"kid": id,
+			"n":   base64.RawURLEncoding.EncodeToString(key.N.Bytes()),
+			"e":   base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes()),
+		})
+	}
+	_ = json.NewEncoder(w).Encode(map[string]any{"keys": entries})
 }
 
 // NewKey generates a 2048-bit key.

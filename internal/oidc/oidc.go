@@ -30,18 +30,25 @@ const (
 	algorithm     = "RS256"
 )
 
-// The refusals. A caller reports one answer to the sender and logs which.
+// The refusals. A caller reports one answer to the sender for each of them
+// but ErrKeySetUnavailable, and logs which.
 var (
-	ErrMalformed      = errors.New("oidc: malformed token")
-	ErrAlgorithm      = errors.New("oidc: algorithm not accepted")
-	ErrIssuer         = errors.New("oidc: unknown issuer")
-	ErrKeyUnavailable = errors.New("oidc: signing key unavailable")
-	ErrSignature      = errors.New("oidc: bad signature")
-	ErrAudience       = errors.New("oidc: wrong audience")
-	ErrExpired        = errors.New("oidc: token expired")
-	ErrNotYetValid    = errors.New("oidc: token not yet valid")
-	ErrClaims         = errors.New("oidc: run identity claims missing or invalid")
+	ErrMalformed    = errors.New("oidc: malformed token")
+	ErrAlgorithm    = errors.New("oidc: algorithm not accepted")
+	ErrIssuer       = errors.New("oidc: unknown issuer")
+	ErrUnknownKeyID = errors.New("oidc: the issuer's key set holds no such key id")
+	ErrSignature    = errors.New("oidc: bad signature")
+	ErrAudience     = errors.New("oidc: wrong audience")
+	ErrExpired      = errors.New("oidc: token expired")
+	ErrNotYetValid  = errors.New("oidc: token not yet valid")
+	ErrClaims       = errors.New("oidc: run identity claims missing or invalid")
 )
+
+// ErrKeySetUnavailable means the issuer's key set could not be read: no
+// answer, an answer past its time, a status other than 200, or an answer that
+// is not a key set. It says nothing about the token, which may be good, and
+// the same token can be checked again once ReadInterval has passed.
+var ErrKeySetUnavailable = errors.New("oidc: the issuer's key set cannot be read")
 
 // Kind selects how an issuer's claims read.
 type Kind int

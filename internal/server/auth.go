@@ -47,6 +47,17 @@ func offTheList(host string) *refusal {
 		"The egress allowlist does not hold "+host+", where this token's issuer keeps its signing keys. The operator adds it with "+egress.Flag+".")
 }
 
+// keysUnavailable answers a token whose issuer's key set cannot be read. It
+// says nothing about the token: the same token can verify once the set is
+// read again, which Retry-After waits for.
+func keysUnavailable() *refusal {
+	refused := refuse(http.StatusServiceUnavailable, codeKeysUnavailable, fmt.Sprintf(
+		"The service cannot read the signing keys of this token's issuer, so it cannot check the token now. Send the same request again in %d seconds.",
+		int(oidc.ReadInterval.Seconds())))
+	refused.retryAfter = oidc.ReadInterval
+	return refused
+}
+
 func (s *Server) authenticateKey(ctx context.Context, key string) (caller, error) {
 	tenant, err := s.Ledger.TenantForKey(ctx, store.KeyDigest(key))
 	if errors.Is(err, store.ErrNotFound) {
@@ -64,6 +75,10 @@ func (s *Server) authenticateToken(ctx context.Context, token string) (caller, e
 	if errors.As(err, &blocked) {
 		s.Logger.Warn("issuer off the egress allowlist", "host", blocked.Host)
 		return caller{}, offTheList(blocked.Host)
+	}
+	if errors.Is(err, oidc.ErrKeySetUnavailable) {
+		s.Logger.Warn("issuer's key set cannot be read", "error", err)
+		return caller{}, keysUnavailable()
 	}
 	if err != nil {
 		s.Logger.Info("token refused", "reason", refusalReason(err))
@@ -83,7 +98,7 @@ func (s *Server) authenticateToken(ctx context.Context, token string) (caller, e
 // the token or anything inside it.
 func refusalReason(err error) string {
 	for _, known := range []error{
-		oidc.ErrMalformed, oidc.ErrAlgorithm, oidc.ErrIssuer, oidc.ErrKeyUnavailable, oidc.ErrSignature,
+		oidc.ErrMalformed, oidc.ErrAlgorithm, oidc.ErrIssuer, oidc.ErrUnknownKeyID, oidc.ErrSignature,
 		oidc.ErrAudience, oidc.ErrExpired, oidc.ErrNotYetValid, oidc.ErrClaims,
 	} {
 		if errors.Is(err, known) {

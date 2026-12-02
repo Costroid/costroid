@@ -1159,7 +1159,7 @@ func TestRepoOfNormalizesAURL(t *testing.T) {
 }
 
 func TestRefusalReasonNamesTheCauseOnly(t *testing.T) {
-	wrapped := fmt.Errorf("%w: kid %q", oidc.ErrKeyUnavailable, sentinel)
+	wrapped := fmt.Errorf("%w: kid %q", oidc.ErrUnknownKeyID, sentinel)
 	if got := refusalReason(wrapped); strings.Contains(got, sentinel) {
 		t.Fatalf("got %s", got)
 	}

@@ -250,6 +250,10 @@ func TestEgressNeedsACommandItKnows(t *testing.T) {
 	}
 }
 
+// TestPostgresARefusedDestinationReachesTheReport sends two tokens of an
+// issuer off the list inside one minute. Both answer EGRESS_REFUSED, and the
+// report counts one call: the key set is asked for once per minute, whatever
+// the last ask gave, and the second token meets the refusal the first left.
 func TestPostgresARefusedDestinationReachesTheReport(t *testing.T) {
 	w := postgresWorld(t)
 	ledger, err := store.Open(context.Background(), w.db.AppURL)
@@ -258,8 +262,11 @@ func TestPostgresARefusedDestinationReachesTheReport(t *testing.T) {
 	}
 	defer ledger.Close()
 	counters := w.gated(nil, ledger)
-	w.rows(w.token(), lines(t, row("req-1", focus.Output, 100))).want(t, http.StatusServiceUnavailable)
-	w.rows(w.token(), lines(t, row("req-2", focus.Output, 100))).want(t, http.StatusServiceUnavailable)
+	for _, id := range []string{"req-1", "req-2"} {
+		if got := w.rows(w.token(), lines(t, row(id, focus.Output, 100))).want(t, http.StatusServiceUnavailable); got.code(t) != codeEgress {
+			t.Fatalf("%s", got.body)
+		}
+	}
 	if err := counters.Flush(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -274,7 +281,7 @@ func TestPostgresARefusedDestinationReachesTheReport(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &report); err != nil {
 		t.Fatal(err)
 	}
-	want := []egress.Count{{Day: "2026-11-02", Host: issuerHost, Outcome: egress.Refused, Count: 2}}
+	want := []egress.Count{{Day: "2026-11-02", Host: issuerHost, Outcome: egress.Refused, Count: 1}}
 	if !slices.Equal(report.Counters, want) {
 		t.Fatalf("%+v", report.Counters)
 	}

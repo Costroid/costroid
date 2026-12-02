@@ -14,48 +14,74 @@ import (
 )
 
 const (
-	maxJWKSBytes    = 1 << 20
-	minRSABits      = 2048
-	keySetLifetime  = time.Hour
-	refetchInterval = time.Minute
+	maxJWKSBytes   = 1 << 20
+	minRSABits     = 2048
+	keySetLifetime = time.Hour
+	// ReadInterval is the least time between two reads of one issuer's key
+	// set, whatever the first read gave. A token whose key the set read last
+	// does not hold waits for the next read, so no stream of tokens, forged or
+	// not, reads the set more often, and a sender told the set cannot be read
+	// finds it read afresh once this much time has passed.
+	ReadInterval = time.Minute
+	// maxReadTime bounds one read of a key set, beside any timeout of the
+	// client it is read through.
+	maxReadTime = 10 * time.Second
 )
 
-// issuerKeys caches one issuer's key set. An unknown key id refetches, at most
-// once per refetchInterval, so a stream of forged ids cannot hammer the issuer.
+// issuerKeys caches one issuer's key set. A key the set holds is used for
+// keySetLifetime. A key it does not hold, or a stale one, reads the set again,
+// at most once per ReadInterval. A read that fails is remembered for the same
+// interval, and the keys of the last set read are used meanwhile.
 type issuerKeys struct {
 	issuer Issuer
 	client *http.Client
 	now    func() time.Time
 
-	mu      sync.Mutex
-	keys    map[string]*rsa.PublicKey
+	mu   sync.Mutex
+	keys map[string]*rsa.PublicKey
+	// fetched is when keys was read, and tried when the set was last asked
+	// for. failure is why that read failed, nil when it gave a set.
 	fetched time.Time
+	tried   time.Time
+	failure error
 }
 
+// key answers the key with this id, ErrKeySetUnavailable when the set cannot
+// be read and no set read before holds the key, and ErrUnknownKeyID when the
+// set read last holds no such key.
 func (i *issuerKeys) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()
+	now := i.now()
 	key, known := i.keys[id]
-	age := i.now().Sub(i.fetched)
-	if known && age < keySetLifetime {
+	if known && now.Sub(i.fetched) < keySetLifetime {
 		return key, nil
 	}
-	if !i.fetched.IsZero() && age < refetchInterval {
-		return nil, fmt.Errorf("%w: kid %q", ErrKeyUnavailable, id)
+	if i.tried.IsZero() || now.Sub(i.tried) >= ReadInterval {
+		i.read(ctx, now)
+		key, known = i.keys[id]
 	}
-	fetched, err := i.fetch(ctx)
+	switch {
+	case known:
+		return key, nil
+	case i.failure != nil:
+		return nil, i.failure
+	}
+	return nil, fmt.Errorf("%w: kid %q", ErrUnknownKeyID, id)
+}
+
+// read asks for the set once. It reads on after the request that asked for it
+// has gone, so a sender that hangs up cannot make the set read as down.
+func (i *issuerKeys) read(ctx context.Context, now time.Time) {
+	i.tried = now
+	bounded, cancel := context.WithTimeout(context.WithoutCancel(ctx), maxReadTime)
+	defer cancel()
+	keys, err := i.fetch(bounded)
 	if err != nil {
-		if known {
-			return key, nil
-		}
-		return nil, err
+		i.failure = err
+		return
 	}
-	i.keys, i.fetched = fetched, i.now()
-	key, known = i.keys[id]
-	if !known {
-		return nil, fmt.Errorf("%w: kid %q", ErrKeyUnavailable, id)
-	}
-	return key, nil
+	i.keys, i.fetched, i.failure = keys, now, nil
 }
 
 type keySet struct {
@@ -70,19 +96,22 @@ type keySet struct {
 func (i *issuerKeys) fetch(ctx context.Context) (map[string]*rsa.PublicKey, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, i.issuer.JWKSURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeyUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
 	}
 	response, err := i.client.Do(request)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeyUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%w: status %d", ErrKeyUnavailable, response.StatusCode)
+		return nil, fmt.Errorf("%w: status %d", ErrKeySetUnavailable, response.StatusCode)
 	}
 	var set keySet
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxJWKSBytes)).Decode(&set); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrKeyUnavailable, err)
+		return nil, fmt.Errorf("%w: %w", ErrKeySetUnavailable, err)
+	}
+	if set.Keys == nil {
+		return nil, fmt.Errorf("%w: the answer holds no keys", ErrKeySetUnavailable)
 	}
 	keys := make(map[string]*rsa.PublicKey, len(set.Keys))
 	for _, entry := range set.Keys {
@@ -91,7 +120,7 @@ func (i *issuerKeys) fetch(ctx context.Context) (map[string]*rsa.PublicKey, erro
 		}
 		key, err := rsaKey(entry.Modulus, entry.Exponent)
 		if err != nil {
-			return nil, fmt.Errorf("%w: kid %q: %w", ErrKeyUnavailable, entry.ID, err)
+			return nil, fmt.Errorf("%w: kid %q: %w", ErrKeySetUnavailable, entry.ID, err)
 		}
 		keys[entry.ID] = key
 	}

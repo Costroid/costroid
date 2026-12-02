@@ -241,6 +241,7 @@ func (w *world) tokenFor(owner, repo string) string {
 type answer struct {
 	status int
 	body   []byte
+	header http.Header
 }
 
 func (w *world) send(method, path, bearer, contentType string, body []byte, headers ...string) answer {
@@ -267,7 +268,7 @@ func (w *world) send(method, path, bearer, contentType string, body []byte, head
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	return answer{status: response.StatusCode, body: data}
+	return answer{status: response.StatusCode, body: data, header: response.Header}
 }
 
 func (w *world) rows(bearer string, body []byte) answer {

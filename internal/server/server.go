@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/Costroid/costroid/internal/catalog"
@@ -129,6 +130,8 @@ type refusal struct {
 	status  int
 	code    string
 	message string
+	// retryAfter, when set, is sent as Retry-After in whole seconds.
+	retryAfter time.Duration
 }
 
 func (r *refusal) Error() string {
@@ -152,8 +155,11 @@ const (
 	codeWrongRepo    = "REPOSITORY_FORBIDDEN"
 	codeBadQuery     = "QUERY_INVALID"
 	codeEgress       = "EGRESS_REFUSED"
-	codeNoSpend      = "SPEND_NOT_KEPT"
-	codeInternal     = "INTERNAL"
+	// codeKeysUnavailable answers a token whose issuer's key set cannot be
+	// read, beside EGRESS_REFUSED, on every path that takes a CI token.
+	codeKeysUnavailable = "ISSUER_KEYS_UNAVAILABLE"
+	codeNoSpend         = "SPEND_NOT_KEPT"
+	codeInternal        = "INTERNAL"
 )
 
 const (
@@ -174,6 +180,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	if !errors.As(err, &typed) {
 		s.Logger.Error("request failed", "path", r.URL.Path, "error", err)
 		typed = refuse(http.StatusInternalServerError, codeInternal, "The request could not be completed.")
+	}
+	if typed.retryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(typed.retryAfter.Seconds())))
 	}
 	writeJSON(w, typed.status, map[string]any{"error": map[string]string{"code": typed.code, "message": typed.message}})
 }

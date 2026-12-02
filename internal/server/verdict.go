@@ -67,8 +67,9 @@ var spendFigure = regexp.MustCompile(`^(0|[1-9][0-9]{0,25})(\.[0-9]{1,12})?$`)
 
 // handleSpend stores the gateway's count for a minted key, once. The token
 // must be a protected branch's run that workflow_run started, and the key
-// must be attested as minted for the run the body names. A sender cannot
-// state spend from a run a pull request can edit, and a figure, once kept, is
+// must be attested as minted for the run the body names, by another run than
+// the token's. A sender cannot state spend from a run a pull request can
+// edit, nor from the run that attested the key, and a figure, once kept, is
 // never replaced.
 func (s *Server) handleSpend(w http.ResponseWriter, r *http.Request) {
 	who, err := s.authenticate(r)
@@ -77,6 +78,9 @@ func (s *Server) handleSpend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	attested, err := s.readSpend(w, r, who)
+	if err == nil {
+		err = s.fromAClosingRun(r.Context(), who.tenant, attested)
+	}
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -84,8 +88,7 @@ func (s *Server) handleSpend(w http.ResponseWriter, r *http.Request) {
 	err = s.Spend.AttestSpend(r.Context(), who.tenant, attested)
 	switch {
 	case errors.Is(err, store.ErrNotMinted):
-		s.fail(w, r, refuse(http.StatusConflict, codeNotAttested,
-			fmt.Sprintf("The key is not attested for run %s, attempt %s.", attested.Key.RunID, attested.Key.RunAttempt)))
+		s.fail(w, r, notAttested(attested))
 	case errors.Is(err, store.ErrAttestingRunUsed):
 		s.fail(w, r, refuse(http.StatusConflict, codeSpendHeld,
 			fmt.Sprintf("Run %s, attempt %s, has written a spend already.", attested.AttestingRunID, attested.AttestingRunAttempt)))
@@ -96,6 +99,32 @@ func (s *Server) handleSpend(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+func notAttested(attested store.AttestedSpend) *refusal {
+	return refuse(http.StatusConflict, codeNotAttested,
+		fmt.Sprintf("The key is not attested for run %s, attempt %s.", attested.Key.RunID, attested.Key.RunAttempt))
+}
+
+// fromAClosingRun refuses a spend that the run which attested its key sends,
+// in any attempt. The closing run is a run of its own, so the attesting run's
+// token, leaked inside its 300 seconds, cannot write the key's figure. An
+// attestation is never changed or removed once kept, so this read ahead of
+// the write still holds when the write is made.
+func (s *Server) fromAClosingRun(ctx context.Context, tenant store.TenantID, attested store.AttestedSpend) error {
+	held, err := s.Ledger.MintedCredentials(ctx, tenant, []string{attested.Key.KeySHA256})
+	if err != nil {
+		return fmt.Errorf("server: read the key's attestation: %w", err)
+	}
+	minted, found := held[attested.Key.KeySHA256]
+	switch {
+	case !found || !minted.SameRun(attested.Key):
+		return notAttested(attested)
+	case minted.AttestingRunID == attested.AttestingRunID:
+		return refuse(http.StatusForbidden, codeSpendFromAttestingRun, fmt.Sprintf(
+			"Run %s attested this key, so it states no spend of it. A key's spend comes from the closing run, a run of its own.", attested.AttestingRunID))
+	}
+	return nil
 }
 
 func (s *Server) readSpend(w http.ResponseWriter, r *http.Request, who caller) (store.AttestedSpend, error) {

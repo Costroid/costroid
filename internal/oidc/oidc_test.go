@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net/http"
 	"testing"
 	"time"
 
@@ -270,7 +271,7 @@ func TestVerifyRefusesOtherAlgorithms(t *testing.T) {
 func TestVerifyRefusesAnUnknownKeyID(t *testing.T) {
 	s := newStubIssuer(t)
 	token := oidctest.Sign(t, s.Key, map[string]any{"alg": "RS256", "kid": "forged"}, s.claims())
-	if _, err := s.verifier(GitHubActions).Verify(context.Background(), token); !errors.Is(err, ErrKeyUnavailable) {
+	if _, err := s.verifier(GitHubActions).Verify(context.Background(), token); !errors.Is(err, ErrUnknownKeyID) || errors.Is(err, ErrKeySetUnavailable) {
 		t.Fatalf("got %v", err)
 	}
 }
@@ -280,7 +281,7 @@ func TestUnknownKeyIDsFetchTheKeySetOncePerInterval(t *testing.T) {
 	v := s.verifier(GitHubActions)
 	for i := range 5 {
 		token := oidctest.Sign(t, s.Key, map[string]any{"alg": "RS256", "kid": fmt.Sprintf("forged-%d", i)}, s.claims())
-		if _, err := v.Verify(context.Background(), token); !errors.Is(err, ErrKeyUnavailable) {
+		if _, err := v.Verify(context.Background(), token); !errors.Is(err, ErrUnknownKeyID) {
 			t.Fatalf("got %v", err)
 		}
 	}
@@ -296,7 +297,7 @@ func TestAKnownKeySurvivesAnIssuerOutage(t *testing.T) {
 	if _, err := v.Verify(context.Background(), s.Token(s.claims())); err != nil {
 		t.Fatal(err)
 	}
-	s.Server.Close()
+	s.Answer(status(http.StatusServiceUnavailable))
 	clock = clock.Add(keySetLifetime + time.Minute)
 	claims := s.claims()
 	claims["exp"] = clock.Add(time.Minute).Unix()

@@ -46,6 +46,9 @@ const (
 	codeAttestingRunUsed  = "CREDENTIAL_ATTESTING_RUN_USED"
 	codeNotAttested       = "CREDENTIAL_NOT_ATTESTED"
 	codeSpendHeld         = "CREDENTIAL_SPEND_HELD"
+	// codeSpendFromAttestingRun is the service's own: the contract takes a
+	// spend from any protected workflow_run run, the attesting run among them.
+	codeSpendFromAttestingRun = "CREDENTIAL_SPEND_FROM_ATTESTING_RUN"
 )
 
 const (

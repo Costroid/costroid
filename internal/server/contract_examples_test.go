@@ -88,17 +88,30 @@ var contractStatus = map[string]int{
 	"UNPARSEABLE_FILE":                    http.StatusAccepted,
 }
 
+// contractRetryAfter is the Retry-After the contract gives a refusal with one.
+var contractRetryAfter = map[string]string{"INSTALLATION_PROOF_KEYS_UNAVAILABLE": "60"}
+
 // answered is an answer as the walk compares it: the status, the refusal's
-// code, and for a batch the rows the pull request its rows state reads after
-// it.
+// code and its Retry-After, and for a batch the rows the pull request its
+// rows state reads after it.
 type answered struct {
-	status int
-	code   string
-	filed  int
+	status     int
+	code       string
+	retryAfter string
+	filed      int
 }
 
 func (a answered) String() string {
-	return fmt.Sprintf("%d %s, %d row(s) filed", a.status, cmp.Or(a.code, "(no refusal)"), a.filed)
+	retry := ""
+	if a.retryAfter != "" {
+		retry = ", Retry-After " + a.retryAfter
+	}
+	return fmt.Sprintf("%d %s%s, %d row(s) filed", a.status, cmp.Or(a.code, "(no refusal)"), retry, a.filed)
+}
+
+// contractRefusal is the contract's answer of a refusal code.
+func contractRefusal(code string) answered {
+	return answered{status: contractStatus[code], code: code, retryAfter: contractRetryAfter[code]}
 }
 
 // raw is a value's JSON.
@@ -196,7 +209,7 @@ func credentialVector(t *testing.T, name string) credentialCase {
 // contractAnswer is what the contract answers a vector.
 func (c credentialCase) contractAnswer() answered {
 	if c.Refusal != nil {
-		return answered{status: contractStatus[*c.Refusal], code: *c.Refusal}
+		return contractRefusal(*c.Refusal)
 	}
 	if c.Effect != nil && *c.Effect == "unchanged" {
 		return answered{status: http.StatusOK}
@@ -207,8 +220,7 @@ func (c credentialCase) contractAnswer() answered {
 // refusedBy is the contract's answer to an example under rejected/, whose
 // name is <schema>.<code>.<case>.json.
 func refusedBy(name string) answered {
-	code := strings.Split(strings.TrimPrefix(name, "rejected/"), ".")[1]
-	return answered{status: contractStatus[code], code: code}
+	return contractRefusal(strings.Split(strings.TrimPrefix(name, "rejected/"), ".")[1])
 }
 
 // contractWorld is costroid serve on Postgres for one case: a GitHub issuer
@@ -403,7 +415,7 @@ func onTheWire(t *testing.T, body json.RawMessage, fields map[string]string) []b
 // rows the examples' pull request holds, under the tenant's ingest key.
 func (w *contractWorld) reduce(t *testing.T, got answer, batch bool) answered {
 	t.Helper()
-	reduced := answered{status: got.status}
+	reduced := answered{status: got.status, retryAfter: got.header.Get("Retry-After")}
 	if got.status/100 != 2 {
 		reduced.code = got.code(t)
 	}
@@ -496,7 +508,7 @@ func ingestVector(t *testing.T, name string, at func([]byte) []byte) (ingestCase
 	}
 	contract := answered{status: http.StatusAccepted, filed: len(vector.Rows)}
 	if vector.Refusal != nil {
-		contract = answered{status: contractStatus[*vector.Refusal], code: *vector.Refusal}
+		contract = contractRefusal(*vector.Refusal)
 	}
 	return batch, contract
 }
@@ -669,7 +681,7 @@ func developerMachine(t *testing.T) walked {
 	}
 	batch := ingestCase{claims: claimsOf(t, "RunTokenClaims.json"), rows: [][]byte{row.Bytes()}}
 	batch.at = issuedAt(t, batch.claims, nil)
-	return batchWalk(name, answered{status: contractStatus["ROW_ORIGIN_REFUSED"], code: "ROW_ORIGIN_REFUSED"}, batch)
+	return batchWalk(name, contractRefusal("ROW_ORIGIN_REFUSED"), batch)
 }
 
 // exampleNames lists the held examples whose names begin with any prefix, in
@@ -706,13 +718,14 @@ const (
 	rowNoRunToken    = "A row without a run token"
 	rowStatedPull    = "A pull request the token does not name"
 	rowEventAndRef   = "The run token's event and ref"
-	unsettledKeySet  = "an issuer's key set the service cannot read"
+	rowKeySet        = "An issuer's key set that cannot be read"
+	rowAttestingRun  = "A spend from the attesting run"
 	unsettledOwnerID = "an owner the service binds by its login"
 )
 
 // unsettled are differences whose end is not decided yet. The walk holds the
 // service's answer to each, so a change shows, and the page states none.
-var unsettled = map[string]bool{unsettledKeySet: true, unsettledOwnerID: true}
+var unsettled = map[string]bool{unsettledOwnerID: true}
 
 // carried is the contract's answer on the service's wire, where only the
 // service's own form of it differs, and the rows that say so.
@@ -734,6 +747,8 @@ func carried(contract answered, batch bool) (answered, []string) {
 		return answered{status: http.StatusForbidden, code: codeJoinKey}, []string{rowBatchFails}
 	case "ROW_ORIGIN_REFUSED", "UNPARSEABLE_FILE":
 		return answered{status: http.StatusUnprocessableEntity, code: codeInvalidRow}, []string{rowBatchFails}
+	case "INSTALLATION_PROOF_KEYS_UNAVAILABLE":
+		return answered{status: http.StatusServiceUnavailable, code: codeKeysUnavailable, retryAfter: contract.retryAfter}, []string{rowKeySet}
 	}
 	return contract, nil
 }
@@ -743,18 +758,14 @@ func carried(contract answered, batch bool) (answered, []string) {
 var answeredOtherwise = map[string]onTheService{
 	"rejected/CredentialCase.INSTALLATION_NOT_BOUND.a-revoked-installation-and-an-expired-token.json": {
 		answered{status: http.StatusUnauthorized, code: codeAuth}, []string{rowOrder, rowRunToken}},
-	"rejected/CredentialCase.INSTALLATION_PROOF_KEYS_UNAVAILABLE.the-key-set-is-down.json": {
-		answered{status: http.StatusUnauthorized, code: codeAuth}, []string{unsettledKeySet}},
-	"rejected/CredentialCase.INSTALLATION_PROOF_KEYS_UNAVAILABLE.the-key-set-is-down-for-an-unsigned-token.json": {
-		answered{status: http.StatusUnauthorized, code: codeAuth}, []string{unsettledKeySet}},
 	"rejected/CredentialCase.RUN_TOKEN_OWNER_MISMATCH.a-gitlab-installation-while-the-keys-are-down.json": {
-		answered{status: http.StatusUnauthorized, code: codeAuth}, []string{rowOrder, unsettledKeySet}},
+		answered{status: http.StatusServiceUnavailable, code: codeKeysUnavailable, retryAfter: "60"}, []string{rowOrder, rowKeySet}},
 	"rejected/CredentialCase.TOOL_INPUT_INVALID.a-pull-request-token-with-a-spend-as-a-number.json": {
 		answered{status: http.StatusForbidden, code: codeRunUnprotected}, []string{rowOrder}},
 	"rejected/CredentialCase.RUN_TOKEN_INVALID.another-audience-of-another-owner.json": {
 		answered{status: http.StatusForbidden, code: codeNoTenant}, []string{rowAudience, rowOwner}},
 	"rejected/CredentialCase.RUN_TOKEN_INVALID.attestation-audience-on-the-spend-path.json": {
-		answered{status: http.StatusNoContent}, []string{rowAudience, rowWrite}},
+		answered{status: http.StatusForbidden, code: codeSpendFromAttestingRun}, []string{rowAudience, rowAttestingRun}},
 	"rejected/CredentialCase.RUN_TOKEN_INVALID.audience-of-another-attempt.json": {
 		answered{status: http.StatusNoContent}, []string{rowAudience, rowWrite}},
 	"rejected/CredentialCase.RUN_TOKEN_INVALID.audience-of-another-key.json": {
