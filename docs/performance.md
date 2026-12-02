@@ -31,21 +31,43 @@ Last local reading, pinned with `taskset -c 0,1`, load average 4.7:
 
 ## The per-PR view
 
-`make bench-view` starts Postgres in Docker and writes one million rows for one tenant and 100,000 for a second, so row level security has rows to exclude. It then sends 3,000 requests for pull requests sampled by their row count, over HTTP, under each repository's CI token, reading both names each repository's id has carried. It prints the p50 and p99 and fails when the p99 reaches 200 ms. For each of its five slowest requests it prints the time spent in the admission that finds the token's tenant, in the view's read and in the spend's read. `make check` ends with it.
+`make bench-view` starts Postgres in Docker and writes one million rows for one tenant and 100,000 for a second, so row level security has rows to exclude. It then sends 3,000 requests for pull requests sampled by their row count, over HTTP, under each repository's CI token, reading both names each repository's id has carried. It prints when the timed requests start and the machine's load average then, the p50, the p99 and the slowest request, and fails when the p99 reaches 200 ms. For each of its five slowest requests, and every slow one, it prints when the request started, the time spent in the admission that finds the token's tenant, in the view's read and in the spend's read, and the time the store takes to read the same pull request again once the timed requests are done. `make check` ends with it.
+
+A request of 500 ms or more is slow. The benchmark reads a slow request's pull request again:
+
+- If it reads in 500 ms or more again, the time is the read's own: its rows, its plan or a lock it waits on. The run prints it as a `slow read`, with both times, and fails.
+- If it reads in less, the time went to something that ran beside the request, such as a stall of the machine. The run prints it as a `stall`, with the load average as it ended, and passes. The p99 bar still holds the run.
 
 Every pair of repository id and name the timed requests present is in the ledger already, as in a ledger past each repository's first job, so no timed request writes. Before the timed requests, the benchmark sends five views under a name the ledger does not hold yet, then the same five again. The first token of a name keeps the pair in its admission's transaction, once. Every later token of the name finds it kept and writes nothing.
 
-Last local readings, on 2026-12-02, on all 32 cores, three runs of `make bench-view` in a row, load average 6.2 as the first started and 2.8 as the last ended:
+Last local readings, on 2026-12-02, on all 32 cores, five runs of `make bench-view` in a row, load average 8.7 as the first started and 7.1 as the last ended:
 
 | Run | p50 | p99 | max |
 | --- | --- | --- | --- |
-| 1 | 17.8 ms | 56.4 ms | 119.4 ms |
-| 2 | 16.4 ms | 48.6 ms | 72.8 ms |
-| 3 | 17.0 ms | 51.5 ms | 79.0 ms |
+| 1 | 16.3 ms | 49.6 ms | 99.9 ms |
+| 2 | 17.6 ms | 51.0 ms | 76.8 ms |
+| 3 | 17.1 ms | 48.3 ms | 86.1 ms |
+| 4 | 16.2 ms | 49.8 ms | 63.8 ms |
+| 5 | 16.9 ms | 61.8 ms | 197.3 ms |
 
-The heaviest pull request held 1,869 to 1,913 rows. In those runs the admission of a name's first token took 5.6 to 14.9 ms, and of its next token 5.1 to 8.7 ms. The benchmark's Postgres runs with `fsync` off, so the disk flush of that one commit is not in these figures.
+The heaviest pull request held 1,903 to 1,944 rows. In those runs the admission of a name's first token took 5.3 to 18.5 ms, and of its next token 5.0 to 8.1 ms. The benchmark's Postgres runs with `fsync` off, so the disk flush of that one commit is not in these figures.
 
-A run in `make check` earlier the same day had one request of 3,165.7 ms, and another of 2,322.3 ms in a second `make check`; the p99 held in both. Twelve runs since, each printing its slowest requests, did not repeat it. Their slowest request was 612.8 ms, at load average 7.8, spent in the view's read of a small pull request, beside a next request slow in its view's read too. No timed request in them wrote.
+Four of run 5's five slowest requests came within 7 seconds of each other as the load rose. Their time was spread over the admission, the view's read, the spend's read and the service outside the store.
+
+### The slowest request
+
+On 2026-12-02 three runs of `make check` on this machine each had one request of 1.4 to 3.2 seconds: 1,382 ms, 2,322 ms and 3,166 ms. A run of `make bench-view` had one of 612.8 ms. The p99 held in all four. The 1,382 ms request spent 1,369 ms in the view's read of a small pull request, and the 612.8 ms request spent 595.6 ms in the same read of another.
+
+The read's plan does not explain them. Measured the same day:
+
+- Every pull request the benchmark samples reads with one plan: an index scan of `focus_rows_pull_request` on the tenant, the repository's names and the pull request, with the subqueries of `ledger_rows` run for each row by its row id. The planner estimated 1 row for a pull request of 7 and 319 for one of 1,888, and its costs ran from 97 to 18,507. Postgres compiles a statement with JIT from a cost of 100,000. From the prepared statement's sixth run on a connection, Postgres ran its generic plan, which has the same shape.
+- Each of the 4,614 pull requests one seed's benchmark samples, read straight from the store three times in turn, read in 122 ms or less, and none was slow twice. The slow reads came several in a row, each of a different pull request.
+- In 63 runs of 3,000 requests at load averages of 1.8 to 12.8, the slowest request of a run took 63 to 219 ms. In 60 of them Postgres logged every statement that took 100 ms or more, with its plan, and no statement of a timed request did.
+- The code before repository ids read one name with `repo = $1`. It reads with the same plan. Under CI tokens, four of its runs read p50 12.3 to 13.6 ms, p99 49.9 to 57.1 ms and their slowest request in 70.7 to 95.8 ms.
+
+So the plan is not what made those four requests slow. What did is not established. A run with such a request now prints it as a `stall` or a `slow read`, and fails on a slow read only, so a stall of the machine never fails the benchmark and a slow read never passes it.
+
+The bound of 500 ms is 2.5 times the p99 bar, and more than twice the slowest request of any of the 63 runs. Each of the four requests above was over it.
 
 ## Ingest
 

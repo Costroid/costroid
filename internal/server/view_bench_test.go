@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -26,7 +27,15 @@ const (
 	benchRepos  = 20
 	benchPulls  = 20_000
 	benchTarget = 200 * time.Millisecond
-	benchPaths  = 5_000
+	// benchSlowest is the time at which a request is slow. The benchmark
+	// reads a slow request's pull request again once the timed requests are
+	// done. If it reads slowly again, the time is the read's own, by its rows,
+	// its plan or a lock it waits on, and the run fails with both times. If
+	// it reads fast again, the time went to something that ran beside the
+	// request, a stall of the machine, and the run prints it as one and
+	// passes. docs/performance.md says why the bound is 500 ms.
+	benchSlowest = 500 * time.Millisecond
+	benchPaths   = 5_000
 	// A second tenant, so row level security has rows to exclude.
 	benchOtherRows = 100_000
 )
@@ -140,8 +149,9 @@ type benchPath struct {
 }
 
 type viewBench struct {
-	world *world
-	paths []benchPath
+	world  *world
+	tenant store.TenantID
+	paths  []benchPath
 	// tokens holds a CI token of each repository, by its name.
 	tokens map[string]string
 	max    int64
@@ -194,11 +204,14 @@ func (l *timedLedger) GatewaySpend(ctx context.Context, tenant store.TenantID, r
 	return l.Store.GatewaySpend(ctx, tenant, repo, pr)
 }
 
-// benchSample is one timed request: its place in the run, what it read,
-// whether its admission kept a new pair of repository id and name, whether it
-// was its repository's first request in the run, and where its time went.
+// benchSample is one timed request: its place in the run, when it started,
+// the machine's load average then if the request was slow, what it read, whether its admission kept a new pair of repository id and
+// name, whether it was its repository's first request in the run, and where
+// its time went.
 type benchSample struct {
 	index      int
+	at         time.Time
+	load       string
 	read       benchPath
 	took       time.Duration
 	ledger     ledgerTimes
@@ -207,11 +220,37 @@ type benchSample struct {
 }
 
 func (s benchSample) String() string {
-	pr := s.read.path[len("/v1/pulls/"):strings.Index(s.read.path, "?")]
-	return fmt.Sprintf("request %d, %s #%s: %s; admission %s, view %s, spend %s, elsewhere %s; new pair %t, repository's first request %t",
-		s.index, s.read.repo, pr, s.took.Round(time.Microsecond), s.ledger.admission.Round(time.Microsecond),
+	return fmt.Sprintf("request %d at %s, %s #%s: %s; admission %s, view %s, spend %s, elsewhere %s; new pair %t, repository's first request %t",
+		s.index, s.at.UTC().Format("15:04:05.000"), s.read.repo, s.read.pr(), s.took.Round(time.Microsecond), s.ledger.admission.Round(time.Microsecond),
 		s.ledger.view.Round(time.Microsecond), s.ledger.spend.Round(time.Microsecond),
 		(s.took - s.ledger.admission - s.ledger.view - s.ledger.spend).Round(time.Microsecond), s.newName, s.firstToken)
+}
+
+// pr is the pull request the path reads.
+func (p benchPath) pr() string {
+	return p.path[len("/v1/pulls/"):strings.Index(p.path, "?")]
+}
+
+// readAgain times the view's read of the request's pull request once more,
+// through the store the requests read.
+func readAgain(b *testing.B, state viewBench, slow benchSample) time.Duration {
+	b.Helper()
+	name := strings.TrimPrefix(slow.read.repo, "github.com/")
+	started := time.Now()
+	if _, err := state.ledger.PullRequest(context.Background(), state.tenant, store.Repo{Name: slow.read.repo, ID: oidctest.ID(name)}, slow.read.pr()); err != nil {
+		b.Fatal(err)
+	}
+	return time.Since(started)
+}
+
+// loadAverage is the machine's load average over the last minute, as
+// /proc/loadavg states it, or "unknown" where the machine has no such file.
+func loadAverage() string {
+	data, err := os.ReadFile("/proc/loadavg")
+	if fields := strings.Fields(string(data)); err == nil && len(fields) > 0 {
+		return fields[0]
+	}
+	return "unknown"
 }
 
 func setupViewBench(b *testing.B) viewBench {
@@ -262,7 +301,7 @@ func setupViewBench(b *testing.B) viewBench {
 		}
 		return count
 	}
-	return viewBench{world: w, paths: benchPathsFrom(b, owner, a), tokens: tokens, max: heaviestPull(b, owner, a), ledger: ledger, names: names}
+	return viewBench{world: w, tenant: a, paths: benchPathsFrom(b, owner, a), tokens: tokens, max: heaviestPull(b, owner, a), ledger: ledger, names: names}
 }
 
 // benchFreshNames is how many names the benchmark presents for the first
@@ -291,7 +330,7 @@ func firstTokens(b *testing.B, state viewBench) {
 			if got.status != http.StatusOK {
 				b.Fatalf("status %d: %s", got.status, got.body)
 			}
-			sample := benchSample{index: n, read: read, took: took, ledger: state.ledger.take(), newName: state.names() > names}
+			sample := benchSample{index: n, at: started, read: read, took: took, ledger: state.ledger.take(), newName: state.names() > names}
 			fmt.Printf("%s: %s\n", which, sample)
 		}
 	}
@@ -324,7 +363,8 @@ func percentile(sorted []time.Duration, percent int) time.Duration {
 // repository's CI token and row level security, on one million rows of one
 // tenant. Each read takes the two names the repository's id has carried, and
 // leaves out the rows another repository's id stated. It fails past the
-// 200 ms bar, so a green run is the measurement holding.
+// 200 ms bar at p99, or when a request reaches benchSlowest and its pull
+// request reads slowly again, so a green run is the measurement holding.
 func BenchmarkPullRequestView(b *testing.B) {
 	state := setupViewBench(b)
 	random := rand.New(rand.NewPCG(1, 2))
@@ -332,6 +372,7 @@ func BenchmarkPullRequestView(b *testing.B) {
 	var timed []benchSample
 	firstTokens(b, state)
 	seen, names := map[string]bool{}, state.names()
+	fmt.Printf("timed requests from %s, load %s\n", time.Now().UTC().Format("15:04:05.000"), loadAverage())
 	for b.Loop() {
 		read := state.paths[random.IntN(len(state.paths))]
 		state.ledger.take()
@@ -344,22 +385,42 @@ func BenchmarkPullRequestView(b *testing.B) {
 		}
 		b.StopTimer()
 		after := state.names()
-		timed = append(timed, benchSample{index: len(timed), read: read, took: took, ledger: state.ledger.take(), newName: after > names, firstToken: !seen[read.repo]})
+		sample := benchSample{index: len(timed), at: started, read: read, took: took, ledger: state.ledger.take(), newName: after > names, firstToken: !seen[read.repo]}
+		if took >= benchSlowest {
+			sample.load = loadAverage()
+		}
+		timed = append(timed, sample)
 		seen[read.repo], names = true, after
 		b.StartTimer()
 	}
 	b.StopTimer()
 	slices.SortFunc(timed, func(x, y benchSample) int { return cmp.Compare(y.took, x.took) })
-	for _, slow := range timed[:min(5, len(timed))] {
-		fmt.Printf("slow: %s\n", slow)
+	var slowReads []string
+	for i, slow := range timed {
+		if i >= 5 && slow.took < benchSlowest {
+			break
+		}
+		again := readAgain(b, state, slow).Round(time.Microsecond)
+		switch {
+		case slow.took < benchSlowest:
+			fmt.Printf("slow: %s; read again in %s\n", slow, again)
+		case again < benchSlowest:
+			fmt.Printf("stall: %s; load %s; read again in %s, so the time went to what ran beside it\n", slow, slow.load, again)
+		default:
+			fmt.Printf("slow read: %s; load %s; read again in %s\n", slow, slow.load, again)
+			slowReads = append(slowReads, fmt.Sprintf("%s #%s in %s, then %s", slow.read.repo, slow.read.pr(), slow.took.Round(time.Microsecond), again))
+		}
 	}
 	slices.Sort(samples)
-	p50, p99 := percentile(samples, 50), percentile(samples, 99)
+	p50, p99, slowest := percentile(samples, 50), percentile(samples, 99), samples[len(samples)-1]
 	b.ReportMetric(p50.Seconds()*1000, "p50-ms")
 	b.ReportMetric(p99.Seconds()*1000, "p99-ms")
 	fmt.Printf("per-PR view: %d requests over %d rows, heaviest pull request %d rows: p50 %s, p99 %s, max %s\n",
-		len(samples), benchRows, state.max, p50, p99, samples[len(samples)-1])
+		len(samples), benchRows, state.max, p50, p99, slowest)
 	if p99 >= benchTarget {
 		b.Fatalf("p99 %s is at or over %s", p99, benchTarget)
+	}
+	if len(slowReads) > 0 {
+		b.Fatalf("%d requests took %s or more and their pull requests read slowly again: %s", len(slowReads), benchSlowest, strings.Join(slowReads, "; "))
 	}
 }

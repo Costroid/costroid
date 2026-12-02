@@ -110,6 +110,28 @@ func TestEveryPerformanceFigureIsABarAJobHoldsOrADatedReading(t *testing.T) {
 	}
 }
 
+// slowRequest is the page's sentence that says when the per-PR view's
+// benchmark calls a request slow.
+var slowRequest = regexp.MustCompile(`A request of ([0-9]+) ms or more is slow\.`)
+
+// TestThePageStatesTheTimeTheViewBenchmarkCallsARequestSlow holds the page's
+// bound for a slow request to the constant the benchmark reads slow requests
+// by.
+func TestThePageStatesTheTimeTheViewBenchmarkCallsARequestSlow(t *testing.T) {
+	stated := slowRequest.FindStringSubmatch(readFile(t, performancePage))
+	if stated == nil {
+		t.Fatal("the page does not say when a request of the per-PR view is slow")
+	}
+	amount, err := strconv.Atoi(stated[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(repositoryRoot, "internal", "server", "view_bench_test.go")
+	if page, code := time.Duration(amount)*time.Millisecond, constantDuration(t, file, "benchSlowest"); page != code {
+		t.Errorf("the page calls a request slow from %s, and the benchmark from %s", page, code)
+	}
+}
+
 // figureFailures names each test or benchmark function of the package in dir
 // that pattern matches and that fails the run where a comparison of order
 // holds: a floor or a ceiling on a figure it measured.
