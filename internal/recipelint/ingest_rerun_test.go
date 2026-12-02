@@ -2,7 +2,7 @@ package recipelint
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/csv"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,7 +10,6 @@ import (
 	osexec "os/exec"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -22,22 +21,35 @@ const (
 	rerunRun          = "16873409921"
 )
 
-// rerunPlatform stands for Costroid Platform under integration/v0.7: it keeps
-// each batch's bytes and answers the same bytes again 200, as the contract's
-// table of a batch id says, and any other PUT 202. It also issues the job's
-// OIDC token.
+// rerunPlatform stands for Costroid Platform under integration/v0.7, and
+// answers a batch as the contract's table of a batch id does. The same bytes
+// again answer 200 and change nothing, whichever attempt's run token carries
+// them. Other bytes replace the batch's rows, unless the batch holds
+// token_verified rows and the token names another attempt: that is 409
+// EXPORT_BATCH_RUN_BOUND, and nothing is stored. It also issues the job's
+// OIDC token, which names the attempt of the job that asks for it.
 type rerunPlatform struct {
 	server *httptest.Server
 
 	mu       sync.Mutex
-	batches  map[string][]byte
+	attempt  string
+	batches  map[string]rerunBatch
 	sent     []string
 	answered []int
 }
 
+// rerunBatch is a batch's active bytes, the attempt whose token sent them, and
+// the rows they hold.
+type rerunBatch struct {
+	body     []byte
+	attempt  string
+	rows     int
+	verified bool
+}
+
 func newRerunPlatform(t *testing.T) *rerunPlatform {
 	t.Helper()
-	p := &rerunPlatform{batches: map[string][]byte{}}
+	p := &rerunPlatform{batches: map[string]rerunBatch{}}
 	p.server = httptest.NewServer(http.HandlerFunc(p.serve))
 	t.Cleanup(p.server.Close)
 	return p
@@ -49,25 +61,51 @@ func (p *rerunPlatform) serve(w http.ResponseWriter, r *http.Request) {
 	batch, export := strings.CutPrefix(r.URL.Path, "/api/integration/v0.7/exports/")
 	switch {
 	case r.URL.Path == "/oidc":
-		w.Write([]byte(`{"value":"a-run-token"}`))
+		w.Write([]byte(`{"value":"run-token-of-attempt-` + p.attempt + `"}`))
 	case r.URL.Path == "/api/integration/v0.7/identity":
 		w.Write([]byte(`{"contract":{"version":"0.7","tag_set":"tags/v0.5","focus_row":"focus-row/v0.6"},"tenant":{"id":"org_01JEXAMPLE0001"}}`))
 	case export && r.Method == http.MethodPut:
-		body, _ := io.ReadAll(r.Body)
-		status := http.StatusAccepted
-		if held, found := p.batches[batch]; found && bytes.Equal(held, body) {
-			status = http.StatusOK
-		}
-		p.batches[batch] = body
+		status, answer := p.put(batch, r)
 		p.sent, p.answered = append(p.sent, batch), append(p.answered, status)
 		w.WriteHeader(status)
-		w.Write([]byte(`{"status":"ingested","rows":1,"dropped_tag_keys":0,"failure":null}`))
+		w.Write([]byte(answer))
 	case export:
 		w.Write([]byte(`{"status":"ingested","rows":1,"dropped_tag_keys":0,"failure":null}`))
 	default:
 		w.WriteHeader(http.StatusNotFound)
 		w.Write([]byte(`{"error":{"code":"NOT_FOUND","message":"Not found."}}`))
 	}
+}
+
+// put answers PUT /exports/{batch_id} by the contract's table: a repeat, then
+// a batch bound to another attempt, then a new batch or a restatement.
+func (p *rerunPlatform) put(batch string, r *http.Request) (int, string) {
+	attempt := strings.TrimPrefix(r.Header.Get("Costroid-Run-Token"), "run-token-of-attempt-")
+	body, err := io.ReadAll(r.Body)
+	records, csvErr := csv.NewReader(bytes.NewReader(body)).ReadAll()
+	held, found := p.batches[batch]
+	switch {
+	case err != nil || csvErr != nil || len(records) < 2:
+		return http.StatusBadRequest, `{"error":{"code":"TOOL_INPUT_INVALID","message":"Not a CSV of rows."}}`
+	case found && bytes.Equal(held.body, body):
+		return http.StatusOK, `{"status":"ingested","rows":1,"dropped_tag_keys":0,"failure":null}`
+	case found && held.verified && held.attempt != attempt:
+		return http.StatusConflict, `{"error":{"code":"EXPORT_BATCH_RUN_BOUND","message":"This batch belongs to attempt ` + held.attempt + ` of its run."}}`
+	}
+	p.batches[batch] = rerunBatch{body: body, attempt: attempt, rows: len(records) - 1, verified: bytes.Contains(body, []byte("token_verified"))}
+	return http.StatusAccepted, `{"status":"ingested","rows":1,"dropped_tag_keys":0,"failure":null}`
+}
+
+// stored counts the rows of every batch the platform holds: what its totals
+// count.
+func (p *rerunPlatform) stored() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	rows := 0
+	for _, batch := range p.batches {
+		rows += batch.rows
+	}
+	return rows
 }
 
 // job is the environment GitHub gives a job of attempt of the example run.
@@ -133,15 +171,26 @@ func onTheRunner(t *testing.T, s *shell, temp string) {
 // runner whose temp directory is temp, and returns what it printed.
 func (p *rerunPlatform) ingest(t *testing.T, s *shell, temp, rows, attempt string) string {
 	t.Helper()
-	code, output := s.run("ingest.sh", job(attempt,
-		"RUNNER_TEMP="+temp, "HOME="+t.TempDir(), "COSTROID_ROWS="+rows,
-		"COSTROID_PLATFORM_URL="+p.server.URL, "COSTROID_PLATFORM_INSTALLATION_ID=github-owner:7204411",
-		"COSTROID_PLATFORM_TOKEN="+testPlatformToken,
-		"ACTIONS_ID_TOKEN_REQUEST_URL="+p.server.URL+"/oidc", "ACTIONS_ID_TOKEN_REQUEST_TOKEN=request-token")...)
+	code, output := p.stage(s, temp, rows, attempt, job(attempt))
 	if code != 0 || strings.Contains(output, "::warning::") {
 		t.Fatalf("attempt %s: exit %d: %s", attempt, code, output)
 	}
 	return output
+}
+
+// stage runs the ingest stage to the platform with the built binary, as a job
+// of attempt whose environment GitHub gives as env, on a runner whose temp
+// directory is temp, and returns its exit and what it printed.
+func (p *rerunPlatform) stage(s *shell, temp, rows, attempt string, env []string) (int, string) {
+	s.t.Helper()
+	p.mu.Lock()
+	p.attempt = attempt
+	p.mu.Unlock()
+	return s.run("ingest.sh", append(slices.Clone(env),
+		"RUNNER_TEMP="+temp, "HOME="+s.t.TempDir(), "COSTROID_ROWS="+rows,
+		"COSTROID_PLATFORM_URL="+p.server.URL, "COSTROID_PLATFORM_INSTALLATION_ID=github-owner:7204411",
+		"COSTROID_PLATFORM_TOKEN="+testPlatformToken,
+		"ACTIONS_ID_TOKEN_REQUEST_URL="+p.server.URL+"/oidc", "ACTIONS_ID_TOKEN_REQUEST_TOKEN=request-token")...)
 }
 
 // TestTheIngestStageRunAgainSendsTheFirstAttemptsBatch writes a run's rows in
@@ -199,70 +248,5 @@ printf '200 '`)
 	}
 	if first, again := read(t, filepath.Join(s.root, "argv-0")), read(t, filepath.Join(s.root, "argv-1")); first != again {
 		t.Errorf("the job run again posts otherwise:\n%s\nthe first:\n%s", again, first)
-	}
-}
-
-// TestAGhAwFollowUpReadJobRunAgainSendsItsRowsAsASecondBatch runs the gh-aw
-// follow-up's read step, the recipe's own command, as the read job of attempt
-// 1 and again as that job run alone in attempt 2, each on a runner of its own
-// that fetched the same finished run's usage. GitHub re-runs the jobs that
-// need a job run again, so the ingest job runs in attempt 2 too, and sends
-// the rows attempt 2 kept. The agent did not run again: the rows are byte for
-// byte the first attempt's, and only the result object's attempt differs. No
-// file the read job is given states the attempt of the run that spent, so
-// export names a second batch for the same charges. docs/export.md states
-// this. A guard that reads a batch whose bytes are an earlier batch's once
-// rests on the bytes being equal, which this test holds.
-func TestAGhAwFollowUpReadJobRunAgainSendsItsRowsAsASecondBatch(t *testing.T) {
-	recipe := read(t, filepath.Join(recipesDir, ghAwFollowUpRecipe))
-	if !strings.Contains(recipe, "        run: "+ghAwIngestRun+"\n") {
-		t.Fatalf("the recipe's read step no longer runs %s", ghAwIngestRun)
-	}
-	s := newShell(t)
-	costroidOnPath(t, s)
-	platform := newRerunPlatform(t)
-	var rows, objects []string
-	for _, attempt := range []string{"1", "2"} {
-		temp := t.TempDir()
-		onTheRunner(t, s, temp)
-		if err := os.CopyFS(filepath.Join(temp, "gh-aw-usage"), os.DirFS("../adapter/ghaw/testdata/0.29.0/claude/usage")); err != nil {
-			t.Fatal(err)
-		}
-		command := osexec.Command("bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", ghAwIngestRun)
-		command.Env = job(attempt, "PATH="+s.bin+":/usr/bin:/bin", "HOME="+t.TempDir(), "RUNNER_TEMP="+temp, "GITHUB_EVENT_NAME=workflow_run")
-		if output, err := command.CombinedOutput(); err != nil {
-			t.Fatalf("attempt %s: the read step: %v: %s", attempt, err, output)
-		}
-		fetched := filepath.Join(temp, "costroid-rows-in")
-		if err := os.Mkdir(fetched, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		for _, name := range []string{"costroid-rows.jsonl", "costroid-rows.run.json"} {
-			write(t, filepath.Join(fetched, name), read(t, filepath.Join(temp, name)))
-		}
-		rows = append(rows, read(t, filepath.Join(temp, "costroid-rows.jsonl")))
-		objects = append(objects, read(t, filepath.Join(temp, "costroid-rows.run.json")))
-		platform.ingest(t, s, temp, filepath.Join(fetched, "costroid-rows.jsonl"), attempt)
-	}
-	if rows[0] == "" || rows[0] != rows[1] {
-		t.Errorf("the job run again wrote other rows:\n%s\nthe first:\n%s", rows[1], rows[0])
-	}
-	for i, object := range objects {
-		var stated struct {
-			CIRun struct {
-				ID      int64 `json:"id"`
-				Attempt int   `json:"attempt"`
-			} `json:"ci_run"`
-		}
-		if err := json.Unmarshal([]byte(object), &stated); err != nil || strconv.FormatInt(stated.CIRun.ID, 10) != rerunRun || stated.CIRun.Attempt != i+1 {
-			t.Errorf("attempt %d's result object states run %d, attempt %d: %v", i+1, stated.CIRun.ID, stated.CIRun.Attempt, err)
-		}
-	}
-	first, second := rerunRepositoryID+"-"+rerunRun+"-1", rerunRepositoryID+"-"+rerunRun+"-2"
-	if !slices.Equal(platform.sent, []string{first, second}) || !slices.Equal(platform.answered, []int{http.StatusAccepted, http.StatusAccepted}) {
-		t.Errorf("the stage sent %q, answered %v; want %s and %s, each a batch of its own", platform.sent, platform.answered, first, second)
-	}
-	if !bytes.Equal(platform.batches[first], platform.batches[second]) {
-		t.Error("the two batches hold other bytes")
 	}
 }

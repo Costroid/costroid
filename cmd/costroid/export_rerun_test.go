@@ -5,9 +5,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/Costroid/costroid/internal/adapter/ghaw"
+	"github.com/Costroid/costroid/internal/focus"
 )
 
 // laterAttempt is the contract's restatement vector of a later attempt that
@@ -156,6 +160,66 @@ func TestASecondSendInOneAttemptAfterRowsWereAddedReplacesItsBatch(t *testing.T)
 	want := []string{"903114-16873409921-1", "903114-16873409921-1"}
 	if !slices.Equal(platform.sent, want) || !slices.Equal(platform.answered, []int{http.StatusAccepted, http.StatusAccepted}) || platform.stored() != 12 {
 		t.Errorf("sent %q, answered %v, the platform holds %d rows; want %q, each accepted, and 12 rows", platform.sent, platform.answered, platform.stored(), want)
+	}
+}
+
+// TestRowsAreTakenAsReadFromAnEndedRunOnlyWhenBothStatementsHold sends gh-aw
+// rows that attempt 1 of the example run wrote, from a job of attempt 2 of a
+// run that workflow_run started when attempt 3 of run 16873400517 completed:
+// the batch is named for attempt 3. When either statement fails, as when a
+// row names another agent, the event is another, the run had not completed,
+// the event file cannot be read or names no attempt, or no result object of
+// this run stands beside the rows, the batch is named as before, and export
+// says nothing of an ended run.
+func TestRowsAreTakenAsReadFromAnEndedRunOnlyWhenBothStatementsHold(t *testing.T) {
+	completed := `{"action":"completed","workflow_run":{"id":16873400517,"run_attempt":3}}`
+	ghAw := func(int, map[string]string) {}
+	oneOther := func(row int, tags map[string]string) {
+		if row == 4 {
+			tags[focus.TagAgent] = "claude-code"
+		}
+	}
+	for name, test := range map[string]struct {
+		event, eventFile string
+		agent            func(row int, tags map[string]string)
+		object           bool
+		want             string
+	}{
+		"both hold":                    {"workflow_run", completed, ghAw, true, "903114-16873409921-3"},
+		"a row of another agent":       {"workflow_run", completed, oneOther, true, "903114-16873409921-1"},
+		"a push":                       {"push", completed, ghAw, true, "903114-16873409921-1"},
+		"a run that has not completed": {"workflow_run", strings.Replace(completed, "completed", "in_progress", 1), ghAw, true, "903114-16873409921-1"},
+		"no event file":                {"workflow_run", "", ghAw, true, "903114-16873409921-1"},
+		"an attempt of 0":              {"workflow_run", strings.Replace(completed, `"run_attempt":3`, `"run_attempt":0`, 1), ghAw, true, "903114-16873409921-1"},
+		"no result object":             {"workflow_run", completed, ghAw, false, "903114-16873409921-2"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			platform := newAttemptPlatform(t)
+			platform.env["GITHUB_EVENT_NAME"] = test.event
+			if test.eventFile != "" {
+				platform.env["GITHUB_EVENT_PATH"] = filepath.Join(t.TempDir(), "event.json")
+				if err := os.WriteFile(platform.env["GITHUB_EVENT_PATH"], []byte(test.eventFile), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rows := []byte(readFile(t, writeRows(t, func(row int, tags map[string]string) {
+				tags[focus.TagAgent] = ghaw.Name
+				test.agent(row, tags)
+			})))
+			path := rowsOfAttempt(t, rows, 1)
+			if !test.object {
+				if err := os.Remove(runResultPath(path)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			code, said := platform.send(t, "2", "--rows", path)
+			if code != 0 || !slices.Equal(platform.sent, []string{test.want}) {
+				t.Fatalf("sent %q, want %s: exit %d: %s", platform.sent, test.want, code, said)
+			}
+			if line := "costroid: the rows were read from attempt 3 of run 16873400517, which had ended, so the batch is named for that attempt, whichever attempt of this run sends it\n"; strings.Contains(said, line) != (name == "both hold") {
+				t.Errorf("export says of an ended run:\n%s", said)
+			}
+		})
 	}
 }
 

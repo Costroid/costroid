@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Costroid/costroid/internal/adapter/ghaw"
 	"github.com/Costroid/costroid/internal/cli"
 	exportformat "github.com/Costroid/costroid/internal/export"
 	"github.com/Costroid/costroid/internal/focus"
@@ -168,7 +169,9 @@ too. An attempt that runs the agent again writes rows of its own and sends a
 batch of its own. Rows beside no result object of this run, as on standard
 input, are named for the job's own attempt. A rows file that does not begin
 with the rows its result object states is refused, because export cannot tell
-which attempts wrote it.
+which attempts wrote it. gh-aw rows read in a run that workflow_run started
+are the finished run's: the batch is named for the attempt the event names,
+so a reading job run again restates the batch too.
 The job's OIDC token rides with the batch and names the run. That needs
 id-token: write on the job, and identity:read beside rows:write on the token.
 A row that names this run in GITHUB_RUN_ID and this repository in
@@ -190,7 +193,10 @@ On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is
 bound to the run that sent it, by v0.7 to the run's attempt as well, and only
 that run or attempt restates it. Export keeps the rows file and exits 1. On
 GitHub Actions export names a batch for each attempt itself, so the line says
-to drop --batch-id there. https://docs.costroid.com/export lists every answer.`)}},
+to drop --batch-id there. A batch of rows read from a finished run meets it
+when another attempt read other rows from that run, and the line says the
+platform keeps the rows that attempt sent. https://docs.costroid.com/export
+lists every answer.`)}},
 		{Heading: "Writing a file for another tool", Body: []cli.Block{
 			cli.Text(`With --format, export sends nothing and writes the rows as a file another
 tool imports, to --out or to standard output. Every amount is written as the
@@ -337,10 +343,14 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 	sent, err := sendBatch(ctx, flags, &target, getenv, stderr)
 	var refused *refusal
 	var notTheRuns *notTheRunsRows
+	var readAgain *readOtherwise
 	switch {
 	case err == nil:
 	case errors.As(err, &notTheRuns):
 		fmt.Fprintf(stderr, "costroid: %s does not begin with the rows attempt %s of run %s wrote, as the run's result object %s states them, so export cannot tell which attempts wrote its rows, and sends them as no batch. Nothing was sent\n", flags.rows, notTheRuns.attempt, notTheRuns.run, notTheRuns.object)
+		return exitRejected
+	case errors.As(err, &readAgain):
+		fmt.Fprintf(stderr, "costroid: %v. Another attempt of this run sent the rows it read from attempt %s of run %s as this batch, and these rows are not those, as when that run's artifacts changed between the two reads. The platform keeps the rows that attempt sent, so the run counts once. Nothing was stored%s\n", err, readAgain.read.attempt, readAgain.read.run, flags.rows.kept(", and %s is kept"))
 		return exitRejected
 	case errors.As(err, &refused) && refused.later():
 		retry := ""
@@ -644,7 +654,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if err != nil || stamped.rows == 0 {
 		return sentBatch{}, err
 	}
-	batch, err := batchID(flags.batch, flags.rows, stamped.file, getenv, stderr)
+	batch, read, err := batchID(flags.batch, flags.rows, stamped.file, getenv, stderr)
 	if err != nil {
 		return sentBatch{}, err
 	}
@@ -675,6 +685,10 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 		request.Header.Set("Costroid-Run-Token", runToken)
 	}
 	response, data, err := target.do(request, "batch "+batch)
+	var refused *refusal
+	if read != nil && errors.As(err, &refused) && refused.runBound() && target.version.bindsAttemptAndPull() {
+		return sentBatch{}, &readOtherwise{refusal: refused, read: *read}
+	}
 	if err != nil {
 		return sentBatch{}, err
 	}
@@ -717,31 +731,118 @@ func readStamped(from rowsFile, claim runClaim) (stampedRows, error) {
 // writes rows and an object of its own, and names a batch of its own. Rows
 // beside no object of this run, as on standard input, are named for the
 // job's own attempt.
-func batchID(given string, rows rowsFile, file []byte, getenv func(string) string, stderr io.Writer) (string, error) {
+//
+// Rows this run read from a run that had ended are that run's, and every
+// attempt of this run reads the same ended run and attempt, so the batch is
+// named for that attempt, and every attempt of this run names the same batch.
+// The ended run is returned beside the id, and nil for every other batch.
+func batchID(given string, rows rowsFile, file []byte, getenv func(string) string, stderr io.Writer) (string, *endedRead, error) {
 	if given != "" {
-		return given, nil
+		return given, nil, nil
 	}
 	if getenv("GITHUB_ACTIONS") != "true" {
-		return "", errors.New("outside GitHub Actions, export needs --batch-id")
+		return "", nil, errors.New("outside GitHub Actions, export needs --batch-id")
 	}
 	names := []string{"GITHUB_REPOSITORY_ID", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"}
 	parts := make([]string, len(names))
 	for i, name := range names {
 		parts[i] = getenv(name)
 		if !runNumberPattern.MatchString(parts[i]) {
-			return "", fmt.Errorf("%s is %q, not a number, so no batch id can be derived: pass --batch-id", name, parts[i])
+			return "", nil, fmt.Errorf("%s is %q, not a number, so no batch id can be derived: pass --batch-id", name, parts[i])
 		}
 	}
 	wrote, err := recordedAttempt(rows, file, parts[1])
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	if wrote != "" && wrote != parts[2] {
+	if wrote == "" {
+		return strings.Join(parts, "-"), nil, nil
+	}
+	if read := readFromEndedRun(file, getenv); read != nil {
+		cli.Say(stderr, "costroid: the rows were read from attempt %s of run %s, which had ended, so the batch is named for that attempt, whichever attempt of this run sends it\n", read.attempt, read.run)
+		parts[2] = read.attempt
+		return strings.Join(parts, "-"), read, nil
+	}
+	if wrote != parts[2] {
 		cli.Say(stderr, "costroid: attempt %s of run %s wrote the rows, so the batch is named for that attempt, not for this job's attempt %s\n", wrote, parts[1], parts[2])
 		parts[2] = wrote
 	}
-	return strings.Join(parts, "-"), nil
+	return strings.Join(parts, "-"), nil, nil
 }
+
+// endedRead is the run, and its attempt, that a job read its rows from once
+// the run had ended.
+type endedRead struct {
+	run, attempt string
+}
+
+// attemptPattern is a run attempt as GitHub numbers it, from 1.
+var attemptPattern = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+
+// readFromEndedRun is the run the rows were read from after it ended, or nil.
+// Two statements give it, and it needs both. Every row is gh-aw's, and
+// costroid reads gh-aw only from the usage artifact a gh-aw run uploads, so
+// no agent ran in this run to write them. This run was started by
+// workflow_run when a run completed, and GitHub's event names that run and
+// its attempt: the run the follow-up recipe downloads the artifact from.
+// GitHub hands every attempt of a run the same event: the close job of a
+// recorded GitHub Actions run, 46667362937, run again on 2026-12-02, read the
+// run and the attempt its first attempt had read. The event's name alone
+// is not enough, because a run that workflow_run starts can run an agent of
+// its own, and its rows name their batch as any agent's do.
+func readFromEndedRun(file []byte, getenv func(string) string) *endedRead {
+	if getenv("GITHUB_EVENT_NAME") != "workflow_run" || !onlyGhAwRows(file) {
+		return nil
+	}
+	var event struct {
+		Action      string `json:"action"`
+		WorkflowRun *struct {
+			ID      json.Number `json:"id"`
+			Attempt json.Number `json:"run_attempt"`
+		} `json:"workflow_run"`
+	}
+	if readJSON(getenv("GITHUB_EVENT_PATH"), &event) != nil || event.Action != "completed" || event.WorkflowRun == nil {
+		return nil
+	}
+	read := endedRead{run: event.WorkflowRun.ID.String(), attempt: event.WorkflowRun.Attempt.String()}
+	if !runNumberPattern.MatchString(read.run) || !attemptPattern.MatchString(read.attempt) {
+		return nil
+	}
+	return &read
+}
+
+// onlyGhAwRows reports a file whose every line is a row that names gh-aw as
+// its agent, and that holds one at least.
+func onlyGhAwRows(file []byte) bool {
+	rows := 0
+	for line := range bytes.Lines(file) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(line, &fields) != nil {
+			return false
+		}
+		tags, err := readTags(fields["Tags"])
+		if err != nil || tags.values()[focus.TagAgent] != ghaw.Name {
+			return false
+		}
+		rows++
+	}
+	return rows > 0
+}
+
+// readOtherwise is a batch named for an ended run's attempt that the platform
+// refused, because another attempt of this run sent other rows read from that
+// run under the same name.
+type readOtherwise struct {
+	refusal *refusal
+	read    endedRead
+}
+
+func (r *readOtherwise) Error() string { return r.refusal.Error() }
+
+func (r *readOtherwise) Unwrap() error { return r.refusal }
 
 // statedRun is what export reads of the result object costroid run and
 // ingest-run write beside the rows file: the CI run that wrote it and the
