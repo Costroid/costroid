@@ -2,6 +2,23 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.38 (2026-12-02)
+
+### Read this if you run `costroid serve`
+
+- A row whose `Tags` named one `costroid/` key twice was read by its last value. Sent with an ingest key, such a row was filed under the last pull request it named. The service now refuses it with `422` `ROW_INVALID`, under any bearer.
+- When the service could not read an issuer's key set, as when GitHub's or GitLab's keys could not be fetched, it answered `401` `AUTH_TOKEN_INVALID`, which told a sender its token was bad. It now answers `503` `ISSUER_KEYS_UNAVAILABLE` with `Retry-After`, on every path that verifies a run token. A key id the set does not hold is still `401`. One issuer's key set is read at most once a minute, whatever the first read gave: during an outage each token that was not cached read the set again.
+- A gateway key's spend is refused from the run that attested the key, in any attempt, with `403` `CREDENTIAL_SPEND_FROM_ATTESTING_RUN`. A token of that run could write the key's first figure within its lifetime, and the closing run's own figure was then refused. The gateway recipe's close is always another run, so nothing in it changes.
+- [`docs/serve.md`](docs/serve.md#where-the-service-differs-from-the-integration-contract) lists where the service differs from the integration contract on purpose, eighteen rows, each with its reason. A test sends every example of the contract that the service receives through the service and fails on a difference the page does not state.
+
+Not yet in this release: `costroid gateway mint` and `costroid gateway close` send to a ledger once. A ledger that answers `503` or cannot be reached at that moment does not get the statement, and after a close the key is gone, so the run's count is not sent again.
+
+### Changed
+
+- The lines of a first run follow one another. With no `costroid.yml`, `costroid policy` and the preview say `there is no costroid.yml in this directory, and the defaults set no budget and no limit`. Outside a job, the warn-only line says what the period is, where it spoke of "this workflow". The verdict on the demo's recorded run says `the recorded run cost`.
+- `costroid demo --out FILE` names the file first, the day the run was recorded and the catalog that prices its rows: `costroid: wrote rows.jsonl, the 12 rows of the demo's recorded run of 2026-11-07`.
+- A note printed at a terminal hangs under its first line.
+
 ## 1.0.0-alpha.37 (2026-12-02)
 
 ### Read this if you use the gateway recipe
