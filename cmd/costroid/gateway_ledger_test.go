@@ -38,11 +38,13 @@ type memoryLedger struct {
 
 var acmeTenant, _ = store.ParseTenantID("aaaaaaaa-0000-4000-8000-000000000001")
 
-func (l *memoryLedger) TenantForOwner(_ context.Context, host, owner string) (store.TenantID, error) {
-	if host != "github.com" || owner != "acme" {
-		return store.TenantID{}, store.ErrNotFound
+// TenantForOwnerID finds the tenant by the id the stub issuer states for acme,
+// the owner the tenant binds.
+func (l *memoryLedger) TenantForOwnerID(_ context.Context, owner store.Owner) (store.Admission, error) {
+	if owner.Host != "github.com" || owner.ID != oidctest.ID("acme") {
+		return store.Admission{}, store.ErrNotFound
 	}
-	return acmeTenant, nil
+	return store.Admission{Tenant: acmeTenant}, nil
 }
 
 func (l *memoryLedger) TenantForKey(context.Context, string) (store.TenantID, error) {

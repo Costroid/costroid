@@ -18,7 +18,8 @@ service:
 # The audience CI tokens must name. Required.
 oidcAudience: https://costroid.example
 
-# SCM owners this instance's tenant holds, as host:owner.
+# SCM owners this instance's tenant holds, each by the number its CI tokens
+# state: github-owner:<id> or gitlab-namespace:<id>, as docs/serve.md says.
 bindings: []
 
 # GitLab instances whose CI tokens are trusted, besides gitlab.com.

@@ -214,7 +214,7 @@ func (s *Server) pressApprove(ctx context.Context, event scm.Event, logger *slog
 	if err != nil {
 		return err
 	}
-	if err := s.recordApproval(ctx, event.Repository, approval); err != nil {
+	if err := s.recordApproval(ctx, event, approval); err != nil {
 		return err
 	}
 	shown := func() comment.Amounts {
@@ -230,23 +230,24 @@ func (s *Server) pressApprove(ctx context.Context, event scm.Event, logger *slog
 
 // recordApproval keeps an approval in the ledger's override record. scm.Approve
 // returned it only after the host answered the pull request's head and the
-// approver's write role, so nothing a request states makes one. A ledger that
-// keeps no record, or no tenant for the repository's owner, keeps nothing.
-func (s *Server) recordApproval(ctx context.Context, repository string, approval scm.Approval) error {
+// approver's write role, so nothing a request states makes one. The tenant is
+// the one that binds the id of the repository's owner, as the signed delivery
+// states it, never its login, which can change hands. A ledger that keeps no
+// record, or no tenant for that id, keeps nothing.
+func (s *Server) recordApproval(ctx context.Context, event scm.Event, approval scm.Approval) error {
 	keeper := s.overrides()
 	if keeper == nil {
 		return nil
 	}
-	owner, _, _ := strings.Cut(repository, "/")
-	tenant, err := s.Ledger.TenantForOwner(ctx, githubHost, owner)
+	admission, err := s.Ledger.TenantForOwnerID(ctx, store.Owner{Host: githubHost, ID: strconv.FormatInt(event.OwnerID, 10)})
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	return keeper.AddApproval(ctx, tenant, store.PullRequestApproval{
-		Repository: githubHost + "/" + strings.ToLower(repository), PullRequest: strconv.Itoa(approval.PullRequest),
+	return keeper.AddApproval(ctx, admission.Tenant, store.PullRequestApproval{
+		Repository: githubHost + "/" + strings.ToLower(event.Repository), PullRequest: strconv.Itoa(approval.PullRequest),
 		HeadSHA: approval.HeadSHA, Approver: approval.Approver, At: approval.At,
 	})
 }

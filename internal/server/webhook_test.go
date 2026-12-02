@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
@@ -52,11 +53,17 @@ func signed(secret, body string) string {
 }
 
 // pressBody is a check_run requested_action event: sender pressed button on
-// the check on head of pull request 7, whose base branch is main.
+// the check on head of pull request 7, whose base branch is main, in the
+// repository of example, whose id is the one the stub issuer states for it.
 func pressBody(sender, head, button string) string {
-	return fmt.Sprintf(`{"action":"requested_action","installation":{"id":%d},"repository":{"full_name":%q},"sender":{"login":%q},`+
+	return pressBodyOf(oidctest.ID("example"), sender, head, button)
+}
+
+// pressBodyOf is pressBody in a repository whose owner's id is ownerID.
+func pressBodyOf(ownerID, sender, head, button string) string {
+	return fmt.Sprintf(`{"action":"requested_action","installation":{"id":%d},"repository":{"full_name":%q,"owner":{"id":%s}},"sender":{"login":%q},`+
 		`"check_run":{"head_sha":%q,"pull_requests":[{"number":7,"base":{"ref":"main"}}]},"requested_action":{"identifier":%q}}`,
-		installationID, approvalRepo, sender, head, button)
+		installationID, approvalRepo, ownerID, sender, head, button)
 }
 
 // repositoriesJSON lists repositories as an installation event does.
@@ -906,5 +913,37 @@ func TestWebhookRefusesReplayAfterRestart(t *testing.T) {
 	}
 	if strings.Contains(log.String(), webhookSecretText) {
 		t.Error("serve logged the webhook secret")
+	}
+}
+
+// TestAnApprovalIsKeptForTheOwnersIDNotItsLogin presses the approve button in
+// example/widgets of a ledger bound by the login example, which the owner's
+// first token carried over to its id. One press comes in a delivery whose
+// repository's owner has another id, as when another account holds the login,
+// and one as the owner. Only the owner's approval is kept.
+func TestAnApprovalIsKeptForTheOwnersIDNotItsLogin(t *testing.T) {
+	db := storetest.New(t)
+	tenant := db.Tenant(t, "example", []store.Binding{{Host: "github.com", Owner: "example"}}, store.KeyDigest(acmeKey))
+	ledger, err := store.Open(context.Background(), db.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(ledger.Close)
+	owner := store.Owner{Host: "github.com", ID: oidctest.ID("example"), Name: "example", Login: "example", Carry: true}
+	if admission, err := ledger.TenantForOwnerID(context.Background(), owner); err != nil || admission.Pinned == "" {
+		t.Fatalf("the owner's first token: %+v, %v", admission, err)
+	}
+	w := newDemotionWorld(t, ledger, storeOverrides{OverrideRecord: ledger.OverrideRecord(), demotions: ledger.DemotionRecord()}, tenant)
+	approvals := func() int {
+		return superCount(t, db, `SELECT count(*) FROM pull_request_approvals WHERE repo = $1 AND pr = '7'`, widgetsRepo)
+	}
+	w.hook.send(t, scm.EventCheckRun, "press-under-another-id", pressBodyOf(strangerID, approverLogin, acmeSHA, scm.ApproveAction), http.StatusAccepted)
+	w.hook.settle(t)
+	if got := approvals(); got != 0 {
+		t.Fatalf("%d approvals kept for a repository whose owner has another id", got)
+	}
+	w.press(t, "press-as-the-owner", approverLogin, acmeSHA)
+	if got := approvals(); got != 1 {
+		t.Fatalf("%d approvals kept for the owner the tenant binds, want 1", got)
 	}
 }

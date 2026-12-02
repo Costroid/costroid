@@ -17,16 +17,68 @@ export COSTROID_DATABASE_URL='postgres://costroid_app:...@db/costroid'
 export COSTROID_MIGRATION_DATABASE_URL='postgres://costroid_owner:...@db/costroid'
 export COSTROID_OIDC_AUDIENCE='https://costroid.example'
 export COSTROID_PSEUDONYM_KEY="$(openssl rand -base64 32)"
-costroid serve --addr :8080 --bind github.com:example
+costroid serve --addr :8080 --bind github-owner:7204411
 ```
 
 `COSTROID_OIDC_AUDIENCE` names this service. The service refuses to start on GitHub's default audience, any URL on `github.com` such as `https://github.com/example`. A workflow that requests a token without naming an audience gets that one, so a token meant for any other service would pass here too. GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc) gives the repository owner's URL as the default. That page was not re-read on 2026-11-07, so the statement is unverified here.
 
-`--bind` gives an SCM owner to this instance's tenant. `--gitlab-host` trusts one more GitLab instance. GitHub Actions and gitlab.com are trusted by default, and their keys still need their hosts on the egress allowlist. [`docs/ledger.md`](ledger.md#egress) has the list and its report.
+`--bind` gives an SCM owner to this instance's tenant, by its id, as [Bind an owner by its id](#bind-an-owner-by-its-id) says. `--gitlab-host` trusts one more GitLab instance. GitHub Actions and gitlab.com are trusted by default, and their keys still need their hosts on the egress allowlist. [`docs/ledger.md`](ledger.md#egress) has the list and its report.
 
 Migrations run forward only. The service refuses a migration edited after it was applied, and a database ahead of the binary.
 
 At start the service waits for Postgres while it does not answer yet: its name does not resolve, it refuses the connection, or it says it is starting. It tries every 2 seconds for up to 110 seconds, and logs each try as `the database does not answer yet`, with the role, host and database it tried and what answered, never the password. Any other error, such as a password or a role Postgres refuses, or a migration that fails, stops it at once. At 110 seconds it stops on the last try's error. The chart's startup probe allows 120 seconds.
+
+## Bind an owner by its id
+
+`--bind` names an SCM owner by the number its CI tokens state. A login can be given up, by a rename or a deleted account, and registered by someone else. The number stays with the account, so a binding by it follows the owner through a rename and never reaches whoever takes the login.
+
+| Owner | `--bind` | The token's claim |
+| --- | --- | --- |
+| A GitHub account or organization | `github-owner:<id>` | `repository_owner_id` |
+| A namespace on gitlab.com | `gitlab-namespace:<id>` | `namespace_id` |
+| A namespace on a `--gitlab-host` | `gitlab-namespace:<id>@<host>` | `namespace_id` |
+
+A GitLab binding holds one namespace: the project's own, which is a subgroup where the project is in one. A group whose subgroups run jobs takes one binding for each of them.
+
+Read the id from a run of your own repository, never from the login alone, because a lookup by login answers whoever holds the login now. On GitHub a step can print `${{ github.repository_owner_id }}`, and every job has it in `GITHUB_REPOSITORY_OWNER_ID`. On GitLab a job has the namespace's id in `CI_PROJECT_NAMESPACE_ID`. While the login is surely yours, `gh api users/<login> --jq .id` answers the GitHub id too. The service makes no such lookup itself.
+
+The service logs the id and the login of each token it refuses for its owner, so an id written wrong shows at the first job: [What the log says](#what-the-log-says). The line asks you to bind the id only if the owner is yours, and states no `--bind` to paste, since the token may be anyone's.
+
+Each binding joins this instance's one tenant: the tenant a binding stated beside it is in, or the ledger's only tenant, or a new tenant in an empty ledger. A ledger that holds two tenants, started with a new id and no binding of either, stops at start with exit code 125.
+
+No command ends a binding. A binding by id dropped from the command line stays in the ledger, and its owner's tokens are still taken. A binding by login dropped from the command line is no longer carried over: its login's tokens are refused, and the ids it carried over stay bound.
+
+### A ledger bound by login
+
+Before owner ids, the service bound an owner by its login, `--bind github.com:<login>`. A binding by login that the ledger holds is carried over while the command line states it: the next verified token of that login pins its owner's id, and from then on only that id matches. A binding by login the ledger holds and the command line does not state pins nothing, so an account that registers a login an owner gave up cannot pin it. No job of a login the command line states is refused on the day of the upgrade. On GitLab, the login's namespace and each namespace under it pin their own ids at their first tokens. A `--bind` by a login the ledger does not hold stops the start with exit code 2, because pinning it would trust whoever sends first. The first release on or after 2027-01-15 ends each binding by login that no token carried over.
+
+On upgrading a ledger bound by login:
+
+1. Upgrade, and keep `--bind github.com:<login>` as it is. At start the log says `binding by login, not yet carried` for it.
+2. After the next job, find `binding by login, carried by its owner id` in the log. Check its `owner_id` against a run of your own repository, as above. If they differ, the login changed hands before the upgrade: stop the service and do not bind the logged id.
+3. Replace `--bind github.com:<login>` with the value of the line's `replace_with`, in the chart's `bindings` or in `COSTROID_BIND`, and restart. On GitLab, add one `--bind gitlab-namespace:<id>` for each namespace the log carried over. Replacing the flag ends the carrying: the ids the login pinned stay bound, and the login pins nothing more. On GitLab, a namespace under the login that has not sent a job by then is refused until it is bound by its id.
+4. Bind each new owner by its id.
+
+A login that sends no job before the first release on or after 2027-01-15 is not carried over, and that release ends it. Bind its owner by its id before then.
+
+A pin trusts that the account holding the login at its first token after the upgrade is the owner you meant. A binding by login trusted that on every request. The pin trusts it once, then matches the id alone. If the login changed hands before the upgrade, the pin names the other account, and step 2 shows it.
+
+### What the log says
+
+Each line is a JSON object on standard error, like every line of the service. A login and an id in a line come from a token GitHub or GitLab signed, never from a request's body, and no line holds a token. The answer to a token whose owner no binding holds is one: `403` `TENANT_NOT_BOUND`, "No tenant holds this repository's owner.", whether or not a binding holds its login for another id, so a sender who took a login learns nothing of the ledger.
+
+| `msg` | Level | When | Attributes |
+| --- | --- | --- | --- |
+| `binding by owner id` | Info | At start, for each id the command line states | `binding`, `first_token` |
+| `binding by login, not yet carried` | Warn | At start, for each binding by login the command line states and no token has pinned | `binding`, `ends`, `next` |
+| `binding by login, not stated` | Warn | At start, for each binding by login of the tenant that the command line does not state | `binding`, `note` |
+| `binding by login, carried by its owner id` | Warn | At start, for each name a binding by login carried over, and once when a token pins it | `binding`, `name`, `owner_id`, `replace_with`; `pinned_at` at start, `repository` at the pin |
+| `binding's first token since start` | Info | The first token each id binding admits after a start | `binding`, `login` |
+| `token of an unbound owner` | Warn | A token whose owner's id no binding holds, once an hour for each id | `host`, `owner_id`, `owner`, `note` |
+| `token of a bound login with another owner id` | Error | A token of a login a binding carried over to another id, once an hour for each login and id | `host`, `login`, `owner_id`, `bound_owner_id`, `note` |
+| `token of a login the command line does not state` | Warn | A token whose id no binding holds, under a login the ledger holds a binding of and the command line does not state, once an hour for each login and id | `host`, `login`, `owner_id`, `binding`, `note` |
+
+The lines a refused token writes are kept for at most 1,024 owners an hour, so a flood of tokens cannot fill the log.
 
 ## Paths
 
@@ -65,11 +117,11 @@ An ingest key authenticates a sender with no CI token. Its rows stay unverified 
 
 ```sh
 export COSTROID_MIGRATION_DATABASE_URL='postgres://costroid_owner:...@db/costroid'
-costroid keys create --owner github.com:example > key
+costroid keys create --owner github-owner:7204411 > key
 costroid keys revoke 3f1c...
 ```
 
-`create` gives the key to the tenant holding that SCM owner. It prints the key on stdout, once, and its id on stderr. The ledger keeps the key's SHA-256, which is the id, so a lost key cannot be read back. `revoke` takes the id and stops the key at the next request. Both run under the owner role, because the service's own role can only read the table.
+`create` gives the key to the tenant holding that SCM owner, named by its id as `--bind` names it, or by a login the ledger holds. It prints the key on stdout, once, and its id on stderr. The ledger keeps the key's SHA-256, which is the id, so a lost key cannot be read back. `revoke` takes the id and stops the key at the next request. Both run under the owner role, because the service's own role can only read the table.
 
 ## What the token decides
 
@@ -260,7 +312,7 @@ In `GET /v1/pulls/{pr}`, an estimate's lines carry `cost_basis` `estimate` and t
 
 ## What each issuer's token says
 
-Every fact here was read on 2026-11-01 from the page named beside it.
+Every fact here was read on 2026-11-01 from the page named beside it, and the two ids on 2026-12-02.
 
 | Field          | GitHub Actions                                                  | GitLab CI                                                       |
 | -------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -268,6 +320,8 @@ Every fact here was read on 2026-11-01 from the page named beside it.
 | Key set        | `/.well-known/jwks` [2]                                         | `/oauth/discovery/keys` [4]                                     |
 | Algorithm      | RS256 [2]                                                       | RS256 [3]                                                       |
 | Repository     | `repository` [1]                                                | `project_path` [3]                                              |
+| Owner id       | `repository_owner_id` [1]                                       | `namespace_id` [3]                                              |
+| Repository id  | `repository_id` [1]                                             | `project_id` [3]                                                |
 | Run            | `run_id` [1]                                                    | `pipeline_id` [3]                                               |
 | Attempt        | `run_attempt` [1]                                               | None. A pipeline's rows carry no attempt                        |
 | Commit         | `sha` [2] [5]                                                   | `sha` [3]                                                       |
@@ -283,6 +337,8 @@ GitHub's `pull_request` event: the workflow reference says "`GITHUB_SHA` is the 
 GitHub's reference does not describe the `sha` claim. It appears in the example token [5] and in `claims_supported` [2]. That it equals `GITHUB_SHA` on `pull_request` is unverified: no page says so and no real token was read. The service does not depend on it. On any event but `push`, it treats `sha` as saying nothing about the head.
 
 GitLab's token: `ref` is "the source branch ref" in a merge request pipeline, and `ref_path` is "the source branch ref path" [3]. No claim carries the merge request's number. A merged results pipeline tests "a temporary merged commit" [7], and the token cannot tell one from a detached pipeline, because both have the source `merge_request_event` [8]. In a merge request pipeline, `project_path` is the source project [3]. A fork's merge request therefore resolves to the fork's owner.
+
+A token without both ids, or with one in another form, answers `401` `AUTH_TOKEN_INVALID`. GitHub's ids are read as JSON strings of digits, the form the [integration contract](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7) reads; GitHub's reference does not show their form. GitLab's page writes both as strings of digits [3]. No real GitLab token has been read, so the service also takes the same digits as a JSON number. GitHub says these ids "do not change between renames of entities" [1]. GitLab's `namespace_id` is the "Namespace ID of the project running the job", the project's own namespace, a subgroup's where the project is in one, and in a merge request pipeline it is the source project's, as `project_path` is [3].
 
 GitHub Enterprise can issue tokens from its own URL [9], and the service does not trust one by default. A GitLab instance other than gitlab.com takes `--gitlab-host`.
 
@@ -350,6 +406,8 @@ Telemetry does not say how a run is billed, so an OTLP row is `list_equivalent` 
 
 Every table carries row level security with `FORCE`. The service names a tenant with `SET LOCAL` in each transaction, and no statement carries a tenant predicate of its own. The application role can insert rows and read them. It cannot update or delete them, so a key's attestation and its figure, once kept, are never replaced.
 
+`owner_bindings` holds the owner ids each tenant binds. The application role reads one binding by its key and writes none. It carries a binding by login over to an id only through the function `costroid_pin_owner`, which binds an id to the tenant of a binding by login the ledger holds, under that login's own name or a GitLab namespace under it, once for each name. The owner role reads every tenant's id, so that a binding stated at start joins the one tenant.
+
 `egress_counters` is the deployment's own table and has no tenant column. Its policy admits every role, and the application role reads, inserts and updates it. It cannot delete from it.
 
 `app_installations`, `app_installation_repositories` and `app_deliveries` are the deployment's own tables too, because the GitHub App is the deployment's. Their policy admits every role. The application role reads, inserts and deletes their rows, and updates a name or the suspension, never an id.
@@ -397,7 +455,7 @@ A repositories event keeps its installation too, so an installation whose `creat
 
 ### The approve button
 
-A press of the check's `approve` button arrives as a `check_run` event with the action `requested_action`. [`docs/approval.md`](approval.md#the-approve-button) says which presses count. The service posts the check again as the App's installation, signing its token through the KMS key [`docs/github-app.md`](github-app.md) names, when `COSTROID_GITHUB_APP_ID` and `COSTROID_GITHUB_APP_KMS_KEY` are both set. Without them, a press that counts logs `this service holds no GitHub App key to post a check with` and posts nothing.
+A press of the check's `approve` button arrives as a `check_run` event with the action `requested_action`. [`docs/approval.md`](approval.md#the-approve-button) says which presses count. The service posts the check again as the App's installation, signing its token through the KMS key [`docs/github-app.md`](github-app.md) names, when `COSTROID_GITHUB_APP_ID` and `COSTROID_GITHUB_APP_KMS_KEY` are both set. Without them, a press that counts logs `this service holds no GitHub App key to post a check with` and posts nothing. A press that counts is kept in the override record of the tenant that binds the id of the repository's owner, as the delivery states it. A binding by login that no token has carried over to an id keeps none.
 
 ### Not yet observed
 
@@ -406,6 +464,7 @@ No App delivered to this route: the App is not created yet. These fields were re
 - `installation.account.login`. The REST schema allows an enterprise as the account, which has no login. Such a delivery answers 400.
 - `repositories` on `created`, and `repositories_added` and `repositories_removed`, each item with `id` and `full_name`. GitHub's page says of `repositories_removed`: "When repository_selection changes from all to selected, this array is empty." The table then keeps repositories the installation no longer reaches.
 - `check_run.pull_requests[0].base.ref`, the base branch whose head holds `costroid.yml`. The page does not describe the items of `pull_requests`.
+- `repository.owner.id` on `check_run` and `pull_request`. An approval is kept in the tenant that binds this id, never by the repository's login, which can change hands. GitHub's REST repository object carries `owner.id`. A delivery without it, or with one that is not a positive number, answers 400.
 
 ## Where the service differs from the integration contract
 
@@ -418,7 +477,7 @@ A test sends each example of the contract that the service receives to the servi
 | A write the ledger keeps | `201` with the stored attestation or spend, and `200` with it for a repeat | `204` with no body, for both | The sender reads nothing back. The ledger keeps what it sent |
 | Input | `400` `TOOL_INPUT_INVALID` | `400` `BODY_MALFORMED`, or `QUERY_INVALID` for the key id in the spend's path | The service's own codes, which each of its paths answers |
 | A run token that fails | `403` `RUN_TOKEN_INVALID` | `401` `AUTH_TOKEN_INVALID` | The run token is the bearer. No integration token stands beside it, so a token that fails leaves the request with no caller |
-| The owner | `409` `INSTALLATION_NOT_BOUND`, or `403` `RUN_TOKEN_OWNER_MISMATCH` | `403` `TENANT_NOT_BOUND` | A request names no installation. The token's owner is bound to a tenant with `--bind`, or no tenant takes the request |
+| The owner | `409` `INSTALLATION_NOT_BOUND`, or `403` `RUN_TOKEN_OWNER_MISMATCH` | `403` `TENANT_NOT_BOUND` | A request names no installation. The token's owner id is bound to a tenant with `--bind`, or no tenant takes the request. A login carried over to another id answers the same, so a sender who took a login learns nothing, and [the log](#what-the-log-says) tells the cases apart |
 | The order of checks | The bearer, the input, the installation's binding, then the run token | The run token, the tenant its owner names, the run's protection, then the body | The run token is the bearer and names the tenant, so nothing is read before it verifies |
 | The audience | One string for each key, run, attempt and write | One audience, `COSTROID_OIDC_AUDIENCE`, as a string or in a list | The service names itself once. In place of an audience for each write, the store takes one attestation and one figure from a run and attempt, so a run's token, leaked or not, writes at most one of each |
 | The gateway's environment | No such rule | A token from a job outside `COSTROID_GATEWAY_ENVIRONMENT` answers `403` `ATTESTATION_FORBIDDEN` | The service's own check, beside the contract's. The gateway recipe's jobs reach that environment anyway |

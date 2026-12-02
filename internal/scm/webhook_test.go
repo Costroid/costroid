@@ -30,7 +30,7 @@ func sign(body string) string {
 }
 
 func pullRequestBody(updated time.Time) string {
-	return fmt.Sprintf(`{"action":"synchronize","installation":{"id":58},"repository":{"full_name":"example/widgets"},"sender":{"login":"octocat"},"pull_request":{"number":7,"updated_at":%q,"head":{"sha":%q}}}`,
+	return fmt.Sprintf(`{"action":"synchronize","installation":{"id":58},"repository":{"full_name":"example/widgets","owner":{"id":9}},"sender":{"login":"octocat"},"pull_request":{"number":7,"updated_at":%q,"head":{"sha":%q}}}`,
 		updated.Format(time.RFC3339), sampleSHA)
 }
 
@@ -44,7 +44,7 @@ func repositoriesBody(action string) string {
 }
 
 func approveBody() string {
-	return fmt.Sprintf(`{"action":"requested_action","installation":{"id":58},"repository":{"full_name":"example/widgets"},"sender":{"login":"octocat"},"check_run":{"head_sha":%q,"pull_requests":[{"number":7}]},"requested_action":{"identifier":"approve"}}`, sampleSHA)
+	return fmt.Sprintf(`{"action":"requested_action","installation":{"id":58},"repository":{"full_name":"example/widgets","owner":{"id":9}},"sender":{"login":"octocat"},"check_run":{"head_sha":%q,"pull_requests":[{"number":7}]},"requested_action":{"identifier":"approve"}}`, sampleSHA)
 }
 
 type receiver struct {
@@ -333,13 +333,16 @@ func TestAStalledDeliveryStoreIsAnsweredInsideTwoSeconds(t *testing.T) {
 func TestParseEventRefusesFieldsThatFailTheirFormat(t *testing.T) {
 	good := pullRequestBody(newClock().now())
 	cases := map[string]string{
-		"sender":       strings.Replace(good, `"octocat"`, `"<script>"`, 1),
-		"repository":   strings.Replace(good, `example/widgets`, `example/wid gets`, 1),
-		"head":         strings.Replace(good, sampleSHA, "HEAD", 1),
-		"installation": strings.Replace(good, `"id":58`, `"id":0`, 1),
-		"number":       strings.Replace(good, `"number":7`, `"number":0`, 1),
-		"action":       strings.Replace(good, `"synchronize"`, `"Sync It"`, 1),
-		"time":         strings.Replace(good, `"updated_at"`, `"other"`, 1),
+		"sender":        strings.Replace(good, `"octocat"`, `"<script>"`, 1),
+		"repository":    strings.Replace(good, `example/widgets`, `example/wid gets`, 1),
+		"head":          strings.Replace(good, sampleSHA, "HEAD", 1),
+		"installation":  strings.Replace(good, `"id":58`, `"id":0`, 1),
+		"number":        strings.Replace(good, `"number":7`, `"number":0`, 1),
+		"action":        strings.Replace(good, `"synchronize"`, `"Sync It"`, 1),
+		"time":          strings.Replace(good, `"updated_at"`, `"other"`, 1),
+		"no owner":      strings.Replace(good, `,"owner":{"id":9}`, ``, 1),
+		"owner id 0":    strings.Replace(good, `"owner":{"id":9}`, `"owner":{"id":0}`, 1),
+		"owner id text": strings.Replace(good, `"owner":{"id":9}`, `"owner":{"id":"9"}`, 1),
 	}
 	for name, body := range cases {
 		if _, err := scm.ParseEvent(scm.EventPullRequest, []byte(body)); err == nil {

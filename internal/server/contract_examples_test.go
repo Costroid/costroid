@@ -40,9 +40,10 @@ import (
 //     key id in the spend's path. A token of a credential write carries the
 //     gateway's environment, which the service requires and the contract does
 //     not name.
-//   - The tenant binds the owner by the login the contract's own claims give
-//     its id, when the request's installation is a GitHub one, bound, for that
-//     id.
+//   - The tenant binds the owner id of the request's installation when the
+//     installation is bound: a GitHub installation's owner id as a
+//     github-owner binding, a GitLab namespace's id as a gitlab-namespace one.
+//     A batch's tenant binds the examples' owner id.
 //   - What the ledger holds before a request is written to the store as the
 //     example states it.
 //   - A row states the usage of the contract's export body, whose provider is
@@ -206,6 +207,20 @@ func credentialVector(t *testing.T, name string) credentialCase {
 	return vector
 }
 
+// bindings are what the tenant binds for the vector's installation: its owner
+// id, on the host of the installation's kind, when the installation is bound.
+func (c credentialCase) bindings() []store.Binding {
+	if !c.Installation.Bound {
+		return nil
+	}
+	kind, _, _ := strings.Cut(c.Installation.ID, ":")
+	host := "github.com"
+	if kind == "gitlab-namespace" {
+		host = "gitlab.com"
+	}
+	return []store.Binding{{Host: host, ID: c.Installation.OwnerID}}
+}
+
 // contractAnswer is what the contract answers a vector.
 func (c credentialCase) contractAnswer() answered {
 	if c.Refusal != nil {
@@ -225,7 +240,7 @@ func refusedBy(name string) answered {
 
 // contractWorld is costroid serve on Postgres for one case: a GitHub issuer
 // whose key set answers or not, the gitlab.com issuer, and the examples'
-// tenant, which binds the examples' owner or nothing.
+// tenant, which holds the bindings given.
 type contractWorld struct {
 	*world
 	gitlab *oidctest.Issuer
@@ -233,13 +248,9 @@ type contractWorld struct {
 	tenant store.TenantID
 }
 
-func newContractWorld(t *testing.T, at time.Time, binds, keysAvailable bool) *contractWorld {
+func newContractWorld(t *testing.T, at time.Time, bindings []store.Binding, keysAvailable bool) *contractWorld {
 	t.Helper()
 	db := storetest.New(t)
-	var bindings []store.Binding
-	if binds {
-		bindings = []store.Binding{{Host: "github.com", Owner: exampleOwner(t)}}
-	}
 	tenant := db.Tenant(t, "example", bindings, store.KeyDigest(exampleIngestKey))
 	ledger, err := store.Open(context.Background(), db.AppURL)
 	if err != nil {
@@ -268,17 +279,6 @@ func newContractWorld(t *testing.T, at time.Time, binds, keysAvailable bool) *co
 	server := httptest.NewServer(service.Handler())
 	t.Cleanup(server.Close)
 	return &contractWorld{world: &world{t: t, issuer: github, server: service, http: server}, gitlab: gitlab, ledger: ledger, tenant: tenant}
-}
-
-// exampleOwner is the login the contract's own claims give the examples'
-// owner id.
-func exampleOwner(t *testing.T) string {
-	t.Helper()
-	var claims struct {
-		Owner string `json:"repository_owner"`
-	}
-	decodeExample(t, "CredentialRunTokenClaims.json", &claims)
-	return claims.Owner
 }
 
 func exampleOwnerID(t *testing.T) string {
@@ -371,10 +371,7 @@ func serviceAudience(raw json.RawMessage) any {
 // the token carries beyond the vector's: the gateway's environment when nil.
 func sendCredential(t *testing.T, vector credentialCase, extra map[string]any) answered {
 	t.Helper()
-	ownerID := exampleOwnerID(t)
-	binds := vector.Installation.Bound && vector.Installation.OwnerID == ownerID &&
-		(strings.HasPrefix(vector.Installation.ID, "github:") || strings.HasPrefix(vector.Installation.ID, "github-owner:"))
-	w := newContractWorld(t, vector.At, binds, vector.KeysAvailable)
+	w := newContractWorld(t, vector.At, vector.bindings(), vector.KeysAvailable)
 	w.hold(t, vector.Held)
 	if extra == nil {
 		extra = map[string]any{"environment": gatewayEnvironment}
@@ -436,7 +433,7 @@ func (w *contractWorld) reduce(t *testing.T, got answer, batch bool) answered {
 // sendBatch sends a batch's rows to POST /v1/rows.
 func sendBatch(t *testing.T, batch ingestCase) answered {
 	t.Helper()
-	w := newContractWorld(t, batch.at, true, true)
+	w := newContractWorld(t, batch.at, []store.Binding{{Host: "github.com", ID: exampleOwnerID(t)}}, true)
 	w.hold(t, batch.held)
 	bearer := exampleIngestKey
 	if batch.claims != nil {
@@ -702,30 +699,25 @@ func exampleNames(prefixes ...string) []string {
 // The rows of docs/serve.md's table of the service's differences from the
 // contract, by their first cell.
 const (
-	rowWrite         = "A write the ledger keeps"
-	rowInput         = "Input"
-	rowRunToken      = "A run token that fails"
-	rowOwner         = "The owner"
-	rowOrder         = "The order of checks"
-	rowAudience      = "The audience"
-	rowEnvironment   = "The gateway's environment"
-	rowClosingRun    = "A closing run's second figure"
-	rowRows          = "The rows"
-	rowProvider      = "A row's provider"
-	rowBasis         = "A row's cost basis"
-	rowBatch         = "A batch"
-	rowBatchFails    = "A batch the contract fails"
-	rowNoRunToken    = "A row without a run token"
-	rowStatedPull    = "A pull request the token does not name"
-	rowEventAndRef   = "The run token's event and ref"
-	rowKeySet        = "An issuer's key set that cannot be read"
-	rowAttestingRun  = "A spend from the attesting run"
-	unsettledOwnerID = "an owner the service binds by its login"
+	rowWrite        = "A write the ledger keeps"
+	rowInput        = "Input"
+	rowRunToken     = "A run token that fails"
+	rowOwner        = "The owner"
+	rowOrder        = "The order of checks"
+	rowAudience     = "The audience"
+	rowEnvironment  = "The gateway's environment"
+	rowClosingRun   = "A closing run's second figure"
+	rowRows         = "The rows"
+	rowProvider     = "A row's provider"
+	rowBasis        = "A row's cost basis"
+	rowBatch        = "A batch"
+	rowBatchFails   = "A batch the contract fails"
+	rowNoRunToken   = "A row without a run token"
+	rowStatedPull   = "A pull request the token does not name"
+	rowEventAndRef  = "The run token's event and ref"
+	rowKeySet       = "An issuer's key set that cannot be read"
+	rowAttestingRun = "A spend from the attesting run"
 )
-
-// unsettled are differences whose end is not decided yet. The walk holds the
-// service's answer to each, so a change shows, and the page states none.
-var unsettled = map[string]bool{unsettledOwnerID: true}
 
 // carried is the contract's answer on the service's wire, where only the
 // service's own form of it differs, and the rows that say so.
@@ -796,8 +788,6 @@ var answeredOtherwise = map[string]onTheService{
 		answered{status: http.StatusOK, filed: 2}, []string{rowEventAndRef}},
 	"rejected/RunTokenClaims.RUN_TOKEN_INVALID.audience-list.json": {
 		answered{status: http.StatusOK, filed: 2}, []string{rowAudience}},
-	"rejected/RunTokenClaims.RUN_TOKEN_INVALID.owner-as-a-name.json": {
-		answered{status: http.StatusOK, filed: 2}, []string{unsettledOwnerID}},
 	"FocusRow.export-body.csv": {
 		answered{status: http.StatusUnprocessableEntity, code: codeInvalidRow}, []string{rowRows, rowBasis}},
 }
@@ -844,7 +834,7 @@ func TestTheServiceAnswersEachContractExampleAsTheContractOrItsPageSays(t *testi
 		}
 		met[c.name] = true
 		for _, row := range differs {
-			if !stated[row] && !unsettled[row] {
+			if !stated[row] {
 				t.Errorf("%s: docs/serve.md states no row %q", c.name, row)
 			}
 			cited[row] = true

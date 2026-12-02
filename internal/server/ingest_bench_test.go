@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/store"
 	"github.com/Costroid/costroid/internal/store/storetest"
 )
@@ -21,7 +22,7 @@ const (
 func ingestWorld(b *testing.B) *world {
 	b.Helper()
 	db := storetest.New(b)
-	db.Tenant(b, "acme", []store.Binding{{Host: "github.com", Owner: "acme"}})
+	db.Tenant(b, "acme", []store.Binding{{Host: "github.com", ID: oidctest.ID("acme")}})
 	ledger, err := store.Open(context.Background(), db.AppURL)
 	if err != nil {
 		b.Fatal(err)

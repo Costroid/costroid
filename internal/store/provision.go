@@ -8,10 +8,13 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Binding names one SCM owner a tenant holds.
+// Binding names one SCM owner a tenant holds: by ID, the number its CI tokens
+// state, or by Owner, a login, as a ledger that bound owners by login holds
+// one.
 type Binding struct {
 	Host  string
 	Owner string
+	ID    string
 }
 
 // Tenant is one provisioned tenant.
@@ -25,7 +28,7 @@ type Tenant struct {
 }
 
 // Provision writes a tenant through the owner's connection, which the service
-// holds only to migrate and to bind. A binding another tenant holds fails it.
+// holds only to migrate and to bind. A binding another binding holds fails it.
 func Provision(ctx context.Context, ownerURL string, tenant Tenant) error {
 	conn, err := pgx.Connect(ctx, ownerURL)
 	if err != nil {
@@ -39,10 +42,8 @@ func Provision(ctx context.Context, ownerURL string, tenant Tenant) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO tenants (id, name) VALUES ($1, $2)`, tenant.ID.text, tenant.Name); err != nil {
 			return err
 		}
-		for _, binding := range tenant.Bindings {
-			if _, err := tx.Exec(ctx, `INSERT INTO tenant_bindings (owner_key, tenant_id) VALUES ($1, $2)`, ownerKey(binding.Host, binding.Owner), tenant.ID.text); err != nil {
-				return err
-			}
+		if err := insertBindings(ctx, tx, tenant.ID, tenant.Bindings); err != nil {
+			return err
 		}
 		for _, sum := range tenant.KeySHA256 {
 			if _, err := tx.Exec(ctx, `INSERT INTO ingest_keys (key_sha256, tenant_id) VALUES ($1, $2)`, sum, tenant.ID.text); err != nil {

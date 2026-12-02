@@ -897,7 +897,8 @@ var docsFile = regexp.MustCompile(`\bdocs/([a-z0-9-]+)\.md(#[a-z0-9-]+)?`)
 // first, and a batch of v0.7 belongs to its run's attempt as well. The rest
 // are rows of an exit code table from when a wrong command line exited 125
 // and init outside a repository exited 2: each page now gives the command
-// line a row of its own.
+// line a row of its own. serve and keys named an owner by its login, which can
+// change hands, and name it by its id now.
 var withdrawn = map[string][]string{
 	"validate":     {"A policy amount or approval.expires_days that YAML reads as a float, such as 5.0, is a problem too, because the check refuses it.", "costroid validate [costroid.yml]"},
 	"approve":      {"125 GitHub Actions was not detected, or an argument was given"},
@@ -908,7 +909,7 @@ var withdrawn = map[string][]string{
 	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
 	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows"},
 	"init":         {"2 the directory is in no git repository", "125 costroid could not read or write a file, refused to, or a command --pr runs failed"},
-	"keys":         {"125 costroid could not read the command line, reach the database or find the tenant or the key"},
+	"keys":         {"125 costroid could not read the command line, reach the database or find the tenant or the key", "costroid keys create --owner HOST:OWNER"},
 	"lint-recipes": {"Each rejected line goes to stderr.", "costroid lint-recipes <paths>"},
 	"lint":         {"costroid lint [--strict] [paths]"},
 	"mcp":          {"125 costroid could not read the flags or --ledger, or the session failed"},
@@ -916,6 +917,7 @@ var withdrawn = map[string][]string{
 	"reconcile":    {"--export sends the rows this run wrote to --out to the Costroid Platform COSTROID_PLATFORM_URL names, under the integration token in COSTROID_PLATFORM_TOKEN, by integration/v0.6, or by v0.5 to a platform that states no later version, and names the version on standard error."},
 	"report":       {"125 the flags could not be read, neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment"},
 	"review":       {"125 costroid could not read the flags or write --out, or --post found neither GitHub Actions nor GitLab CI"},
+	"serve":        {"costroid serve [--addr :8080] [--gitlab-host HOST]... [--bind HOST:OWNER]... [--egress-allow HOST]..."},
 }
 
 // TestNothingAHelpPageSaidIsDropped holds every sentence and every table row

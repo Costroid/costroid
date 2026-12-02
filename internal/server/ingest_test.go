@@ -34,8 +34,8 @@ func memoryWorld(t *testing.T) (*world, *memoryLedger) {
 	t.Helper()
 	ledger := newMemoryLedger()
 	a, b := tenantID(t, tenantA), tenantID(t, tenantB)
-	ledger.owners["github.com:acme"] = a
-	ledger.owners["github.com:beta"] = b
+	ledger.bind("acme", a)
+	ledger.bind("beta", b)
 	ledger.keys[store.KeyDigest(acmeKey)] = a
 	ledger.keys[store.KeyDigest(betaKey)] = b
 	ledger.minted[a] = map[string]store.MintedCredential{gateway.KeyID(fixturesKey): {

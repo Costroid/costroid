@@ -13,6 +13,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/store"
 	"github.com/Costroid/costroid/internal/store/storetest"
 )
@@ -29,7 +30,7 @@ func keysCommandLine(t *testing.T, args ...string) (int, string, string) {
 func createdKey(t *testing.T, w *ledgerWorld) (key, id string) {
 	t.Helper()
 	t.Setenv(envMigration, w.db.OwnerURL)
-	code, stdout, stderr := keysCommandLine(t, "create", "--owner", "github.com:acme")
+	code, stdout, stderr := keysCommandLine(t, "create", "--owner", "github-owner:"+oidctest.ID("acme"))
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
@@ -175,5 +176,40 @@ func TestKeysNeedTheOwnerConnection(t *testing.T) {
 	t.Setenv(envMigration, "")
 	if code, _, stderr := keysCommandLine(t, "create", "--owner", "github.com:acme"); code != cli.ExitCouldNot || !strings.Contains(stderr, envMigration) {
 		t.Fatalf("exit %d: %s", code, stderr)
+	}
+}
+
+// TestAKeyIsCreatedForAnOwnerByItsID creates a key for each kind of owner id
+// the tenant binds, and refuses an id no tenant binds or one written wrong.
+func TestAKeyIsCreatedForAnOwnerByItsID(t *testing.T) {
+	db := storetest.New(t)
+	tenant := db.Tenant(t, "self-hosted", []store.Binding{{Host: "github.com", ID: acmeID}, {Host: "gitlab.com", ID: "4410287"}})
+	ledger, err := store.Open(context.Background(), db.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ledger.Close()
+	t.Setenv(envMigration, db.OwnerURL)
+	for _, owner := range []string{"github-owner:" + acmeID, "gitlab-namespace:4410287"} {
+		code, stdout, stderr := keysCommandLine(t, "create", "--owner", owner)
+		if code != 0 || !mintedKey.MatchString(stdout) {
+			t.Fatalf("--owner %s: exit %d: %s", owner, code, stderr)
+		}
+		if got, err := ledger.TenantForKey(context.Background(), store.KeyDigest(strings.TrimSpace(stdout))); err != nil || got != tenant {
+			t.Fatalf("--owner %s: the key resolves to %v, %v", owner, got, err)
+		}
+	}
+	for owner, want := range map[string]int{
+		"github-owner:" + strangerID:    cli.ExitCouldNot,
+		"github-owner:acme":             cli.ExitUsage,
+		"gitlab-namespace:1@github.com": cli.ExitUsage,
+	} {
+		code, _, stderr := keysCommandLine(t, "create", "--owner", owner)
+		if code != want {
+			t.Errorf("--owner %s: exit %d, want %d: %s", owner, code, want, stderr)
+		}
+		if want == cli.ExitCouldNot && !strings.Contains(stderr, "no tenant holds "+owner) {
+			t.Errorf("--owner %s: %s", owner, stderr)
+		}
 	}
 }

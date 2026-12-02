@@ -62,7 +62,12 @@ session=00000000-0000-4000-8000-000000000002
 recorded_total=0.001619725
 two_runs_total=0.00323945
 recorded_rows=19
-owner=github.com:example
+# This tree binds the owner by its id. The release before it bound owners by
+# login, so its install binds the login, and an upgrade carries that ledger
+# over: the bundled walk keeps the login on the command line, as a blind
+# upgrade does, and the external walk names the id instead.
+owner=github-owner:7204411
+released_owner=github.com:example
 repository=github.com/example/widgets
 pull=7
 
@@ -403,7 +408,7 @@ open_forward() {
 # to. The key goes to a header file only this user reads, never to a command
 # line or the log.
 issue_key() {
-  local namespace=$1 key
+  local namespace=$1 owner=$2 key
   step="issuing an ingest key"
   key=$(kubectl exec --namespace "$namespace" "deployment/$service" -- /usr/local/bin/costroid keys create --owner "$owner")
   [[ $key ]] || fail "costroid keys create printed no key"
@@ -431,10 +436,11 @@ read_total() {
   echo "chart-install: $shape: $2: pull request $pull reads $want"
 }
 
-# ingest_and_read issues a key, sends the first run's rows and reads them.
+# ingest_and_read issues a key for owner $3, sends the first run's rows and
+# reads them.
 ingest_and_read() {
   open_forward "$1"
-  issue_key "$1"
+  issue_key "$1" "$3"
   send_rows "$work/run-1.jsonl"
   read_total "$recorded_total" "$2"
   stop_forward
@@ -464,16 +470,16 @@ walk_bundled() {
   helm_tree install "$namespace" --create-namespace --set "bindings={$owner}"
   await_rollout "$namespace" statefulset "$service-postgres"
   await_service "$namespace"
-  ingest_and_read "$namespace" "a fresh install"
+  ingest_and_read "$namespace" "a fresh install" "$owner"
   uninstall "$namespace"
 
   namespace=costroid-bundled-upgrade
   phase="release $released"
-  helm_released "$namespace" --set "bindings={$owner}"
+  helm_released "$namespace" --set "bindings={$released_owner}"
   await_rollout "$namespace" statefulset "$service-postgres"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released"
-  upgrade_and_read "$namespace" --set "bindings={$owner}"
+  ingest_and_read "$namespace" "release $released" "$released_owner"
+  upgrade_and_read "$namespace" --set "bindings={$released_owner}"
   uninstall "$namespace"
   phase="an install after the uninstall"
   helm_tree install "$namespace" --set "bindings={$owner}"
@@ -491,7 +497,7 @@ walk_external() {
   start_external_postgres "$namespace"
   helm_tree install "$namespace" --values "$chart/ci/external-postgres-values.yaml"
   await_service "$namespace"
-  ingest_and_read "$namespace" "a fresh install"
+  ingest_and_read "$namespace" "a fresh install" "$owner"
   uninstall "$namespace"
 
   namespace=costroid-external-upgrade
@@ -499,7 +505,7 @@ walk_external() {
   start_external_postgres "$namespace"
   helm_released "$namespace" --values "$released_chart/ci/external-postgres-values.yaml"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released"
+  ingest_and_read "$namespace" "release $released" "$released_owner"
   upgrade_and_read "$namespace" --values "$chart/ci/external-postgres-values.yaml"
   uninstall "$namespace"
 }

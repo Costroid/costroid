@@ -28,7 +28,9 @@ const (
 
 // Ledger is what the service needs from the store.
 type Ledger interface {
-	TenantForOwner(ctx context.Context, host, owner string) (store.TenantID, error)
+	// TenantForOwnerID resolves a CI token's owner by its id, and carries a
+	// binding by login over to that id at its first token.
+	TenantForOwnerID(ctx context.Context, owner store.Owner) (store.Admission, error)
 	TenantForKey(ctx context.Context, keySHA256 string) (store.TenantID, error)
 	Ingest(ctx context.Context, tenant store.TenantID, batch store.Batch) (store.Receipt, error)
 	PullRequest(ctx context.Context, tenant store.TenantID, repo, pr string) ([]store.Line, error)
@@ -78,9 +80,13 @@ type Config struct {
 	// spend attestation and treats every token-verified spend as agent counts.
 	Spend SpendLedger
 	// App serves POST /webhooks/github. Nil, the route is not served.
-	App    *GitHubApp
-	Now    func() time.Time
-	Logger *slog.Logger
+	App *GitHubApp
+	// CarriedLogins holds the bindings by login the command line states, by
+	// store.LoginKey. Only a token of one of them may carry its binding over
+	// to the token's owner id; every other token is found by its id alone.
+	CarriedLogins map[string]bool
+	Now           func() time.Time
+	Logger        *slog.Logger
 }
 
 // Server handles ingest and the view.
@@ -88,6 +94,7 @@ type Server struct {
 	Config
 	webhook *scm.Webhook
 	queue   *scm.Queue
+	owners  *ownerLines
 }
 
 // New returns the service. Now and Logger default to the real clock and the
@@ -99,7 +106,7 @@ func New(config Config) *Server {
 	if config.Logger == nil {
 		config.Logger = slog.Default()
 	}
-	server := &Server{Config: config}
+	server := &Server{Config: config, owners: newOwnerLines()}
 	if config.App != nil {
 		server.webhook, server.queue = newWebhook(config)
 	}

@@ -33,10 +33,15 @@ func KeyDigest(key string) string {
 }
 
 // AddKey stores a key's digest for the tenant holding an SCM owner, through
-// the owner role's connection. An owner no tenant holds answers ErrNotFound.
+// the owner role's connection: an owner's id, or a login a ledger that bound
+// owners by login holds. An owner no tenant holds answers ErrNotFound.
 func AddKey(ctx context.Context, ownerURL string, owner Binding, digest string) error {
+	key, lookup := BindingKey(owner.Host, owner.ID), bindingLookup
+	if owner.ID == "" {
+		key, lookup = LoginKey(owner.Host, owner.Owner), ownerLookup
+	}
 	return asOwner(ctx, ownerURL, func(tx pgx.Tx) error {
-		tenant, err := resolveTenant(ctx, tx, ownerKey(owner.Host, owner.Owner), ownerLookup)
+		tenant, err := resolveTenant(ctx, tx, key, lookup)
 		if err != nil {
 			return err
 		}

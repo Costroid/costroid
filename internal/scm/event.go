@@ -68,11 +68,14 @@ type InstalledRepository struct {
 // Event is the part of a webhook the App acts on. Every string passed a check
 // against its own format, because the rest of the App treats them as safe.
 type Event struct {
-	Delivery        string
-	Name            string
-	Action          string
-	Installation    int64
-	Repository      string
+	Delivery     string
+	Name         string
+	Action       string
+	Installation int64
+	Repository   string
+	// OwnerID is the id of the repository's owner, which stays with the
+	// account when its login changes hands.
+	OwnerID         int64
 	Sender          string
 	PullRequest     int
 	HeadSHA         string
@@ -107,6 +110,9 @@ type eventPayload struct {
 	} `json:"installation"`
 	Repository *struct {
 		FullName string `json:"full_name"`
+		Owner    *struct {
+			ID int64 `json:"id"`
+		} `json:"owner"`
 	} `json:"repository"`
 	Sender *struct {
 		Login string `json:"login"`
@@ -166,6 +172,8 @@ func (p eventPayload) common(name string) (Event, error) {
 		return Event{}, fmt.Errorf("scm: %s has no installation", name)
 	case p.Repository == nil || !repositoryPattern.MatchString(p.Repository.FullName):
 		return Event{}, fmt.Errorf("scm: %s has no valid repository", name)
+	case p.Repository.Owner == nil || p.Repository.Owner.ID <= 0:
+		return Event{}, fmt.Errorf("scm: %s has no valid repository owner", name)
 	case p.Sender == nil || !loginPattern.MatchString(p.Sender.Login):
 		return Event{}, fmt.Errorf("scm: %s has no valid sender", name)
 	}
@@ -174,6 +182,7 @@ func (p eventPayload) common(name string) (Event, error) {
 		Action:       p.Action,
 		Installation: p.Installation.ID,
 		Repository:   p.Repository.FullName,
+		OwnerID:      p.Repository.Owner.ID,
 		Sender:       p.Sender.Login,
 	}, nil
 }

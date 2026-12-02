@@ -14,7 +14,7 @@ export COSTROID_OWNER_PASSWORD="$(openssl rand -hex 32)"
 export COSTROID_APP_PASSWORD="$(openssl rand -hex 32)"
 export COSTROID_PSEUDONYM_KEY="$(openssl rand -base64 32)"
 export COSTROID_OIDC_AUDIENCE=https://costroid.example
-export COSTROID_BIND=github.com:example
+export COSTROID_BIND=github-owner:7204411
 export COSTROID_IMAGE=ghcr.io/costroid/costroid:1.0.0-alpha.38
 docker compose -f deploy/compose.yaml up -d
 ```
@@ -25,7 +25,7 @@ The service listens on `127.0.0.1:8080`. Put your own TLS in front of it, and se
 
 ```sh
 helm install costroid deploy/helm/costroid --set image.tag=1.0.0-alpha.38 \
-  --set oidcAudience=https://costroid.example --set 'bindings={github.com:example}'
+  --set oidcAudience=https://costroid.example --set 'bindings={github-owner:7204411}'
 ```
 
 The chart starts its own Postgres and makes one Secret, which it keeps across upgrades. `helm uninstall` leaves the Secret and Postgres's volume, so an install of the same release name in the same namespace opens the same ledger. To start empty, delete both: the Secret `<release>-costroid` and the claim `data-<release>-costroid-postgres-0`.
@@ -44,7 +44,7 @@ To use your own Postgres, create the two roles [`docs/serve.md`](serve.md) lists
 
 ```sh
 helm install costroid deploy/helm/costroid --set image.tag=1.0.0-alpha.38 --set postgres.enabled=false --set existingSecret=costroid-connections \
-  --set oidcAudience=https://costroid.example --set 'bindings={github.com:example}'
+  --set oidcAudience=https://costroid.example --set 'bindings={github-owner:7204411}'
 ```
 
 On every pull request, CI installs the chart on a kind cluster in both shapes, fresh and as an upgrade from the last release's chart and image, and reads each run's total back exactly; `scripts/chart-install.sh` runs the same walk on your machine with Docker, kind, kubectl, helm, Go and that release's tag.
@@ -52,7 +52,7 @@ On every pull request, CI installs the chart on a kind cluster in both shapes, f
 ## Issue a key
 
 ```sh
-docker compose -f deploy/compose.yaml exec costroid /usr/local/bin/costroid keys create --owner github.com:example
+docker compose -f deploy/compose.yaml exec costroid /usr/local/bin/costroid keys create --owner github-owner:7204411
 ```
 
 Under Helm, `kubectl exec` the same command in the service's pod. The key is shown once. Rows sent under it stay unverified and never reach a budget. CI jobs send rows under their OIDC token instead.

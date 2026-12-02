@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -49,19 +51,20 @@ var ServeUsage = cli.Page{
 	Command: "serve",
 	Summary: "serve runs the ingest service.",
 	Usage: []string{
-		"costroid serve [--addr :8080] [--gitlab-host HOST]... [--bind HOST:OWNER]...",
+		"costroid serve [--addr :8080] [--gitlab-host HOST]... [--bind KIND:ID]...",
 		"               [--egress-allow HOST]...",
 	},
 	Examples: []string{
 		"costroid serve",
-		"costroid serve --addr :8080 --bind github.com:example",
+		"costroid serve --addr :8080 --bind github-owner:7204411",
 		"costroid serve --gitlab-host gitlab.example.com \\",
 		"    --egress-allow gitlab.example.com",
 	},
 	Flags: []cli.Row{
 		{"--addr ADDRESS", "the address to listen on"},
 		{"--gitlab-host HOST", "a GitLab host whose CI tokens are trusted"},
-		{"--bind HOST:OWNER", "an SCM owner for this instance's tenant, host:owner"},
+		{"--bind KIND:ID", `an SCM owner for this instance's tenant,
+github-owner:ID or gitlab-namespace:ID`},
 		{"--egress-allow HOST", "an exact host the service may call"},
 	},
 	Sections: []cli.Section{
@@ -71,7 +74,16 @@ default.
 --gitlab-host trusts the CI tokens of one more GitLab instance. GitHub Actions
 and gitlab.com are trusted by default.
 
---bind gives an SCM owner to this instance's tenant, and needs the owner role.`)}},
+--bind gives an SCM owner to this instance's tenant, and needs the owner role.
+It names the owner by the number its CI tokens state, which stays with the
+account when its login changes hands: github-owner:ID for repository_owner_id,
+gitlab-namespace:ID for namespace_id, and gitlab-namespace:ID@HOST on a
+--gitlab-host. A binding added on a later start joins the same tenant.
+
+A binding by login, HOST:LOGIN, that the ledger already holds is carried over
+to its owner's id by the next token of that login, while the command line
+states it. A new one is refused. The first release on or after 2027-01-15 ends
+the bindings by login that no token carried over.`)}},
 		{Heading: "Outbound calls", Body: []cli.Block{cli.Text(`--egress-allow adds one exact host to the egress allowlist, and adds to
 COSTROID_EGRESS_ALLOW. The list starts empty, and an empty list refuses every
 outbound call. OIDC ingest needs each issuer's host on it, the default issuers
@@ -137,7 +149,7 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 	var gitlab, binds, allow repeated
 	set.StringVar(&options.addr, "addr", ":8080", "the address to listen on")
 	set.Var(&gitlab, "gitlab-host", "a GitLab host whose CI tokens are trusted")
-	set.Var(&binds, "bind", "an SCM owner for this instance's tenant, host:owner")
+	set.Var(&binds, "bind", "an SCM owner for this instance's tenant, github-owner:ID or gitlab-namespace:ID")
 	set.Var(&allow, "egress-allow", "an exact host the service may call")
 	if err := cli.Parse(set, args, stderr); err != nil {
 		return serveOptions{}, err
@@ -153,6 +165,9 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 		}
 		options.bindings = append(options.bindings, binding)
 	}
+	if err := trustedHosts(options.bindings, options.gitlabHosts); err != nil {
+		return serveOptions{}, cli.Mistaken("serve", err)
+	}
 	var err error
 	options.egressAllow, err = egress.ParseList(allow, os.Getenv(envEgress))
 	if err != nil {
@@ -161,12 +176,62 @@ func parseServe(args []string, stderr io.Writer) (serveOptions, error) {
 	return options, nil
 }
 
+// The two kinds of owner id, the integration contract's names for them.
+const (
+	kindGitHubOwner     = "github-owner"
+	kindGitLabNamespace = "gitlab-namespace"
+	gitlabHost          = "gitlab.com"
+	// loginsEnd is the release that stops reading bindings by login.
+	loginsEnd = "the first release on or after 2027-01-15"
+)
+
+var (
+	bindingID   = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
+	bindingHost = regexp.MustCompile(`^[a-z0-9.-]+$`)
+)
+
+// parseBinding reads an owner by the number its CI tokens state,
+// github-owner:ID, gitlab-namespace:ID or gitlab-namespace:ID@HOST, or a
+// binding by login, host:login, as a ledger that bound owners by login holds.
 func parseBinding(flagName, text string) (store.Binding, error) {
-	host, owner, found := strings.Cut(text, ":")
-	if !found || host == "" || owner == "" {
-		return store.Binding{}, fmt.Errorf("%s %q is not host:owner", flagName, text)
+	kind, value, found := strings.Cut(text, ":")
+	switch {
+	case kind == kindGitHubOwner:
+		return idBinding(flagName, text, githubHost, value)
+	case kind == kindGitLabNamespace:
+		id, host, named := strings.Cut(value, "@")
+		if !named {
+			host = gitlabHost
+		}
+		if !bindingHost.MatchString(host) || host == githubHost {
+			return store.Binding{}, fmt.Errorf("%s %q names %q, which is not a GitLab host", flagName, text, host)
+		}
+		return idBinding(flagName, text, host, id)
+	case !found || kind == "" || value == "":
+		return store.Binding{}, fmt.Errorf("%s %q is not github-owner:ID or gitlab-namespace:ID", flagName, text)
 	}
-	return store.Binding{Host: host, Owner: owner}, nil
+	return store.Binding{Host: strings.ToLower(kind), Owner: value}, nil
+}
+
+func idBinding(flagName, text, host, id string) (store.Binding, error) {
+	if !bindingID.MatchString(id) {
+		return store.Binding{}, fmt.Errorf("%s %q: the id is not a number of 1 to 20 digits", flagName, text)
+	}
+	return store.Binding{Host: host, ID: id}, nil
+}
+
+// trustedHosts refuses a binding of a GitLab namespace on a host whose tokens
+// the service does not trust, since no token could ever reach it.
+func trustedHosts(bindings []store.Binding, gitlabHosts []string) error {
+	for _, binding := range bindings {
+		if binding.ID == "" || binding.Host == githubHost || binding.Host == gitlabHost {
+			continue
+		}
+		if !slices.Contains(gitlabHosts, binding.Host) {
+			return fmt.Errorf("--bind %s names %s, which no --gitlab-host trusts", bindingFlag(binding.Host, binding.ID), binding.Host)
+		}
+	}
+	return nil
 }
 
 // Main runs costroid serve until ctx ends and returns an exit code. An
@@ -288,7 +353,8 @@ func run(ctx context.Context, options serveOptions, stderr io.Writer) error {
 		return err
 	}
 	defer ledger.Close()
-	if err := bindOwners(ctx, ledger, ownerURL, options.bindings); err != nil {
+	carried, err := bindOwners(ctx, ledger, ownerURL, options.bindings, logger)
+	if err != nil {
 		return err
 	}
 	counters := egress.NewCounters(ledger, time.Now, logger)
@@ -307,6 +373,7 @@ func run(ctx context.Context, options serveOptions, stderr io.Writer) error {
 		GatewayEnvironment: cmp.Or(os.Getenv(envGatewayEnv), defaultGatewayEnvironment),
 		Spend:              ledger,
 		App:                githubApp(secret, hosts, ledger, logger),
+		CarriedLogins:      carried,
 		Logger:             logger,
 	}
 	service := New(config)
@@ -366,28 +433,128 @@ func logAllowlist(logger *slog.Logger, gate *egress.Gate, issuers []oidc.Issuer)
 	}
 }
 
-// bindOwners provisions the owners no tenant holds yet into one new tenant.
-func bindOwners(ctx context.Context, ledger *store.Store, ownerURL string, bindings []store.Binding) error {
+// bindOwners resolves each binding the command line states. A login the
+// ledger does not hold is refused, since a new owner is bound by its id. Each
+// id no binding holds joins the instance's tenant. Every binding of that
+// tenant is then logged. It answers the bindings by login the command line
+// states, which alone a token may carry over to its owner's id.
+func bindOwners(ctx context.Context, ledger *store.Store, ownerURL string, bindings []store.Binding, logger *slog.Logger) (map[string]bool, error) {
+	named := map[store.TenantID]bool{}
 	var missing []store.Binding
 	for _, binding := range bindings {
-		_, err := ledger.TenantForOwner(ctx, binding.Host, binding.Owner)
-		if errors.Is(err, store.ErrNotFound) {
+		tenant, err := boundTenant(ctx, ledger, binding)
+		switch {
+		case errors.Is(err, store.ErrNotFound) && binding.ID == "":
+			return nil, cli.Mistaken("serve", loginRefused(binding))
+		case errors.Is(err, store.ErrNotFound):
 			missing = append(missing, binding)
-		} else if err != nil {
-			return err
+		case err != nil:
+			return nil, err
+		default:
+			named[tenant] = true
 		}
 	}
-	if len(missing) == 0 {
-		return nil
+	if len(missing) > 0 {
+		tenant, err := joinTenant(ctx, ownerURL, named, missing)
+		if err != nil {
+			return nil, err
+		}
+		named[tenant] = true
 	}
+	return statedLogins(bindings), logBindings(ctx, ledger, named, bindings, logger)
+}
+
+func boundTenant(ctx context.Context, ledger *store.Store, binding store.Binding) (store.TenantID, error) {
+	if binding.ID == "" {
+		return ledger.TenantForLogin(ctx, binding.Host, binding.Owner)
+	}
+	admission, err := ledger.TenantForOwnerID(ctx, store.Owner{Host: binding.Host, ID: binding.ID})
+	return admission.Tenant, err
+}
+
+// loginRefused names a binding by login the ledger does not hold. Pinning it
+// would trust whoever sends first, and a ledger with no jobs loses none.
+func loginRefused(binding store.Binding) error {
+	return fmt.Errorf("--bind %s:%s names an owner by login, and a login can change hands. Name it by its id: --bind %s. %s says where to find the id",
+		binding.Host, binding.Owner, bindingFlag(binding.Host, "<id>"), cli.Documentation+"/serve#bind-an-owner-by-its-id")
+}
+
+// joinTenant gives the bindings no tenant holds to the instance's one tenant:
+// the tenant the other bindings stated are in, or the ledger's only tenant, or
+// a new one in a ledger that holds none.
+func joinTenant(ctx context.Context, ownerURL string, named map[store.TenantID]bool, missing []store.Binding) (store.TenantID, error) {
 	if ownerURL == "" {
-		return fmt.Errorf("--bind needs %s", envMigration)
+		return store.TenantID{}, fmt.Errorf("--bind needs %s", envMigration)
 	}
-	id, err := store.NewTenantID()
+	first := bindingFlag(missing[0].Host, missing[0].ID)
+	if len(named) > 1 {
+		return store.TenantID{}, fmt.Errorf("--bind %s cannot join this instance's tenant: the other bindings stated are in %d tenants. State the bindings of one tenant", first, len(named))
+	}
+	if len(named) == 1 {
+		tenant := slices.Collect(maps.Keys(named))[0]
+		return tenant, store.Bind(ctx, ownerURL, tenant, missing)
+	}
+	held, err := store.Tenants(ctx, ownerURL)
 	if err != nil {
-		return err
+		return store.TenantID{}, err
 	}
-	return store.Provision(ctx, ownerURL, store.Tenant{ID: id, Name: "self-hosted", Bindings: missing})
+	switch len(held) {
+	case 0:
+		tenant, err := store.NewTenantID()
+		if err != nil {
+			return store.TenantID{}, err
+		}
+		return tenant, store.Provision(ctx, ownerURL, store.Tenant{ID: tenant, Name: "self-hosted", Bindings: missing})
+	case 1:
+		return held[0], store.Bind(ctx, ownerURL, held[0], missing)
+	}
+	return store.TenantID{}, fmt.Errorf("--bind %s cannot join this instance's tenant: the ledger holds %d tenants, and no binding stated is in one. State a binding the tenant holds beside it", first, len(held))
+}
+
+// statedLogins are the bindings by login the command line states, which start
+// found in the ledger, by store.LoginKey.
+func statedLogins(bindings []store.Binding) map[string]bool {
+	stated := map[string]bool{}
+	for _, binding := range bindings {
+		if binding.ID == "" {
+			stated[store.LoginKey(binding.Host, binding.Owner)] = true
+		}
+	}
+	return stated
+}
+
+// logBindings states at start each binding by login of the instance's tenants:
+// one the command line does not state, which no token carries over, or one it
+// states, not yet carried over, and each name carried over to an id. Then each
+// id the command line states.
+func logBindings(ctx context.Context, ledger *store.Store, tenants map[store.TenantID]bool, stated []store.Binding, logger *slog.Logger) error {
+	carried := statedLogins(stated)
+	for _, tenant := range slices.SortedFunc(maps.Keys(tenants), func(a, b store.TenantID) int { return strings.Compare(a.String(), b.String()) }) {
+		logins, err := ledger.LoginBindings(ctx, tenant)
+		if err != nil {
+			return err
+		}
+		for _, login := range logins {
+			if !carried[login.Key] {
+				logger.Warn("binding by login, not stated", "binding", login.Key,
+					"note", "the command line does not state it, so its tokens are not carried over; the ids it carried over stay bound")
+			} else if len(login.Pins) == 0 {
+				logger.Warn("binding by login, not yet carried", "binding", login.Key, "ends", loginsEnd,
+					"next", "the next verified token of this login pins its owner id")
+			}
+			host, _, _ := strings.Cut(login.Key, ":")
+			for _, pin := range login.Pins {
+				logger.Warn("binding by login, carried by its owner id", "binding", login.Key, "name", pin.Name,
+					"owner_id", pin.ID, "pinned_at", pin.At, "replace_with", bindingFlag(host, pin.ID))
+			}
+		}
+	}
+	for _, binding := range stated {
+		if binding.ID != "" {
+			logger.Info("binding by owner id", "binding", bindingFlag(binding.Host, binding.ID), "first_token", "none since start")
+		}
+	}
+	return nil
 }
 
 func listen(ctx context.Context, addr string, handler http.Handler, logger *slog.Logger) error {

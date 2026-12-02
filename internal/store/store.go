@@ -136,9 +136,11 @@ func resolveTenant(ctx context.Context, tx pgx.Tx, key, query string) (TenantID,
 	return ParseTenantID(text)
 }
 
-// TenantForOwner resolves an SCM owner, host and name, to its tenant.
-func (s *Store) TenantForOwner(ctx context.Context, host, owner string) (TenantID, error) {
-	return s.lookup(ctx, ownerKey(host, owner), ownerLookup)
+// TenantForLogin resolves a binding of an owner's login, which a ledger that
+// bound owners by login holds, to its tenant. It is read at start, never for a
+// token.
+func (s *Store) TenantForLogin(ctx context.Context, host, owner string) (TenantID, error) {
+	return s.lookup(ctx, LoginKey(host, owner), ownerLookup)
 }
 
 // TenantForKey resolves the SHA-256 of an ingest key to its tenant.
@@ -146,6 +148,8 @@ func (s *Store) TenantForKey(ctx context.Context, keySHA256 string) (TenantID, e
 	return s.lookup(ctx, keySHA256, `SELECT tenant_id::text FROM ingest_keys WHERE key_sha256 = $1 AND revoked_at IS NULL`)
 }
 
-func ownerKey(host, owner string) string {
+// LoginKey is the key a binding by login is stored under, host:login in lower
+// case.
+func LoginKey(host, owner string) string {
 	return strings.ToLower(host) + ":" + strings.ToLower(owner)
 }

@@ -3,7 +3,7 @@
 #   export POSTGRES_PASSWORD COSTROID_OWNER_PASSWORD COSTROID_APP_PASSWORD
 #   export COSTROID_PSEUDONYM_KEY="$(openssl rand -base64 32)"
 #   export COSTROID_OIDC_AUDIENCE=https://costroid.example
-#   export COSTROID_BIND=github.com:example
+#   export COSTROID_BIND=github-owner:7204411
 #   docker compose -f deploy/compose.yaml up -d
 #
 # Passwords go into connection URLs, so keep them URL-safe: openssl rand -hex 32.
@@ -44,7 +44,7 @@ services:
       args:
         VERSION: ${COSTROID_VERSION:-dev}
     restart: unless-stopped
-    command: ["serve", "--addr", ":8080", "--bind", "${COSTROID_BIND:?set COSTROID_BIND to host:owner}"]
+    command: ["serve", "--addr", ":8080", "--bind", "${COSTROID_BIND:?set COSTROID_BIND to github-owner:ID or gitlab-namespace:ID}"]
     environment:
       COSTROID_DATABASE_URL: postgres://costroid_app:${COSTROID_APP_PASSWORD}@postgres/costroid
       COSTROID_MIGRATION_DATABASE_URL: postgres://costroid_owner:${COSTROID_OWNER_PASSWORD}@postgres/costroid

@@ -36,7 +36,7 @@ const (
 	fixtures = "../internal/adapter/claudecode/testdata/2.1.316/subagent"
 	session  = "00000000-0000-4000-8000-000000000002"
 
-	owner      = "github.com:acme"
+	owner      = "github-owner:7204411"
 	repository = "github.com/acme/widgets"
 	// visibility is what the job's event file states about the repository.
 	visibility = "private"

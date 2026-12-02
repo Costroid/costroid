@@ -39,18 +39,20 @@ func (s *stubIssuer) verifier(kind Kind) *Verifier {
 
 func (s *stubIssuer) claims() map[string]any {
 	return map[string]any{
-		"iss":              s.URL(),
-		"aud":              testAudience,
-		"exp":              testNow.Add(5 * time.Minute).Unix(),
-		"nbf":              testNow.Add(-time.Minute).Unix(),
-		"repository":       "Acme/Widgets",
-		"repository_owner": "Acme",
-		"run_id":           "16873409921",
-		"run_attempt":      "2",
-		"sha":              testSHA,
-		"actor":            "octo-dev",
-		"event_name":       "pull_request",
-		"ref":              "refs/pull/1423/merge",
+		"iss":                 s.URL(),
+		"aud":                 testAudience,
+		"exp":                 testNow.Add(5 * time.Minute).Unix(),
+		"nbf":                 testNow.Add(-time.Minute).Unix(),
+		"repository":          "Acme/Widgets",
+		"repository_id":       "903114",
+		"repository_owner":    "Acme",
+		"repository_owner_id": "7204411",
+		"run_id":              "16873409921",
+		"run_attempt":         "2",
+		"sha":                 testSHA,
+		"actor":               "octo-dev",
+		"event_name":          "pull_request",
+		"ref":                 "refs/pull/1423/merge",
 	}
 }
 
@@ -61,9 +63,9 @@ func TestVerifyReadsAGitHubRunFromTheToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Host: "github.com", Owner: "acme", Repository: "github.com/acme/widgets", RunID: "16873409921",
-		RunAttempt: "2", CommitSHA: testSHA, Actor: "octo-dev", Event: "pull_request", PullRequest: "1423",
-		Ref: "refs/pull/1423/merge",
+		Host: "github.com", Owner: "acme", OwnerID: "7204411", Namespace: "acme", Repository: "github.com/acme/widgets",
+		RepositoryID: "903114", RunID: "16873409921", RunAttempt: "2", CommitSHA: testSHA, Actor: "octo-dev",
+		Event: "pull_request", PullRequest: "1423", Ref: "refs/pull/1423/merge",
 	}
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
@@ -87,10 +89,11 @@ func TestOnlyAJobThatReferencesAnEnvironmentNamesOne(t *testing.T) {
 func TestVerifyReadsAGitLabRunFromTheToken(t *testing.T) {
 	s := newStubIssuer(t)
 	claims := s.claims()
-	for _, key := range []string{"repository", "run_id", "run_attempt", "actor", "event_name", "ref"} {
+	for _, key := range []string{"repository", "repository_id", "repository_owner_id", "run_id", "run_attempt", "actor", "event_name", "ref"} {
 		delete(claims, key)
 	}
 	claims["project_path"] = "acme/platform/widgets"
+	claims["namespace_id"], claims["project_id"] = "4410287", "61200345"
 	claims["pipeline_id"] = "991"
 	claims["user_login"] = "gl-dev"
 	claims["pipeline_source"] = "merge_request_event"
@@ -101,11 +104,90 @@ func TestVerifyReadsAGitLabRunFromTheToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Identity{
-		Host: "github.com", Owner: "acme", Repository: "github.com/acme/platform/widgets", RunID: "991",
+		Host: "github.com", Owner: "acme", OwnerID: "4410287", Namespace: "acme/platform",
+		Repository: "github.com/acme/platform/widgets", RepositoryID: "61200345", RunID: "991",
 		CommitSHA: testSHA, Actor: "gl-dev", Event: "merge_request_event",
 	}
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+// TestAGitHubTokenWithoutANumericOwnerIDIsRefused holds GitHub's two ids to
+// the one form the integration contract reads, a JSON string of digits. A
+// login in the owner's id, a number, a leading zero or no id at all refuses
+// the token, so no owner is ever found by a name a stranger can take.
+func TestAGitHubTokenWithoutANumericOwnerIDIsRefused(t *testing.T) {
+	cases := map[string]func(map[string]any){
+		"no owner id":                     func(c map[string]any) { delete(c, "repository_owner_id") },
+		"the owner's login as its id":     func(c map[string]any) { c["repository_owner_id"] = "acme" },
+		"an owner id as a number":         func(c map[string]any) { c["repository_owner_id"] = 7204411 },
+		"an owner id with a leading zero": func(c map[string]any) { c["repository_owner_id"] = "07204411" },
+		"an empty owner id":               func(c map[string]any) { c["repository_owner_id"] = "" },
+		"a null owner id":                 func(c map[string]any) { c["repository_owner_id"] = nil },
+		"an owner id of 21 digits":        func(c map[string]any) { c["repository_owner_id"] = "123456789012345678901" },
+		"no repository id":                func(c map[string]any) { delete(c, "repository_id") },
+		"a repository id with a sign":     func(c map[string]any) { c["repository_id"] = "-903114" },
+	}
+	for name, mutate := range cases {
+		t.Run(name, func(t *testing.T) {
+			s := newStubIssuer(t)
+			claims := s.claims()
+			mutate(claims)
+			token := oidctest.Sign(t, s.Key, map[string]any{"alg": "RS256", "kid": oidctest.KeyID}, claims)
+			got, err := s.verifier(GitHubActions).Verify(context.Background(), token)
+			if !errors.Is(err, ErrClaims) {
+				t.Fatalf("got %+v, %v; want %v", got, err, ErrClaims)
+			}
+		})
+	}
+}
+
+// TestAGitLabTokenNamesItsNamespaceAndProjectIDs reads GitLab's namespace_id
+// and project_id as its page writes them, strings of digits, and as the same
+// digits in a JSON number, since no real token has been read. The namespace is
+// the project's own, a subgroup's where the project is in one.
+func TestAGitLabTokenNamesItsNamespaceAndProjectIDs(t *testing.T) {
+	cases := map[string]struct {
+		namespace, project any
+		refused            bool
+	}{
+		"strings":                    {namespace: "4410287", project: "61200345"},
+		"numbers":                    {namespace: 4410287, project: 61200345},
+		"no namespace id":            {project: "61200345", refused: true},
+		"no project id":              {namespace: "4410287", refused: true},
+		"a namespace path as its id": {namespace: "acme/platform", project: "61200345", refused: true},
+		"a fraction":                 {namespace: 4410287.5, project: "61200345", refused: true},
+		"a negative number":          {namespace: -4410287, project: "61200345", refused: true},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			s := newStubIssuer(t)
+			claims := map[string]any{
+				"iss": s.URL(), "aud": testAudience, "exp": testNow.Add(5 * time.Minute).Unix(),
+				"project_path": "Acme/Platform/Widgets", "pipeline_id": "991", "sha": testSHA, "pipeline_source": "push",
+			}
+			if tc.namespace != nil {
+				claims["namespace_id"] = tc.namespace
+			}
+			if tc.project != nil {
+				claims["project_id"] = tc.project
+			}
+			token := oidctest.Sign(t, s.Key, map[string]any{"alg": "RS256", "kid": oidctest.KeyID}, claims)
+			got, err := s.verifier(GitLabCI).Verify(context.Background(), token)
+			if tc.refused {
+				if !errors.Is(err, ErrClaims) {
+					t.Fatalf("got %+v, %v; want %v", got, err, ErrClaims)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.OwnerID != "4410287" || got.RepositoryID != "61200345" || got.Namespace != "acme/platform" || got.Owner != "acme" {
+				t.Fatalf("owner %q id %q, namespace %q, repository id %q", got.Owner, got.OwnerID, got.Namespace, got.RepositoryID)
+			}
+		})
 	}
 }
 

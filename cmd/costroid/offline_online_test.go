@@ -516,8 +516,8 @@ func (l pullLedger) TenantForKey(context.Context, string) (store.TenantID, error
 	return store.ParseTenantID("00000000-0000-4000-8000-000000000007")
 }
 
-func (l pullLedger) TenantForOwner(context.Context, string, string) (store.TenantID, error) {
-	return store.TenantID{}, store.ErrNotFound
+func (l pullLedger) TenantForOwnerID(context.Context, store.Owner) (store.Admission, error) {
+	return store.Admission{}, store.ErrNotFound
 }
 
 func (l pullLedger) Ingest(context.Context, store.TenantID, store.Batch) (store.Receipt, error) {

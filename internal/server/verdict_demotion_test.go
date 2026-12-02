@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
@@ -199,7 +200,7 @@ func memoryDemotionWorld(t *testing.T) *demotionWorld {
 	t.Helper()
 	ledger := newMemoryLedger()
 	tenant := tenantID(t, tenantA)
-	ledger.owners["github.com:example"] = tenant
+	ledger.bind("example", tenant)
 	ledger.keys[store.KeyDigest(acmeKey)] = tenant
 	return newDemotionWorld(t, ledger, newMemoryOverrides(), tenant)
 }
@@ -208,7 +209,7 @@ func memoryDemotionWorld(t *testing.T) *demotionWorld {
 func postgresDemotionWorld(t *testing.T) *demotionWorld {
 	t.Helper()
 	db := storetest.New(t)
-	tenant := db.Tenant(t, "example", []store.Binding{{Host: "github.com", Owner: "example"}}, store.KeyDigest(acmeKey))
+	tenant := db.Tenant(t, "example", []store.Binding{{Host: "github.com", ID: oidctest.ID("example")}}, store.KeyDigest(acmeKey))
 	ledger, err := store.Open(context.Background(), db.AppURL)
 	if err != nil {
 		t.Fatal(err)

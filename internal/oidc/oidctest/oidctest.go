@@ -10,9 +10,13 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"hash/fnv"
+	"maps"
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -91,10 +95,47 @@ func (i *Issuer) Hits() int64 {
 	return i.hits.Load()
 }
 
-// Token signs claims with the stub's key under its key id.
+// Token signs claims with the stub's key under its key id. GitHub and GitLab
+// state the owner's and the repository's ids on every token, so the stub does
+// too where the claims hold none: ID of the owner and of the repository's path,
+// for claims that name a repository, GitHub's, or a project_path, GitLab's. A
+// test of a token without them signs it with Sign.
 func (i *Issuer) Token(claims map[string]any) string {
 	i.t.Helper()
-	return Sign(i.t, i.Key, map[string]any{"alg": "RS256", "kid": KeyID}, claims)
+	return Sign(i.t, i.Key, map[string]any{"alg": "RS256", "kid": KeyID}, withIDs(claims))
+}
+
+// withIDs adds to a copy of claims each id the issuer of their kind states and
+// they hold none of.
+func withIDs(claims map[string]any) map[string]any {
+	stated := maps.Clone(claims)
+	add := func(claim, name string) {
+		if _, held := stated[claim]; !held {
+			stated[claim] = ID(name)
+		}
+	}
+	if path, ok := claims["repository"].(string); ok {
+		owner, _, _ := strings.Cut(path, "/")
+		add("repository_owner_id", owner)
+		add("repository_id", path)
+	}
+	if path, ok := claims["project_path"].(string); ok {
+		namespace := path
+		if last := strings.LastIndex(path, "/"); last >= 0 {
+			namespace = path[:last]
+		}
+		add("namespace_id", namespace)
+		add("project_id", path)
+	}
+	return stated
+}
+
+// ID is the number the stub states for an owner or a repository, read from its
+// name in any case. One name keeps one number, as an account keeps its id.
+func ID(name string) string {
+	sum := fnv.New32a()
+	sum.Write([]byte(strings.ToLower(name)))
+	return strconv.FormatUint(uint64(sum.Sum32())+1, 10)
 }
 
 // Sign builds a token with any header and any key, for the refusal tests.

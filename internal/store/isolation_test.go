@@ -370,14 +370,14 @@ func TestLookupsResolveExactlyTheirKey(t *testing.T) {
 	s := open(t, db)
 	ctx := context.Background()
 	a, b := tenants(t, db)
-	got, err := s.TenantForOwner(ctx, "GitHub.com", "Acme")
+	got, err := s.TenantForLogin(ctx, "GitHub.com", "Acme")
 	if err != nil || got != a {
 		t.Fatalf("owner: %v %v", got, err)
 	}
 	if got, err := s.TenantForKey(ctx, rowID(1002)); err != nil || got != b {
 		t.Fatalf("key: %v %v", got, err)
 	}
-	if _, err := s.TenantForOwner(ctx, "gitlab.com", "acme"); !errors.Is(err, store.ErrNotFound) {
+	if _, err := s.TenantForLogin(ctx, "gitlab.com", "acme"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("another host's owner: %v", err)
 	}
 	if _, err := s.TenantForKey(ctx, rowID(1)); !errors.Is(err, store.ErrNotFound) {

@@ -22,26 +22,30 @@ var keysGroup = cli.Group{
 		{"create", "issue a key for a tenant"},
 		{"revoke", "stop a key by its id"},
 	},
-	Example: []string{"costroid keys create --owner github.com:example > key"},
+	Example: []string{"costroid keys create --owner github-owner:7204411 > key"},
 }
 
 var KeysUsage = cli.Page{
 	Command: "keys",
 	Summary: keysGroup.Summary,
 	Usage: []string{
-		"costroid keys create --owner HOST:OWNER",
+		"costroid keys create --owner KIND:ID",
 		"costroid keys revoke <id>",
 	},
 	Examples: []string{
-		"costroid keys create --owner github.com:example > key",
+		"costroid keys create --owner github-owner:7204411 > key",
 		`costroid keys revoke "$KEY_ID"`,
 	},
-	Flags: []cli.Row{{"--owner HOST:OWNER", "an SCM owner of the tenant, host:owner"}},
+	Flags: []cli.Row{{"--owner KIND:ID", `an SCM owner of the tenant, github-owner:ID or
+gitlab-namespace:ID`}},
 	Sections: []cli.Section{
 		{Heading: "create and revoke", Body: []cli.Block{cli.Text(`create prints the new key on stdout, once, and its id on stderr. The ledger
 keeps the key's SHA-256, which is the id, so a lost key cannot be read back.
 --owner names an SCM owner of the tenant the key is for. revoke takes the id
-and stops the key at the next request.`)}},
+and stops the key at the next request.
+
+--owner names the owner as --bind does, by its id. A binding by login that the
+ledger holds is read too.`)}},
 		{Heading: "What a key's rows read", Body: []cli.Block{cli.Text("A key's rows stay unverified and unattributed, and never reach a budget.")}},
 	},
 	Environment: []cli.Block{cli.Rows{{envMigration, "the owner role's connection"}}},
@@ -87,7 +91,7 @@ func keysCommand(ctx context.Context, args []string, stdout, stderr io.Writer) e
 
 func createKey(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("keys create", flag.ContinueOnError)
-	ownerFlag := set.String("owner", "", "an SCM owner of the tenant, host:owner")
+	ownerFlag := set.String("owner", "", "an SCM owner of the tenant, github-owner:ID or gitlab-namespace:ID")
 	if err := cli.Parse(set, args, stderr); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			fmt.Fprint(stdout, KeysUsage)
@@ -112,7 +116,7 @@ func createKey(ctx context.Context, args []string, stdout, stderr io.Writer) err
 	id := store.KeyDigest(key)
 	err = store.AddKey(ctx, ownerURL, owner, id)
 	if errors.Is(err, store.ErrNotFound) {
-		return fmt.Errorf("no tenant holds %s:%s", owner.Host, owner.Owner)
+		return fmt.Errorf("no tenant holds %s", *ownerFlag)
 	}
 	if err != nil {
 		return err

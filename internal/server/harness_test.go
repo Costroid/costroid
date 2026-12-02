@@ -120,11 +120,17 @@ func (m *memoryLedger) MintedCredentials(_ context.Context, tenant store.TenantI
 	return found, nil
 }
 
-func (m *memoryLedger) TenantForOwner(_ context.Context, host, owner string) (store.TenantID, error) {
-	if id, ok := m.owners[host+":"+owner]; ok {
-		return id, nil
+// bind gives a GitHub owner to a tenant, by the id the stub issuer states for
+// its login.
+func (m *memoryLedger) bind(login string, tenant store.TenantID) {
+	m.owners[store.BindingKey("github.com", oidctest.ID(login))] = tenant
+}
+
+func (m *memoryLedger) TenantForOwnerID(_ context.Context, owner store.Owner) (store.Admission, error) {
+	if id, ok := m.owners[store.BindingKey(owner.Host, owner.ID)]; ok {
+		return store.Admission{Tenant: id}, nil
 	}
-	return store.TenantID{}, store.ErrNotFound
+	return store.Admission{}, store.ErrNotFound
 }
 
 func (m *memoryLedger) TenantForKey(_ context.Context, sum string) (store.TenantID, error) {

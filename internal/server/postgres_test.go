@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/store"
 	"github.com/Costroid/costroid/internal/store/storetest"
 )
@@ -26,8 +27,8 @@ type ledgerWorld struct {
 func postgresWorld(t *testing.T) *ledgerWorld {
 	t.Helper()
 	db := storetest.New(t)
-	a := db.Tenant(t, "acme", []store.Binding{{Host: "github.com", Owner: "acme"}}, store.KeyDigest(acmeKey))
-	b := db.Tenant(t, "beta", []store.Binding{{Host: "github.com", Owner: "beta"}}, store.KeyDigest(betaKey))
+	a := db.Tenant(t, "acme", []store.Binding{{Host: "github.com", ID: oidctest.ID("acme")}}, store.KeyDigest(acmeKey))
+	b := db.Tenant(t, "beta", []store.Binding{{Host: "github.com", ID: oidctest.ID("beta")}}, store.KeyDigest(betaKey))
 	ledger, err := store.Open(context.Background(), db.AppURL)
 	if err != nil {
 		t.Fatal(err)

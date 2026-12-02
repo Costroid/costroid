@@ -761,9 +761,11 @@ func TestAGradeStoredBeforeTheNewRuleLetsNothingPass(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The ledger was bound by login, and the upgraded service states it.
 	w := newWorld(t, ledger)
 	config := w.server.Config
 	config.Spend = ledger
+	config.CarriedLogins = map[string]bool{"github.com:acme": true}
 	w.server = New(config)
 	w.http = httptest.NewServer(w.server.Handler())
 	t.Cleanup(w.http.Close)

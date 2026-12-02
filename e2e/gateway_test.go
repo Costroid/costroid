@@ -919,7 +919,7 @@ type gatewayLedger struct {
 func startLedger(t *testing.T) *gatewayLedger {
 	t.Helper()
 	db := storetest.New(t)
-	db.Tenant(t, "acme", []store.Binding{{Host: "github.com", Owner: "acme"}})
+	db.Tenant(t, "acme", []store.Binding{{Host: "github.com", ID: oidctest.ID("acme")}})
 	ledger, err := store.Open(context.Background(), db.AppURL)
 	if err != nil {
 		t.Fatal(err)

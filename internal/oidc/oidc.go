@@ -106,9 +106,18 @@ func GitLab(host string) Issuer {
 // when CommitIsHead says so: on GitHub's pull_request event it is a merge
 // commit, and on a GitLab merged results pipeline a temporary one.
 type Identity struct {
-	Host         string
-	Owner        string
-	Repository   string
+	Host  string
+	Owner string
+	// OwnerID is the number the issuer gives the owner: GitHub's
+	// repository_owner_id, GitLab's namespace_id. A login can be given up and
+	// taken by someone else, and the number stays with the account.
+	OwnerID string
+	// Namespace is the path OwnerID numbers, lower case: the owner's login on
+	// GitHub, the project's whole namespace path on GitLab.
+	Namespace  string
+	Repository string
+	// RepositoryID is GitHub's repository_id or GitLab's project_id.
+	RepositoryID string
 	RunID        string
 	RunAttempt   string
 	CommitSHA    string
@@ -292,6 +301,7 @@ var (
 	hostName   = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 	runID      = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 	githubPull = regexp.MustCompile(`^refs/pull/([1-9][0-9]{0,19})/merge$`)
+	numericID  = regexp.MustCompile(`^[1-9][0-9]{0,19}$`)
 )
 
 // eventPush is both systems' name for a run a push started, the one event
@@ -300,12 +310,16 @@ const eventPush = "push"
 
 type githubClaims struct {
 	Repository string `json:"repository"`
-	RunID      string `json:"run_id"`
-	RunAttempt string `json:"run_attempt"`
-	SHA        string `json:"sha"`
-	Actor      string `json:"actor"`
-	EventName  string `json:"event_name"`
-	Ref        string `json:"ref"`
+	// RepositoryID and OwnerID are read as they came. Only a JSON string of
+	// digits is an id, the form the integration contract reads.
+	RepositoryID json.RawMessage `json:"repository_id"`
+	OwnerID      json.RawMessage `json:"repository_owner_id"`
+	RunID        string          `json:"run_id"`
+	RunAttempt   string          `json:"run_attempt"`
+	SHA          string          `json:"sha"`
+	Actor        string          `json:"actor"`
+	EventName    string          `json:"event_name"`
+	Ref          string          `json:"ref"`
 	// RefProtected is read as it came: GitHub states it as a JSON string.
 	RefProtected json.RawMessage `json:"ref_protected"`
 	// Environment is present only on a job that references an environment.
@@ -313,16 +327,21 @@ type githubClaims struct {
 }
 
 type gitlabClaims struct {
-	ProjectPath    string `json:"project_path"`
-	PipelineID     string `json:"pipeline_id"`
-	SHA            string `json:"sha"`
-	UserLogin      string `json:"user_login"`
-	PipelineSource string `json:"pipeline_source"`
+	ProjectPath string `json:"project_path"`
+	// ProjectID and NamespaceID are read as they came: GitLab's page writes
+	// each as a JSON string of digits, and no real token has been read.
+	ProjectID      json.RawMessage `json:"project_id"`
+	NamespaceID    json.RawMessage `json:"namespace_id"`
+	PipelineID     string          `json:"pipeline_id"`
+	SHA            string          `json:"sha"`
+	UserLogin      string          `json:"user_login"`
+	PipelineSource string          `json:"pipeline_source"`
 }
 
 func readIdentity(issuer Issuer, payload string) (Identity, error) {
 	identity := Identity{Host: strings.ToLower(issuer.Host)}
 	var path string
+	var ownerID, repositoryID string
 	switch issuer.Kind {
 	case GitHubActions:
 		var c githubClaims
@@ -336,6 +355,7 @@ func readIdentity(issuer Issuer, payload string) (Identity, error) {
 		if match := githubPull.FindStringSubmatch(c.Ref); match != nil {
 			identity.PullRequest = match[1]
 		}
+		ownerID, repositoryID = stringID(c.OwnerID), stringID(c.RepositoryID)
 	case GitLabCI:
 		var c gitlabClaims
 		if err := decodeSegment(payload, &c); err != nil {
@@ -344,6 +364,7 @@ func readIdentity(issuer Issuer, payload string) (Identity, error) {
 		path = c.ProjectPath
 		identity.RunID = c.PipelineID
 		identity.CommitSHA, identity.Actor, identity.Event = c.SHA, c.UserLogin, c.PipelineSource
+		ownerID, repositoryID = stringOrNumberID(c.NamespaceID), stringOrNumberID(c.ProjectID)
 	default:
 		return Identity{}, fmt.Errorf("%w: issuer kind %d", ErrIssuer, issuer.Kind)
 	}
@@ -354,6 +375,17 @@ func readIdentity(issuer Issuer, payload string) (Identity, error) {
 	identity.Repository = identity.Host + "/" + path
 	identity.CommitIsHead = identity.Event == eventPush
 	identity.Owner, _, _ = strings.Cut(path, "/")
+	identity.Namespace = identity.Owner
+	if issuer.Kind == GitLabCI {
+		identity.Namespace = path[:strings.LastIndex(path, "/")]
+	}
+	if ownerID == "" {
+		return Identity{}, fmt.Errorf("%w: owner id", ErrClaims)
+	}
+	if repositoryID == "" {
+		return Identity{}, fmt.Errorf("%w: repository id", ErrClaims)
+	}
+	identity.OwnerID, identity.RepositoryID = ownerID, repositoryID
 	if !runID.MatchString(identity.RunID) {
 		return Identity{}, fmt.Errorf("%w: run id", ErrClaims)
 	}
@@ -366,4 +398,27 @@ func readIdentity(issuer Issuer, payload string) (Identity, error) {
 		}
 	}
 	return identity, nil
+}
+
+// stringID reads an id stated as a JSON string of digits, and answers empty
+// for any other form, a number among them.
+func stringID(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) != nil || !numericID.MatchString(text) {
+		return ""
+	}
+	return text
+}
+
+// stringOrNumberID reads an id stated as a JSON string of digits, or as the
+// same digits written as a JSON number. A sign, a fraction, an exponent or a
+// leading zero is no id.
+func stringOrNumberID(raw json.RawMessage) string {
+	if text := stringID(raw); text != "" {
+		return text
+	}
+	if text := string(raw); numericID.MatchString(text) {
+		return text
+	}
+	return ""
 }

@@ -3,4 +3,4 @@ postgres:
   enabled: false
 existingSecret: costroid-connections
 bindings:
-  - github.com:example
+  - github-owner:7204411
