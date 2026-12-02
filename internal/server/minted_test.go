@@ -346,11 +346,13 @@ func TestAttestationForAnotherRunRefused(t *testing.T) {
 	}
 }
 
-// TestASecondAttestationFromOneAttestingRunIsRefused holds an attesting run
-// and attempt to one attestation, and a key to its first. The same
-// attestation again is answered as the first was. Where both refusals apply,
-// the attesting run's comes first. It runs on the memory ledger and on
-// Postgres, whose unique indexes hold the rule.
+// TestASecondAttestationFromOneAttestingRunIsRefused holds an attesting run,
+// in any attempt, to one attestation, and a key to its first. A statement
+// other than the first from the same attempt is refused, as before. The same
+// attestation again, from any attempt of the attesting run, is answered as
+// the first was, and any other from a later attempt is refused. Where both
+// refusals apply, the attesting run's comes first. It runs on the memory
+// ledger and on Postgres, whose lock and unique index hold the rule.
 func TestASecondAttestationFromOneAttestingRunIsRefused(t *testing.T) {
 	t.Run("in memory", func(t *testing.T) {
 		w, _ := memoryWorld(t)
@@ -385,13 +387,14 @@ func secondAttestationFromOneAttestingRunIsRefused(t *testing.T, w *world) {
 		})
 	}
 	secondAttempt := w.protectedToken(mintRun, func(claims map[string]any) { claims["run_attempt"] = "2" })
-	refusedWith(t, w.attest(secondAttempt, change(first, func(a *gateway.Attestation) { a.HeadSHA = otherHead })), "409", codeAttestedElsewhere)
+	refusedWith(t, w.attest(secondAttempt, change(first, func(a *gateway.Attestation) { a.HeadSHA = otherHead })), "409", codeAttestingRunUsed)
+	refusedWith(t, w.attest(secondAttempt, fixturesRun(second)), "409", codeAttestingRunUsed)
 	refusedWith(t, w.attest(w.protectedToken(closeRun, nil), fixturesRun(first)), "409", codeAttestedElsewhere)
+	if err := w.attest(secondAttempt, fixturesRun(first)); err != nil {
+		t.Fatalf("the same attestation from a later attempt of the attesting run: %v", err)
+	}
 	if err := w.attest(w.mintToken(), fixturesRun(first)); err != nil {
 		t.Fatalf("the first attestation no longer stands: %v", err)
-	}
-	if err := w.attest(secondAttempt, fixturesRun(second)); err != nil {
-		t.Fatalf("another attempt of the attesting run is a speaker of its own: %v", err)
 	}
 }
 

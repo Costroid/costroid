@@ -62,26 +62,46 @@ func (l *memoryLedger) PullRequest(context.Context, store.TenantID, store.Repo, 
 	return nil, nil
 }
 
-// Attest keeps an attestation by the store's rules: the same one again changes
-// nothing, another from the same attesting run and attempt is
-// ErrAttestingRunUsed, and another for a key held is ErrAttestedElsewhere.
+// Attest keeps an attestation by the store's rules: the same one again, from
+// any attempt of the attesting run that sent it, changes nothing, another
+// from that attesting run in any attempt is ErrAttestingRunUsed, and another
+// for a key held is ErrAttestedElsewhere.
 func (l *memoryLedger) Attest(_ context.Context, _ store.TenantID, minted store.MintedCredential) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	for _, stored := range l.minted {
-		if stored.Repository == minted.Repository && stored.AttestingRunID == minted.AttestingRunID &&
-			stored.AttestingRunAttempt == minted.AttestingRunAttempt && stored != minted {
-			return store.ErrAttestingRunUsed
-		}
+	if spoke, answer := attestingRunHeld(l.minted, minted); spoke {
+		return answer
 	}
-	if stored, held := l.minted[minted.KeySHA256]; held {
-		if stored != minted {
-			return store.ErrAttestedElsewhere
-		}
-		return nil
+	if _, held := l.minted[minted.KeySHA256]; held {
+		return store.ErrAttestedElsewhere
 	}
 	l.minted[minted.KeySHA256] = minted
 	return nil
+}
+
+// attestingRunHeld answers as the store does where the attesting run of sent,
+// in any attempt, holds an attestation: nil when one of them is sent again,
+// and AttestingRunUsed otherwise, naming the earliest attempt.
+func attestingRunHeld(held map[string]store.MintedCredential, sent store.MintedCredential) (bool, error) {
+	var used *store.AttestingRunUsed
+	for _, stored := range held {
+		if stored.Repository != sent.Repository || stored.AttestingRunID != sent.AttestingRunID {
+			continue
+		}
+		again := sent
+		again.AttestingRunAttempt = stored.AttestingRunAttempt
+		if stored == again {
+			return true, nil
+		}
+		if used == nil || len(stored.AttestingRunAttempt) < len(used.Attempt) ||
+			len(stored.AttestingRunAttempt) == len(used.Attempt) && stored.AttestingRunAttempt < used.Attempt {
+			used = &store.AttestingRunUsed{Attempt: stored.AttestingRunAttempt}
+		}
+	}
+	if used == nil {
+		return false, nil
+	}
+	return true, *used
 }
 
 func (l *memoryLedger) MintedCredentials(_ context.Context, _ store.TenantID, keys []string) (map[string]store.MintedCredential, error) {

@@ -90,20 +90,29 @@ func newMemoryLedger() *memoryLedger {
 	}
 }
 
-// Attest holds the store's two rules: one attestation per attesting run and
-// attempt, checked first, and one per key.
+// Attest holds the store's two rules: one attestation per attesting run, in
+// any attempt, checked first, and one per key. The same attestation from any
+// attempt of the attesting run that sent it changes nothing.
 func (m *memoryLedger) Attest(_ context.Context, tenant store.TenantID, minted store.MintedCredential) error {
 	if m.minted[tenant] == nil {
 		m.minted[tenant] = map[string]store.MintedCredential{}
 	}
+	spoke := false
 	for _, stored := range m.minted[tenant] {
-		spoke := stored.Repository == minted.Repository && stored.AttestingRunID == minted.AttestingRunID &&
-			stored.AttestingRunAttempt == minted.AttestingRunAttempt
-		if spoke && stored != minted {
-			return store.ErrAttestingRunUsed
+		if stored.Repository != minted.Repository || stored.AttestingRunID != minted.AttestingRunID {
+			continue
 		}
+		again := minted
+		again.AttestingRunAttempt = stored.AttestingRunAttempt
+		if stored == again {
+			return nil
+		}
+		spoke = true
 	}
-	if stored, seen := m.minted[tenant][minted.KeySHA256]; seen && stored != minted {
+	if spoke {
+		return store.ErrAttestingRunUsed
+	}
+	if _, seen := m.minted[tenant][minted.KeySHA256]; seen {
 		return store.ErrAttestedElsewhere
 	}
 	m.minted[tenant][minted.KeySHA256] = minted

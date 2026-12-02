@@ -78,9 +78,10 @@ type sentWrite struct {
 
 // statementPlatform answers as Costroid Platform on integration/v0.7 and as
 // GitHub's OIDC token endpoint, over TLS. It checks each credential write in
-// the contract's order, keeps the attestations and spends it took, and
-// answers with the contract's examples. A token GitHub issued carries its
-// audience, which the platform compares whole with the one it builds.
+// the contract's order, keeps the attestations and spends it took with the
+// run whose token sent each, and answers with the contract's examples. A
+// token GitHub issued carries its audience, which the platform compares whole
+// with the one it builds, and the run of the job that asked for it.
 type statementPlatform struct {
 	t      *testing.T
 	server *httptest.Server
@@ -103,10 +104,52 @@ type statementPlatform struct {
 
 	mu           sync.Mutex
 	audiences    []string
-	tokens       map[string]string
+	tokens       map[string]issuedRunToken
 	writes       []sentWrite
-	attestations map[string]gateway.KeyStatement
-	spends       map[string]string
+	attestations map[string]keyAttestation
+	spends       map[string]keySpend
+}
+
+// tokenRun is the run a run token names, as GitHub's token states it for the
+// job that asked for it: the repository, the run id, the attempt and the
+// branch.
+type tokenRun struct {
+	repository, run, attempt, ref string
+}
+
+// sameAttempt reports whether two tokens name one repository, run and
+// attempt.
+func (r tokenRun) sameAttempt(other tokenRun) bool {
+	return r.repository == other.repository && r.run == other.run && r.attempt == other.attempt
+}
+
+// jobRun is the run of the job that asks GitHub for a token: a run that
+// workflow_run started on the default branch.
+func jobRun() tokenRun {
+	return tokenRun{
+		repository: "github.com/" + strings.ToLower(os.Getenv("GITHUB_REPOSITORY")),
+		run:        os.Getenv("GITHUB_RUN_ID"), attempt: os.Getenv("GITHUB_RUN_ATTEMPT"), ref: "refs/heads/main",
+	}
+}
+
+// issuedRunToken is a run token GitHub issued: its audience and its run.
+type issuedRunToken struct {
+	audience string
+	by       tokenRun
+}
+
+// keyAttestation is an attestation the platform holds, with the attesting run
+// whose token sent it.
+type keyAttestation struct {
+	statement gateway.KeyStatement
+	by        tokenRun
+}
+
+// keySpend is a figure the platform holds, with the closing run whose token
+// sent it.
+type keySpend struct {
+	figure string
+	by     tokenRun
 }
 
 type statementTurn struct {
@@ -127,9 +170,9 @@ func newStatementPlatform(t *testing.T) *statementPlatform {
 			attestationWrite: contractSchema(t, contractV07, "CredentialAttestation"),
 			spendWrite:       contractSchema(t, contractV07, "CredentialSpend"),
 		},
-		tokens:       map[string]string{},
-		attestations: map[string]gateway.KeyStatement{},
-		spends:       map[string]string{},
+		tokens:       map[string]issuedRunToken{},
+		attestations: map[string]keyAttestation{},
+		spends:       map[string]keySpend{},
 	}
 	p.server = httptest.NewTLSServer(http.HandlerFunc(p.serve))
 	t.Cleanup(p.server.Close)
@@ -146,10 +189,7 @@ func (p *statementPlatform) serve(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/oidc" {
 		audience := r.URL.Query().Get("audience")
 		p.audiences = append(p.audiences, audience)
-		sum := sha256.Sum256([]byte(audience))
-		token := "eyJ" + hex.EncodeToString(sum[:8])
-		p.tokens[token] = audience
-		w.Write([]byte(`{"value":"` + token + `"}`))
+		w.Write([]byte(`{"value":"` + p.issue(audience, jobRun()) + `"}`))
 		return
 	}
 	match := keyPath.FindStringSubmatch(r.URL.Path)
@@ -183,6 +223,14 @@ func (p *statementPlatform) serve(w http.ResponseWriter, r *http.Request) {
 	default:
 		p.answer(w, http.StatusNotFound, contractExamples["Error.not-mounted.json"].body)
 	}
+}
+
+// issue is a token for the audience, of the run given, as GitHub issues one.
+func (p *statementPlatform) issue(audience string, by tokenRun) string {
+	sum := sha256.Sum256([]byte(audience + "\x00" + by.repository + "\x00" + by.run + "\x00" + by.attempt))
+	token := "eyJ" + hex.EncodeToString(sum[:8])
+	p.tokens[token] = issuedRunToken{audience: audience, by: by}
+	return token
 }
 
 func (p *statementPlatform) answer(w http.ResponseWriter, status int, body string) {
@@ -230,69 +278,106 @@ func (p *statementPlatform) write(w http.ResponseWriter, r *http.Request, kind w
 	if kind == spendWrite {
 		audience += "/spend"
 	}
+	issued, signed := p.tokens[r.Header.Get("Costroid-Run-Token")]
 	switch {
-	case p.tokens[r.Header.Get("Costroid-Run-Token")] != audience:
+	case !signed || issued.audience != audience:
 		p.answer(w, http.StatusForbidden, refusalExample("RUN_TOKEN_INVALID", kind))
 	case p.unprotected:
 		p.answer(w, http.StatusForbidden, refusalExample("CREDENTIAL_RUN_UNPROTECTED", kind))
 	case kind == attestationWrite:
-		p.attest(w, key, gateway.KeyStatement{RunID: stated.RunID, RunAttempt: stated.RunAttempt, HeadSHA: stated.HeadSHA})
+		p.attest(w, key, gateway.KeyStatement{RunID: stated.RunID, RunAttempt: stated.RunAttempt, HeadSHA: stated.HeadSHA}, issued.by)
 	default:
-		p.spend(w, key, run, stated.Spend)
+		p.spend(w, key, run, stated.Spend, issued.by)
 	}
 }
 
-// attest takes an attestation as the contract's store does: the first is
-// stored, the same again is answered as the first was, and another for a key
-// this attesting run holds is refused.
-func (p *statementPlatform) attest(w http.ResponseWriter, key string, statement gateway.KeyStatement) {
-	held, found := p.attestations[key]
-	switch {
-	case found && held != statement:
-		p.answer(w, http.StatusConflict, refusalExample("CREDENTIAL_ATTESTING_RUN_USED", attestationWrite))
-		return
-	case found:
-		p.stores(w, http.StatusOK, attestationWrite, key, "")
+// attest takes an attestation as the contract's store does, by its table in
+// its order. The attesting repository, run and attempt is read first: one
+// that holds this attestation is answered as it was, and one that holds
+// another refused. Then a key another attesting run holds, another attempt
+// of this one included, is refused, and the first stands. Else it is stored.
+func (p *statementPlatform) attest(w http.ResponseWriter, key string, statement gateway.KeyStatement, by tokenRun) {
+	for heldKey, held := range p.attestations {
+		switch {
+		case !held.by.sameAttempt(by):
+		case heldKey == key && held.statement == statement:
+			p.stores(w, http.StatusOK, key, held, nil)
+			return
+		default:
+			p.answer(w, http.StatusConflict, refusalExample("CREDENTIAL_ATTESTING_RUN_USED", attestationWrite))
+			return
+		}
+	}
+	if _, found := p.attestations[key]; found {
+		p.answer(w, http.StatusConflict, refusalExample("CREDENTIAL_ATTESTED_ELSEWHERE", attestationWrite))
 		return
 	}
-	p.attestations[key] = statement
-	p.stores(w, http.StatusCreated, attestationWrite, key, "")
+	p.attestations[key] = keyAttestation{statement: statement, by: by}
+	p.stores(w, http.StatusCreated, key, p.attestations[key], nil)
 }
 
 // spend takes a spend as the contract's store does: none for a key with no
-// attestation for the run, the first figure stored, the same decimal string
-// answered as the first was, and any other refused.
-func (p *statementPlatform) spend(w http.ResponseWriter, key string, run gateway.Binding, figure string) {
+// attestation for the repository, run and attempt the spend names, the first
+// figure stored, the same decimal string answered as the first was, whichever
+// closing run sends it, and any other refused.
+func (p *statementPlatform) spend(w http.ResponseWriter, key string, run gateway.Binding, figure string, by tokenRun) {
 	held, found := p.spends[key]
-	switch attested, ok := p.attestations[key]; {
-	case !ok || attested.RunID != run.Run || attested.RunAttempt != run.Attempt:
+	attested, ok := p.attestations[key]
+	switch {
+	case !ok || attested.by.repository != by.repository || attested.statement.RunID != run.Run || attested.statement.RunAttempt != run.Attempt:
 		p.answer(w, http.StatusConflict, refusalExample("CREDENTIAL_NOT_ATTESTED", spendWrite))
-	case found && held != figure:
+	case found && held.figure != figure:
 		p.answer(w, http.StatusConflict, refusalExample("CREDENTIAL_SPEND_HELD", spendWrite))
 	case found:
-		p.stores(w, http.StatusOK, spendWrite, key, figure)
+		p.stores(w, http.StatusOK, key, attested, &held)
 	default:
-		p.spends[key] = figure
-		p.stores(w, http.StatusCreated, spendWrite, key, figure)
+		p.spends[key] = keySpend{figure: figure, by: by}
+		p.stores(w, http.StatusCreated, key, attested, &keySpend{figure: figure, by: by})
 	}
 }
 
-// stores answers with the contract's example of the stored attestation or
-// spend, for the key and the figure the write named.
-func (p *statementPlatform) stores(w http.ResponseWriter, status int, kind writeKind, key, figure string) {
-	answer := contractExamples["CredentialAttestation.json"].body
-	if kind == spendWrite {
-		answer = strings.Replace(contractExamples["CredentialSpend.json"].body, `"spend": "`+exampleSpend+`"`, `"spend": "`+figure+`"`, 1)
+// storedAnswer is the stored attestation or spend the platform answers.
+type storedAnswer struct {
+	KeyID      string `json:"key_id"`
+	Repo       string `json:"repo"`
+	RunID      string `json:"run_id"`
+	RunAttempt string `json:"run_attempt"`
+	HeadSHA    string `json:"head_sha,omitempty"`
+	Currency   string `json:"currency,omitempty"`
+	Spend      string `json:"spend,omitempty"`
+	AttestedBy struct {
+		RunID      string `json:"run_id"`
+		RunAttempt string `json:"run_attempt"`
+		Ref        string `json:"ref"`
+	} `json:"attested_by"`
+}
+
+// stores answers with the stored attestation, or with the stored spend when
+// one is given, in the form of the contract's examples, with attested_by
+// naming the run whose token the platform took it from.
+func (p *statementPlatform) stores(w http.ResponseWriter, status int, key string, attested keyAttestation, spent *keySpend) {
+	answer := storedAnswer{
+		KeyID: key, Repo: attested.by.repository,
+		RunID: attested.statement.RunID, RunAttempt: attested.statement.RunAttempt, HeadSHA: attested.statement.HeadSHA,
 	}
-	answer = strings.ReplaceAll(answer, exampleKeyID, key)
-	instance, err := jsonschema.UnmarshalJSON(strings.NewReader(answer))
+	kind, by := attestationWrite, attested.by
+	if spent != nil {
+		kind, by = spendWrite, spent.by
+		answer.HeadSHA, answer.Currency, answer.Spend = "", "USD", spent.figure
+	}
+	answer.AttestedBy.RunID, answer.AttestedBy.RunAttempt, answer.AttestedBy.Ref = by.run, by.attempt, by.ref
+	data, err := json.MarshalIndent(answer, "", "  ")
 	if err == nil {
-		err = p.stored[kind].Validate(instance)
+		var instance any
+		instance, err = jsonschema.UnmarshalJSON(bytes.NewReader(data))
+		if err == nil {
+			err = p.stored[kind].Validate(instance)
+		}
 	}
 	if err != nil {
-		p.t.Errorf("the platform answers what integration/v0.7 refuses: %v\n%s", err, answer)
+		p.t.Errorf("the platform answers what integration/v0.7 refuses: %v\n%s", err, data)
 	}
-	p.answer(w, status, answer)
+	p.answer(w, status, string(data))
 }
 
 // sent returns the writes the platform received and the audiences GitHub was
@@ -303,12 +388,178 @@ func (p *statementPlatform) sent() ([]sentWrite, []string) {
 	return append([]sentWrite(nil), p.writes...), append([]string(nil), p.audiences...)
 }
 
-// held puts an attestation of the example's run in the store, as a mint
-// before the close would have.
+// held puts an attestation of the example's run in the store, from the first
+// attempt of the run that minted its key, as a mint before the close would
+// have.
 func (p *statementPlatform) held(key string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.attestations[key] = gateway.KeyStatement{RunID: exampleRun.Run, RunAttempt: exampleRun.Attempt, HeadSHA: exampleHead}
+	p.attestations[key] = keyAttestation{
+		statement: gateway.KeyStatement{RunID: exampleRun.Run, RunAttempt: exampleRun.Attempt, HeadSHA: exampleHead},
+		by:        tokenRun{repository: exampleRun.Repository, run: mintingRunID, attempt: "1", ref: "refs/heads/main"},
+	}
+}
+
+// attestedBy is the run whose token the platform took the key's attestation
+// from, and whether it holds one.
+func (p *statementPlatform) attestedBy(key string) (tokenRun, bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	held, found := p.attestations[key]
+	return held.by, found
+}
+
+// credentialVector is a CredentialCase example of the contract: what one
+// credential write sees, what the ledger holds before it, and what the
+// platform answers.
+type credentialVector struct {
+	Installation struct {
+		ID string `json:"id"`
+	} `json:"installation"`
+	Write  writeKind       `json:"write"`
+	KeyID  string          `json:"key_id"`
+	Body   json.RawMessage `json:"body"`
+	Claims struct {
+		Audience   string `json:"aud"`
+		Repository string `json:"repository"`
+		RunID      string `json:"run_id"`
+		RunAttempt string `json:"run_attempt"`
+		Ref        string `json:"ref"`
+	} `json:"claims"`
+	Held struct {
+		Attestations []storedAnswer `json:"attestations"`
+		Spends       []storedAnswer `json:"spends"`
+	} `json:"held"`
+	Refusal *string `json:"refusal"`
+	Effect  *string `json:"effect"`
+}
+
+// storeCodes are the refusals the contract's store decides, after every check
+// of the request and its token.
+var storeCodes = map[string]bool{
+	"CREDENTIAL_ATTESTING_RUN_USED": true, "CREDENTIAL_ATTESTED_ELSEWHERE": true,
+	"CREDENTIAL_NOT_ATTESTED": true, "CREDENTIAL_SPEND_HELD": true,
+}
+
+// answerOf is the status and the code the contract gives a vector.
+func (v credentialVector) answerOf() string {
+	switch {
+	case v.Refusal != nil:
+		return "409 " + *v.Refusal
+	case v.Effect != nil && *v.Effect == "unchanged":
+		return "200"
+	}
+	return "201"
+}
+
+// by is the run a stored attestation or spend names as the one that sent it.
+func (a storedAnswer) by() tokenRun {
+	return tokenRun{repository: a.Repo, run: a.AttestedBy.RunID, attempt: a.AttestedBy.RunAttempt, ref: a.AttestedBy.Ref}
+}
+
+// hold puts what a vector says the ledger holds in the platform's store.
+func (p *statementPlatform) hold(v credentialVector) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, a := range v.Held.Attestations {
+		p.attestations[a.KeyID] = keyAttestation{statement: gateway.KeyStatement{RunID: a.RunID, RunAttempt: a.RunAttempt, HeadSHA: a.HeadSHA}, by: a.by()}
+	}
+	for _, s := range v.Held.Spends {
+		p.spends[s.KeyID] = keySpend{figure: s.Spend, by: s.by()}
+	}
+}
+
+// send puts a vector's write to the platform under a run token of the
+// vector's claims, and answers its status and refusal code.
+func (p *statementPlatform) send(t *testing.T, v credentialVector) string {
+	t.Helper()
+	p.mu.Lock()
+	token := p.issue(v.Claims.Audience, tokenRun{
+		repository: "github.com/" + strings.ToLower(v.Claims.Repository), run: v.Claims.RunID, attempt: v.Claims.RunAttempt, ref: v.Claims.Ref,
+	})
+	p.mu.Unlock()
+	path := statementPath + v.KeyID
+	if v.Write == spendWrite {
+		path += "/spend"
+	}
+	request, err := http.NewRequest(http.MethodPut, p.server.URL+path, bytes.NewReader(v.Body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{
+		"Authorization": "Bearer " + testIntegrationToken, "Costroid-Installation-Id": v.Installation.ID,
+		"Costroid-Run-Token": token, "Content-Type": "application/json",
+	} {
+		request.Header.Set(name, value)
+	}
+	response, err := p.server.Client().Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var refused struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	data, _ := io.ReadAll(response.Body)
+	if json.Unmarshal(data, &refused); refused.Error.Code != "" {
+		return itoa(response.StatusCode) + " " + refused.Error.Code
+	}
+	return itoa(response.StatusCode)
+}
+
+// TestTheFakePlatformAnswersTheContractsAttestationAndSpendExamples holds the
+// platform the senders' tests talk to to integration/v0.7. Each of the
+// contract's CredentialCase examples that its store decides is sent to it,
+// with the ledger holding what the example states, under a token of the
+// example's claims, and it answers as the example does. Each row of the
+// attestation's table and of the spend's is met. One case the contract's
+// table states and no example holds is sent too: the same attestation from a
+// later attempt of the attesting run, a mint job run again, which the key's
+// other attesting run and attempt holds.
+func TestTheFakePlatformAnswersTheContractsAttestationAndSpendExamples(t *testing.T) {
+	vectors := map[string]credentialVector{}
+	for name := range contractExamples {
+		if !strings.HasPrefix(name, "CredentialCase.") && !strings.HasPrefix(name, "rejected/CredentialCase.") {
+			continue
+		}
+		var v credentialVector
+		if err := json.Unmarshal(example(t, name), &v); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if v.Refusal == nil || storeCodes[*v.Refusal] {
+			vectors[name] = v
+		}
+	}
+	var again credentialVector
+	if err := json.Unmarshal(example(t, "CredentialCase.retry-of-the-attestation.json"), &again); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := "CREDENTIAL_ATTESTED_ELSEWHERE"
+	again.Claims.RunAttempt, again.Refusal, again.Effect = "2", &elsewhere, nil
+	vectors["CredentialCase.retry-of-the-attestation.json from a later attempt of the attesting run"] = again
+
+	met := map[string]bool{}
+	for name, v := range vectors {
+		t.Run(name, func(t *testing.T) {
+			platform := newStatementPlatform(t)
+			platform.hold(v)
+			want := v.answerOf()
+			if got := platform.send(t, v); got != want {
+				t.Errorf("the platform answers %s; the contract answers %s", got, want)
+			}
+		})
+		met[string(v.Write)+" "+v.answerOf()] = true
+	}
+	for _, row := range []string{
+		"attestation 201", "attestation 200", "attestation 409 CREDENTIAL_ATTESTING_RUN_USED", "attestation 409 CREDENTIAL_ATTESTED_ELSEWHERE",
+		"spend 409 CREDENTIAL_NOT_ATTESTED", "spend 201", "spend 200", "spend 409 CREDENTIAL_SPEND_HELD",
+	} {
+		if !met[row] {
+			t.Errorf("no example meets the row of the contract's table that answers %s", row)
+		}
+	}
 }
 
 // names the job the run that workflow_run started after the example's run,
@@ -497,8 +748,8 @@ func TestCloseStatesTheSettledFigureToThePlatformOnce(t *testing.T) {
 		if !errors.Is(err, errStatementRefused) || !strings.Contains(stderr, want) {
 			t.Fatalf("%v: %s", err, stderr)
 		}
-		if platform.spends[id] != exampleSpend {
-			t.Errorf("the platform holds USD %s, want the first figure", platform.spends[id])
+		if platform.spends[id].figure != exampleSpend {
+			t.Errorf("the platform holds USD %s, want the first figure", platform.spends[id].figure)
 		}
 	})
 	t.Run("a figure that has not settled", func(t *testing.T) {
@@ -575,9 +826,10 @@ func TestAnUnprotectedRunIsWarnedOfAtThePlatformToo(t *testing.T) {
 // TestEachRefusalOfAStatementNamesItsCodeAndTheContractsSentence answers each
 // write with each refusal integration/v0.7 lists for it, in the contract's
 // own example body. Each is printed with its code and the contract's sentence
-// for it, nothing of the platform's own message reaches the log, and the step
-// exits 1. CREDENTIAL_RUN_UNPROTECTED, INSTALLATION_NOT_BOUND and NOT_FOUND
-// warn instead, as their own tests hold.
+// for it, and the attestation's CREDENTIAL_ATTESTED_ELSEWHERE with mint's own
+// sentence after it, nothing of the platform's own message reaches the log,
+// and the step exits 1. CREDENTIAL_RUN_UNPROTECTED, INSTALLATION_NOT_BOUND
+// and NOT_FOUND warn instead, as their own tests hold.
 func TestEachRefusalOfAStatementNamesItsCodeAndTheContractsSentence(t *testing.T) {
 	codes := refusalCodes(t)
 	codes = append(codes, "AUTH_TOKEN_INVALID")
@@ -625,7 +877,11 @@ func TestEachRefusalOfAStatementNamesItsCodeAndTheContractsSentence(t *testing.T
 				}
 				err = write.state(stating)
 				sentence, known := write.write.sentences[code]
-				want := "costroid: Costroid Platform refused " + write.write.what + ": " + itoa(status[code]) + " " + code + ". " + sentence + ". Nothing was stored\n"
+				after := ""
+				if own := write.write.afterwards[code]; own != "" {
+					after = ". " + own
+				}
+				want := "costroid: Costroid Platform refused " + write.write.what + ": " + itoa(status[code]) + " " + code + ". " + sentence + ". Nothing was stored" + after + "\n"
 				if code == "INSTALLATION_PROOF_KEYS_UNAVAILABLE" {
 					want = "costroid: Costroid Platform refused " + write.write.what + ": 503 " + code + ", so it is sent again for up to " + span(statementPace.limit) + "\n" + want
 				}
@@ -965,7 +1221,7 @@ func TestAStatementRefusedByThePlatformFailsTheStep(t *testing.T) {
 	stub := gatewaytest.New(t, gatewayAdmin)
 	code, stdout, stderr := job.mintFor(t, stub)
 	if _, registered := stub.Key(exampleRun.Alias()); code != exitRejected || !registered || strings.TrimSpace(stdout) != gateway.KeyID(key) ||
-		!strings.Contains(stderr, "409 CREDENTIAL_ATTESTED_ELSEWHERE. The key is held by another attesting run. The first one stands. Nothing was stored\n") {
+		!strings.Contains(stderr, "409 CREDENTIAL_ATTESTED_ELSEWHERE. The key is held by another attesting run. The first one stands. Nothing was stored. "+attestedBefore+"\n") {
 		t.Errorf("exit %d, registered %t, stdout %q: %s", code, registered, stdout, stderr)
 	}
 	if strings.Contains(stderr, "The key is attested for run") {
@@ -1039,6 +1295,9 @@ func TestTheSendersHoldTheContractsOwnExamples(t *testing.T) {
 	t.Run("the examples on the wire", func(t *testing.T) {
 		platform := newStatementPlatform(t)
 		platform.names(t)
+		for name, value := range map[string]string{"GITHUB_REPOSITORY": "example/widgets", "GITHUB_RUN_ID": mintingRunID, "GITHUB_RUN_ATTEMPT": "1"} {
+			t.Setenv(name, value)
+		}
 		var stderr bytes.Buffer
 		stating, err := platformFor(true, &http.Client{Timeout: 10 * time.Second}, keyWrite, &stderr)
 		if err != nil {

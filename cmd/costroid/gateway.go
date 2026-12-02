@@ -1155,6 +1155,9 @@ type credentialWrite struct {
 	unstated string
 	// sentences are the contract's sentences for each refusal of the write.
 	sentences map[string]string
+	// afterwards are the command's own sentences after a refusal's line, by
+	// its code, where the contract's sentence leaves out what is known.
+	afterwards map[string]string
 }
 
 // statementSentences are the contract's sentences for the refusals both
@@ -1181,6 +1184,13 @@ var (
 			"TOOL_INPUT_INVALID": "The key id in the path is malformed, a header is missing or malformed, or the body is not an attestation of this version",
 			"RUN_TOKEN_INVALID":  "The run token is not valid for this attestation's audience",
 		}),
+		// A mint job run again is a later attempt of the run that minted
+		// first, and integration/v0.7 takes the same attestation again only
+		// from the attempt that sent it. Mint cannot tell that attempt's
+		// statement from another run's.
+		afterwards: map[string]string{
+			"CREDENTIAL_ATTESTED_ELSEWHERE": "If this job was run again after an attempt that attested the key, nothing is lost and the run's rows read as they did",
+		},
 	}
 	countWrite = credentialWrite{
 		what:        "the gateway's count",
@@ -1451,6 +1461,8 @@ func (k *keyPlatform) refused(write credentialWrite, err error) error {
 	case refused.unbound():
 		fmt.Fprintf(k.stderr, "costroid: warning: %v. The tenant holds no binding of %s, so the rows of the run the key serves read windowed there until it is bound: run costroid connect, as https://docs.costroid.com/connect shows\n", err, k.installation)
 		return nil
+	case known && refused.what == write.what && write.afterwards[refused.code] != "":
+		fmt.Fprintf(k.stderr, "costroid: %v. %s. Nothing was stored. %s\n", err, sentence, write.afterwards[refused.code])
 	case known && refused.what == write.what:
 		fmt.Fprintf(k.stderr, "costroid: %v. %s. Nothing was stored\n", err, sentence)
 	default:

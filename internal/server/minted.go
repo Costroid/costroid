@@ -135,7 +135,7 @@ func (s *Server) handleCredentials(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, store.ErrAttestingRunUsed):
 		s.fail(w, r, refuse(http.StatusConflict, codeAttestingRunUsed,
-			fmt.Sprintf("Run %s, attempt %s, has attested a key already.", minted.AttestingRunID, minted.AttestingRunAttempt)))
+			fmt.Sprintf("Run %s, attempt %s, has attested a key already.", minted.AttestingRunID, attestedIn(err, minted.AttestingRunAttempt))))
 	case errors.Is(err, store.ErrAttestedElsewhere):
 		s.fail(w, r, refuse(http.StatusConflict, codeAttestedElsewhere, "The key is attested already, and the first attestation stands."))
 	case err != nil:
@@ -143,6 +143,16 @@ func (s *Server) handleCredentials(w http.ResponseWriter, r *http.Request) {
 	default:
 		w.WriteHeader(http.StatusNoContent)
 	}
+}
+
+// attestedIn is the attempt of the attesting run whose attestation stands, as
+// the ledger's refusal names it, or sent's own attempt where it names none.
+func attestedIn(err error, sent string) string {
+	var used store.AttestingRunUsed
+	if errors.As(err, &used) {
+		return used.Attempt
+	}
+	return sent
 }
 
 func (s *Server) readAttestation(w http.ResponseWriter, r *http.Request, who caller) (store.MintedCredential, error) {

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -127,11 +128,12 @@ func TestAnAttestationIsStoredOnceAndNeverMovedToAnotherRun(t *testing.T) {
 	}
 }
 
-// TestAnAttestingRunAttestsOnce holds an attesting run and attempt to one
+// TestAnAttestingRunAttestsOnce holds an attesting run, in any attempt, to one
 // attestation. Any other from it is ErrAttestingRunUsed, and that refusal
-// comes first where the key's own applies too. The database holds both rules
-// and the run an attestation must name, and lets the service's role change
-// no row.
+// comes first where the key's own applies too. The same attestation from a
+// later attempt restates it. The database holds the rule for one attempt, the
+// key's rule and the run an attestation must name, and lets the service's
+// role change no row.
 func TestAnAttestingRunAttestsOnce(t *testing.T) {
 	db := storetest.New(t)
 	s := open(t, db)
@@ -153,7 +155,8 @@ func TestAnAttestingRunAttestsOnce(t *testing.T) {
 		"another key":                       {change(func(m *store.MintedCredential) { m.KeySHA256 = rowID(12) }), store.ErrAttestingRunUsed},
 		"the same key with another head":    {change(func(m *store.MintedCredential) { m.HeadSHA = rowID(13)[:40] }), store.ErrAttestingRunUsed},
 		"the same key for another attempt":  {change(func(m *store.MintedCredential) { m.RunAttempt = "2" }), store.ErrAttestingRunUsed},
-		"the same key from a later attempt": {change(func(m *store.MintedCredential) { m.AttestingRunAttempt = "2" }), store.ErrAttestedElsewhere},
+		"the same key from a later attempt": {change(func(m *store.MintedCredential) { m.AttestingRunAttempt = "2" }), nil},
+		"another key from a later attempt":  {change(func(m *store.MintedCredential) { m.KeySHA256, m.AttestingRunAttempt = rowID(12), "2" }), store.ErrAttestingRunUsed},
 	} {
 		if err := s.Attest(ctx, a, tc.minted); !errors.Is(err, tc.want) {
 			t.Errorf("%s: %v, want %v", name, err, tc.want)
@@ -180,6 +183,203 @@ func TestAnAttestingRunAttestsOnce(t *testing.T) {
 			continue
 		}
 		requireSQLState(t, err, statement.state)
+	}
+}
+
+// TestALedgerTakesTheSameAttestationFromALaterAttemptOfItsAttestingRun stores
+// an attestation from the first attempt of its attesting run, then takes the
+// same attestation, its pull requests in another order, from the second and
+// the third attempt, as from a mint job run again. Each changes nothing: the
+// ledger holds the first, which names the attempt that sent it.
+func TestALedgerTakesTheSameAttestationFromALaterAttemptOfItsAttestingRun(t *testing.T) {
+	db := storetest.New(t)
+	s := open(t, db)
+	ctx := context.Background()
+	a, _ := tenants(t, db)
+	key := rowID(41)
+	first := minted(key, "1")
+	first.PullRequests = store.PullRequestsOf([]string{"7", "12"})
+	if err := s.Attest(ctx, a, first); err != nil {
+		t.Fatal(err)
+	}
+	for _, attempt := range []string{"2", "3"} {
+		again := minted(key, "1")
+		again.PullRequests = store.PullRequestsOf([]string{"12", "7"})
+		again.AttestingRunAttempt = attempt
+		if err := s.Attest(ctx, a, again); err != nil {
+			t.Errorf("the same attestation from attempt %s of the attesting run: %v", attempt, err)
+		}
+	}
+	found, err := s.MintedCredentials(ctx, a, []string{key})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 1 || found[key] != first {
+		t.Fatalf("the ledger holds %+v, want the first attestation, %+v", found, first)
+	}
+}
+
+// TestALedgerRefusesAnotherStatementFromALaterAttemptOfTheAttestingRun stores
+// an attestation from the first attempt of its attesting run. Any other from
+// a later attempt of that run, another key, the key for another run or
+// attempt, at another head or with other pull requests, is ErrAttestingRunUsed
+// and names the attempt whose attestation stands, and nothing of it is kept.
+// The key from another attesting run is ErrAttestedElsewhere. Another key
+// from a later attempt that races the first attempt's attestation waits for
+// it, and is refused.
+func TestALedgerRefusesAnotherStatementFromALaterAttemptOfTheAttestingRun(t *testing.T) {
+	db := storetest.New(t)
+	s := open(t, db)
+	ctx := context.Background()
+	a, _ := tenants(t, db)
+	first := minted(rowID(51), "1")
+	if err := s.Attest(ctx, a, first); err != nil {
+		t.Fatal(err)
+	}
+	later := func(edit func(*store.MintedCredential)) store.MintedCredential {
+		changed := first
+		changed.AttestingRunAttempt = "2"
+		edit(&changed)
+		return changed
+	}
+	for name, sent := range map[string]store.MintedCredential{
+		"another key":                      later(func(m *store.MintedCredential) { m.KeySHA256 = rowID(52) }),
+		"the same key for another run":     later(func(m *store.MintedCredential) { m.RunID = "2" }),
+		"the same key for another attempt": later(func(m *store.MintedCredential) { m.RunAttempt = "2" }),
+		"the same key at another head":     later(func(m *store.MintedCredential) { m.HeadSHA = rowID(53)[:40] }),
+		"the same key with a pull request": later(func(m *store.MintedCredential) { m.PullRequests = store.PullRequestsOf([]string{"7"}) }),
+	} {
+		var used store.AttestingRunUsed
+		if err := s.Attest(ctx, a, sent); !errors.As(err, &used) || !errors.Is(err, store.ErrAttestingRunUsed) || used.Attempt != "1" {
+			t.Errorf("%s from a later attempt: %v, attempt %q; want the attesting run's refusal naming attempt 1", name, err, used.Attempt)
+		}
+	}
+	found, err := s.MintedCredentials(ctx, a, []string{first.KeySHA256, rowID(52)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 1 || found[first.KeySHA256] != first {
+		t.Fatalf("the ledger holds %+v, want the first attestation alone", found)
+	}
+	elsewhere := first
+	elsewhere.AttestingRunID = "81"
+	if err := s.Attest(ctx, a, elsewhere); !errors.Is(err, store.ErrAttestedElsewhere) {
+		t.Errorf("the key from another attesting run: %v, want %v", err, store.ErrAttestedElsewhere)
+	}
+
+	// Another transaction holds the attesting run's lock and has written its
+	// first attempt's attestation, not yet committed, as a racing request
+	// would. The second attempt's attestation of another key waits on that
+	// transaction, then reads what it wrote and is refused.
+	racing, second := minted(rowID(61), "6"), minted(rowID(62), "6")
+	second.AttestingRunAttempt = "2"
+	lock := store.AttestingRunLock(a, racing.Repository, racing.AttestingRunID)
+	conn := connect(t, db.AppURL)
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SET LOCAL costroid.tenant_id = '`+a.String()+`'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, lock); err != nil {
+		t.Fatal(err)
+	}
+	storeAsBefore(t, tx, racing)
+	done := make(chan error, 1)
+	go func() { done <- s.Attest(ctx, a, second) }()
+	watch := connect(t, db.AppURL)
+	for waiting := false; !waiting; {
+		select {
+		case err := <-done:
+			t.Fatalf("the second attempt's attestation of another key ended while the first attempt's was being written: %v", err)
+		default:
+		}
+		if err := watch.QueryRow(ctx, waitingOnLock, int64(uint32(lock>>32)), int64(uint32(lock))).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var used store.AttestingRunUsed
+	if err := <-done; !errors.As(err, &used) || used.Attempt != "1" {
+		t.Errorf("the second attempt's attestation of another key, after the first attempt's: %v, want the attesting run's refusal naming attempt 1", err)
+	}
+	if stored, err := s.MintedCredentials(ctx, a, []string{racing.KeySHA256, second.KeySHA256}); err != nil || len(stored) != 1 {
+		t.Errorf("the ledger holds %d of the two racing keys, %v; want the first alone", len(stored), err)
+	}
+}
+
+// waitingOnLock reports whether a session of this database waits for the
+// advisory lock whose key's high and low 32 bits are given.
+const waitingOnLock = `SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+	AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+	AND classid::bigint = $1 AND objid::bigint = $2 AND objsubid = 1)`
+
+// storeAsBefore writes an attestation as releases before the attesting run's
+// lock stored one: a row of its own for each attesting run and attempt.
+func storeAsBefore(t *testing.T, tx pgx.Tx, m store.MintedCredential) {
+	t.Helper()
+	_, err := tx.Exec(context.Background(), `INSERT INTO credential_attestations (tenant_id, key_sha256, repo, workflow_run_id, run_attempt, head_sha,
+	attesting_run_id, attesting_run_attempt, attesting_ref) VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8)`,
+		m.KeySHA256, m.Repository, m.RunID, m.RunAttempt, m.HeadSHA, m.AttestingRunID, m.AttestingRunAttempt, m.AttestingRef)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestALedgerThatHoldsTwoKeysOfOneAttestingRunTakesNoThird holds a ledger
+// that a release before this one wrote: two keys, each attested by its own
+// attempt of one attesting run, as those releases stored them. Each of the
+// two, sent again from any attempt of that run, is answered as the first was
+// and changes nothing. Any third statement from the run, a third key or one
+// of the two keys otherwise, is refused with the attesting run's refusal,
+// which names the run's first attempt, and nothing of it is kept.
+func TestALedgerThatHoldsTwoKeysOfOneAttestingRunTakesNoThird(t *testing.T) {
+	db := storetest.New(t)
+	s := open(t, db)
+	ctx := context.Background()
+	a, _ := tenants(t, db)
+	first, second := minted(rowID(71), "7"), minted(rowID(72), "7")
+	second.AttestingRunAttempt = "2"
+	conn := connect(t, db.AppURL)
+	if err := inTenant(t, conn, a, func(tx pgx.Tx) error {
+		storeAsBefore(t, tx, first)
+		storeAsBefore(t, tx, second)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, held := range []store.MintedCredential{first, second} {
+		for _, attempt := range []string{"1", "2", "3"} {
+			again := held
+			again.AttestingRunAttempt = attempt
+			if err := s.Attest(ctx, a, again); err != nil {
+				t.Errorf("key %s again from attempt %s of the attesting run: %v", held.KeySHA256[60:], attempt, err)
+			}
+		}
+	}
+	third := minted(rowID(73), "7")
+	otherwise := first
+	otherwise.HeadSHA = rowID(74)[:40]
+	for _, sent := range []store.MintedCredential{third, otherwise} {
+		for _, attempt := range []string{"1", "2", "3"} {
+			sent.AttestingRunAttempt = attempt
+			var used store.AttestingRunUsed
+			if err := s.Attest(ctx, a, sent); !errors.As(err, &used) || used.Attempt != "1" {
+				t.Errorf("key %s at head %s from attempt %s: %v, want the attesting run's refusal naming attempt 1", sent.KeySHA256[60:], sent.HeadSHA[:7], attempt, err)
+			}
+		}
+	}
+	found, err := s.MintedCredentials(ctx, a, []string{first.KeySHA256, second.KeySHA256, third.KeySHA256})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(found) != 2 || found[first.KeySHA256] != first || found[second.KeySHA256] != second {
+		t.Fatalf("the ledger holds %+v, want the two keys as they were stored", found)
 	}
 }
 

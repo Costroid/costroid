@@ -15,10 +15,20 @@ var (
 	// ErrAttestedElsewhere means a key is already attested, for another run or
 	// by another attesting run. The first attestation stands.
 	ErrAttestedElsewhere = errors.New("store: the key is attested already")
-	// ErrAttestingRunUsed means the attesting run and attempt already
-	// attested another key, or the same key otherwise.
+	// ErrAttestingRunUsed means the attesting run, in this attempt or another,
+	// already attested another key, or the same key otherwise.
 	ErrAttestingRunUsed = errors.New("store: the attesting run has attested already")
 )
+
+// AttestingRunUsed is ErrAttestingRunUsed with the attempt of the attesting
+// run whose attestation stands.
+type AttestingRunUsed struct {
+	Attempt string
+}
+
+func (AttestingRunUsed) Error() string { return ErrAttestingRunUsed.Error() }
+
+func (AttestingRunUsed) Unwrap() error { return ErrAttestingRunUsed }
 
 // MintedCredential is a gateway key that a run of a protected branch attested
 // as minted for another run: the run its rows come from. HeadSHA is the head
@@ -65,13 +75,15 @@ func (m MintedCredential) SameRun(other MintedCredential) bool {
 		m.RunID == other.RunID && m.RunAttempt == other.RunAttempt
 }
 
-// restatedBy reports whether sent is the stored attestation m again. An
-// attestation kept before repository ids keeps none, so the same attestation
-// sent since, which keeps one, restates it.
+// restatedBy reports whether sent is the stored attestation m again, from any
+// attempt of the attesting run that sent m: a job run again is a later
+// attempt of its run. An attestation kept before repository ids keeps none,
+// so the same attestation sent since, which keeps one, restates it.
 func (m MintedCredential) restatedBy(sent MintedCredential) bool {
 	if m.RepositoryID == "" {
 		sent.RepositoryID = ""
 	}
+	sent.AttestingRunAttempt = m.AttestingRunAttempt
 	return m == sent
 }
 
@@ -89,44 +101,58 @@ SELECT costroid_tenant(), $1, unnest($2::text[])`
 	attesting_run_id, attesting_run_attempt, attesting_ref`
 	selectMinted = `SELECT ` + mintedColumns + ` FROM credential_attestations WHERE key_sha256 = ANY($1::text[])`
 	selectSpoken = `SELECT ` + mintedColumns + ` FROM credential_attestations
-WHERE repo = $1 AND attesting_run_id = $2 AND attesting_run_attempt = $3`
+WHERE repo = $1 AND attesting_run_id = $2 ORDER BY length(attesting_run_attempt), attesting_run_attempt`
+	lockAttestingRun = `SELECT pg_advisory_xact_lock($1)`
 )
 
 // Attest stores an attestation, and the pull requests it names with it in the
-// same transaction. The same attestation again, every field and the same pull
-// requests, changes nothing. Any other from the same attesting run and attempt
-// answers ErrAttestingRunUsed, and any other for a stored key
+// same transaction. An attesting run is its repository and run id, in any
+// attempt, because GitHub runs a job again as a later attempt of its run. The
+// same attestation again, every field and the same pull requests, from any
+// attempt of the attesting run that sent it, changes nothing. Any other from
+// that attesting run answers AttestingRunUsed, and any other for a stored key
 // ErrAttestedElsewhere. Where both hold, the attesting run's comes first,
-// because it is about who is speaking. A unique index holds each rule, so two
-// attestations that race end the same way.
+// because it is about who is speaking.
+//
+// A unique index holds the key's rule. The attesting run's rule is held by a
+// lock on the attesting run for the transaction, so two attestations that race
+// end the same way. No index can hold it: releases before this one took one
+// attestation from each attempt of an attesting run, so a ledger they wrote
+// can hold two keys attested by two attempts of one run. Each of those is
+// still the same attestation again from any attempt, and no third is taken.
 func (s *Store) Attest(ctx context.Context, tenant TenantID, minted MintedCredential) error {
 	return s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, lockAttestingRun, attestingRunLock(tenant, minted.Repository, minted.AttestingRunID)); err != nil {
+			return fmt.Errorf("store: lock the attesting run: %w", err)
+		}
+		spoken, err := scanMinted(tx.Query(ctx, selectSpoken, minted.Repository, minted.AttestingRunID))
+		if err != nil {
+			return err
+		}
+		for _, stored := range spoken {
+			if stored.restatedBy(minted) {
+				return nil
+			}
+		}
+		if len(spoken) > 0 {
+			return AttestingRunUsed{Attempt: spoken[0].AttestingRunAttempt}
+		}
 		tag, err := tx.Exec(ctx, insertMinted, minted.KeySHA256, minted.Repository, minted.RunID, minted.RunAttempt, minted.HeadSHA,
 			minted.AttestingRunID, minted.AttestingRunAttempt, minted.AttestingRef, emptyAsNull(minted.RepositoryID))
 		if err != nil {
 			return fmt.Errorf("store: attest a credential: %w", err)
 		}
-		if tag.RowsAffected() == 1 {
-			return keepPulls(ctx, tx, minted)
-		}
-		spoken, err := scanMinted(tx.Query(ctx, selectSpoken, minted.Repository, minted.AttestingRunID, minted.AttestingRunAttempt))
-		if err != nil {
-			return err
-		}
-		for _, stored := range spoken {
-			if !stored.restatedBy(minted) {
-				return ErrAttestingRunUsed
-			}
-		}
-		stored, err := readMinted(ctx, tx, []string{minted.KeySHA256})
-		if err != nil {
-			return err
-		}
-		if !stored[minted.KeySHA256].restatedBy(minted) {
+		if tag.RowsAffected() == 0 {
 			return ErrAttestedElsewhere
 		}
-		return nil
+		return keepPulls(ctx, tx, minted)
 	})
+}
+
+// attestingRunLock is the lock an attestation takes on its attesting run,
+// within its tenant.
+func attestingRunLock(tenant TenantID, repository, run string) int64 {
+	return lockKeys(tenant, []string{"attesting run\x00" + repository + "\x00" + run})[0]
 }
 
 // keepPulls writes the pull requests a new attestation names.

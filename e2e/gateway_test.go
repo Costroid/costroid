@@ -1412,9 +1412,10 @@ const (
 // its own mints it. That run's mint cannot reach the ledger: the key is
 // registered and not attested, and the step fails. The mint job run again
 // finds the key held as mint registered it, registers nothing, and attests it
-// from the minting run's second attempt. Run a third time, its attestation is
-// refused: the ledger takes one attestation of a key, and the same again only
-// from the attesting run and attempt that sent it. The agent runs on the
+// from the minting run's second attempt. Run a third time, it states the same
+// attestation from a third attempt of the minting run, and the ledger answers
+// it as it did the first time, because a job run again is a later attempt of
+// the same attesting run. The agent runs on the
 // second attempt's key, the ledger grades the rows of both attempts exact.
 // The second closing run closes the key with an admin key limited to the nine
 // routes releases before the block called: LiteLLM refuses it /key/block, so
@@ -1439,9 +1440,10 @@ func holdAReRunToItsOwnKey(t *testing.T, stack *gatewayStack, ledger *gatewayLed
 		t.Fatalf("the re-run's mint job run again: exit %d, %q, %s", code, stdout, stderr)
 	}
 	third := append(append(slices.Clone(minting), "GITHUB_RUN_ATTEMPT=3"), ledger.runEnv(mintJob, attempt, rerunMintingRunID, 3)...)
-	code, _, stderr = job.mint(third, "--for-triggering-run")
-	if code != 1 || !strings.Contains(stderr, "409: CREDENTIAL_ATTESTED_ELSEWHERE") {
-		t.Errorf("the re-run's mint job run a third time: exit %d, %s", code, stderr)
+	code, stdout, stderr = job.mint(third, "--for-triggering-run")
+	held, attested = strings.Index(stderr, heldKeyLine), strings.Index(stderr, "attested to the ledger\n")
+	if code != 0 || strings.TrimSpace(stdout) != id || held < 0 || attested < held {
+		t.Errorf("the re-run's mint job run a third time: exit %d, %q, %s", code, stdout, stderr)
 	}
 	t.Logf("the mint job run a third time said: %s", strings.TrimSpace(stderr))
 

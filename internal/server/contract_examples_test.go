@@ -620,7 +620,28 @@ func rulesOfTheService(t *testing.T) []walked {
 	body["run_attempt"] = attested.RunAttempt
 	second.Body = raw(t, body)
 	closing := credentialWalk("CredentialCase.first-spend-from-the-closing-run.json for a second key", second.contractAnswer(), second, nil)
-	return []walked{outside, closing}
+	return append([]walked{outside, closing}, laterAttempts(t)...)
+}
+
+// laterAttempts sends two of the contract's attestations from the second
+// attempt of the attesting run that sent the one the ledger holds, as a mint
+// job run again sends them: the same attestation, which the contract refuses
+// because another attesting run and attempt holds the key, and a second key,
+// which it stores because this attempt holds none.
+func laterAttempts(t *testing.T) []walked {
+	t.Helper()
+	later := func(name string) credentialCase {
+		vector := credentialVector(t, name)
+		vector.Claims["run_attempt"] = raw(t, "2")
+		vector.Refusal, vector.Effect = nil, nil
+		return vector
+	}
+	again := later("CredentialCase.retry-of-the-attestation.json")
+	second := later("rejected/CredentialCase.CREDENTIAL_ATTESTING_RUN_USED.a-second-key.json")
+	return []walked{
+		credentialWalk("CredentialCase.retry-of-the-attestation.json from a later attempt of the attesting run", contractRefusal("CREDENTIAL_ATTESTED_ELSEWHERE"), again, nil),
+		credentialWalk("rejected/CredentialCase.CREDENTIAL_ATTESTING_RUN_USED.a-second-key.json from a later attempt of the attesting run", second.contractAnswer(), second, nil),
+	}
 }
 
 // batchCases walks each IngestCase vector, each run token's claims the export
@@ -717,6 +738,7 @@ const (
 	rowEventAndRef  = "The run token's event and ref"
 	rowKeySet       = "An issuer's key set that cannot be read"
 	rowAttestingRun = "A spend from the attesting run"
+	rowMintAgain    = "A mint job run again"
 )
 
 // carried is the contract's answer on the service's wire, where only the
@@ -774,6 +796,10 @@ var answeredOtherwise = map[string]onTheService{
 		answered{status: http.StatusForbidden, code: codeAttestation}, []string{rowEnvironment}},
 	"CredentialCase.first-spend-from-the-closing-run.json for a second key": {
 		answered{status: http.StatusConflict, code: codeSpendHeld}, []string{rowClosingRun}},
+	"CredentialCase.retry-of-the-attestation.json from a later attempt of the attesting run": {
+		answered{status: http.StatusNoContent}, []string{rowMintAgain, rowWrite}},
+	"rejected/CredentialCase.CREDENTIAL_ATTESTING_RUN_USED.a-second-key.json from a later attempt of the attesting run": {
+		answered{status: http.StatusConflict, code: codeAttestingRunUsed}, []string{rowMintAgain}},
 	"IngestCase.rows-of-the-tokens-pull-request.json at the examples' own provider": {
 		answered{status: http.StatusUnprocessableEntity, code: codeUnknownPrice}, []string{rowProvider}},
 	"IngestCase.a-stated-pull-request-under-pull-request-target.json": {

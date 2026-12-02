@@ -25,7 +25,7 @@ func naming(key, run string, pulls ...string) store.MintedCredential {
 // TestASecondStatementOfAnAttestationWithOtherPullRequestsIsRefused stores an
 // attestation naming two pull requests. The same set again, in another order
 // or with a number twice, is the same attestation. Another set from the same
-// attesting run is ErrAttestingRunUsed, and from another
+// attesting run, in any attempt, is ErrAttestingRunUsed, and from another
 // ErrAttestedElsewhere, as another head is. The set is read back as stored,
 // in the tenant alone. The database holds a pull request to a number and to a
 // key attested in the tenant, and lets the service's role change no row.
@@ -60,8 +60,13 @@ func TestASecondStatementOfAnAttestationWithOtherPullRequestsIsRefused(t *testin
 		}
 		later := naming(key, "1", pulls...)
 		later.AttestingRunAttempt = "2"
-		if err := s.Attest(ctx, a, later); !errors.Is(err, store.ErrAttestedElsewhere) {
+		if err := s.Attest(ctx, a, later); !errors.Is(err, store.ErrAttestingRunUsed) {
 			t.Errorf("%s from a later attempt of the attesting run: %v", name, err)
+		}
+		elsewhere := naming(key, "1", pulls...)
+		elsewhere.AttestingRunID = "81"
+		if err := s.Attest(ctx, a, elsewhere); !errors.Is(err, store.ErrAttestedElsewhere) {
+			t.Errorf("%s from another attesting run: %v", name, err)
 		}
 	}
 	found, err := s.MintedCredentials(ctx, a, []string{key})

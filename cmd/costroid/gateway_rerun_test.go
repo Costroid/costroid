@@ -136,12 +136,21 @@ func TestAReRunsAttestationNamesItsAttempt(t *testing.T) {
 // as this mint registers it.
 const heldLine = "the gateway holds this run's key already, as this mint registers it, so mint registers nothing and states the key again\n"
 
+// attestedBefore is what mint adds to Costroid Platform's refusal of a key
+// another attesting run holds: a mint job run again is a later attempt of the
+// run that minted first, and mint cannot tell that attempt's statement from
+// another run's.
+const attestedBefore = "If this job was run again after an attempt that attested the key, nothing is lost and the run's rows read as they did"
+
 // TestMintStatesAgainWhenTheGatewayHoldsItsKey mints the example run's key
 // while the ledger cannot be reached: the key is registered, the platform
-// takes the statement, and the step fails. The mint job run again finds the
-// key on the gateway as it registers it, says so first, registers nothing,
-// sets no budget, and states the key again: the ledger takes it, and the
-// platform answers that it held it already.
+// takes the statement, and the step fails. The mint job run again, attempt 2
+// of the run that minted, finds the key on the gateway as it registers it,
+// says so first, registers nothing, sets no budget, and states the key again.
+// The ledger takes it. The platform took the statement from attempt 1, so it
+// refuses attempt 2's with CREDENTIAL_ATTESTED_ELSEWHERE and keeps the first:
+// mint names the refusal, says that a job run again loses nothing, and the
+// step exits 1.
 func TestMintStatesAgainWhenTheGatewayHoldsItsKey(t *testing.T) {
 	platform := newStatementPlatform(t)
 	job, key := exampleJob(t)
@@ -150,7 +159,7 @@ func TestMintStatesAgainWhenTheGatewayHoldsItsKey(t *testing.T) {
 	t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
 	t.Setenv(ingestAudienceVariable, ingestAudience)
 	stub := gatewaytest.New(t, gatewayAdmin)
-	if code, _, stderr := job.mintFor(t, stub); code != exitFailure || strings.Contains(stderr, heldLine) {
+	if code, _, stderr := job.mintFor(t, stub); code != exitFailure || strings.Contains(stderr, heldLine) || !strings.Contains(stderr, "attested to Costroid Platform by a run of refs/heads/main\n") {
 		t.Fatalf("a mint whose ledger cannot be reached: exit %d: %s", code, stderr)
 	}
 	generated, budgets := stub.Registrations()
@@ -163,11 +172,12 @@ func TestMintStatesAgainWhenTheGatewayHoldsItsKey(t *testing.T) {
 	t.Setenv("GITHUB_RUN_ATTEMPT", "2")
 	code, stdout, stderr := job.mintFor(t, stub)
 	id := gateway.KeyID(key)
-	if code != 0 || strings.TrimSpace(stdout) != id {
+	if code != exitRejected || strings.TrimSpace(stdout) != id {
 		t.Fatalf("the mint job run again: exit %d, %q: %s", code, stdout, stderr)
 	}
+	refused := "costroid: Costroid Platform refused the key's attestation: 409 CREDENTIAL_ATTESTED_ELSEWHERE. The key is held by another attesting run. The first one stands. Nothing was stored. " + attestedBefore + "\n"
 	held, attested := strings.Index(stderr, heldLine), strings.Index(stderr, "attested to the ledger\n")
-	if held < 0 || attested < held || !strings.Contains(stderr, "Costroid Platform held this attestation already, from a run of refs/heads/main, so nothing changed\n") {
+	if held < 0 || attested < held || !strings.Contains(stderr, refused) || strings.Contains(stderr, "held this attestation already") {
 		t.Errorf("the mint job run again said:\n%s", stderr)
 	}
 	if again, budgetsAgain := stub.Registrations(); again != generated || budgetsAgain != budgets {
@@ -180,6 +190,66 @@ func TestMintStatesAgainWhenTheGatewayHoldsItsKey(t *testing.T) {
 	writes, _ := platform.sent()
 	if len(writes) != 2 || string(writes[1].body) != string(writes[0].body) || writes[1].path != writes[0].path {
 		t.Errorf("the platform received %+v, want the same statement twice", writes)
+	}
+	if by, ok := platform.attestedBy(id); !ok || by.run != mintingRunID || by.attempt != "1" {
+		t.Errorf("the platform holds the key's attestation from %+v, want the first attempt's", by)
+	}
+}
+
+// TestAMintJobRunAgainIsToldTheFirstAttestationStands mints the example run's
+// key in attempt 1 of the run workflow_run started, then runs the mint job
+// again as attempt 2, in each state it can meet on Costroid Platform: the
+// first attempt's statement stored, or never arrived because the platform
+// could not be reached, with the gateway holding the key or not. Where it was
+// stored, the platform answers 409 CREDENTIAL_ATTESTED_ELSEWHERE, as the
+// contract's table does for the same key from another attesting run and
+// attempt, and keeps the first. Mint names the code and the contract's
+// sentence, adds that a job run again loses nothing, and exits 1. Where it
+// never arrived, the platform stores attempt 2's, and mint exits 0.
+func TestAMintJobRunAgainIsToldTheFirstAttestationStands(t *testing.T) {
+	refused := "costroid: Costroid Platform refused the key's attestation: 409 CREDENTIAL_ATTESTED_ELSEWHERE. The key is held by another attesting run. The first one stands. Nothing was stored. " + attestedBefore + "\n"
+	for name, state := range map[string]struct {
+		stored, held bool
+	}{
+		"stored, and the gateway holds the key":        {true, true},
+		"stored, and the gateway holds no key":         {true, false},
+		"never arrived, and the gateway holds the key": {false, true},
+		"never arrived, and the gateway holds no key":  {false, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			platform := newStatementPlatform(t)
+			job, key := exampleJob(t)
+			platform.names(t)
+			id := gateway.KeyID(key)
+			first, exit := gatewaytest.New(t, gatewayAdmin), 0
+			if !state.stored {
+				t.Setenv(platformVariable, unanswered(t).URL)
+				exit = exitFailure
+			}
+			if code, _, stderr := job.mintFor(t, first); code != exit {
+				t.Fatalf("attempt 1: exit %d: %s", code, stderr)
+			}
+			t.Setenv(platformVariable, platform.server.URL)
+			again := first
+			if !state.held {
+				again = gatewaytest.New(t, gatewayAdmin)
+			}
+			t.Setenv("GITHUB_RUN_ATTEMPT", "2")
+			code, stdout, stderr := job.mintFor(t, again)
+			if strings.TrimSpace(stdout) != id || strings.Contains(stderr, heldLine) != state.held {
+				t.Errorf("attempt 2: stdout %q, and it says the gateway held the key: %t, want %t: %s", stdout, strings.Contains(stderr, heldLine), state.held, stderr)
+			}
+			by, attested := platform.attestedBy(id)
+			switch {
+			case state.stored && (code != exitRejected || !strings.Contains(stderr, refused) || !attested || by.attempt != "1"):
+				t.Errorf("attempt 2 after a stored statement: exit %d, the platform holds attempt %q's: %s", code, by.attempt, stderr)
+			case !state.stored && (code != 0 || !strings.Contains(stderr, "attested to Costroid Platform by a run of refs/heads/main\n") || strings.Contains(stderr, "refused") || !attested || by.attempt != "2"):
+				t.Errorf("attempt 2 after a statement that never arrived: exit %d, the platform holds attempt %q's: %s", code, by.attempt, stderr)
+			}
+			if writes, _ := platform.sent(); string(writes[len(writes)-1].body) != string(compacted(t, example(t, "CredentialAttestationBody.json"))) {
+				t.Errorf("attempt 2 stated %s, want the contract's attestation of the run", writes[len(writes)-1].body)
+			}
+		})
 	}
 }
 
