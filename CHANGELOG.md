@@ -2,6 +2,17 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.43 (2026-12-02)
+
+### What you can now do
+
+- Write the report job as one call. `costroid init github --existing <workflow> --report-workflow` writes the patch's `report` job as a call to Costroid's report workflow, [`.github/workflows/report.yml`](.github/workflows/report.yml), pinned to the commit the `read` step is pinned to, with the same `needs`, `if` and three permissions. The workflow checks Costroid's repository out at that commit and runs the action from there, so the report installs the release the `read` step installed, checked by its signature. Without the flag, `init` writes the job with one step, as before, and that stays the default: no run of the report workflow with an agent has been recorded yet, and no recipe calls it. It runs on github.com alone. [`docs/existing-workflow.md`](docs/existing-workflow.md) says what it reads.
+- `costroid lint-recipes` holds a call of the report workflow to the report job's rules: it needs the agent's job, tests `always()`, grants `checks: write`, `contents: read` and `pull-requests: write` and nothing else, passes no secret and no input the workflow does not take, and is pinned to the commit and release of Costroid's action.
+
+### Changed
+
+- The action takes `release-commit`, the commit whose release to install, ahead of the commit the action was checked out at. The report workflow sets it for the action it runs from its own checkout. The release's tag must name that commit, and its `SHA256SUMS` must carry the release workflow's signature at that tag and commit, as before.
+
 ## 1.0.0-alpha.42 (2026-12-02)
 
 ### Read this if you use the gh-aw follow-up recipe
