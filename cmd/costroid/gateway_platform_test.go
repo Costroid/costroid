@@ -775,6 +775,27 @@ func TestAnUnprotectedRunIsWarnedOfOnceWhenTheLedgerRefusesItToo(t *testing.T) {
 	}
 }
 
+// unanswered is a server that hangs up on every request. It stands for a
+// ledger or a platform that cannot be reached, and it holds its port until
+// the test ends: the address of a server that was closed can be given to the
+// next server a test starts, which then answers in its place.
+func unanswered(t *testing.T) *httptest.Server {
+	t.Helper()
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hijacker, ok := w.(http.Hijacker)
+		if !ok {
+			panic("the test server cannot hang up")
+		}
+		conn, _, err := hijacker.Hijack()
+		if err != nil {
+			panic(err)
+		}
+		_ = conn.Close()
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
 // TestALedgerThatRefusesAStatementExitsOne mints and closes with a ledger of
 // the team's own that took each statement and refused it: the step names the
 // refusal and exits 1, as for Costroid Platform's refusal. A ledger that
@@ -796,8 +817,7 @@ func TestALedgerThatRefusesAStatementExitsOne(t *testing.T) {
 		t.Errorf("close: %v: %s", err, stderr)
 	}
 
-	unreachable := httptest.NewTLSServer(http.NotFoundHandler())
-	unreachable.Close()
+	unreachable := unanswered(t)
 	t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
 	if code, _, stderr := job.mintFor(t, gatewaytest.New(t, gatewayAdmin)); code != exitFailure {
 		t.Errorf("a ledger that cannot be reached: exit %d: %s", code, stderr)

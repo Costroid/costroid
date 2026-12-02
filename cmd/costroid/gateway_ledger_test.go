@@ -322,8 +322,7 @@ func TestTheOldRecipeWarnsAndItsRowsReadWindowed(t *testing.T) {
 			}
 			ledger.Close()
 		}
-		unreachable := httptest.NewTLSServer(http.NotFoundHandler())
-		unreachable.Close()
+		unreachable := unanswered(t)
 		t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
 		if _, err := attestKey(context.Background(), unreachable.Client(), gateway.AttestationFor(id, counter.Run, headCommit), false, io.Discard); err == nil || refusedByLedger(err) {
 			t.Errorf("a ledger that cannot be reached: mint went on, or it reads as a refusal: %v", err)

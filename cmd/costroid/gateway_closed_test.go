@@ -176,8 +176,7 @@ func (j *gatewayJobs) closeOnce(t *testing.T, key string, first firstClose) (str
 	j.stub.SetSpend(gatewayAlias, "0.018")
 	j.github.complete(gatewayRunID)
 	if !first.reached {
-		unreachable := httptest.NewTLSServer(http.NotFoundHandler())
-		unreachable.Close()
+		unreachable := unanswered(t)
 		t.Setenv(ingestURLVariable, unreachable.URL+"/v1/rows")
 	}
 	stdout, stderr, err := j.close(t, "1")
