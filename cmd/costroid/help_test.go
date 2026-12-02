@@ -1250,6 +1250,7 @@ var twoMeanings = map[string]map[string]string{
 		"reconcile":  "the file reconciliation rows are kept in",
 		"init":       "the file to write the recipe to",
 		"gateway":    "the directory the key and the sealed request go to",
+		"demo":       "the file the recorded run's rows go to",
 	},
 	"--installation-id": {
 		"report":    "github:<id> or the bare number",

@@ -71,10 +71,11 @@ func (i Input) configRead() string {
 }
 
 // reading is what stands between the verdict sentence and the evidence, a
-// paragraph each: the line for a recorded run, one sentence of reason, the
-// rules the sentence does not name, and a next step only when the reader must
-// act. The reason is the approval when one turned the check neutral, then who
-// vouched for the rows, or what a report with no figures leaves unsaid.
+// paragraph each: the line for a recorded run or for the demo's, one sentence
+// of reason, the rules the sentence does not name, and a next step only when
+// the reader must act. The reason is the approval when one turned the check
+// neutral, then who vouched for the rows, or what a report with no figures
+// leaves unsaid.
 // sentence is the verdict sentence as it is said: where it closes on who
 // vouched for the rows, no paragraph says so a second time.
 func (i Input) reading(sentence string, shown bool) []string {
@@ -85,6 +86,7 @@ func (i Input) reading(sentence string, shown bool) []string {
 		}
 	}
 	add(i.recordedLine())
+	add(i.recordingLine())
 	if i.approved() {
 		add(approvalLine(*i.Approval))
 	}

@@ -527,7 +527,7 @@ func TestAnErrorsFirstLineSaysWhatIsWrong(t *testing.T) {
 		{args: []string{"run", "--budget-usd", "5", "--agent", "claude-code", "--out", "out.jsonl", "--", "npx"}, names: "npx names no package or script", then: []string{"See " + cli.Troubleshooting + "#running-the-agent."}},
 		{args: []string{"report"}, names: "report needs --rows"},
 		{args: []string{"report", "--rows", "rows.jsonl"}, names: "report refused: neither GitHub Actions nor GitLab CI was detected", then: []string{"report posts from a job of one of them.", "Run costroid report --preview --rows FILE to print the comment here."}},
-		{args: []string{"report", "--preview", "--rows", "absent.jsonl"}, names: "no rows file at absent.jsonl", then: []string{"costroid run writes one at --out, and costroid demo shows a comment without one."}},
+		{args: []string{"report", "--preview", "--rows", "absent.jsonl"}, names: "no rows file at absent.jsonl", then: []string{"costroid run writes one at --out, and costroid demo --out FILE writes a recorded run's."}},
 		{args: []string{"ingest-run", "--out", "out.jsonl"}, names: "ingest-run needs --from KIND=PATH and --out"},
 		{args: []string{"ingest-run", "--from", "execution-file=absent.json", "--out", "out.jsonl"}, names: "absent.json does not exist"},
 		{args: []string{"follow-up"}, names: "follow-up needs --rows"},

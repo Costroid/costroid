@@ -6,7 +6,7 @@ Every `costroid` command writes to two streams. Standard output holds what the c
 
 | Command | Standard output |
 | ------- | --------------- |
-| `costroid demo` | The comment, then the verdict sentence. With `--markdown`, the comment alone |
+| `costroid demo` | The comment, then the verdict sentence. With `--markdown`, the comment alone. With `--out`, nothing: the recorded run's rows go to the file |
 | `costroid lint`, `costroid lint-recipes` | One line per finding, the notes last, then the count |
 | `costroid doctor` | One line per check, then the count |
 | `costroid validate` | One line per problem, or that the file is valid, or that there is none |

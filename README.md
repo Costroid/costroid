@@ -30,6 +30,7 @@ They need no key and spend nothing:
 costroid demo                  # the whole comment a pull request gets, from a recorded run
 costroid demo --state capped   # a run stopped at its cap; also failure and skipped
 costroid demo --markdown       # the same comment as the Markdown the report posts
+costroid demo --out rows.jsonl # the recorded run's rows, for costroid policy --rows rows.jsonl
 ```
 
 ## Try it on a pull request

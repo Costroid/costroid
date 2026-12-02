@@ -34,6 +34,9 @@ var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+-]*$`)
 type Usage struct {
 	Rows       int
 	Currencies []CurrencyUsage
+	// Recording says the rows are the demo's recorded run, each marked
+	// costroid/origin recording: no spend of the person who holds the file.
+	Recording bool
 }
 
 // CurrencyUsage is the rows of one currency. ListCost is their exact sum, and
@@ -116,12 +119,14 @@ func (r usageRow) joinable() bool {
 		r.tag(focus.TagPR) != "" && r.tag(focus.TagCommitSHA) != ""
 }
 
-// TagOrigin is where the session behind a row ran, when it ran outside a CI
-// run. OriginDeveloperMachine is its one value: a developer's own machine,
-// whose session counts the developer stated in a receipt.
+// TagOrigin says what a row is when it is not a run's own row to send and
+// store. OriginDeveloperMachine marks a row counted on a developer's own
+// machine, whose session counts the developer stated in a receipt.
+// OriginRecording marks a row of the recorded run costroid demo --out writes.
 const (
 	TagOrigin              = "costroid/origin"
 	OriginDeveloperMachine = "developer_machine"
+	OriginRecording        = "recording"
 )
 
 // ErrOriginRow refuses a rows file that holds a row stating
@@ -132,24 +137,43 @@ const (
 // valid.
 var ErrOriginRow = errors.New("the row states costroid/origin, which marks a row from a developer's machine, and a rows file never carries one")
 
-// RefuseOriginRows holds a rows file a job wrote to the rule ReadUsage and
-// the report's reader apply as they read: it refuses the file at the first
-// row Classify reads as a ReceiptRow, with ErrOriginRow, before a command
-// sends or writes any of it. A line that is no row is left to the command's
-// own reader, which refuses it in its own words.
+// ErrRecordedRow refuses a rows file that holds a row of the demo's recorded
+// run wherever rows are sent, written for another tool or reported from a
+// job. A recording is no spend of the person who holds it. A job that tagged
+// its own run's rows so would have them read as no spend of its pull request,
+// so the file is refused whole there, as for any value of costroid/origin.
+var ErrRecordedRow = errors.New("the row states costroid/origin recording, which marks the demo's recorded run, no spend of yours: only costroid policy and costroid report --preview read such a file")
+
+// ErrMixedRecording refuses a rows file that holds a row of the demo's
+// recorded run beside a row that is not one. What reads a recording says that
+// its figures are recorded, and that would be false of the other rows.
+var ErrMixedRecording = errors.New("the file mixes rows of the demo's recorded run, marked costroid/origin recording, with rows that are not: a recording stands alone in its file")
+
+// RefuseOriginRows holds a rows file a job wrote to the rule a report in a
+// job applies as it reads: it refuses the file at the first row that states
+// costroid/origin, with ErrRecordedRow for a row of the demo's recorded run
+// and ErrOriginRow for any other, before a command sends or writes any of
+// it. A line that is no row is left to the command's own reader, which
+// refuses it in its own words.
 func RefuseOriginRows(rows []byte) error {
 	err := focus.EachLine(bytes.NewReader(rows), func(line []byte) error {
 		var row struct {
 			Tags focus.Tags `json:"Tags"`
 		}
-		if json.Unmarshal(line, &row) == nil && Classify(row.Tags) == ReceiptRow {
+		if json.Unmarshal(line, &row) != nil {
+			return nil
+		}
+		switch Classify(row.Tags) {
+		case ReceiptRow:
 			return ErrOriginRow
+		case RecordedRow:
+			return ErrRecordedRow
 		}
 		return nil
 	})
 	var fault *focus.LineError
-	if errors.As(err, &fault) && errors.Is(fault.Err, ErrOriginRow) {
-		return fmt.Errorf("rows line %d: %w", fault.Line, ErrOriginRow)
+	if errors.As(err, &fault) && (errors.Is(fault.Err, ErrOriginRow) || errors.Is(fault.Err, ErrRecordedRow)) {
+		return fmt.Errorf("rows line %d: %w", fault.Line, fault.Err)
 	}
 	return nil
 }
@@ -165,18 +189,27 @@ const (
 	// EstimateRow states a cost source and names no agent: an infrastructure
 	// estimate the workflow added.
 	EstimateRow
-	// ReceiptRow carries costroid/origin, whatever its value: a row counted
-	// from a developer's own session file.
+	// ReceiptRow carries costroid/origin at any value but recording: a row
+	// counted from a developer's own session file.
 	ReceiptRow
+	// RecordedRow carries costroid/origin recording: a row of the demo's
+	// recorded run. It is a run's row, of a run that is not the reader's own.
+	// costroid policy and a preview read a file of them as a run's rows and
+	// say so, and nothing sends, stores or reports one.
+	RecordedRow
 )
 
 // Classify says what a row is, by its tags. It is the one place that decides
 // which rows are a run's: every reader that sums or judges a run's rows reads
-// through it. A row that names costroid/origin is never a run's, whatever
-// value the tag holds and whatever else the row says, so a row from a
-// developer's machine can neither raise nor satisfy a budget.
+// through it. A row that names costroid/origin is never a run's own, whatever
+// else the row says, so a row from a developer's machine can neither raise
+// nor satisfy a budget. Only the value recording, as a string, makes it a
+// RecordedRow. Any other value reads as a ReceiptRow.
 func Classify(tags focus.Tags) Kind {
 	if _, stated := tags[TagOrigin]; stated {
+		if origin, err := tags.Text(TagOrigin); err == nil && origin == OriginRecording {
+			return RecordedRow
+		}
 		return ReceiptRow
 	}
 	agent, _ := tags.Text(focus.TagAgent)
@@ -196,16 +229,45 @@ func ClassifyRow(row focus.Row) Kind {
 	return Classify(tags)
 }
 
+// Recording follows the rows of one file as they are read, and says whether
+// the file is the demo's recorded run: every row a RecordedRow.
+type Recording struct {
+	recorded, other bool
+}
+
+// Hold takes the kind of the next row. It answers ErrMixedRecording at the
+// first row that makes the file hold a recorded row beside one that is not.
+func (r *Recording) Hold(kind Kind) error {
+	if kind == RecordedRow {
+		r.recorded = true
+	} else {
+		r.other = true
+	}
+	if r.recorded && r.other {
+		return ErrMixedRecording
+	}
+	return nil
+}
+
+// Whole reports whether the file held rows, each one recorded.
+func (r Recording) Whole() bool {
+	return r.recorded && !r.other
+}
+
 // ReadUsage reads FOCUS rows as JSON lines from a file the agent's job wrote.
 // Every row is unattributed whatever its tags claim, because the job could
 // write any tag. One bad row refuses the file: a partial total would read as a
 // smaller cost. Classify says what each row is: an estimate's row is not read,
-// and a row from a developer's machine refuses the file with ErrOriginRow.
+// and a row from a developer's machine refuses the file with ErrOriginRow. A
+// file of the demo's recorded run is read as a run's rows, and Usage.Recording
+// says so. A recorded row beside any other refuses the file with
+// ErrMixedRecording.
 func ReadUsage(source io.Reader) (Usage, error) {
 	totals := map[string]*CurrencyUsage{}
 	rows := 0
+	var recording Recording
 	err := focus.EachLine(source, func(line []byte) error {
-		read, err := add(totals, line)
+		read, err := add(totals, &recording, line)
 		if read {
 			rows++
 		}
@@ -220,7 +282,7 @@ func ReadUsage(source io.Reader) (Usage, error) {
 	case err != nil:
 		return Usage{}, fmt.Errorf("policy: read rows: %w", err)
 	}
-	usage := Usage{Rows: rows}
+	usage := Usage{Rows: rows, Recording: recording.Whole()}
 	for _, entry := range totals {
 		usage.Currencies = append(usage.Currencies, *entry)
 	}
@@ -230,8 +292,8 @@ func ReadUsage(source io.Reader) (Usage, error) {
 
 // add adds one row to its currency's totals, and reports whether it read it:
 // an estimate's row is checked as every row is, and left out, and a row from a
-// developer's machine is refused.
-func add(totals map[string]*CurrencyUsage, line []byte) (bool, error) {
+// developer's machine is refused. A recorded row is read as a run's row.
+func add(totals map[string]*CurrencyUsage, recording *Recording, line []byte) (bool, error) {
 	var row usageRow
 	if err := json.Unmarshal(line, &row); err != nil {
 		return false, err
@@ -249,10 +311,14 @@ func add(totals map[string]*CurrencyUsage, line []byte) (bool, error) {
 	if cost.Scale() > focus.MaxScale {
 		return false, fmt.Errorf("ListCost has more than %d fractional digits", focus.MaxScale)
 	}
-	switch Classify(row.Tags) {
-	case ReceiptRow:
+	kind := Classify(row.Tags)
+	if kind == ReceiptRow {
 		return false, ErrOriginRow
-	case EstimateRow:
+	}
+	if err := recording.Hold(kind); err != nil {
+		return false, err
+	}
+	if kind == EstimateRow {
 		return false, nil
 	}
 	entry, found := totals[row.BillingCurrency]

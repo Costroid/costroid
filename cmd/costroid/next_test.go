@@ -35,7 +35,8 @@ var nextSteps = []struct {
 	{line: nextAfterInitOnGitLab, after: "init on GitLab", names: []string{"doctor"}},
 	{line: nextAfterDoctor, after: "doctor", left: []string{"gh", "pr", "create", "--fill"}},
 	{line: nextAfterDoctorOnGitLab, after: "doctor", page: "recipes#gitlab-ci"},
-	{line: nextAfterValidate, after: "validate", names: []string{"policy", "--rows", "FILE"}},
+	{line: nextAfterValidate, after: "validate", names: []string{"demo", "--out", "FILE"}},
+	{line: nextAfterDemoRows, after: "demo --out", names: []string{"policy", "--rows", "FILE"}},
 	{line: policy.NextAfterInvalidPack, after: "policy and report, under a pack that is not valid", names: []string{"policy", "--rows", "FILE", "--pack", "FILE"}},
 }
 
@@ -223,7 +224,11 @@ func TestDemoNamesInitAboveTheVerdictSentence(t *testing.T) {
 	}
 }
 
-func TestValidateNamesPolicyAfterAValidFileAlone(t *testing.T) {
+// TestValidateNamesTheDemosRowsAfterAValidFileAlone holds validate's next
+// step to a file it found valid: it names the command that writes a recorded
+// run's rows, which works where no agent has run. No file and a file that
+// breaks the schema name no next step.
+func TestValidateNamesTheDemosRowsAfterAValidFileAlone(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	if code, stdout, stderr := execute(t, "validate"); code != 0 || strings.Contains(stdout+stderr, "Next:") {

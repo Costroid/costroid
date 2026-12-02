@@ -79,7 +79,7 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.rows.hold(std.stdin); err != nil {
 		return cli.Fail(stderr, err)
 	}
-	verdict, runs, err := offlineCheck(ctx, flags)
+	verdict, runs, recording, err := offlineCheck(ctx, flags)
 	if err != nil {
 		return cli.Fail(stderr, cli.Without("policy", cli.File(err)))
 	}
@@ -87,6 +87,9 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", problem)
 	}
 	warnPack(verdict, stderr)
+	if recording {
+		sayRecording(stderr, flags.rows)
+	}
 	if err := printVerdict(stdout, verdict, runs.lifetime, flags); err != nil {
 		return cli.Fail(stderr, err)
 	}
@@ -96,34 +99,45 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	return 0
 }
 
+// offlineVerdict gives the verdict alone, to a caller with no line beside it
+// to say whose rows it judged. So it refuses the demo's recorded run, as it
+// refuses a row from a developer's machine.
 func offlineVerdict(ctx context.Context, flags policyFlags) (policy.Verdict, error) {
-	verdict, _, err := offlineCheck(ctx, flags)
+	rows, err := flags.rows.read()
+	if err == nil {
+		err = policy.RefuseOriginRows(rows)
+	}
+	if err != nil {
+		return policy.Verdict{}, err
+	}
+	verdict, _, _, err := offlineCheck(ctx, flags)
 	return verdict, err
 }
 
 // offlineCheck gives the verdict and the history it was read with, so the
-// pull request's total the last line names is the one the verdict read.
-func offlineCheck(ctx context.Context, flags policyFlags) (policy.Verdict, earlierRuns, error) {
+// pull request's total the last line names is the one the verdict read. It
+// also says whether the rows are the demo's recorded run.
+func offlineCheck(ctx context.Context, flags policyFlags) (policy.Verdict, earlierRuns, bool, error) {
 	file, err := flags.rows.open()
 	if err != nil {
-		return policy.Verdict{}, earlierRuns{}, err
+		return policy.Verdict{}, earlierRuns{}, false, err
 	}
 	defer file.Close()
 	usage, err := policy.ReadUsage(file)
 	if err != nil {
-		return policy.Verdict{}, earlierRuns{}, err
+		return policy.Verdict{}, earlierRuns{}, false, err
 	}
 	config := policy.ConfigFromFile(flags.config)
 	if config.Unread != nil {
-		return policy.Verdict{}, earlierRuns{}, config.Unread
+		return policy.Verdict{}, earlierRuns{}, false, config.Unread
 	}
 	pack, err := offlinePack(flags, config)
 	if err != nil {
-		return policy.Verdict{}, earlierRuns{}, err
+		return policy.Verdict{}, earlierRuns{}, false, err
 	}
 	runs, err := historyOf(ctx, flags, config)
 	if err != nil {
-		return policy.Verdict{}, earlierRuns{}, err
+		return policy.Verdict{}, earlierRuns{}, false, err
 	}
 	verdict, err := policy.Evaluate(ctx, policy.Request{
 		Usage:                usage,
@@ -136,7 +150,7 @@ func offlineCheck(ctx context.Context, flags policyFlags) (policy.Verdict, earli
 		Lifetime:             runs.earlier,
 		MeasuredPullRequests: measuredReports(runs.lifetime),
 	})
-	return verdict, runs, err
+	return verdict, runs, usage.Recording, err
 }
 
 // offlinePack reads the customer pack the costroid.yml named names, as the
@@ -174,7 +188,7 @@ func historyOf(ctx context.Context, flags policyFlags, config policy.ConfigFile)
 	if flags.baseline == "" && readsBaseline(config) {
 		return earlierRuns{}, errHistoryIsNoBaseline
 	}
-	rows, err := readReportRows(flags.rows)
+	rows, err := readHeldRows(flags.rows)
 	if err != nil {
 		return earlierRuns{}, err
 	}

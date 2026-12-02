@@ -20,7 +20,7 @@ A rule without its setting does not run. With no `costroid.yml`, only `attributi
 
 The budget rules compare USD amounts as exact decimals. A row in another currency is never converted, and never compared with a USD limit.
 
-No rule reads a row that carries `costroid/origin`, whatever else the row states: a receipt of your own sessions, which [`docs/receipt.md`](receipt.md) describes, never raises, satisfies or fails a budget, a limit or the model list, and neither does such a row in a rows file.
+No rule reads a row that carries `costroid/origin`, whatever else the row states: a receipt of your own sessions, which [`docs/receipt.md`](receipt.md) describes, never raises, satisfies or fails a budget, a limit or the model list, and neither does such a row in a rows file. One value of the tag is read, on your own machine alone: `recording`, which marks the rows `costroid demo --out` writes. `costroid policy` and `costroid report --preview` hold those rows to your settings and say they are the demo's recorded run. A report in a job refuses them, so no check reads one.
 
 Five rules read figures from outside the run. One that is set and lacks its figure concludes `unproven`, so the check cannot conclude `success`, and the comment names the rule and says why it did not run:
 
@@ -344,6 +344,8 @@ A result can carry `limit_usd`, `cost_usd`, `baseline_usd` and `p95_usd`, which 
 git show origin/main:costroid.yml > base.yml
 costroid policy --rows rows.jsonl --config base.yml
 ```
+
+`rows.jsonl` is the file `costroid run` wrote. Before any run of yours, `costroid demo --out rows.jsonl` writes a recorded run's rows, as [`docs/configuration.md`](configuration.md#try-a-file-on-a-recorded-run) shows.
 
 It prints one sentence per line, in the comment's words: each rule the last line does not name, then the verdict sentence, which is the title the check gets. When `costroid.yml` names a policy pack, the command reads it from the path it names beside `base.yml`, or from `--pack`:
 

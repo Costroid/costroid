@@ -347,6 +347,11 @@ func goldenStates(t *testing.T) map[string]Input {
 	origin := invalid
 	origin.OriginRow = true
 	states["no-figures-"+string(InvalidRow)+"-origin"] = origin
+	// That row states costroid/origin recording, the mark of the demo's
+	// recorded run, which a report in a job refuses as it does any value.
+	recording := origin
+	recording.Ledger.Recording = true
+	states["no-figures-"+string(InvalidRow)+"-recording"] = recording
 	states["no-figures-"+string(EmptyRowsFile)] = noFigures(NoRows, EmptyRowsFile)
 	skipped := noFigures(NoRows, AgentSkipped)
 	yes := true
@@ -523,6 +528,11 @@ func goldenStates(t *testing.T) map[string]Input {
 		preview.Preview = true
 		states[name] = preview
 	}
+	// A preview of the rows costroid demo --out writes says under its verdict
+	// sentence that the figures are the demo's recorded run's.
+	demo := unheldInput(t, policy.ConfigFile{})
+	demo.Preview, demo.Ledger.Recording = true, true
+	states["preview-recording"] = demo
 	maps.Copy(states, accuracyStates(t, neutral))
 	// A report carries the record of its release on every surface, so each
 	// state does, and a state with figures ends its fold on the line.

@@ -115,6 +115,11 @@ type Ledger struct {
 	// Infrastructure is what the rows that are not an agent's say. Rows and
 	// every field above count an agent's rows alone.
 	Infrastructure Infrastructure
+	// Recording says the rows are the demo's recorded run, each marked
+	// costroid/origin recording: a run's rows, and no spend of the person who
+	// holds the file. A report in a job refuses such a file, and its ledger
+	// then says so and holds nothing else.
+	Recording bool
 	// requests holds each currency and basis's requests, for the overshoot.
 	requests map[spendKey]*requestLog
 	// ran are the agent, the provider and the basis the agent rows name, up
@@ -276,15 +281,36 @@ type tally struct {
 	notNamed, ended  fallbackTally
 	infrastructure   infrastructureTally
 	ran              []agentProvider
+	// recording follows whether the file is the demo's recorded run, and
+	// fromJob says a job wrote the file, where a recorded row refuses it.
+	recording policy.Recording
+	fromJob   bool
 }
 
 // ReadRows reads FOCUS rows as JSON lines. One bad row refuses the file: a
 // partial total would read as a smaller cost. A line at fault comes back as a
 // RowError. policy.Classify says what each row is: an estimate's row is read
 // into Ledger.Infrastructure and into no agent's figure, and a row from a
-// developer's machine refuses the file with policy.ErrOriginRow.
+// developer's machine refuses the file with policy.ErrOriginRow. A file of
+// the demo's recorded run is read as a run's rows, and Ledger.Recording says
+// so. A recorded row beside any other refuses the file with
+// policy.ErrMixedRecording.
 func ReadRows(source io.Reader) (Ledger, error) {
+	return readRows(source, false)
+}
+
+// ReadJobRows is ReadRows for a rows file a job wrote, which a report posts
+// on a pull request. A row of the demo's recorded run refuses the file there
+// with policy.ErrRecordedRow, as a row from a developer's machine does: a job
+// that tagged its own run's rows so would have them read as no spend of its
+// pull request.
+func ReadJobRows(source io.Reader) (Ledger, error) {
+	return readRows(source, true)
+}
+
+func readRows(source io.Reader, fromJob bool) (Ledger, error) {
 	total := tally{
+		fromJob:          fromJob,
 		figures:          map[figureKey]*figureTally{},
 		requests:         map[spendKey]*requestLog{},
 		agents:           map[Data]struct{}{},
@@ -316,11 +342,18 @@ func (t *tally) add(line []byte) error {
 	if !currencyPattern.MatchString(parsed.BillingCurrency) {
 		return fmt.Errorf("BillingCurrency %q is not an ISO code", string(Clean(parsed.BillingCurrency)))
 	}
-	switch policy.Classify(parsed.Tags) {
-	case policy.EstimateRow:
-		return t.infrastructure.add(parsed)
-	case policy.ReceiptRow:
+	kind := policy.Classify(parsed.Tags)
+	switch {
+	case kind == policy.ReceiptRow:
 		return policy.ErrOriginRow
+	case kind == policy.RecordedRow && t.fromJob:
+		return policy.ErrRecordedRow
+	}
+	if err := t.recording.Hold(kind); err != nil {
+		return err
+	}
+	if kind == policy.EstimateRow {
+		return t.infrastructure.add(parsed)
 	}
 	priced, err := parsed.arithmetic()
 	if err != nil {
@@ -624,6 +657,7 @@ func (t *tally) ledger() Ledger {
 	fallbackPrices, fallbackPricesOmitted := capped(t.fallbackPrices)
 	fallbackCatalogs, _ := capped(t.fallbackCatalogs)
 	return Ledger{
+		Recording:             t.recording.Whole(),
 		Rows:                  t.rows,
 		Figures:               figures,
 		FiguresOmitted:        len(t.figures) - shownFigures,

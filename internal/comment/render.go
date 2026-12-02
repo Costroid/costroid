@@ -222,7 +222,8 @@ type Input struct {
 	Preview bool
 	// Reason says why there are no figures, and ReasonLine names the line of
 	// an InvalidRow. OriginRow says that line states costroid/origin, which
-	// no rows file carries.
+	// no rows file a job wrote carries. Ledger.Recording then says its value
+	// is recording, the mark of the demo's recorded run.
 	Reason     Reason
 	ReasonLine int
 	OriginRow  bool
@@ -326,6 +327,15 @@ func (i Input) recordedLine() string {
 		return ""
 	}
 	return fmt.Sprintf("These figures are a recorded run's, workflow run %d on %s, not this %s's.", recorded.RunID, recorded.Date, i.request())
+}
+
+// recordingLine stands under the verdict sentence of a preview of the demo's
+// recorded run, so no reader takes its figures for spend of their own.
+func (i Input) recordingLine() string {
+	if i.State != Reported || !i.Ledger.Recording {
+		return ""
+	}
+	return "These figures are from the demo's recorded run, and are no spend of yours."
 }
 
 // Comment renders the sticky comment. Its block is a copy of the check's that
@@ -958,6 +968,8 @@ func (i Input) why() string {
 		said = append(said, "The recipes skip the agent's job for a first-time contributor without the `costroid-agent` label and for a fork's "+i.request()+".")
 	case i.Reason == ForkNoRows:
 		said = append(said, "The recipes run no agent on a fork's "+i.request()+". A neutral check does not block a merge.")
+	case i.Reason == InvalidRow && i.OriginRow && i.Ledger.Recording:
+		said = append(said, fmt.Sprintf(recordedRowLine, i.request()))
 	case i.Reason == InvalidRow && i.OriginRow:
 		said = append(said, originRowLine)
 	case i.readerLine() != "":
@@ -971,6 +983,11 @@ func (i Input) why() string {
 // originRowLine says why a rows file that holds a row from a developer's
 // machine is read whole as no figure.
 const originRowLine = "That row states `costroid/origin`, which marks a row from a developer's machine. A report builds such rows from a receipt in its own memory, and no rows file carries one, so this report read none of the file."
+
+// recordedRowLine says why a job's report reads a rows file that holds a row
+// of the demo's recorded run whole as no figure. It takes the host's noun
+// for a pull request.
+const recordedRowLine = "That row states `costroid/origin` `recording`, which marks the demo's recorded run. A recording is no spend of this %s, so this report read none of the file."
 
 // agentErrorBesideFigures says the agent ended in an error after the requests
 // the figures cover, and what to do about it.

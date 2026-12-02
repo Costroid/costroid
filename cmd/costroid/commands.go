@@ -209,15 +209,25 @@ func line(lines []string, i int) string {
 // next, on standard error, where --quiet drops it. demo ends on the verdict
 // sentence, so its line stands above that. On GitLab the noun is the host's,
 // a merge request. No command of costroid's opens one, so doctor's line there
-// names the page.
+// names the page. validate names the command that writes rows to try its
+// file on, which works before any agent has run, and demo --out then names
+// the command that holds them to it.
 const (
 	nextAfterDemo           = "Next: costroid init github --agent claude writes the workflow that posts this."
 	nextAfterInit           = "Next: costroid doctor checks this repository before its first pull request."
 	nextAfterInitOnGitLab   = "Next: costroid doctor checks this repository before its first merge request."
 	nextAfterDoctor         = "Next: gh pr create --fill opens the pull request that Costroid comments on."
 	nextAfterDoctorOnGitLab = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
-	nextAfterValidate       = "Next: costroid policy --rows FILE holds a run's rows to this file."
+	nextAfterValidate       = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
+	nextAfterDemoRows       = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
 )
+
+// nextAfterDemoOut is demo --out's next step, with the file it has just
+// written in place of FILE, as a shell reads it: the reader holds that file,
+// so the line is the command to type.
+func nextAfterDemoOut(path string) string {
+	return strings.Replace(nextAfterDemoRows, "FILE", cli.CommandLine([]string{path}), 1)
+}
 
 // printObject prints, under --json, one object on one line of stdout, which
 // then holds nothing else.
@@ -542,7 +552,9 @@ var reportHelp = cli.Page{
 	},
 	Sections: []cli.Section{
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, report reads the rows from standard input, and no result
-object: none stands beside them.`)}},
+object: none stands beside them. --preview reads the rows costroid demo --out
+writes and says they are the demo's recorded run. A report in a job refuses
+them.`)}},
 		{Heading: "What it posts", Body: []cli.Block{cli.Text(`On a pull
 request it reads costroid.yml at the head of the base branch when it runs, and
 at the event's base commit when that head cannot be read. On GitHub
@@ -756,7 +768,9 @@ policy keys of the costroid.yml named, which should be the base branch's.`,
 		{"--json", "print the verdict as the machine block carries it"},
 	},
 	Sections: []cli.Section{
-		{Heading: "The rows", Body: []cli.Block{cli.Text("With --rows -, policy reads the rows from standard input.")}},
+		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, policy reads the rows from standard input. It reads the rows
+costroid demo --out writes as a run's rows, and says on standard error that
+they are the demo's recorded run.`)}},
 		{Heading: "The policy pack", Body: []cli.Block{cli.Text(`--pack names the file of the policy pack its policy_pack names, as the base
 branch holds it. Without --pack, the path policy_pack names is read from the
 directory that holds the costroid.yml named.`)}},
@@ -882,19 +896,26 @@ var demoHelp = cli.Page{
 	Command: "demo",
 	Summary: `demo prints the comment Costroid posts on a pull request, built from the rows of
 a recorded run, as plain text for a terminal.`,
-	Usage: []string{"costroid demo [--state STATE] [--markdown]"},
+	Usage: []string{
+		"costroid demo [--state STATE] [--markdown]",
+		"costroid demo --out FILE [--state STATE] [--force]",
+	},
 	Examples: []string{
 		"costroid demo",
 		"costroid demo --state capped",
 		"costroid demo --markdown",
+		"costroid demo --out rows.jsonl",
 	},
 	Flags: []cli.Row{
 		{"--state STATE", "the comment to show: " + strings.Join(demoStates, ", ")},
 		{"--markdown", "print the comment as the Markdown report posts"},
+		{"--out FILE", "the file the recorded run's rows go to, in place of the comment"},
+		{"--force", "replace a file that exists"},
 	},
 	Sections: []cli.Section{
 		{Heading: "What it prints", Body: []cli.Block{cli.Text(`It ends on the verdict sentence
-the comment opens with. It reads nothing and posts nothing.`)}},
+the comment opens with. It reads nothing and posts nothing. Without --out it
+writes nothing.`)}},
 		{Heading: "The comments", Body: []cli.Block{
 			cli.Text("--state picks the comment:"),
 			cli.Rows{
@@ -906,11 +927,24 @@ the comment opens with. It reads nothing and posts nothing.`)}},
 			cli.Text(`--markdown prints the comment as the Markdown report posts, with the machine
 block the check run carries.`),
 		}},
+		{Heading: "The rows", Body: []cli.Block{cli.Text(`--out FILE writes the rows the comment is built from, one JSON line each,
+and prints no comment. costroid policy --rows FILE and costroid report
+--preview --rows FILE then hold your own costroid.yml to a run before any
+agent of yours has run.
+
+Each row is as the recorded run wrote it, with the tag costroid/origin
+recording added. The tag says the rows are no spend of yours: policy and the
+preview say so, and export, emit-otlp, reconcile, a report in a job and the
+ledger costroid serve hosts refuse them.
+
+--state picks the run: neutral and failure write the claude-code-action
+run's rows, and capped the Codex run's. The skipped state has no rows, so
+--out refuses it. A file that exists is kept unless --force is given.`)}},
 	},
 	Exits: []cli.Row{
-		{"0", "printed"},
+		{"0", "printed, or the rows are written"},
 		cli.UsageExit,
-		{"125", "costroid could not build the comment"},
+		{"125", "costroid could not build the comment or write the file"},
 	},
 	Docs: "comment-example",
 }.String()

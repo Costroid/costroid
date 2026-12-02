@@ -70,3 +70,27 @@ Next: costroid policy --rows FILE --pack FILE runs the pack once corrected.
 ```
 
 Where the file is not there, as in a directory that holds `costroid.yml` alone, or when the file comes on standard input, `validate` does not read the pack. A warning says so and names `costroid policy --rows FILE --pack FILE`, which reads it. The file is still valid, and `validate` exits 0.
+
+## Try a file on a recorded run
+
+A `costroid.yml` can be held to a run before any agent of yours has run. `costroid demo --out` writes the rows of the run `costroid demo` shows, a claude-code-action run recorded on 2026-11-07. It needs no key and spends nothing.
+
+```sh
+costroid demo --out rows.jsonl
+costroid policy --rows rows.jsonl
+costroid report --preview --rows rows.jsonl
+```
+
+`policy` holds the rows to the `costroid.yml` in the current directory. With `policy.run_budget_usd` set to `"0.01"` there, it prints:
+
+```text
+costroid: rows.jsonl holds the demo's recorded run: no spend of yours
+Warn-only: the commit that added this workflow to the base branch could not be read, so a rule that fails warns. Add enforce: true under policy in costroid.yml to enforce now.
+Over budget, warn-only: this run cost USD 0.0391529 at list (Measured), over the USD 0.01 run budget. After the warn-only period this fails the check.
+```
+
+The first line is on standard error, and `--quiet` drops it. `report --preview` prints the comment a pull request would get, with the same verdict sentence, and says under it that the figures are the demo's recorded run's.
+
+Each row is as the recorded run wrote it, with one tag added: `costroid/origin`, with the value `recording`. The tag is how `policy` and the preview know whose rows they read. It is also why nothing takes the rows for spend of yours: `costroid export`, `emit-otlp`, `reconcile`, a report in a job and the ledger `costroid serve` hosts each refuse a file that holds such a row. A recording stands alone in its file, so `policy` and the preview refuse one mixed with other rows.
+
+`costroid demo --out rows.jsonl --state capped` writes the rows of the recorded Codex run instead. `--out` keeps a file that exists unless `--force` is given.

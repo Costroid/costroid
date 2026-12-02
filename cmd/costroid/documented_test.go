@@ -59,6 +59,7 @@ var documentedBlocks = map[place]held{
 	{"docs/comment-example.md", "Costroid", "json"}:                               {test: "TestDocsExampleIsTheRenderedCommentForARealRowsFile", in: "internal/comment"},
 	{"docs/existing-workflow.md", "On `openai/codex-action`", "diff"}:             {test: "TestInitExistingMatchesTheCodexDocs", in: thisPackage},
 	{"docs/configuration.md", "A policy pack", "text"}:                            {test: thisTest, in: thisPackage},
+	{"docs/configuration.md", "Try a file on a recorded run", "text"}:             {test: "TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun", in: thisPackage},
 	{"docs/export.md", "Merge facts", "json"}:                                     {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The grade needs a protected branch", "text"}:              {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Cloudability", "text"}:                                    {shows: "the layout IBM Cloudability's page states"},

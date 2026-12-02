@@ -159,7 +159,8 @@ func parseRecorded(value string) (*comment.Recorded, error) {
 // rowsReading is what the rows file gave the report, and why it gave no
 // figures when it gave none. rowsSHA256 and fileSHA256 are the digests of
 // the rows and of the file, empty when the file was not read to its end.
-// origin says the line at fault states costroid/origin.
+// origin says the line at fault states costroid/origin, and the ledger then
+// says whether its value marks the demo's recorded run.
 type rowsReading struct {
 	ledger     comment.Ledger
 	state      comment.State
@@ -236,9 +237,21 @@ func (d *rowsDigest) sums() (rows, file string) {
 	return hex.EncodeToString(sum.Sum(nil)), file
 }
 
-// readReportRows reads the rows a report states. Standard input is the
-// job's own, so it is read as it is.
+// readReportRows reads the rows a report in a job states. Standard input is
+// the job's own, so it is read as it is. A row of the demo's recorded run
+// refuses the file, as a row from a developer's machine does.
 func readReportRows(rows rowsFile) (rowsReading, error) {
+	return readRowsWith(rows, comment.ReadJobRows)
+}
+
+// readHeldRows reads the rows a person holds on their own machine, for
+// costroid policy and for a preview. The demo's recorded run is read there as
+// a run's rows, and the ledger says that it is one.
+func readHeldRows(rows rowsFile) (rowsReading, error) {
+	return readRowsWith(rows, comment.ReadRows)
+}
+
+func readRowsWith(rows rowsFile, read func(io.Reader) (comment.Ledger, error)) (rowsReading, error) {
 	unread := rowsReading{state: comment.Unreadable, reason: comment.UnreadRowsFile}
 	if !rows.onStandardInput() {
 		// The agent's job wrote this path, so a link could name any file on
@@ -260,10 +273,14 @@ func readReportRows(rows rowsFile) (rowsReading, error) {
 	}
 	defer file.Close()
 	digest := newRowsDigest()
-	ledger, err := comment.ReadRows(io.TeeReader(file, digest))
+	ledger, err := read(io.TeeReader(file, digest))
 	var invalid *comment.RowError
 	if errors.As(err, &invalid) {
-		return rowsReading{state: comment.Unreadable, reason: comment.InvalidRow, line: invalid.Line, origin: errors.Is(err, policy.ErrOriginRow)}, err
+		recorded := errors.Is(err, policy.ErrRecordedRow)
+		return rowsReading{
+			ledger: comment.Ledger{Recording: recorded}, state: comment.Unreadable, reason: comment.InvalidRow,
+			line: invalid.Line, origin: recorded || errors.Is(err, policy.ErrOriginRow),
+		}, err
 	}
 	if err != nil {
 		return unread, err
@@ -384,12 +401,23 @@ func verdictExit(conclusion string) int {
 // rowsInput is what the rows file, the run's result object beside it and the
 // flags give a report, before any host is read, beside the accuracy record
 // this build carries. When the action refused the artifact that carried
-// them, neither file is read.
+// them, neither file is read. The rows are a job's, so a recording among them
+// refuses the file.
 func rowsInput(flags reportFlags, stderr io.Writer) comment.Input {
+	return inputFrom(flags, readReportRows, stderr)
+}
+
+// heldRowsInput is rowsInput for a preview, whose rows a person holds on
+// their own machine: the demo's recorded run is read as a run's rows.
+func heldRowsInput(flags reportFlags, stderr io.Writer) comment.Input {
+	return inputFrom(flags, readHeldRows, stderr)
+}
+
+func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stderr io.Writer) comment.Input {
 	if refused := refusedArtifact(os.Getenv, stderr); refused != nil {
 		return comment.Input{State: comment.Unreadable, Reason: comment.NoRowsFile, Refused: refused, Budget: runCap(flags, statedReason{}, stderr), Accuracy: &accuracy.Built}
 	}
-	rows, err := readReportRows(flags.rows)
+	rows, err := read(flags.rows)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
@@ -483,12 +511,12 @@ var previewClock clock = time.Now
 func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout, stderr io.Writer) int {
 	err := previewRowsExist(flags)
 	if err == nil {
-		input := rowsInput(flags, stderr)
+		input := heldRowsInput(flags, stderr)
 		input.Installation = flags.installation
 		input.Amounts = comment.AmountsShown
 		input.Verdict = previewVerdict(ctx, flags.rows, input.State, at, stderr)
 		input.Preview = true
-		err = printPreview(stdout, stderr, input)
+		err = printPreview(stdout, stderr, input, flags.rows)
 	}
 	if err != nil {
 		return cli.Fail(stderr, err)
@@ -499,8 +527,9 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 // printPreview prints the comment on standard output and nothing else there,
 // so a preview written to a file is what the report would post. The verdict
 // sentence then goes to standard error as the last line, where a terminal
-// leaves the eye.
-func printPreview(stdout, stderr io.Writer, input comment.Input) error {
+// leaves the eye. Above it, a preview of the demo's recorded run says whose
+// figures the sentence states.
+func printPreview(stdout, stderr io.Writer, input comment.Input, rows rowsFile) error {
 	body, err := comment.Comment(input)
 	if err != nil {
 		return err
@@ -508,8 +537,19 @@ func printPreview(stdout, stderr io.Writer, input comment.Input) error {
 	if _, err := io.WriteString(stdout, body); err != nil {
 		return err
 	}
+	if input.State == comment.Reported && input.Ledger.Recording {
+		sayRecording(stderr, rows)
+	}
 	_, err = fmt.Fprintln(cli.Notes(stderr), comment.VerdictSentence(input))
 	return err
+}
+
+// recordingNote says that a rows file holds the demo's recorded run, on
+// standard error, where a script that reads the result does not meet it.
+const recordingNote = "costroid: %s holds the demo's recorded run: no spend of yours\n"
+
+func sayRecording(stderr io.Writer, rows rowsFile) {
+	cli.Say(stderr, recordingNote, rows)
 }
 
 // previewRowsExist refuses a rows path with no file at it, unless the agent's
@@ -524,7 +564,7 @@ func previewRowsExist(flags reportFlags) error {
 		os.Getenv(refusedVariable) != "" || os.Getenv(refusedCountVariable) != "" {
 		return nil
 	}
-	return cli.Stopped("no rows file at "+flags.rows.path, "costroid run writes one at --out, and costroid demo shows a comment without one.")
+	return cli.Stopped("no rows file at "+flags.rows.path, "costroid run writes one at --out, and costroid demo --out FILE writes a recorded run's.")
 }
 
 // previewVerdict evaluates the policy offline at the given time. It reads no

@@ -383,7 +383,7 @@ func TestPreviewNamesThisDirectory(t *testing.T) {
 
 	missing := filepath.Join(directory, "rows.jsonl")
 	code, stdout, stderr := execute(t, "report", "--preview", "--rows", missing)
-	want := "costroid: no rows file at " + missing + "\ncostroid run writes one at --out, and costroid demo shows a comment without one.\n"
+	want := "costroid: no rows file at " + missing + "\ncostroid run writes one at --out, and costroid demo --out FILE writes a recorded run's.\n"
 	if code != exitFailure || stdout != "" || stderr != want {
 		t.Errorf("a missing rows file: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}

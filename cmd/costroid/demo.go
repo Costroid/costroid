@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -75,11 +78,14 @@ var demoStates = []string{demoNeutral, demoCapped, demoFailure, demoSkipped}
 // demoCommand prints the comment report posts for a recorded run on a pull
 // request, for a terminal or, under --markdown, as the Markdown it posts. On a
 // terminal it ends on the verdict sentence, the line the check's title
-// carries. It needs no CI system, no host and no key.
+// carries. With --out it prints no comment and writes the recorded run's
+// rows. It needs no CI system, no host and no key.
 func demoCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	set := flag.NewFlagSet("demo", flag.ContinueOnError)
 	markdown := set.Bool("markdown", false, "print the comment as the Markdown report posts")
 	state := set.String("state", demoNeutral, "the comment to show: "+strings.Join(demoStates, ", "))
+	out := set.String("out", "", "the file the recorded run's rows go to, in place of the comment")
+	force := set.Bool("force", false, "replace a file that exists")
 	err := parseFlags(set, args, demoHelp, stdout, stderr)
 	if errors.Is(err, flag.ErrHelp) {
 		return 0
@@ -90,12 +96,69 @@ func demoCommand(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	if err == nil && !slices.Contains(demoStates, *state) {
 		err = fmt.Errorf("--state takes %s, not %q", strings.Join(demoStates, ", "), *state)
 	}
+	if err == nil {
+		err = demoOutMistake(*out, *state, *markdown, *force)
+	}
 	if err != nil {
 		return cli.Fail(stderr, cli.Mistaken("demo", err))
+	}
+	if *out != "" {
+		return writeDemoRows(*state, *out, *force, stderr)
 	}
 	if err := printDemo(ctx, *state, *markdown, stdout, stderr); err != nil {
 		return cli.Fail(stderr, err)
 	}
+	return 0
+}
+
+// demoOutMistake is what is wrong with a command line that names --out or
+// --force, nil when nothing is. --out names a file, since demo's standard
+// output is the comment's, and the skipped state shows a pull request on
+// which no agent ran, so it has no rows.
+func demoOutMistake(out, state string, markdown, force bool) error {
+	switch {
+	case out == "" && force:
+		return errors.New("--force replaces the file --out names, and no --out names one")
+	case out == "":
+		return nil
+	case out == standardInput:
+		return errors.New("--out names a file, and - names none: demo writes its rows to no stream")
+	case markdown:
+		return errors.New("--out writes the rows and prints no comment, so --markdown does not apply")
+	case state == demoSkipped:
+		return errors.New("--out writes a recorded run's rows, and the skipped state has none: no agent ran in it")
+	}
+	return nil
+}
+
+// demoRowsOf are the rows of the run a state's comment is built from.
+func demoRowsOf(state string) string {
+	if state == demoCapped {
+		return demoCappedRows
+	}
+	return demoRows
+}
+
+// writeDemoRows writes a state's recorded rows to path, each as the run wrote
+// it with costroid/origin recording added and nothing else changed. The tag
+// is what lets costroid policy and a preview say whose rows they read, and
+// what every command that sends rows refuses. A file that exists is kept
+// unless force is set.
+func writeDemoRows(state, path string, force bool, stderr io.Writer) int {
+	rows := demoRowsOf(state)
+	var marked bytes.Buffer
+	mark := focus.Shape{Tags: map[string]string{policy.TagOrigin: policy.OriginRecording}}
+	if _, err := io.WriteString(focus.Shaped(&marked, mark), rows); err != nil {
+		return cli.Fail(stderr, fmt.Errorf("mark the recorded rows: %w", err))
+	}
+	switch err := createFile(path, marked.Bytes(), force); {
+	case errors.Is(err, fs.ErrExist):
+		return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", path))
+	case err != nil:
+		return cli.Fail(stderr, err)
+	}
+	cli.Say(stderr, "costroid: wrote the %d rows of the demo's recorded run to %s, each marked costroid/origin recording\n", strings.Count(rows, "\n"), path)
+	cli.Say(stderr, "%s\n", nextAfterDemoOut(path))
 	return 0
 }
 
@@ -131,10 +194,10 @@ func printComment(stdout io.Writer, text string) error {
 // state's figures are a recorded run's; its pull request and costroid.yml are
 // the example's.
 func demoStateInput(ctx context.Context, state string) (comment.Input, error) {
-	rows, config, at := demoRows, demoConfig, demoCheckedAt
+	rows, config, at := demoRowsOf(state), demoConfig, demoCheckedAt
 	switch state {
 	case demoCapped:
-		rows, config = demoCappedRows, demoCappedConfig
+		config = demoCappedConfig
 	case demoFailure:
 		config, at = demoFailingConfig, demoEnforcedAt
 	case demoSkipped:
