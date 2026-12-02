@@ -2,6 +2,28 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.41 (2026-12-02)
+
+### Read this if you send rows to Costroid Platform
+
+When only the job that sends a run's rows was run again, a pull request's figures and its runs' detail on Costroid Platform could count those rows twice. GitHub gives a job run again the artifact its first attempt kept (a recorded GitHub Actions run, 46883091791, 2026-12-02), and `costroid export` named the batch for the attempt of the job that sent it, so the first attempt's rows went out as a second batch and both stood. The provider's bill was never affected.
+
+- `costroid export` names the batch for the attempt that wrote the rows, as the run's result object beside the rows file states it. A job run again sends the same batch id and the same bytes, which the platform answers as a repeat, and the rows count once. When that attempt is not the sending job's own, export says so in one line.
+- `costroid export` refuses a rows file that does not begin with the rows its result object states: it sends nothing and exits 1, because it cannot tell which attempts wrote the file. Rows the job adds after the run's own, such as an infrastructure estimate, are sent as before, and a second send in one attempt still replaces its batch.
+- A team's own ledger was not affected: `costroid serve` holds a run's rows once when the job that sends them is run again, and a test now holds that.
+
+What to do: move the recipe's pin to this release. Where a sending job was run again alone on an earlier release, the pull request's figures on Costroid Platform hold that run's rows twice.
+
+Not yet in this release: [`recipes/github-gh-aw-follow-up.yml`](recipes/github-gh-aw-follow-up.yml) writes its rows in a job that did not run the agent. When its `read` job alone is run again it writes the same rows under its own new attempt, and they are sent as a second batch. Run the follow-up again only when its `ingest` job sent nothing. [`docs/export.md`](docs/export.md) states the case.
+
+### Read this if you run `costroid serve`
+
+- A mint job run again goes green on your own ledger. The service reads an attesting run as its repository and run id, in any attempt, because GitHub runs a job again as a later attempt of its run. The same attestation from a later attempt answers `204` and changes nothing, where it answered `409` `CREDENTIAL_ATTESTED_ELSEWHERE`. Any other attestation from that run, in any attempt, answers `409` `CREDENTIAL_ATTESTING_RUN_USED`, and the message names the attempt whose attestation stands; before, a later attempt could attest a second key. A ledger an earlier release wrote may hold two keys attested by two attempts of one attesting run: each is taken again from any attempt, and no third is. [`docs/serve.md`](docs/serve.md#where-the-service-differs-from-the-integration-contract) lists this among the service's differences from the integration contract.
+
+### Changed
+
+- `costroid gateway mint --for-triggering-run`: when Costroid Platform refuses the key's attestation with `409` `CREDENTIAL_ATTESTED_ELSEWHERE`, the line adds `If this job was run again after an attempt that attested the key, nothing is lost and the run's rows read as they did`. The integration contract takes the same attestation only from the attempt that sent it, so a mint job run again after its statement was stored meets this refusal. Mint still exits 1, because it cannot tell its own earlier attempt from another run.
+
 ## 1.0.0-alpha.40 (2026-12-02)
 
 ### Read this if you run `costroid serve`
