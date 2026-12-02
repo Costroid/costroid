@@ -80,7 +80,7 @@ Each check has the `status` it ended in, `ok`, `warn` or `fail`, and the `line` 
 {
   "schema": "costroid.doctor/0.1",
   "checks": [
-    { "status": "ok", "line": "ok: costroid 1.0.0-alpha.40" },
+    { "status": "ok", "line": "ok: costroid 1.0.0-alpha.41" },
     { "status": "ok", "line": "ok: costroid.yml: valid" },
     {
       "status": "warn",
@@ -158,8 +158,8 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
 ```json
 {
   "schema": "costroid.version/0.1",
-  "release": "1.0.0-alpha.40",
-  "commit": "2c8323e5dfaadf60b6480e0704ac79e367c9c06e",
+  "release": "1.0.0-alpha.41",
+  "commit": "a90a1944195d3b2a933ccf7b00db5cbf76b63306",
   "os": "linux",
   "arch": "amd64",
   "catalog": { "version": "0.4.5", "prices_read": "2026-12-02" },
