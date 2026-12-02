@@ -398,7 +398,7 @@ type rowlessLedger struct {
 	demotionLedger
 }
 
-func (rowlessLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (rowlessLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return nil, nil
 }
 
@@ -413,7 +413,7 @@ func (standingCounts) AttestSpend(context.Context, store.TenantID, store.Atteste
 	return nil
 }
 
-func (c standingCounts) GatewaySpend(context.Context, store.TenantID, string, string) (int64, decimal.Decimal, error) {
+func (c standingCounts) GatewaySpend(context.Context, store.TenantID, store.Repo, string) (int64, decimal.Decimal, error) {
 	return 0, decimal.MustParse(c.usd), nil
 }
 
@@ -423,7 +423,7 @@ type verifiedLedger struct {
 	demotionLedger
 }
 
-func (verifiedLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (verifiedLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return []store.Line{{
 		Currency: "USD", ListCost: decimal.MustParse("1"), Rows: 1, Model: "claude-opus-5-5", BudgetEligible: true,
 		RunIdentity: identityToken, AttributionGrade: gradeExact,

@@ -16,6 +16,7 @@ import (
 	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/gateway"
+	"github.com/Costroid/costroid/internal/oidc/oidctest"
 	"github.com/Costroid/costroid/internal/store"
 )
 
@@ -150,7 +151,7 @@ func TestMintedKeyExact(t *testing.T) {
 	}
 	stored := ledger.minted[tenantID(t, tenantA)][id]
 	want := store.MintedCredential{
-		KeySHA256: id, Repository: acmeRepo, RunID: acmeRun, RunAttempt: "1", HeadSHA: acmeHead,
+		KeySHA256: id, Repository: acmeRepo, RepositoryID: oidctest.ID("acme/widgets"), RunID: acmeRun, RunAttempt: "1", HeadSHA: acmeHead,
 		AttestingRunID: mintRun, AttestingRunAttempt: "1", AttestingRef: "refs/heads/main",
 	}
 	if stored != want {

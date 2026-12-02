@@ -31,9 +31,11 @@ func (s *Store) OverrideRecord() OverrideRecord {
 }
 
 // FailingVerdict is one rule failing on one head commit of a pull request,
-// under the limit the verdict read.
+// under the limit the verdict read. RepositoryID is the id the verdict's CI
+// token states for the repository, empty under an ingest key.
 type FailingVerdict struct {
-	Repository string
+	Repository   string
+	RepositoryID string
 	// BaseBranch is the branch the pull request merges into, as the host
 	// stated it. The record is of a rule at one base branch.
 	BaseBranch  string
@@ -55,9 +57,10 @@ type PullRequestApproval struct {
 
 // OverrideQuery names a rule's window: the repository and base branch, the
 // rule and its present limit, the pull request being judged, the time of the verdict, and
-// when the rule was last re-armed.
+// when the rule was last re-armed. The record is read of the repository as
+// Repo says which.
 type OverrideQuery struct {
-	Repository  string
+	Repository  Repo
 	BaseBranch  string
 	PullRequest string
 	Rule        string
@@ -88,8 +91,8 @@ type OverrideCount struct {
 
 const (
 	insertFailingVerdict = `
-INSERT INTO failing_verdicts (tenant_id, repo, pr, head_sha, rule, rule_limit, failed_at, base_branch)
-VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7)`
+INSERT INTO failing_verdicts (tenant_id, repo, pr, head_sha, rule, rule_limit, failed_at, base_branch, repo_id)
+VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8)`
 	insertApproval = `
 INSERT INTO pull_request_approvals (tenant_id, repo, pr, head_sha, approver, approved_at)
 VALUES (costroid_tenant(), $1, $2, $3, $4, $5)`
@@ -98,17 +101,20 @@ VALUES (costroid_tenant(), $1, $2, $3, $4, $5)`
 	// other than the one being judged, on which the rule failed under its
 	// present limit since the window opened. Each counts once, however many pushes and approvals it
 	// had. An approval counts when it binds a head commit on which the rule
-	// failed in the window. Logins are one account in any case.
+	// failed in the window. Logins are one account in any case. A delivery
+	// states no repository id the service reads, so an approval keeps none,
+	// and counts only beside a failure of the repository's own.
 	countOverrides = `
 WITH failed AS (
 	SELECT pr, head_sha, failed_at FROM failing_verdicts
-	WHERE repo = $1 AND base_branch = $8 AND rule = $2 AND rule_limit = $3 AND pr <> $4
+	WHERE repo = ANY($1::text[]) AND ($9::text IS NULL OR repo_id IS NULL OR repo_id = $9)
+		AND base_branch = $8 AND rule = $2 AND rule_limit = $3 AND pr <> $4
 		AND failed_at >= $5 AND failed_at <= $6
 ), latest AS (
 	SELECT pr FROM failed GROUP BY pr ORDER BY max(failed_at) DESC, pr DESC LIMIT $7
 ), overridden AS (
 	SELECT a.pr, lower(a.approver) AS approver FROM pull_request_approvals a
-	WHERE a.repo = $1 AND a.pr IN (SELECT pr FROM latest)
+	WHERE a.repo = ANY($1::text[]) AND a.pr IN (SELECT pr FROM latest)
 		AND a.approved_at >= $5 AND a.approved_at <= $6
 		AND EXISTS (SELECT 1 FROM failed f WHERE f.pr = a.pr AND f.head_sha = a.head_sha)
 )
@@ -121,7 +127,7 @@ SELECT (SELECT count(*) FROM latest),
 func (r OverrideRecord) AddFailure(ctx context.Context, tenant TenantID, verdict FailingVerdict) error {
 	err := r.store.inTenant(ctx, tenant, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, insertFailingVerdict, verdict.Repository, verdict.PullRequest, verdict.HeadSHA,
-			verdict.Rule, verdict.Limit.String(), verdict.At, verdict.BaseBranch)
+			verdict.Rule, verdict.Limit.String(), verdict.At, verdict.BaseBranch, emptyAsNull(verdict.RepositoryID))
 		return err
 	})
 	if err != nil {
@@ -147,8 +153,13 @@ func (r OverrideRecord) AddApproval(ctx context.Context, tenant TenantID, approv
 func (r OverrideRecord) Overrides(ctx context.Context, tenant TenantID, query OverrideQuery) (OverrideCount, error) {
 	var count OverrideCount
 	err := r.store.inTenant(ctx, tenant, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, countOverrides, query.Repository, query.Rule, query.Limit.String(), query.PullRequest,
-			query.since(), query.At, OverrideWindowPullRequests, query.BaseBranch).Scan(&count.Failing, &count.Approved, &count.Approvers)
+		names, err := query.Repository.names(ctx, tx)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, countOverrides, names, query.Rule, query.Limit.String(), query.PullRequest,
+			query.since(), query.At, OverrideWindowPullRequests, query.BaseBranch, emptyAsNull(query.Repository.ID)).
+			Scan(&count.Failing, &count.Approved, &count.Approvers)
 	})
 	if err != nil {
 		return OverrideCount{}, fmt.Errorf("store: read the overrides of %s: %w", query.Rule, err)
@@ -173,17 +184,20 @@ func (s *Store) DemotionRecord() DemotionRecord {
 // counts failures under, when the window last started empty, whether
 // policy.auto_demote was false, and, once a verdict's record crossed the
 // threshold, when and on what counts. From is zero while the rule is armed.
+// RepositoryID is the id the verdict's CI token states for the repository,
+// empty under an ingest key.
 type RuleDemotion struct {
-	Repository string
-	BaseBranch string
-	Rule       string
-	Limit      decimal.Decimal
-	Rearmed    time.Time
-	Off        bool
-	From       time.Time
-	Failing    int
-	Approved   int
-	Approvers  int
+	Repository   string
+	RepositoryID string
+	BaseBranch   string
+	Rule         string
+	Limit        decimal.Decimal
+	Rearmed      time.Time
+	Off          bool
+	From         time.Time
+	Failing      int
+	Approved     int
+	Approvers    int
 }
 
 const (
@@ -191,20 +205,21 @@ const (
 	// started its term before the re-arm's own.
 	selectDemotion = `
 SELECT rule_limit, rearmed_at, off, demoted_at, failing, approved, approvers FROM rule_demotions
-WHERE repo = $1 AND base_branch = $3 AND rule = $2
+WHERE repo = ANY($1::text[]) AND ($4::text IS NULL OR repo_id IS NULL OR repo_id = $4) AND base_branch = $3 AND rule = $2
 ORDER BY rearmed_at DESC, (demoted_at IS NULL) ASC
 LIMIT 1`
 	// insertDemotion keeps a state, and nothing when the same re-arm or the
 	// same term is kept already.
 	insertDemotion = `
-INSERT INTO rule_demotions (tenant_id, repo, rule, rule_limit, rearmed_at, off, demoted_at, failing, approved, approvers, base_branch)
-VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO rule_demotions (tenant_id, repo, rule, rule_limit, rearmed_at, off, demoted_at, failing, approved, approvers, base_branch,
+	repo_id)
+VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT DO NOTHING`
 )
 
-// Demotion reads where a rule's demotion stands at a base branch, and false
-// when no verdict has moved it.
-func (r DemotionRecord) Demotion(ctx context.Context, tenant TenantID, repository, branch, rule string) (RuleDemotion, bool, error) {
+// Demotion reads where a rule's demotion stands at a base branch of the
+// repository, as Repo says which, and false when no verdict has moved it.
+func (r DemotionRecord) Demotion(ctx context.Context, tenant TenantID, repository Repo, branch, rule string) (RuleDemotion, bool, error) {
 	var kept RuleDemotion
 	found := false
 	err := r.store.inTenant(ctx, tenant, func(tx pgx.Tx) error {
@@ -229,11 +244,12 @@ func (r DemotionRecord) Keep(ctx context.Context, tenant TenantID, demotion Rule
 			from, failing, approved, approvers = &demotion.From, &demotion.Failing, &demotion.Approved, &demotion.Approvers
 		}
 		if _, err := tx.Exec(ctx, insertDemotion, demotion.Repository, demotion.Rule, demotion.Limit.String(),
-			demotion.Rearmed, demotion.Off, from, failing, approved, approvers, demotion.BaseBranch); err != nil {
+			demotion.Rearmed, demotion.Off, from, failing, approved, approvers, demotion.BaseBranch,
+			emptyAsNull(demotion.RepositoryID)); err != nil {
 			return err
 		}
 		var err error
-		kept, _, err = readDemotion(ctx, tx, demotion.Repository, demotion.BaseBranch, demotion.Rule)
+		kept, _, err = readDemotion(ctx, tx, Repo{Name: demotion.Repository, ID: demotion.RepositoryID}, demotion.BaseBranch, demotion.Rule)
 		return err
 	})
 	if err != nil {
@@ -242,12 +258,17 @@ func (r DemotionRecord) Keep(ctx context.Context, tenant TenantID, demotion Rule
 	return kept, nil
 }
 
-func readDemotion(ctx context.Context, tx pgx.Tx, repository, branch, rule string) (RuleDemotion, bool, error) {
-	kept := RuleDemotion{Repository: repository, BaseBranch: branch, Rule: rule}
+func readDemotion(ctx context.Context, tx pgx.Tx, repository Repo, branch, rule string) (RuleDemotion, bool, error) {
+	names, err := repository.names(ctx, tx)
+	if err != nil {
+		return RuleDemotion{}, false, err
+	}
+	kept := RuleDemotion{Repository: repository.Name, RepositoryID: repository.ID, BaseBranch: branch, Rule: rule}
 	var limit string
 	var from *time.Time
 	var failing, approved, approvers *int
-	err := tx.QueryRow(ctx, selectDemotion, repository, rule, branch).Scan(&limit, &kept.Rearmed, &kept.Off, &from, &failing, &approved, &approvers)
+	err = tx.QueryRow(ctx, selectDemotion, names, rule, branch, emptyAsNull(repository.ID)).
+		Scan(&limit, &kept.Rearmed, &kept.Off, &from, &failing, &approved, &approvers)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return RuleDemotion{}, false, nil
 	}

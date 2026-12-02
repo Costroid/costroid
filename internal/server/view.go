@@ -106,7 +106,7 @@ type pullRequestView struct {
 	Lines         []viewLine   `json:"lines"`
 }
 
-func (s *Server) pullRequest(ctx context.Context, tenant store.TenantID, repo, pr string) (pullRequestView, error) {
+func (s *Server) pullRequest(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) (pullRequestView, error) {
 	lines, err := s.Ledger.PullRequest(ctx, tenant, repo, pr)
 	if err != nil {
 		return pullRequestView{}, err
@@ -115,7 +115,9 @@ func (s *Server) pullRequest(ctx context.Context, tenant store.TenantID, repo, p
 	if err != nil {
 		return pullRequestView{}, err
 	}
-	view := pullRequestView{Repository: repo, PullRequest: pr, Lines: make([]viewLine, 0, len(lines)), Totals: totalsOf(lines), Budget: budgetOf(lines, measured)}
+	view := pullRequestView{
+		Repository: repo.Name, PullRequest: pr, Lines: make([]viewLine, 0, len(lines)), Totals: totalsOf(lines), Budget: budgetOf(lines, measured),
+	}
 	for i := range lines {
 		view.Lines = append(view.Lines, viewLineOf(&lines[i]))
 		view.ContestedRows += lines[i].Contested
@@ -144,9 +146,20 @@ func totalsOf(lines []store.Line) []basisTotal {
 	return totals
 }
 
+// readOf is the repository a request reads: the name it asks for, and under
+// a CI token the id the token states for that repository, which is the
+// token's own. Under an ingest key, which names a repository by its name
+// alone, it is the name.
+func readOf(who caller, name string) store.Repo {
+	if who.identity == nil {
+		return store.Repo{Name: name}
+	}
+	return store.Repo{Name: name, ID: who.identity.RepositoryID}
+}
+
 // measuredSpend reads the gateway's attested spend for a pull request, none
 // when the store keeps no such thing.
-func (s *Server) measuredSpend(ctx context.Context, tenant store.TenantID, repo, pr string) (measuredSpend, error) {
+func (s *Server) measuredSpend(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) (measuredSpend, error) {
 	if s.Spend == nil {
 		return measuredSpend{}, nil
 	}
@@ -241,7 +254,7 @@ func (s *Server) handlePullRequest(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, refuse(http.StatusForbidden, codeWrongRepo, "This CI token reads its own repository only."))
 		return
 	}
-	view, err := s.pullRequest(r.Context(), who.tenant, repo, pr)
+	view, err := s.pullRequest(r.Context(), who.tenant, readOf(who, repo), pr)
 	if err != nil {
 		s.fail(w, r, err)
 		return

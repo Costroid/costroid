@@ -102,9 +102,9 @@ func eligible(row focus.Row) bool {
 	return row.Tags[focus.TagRunIdentity] == identityToken && row.Tags[focus.TagAttributionGrade] != gradeNone
 }
 
-func (m *spendLedger) PullRequest(_ context.Context, tenant store.TenantID, repo, pr string) ([]store.Line, error) {
+func (m *spendLedger) PullRequest(_ context.Context, tenant store.TenantID, repo store.Repo, pr string) ([]store.Line, error) {
 	var lines []store.Line
-	for _, statement := range m.records(tenant, repo, pr) {
+	for _, statement := range m.records(tenant, repo.Name, pr) {
 		row := statement.record.Row
 		line := store.Line{
 			Currency: row.BillingCurrency, Model: row.Tags[focus.TagModel], CostSource: row.Tags[focus.TagCostSource],
@@ -126,10 +126,10 @@ func (m *spendLedger) PullRequest(_ context.Context, tenant store.TenantID, repo
 // spend of the keys the pull request's eligible rows name and of every key an
 // attesting run named the pull request for, and stands behind no row while a
 // key so named holds no spend.
-func (m *spendLedger) GatewaySpend(_ context.Context, tenant store.TenantID, repo, pr string) (int64, decimal.Decimal, error) {
+func (m *spendLedger) GatewaySpend(_ context.Context, tenant store.TenantID, repo store.Repo, pr string) (int64, decimal.Decimal, error) {
 	var rows int64
 	keys := map[string]bool{}
-	for _, statement := range m.records(tenant, repo, pr) {
+	for _, statement := range m.records(tenant, repo.Name, pr) {
 		row := statement.record.Row
 		if !eligible(row) || statement.record.CredentialBasis != store.CredentialMinted || row.SubAccountID == nil {
 			continue
@@ -140,7 +140,7 @@ func (m *spendLedger) GatewaySpend(_ context.Context, tenant store.TenantID, rep
 		}
 	}
 	for key, minted := range m.minted[tenant] {
-		if minted.Repository != repo || !slices.Contains(minted.PullRequests.Numbers(), pr) {
+		if minted.Repository != repo.Name || !slices.Contains(minted.PullRequests.Numbers(), pr) {
 			continue
 		}
 		if _, found := m.spend[tenant][key]; !found {
@@ -716,6 +716,33 @@ func environmentEraRow(key string) store.Record {
 	}
 }
 
+// storeAsEarlier writes record's row through conn, in the tenant conn names,
+// in the columns a release before repository ids wrote, as that release did.
+func storeAsEarlier(t *testing.T, conn *pgx.Conn, record store.Record) {
+	t.Helper()
+	document, err := json.Marshal(&record.Row)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, tag := &record.Row, func(key string) string { return record.Row.Tags[key] }
+	_, err = conn.Exec(context.Background(), `
+		INSERT INTO focus_rows (tenant_id, row_id, billing_currency, service_category, sku_meter, consumed_unit,
+			consumed_quantity, list_cost, effective_cost, charge_period_start, charge_period_end, cost_basis, cost_source,
+			attribution_grade, enforcement_grade, run_identity, agent, model, repo, pr, commit_sha, workflow_run_id,
+			run_attempt, actor, catalog_version, document, head_basis, credential_basis, billing_account_id)
+		VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6::numeric, $7::numeric, $8::numeric, $9::timestamptz, $10::timestamptz,
+			$11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25::json, $26, $27, $28)`,
+		row.RowID, row.BillingCurrency, row.ServiceCategory, string(row.SkuMeter), row.ConsumedUnit,
+		row.ConsumedQuantity.String(), row.ListCost.String(), row.EffectiveCost.String(), row.ChargePeriodStart, row.ChargePeriodEnd,
+		tag(focus.TagCostBasis), tag(focus.TagCostSource), tag(focus.TagAttributionGrade), tag(focus.TagEnforcementGrade),
+		tag(focus.TagRunIdentity), tag(focus.TagAgent), tag(focus.TagModel), tag(store.TagRepo), tag(store.TagPR),
+		tag(store.TagCommitSHA), tag(store.TagWorkflowRunID), record.RunAttempt, record.Actor, *row.CatalogVersion,
+		string(document), record.HeadBasis, record.CredentialBasis, row.BillingAccountID)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestAGradeStoredBeforeTheNewRuleLetsNothingPass stores a row graded exact,
 // its key's attestation and the gateway's count of USD 0.01 as the service
 // kept them when a job in the gateway's environment attested them, then
@@ -736,19 +763,19 @@ func TestAGradeStoredBeforeTheNewRuleLetsNothingPass(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(ledger.Close)
-	if _, err := ledger.Ingest(ctx, a, store.Batch{Records: []store.Record{environmentEraRow(before)}, Day: testNow}); err != nil {
-		t.Fatal(err)
-	}
 	owner, err := pgx.Connect(ctx, db.OwnerURL)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = owner.Close(ctx) }()
+	if _, err := owner.Exec(ctx, `SELECT set_config('costroid.tenant_id', $1, false)`, a.String()); err != nil {
+		t.Fatal(err)
+	}
+	storeAsEarlier(t, owner, environmentEraRow(before))
 	for _, statement := range []struct {
 		sql       string
 		arguments []any
 	}{
-		{`SELECT set_config('costroid.tenant_id', $1, false)`, []any{a.String()}},
 		{`INSERT INTO minted_credentials (tenant_id, key_sha256, repo, workflow_run_id, run_attempt, environment)
 			VALUES (costroid_tenant(), $1, $2, $3, '1', 'costroid-gateway')`, []any{before, acmeRepo, acmeRun}},
 		{`INSERT INTO gateway_spend (tenant_id, key_sha256, usd) VALUES (costroid_tenant(), $1, 0.01)`, []any{before}},

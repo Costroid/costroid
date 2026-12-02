@@ -47,15 +47,20 @@ SELECT billing_currency, billing_account_id, service_category, coalesce(agent, '
 	count(*), count(*) FILTER (WHERE contested), count(*) FILTER (WHERE outranked), sum(consumed_quantity)::text, sum(list_cost)::text, sum(effective_cost)::text,
 	min(charge_period_start), max(charge_period_end)
 FROM ledger_rows
-WHERE repo = $1 AND pr = $2
+WHERE repo = ANY($1::text[]) AND pr = $2 AND ($3::text IS NULL OR repo_id IS NULL OR repo_id = $3)
 GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 ORDER BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12`
 
-// PullRequest derives one pull request's lines from the rows.
-func (s *Store) PullRequest(ctx context.Context, tenant TenantID, repo, pr string) ([]Line, error) {
+// PullRequest derives one pull request's lines from the rows of the
+// repository, as Repo says which.
+func (s *Store) PullRequest(ctx context.Context, tenant TenantID, repo Repo, pr string) ([]Line, error) {
 	var lines []Line
 	err := s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, pullRequestLines, repo, pr)
+		names, err := repo.names(ctx, tx)
+		if err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, pullRequestLines, names, pr, emptyAsNull(repo.ID))
 		if err != nil {
 			return fmt.Errorf("store: read pull request: %w", err)
 		}

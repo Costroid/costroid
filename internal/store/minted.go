@@ -24,10 +24,12 @@ var (
 // as minted for another run: the run its rows come from. HeadSHA is the head
 // commit GitHub's event named for that run, and PullRequests the pull requests
 // the event lists for it. The Attesting fields name the run whose token sent
-// the attestation.
+// the attestation. RepositoryID is the id that token states for the
+// repository, empty on an attestation kept before ids were.
 type MintedCredential struct {
 	KeySHA256    string
 	Repository   string
+	RepositoryID string
 	RunID        string
 	RunAttempt   string
 	HeadSHA      string
@@ -55,21 +57,34 @@ func (p PullRequests) Numbers() []string {
 	return strings.Fields(string(p))
 }
 
-// SameRun reports whether two attestations name one run.
+// SameRun reports whether two attestations name one run. The repository is
+// one by its id when both name one, so a run attested before a rename is the
+// same run after it, and by its name otherwise.
 func (m MintedCredential) SameRun(other MintedCredential) bool {
-	return m.Repository == other.Repository && m.RunID == other.RunID && m.RunAttempt == other.RunAttempt
+	return sameRepository(m.Repository, m.RepositoryID, other.Repository, other.RepositoryID) &&
+		m.RunID == other.RunID && m.RunAttempt == other.RunAttempt
+}
+
+// restatedBy reports whether sent is the stored attestation m again. An
+// attestation kept before repository ids keeps none, so the same attestation
+// sent since, which keeps one, restates it.
+func (m MintedCredential) restatedBy(sent MintedCredential) bool {
+	if m.RepositoryID == "" {
+		sent.RepositoryID = ""
+	}
+	return m == sent
 }
 
 const (
 	insertMinted = `
 INSERT INTO credential_attestations (tenant_id, key_sha256, repo, workflow_run_id, run_attempt, head_sha,
-	attesting_run_id, attesting_run_attempt, attesting_ref)
-VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8)
+	attesting_run_id, attesting_run_attempt, attesting_ref, repo_id)
+VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT DO NOTHING`
 	insertPulls = `
 INSERT INTO credential_pulls (tenant_id, key_sha256, pr)
 SELECT costroid_tenant(), $1, unnest($2::text[])`
-	mintedColumns = `key_sha256, repo, workflow_run_id, run_attempt, head_sha,
+	mintedColumns = `key_sha256, repo, coalesce(repo_id, ''), workflow_run_id, run_attempt, head_sha,
 	ARRAY(SELECT p.pr FROM credential_pulls p WHERE p.key_sha256 = credential_attestations.key_sha256),
 	attesting_run_id, attesting_run_attempt, attesting_ref`
 	selectMinted = `SELECT ` + mintedColumns + ` FROM credential_attestations WHERE key_sha256 = ANY($1::text[])`
@@ -87,7 +102,7 @@ WHERE repo = $1 AND attesting_run_id = $2 AND attesting_run_attempt = $3`
 func (s *Store) Attest(ctx context.Context, tenant TenantID, minted MintedCredential) error {
 	return s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, insertMinted, minted.KeySHA256, minted.Repository, minted.RunID, minted.RunAttempt, minted.HeadSHA,
-			minted.AttestingRunID, minted.AttestingRunAttempt, minted.AttestingRef)
+			minted.AttestingRunID, minted.AttestingRunAttempt, minted.AttestingRef, emptyAsNull(minted.RepositoryID))
 		if err != nil {
 			return fmt.Errorf("store: attest a credential: %w", err)
 		}
@@ -99,7 +114,7 @@ func (s *Store) Attest(ctx context.Context, tenant TenantID, minted MintedCreden
 			return err
 		}
 		for _, stored := range spoken {
-			if stored != minted {
+			if !stored.restatedBy(minted) {
 				return ErrAttestingRunUsed
 			}
 		}
@@ -107,7 +122,7 @@ func (s *Store) Attest(ctx context.Context, tenant TenantID, minted MintedCreden
 		if err != nil {
 			return err
 		}
-		if stored[minted.KeySHA256] != minted {
+		if !stored[minted.KeySHA256].restatedBy(minted) {
 			return ErrAttestedElsewhere
 		}
 		return nil
@@ -159,7 +174,7 @@ func scanMinted(rows pgx.Rows, err error) ([]MintedCredential, error) {
 	for rows.Next() {
 		var m MintedCredential
 		var pulls []string
-		if err := rows.Scan(&m.KeySHA256, &m.Repository, &m.RunID, &m.RunAttempt, &m.HeadSHA, &pulls,
+		if err := rows.Scan(&m.KeySHA256, &m.Repository, &m.RepositoryID, &m.RunID, &m.RunAttempt, &m.HeadSHA, &pulls,
 			&m.AttestingRunID, &m.AttestingRunAttempt, &m.AttestingRef); err != nil {
 			return nil, fmt.Errorf("store: read minted credentials: %w", err)
 		}

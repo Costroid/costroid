@@ -166,7 +166,8 @@ func (s *Server) readAttestation(w http.ResponseWriter, r *http.Request, who cal
 		return store.MintedCredential{}, err
 	}
 	return store.MintedCredential{
-		KeySHA256: stated.KeyID, Repository: id.Repository, RunID: stated.RunID, RunAttempt: stated.RunAttempt, HeadSHA: stated.HeadSHA,
+		KeySHA256: stated.KeyID, Repository: id.Repository, RepositoryID: id.RepositoryID,
+		RunID: stated.RunID, RunAttempt: stated.RunAttempt, HeadSHA: stated.HeadSHA,
 		PullRequests:   store.PullRequestsOf(stated.PullRequests),
 		AttestingRunID: id.RunID, AttestingRunAttempt: id.RunAttempt, AttestingRef: id.Ref,
 	}, nil
@@ -198,7 +199,7 @@ func (s *Server) provenCredentials(ctx context.Context, who caller, charges []ch
 	if err != nil {
 		return nil, fmt.Errorf("server: read minted credentials: %w", err)
 	}
-	run := store.MintedCredential{Repository: id.Repository, RunID: id.RunID, RunAttempt: id.RunAttempt}
+	run := store.MintedCredential{Repository: id.Repository, RepositoryID: id.RepositoryID, RunID: id.RunID, RunAttempt: id.RunAttempt}
 	for key, minted := range attested {
 		if minted.SameRun(run) {
 			proven[key] = minted

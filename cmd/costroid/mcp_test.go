@@ -254,8 +254,8 @@ func (viewLedger) TenantForKey(_ context.Context, digest string) (store.TenantID
 	return store.TenantID{}, nil
 }
 
-func (l viewLedger) PullRequest(_ context.Context, _ store.TenantID, repo, pr string) ([]store.Line, error) {
-	if repo != "github.com/example/widgets" || pr != "7" {
+func (l viewLedger) PullRequest(_ context.Context, _ store.TenantID, repo store.Repo, pr string) ([]store.Line, error) {
+	if repo.Name != "github.com/example/widgets" || pr != "7" {
 		return nil, nil
 	}
 	return []store.Line{l.line}, nil

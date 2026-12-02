@@ -48,6 +48,18 @@ Each binding joins this instance's one tenant: the tenant a binding stated besid
 
 No command ends a binding. A binding by id dropped from the command line stays in the ledger, and its owner's tokens are still taken. A binding by login dropped from the command line is no longer carried over: its login's tokens are refused, and the ids it carried over stay bound.
 
+### A rename
+
+A repository keeps its id when it or its owner is renamed, and every CI token states that id: `repository_id` on GitHub, `project_id` on GitLab. The service keeps the id beside the repository's name on each row, attestation, spend, failing verdict, demotion and request write id a CI token sends, and notes each name a token of a bound owner presents for it. A token then reads every name its repository's id has carried in the tenant, and leaves out what another repository's id stated under any of them. So a pull request open across a rename reads its rows from both sides of it, in the view, the verdict and the gateway's count. A spend stated after the rename is kept for a key attested before it, and each rule's override record and demotion carry on.
+
+What does not follow a rename:
+
+- A statement kept before the release that keeps repository ids holds no id. It is read under its name by a token of each repository that has presented that name since the upgrade. A repository renamed before its first job on the upgraded service has presented only its new name, so it reads nothing kept under the old one.
+- A name two repositories have held, as when one is renamed or deleted and another is created under its name. Neither reads what the other's id stated. What either kept under that name before the upgrade holds no id, and both read it.
+- An approval holds no id, because the service reads none from the App's delivery. It counts only beside a failing verdict of the same pull request and head commit in the repository's own record.
+- A run re-run after a rename sends its rows again under the new name. The view reads both statements of each row, counts both, and reports them in `contested_rows`.
+- An ingest key names a repository by its name alone, and reads every row under that name, whichever repository sent it.
+
 ### A ledger bound by login
 
 Before owner ids, the service bound an owner by its login, `--bind github.com:<login>`. A binding by login that the ledger holds is carried over while the command line states it: the next verified token of that login pins its owner's id, and from then on only that id matches. A binding by login the ledger holds and the command line does not state pins nothing, so an account that registers a login an owner gave up cannot pin it. No job of a login the command line states is refused on the day of the upgrade. On GitLab, the login's namespace and each namespace under it pin their own ids at their first tokens. A `--bind` by a login the ledger does not hold stops the start with exit code 2, because pinning it would trust whoever sends first. The first release on or after 2027-01-15 ends each binding by login that no token carried over.
@@ -407,6 +419,8 @@ Telemetry does not say how a run is billed, so an OTLP row is `list_equivalent` 
 Every table carries row level security with `FORCE`. The service names a tenant with `SET LOCAL` in each transaction, and no statement carries a tenant predicate of its own. The application role can insert rows and read them. It cannot update or delete them, so a key's attestation and its figure, once kept, are never replaced.
 
 `owner_bindings` holds the owner ids each tenant binds. The application role reads one binding by its key and writes none. It carries a binding by login over to an id only through the function `costroid_pin_owner`, which binds an id to the tenant of a binding by login the ledger holds, under that login's own name or a GitLab namespace under it, once for each name. The owner role reads every tenant's id, so that a binding stated at start joins the one tenant.
+
+`repository_names` holds each name a repository's id has carried in a tenant: one row for each pair of id and name that a verified CI token of a bound owner presented. The application role reads it and inserts into it, and cannot update or delete a row. An ingest key's rows and the App's webhook add no row.
 
 `egress_counters` is the deployment's own table and has no tenant column. Its policy admits every role, and the application role reads, inserts and updates it. It cannot delete from it.
 

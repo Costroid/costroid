@@ -105,7 +105,7 @@ func (l ledger) state(t *testing.T) string {
 	t.Helper()
 	ctx := context.Background()
 	var b strings.Builder
-	lines, err := l.s.PullRequest(ctx, l.tenant, repoA, prA)
+	lines, err := l.s.PullRequest(ctx, l.tenant, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -318,7 +318,7 @@ func TestADifferentChargeStillCounts(t *testing.T) {
 func (l ledger) totals(t *testing.T) (pullRequest, month decimal.Decimal, rows int) {
 	t.Helper()
 	ctx := context.Background()
-	lines, err := l.s.PullRequest(ctx, l.tenant, repoA, prA)
+	lines, err := l.s.PullRequest(ctx, l.tenant, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}

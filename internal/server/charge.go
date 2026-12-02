@@ -122,6 +122,9 @@ type joinResult struct {
 	// credentialBasis is store.CredentialMinted when an attestation names the
 	// row's credential as minted for this run.
 	credentialBasis string
+	// repoID is the id the token states for the repository, empty without a
+	// token.
+	repoID string
 }
 
 func joinKeyRefusal(key string) *refusal {
@@ -160,7 +163,7 @@ func (s *Server) join(c *charge, who caller, proven map[string]store.MintedCrede
 		return joinResult{}, err
 	}
 	result := joinResult{
-		repo: id.Repository, pr: id.PullRequest, sha: head, run: id.RunID,
+		repo: id.Repository, repoID: id.RepositoryID, pr: id.PullRequest, sha: head, run: id.RunID,
 		tokenSHA: id.CommitSHA, headBasis: basis,
 		grade: gradeWindowed, identity: identityToken,
 		attempt: id.RunAttempt, actor: id.Actor, event: id.Event,
@@ -282,7 +285,7 @@ func (s *Server) price(c *charge, joined joinResult) (store.Record, error) {
 	return store.Record{
 		Row: row, RunAttempt: joined.attempt, Actor: joined.actor, Event: joined.event,
 		TokenCommitSHA: joined.tokenSHA, HeadBasis: joined.headBasis, CredentialBasis: joined.credentialBasis,
-		RequestID: c.requestID,
+		RequestID: c.requestID, RepositoryID: joined.repoID,
 	}, nil
 }
 

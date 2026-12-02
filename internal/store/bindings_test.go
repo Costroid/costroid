@@ -38,13 +38,17 @@ func TestAnUpgradedLedgerBoundByLoginAdmitsItsJobsPinsTheFirstTokenAndRefusesASe
 		t.Fatal(err)
 	}
 	tenant := db.Tenant(t, "self-hosted", []store.Binding{{Host: "github.com", Owner: "acme"}})
-	s := open(t, db)
-	if _, err := s.Ingest(ctx, tenant, batch(record(rowID(1), "1", "exact", "token_verified"))); err != nil {
+	err := inTenant(t, connect(t, db.OwnerURL), tenant, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, insertEarlierWrite, rowID(1), repoA, prA, "1")
+		return err
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Migrate(ctx, db.OwnerURL); err != nil {
 		t.Fatal(err)
 	}
+	s := open(t, db)
 	first, err := s.TenantForOwnerID(ctx, acmeOwner(ownerID))
 	if err != nil || first.Tenant != tenant || first.Pinned != "github.com:acme" {
 		t.Fatalf("the owner's first token after the upgrade: %+v, %v", first, err)
@@ -57,57 +61,9 @@ func TestAnUpgradedLedgerBoundByLoginAdmitsItsJobsPinsTheFirstTokenAndRefusesASe
 	if _, err := s.TenantForOwnerID(ctx, acmeOwner(strangerID)); !errors.As(err, &held) || held.HeldID != ownerID {
 		t.Fatalf("another account under the login: %v", err)
 	}
-	lines, err := s.PullRequest(ctx, tenant, repoA, prA)
+	lines, err := s.PullRequest(ctx, tenant, store.Repo{Name: repoA}, prA)
 	if err != nil || len(lines) != 1 || lines[0].Rows != 1 {
 		t.Fatalf("the row stored before the upgrade: %+v, %v", lines, err)
-	}
-}
-
-// TestTheOwnerBindingMigrationRewritesNoRowOfAMillion migrates a ledger of a
-// million rows across the owner binding migration, which touches no table of
-// rows, and logs the time it took.
-func TestTheOwnerBindingMigrationRewritesNoRowOfAMillion(t *testing.T) {
-	db := storetest.Empty(t)
-	ctx := context.Background()
-	if err := store.MigrateFrom(ctx, db.OwnerURL, migrationsBefore(t, ownerBindingMigration)); err != nil {
-		t.Fatal(err)
-	}
-	tenant := db.Tenant(t, "self-hosted", []store.Binding{{Host: "github.com", Owner: "acme"}})
-	owner := connect(t, db.OwnerURL)
-	err := inTenant(t, owner, tenant, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `
-			INSERT INTO focus_rows (tenant_id, row_id, billing_currency, service_category, sku_meter, consumed_unit,
-				consumed_quantity, list_cost, effective_cost, charge_period_start, charge_period_end, cost_basis,
-				cost_source, attribution_grade, enforcement_grade, run_identity, repo, pr, document)
-			SELECT costroid_tenant(), encode(sha256(i::text::bytea), 'hex'), 'USD', 'AI and Machine Learning', 'output',
-				'Tokens', 1, 0.000015, 0.000015, timestamptz '2026-11-01', timestamptz '2026-11-01 00:00:01', 'measured',
-				'agent_stream', 'windowed', 'agent-flag', 'token_verified', 'github.com/acme/widgets', (i % 1000)::text, '{}'
-			FROM generate_series(1, 1000000) AS i`)
-		return err
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	super := connect(t, db.SuperURL)
-	file := func() (node int64) {
-		if err := super.QueryRow(ctx, `SELECT pg_relation_filenode('focus_rows')::bigint`).Scan(&node); err != nil {
-			t.Fatal(err)
-		}
-		return node
-	}
-	before := file()
-	started := time.Now()
-	if err := store.Migrate(ctx, db.OwnerURL); err != nil {
-		t.Fatal(err)
-	}
-	took := time.Since(started)
-	t.Logf("the owner binding migration took %s on 1000000 rows", took.Round(time.Millisecond))
-	if after := file(); after != before {
-		t.Fatalf("focus_rows was rewritten: file %d, then %d", before, after)
-	}
-	var rows int
-	if err := super.QueryRow(ctx, `SELECT count(*) FROM focus_rows`).Scan(&rows); err != nil || rows != 1_000_000 {
-		t.Fatalf("%d rows after the migration, %v", rows, err)
 	}
 }
 

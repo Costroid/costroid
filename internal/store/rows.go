@@ -35,6 +35,9 @@ type Record struct {
 	// when the sender stated none. It is not stored: it lets a cache write
 	// row be matched with the request's write rows of other lifetimes.
 	RequestID string
+	// RepositoryID is the id the CI token states for the row's repository,
+	// empty on a row the ledger did not verify.
+	RepositoryID string
 }
 
 // Values of HeadBasis.
@@ -75,7 +78,7 @@ type columns struct {
 	ids, currencies, categories, meters, units, quantities, listCosts, effectiveCosts []string
 	starts, ends, bases, sources, grades, enforcement, identities                     []string
 	agents, models, repos, prs, shas, runs, attempts, actors, events, catalogs, docs  []string
-	tokenCommits, headBases, accounts, credentialBases                                []string
+	tokenCommits, headBases, accounts, credentialBases, repoIDs                       []string
 }
 
 // insertFrom inserts a batch's rows, read from one array per column.
@@ -85,21 +88,21 @@ INSERT INTO focus_rows (
 	consumed_quantity, list_cost, effective_cost, charge_period_start, charge_period_end,
 	cost_basis, cost_source, attribution_grade, enforcement_grade, run_identity,
 	agent, model, repo, pr, commit_sha, workflow_run_id, run_attempt, actor, event,
-	catalog_version, document, token_commit_sha, head_basis, billing_account_id, credential_basis)
+	catalog_version, document, token_commit_sha, head_basis, billing_account_id, credential_basis, repo_id)
 SELECT costroid_tenant(), id, currency, category, meter, unit,
 	quantity::numeric, list::numeric, effective::numeric, start::timestamptz, stop::timestamptz,
 	basis, source, grade, enforcement, identity,
 	NULLIF(agent, ''), NULLIF(model, ''), NULLIF(repo, ''), NULLIF(pr, ''), NULLIF(sha, ''),
 	NULLIF(run, ''), NULLIF(attempt, ''), NULLIF(actor, ''), NULLIF(event, ''),
 	NULLIF(catalog, ''), doc::json, NULLIF(token_commit, ''), NULLIF(head_basis, ''), account,
-	NULLIF(credential_basis, '')
+	NULLIF(credential_basis, ''), NULLIF(repo_id, '')
 FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[],
 	$9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[],
 	$17::text[], $18::text[], $19::text[], $20::text[], $21::text[], $22::text[], $23::text[], $24::text[],
-	$25::text[], $26::text[], $27::text[], $28::text[], $29::text[], $30::text[])
+	$25::text[], $26::text[], $27::text[], $28::text[], $29::text[], $30::text[], $31::text[])
 	AS t(id, currency, category, meter, unit, quantity, list, effective, start, stop, basis, source, grade,
 	     enforcement, identity, agent, model, repo, pr, sha, run, attempt, actor, event, catalog, doc,
-	     token_commit, head_basis, account, credential_basis)`
+	     token_commit, head_basis, account, credential_basis, repo_id)`
 
 // A batch holds no stored row in the common case, and ON CONFLICT pays for a
 // speculative insert on every row of it. So the first attempt inserts every
@@ -274,6 +277,7 @@ func (c *columns) add(record *Record) {
 	c.headBases = append(c.headBases, record.HeadBasis)
 	c.accounts = append(c.accounts, row.BillingAccountID)
 	c.credentialBases = append(c.credentialBases, record.CredentialBasis)
+	c.repoIDs = append(c.repoIDs, record.RepositoryID)
 }
 
 // arrays lists the columns in insertRows' order.
@@ -282,7 +286,7 @@ func (c *columns) arrays() []*[]string {
 		&c.ids, &c.currencies, &c.categories, &c.meters, &c.units, &c.quantities, &c.listCosts, &c.effectiveCosts,
 		&c.starts, &c.ends, &c.bases, &c.sources, &c.grades, &c.enforcement, &c.identities,
 		&c.agents, &c.models, &c.repos, &c.prs, &c.shas, &c.runs, &c.attempts, &c.actors, &c.events, &c.catalogs, &c.docs,
-		&c.tokenCommits, &c.headBases, &c.accounts, &c.credentialBases,
+		&c.tokenCommits, &c.headBases, &c.accounts, &c.credentialBases, &c.repoIDs,
 	}
 }
 

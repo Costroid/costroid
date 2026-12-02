@@ -28,6 +28,11 @@ type Owner struct {
 	// it may carry that binding over to its id. Without it a binding of the
 	// login is never pinned, and its token answers ErrLoginNotStated.
 	Carry bool
+	// Repository is the token's repository, by its name and its id. A token
+	// that finds its tenant keeps that the id carries the name there, so the
+	// repository's reads follow its renames. An owner that anything but a
+	// verified CI token states, such as a webhook's delivery, names none.
+	Repository Repo
 }
 
 // ErrLoginNotStated refuses a token whose id no binding holds, under a login
@@ -64,27 +69,38 @@ func (e *LoginHeldError) Error() string {
 // holds, admits the token once: the token pins the binding's name to its id,
 // and from then on only that id matches. A login binding pinned to another id
 // answers *LoginHeldError, one the command line does not state
-// ErrLoginNotStated, and an owner no binding holds ErrNotFound.
+// ErrLoginNotStated, and an owner no binding holds ErrNotFound. A token
+// admitted keeps, in the same transaction, that its repository's id carries
+// its repository's name in the tenant. A token refused keeps nothing.
 func (s *Store) TenantForOwnerID(ctx context.Context, owner Owner) (Admission, error) {
-	key := BindingKey(owner.Host, owner.ID)
 	var admission Admission
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		tenant, err := resolveTenant(ctx, tx, key, bindingLookup)
-		if !errors.Is(err, ErrNotFound) || owner.Login == "" {
-			admission.Tenant = tenant
+		var err error
+		if admission, err = admit(ctx, tx, owner); err != nil {
 			return err
 		}
-		if !owner.Carry {
-			_, err = resolveTenant(ctx, tx, LoginKey(owner.Host, owner.Login), ownerLookup)
-			if err == nil {
-				err = ErrLoginNotStated
-			}
-			return err
-		}
-		admission, err = pin(ctx, tx, owner, key)
-		return err
+		return owner.Repository.record(ctx, tx, admission.Tenant)
 	})
-	return admission, err
+	if err != nil {
+		return Admission{}, err
+	}
+	return admission, nil
+}
+
+func admit(ctx context.Context, tx pgx.Tx, owner Owner) (Admission, error) {
+	key := BindingKey(owner.Host, owner.ID)
+	tenant, err := resolveTenant(ctx, tx, key, bindingLookup)
+	if !errors.Is(err, ErrNotFound) || owner.Login == "" {
+		return Admission{Tenant: tenant}, err
+	}
+	if !owner.Carry {
+		_, err = resolveTenant(ctx, tx, LoginKey(owner.Host, owner.Login), ownerLookup)
+		if err == nil {
+			err = ErrLoginNotStated
+		}
+		return Admission{}, err
+	}
+	return pin(ctx, tx, owner, key)
 }
 
 func pin(ctx context.Context, tx pgx.Tx, owner Owner, key string) (Admission, error) {

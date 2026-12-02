@@ -33,7 +33,11 @@ type Ledger interface {
 	TenantForOwnerID(ctx context.Context, owner store.Owner) (store.Admission, error)
 	TenantForKey(ctx context.Context, keySHA256 string) (store.TenantID, error)
 	Ingest(ctx context.Context, tenant store.TenantID, batch store.Batch) (store.Receipt, error)
-	PullRequest(ctx context.Context, tenant store.TenantID, repo, pr string) ([]store.Line, error)
+	// PullRequest reads a pull request's lines of the repository, as
+	// store.Repo says which: under a CI token, every name its id has carried,
+	// leaving out what another repository's id stated; under an ingest key,
+	// its name alone.
+	PullRequest(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) ([]store.Line, error)
 	Attest(ctx context.Context, tenant store.TenantID, minted store.MintedCredential) error
 	MintedCredentials(ctx context.Context, tenant store.TenantID, keys []string) (map[string]store.MintedCredential, error)
 }
@@ -56,8 +60,8 @@ type SpendLedger interface {
 	// credential_basis minted, and for every key an attesting run named the
 	// pull request for, whether a row of it arrived or not. Rows counts the
 	// eligible rows on the first kind of key, and is 0 while a key of the
-	// second kind holds no spend.
-	GatewaySpend(ctx context.Context, tenant store.TenantID, repo, pr string) (rows int64, usd decimal.Decimal, err error)
+	// second kind holds no spend. It reads the repository as PullRequest does.
+	GatewaySpend(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) (rows int64, usd decimal.Decimal, err error)
 }
 
 // TokenVerifier checks a CI OIDC token.

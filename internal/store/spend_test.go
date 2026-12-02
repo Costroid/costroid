@@ -23,7 +23,7 @@ func runRow(id, list, key, run, attempt string) store.Record {
 
 func gatewaySpend(t *testing.T, s *store.Store, tenant store.TenantID) (int64, string) {
 	t.Helper()
-	rows, usd, err := s.GatewaySpend(context.Background(), tenant, repoA, prA)
+	rows, usd, err := s.GatewaySpend(context.Background(), tenant, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -95,7 +95,7 @@ type unrecordedLedger struct {
 	Ledger
 }
 
-func (l unrecordedLedger) PullRequest(ctx context.Context, tenant store.TenantID, repo, pr string) ([]store.Line, error) {
+func (l unrecordedLedger) PullRequest(ctx context.Context, tenant store.TenantID, repo store.Repo, pr string) ([]store.Line, error) {
 	return attestedLedger{}.PullRequest(ctx, tenant, repo, pr)
 }
 

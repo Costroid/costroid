@@ -160,7 +160,9 @@ func (s *Server) readSpend(w http.ResponseWriter, r *http.Request, who caller) (
 		return store.AttestedSpend{}, err
 	}
 	return store.AttestedSpend{
-		Key:            store.MintedCredential{KeySHA256: keyID, Repository: id.Repository, RunID: stated.RunID, RunAttempt: stated.RunAttempt},
+		Key: store.MintedCredential{
+			KeySHA256: keyID, Repository: id.Repository, RepositoryID: id.RepositoryID, RunID: stated.RunID, RunAttempt: stated.RunAttempt,
+		},
 		Spend:          stated.Spend,
 		AttestingRunID: id.RunID, AttestingRunAttempt: id.RunAttempt,
 	}, nil
@@ -287,12 +289,13 @@ func (s *Server) handleVerdict(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	lines, err := s.Ledger.PullRequest(r.Context(), who.tenant, repo, pr)
+	read := readOf(who, repo)
+	lines, err := s.Ledger.PullRequest(r.Context(), who.tenant, read, pr)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	measured, err := s.measuredSpend(r.Context(), who.tenant, repo, pr)
+	measured, err := s.measuredSpend(r.Context(), who.tenant, read, pr)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -308,7 +311,7 @@ func (s *Server) handleVerdict(w http.ResponseWriter, r *http.Request) {
 		At:                   s.Now(),
 	}
 	if reach == reachRecorded {
-		request.Record, reach = s.verdictRecord(who.tenant, repo, pr, base)
+		request.Record, reach = s.verdictRecord(who.tenant, read, pr, base)
 	}
 	request.Evidence, request.MeasuredUSD = evidenceOf(budget), measured.usd
 	if request.Pack.Read() {
@@ -479,7 +482,7 @@ type overrideStore interface {
 	AddFailure(ctx context.Context, tenant store.TenantID, verdict store.FailingVerdict) error
 	AddApproval(ctx context.Context, tenant store.TenantID, approval store.PullRequestApproval) error
 	Overrides(ctx context.Context, tenant store.TenantID, query store.OverrideQuery) (store.OverrideCount, error)
-	Demotion(ctx context.Context, tenant store.TenantID, repository, branch, rule string) (store.RuleDemotion, bool, error)
+	Demotion(ctx context.Context, tenant store.TenantID, repository store.Repo, branch, rule string) (store.RuleDemotion, bool, error)
 	KeepDemotion(ctx context.Context, tenant store.TenantID, demotion store.RuleDemotion) (store.RuleDemotion, error)
 }
 
@@ -489,7 +492,7 @@ type storeOverrides struct {
 	demotions store.DemotionRecord
 }
 
-func (s storeOverrides) Demotion(ctx context.Context, tenant store.TenantID, repository, branch, rule string) (store.RuleDemotion, bool, error) {
+func (s storeOverrides) Demotion(ctx context.Context, tenant store.TenantID, repository store.Repo, branch, rule string) (store.RuleDemotion, bool, error) {
 	return s.demotions.Demotion(ctx, tenant, repository, branch, rule)
 }
 
@@ -513,7 +516,7 @@ func (s *Server) overrides() overrideStore {
 // on its head commit as the host answered it, for a verdict readBase found at
 // the head of the base branch. It is nil when the ledger keeps none. A
 // verdict without one records nothing and demotes nothing.
-func (s *Server) verdictRecord(tenant store.TenantID, repo, pr string, base baseRead) (policy.OverrideLedger, overrideReach) {
+func (s *Server) verdictRecord(tenant store.TenantID, repo store.Repo, pr string, base baseRead) (policy.OverrideLedger, overrideReach) {
 	keeper := s.overrides()
 	if keeper == nil {
 		return nil, reachNoRecord
@@ -524,16 +527,18 @@ func (s *Server) verdictRecord(tenant store.TenantID, repo, pr string, base base
 // judgedRecord reads and writes the override record for one pull request,
 // which its own counts never include, at the base branch it merges into: the
 // record of a rule is of one base branch, whose costroid.yml sets its limit
-// and whether it can be demoted.
+// and whether it can be demoted. Under a CI token the record is read and
+// kept by the repository's id as well as its name, so it follows a rename.
 type judgedRecord struct {
-	keeper                 overrideStore
-	tenant                 store.TenantID
-	repo, branch, pr, head string
+	keeper           overrideStore
+	tenant           store.TenantID
+	repo             store.Repo
+	branch, pr, head string
 }
 
 func (r judgedRecord) AddFailure(ctx context.Context, rule string, limit decimal.Decimal, at time.Time) error {
 	return r.keeper.AddFailure(ctx, r.tenant, store.FailingVerdict{
-		Repository: r.repo, BaseBranch: r.branch, PullRequest: r.pr, HeadSHA: r.head, Rule: rule, Limit: limit, At: at,
+		Repository: r.repo.Name, RepositoryID: r.repo.ID, BaseBranch: r.branch, PullRequest: r.pr, HeadSHA: r.head, Rule: rule, Limit: limit, At: at,
 	})
 }
 
@@ -551,7 +556,7 @@ func (r judgedRecord) Demotion(ctx context.Context, rule string) (policy.Demotio
 
 func (r judgedRecord) KeepDemotion(ctx context.Context, rule string, demotion policy.Demotion) (policy.Demotion, error) {
 	kept, err := r.keeper.KeepDemotion(ctx, r.tenant, store.RuleDemotion{
-		Repository: r.repo, BaseBranch: r.branch, Rule: rule, Limit: demotion.Limit, Rearmed: demotion.Rearmed, Off: demotion.Off, From: demotion.From,
+		Repository: r.repo.Name, RepositoryID: r.repo.ID, BaseBranch: r.branch, Rule: rule, Limit: demotion.Limit, Rearmed: demotion.Rearmed, Off: demotion.Off, From: demotion.From,
 		Failing: demotion.Crossed.Failing, Approved: demotion.Crossed.Approved, Approvers: demotion.Crossed.Approvers,
 	})
 	return policyDemotion(kept), err

@@ -85,9 +85,9 @@ func explainOverrides(b *testing.B, db storetest.Database, tenant store.TenantID
 		if _, err := tx.Exec(ctx, fmt.Sprintf(`SET LOCAL costroid.tenant_id = '%s'`, tenant)); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `EXPLAIN (ANALYZE, BUFFERS) `+store.CountOverrides, query.Repository, query.Rule,
+		rows, err := tx.Query(ctx, `EXPLAIN (ANALYZE, BUFFERS) `+store.CountOverrides, []string{query.Repository.Name}, query.Rule,
 			query.Limit.String(), query.PullRequest, query.At.Add(-store.OverrideWindowDays*24*time.Hour), query.At,
-			store.OverrideWindowPullRequests, query.BaseBranch)
+			store.OverrideWindowPullRequests, query.BaseBranch, nil)
 		if err != nil {
 			return err
 		}
@@ -130,7 +130,7 @@ func BenchmarkOverrides(b *testing.B) {
 	random := rand.New(rand.NewPCG(1, 2))
 	query := func() store.OverrideQuery {
 		return store.OverrideQuery{
-			Repository:  fmt.Sprintf("github.com/acme/repo-%d", random.IntN(overrideBenchRepos)),
+			Repository:  store.Repo{Name: fmt.Sprintf("github.com/acme/repo-%d", random.IntN(overrideBenchRepos))},
 			BaseBranch:  "main",
 			PullRequest: fmt.Sprint(1 + random.IntN(2500)),
 			Rule:        overrideBenchRules[random.IntN(len(overrideBenchRules))],

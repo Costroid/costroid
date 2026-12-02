@@ -88,7 +88,8 @@ func (s *Server) authenticateToken(ctx context.Context, token string) (caller, e
 		return caller{}, invalidToken()
 	}
 	owner := store.Owner{Host: identity.Host, ID: identity.OwnerID, Name: identity.Namespace, Login: identity.Owner,
-		Carry: s.CarriedLogins[store.LoginKey(identity.Host, identity.Owner)]}
+		Carry:      s.CarriedLogins[store.LoginKey(identity.Host, identity.Owner)],
+		Repository: store.Repo{Name: identity.Repository, ID: identity.RepositoryID}}
 	admission, err := s.Ledger.TenantForOwnerID(ctx, owner)
 	var held *store.LoginHeldError
 	switch {

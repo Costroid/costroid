@@ -69,7 +69,7 @@ func (m *memoryOverrides) Overrides(_ context.Context, tenant store.TenantID, qu
 	}
 	latest, heads := map[string]time.Time{}, map[string][]string{}
 	for _, failed := range m.failures[tenant] {
-		if failed.Repository != query.Repository || failed.BaseBranch != query.BaseBranch || failed.Rule != query.Rule || failed.Limit.Cmp(query.Limit) != 0 ||
+		if failed.Repository != query.Repository.Name || failed.BaseBranch != query.BaseBranch || failed.Rule != query.Rule || failed.Limit.Cmp(query.Limit) != 0 ||
 			failed.PullRequest == query.PullRequest || failed.At.Before(opens) || failed.At.After(query.At) {
 			continue
 		}
@@ -88,7 +88,7 @@ func (m *memoryOverrides) Overrides(_ context.Context, tenant store.TenantID, qu
 	pulls = pulls[:min(len(pulls), store.OverrideWindowPullRequests)]
 	approved, approvers := map[string]bool{}, map[string]bool{}
 	for _, approval := range m.approvals[tenant] {
-		if approval.Repository == query.Repository && slices.Contains(pulls, approval.PullRequest) && !approval.At.Before(opens) &&
+		if approval.Repository == query.Repository.Name && slices.Contains(pulls, approval.PullRequest) && !approval.At.Before(opens) &&
 			!approval.At.After(query.At) && slices.Contains(heads[approval.PullRequest], approval.HeadSHA) {
 			approved[approval.PullRequest], approvers[strings.ToLower(approval.Approver)] = true, true
 		}
@@ -96,10 +96,10 @@ func (m *memoryOverrides) Overrides(_ context.Context, tenant store.TenantID, qu
 	return store.OverrideCount{Failing: len(pulls), Approved: len(approved), Approvers: len(approvers)}, nil
 }
 
-func (m *memoryOverrides) Demotion(_ context.Context, tenant store.TenantID, repository, branch, rule string) (store.RuleDemotion, bool, error) {
+func (m *memoryOverrides) Demotion(_ context.Context, tenant store.TenantID, repository store.Repo, branch, rule string) (store.RuleDemotion, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.latest(tenant, repository, branch, rule)
+	return m.latest(tenant, repository.Name, branch, rule)
 }
 
 func (m *memoryOverrides) latest(tenant store.TenantID, repository, branch, rule string) (store.RuleDemotion, bool, error) {
@@ -157,7 +157,7 @@ type demotionLedger struct {
 	overrideStore
 }
 
-func (demotionLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (demotionLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return []store.Line{{Currency: "USD", ListCost: decimal.MustParse("10"), Rows: 1, Model: "claude-opus-5-5", BudgetEligible: true}}, nil
 }
 
@@ -541,7 +541,7 @@ func (attestedSpend) AttestSpend(context.Context, store.TenantID, store.Attested
 	return nil
 }
 
-func (a attestedSpend) GatewaySpend(context.Context, store.TenantID, string, string) (int64, decimal.Decimal, error) {
+func (a attestedSpend) GatewaySpend(context.Context, store.TenantID, store.Repo, string) (int64, decimal.Decimal, error) {
 	return 1, decimal.MustParse(a.usd), nil
 }
 
@@ -551,7 +551,7 @@ type attestedLedger struct {
 	demotionLedger
 }
 
-func (attestedLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (attestedLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return []store.Line{{
 		Currency: "USD", ListCost: decimal.MustParse("10"), Rows: 1, Model: "claude-opus-5-5", BudgetEligible: true,
 		RunIdentity: identityToken, AttributionGrade: gradeExact,

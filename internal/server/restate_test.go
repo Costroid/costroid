@@ -138,7 +138,7 @@ func (w restateWorld) state(t *testing.T) string {
 	view := w.send(http.MethodGet, "/v1/pulls/"+acmePull+"?repo="+acmeRepo, w.token(), "", nil).want(t, http.StatusOK)
 	verdict := w.send(http.MethodPost, "/v1/pulls/"+acmePull+"/verdict?repo="+acmeRepo, w.token(), jsonType,
 		verdictBody(t, prBudget, nil)).want(t, http.StatusOK)
-	rows, usd, err := w.server.Config.Spend.GatewaySpend(context.Background(), w.a, acmeRepo, acmePull)
+	rows, usd, err := w.server.Config.Spend.GatewaySpend(context.Background(), w.a, store.Repo{Name: acmeRepo}, acmePull)
 	if err != nil {
 		t.Fatal(err)
 	}

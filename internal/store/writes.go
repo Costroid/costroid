@@ -30,17 +30,19 @@ const (
 	recordedWrites = `
 SELECT row_id, workflow_run_id, verified, coalesce(repo, '') FROM request_write_ids WHERE row_id = ANY($1::text[])`
 	recordWrites = `
-INSERT INTO request_write_ids (tenant_id, row_id, workflow_run_id, verified, repo, request_key)
-SELECT costroid_tenant(), id, run, verified, repo, request
-FROM unnest($1::text[], $2::text[], $3::boolean[], $4::text[], $5::text[]) AS t(id, run, verified, repo, request)
+INSERT INTO request_write_ids (tenant_id, row_id, workflow_run_id, verified, repo, request_key, repo_id)
+SELECT costroid_tenant(), id, run, verified, repo, request, NULLIF(repo_id, '')
+FROM unnest($1::text[], $2::text[], $3::boolean[], $4::text[], $5::text[], $6::text[]) AS t(id, run, verified, repo, request, repo_id)
 ON CONFLICT DO NOTHING`
 )
 
 // namedWrite is what a batch records for one id a named request's writes
-// take: the owner of the earliest record that named the request, and the
-// request's key, the id its five-minute write takes.
+// take: the owner of the earliest record that named the request, the id the
+// record's CI token states for its repository, and the request's key, the id
+// its five-minute write takes.
 type namedWrite struct {
 	owner   owner
+	repoID  string
 	request string
 }
 
@@ -79,7 +81,7 @@ func writesOf(records []Record) batchWrites {
 				w.siblings[id] = append(w.siblings[id], i)
 			}
 			if _, stated := w.named[id]; !stated {
-				w.named[id] = namedWrite{owner: ownerOf(&records[i]), request: key}
+				w.named[id] = namedWrite{owner: ownerOf(&records[i]), repoID: records[i].RepositoryID, request: key}
 			}
 			w.locks = append(w.locks, id)
 		}
@@ -178,12 +180,14 @@ func (w batchWrites) record(ctx context.Context, tx pgx.Tx) error {
 		return nil
 	}
 	ids := slices.Sorted(maps.Keys(w.named))
-	runs, verified, repos, requests := make([]string, len(ids)), make([]bool, len(ids)), make([]string, len(ids)), make([]string, len(ids))
+	n := len(ids)
+	runs, repos, requests, repoIDs, verified := make([]string, n), make([]string, n), make([]string, n), make([]string, n), make([]bool, n)
 	for i, id := range ids {
 		named := w.named[id]
 		runs[i], verified[i], repos[i], requests[i] = named.owner.run, named.owner.verified, named.owner.repo, named.request
+		repoIDs[i] = named.repoID
 	}
-	if _, err := tx.Exec(ctx, recordWrites, ids, runs, verified, repos, requests); err != nil {
+	if _, err := tx.Exec(ctx, recordWrites, ids, runs, verified, repos, requests, repoIDs); err != nil {
 		return fmt.Errorf("store: record request writes: %w", err)
 	}
 	return nil

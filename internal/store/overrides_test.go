@@ -91,7 +91,7 @@ func (l overrideLedger) count(query store.OverrideQuery) store.OverrideCount {
 // judgedAt, never re-armed.
 func judging() store.OverrideQuery {
 	return store.OverrideQuery{
-		Repository: repoA, BaseBranch: overrideBranch, PullRequest: "999", Rule: overrideRule, Limit: decimal.MustParse("5"), At: judgedAt,
+		Repository: store.Repo{Name: repoA}, BaseBranch: overrideBranch, PullRequest: "999", Rule: overrideRule, Limit: decimal.MustParse("5"), At: judgedAt,
 	}
 }
 
@@ -289,14 +289,18 @@ func TestTheOverrideRecordMigratesOntoALedgerOfTheReleaseBefore(t *testing.T) {
 		t.Fatal(err)
 	}
 	a, _ := tenants(t, db)
-	s := open(t, db)
-	if _, err := s.Ingest(ctx, a, batch(record(rowID(1), "1", "exact", "token_verified"))); err != nil {
+	err = inTenant(t, connect(t, db.OwnerURL), a, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, insertEarlierWrite, rowID(1), repoA, prA, "1")
+		return err
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if err := store.Migrate(ctx, db.OwnerURL); err != nil {
 		t.Fatal(err)
 	}
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	s := open(t, db)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,7 +366,7 @@ func TestTheDemotionRecordIsAppendOnlyAndKeepsATermOnce(t *testing.T) {
 	l := newOverrideLedger(t)
 	ctx := context.Background()
 	record := open(t, l.db).DemotionRecord()
-	if _, found, err := record.Demotion(ctx, l.tenant, repoA, overrideBranch, overrideRule); found || err != nil {
+	if _, found, err := record.Demotion(ctx, l.tenant, store.Repo{Name: repoA}, overrideBranch, overrideRule); found || err != nil {
 		t.Fatalf("a rule no verdict moved: found %t, %v", found, err)
 	}
 	started := judgedAt.Add(-48 * time.Hour)
@@ -374,14 +378,14 @@ func TestTheDemotionRecordIsAppendOnlyAndKeepsATermOnce(t *testing.T) {
 	again := keep(t, record, l.tenant, demotionOf(rearmed, rearmed.Add(time.Hour)))
 	requireDemotion(t, again, demotionOf(rearmed, rearmed.Add(time.Hour)))
 	requireDemotion(t, keep(t, record, l.tenant, demotionOf(rearmed, time.Time{})), again)
-	if _, found, err := record.Demotion(ctx, l.another, repoA, overrideBranch, overrideRule); found || err != nil {
+	if _, found, err := record.Demotion(ctx, l.another, store.Repo{Name: repoA}, overrideBranch, overrideRule); found || err != nil {
 		t.Fatalf("another tenant read the demotion: found %t, %v", found, err)
 	}
 	// The same term at another base branch is that branch's own.
 	release := demotionOf(time.Time{}, started.Add(2*time.Hour))
 	release.BaseBranch = "release"
 	requireDemotion(t, keep(t, record, l.tenant, release), release)
-	if kept, _, err := record.Demotion(ctx, l.tenant, repoA, overrideBranch, overrideRule); err != nil || !kept.Rearmed.Equal(again.Rearmed) || !kept.From.Equal(again.From) {
+	if kept, _, err := record.Demotion(ctx, l.tenant, store.Repo{Name: repoA}, overrideBranch, overrideRule); err != nil || !kept.Rearmed.Equal(again.Rearmed) || !kept.From.Equal(again.From) {
 		t.Fatalf("a term at release moved main's demotion: %+v, %v", kept, err)
 	}
 

@@ -132,7 +132,7 @@ func TestAKeyNamingTwoPullRequestsCountsOnEach(t *testing.T) {
 		}
 	}
 	for pr, wantRows := range map[string]int64{prA: 1, "13": 1} {
-		rows, usd, err := s.GatewaySpend(ctx, a, repoA, pr)
+		rows, usd, err := s.GatewaySpend(ctx, a, store.Repo{Name: repoA}, pr)
 		if err != nil {
 			t.Fatal(err)
 		}

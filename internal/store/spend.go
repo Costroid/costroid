@@ -32,8 +32,9 @@ type AttestedSpend struct {
 
 const (
 	insertSpend = `
-INSERT INTO credential_spend (tenant_id, key_sha256, spend, attesting_repo, attesting_run_id, attesting_run_attempt)
-VALUES (costroid_tenant(), $1, $2, $3, $4, $5)
+INSERT INTO credential_spend (tenant_id, key_sha256, spend, attesting_repo, attesting_run_id, attesting_run_attempt,
+	attesting_repo_id)
+VALUES (costroid_tenant(), $1, $2, $3, $4, $5, $6)
 ON CONFLICT DO NOTHING`
 	selectKeySpend = `SELECT spend FROM credential_spend WHERE key_sha256 = $1`
 
@@ -44,20 +45,24 @@ ON CONFLICT DO NOTHING`
 	// named the pull request for, whether a row of it arrived or not. The
 	// figure adds up the spend of the keys of both, each key once. The rows it
 	// stands behind are counted's, and none while a key in named holds no
-	// spend: a figure that leaves out a run's count stands behind no row.
+	// spend: a figure that leaves out a run's count stands behind no row. A
+	// row's run and its key's are one repository by their ids when both keep
+	// one, and by their names otherwise.
 	pullRequestSpend = `
 WITH counted AS (
 	SELECT m.key_sha256
 	FROM ledger_rows f
 	JOIN credential_attestations m ON m.key_sha256 = f.document->>'SubAccountId'
-		AND m.repo = f.repo AND m.workflow_run_id = f.workflow_run_id AND m.run_attempt = f.run_attempt
+		AND coalesce(m.repo_id = f.repo_id, m.repo = f.repo)
+		AND m.workflow_run_id = f.workflow_run_id AND m.run_attempt = f.run_attempt
 	JOIN credential_spend g ON g.key_sha256 = m.key_sha256
-	WHERE f.repo = $1 AND f.pr = $2 AND f.budget_eligible AND f.credential_basis = 'minted'
+	WHERE f.repo = ANY($1::text[]) AND f.pr = $2 AND ($3::text IS NULL OR f.repo_id IS NULL OR f.repo_id = $3)
+		AND f.budget_eligible AND f.credential_basis = 'minted'
 ), named AS (
 	SELECT m.key_sha256
 	FROM credential_pulls p
 	JOIN credential_attestations m ON m.key_sha256 = p.key_sha256
-	WHERE m.repo = $1 AND p.pr = $2
+	WHERE m.repo = ANY($1::text[]) AND p.pr = $2 AND ($3::text IS NULL OR m.repo_id IS NULL OR m.repo_id = $3)
 ), uncounted AS (
 	SELECT FROM named n WHERE NOT EXISTS (SELECT FROM credential_spend g WHERE g.key_sha256 = n.key_sha256)
 )
@@ -83,7 +88,7 @@ func (s *Store) AttestSpend(ctx context.Context, tenant TenantID, attested Attes
 			return ErrNotMinted
 		}
 		tag, err := tx.Exec(ctx, insertSpend, attested.Key.KeySHA256, attested.Spend, attested.Key.Repository,
-			attested.AttestingRunID, attested.AttestingRunAttempt)
+			attested.AttestingRunID, attested.AttestingRunAttempt, emptyAsNull(attested.Key.RepositoryID))
 		if err != nil {
 			return fmt.Errorf("store: keep the gateway's spend: %w", err)
 		}
@@ -110,11 +115,16 @@ func (s *Store) AttestSpend(ctx context.Context, tenant TenantID, attested Attes
 // for every key an attesting run named the pull request for, whether a row of
 // it arrived or not: each key once. rows counts the eligible rows on the first
 // kind of key, and is 0 while a key of the second kind holds no spend, so a
-// figure that leaves out a run's count stands behind no row.
-func (s *Store) GatewaySpend(ctx context.Context, tenant TenantID, repo, pr string) (rows int64, usd decimal.Decimal, err error) {
+// figure that leaves out a run's count stands behind no row. It reads the
+// rows and the attestations of the repository, as Repo says which.
+func (s *Store) GatewaySpend(ctx context.Context, tenant TenantID, repo Repo, pr string) (rows int64, usd decimal.Decimal, err error) {
 	err = s.inTenant(ctx, tenant, func(tx pgx.Tx) error {
+		names, err := repo.names(ctx, tx)
+		if err != nil {
+			return err
+		}
 		var total string
-		if err := tx.QueryRow(ctx, pullRequestSpend, repo, pr).Scan(&rows, &total); err != nil {
+		if err := tx.QueryRow(ctx, pullRequestSpend, names, pr, emptyAsNull(repo.ID)).Scan(&rows, &total); err != nil {
 			return fmt.Errorf("store: read the gateway's spend: %w", err)
 		}
 		parsed, err := decimal.Parse(total)

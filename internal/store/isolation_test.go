@@ -162,7 +162,7 @@ func TestATenantReadsOnlyItsOwnRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	for tenant, want := range map[store.TenantID]string{a: "1.5", b: "2.5"} {
-		lines, err := s.PullRequest(ctx, tenant, repoA, prA)
+		lines, err := s.PullRequest(ctx, tenant, store.Repo{Name: repoA}, prA)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +276,7 @@ func TestTheStoreLeavesNoTenantOnAPooledConnection(t *testing.T) {
 	if _, err := s.Ingest(ctx, a, batch(record(rowID(1), "1", "exact", "token_verified"))); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.PullRequest(ctx, a, repoA, prA); err != nil {
+	if _, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA); err != nil {
 		t.Fatal(err)
 	}
 	seen, err := s.SessionTenant(ctx)
@@ -423,7 +423,7 @@ func TestIngestIsIdempotentOnRowID(t *testing.T) {
 	if receipt.Inserted != 1 || receipt.Duplicates != 1 {
 		t.Fatalf("%+v", receipt)
 	}
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestAFailedBatchWritesNothingAtAll(t *testing.T) {
 	failing.Drops = map[string]int64{"prompt": 1}
 	_, err := s.Ingest(ctx, a, failing)
 	requireSQLState(t, err, checkViolation)
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,7 +564,7 @@ func TestBudgetEligibilityIsDerivedByTheDatabase(t *testing.T) {
 	if _, err := s.Ingest(ctx, a, records); err != nil {
 		t.Fatal(err)
 	}
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -618,7 +618,7 @@ func TestCostsSurviveTheDatabaseToTwelveDigits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -688,7 +688,7 @@ func TestABatchMixingNewAndStoredRowsWritesOnlyTheNew(t *testing.T) {
 	if receipt.Inserted != 1 || receipt.Duplicates != 1 {
 		t.Fatalf("%+v", receipt)
 	}
-	lines, err := s.PullRequest(ctx, a, repoA, prA)
+	lines, err := s.PullRequest(ctx, a, store.Repo{Name: repoA}, prA)
 	if err != nil {
 		t.Fatal(err)
 	}

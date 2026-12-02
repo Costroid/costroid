@@ -113,6 +113,6 @@ func estimateRecord(c *charge, joined joinResult) store.Record {
 	estimate.Tags = tags
 	return store.Record{
 		Row: estimate.Row(), RunAttempt: joined.attempt, Actor: joined.actor, Event: joined.event,
-		TokenCommitSHA: joined.tokenSHA, HeadBasis: joined.headBasis,
+		TokenCommitSHA: joined.tokenSHA, HeadBasis: joined.headBasis, RepositoryID: joined.repoID,
 	}
 }

@@ -36,7 +36,7 @@ func unnamed(r store.Record) store.Record {
 // pullLines reads a pull request's lines of repoA.
 func (l ledger) pullLines(t *testing.T, pr string) []store.Line {
 	t.Helper()
-	lines, err := l.s.PullRequest(context.Background(), l.tenant, repoA, pr)
+	lines, err := l.s.PullRequest(context.Background(), l.tenant, store.Repo{Name: repoA}, pr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +323,8 @@ func TestTheLedgerViewReadsOnlyItsTenant(t *testing.T) {
 }
 
 // insertEarlierWrite writes a token-verified cache write row of a run's pull
-// request, as the service wrote one before owners.
+// request in the columns every release has written, as a release before
+// owners, or before repository ids, wrote one.
 const insertEarlierWrite = `
 INSERT INTO focus_rows (
 	tenant_id, row_id, billing_currency, service_category, sku_meter, consumed_unit, consumed_quantity,
@@ -375,11 +376,14 @@ func TestARowStoredBeforeStatementsHadOwnersReadsAsItWas(t *testing.T) {
 		return text + "\n" + recorded
 	}
 	before := snapshot()
-	if err := store.Migrate(ctx, db.OwnerURL); err != nil {
+	if err := store.MigrateFrom(ctx, db.OwnerURL, migrationsBefore(t, repositoryIDMigration)); err != nil {
 		t.Fatal(err)
 	}
 	if after := snapshot(); after != before {
 		t.Fatalf("the migration changed stored rows:\n%s\nwas\n%s", after, before)
+	}
+	if err := store.Migrate(ctx, db.OwnerURL); err != nil {
+		t.Fatal(err)
 	}
 	s := open(t, db)
 	l := ledger{db: db, s: s, tenant: a}

@@ -58,7 +58,7 @@ func (l *memoryLedger) Ingest(_ context.Context, _ store.TenantID, batch store.B
 	return store.Receipt{Inserted: len(batch.Records)}, nil
 }
 
-func (l *memoryLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (l *memoryLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return nil, nil
 }
 
@@ -138,7 +138,7 @@ func (l *memoryLedger) heldSpend(key string) (string, bool) {
 	return "", false
 }
 
-func (l *memoryLedger) GatewaySpend(context.Context, store.TenantID, string, string) (int64, decimal.Decimal, error) {
+func (l *memoryLedger) GatewaySpend(context.Context, store.TenantID, store.Repo, string) (int64, decimal.Decimal, error) {
 	return 0, decimal.Decimal{}, nil
 }
 

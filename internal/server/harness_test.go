@@ -194,7 +194,7 @@ func (m *memoryLedger) Ingest(_ context.Context, tenant store.TenantID, batch st
 	return receipt, nil
 }
 
-func (m *memoryLedger) PullRequest(context.Context, store.TenantID, string, string) ([]store.Line, error) {
+func (m *memoryLedger) PullRequest(context.Context, store.TenantID, store.Repo, string) ([]store.Line, error) {
 	return nil, nil
 }
 
