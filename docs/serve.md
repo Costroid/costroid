@@ -71,6 +71,8 @@ costroid keys revoke 3f1c...
 
 Repository, run, attempt, actor and event come from the CI token, never from the payload. A stated repository, run or pull request that disagrees rejects the whole request with `JOIN_KEY_MISMATCH`, and nothing is stored.
 
+A row whose `Tags` names one `costroid/` key twice rejects the whole request with `ROW_INVALID`, under any bearer. JSON reads such an object as the last of the two values, and neither statement says it is the true one.
+
 The pull request comes from the token's ref, `refs/pull/<n>/merge`, on GitHub. A token that names none, such as one from a `push` run, cannot prove a stated pull request, so the statement is discarded. No GitLab token names a merge request: `ref_path` is the source branch there. A GitLab row therefore has no pull request and stays out of the per-PR view.
 
 `costroid/commit_sha` means the head commit, the value of `vcs.ref.head.revision`. A token proves it only on a `push`, where the token's `sha` is the tip of the ref. On every other event the token's `sha` may be another commit, so the two are kept apart:
@@ -397,6 +399,31 @@ No App delivered to this route: the App is not created yet. These fields were re
 - `installation.account.login`. The REST schema allows an enterprise as the account, which has no login. Such a delivery answers 400.
 - `repositories` on `created`, and `repositories_added` and `repositories_removed`, each item with `id` and `full_name`. GitHub's page says of `repositories_removed`: "When repository_selection changes from all to selected, this array is empty." The table then keeps repositories the installation no longer reaches.
 - `check_run.pull_requests[0].base.ref`, the base branch whose head holds `costroid.yml`. The page does not describe the items of `pull_requests`.
+
+## Where the service differs from the integration contract
+
+Costroid Platform receives what Costroid sends under the [integration contract](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7), version 0.7. `costroid serve` receives part of the same traffic: rows, a gateway key's attestation and the key's spend. It receives no merge fact, reconciliation result, installation proof or quota read, and takes no integration token. Its paths are the ones [Paths](#paths) lists.
+
+A test sends each example of the contract that the service receives to the service, on Postgres, and holds the answer to the contract's. Where the answer differs, a row below says how and why, and the test fails on a difference this table does not state.
+
+| Where | The contract | The service | Why |
+| --- | --- | --- | --- |
+| A write the ledger keeps | `201` with the stored attestation or spend, and `200` with it for a repeat | `204` with no body, for both | The sender reads nothing back. The ledger keeps what it sent |
+| Input | `400` `TOOL_INPUT_INVALID` | `400` `BODY_MALFORMED`, or `QUERY_INVALID` for the key id in the spend's path | The service's own codes, which each of its paths answers |
+| A run token that fails | `403` `RUN_TOKEN_INVALID` | `401` `AUTH_TOKEN_INVALID` | The run token is the bearer. No integration token stands beside it, so a token that fails leaves the request with no caller |
+| The owner | `409` `INSTALLATION_NOT_BOUND`, or `403` `RUN_TOKEN_OWNER_MISMATCH` | `403` `TENANT_NOT_BOUND` | A request names no installation. The token's owner is bound to a tenant with `--bind`, or no tenant takes the request |
+| The order of checks | The bearer, the input, the installation's binding, then the run token | The run token, the tenant its owner names, the run's protection, then the body | The run token is the bearer and names the tenant, so nothing is read before it verifies |
+| The audience | One string for each key, run, attempt and write | One audience, `COSTROID_OIDC_AUDIENCE`, as a string or in a list | The service names itself once. In place of an audience for each write, the store takes one attestation and one figure from a run and attempt, so a run's token, leaked or not, writes at most one of each |
+| The gateway's environment | No such rule | A token from a job outside `COSTROID_GATEWAY_ENVIRONMENT` answers `403` `ATTESTATION_FORBIDDEN` | The service's own check, beside the contract's. The gateway recipe's jobs reach that environment anyway |
+| A closing run's second figure | A figure for a key that holds none is stored, `201` | A closing run and attempt that wrote one key's figure answers `409` `CREDENTIAL_SPEND_HELD` for another key | One closing run closes one key, and the bound stands where the audience would |
+| The rows | A CSV of `focus-row/v0.6` rows, to `PUT /exports/{batch_id}` | JSON lines of row versions 0.1 to 0.3, as `costroid run --out` writes them, to `POST /v1/rows` | The service reads what the wrapper writes, and prices it |
+| A row's provider | The row's own cost columns, for any provider | Its price from the token count, for a provider the pinned catalog has a sheet for. Any other answers `422` `PROVIDER_UNKNOWN` | The service never keeps a sender's figure for an agent's row, and never stores one at zero |
+| A row's cost basis | `measured`, `list_equivalent`, `estimate`, `billed` or `derived` | `measured`, `list_equivalent` or `estimate`. Any other answers `422` `ROW_INVALID` | No path of the service stores a provider's bill, and it holds no GPU cost to derive a rate from |
+| A batch | `202`, and the batch's verdict later from `GET /exports/{batch_id}` | `200` with the request's counts, once its rows are stored | The service stores a request whole before it answers, and keeps no batch |
+| A batch the contract fails | Accepted, then failed with `ROW_ORIGIN_REFUSED`, `UNPARSEABLE_FILE` or `ROW_IDENTITY_MISMATCH` | Refused and nothing stored: `422` `ROW_INVALID` naming the line, or `403` `JOIN_KEY_MISMATCH` | As for a batch. A row that states `costroid/origin` states a tag the service's row versions do not define |
+| A row without a run token | A `token_verified` row fails its batch, `RUN_TOKEN_MISSING` | Sent with an ingest key, the row is stored `unverified` and `unattributed` | The ledger grades each row itself and never reads a stated `run_identity`, so the row claims nothing the ledger keeps |
+| A pull request the token does not name | The row's pull request is stored as stated | The stated pull request is discarded, and the row is on no pull request | Only a token proves a pull request, and the per-PR view reads proven ones alone |
+| The run token's event and ref | `event_name` and `ref` are required strings, and a token names pull request `n` only on a `pull_request` run with `ref` `refs/pull/<n>/merge` | Neither is required, and `ref` alone names the pull request | A `ref` of that form is the merge commit of that pull request, whichever event ran on it. A token without it names none |
 
 ## Checks
 

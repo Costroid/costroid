@@ -1442,3 +1442,43 @@ func TestARowWithNoContextTierPricesAtTheHighestTier(t *testing.T) {
 		}
 	}
 }
+
+// TestARowWhoseTagsNameOneKeyTwiceIsRefused sends rows whose Tags name one
+// costroid/ key twice. JSON reads such an object as the last of the two
+// values, so the row would be kept under one of two stated pull requests.
+// Each request is refused and stores nothing, whichever value comes last and
+// whatever the bearer. A tag outside the convention named twice is dropped,
+// as every such tag is.
+func TestARowWhoseTagsNameOneKeyTwiceIsRefused(t *testing.T) {
+	for name, tc := range map[string]struct {
+		bearer func(w *world) string
+		twice  string
+		status int
+	}{
+		"the token's pull request last, under its token": {(*world).token, `"costroid/pr":"1499","costroid/pr":"` + acmePull + `"`, http.StatusUnprocessableEntity},
+		"another pull request last, under an ingest key": {func(*world) string { return acmeKey }, `"costroid/pr":"` + acmePull + `","costroid/pr":"1499"`, http.StatusUnprocessableEntity},
+		"a tag outside the convention":                   {(*world).token, `"team":"a","team":"b"`, http.StatusOK},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, ledger := memoryWorld(t)
+			r := row("req-1", focus.Output, 100)
+			tagged, err := json.Marshal(tags(r))
+			if err != nil {
+				t.Fatal(err)
+			}
+			r["Tags"] = "tags"
+			line, err := json.Marshal(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			members := append(bytes.TrimSuffix(tagged, []byte("}")), ","+tc.twice+"}"...)
+			line = bytes.Replace(line, []byte(`"tags"`), members, 1)
+			got := w.rows(tc.bearer(w), append(line, '\n')).want(t, tc.status)
+			if tc.status != http.StatusOK {
+				if got.code(t) != codeInvalidRow || len(ledger.stored(t, tenantA)) != 0 {
+					t.Fatalf("%s, %d rows stored", got.body, len(ledger.stored(t, tenantA)))
+				}
+			}
+		})
+	}
+}

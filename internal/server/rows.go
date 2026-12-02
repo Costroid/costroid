@@ -379,8 +379,11 @@ func (f rowFields) tagMap(c *charge, drops map[string]int64) (map[string]string,
 	if !ok {
 		return nil, invalidRow(f.line, "Tags is absent")
 	}
-	var tags map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &tags); err != nil {
+	tags, err := tagObject(raw)
+	if errors.Is(err, errTagTwice) {
+		return nil, invalidRow(f.line, "Tags names one costroid/ key twice")
+	}
+	if err != nil {
 		return nil, invalidRow(f.line, "Tags is not an object")
 	}
 	read := map[string]string{}
@@ -399,6 +402,45 @@ func (f rowFields) tagMap(c *charge, drops map[string]int64) (map[string]string,
 		read[key] = text
 	}
 	return read, nil
+}
+
+var (
+	errTagTwice  = errors.New("server: Tags names a costroid/ key twice")
+	errNotObject = errors.New("server: Tags is not an object")
+)
+
+// tagObject reads a Tags object's members. A JSON object that names one key
+// twice reads as the last of the two, so such a row states two facts and
+// neither says it is the true one: an object that names a costroid/ key twice
+// answers errTagTwice. A null object holds no member.
+func tagObject(raw json.RawMessage) (map[string]json.RawMessage, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	open, err := decoder.Token()
+	switch {
+	case err != nil:
+		return nil, errNotObject
+	case open == nil:
+		return nil, nil
+	case open != json.Delim('{'):
+		return nil, errNotObject
+	}
+	tags := map[string]json.RawMessage{}
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return nil, errNotObject
+		}
+		key, _ := token.(string)
+		var value json.RawMessage
+		if err := decoder.Decode(&value); err != nil {
+			return nil, errNotObject
+		}
+		if _, named := tags[key]; named && strings.HasPrefix(key, "costroid/") {
+			return nil, errTagTwice
+		}
+		tags[key] = value
+	}
+	return tags, nil
 }
 
 // userTag drops a tag outside the convention: a free-form key and value are
