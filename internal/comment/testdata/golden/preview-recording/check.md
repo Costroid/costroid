@@ -1,10 +1,10 @@
 # Title
 
-No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.
+No budget set: the recorded run cost USD 0.10 at list (Measured). No rule decides this check.
 
 # Summary
 
-**No budget set: this run cost USD 0.10 at list (Measured). No rule decides this check.**
+**No budget set: the recorded run cost USD 0.10 at list (Measured). No rule decides this check.**
 
 These figures are from the demo's recorded run, and are no spend of yours.
 
@@ -21,7 +21,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 No cap held this run. Cap: USD 0.05, which nothing enforced. Cost: USD 0.10 at list (Measured), USD 0.05 and 1000000 tokens over the cap.
 
-No rule applied: `costroid.yml` in this directory sets no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
+No rule applied: there is no `costroid.yml` in this directory, and the defaults set no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
 
 Agents: `codex`. Models: `gpt-5.5`. 1 row, catalog `0.1.0`, prices read 2026-11-01.
 

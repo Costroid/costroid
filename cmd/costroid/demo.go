@@ -4,17 +4,20 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	catalogdata "github.com/Costroid/costroid/catalog"
 	"github.com/Costroid/costroid/internal/accuracy"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
@@ -151,15 +154,63 @@ func writeDemoRows(state, path string, force bool, stderr io.Writer) int {
 	if _, err := io.WriteString(focus.Shaped(&marked, mark), rows); err != nil {
 		return cli.Fail(stderr, fmt.Errorf("mark the recorded rows: %w", err))
 	}
+	recorded, err := recordingOf(rows)
+	if err != nil {
+		return cli.Fail(stderr, err)
+	}
 	switch err := createFile(path, marked.Bytes(), force); {
 	case errors.Is(err, fs.ErrExist):
 		return cli.Fail(stderr, fmt.Errorf("%s exists: pass --force to replace it", path))
 	case err != nil:
 		return cli.Fail(stderr, err)
 	}
-	cli.Say(stderr, "costroid: wrote the %d rows of the demo's recorded run to %s, each marked costroid/origin recording\n", strings.Count(rows, "\n"), path)
-	cli.Say(stderr, "%s\n", nextAfterDemoOut(path))
+	cli.Say(stderr, "costroid: wrote %s, the %d rows of the demo's recorded run of %s\n", path, recorded.rows, recorded.day)
+	cli.Say(stderr, "costroid: the rows are priced with catalog %s, %s\n", recorded.catalog, recorded.carried())
+	_, err = os.Stat(configFile)
+	cli.Say(stderr, "%s\n", nextAfterDemoOut(path, !errors.Is(err, fs.ErrNotExist)))
 	return 0
+}
+
+// recording is what demo --out says of the recorded run it writes: how many
+// rows, the UTC day the run was recorded on, and the catalog that priced
+// them. The rows of the default state are written again from the recording
+// at each release of the catalog, and the capped state's keep the catalog
+// they were priced with, so the catalog is read from the rows and never
+// taken for the binary's.
+type recording struct {
+	rows         int
+	day, catalog string
+}
+
+// recordingOf reads those facts from a recording's rows: the day of its
+// earliest request and the catalog its rows name.
+func recordingOf(rows string) (recording, error) {
+	var found recording
+	var first time.Time
+	for line := range strings.Lines(rows) {
+		var row struct {
+			Start   time.Time `json:"ChargePeriodStart"`
+			Catalog string    `json:"x_CostroidCatalogVersion"`
+		}
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
+			return recording{}, fmt.Errorf("read the recorded rows: %w", err)
+		}
+		if found.rows == 0 || row.Start.Before(first) {
+			first = row.Start
+		}
+		found.rows, found.catalog = found.rows+1, row.Catalog
+	}
+	found.day = first.UTC().Format(time.DateOnly)
+	return found, nil
+}
+
+// carried says whether the catalog that priced the rows is the one this
+// binary carries, which costroid version names.
+func (r recording) carried() string {
+	if r.catalog == catalogdata.Version {
+		return "which this binary carries"
+	}
+	return "and this binary carries " + catalogdata.Version
 }
 
 // printDemo prints the comment on stdout. For a terminal it then names the

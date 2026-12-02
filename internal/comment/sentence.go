@@ -48,6 +48,16 @@ type telling struct {
 	besideEstimates bool
 	// request is what the host calls the change the run was for.
 	request string
+	// recording says the figures are the demo's recorded run's, which the
+	// object has no word for.
+	recording bool
+}
+
+// recordingShown reports figures that are the demo's recorded run's: a
+// reader holds the rows costroid demo --out writes, and no run of theirs
+// spent them.
+func (i Input) recordingShown() bool {
+	return i.State == Reported && i.Ledger.Recording
 }
 
 // telling is the result object the report writes, so the sentence and the
@@ -62,6 +72,7 @@ func (i Input) telling() telling {
 	if i.approved() {
 		told.approval = i.Approval
 	}
+	told.recording = i.recordingShown()
 	return told
 }
 
@@ -418,7 +429,7 @@ func (b telling) keptClaim(result policy.Result, said cut) claim {
 
 // undecided is the sentence for a check no rule decided, for the reason
 // given, with what the run cost after it.
-func (b Block) undecided(why string, said cut) claim {
+func (b telling) undecided(why string, said cut) claim {
 	return claim{state: "Not decided", figure: why + ". " + capital(b.runCost(said))}
 }
 
@@ -562,7 +573,7 @@ func atList(bases []string) string {
 
 // runCost says what the run cost, figure by figure, each with its currency
 // and basis. Withheld, it says how the run was priced and names no amount.
-func (b Block) runCost(said cut) string {
+func (b telling) runCost(said cut) string {
 	if b.Amounts != amountsShown {
 		return b.subject() + " was priced " + b.figures(said)
 	}
@@ -571,9 +582,10 @@ func (b Block) runCost(said cut) string {
 
 // subject names the run the figures are: this pull request's own, or the
 // recorded run a report shows in its place, so no sentence gives a recorded
-// run's cost as the pull request's.
-func (b Block) subject() string {
-	if b.Recorded != nil {
+// run's cost as the pull request's. The demo's recorded run is one too, and
+// no spend of the reader's.
+func (b telling) subject() string {
+	if b.Recorded != nil || b.recording {
 		return "the recorded run"
 	}
 	return "this run"

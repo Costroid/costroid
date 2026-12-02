@@ -211,7 +211,9 @@ func line(lines []string, i int) string {
 // a merge request. No command of costroid's opens one, so doctor's line there
 // names the page. validate names the command that writes rows to try its
 // file on, which works before any agent has run, and demo --out then names
-// the command that holds them to it.
+// the command that holds them to it. Where no costroid.yml is in the
+// directory yet, demo --out names the same command and no file: the verdict
+// it gives says that none is there and which key sets a budget.
 const (
 	nextAfterDemo           = "Next: costroid init github --agent claude writes the workflow that posts this."
 	nextAfterInit           = "Next: costroid doctor checks this repository before its first pull request."
@@ -220,13 +222,19 @@ const (
 	nextAfterDoctorOnGitLab = "Next: open a merge request, as " + cli.Documentation + "/recipes#gitlab-ci says."
 	nextAfterValidate       = "Next: costroid demo --out FILE writes a recorded run's rows to try this file on."
 	nextAfterDemoRows       = "Next: costroid policy --rows FILE holds these rows to costroid.yml here."
+	nextAfterDemoRowsAlone  = "Next: costroid policy --rows FILE gives the verdict on these rows."
 )
 
 // nextAfterDemoOut is demo --out's next step, with the file it has just
 // written in place of FILE, as a shell reads it: the reader holds that file,
-// so the line is the command to type.
-func nextAfterDemoOut(path string) string {
-	return strings.Replace(nextAfterDemoRows, "FILE", cli.CommandLine([]string{path}), 1)
+// so the line is the command to type. settings says a costroid.yml is in
+// the directory for the rows to be held to.
+func nextAfterDemoOut(path string, settings bool) string {
+	next := nextAfterDemoRowsAlone
+	if settings {
+		next = nextAfterDemoRows
+	}
+	return strings.Replace(next, "FILE", cli.CommandLine([]string{path}), 1)
 }
 
 // printObject prints, under --json, one object on one line of stdout, which

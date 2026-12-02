@@ -81,15 +81,17 @@ costroid policy --rows rows.jsonl
 costroid report --preview --rows rows.jsonl
 ```
 
-`policy` holds the rows to the `costroid.yml` in the current directory. With `policy.run_budget_usd` set to `"0.01"` there, it prints:
+`demo --out` says, on standard error, which day's run the rows are and which catalog priced them. For this run that is the catalog the binary carries, which `costroid version` names: each release prices the recorded tokens again, at its catalog's prices for the run's day.
+
+`policy` holds the rows to the `costroid.yml` in the current directory. With no file there it says so, and names the key that sets a budget. With `policy.run_budget_usd` set to `"0.01"` there, it prints:
 
 ```text
 costroid: rows.jsonl holds the demo's recorded run: no spend of yours
-Warn-only: the commit that added this workflow to the base branch could not be read, so a rule that fails warns. Add enforce: true under policy in costroid.yml to enforce now.
-Over budget, warn-only: this run cost USD 0.0391529 at list (Measured), over the USD 0.01 run budget. After the warn-only period this fails the check.
+Warn-only: for 7 days from the commit that adds the workflow to the base branch, a rule that fails warns, and no such commit is read here. Add enforce: true under policy in costroid.yml to enforce now.
+Over budget, warn-only: the recorded run cost USD 0.0391529 at list (Measured), over the USD 0.01 run budget. After the warn-only period this fails the check.
 ```
 
-The first line is on standard error, and `--quiet` drops it. `report --preview` prints the comment a pull request would get, with the same verdict sentence, and says under it that the figures are the demo's recorded run's.
+The first line is on standard error, and `--quiet` drops it. At a terminal each sentence is wrapped at 80 columns and stands a blank line from the next. `report --preview` prints the comment a pull request would get, with the same verdict sentence, and says under it that the figures are the demo's recorded run's.
 
 Each row is as the recorded run wrote it, with one tag added: `costroid/origin`, with the value `recording`. The tag is how `policy` and the preview know whose rows they read. It is also why nothing takes the rows for spend of yours: `costroid export`, `emit-otlp`, `reconcile`, a report in a job and the ledger `costroid serve` hosts each refuse a file that holds such a row. A recording stands alone in its file, so `policy` and the preview refuse one mixed with other rows.
 

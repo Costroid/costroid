@@ -55,28 +55,46 @@ func TestARecordingIsReadByAPreviewAndRefusedInAJob(t *testing.T) {
 }
 
 // TestAPreviewOfARecordingSaysWhoseFiguresItShows holds the preview of the
-// demo's recorded run to the same preview of a run's own rows: the verdict
-// sentence and the machine block are the same, and the one difference is the
-// paragraph under the sentence, which says the figures are the demo's and no
-// spend of the reader's.
+// demo's recorded run to the same preview of a run's own rows. Its verdict
+// sentence names the recorded run where the other names this run, in the
+// comment, the check and the job summary alike, and a paragraph under the
+// sentence says the figures are the demo's and no spend of the reader's.
+// Nothing else differs. The machine block is the same, since the result
+// object has no word for a recording, and costroid policy's last line, which
+// is the sentence, names the recorded run too.
 func TestAPreviewOfARecordingSaysWhoseFiguresItShows(t *testing.T) {
 	states := goldenStates(t)
 	demo, own := states["preview-recording"], states["preview-no-cap-held"]
-	body, err := Comment(demo)
-	if err != nil {
-		t.Fatal(err)
-	}
-	plain, err := Comment(own)
-	if err != nil {
-		t.Fatal(err)
-	}
 	const said = "These figures are from the demo's recorded run, and are no spend of yours."
-	sentence := VerdictSentence(demo)
-	if !strings.Contains(body, "**"+sentence+"**\n\n"+said+"\n\n") || sentence != VerdictSentence(own) {
-		t.Errorf("the line does not stand under the verdict sentence:\n%s", body)
+	sentence, ownSentence := VerdictSentence(demo), VerdictSentence(own)
+	if sentence != strings.Replace(ownSentence, "this run cost", "the recorded run cost", 1) || sentence == ownSentence {
+		t.Errorf("the sentence of a recording is %q, and a run's own is %q", sentence, ownSentence)
 	}
-	if strings.Replace(body, said+"\n\n", "", 1) != plain {
-		t.Errorf("the preview of a recording differs from a run's by more than the line:\n%s", body)
+	for name, render := range map[string]func(Input) (string, error){
+		"the comment": Comment,
+		"the check": func(input Input) (string, error) {
+			check, err := Check(input)
+			return check.Summary, err
+		},
+		"the job summary": Summary,
+	} {
+		body, err := render(demo)
+		if err != nil {
+			t.Fatal(err)
+		}
+		plain, err := render(own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(body, "**"+sentence+"**\n\n"+said+"\n\n") {
+			t.Errorf("%s: the line does not stand under the verdict sentence:\n%s", name, body)
+		}
+		if strings.ReplaceAll(strings.Replace(body, said+"\n\n", "", 1), sentence, ownSentence) != plain {
+			t.Errorf("%s: the preview of a recording differs from a run's by more than its subject and the line:\n%s", name, body)
+		}
+	}
+	if check, err := Check(demo); err != nil || check.Title != sentence {
+		t.Errorf("the check's title is %q, and the sentence is %q: %v", check.Title, sentence, err)
 	}
 	if mine, theirs := copies(t, demo), copies(t, own); !maps.Equal(mine, theirs) {
 		t.Errorf("the recording's object differs from a run's:\n%v\n%v", mine, theirs)

@@ -62,6 +62,34 @@ func TestParseGivesEverySetQuietAndQuietsItsMessages(t *testing.T) {
 	}
 }
 
+// TestSaidReportsALineThatReachedStderr holds Said to what a terminal would
+// show of a command's stderr: nothing before the first line, nothing for a
+// line --quiet dropped, and a line once a warning or a note is written. A
+// writer that is no Messages has said nothing it can answer for.
+func TestSaidReportsALineThatReachedStderr(t *testing.T) {
+	var written bytes.Buffer
+	stderr := NewMessages(&written)
+	if err := Parse(flag.NewFlagSet("tally", flag.ContinueOnError), []string{"-q"}, stderr); err != nil || Said(stderr) {
+		t.Fatalf("before any line: %v, said %t", err, Said(stderr))
+	}
+	Say(stderr, "costroid: wrote %d rows\n", 3)
+	if Said(stderr) || written.Len() != 0 {
+		t.Errorf("a line --quiet dropped counts as said: %q", written.String())
+	}
+	fmt.Fprint(stderr, "costroid: warning: a row was skipped\n")
+	if !Said(stderr) {
+		t.Error("a warning does not count as said")
+	}
+	loud := NewMessages(&written)
+	Say(loud, "costroid: wrote %d rows\n", 3)
+	if !Said(loud) {
+		t.Error("a note that was printed does not count as said")
+	}
+	if Said(&written) {
+		t.Error("a writer that is no Messages reports a line")
+	}
+}
+
 // TestAMistypedFlagIsNeverSentToTheOneLetterQuiet holds the nearest flag to
 // a flag's long name: -q is one edit from every other letter.
 func TestAMistypedFlagIsNeverSentToTheOneLetterQuiet(t *testing.T) {

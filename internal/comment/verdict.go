@@ -216,7 +216,7 @@ func (i Input) nextStep() string {
 	case i.Verdict.Conclusion == policy.Failure && !i.approved() && i.AccountHost != AccountGitLab:
 		return "[The approval page](" + approvalPage + ") says how a reviewer approves a failed check."
 	case heldByWarnOnly(i.Verdict):
-		return warnOnlySentence(i.Verdict.WarnOnly)
+		return warnOnlySentence(i.Verdict.WarnOnly, i.Preview)
 	}
 	return ""
 }
@@ -291,7 +291,7 @@ func (i Input) policyNotes() string {
 	}
 	var notes []string
 	if unruled(*i.Verdict) {
-		notes = append(notes, noRuleApplied(i.configRead()))
+		notes = append(notes, noRuleApplied(i.configRead(), i.Preview && i.Verdict.Config == policy.ConfigAbsent))
 	}
 	notes = append(notes, passNotes(*i.Verdict, i.forkRows)...)
 	if attribution := i.attributionNote(); attribution != "" {
@@ -315,9 +315,10 @@ func LocalConfig(path string) string {
 // VerdictLines are what a terminal prints above the verdict sentence, one
 // sentence a line: why no rule ran or that none applied, each rule the
 // sentence does not name, and the warn-only period when it holds a rule. config
-// names the costroid.yml the verdict read, as LocalConfig does. The lines
-// carry no link. They are built from the verdict's closed fields and its
-// amounts, so no text from the pull request reaches them.
+// names the costroid.yml the verdict read, as LocalConfig does. The verdict is
+// an offline one, and the period's line is the one for it. The lines carry no
+// link. They are built from the verdict's closed fields and its amounts, so
+// no text from the pull request reaches them.
 func VerdictLines(input Input, config string) []string {
 	if input.Verdict == nil {
 		return nil
@@ -328,7 +329,7 @@ func VerdictLines(input Input, config string) []string {
 		lines = append(lines, problem)
 	}
 	if unruled(verdict) {
-		lines = append(lines, noRuleApplied(config))
+		lines = append(lines, noRuleApplied(config, verdict.Config == policy.ConfigAbsent))
 	}
 	lines = append(lines, packLines(&verdict, input.Amounts == AmountsShown)...)
 	if change := packChangeSentence(&verdict, input.request()); change != "" {
@@ -336,7 +337,7 @@ func VerdictLines(input Input, config string) []string {
 	}
 	lines = append(lines, input.otherRules(input.Amounts == AmountsShown, true)...)
 	if heldByWarnOnly(&verdict) {
-		lines = append(lines, warnOnlySentence(verdict.WarnOnly))
+		lines = append(lines, warnOnlySentence(verdict.WarnOnly, true))
 	}
 	if verdict.ConfigFromBase {
 		lines = append(lines, fromBase(input.request()))
@@ -370,9 +371,15 @@ func unruled(verdict policy.Verdict) bool {
 	return !ruled && verdict.Pack == nil && configSentence(verdict, "") == ""
 }
 
-// noRuleApplied says the costroid.yml named sets nothing a rule reads, and
-// names the key that sets a run budget.
-func noRuleApplied(config string) string {
+// noRuleApplied says why no rule applied, and names the key that sets a run
+// budget: the costroid.yml named sets nothing a rule reads. noFile says an
+// offline verdict found no file where config names one, and then the
+// defaults are what set no budget and no limit: costroid validate says of
+// the same directory that no file is there, and this line agrees with it.
+func noRuleApplied(config string, noFile bool) string {
+	if noFile {
+		return "No rule applied: there is no " + config + ", and the defaults set no budget and no limit. " + setBudget
+	}
 	return "No rule applied: " + config + " sets no budget and no limit. " + setBudget
 }
 
@@ -699,7 +706,13 @@ func totalBases(bases []string) string {
 // enforceNow is the one line that ends the warn-only period.
 const enforceNow = "Add `enforce: true` under `policy` in `costroid.yml` to enforce now."
 
-func warnOnlySentence(period policy.WarnOnly) string {
+// warnOnlySentence says why a rule that fails only warns, and the one line
+// that ends the period. A report in a job speaks of its own workflow. offline
+// says the verdict is costroid policy's or a preview's: no host was asked for
+// the commit that starts the period, and the reader may have no workflow, so
+// the line states the rule and that no such commit is read.
+func warnOnlySentence(period policy.WarnOnly, offline bool) string {
+	days := int(policy.WarnOnlyPeriod.Hours() / 24)
 	switch period.Reason {
 	case policy.PeriodNotOnBase:
 		return "Warn-only: this workflow is not on the base branch yet, so a rule that fails warns. " + enforceNow
@@ -707,8 +720,11 @@ func warnOnlySentence(period policy.WarnOnly) string {
 		ends, err := time.Parse(time.RFC3339, period.Ends)
 		if err == nil {
 			return fmt.Sprintf("Warn-only until %s: for %d days from the commit that added this workflow to the base branch, a rule that fails warns. %s",
-				ends.UTC().Format(instantLayout), int(policy.WarnOnlyPeriod.Hours()/24), enforceNow)
+				ends.UTC().Format(instantLayout), days, enforceNow)
 		}
+	}
+	if offline {
+		return fmt.Sprintf("Warn-only: for %d days from the commit that adds the workflow to the base branch, a rule that fails warns, and no such commit is read here. %s", days, enforceNow)
 	}
 	return "Warn-only: the commit that added this workflow to the base branch could not be read, so a rule that fails warns. " + enforceNow
 }

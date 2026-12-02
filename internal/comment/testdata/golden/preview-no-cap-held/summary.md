@@ -13,7 +13,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 
 No cap held this run. Cap: USD 0.05, which nothing enforced. Cost: USD 0.10 at list (Measured), USD 0.05 and 1000000 tokens over the cap.
 
-No rule applied: `costroid.yml` in this directory sets no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
+No rule applied: there is no `costroid.yml` in this directory, and the defaults set no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
 
 Agents: `codex`. Models: `gpt-5.5`. 1 row, catalog `0.1.0`, prices read 2026-11-01.
 

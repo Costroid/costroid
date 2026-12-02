@@ -332,7 +332,7 @@ func (i Input) recordedLine() string {
 // recordingLine stands under the verdict sentence of a preview of the demo's
 // recorded run, so no reader takes its figures for spend of their own.
 func (i Input) recordingLine() string {
-	if i.State != Reported || !i.Ledger.Recording {
+	if !i.recordingShown() {
 		return ""
 	}
 	return "These figures are from the demo's recorded run, and are no spend of yours."
@@ -639,7 +639,8 @@ func subscriptionSentence(subject string) string {
 
 func (i Input) view() view {
 	shown := i.Amounts == AmountsShown
-	sentence := VerdictSentence(i)
+	told := i.telling()
+	sentence := told.sentence()
 	result := view{
 		Marker:         Marker,
 		Sentence:       sentence,
@@ -688,7 +689,7 @@ func (i Input) view() view {
 		}
 		if figure.Subscription {
 			line.Mark += subscriptionMark
-			result.Subscription = subscriptionSentence(Block{Recorded: i.blockRecorded()}.subject())
+			result.Subscription = subscriptionSentence(told.subject())
 		}
 		line.Catalogs = spans(figure.Catalogs)
 		columns := tokenColumns(figure.Tokens)

@@ -300,7 +300,7 @@ func TestPreviewPrintsTheCommentWithoutAHost(t *testing.T) {
 		}
 		assertPreview(t, stdout)
 		for _, want := range []string{
-			"No rule applied: `costroid.yml` in this directory sets no budget and no limit.",
+			"No rule applied: there is no `costroid.yml` in this directory, and the defaults set no budget and no limit.",
 			"This is one run, not a total across runs.",
 			"(https://costroid.com/account/)",
 			"Machine block, the check run was not posted",
@@ -357,7 +357,8 @@ func TestPreviewRefusesJSON(t *testing.T) {
 
 // TestPreviewNamesThisDirectory holds the preview to what it read: the
 // costroid.yml in the working directory, never the base branch's, and a rows
-// file that is there.
+// file that is there. With no costroid.yml there it says that none is, and
+// with one that sets nothing a rule reads it names the file.
 func TestPreviewNamesThisDirectory(t *testing.T) {
 	outsideCI(t)
 	t.Setenv(installationVariable, "")
@@ -365,7 +366,8 @@ func TestPreviewNamesThisDirectory(t *testing.T) {
 	directory := t.TempDir()
 	t.Chdir(directory)
 	for config, want := range map[string]string{
-		"":                "No rule applied: `costroid.yml` in this directory sets no budget and no limit.",
+		"":                "No rule applied: there is no `costroid.yml` in this directory, and the defaults set no budget and no limit.",
+		"# no key set\n":  "No rule applied: `costroid.yml` in this directory sets no budget and no limit.",
 		"policy: [\n":     "No rule ran, so the check concludes neutral: `costroid.yml` in this directory is not valid",
 		demoFailingConfig: "Run budget: USD 0.01, from `policy.run_budget_usd` in `costroid.yml`.",
 	} {

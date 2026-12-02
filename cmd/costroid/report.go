@@ -528,7 +528,10 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 // so a preview written to a file is what the report would post. The verdict
 // sentence then goes to standard error as the last line, where a terminal
 // leaves the eye. Above it, a preview of the demo's recorded run says whose
-// figures the sentence states.
+// figures the sentence states. A pipe and a file get the two one to a line.
+// At a terminal the sentence is the last paragraph, wrapped, as costroid
+// policy and costroid demo end on it: a blank line under the note, and the
+// first of them a blank line under what the terminal shows above.
 func printPreview(stdout, stderr io.Writer, input comment.Input, rows rowsFile) error {
 	body, err := comment.Comment(input)
 	if err != nil {
@@ -537,10 +540,20 @@ func printPreview(stdout, stderr io.Writer, input comment.Input, rows rowsFile) 
 	if _, err := io.WriteString(stdout, body); err != nil {
 		return err
 	}
+	sentence, notes, terminal := comment.VerdictSentence(input), cli.Notes(stderr), cli.AtTerminal(stderr)
+	if terminal {
+		sentence = strings.TrimSuffix(wrap(sentence, terminalWidth), "\n")
+		if cli.AtTerminal(stdout) || cli.Said(stderr) {
+			fmt.Fprintln(notes)
+		}
+	}
 	if input.State == comment.Reported && input.Ledger.Recording {
 		sayRecording(stderr, rows)
+		if terminal {
+			fmt.Fprintln(notes)
+		}
 	}
-	_, err = fmt.Fprintln(cli.Notes(stderr), comment.VerdictSentence(input))
+	_, err = fmt.Fprintln(notes, sentence)
 	return err
 }
 

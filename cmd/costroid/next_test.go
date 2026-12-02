@@ -37,6 +37,7 @@ var nextSteps = []struct {
 	{line: nextAfterDoctorOnGitLab, after: "doctor", page: "recipes#gitlab-ci"},
 	{line: nextAfterValidate, after: "validate", names: []string{"demo", "--out", "FILE"}},
 	{line: nextAfterDemoRows, after: "demo --out", names: []string{"policy", "--rows", "FILE"}},
+	{line: nextAfterDemoRowsAlone, after: "demo --out with no costroid.yml here", names: []string{"policy", "--rows", "FILE"}},
 	{line: policy.NextAfterInvalidPack, after: "policy and report, under a pack that is not valid", names: []string{"policy", "--rows", "FILE", "--pack", "FILE"}},
 }
 

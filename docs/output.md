@@ -36,7 +36,7 @@ Every other command prints nothing on standard output unless `--json` is given: 
 
 A program reads a line whole, so into a pipe, a file or a job's log every command prints each line unbroken: one check of `costroid doctor` to a line, one sentence of `costroid policy` to a line, one `costroid:` line of `costroid init` to a line.
 
-At a terminal `costroid doctor`, `costroid init` and `costroid policy` wrap those lines at 80 columns for the person there. A check of `doctor` and a `costroid:` line of `init` carry on under their own text, so the state or the name stays the first word. `policy` sets its sentences a blank line apart, and the last paragraph is the verdict sentence. Nothing but the line breaks differs, and no word is broken: a path or an address wider than a line keeps a line to itself. The object `--json` prints is the same in both.
+At a terminal `costroid doctor`, `costroid init` and `costroid policy` wrap those lines at 80 columns for the person there. A check of `doctor` and a `costroid:` line of `init` carry on under their own text, so the state or the name stays the first word. So does a `costroid:` line of any other command that `--quiet` drops, such as the line that says what `costroid demo --out` or `costroid export --format` wrote. `policy` sets its sentences a blank line apart, the first of them a blank line under any line it printed above, and the last paragraph is the verdict sentence. `costroid report --preview` ends the same way on standard error: its note on a recorded run, then the verdict sentence as a paragraph. Nothing but the line breaks differs, and no word is broken: a path or an address wider than a line keeps a line to itself. The object `--json` prints is the same in both.
 
 ## `--quiet`
 

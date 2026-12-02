@@ -268,12 +268,18 @@ func printVerdict(stdout io.Writer, verdict policy.Verdict, lifetime *comment.Li
 	lines = append(lines, comment.VerdictSentence(report))
 	// A program reads one sentence a line. At a terminal each sentence is
 	// wrapped for the person there, a blank line apart, so the last
-	// paragraph is the verdict sentence.
+	// paragraph is the verdict sentence. What the command said above them,
+	// a warning or the note on a recording, is one more thing a paragraph
+	// stands a blank line under.
 	if cli.AtTerminal(stdout) {
 		for i, line := range lines {
 			lines[i] = strings.TrimSuffix(wrap(line, terminalWidth), "\n")
 		}
-		_, err = fmt.Fprintln(stdout, strings.Join(lines, "\n\n"))
+		apart := ""
+		if cli.AtTerminal(flags.warnings) && cli.Said(flags.warnings) {
+			apart = "\n"
+		}
+		_, err = fmt.Fprintln(stdout, apart+strings.Join(lines, "\n\n"))
 		return err
 	}
 	_, err = fmt.Fprintln(stdout, strings.Join(lines, "\n"))

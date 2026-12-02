@@ -9,9 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
+	catalogdata "github.com/Costroid/costroid/catalog"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
@@ -72,6 +74,18 @@ func rowTagsOf(t *testing.T, line string) (any, focus.Tags) {
 	return instance, tags
 }
 
+// catalogOf is the catalog version a row names.
+func catalogOf(t *testing.T, line string) string {
+	t.Helper()
+	var row struct {
+		Catalog string `json:"x_CostroidCatalogVersion"`
+	}
+	if err := json.Unmarshal([]byte(line), &row); err != nil || row.Catalog == "" {
+		t.Fatalf("the row names no catalog: %v\n%s", err, line)
+	}
+	return row.Catalog
+}
+
 // demoOut runs demo --out in a new directory and answers the file's path.
 func demoOut(t *testing.T) string {
 	t.Helper()
@@ -90,17 +104,48 @@ func demoOut(t *testing.T) string {
 // set that defines the value, which a measured row with the earlier version's
 // one value does not. demo prints no comment: standard output is empty, and
 // standard error says what was written and names the next command with the
-// file in it, quoted where a shell needs it. --quiet drops both lines.
+// file in it, quoted where a shell needs it. --quiet drops every line.
+//
+// What it says is three lines. The first names the file, then the rows and
+// the UTC day the run was recorded on, which the rows' own charge periods
+// state. The second names the catalog that priced the rows: the binary's own
+// for the run the demo shows, as costroid version names it, and for the
+// capped run the earlier one its rows keep, beside the binary's. The third is
+// the next step: with a costroid.yml in the directory, the command that holds
+// the rows to it, and with none, the same command and no file.
 func TestDemoWritesItsRecordedRows(t *testing.T) {
 	schema := recordingTags(t)
-	for state, recorded := range map[string]string{demoNeutral: demoRows, demoFailure: demoRows, demoCapped: demoCappedRows} {
-		path := filepath.Join(t.TempDir(), "rows.jsonl")
-		code, stdout, stderr := execute(t, "demo", "--state", state, "--out", path)
-		want := strings.Split(strings.TrimSuffix(recorded, "\n"), "\n")
-		said := fmt.Sprintf("costroid: wrote the %d rows of the demo's recorded run to %s, each marked costroid/origin recording\n", len(want), path)
-		if code != 0 || stdout != "" || stderr != said+"Next: costroid policy --rows "+path+" holds these rows to costroid.yml here.\n" {
+	const carried = catalogdata.Version
+	if _, version, _ := execute(t, "version"); !strings.Contains(version, ", catalog "+carried+",") {
+		t.Fatalf("costroid version names another catalog than %s: %q", carried, version)
+	}
+	for state, recorded := range map[string]struct{ rows, day, priced string }{
+		demoNeutral: {demoRows, "2026-11-07", "catalog " + carried + ", which this binary carries"},
+		demoFailure: {demoRows, "2026-11-07", "catalog " + carried + ", which this binary carries"},
+		demoCapped:  {demoCappedRows, "2026-11-01", "catalog 0.1.0, and this binary carries " + carried},
+	} {
+		t.Chdir(t.TempDir())
+		code, stdout, stderr := execute(t, "demo", "--state", state, "--out", "rows.jsonl")
+		want := strings.Split(strings.TrimSuffix(recorded.rows, "\n"), "\n")
+		said := fmt.Sprintf("costroid: wrote rows.jsonl, the %d rows of the demo's recorded run of %s\ncostroid: the rows are priced with %s\n", len(want), recorded.day, recorded.priced)
+		if code != 0 || stdout != "" || stderr != said+"Next: costroid policy --rows rows.jsonl gives the verdict on these rows.\n" {
 			t.Fatalf("%s: exit %d, stdout %q, stderr:\n%s", state, code, stdout, stderr)
 		}
+		for _, line := range strings.Split(strings.TrimSuffix(stderr, "\n"), "\n") {
+			if utf8.RuneCountInString(line) > usageWidth {
+				t.Errorf("%s: a line of demo --out rows.jsonl is past %d columns: %q", state, usageWidth, line)
+			}
+		}
+		for _, row := range want {
+			if !strings.Contains(row, `"ChargePeriodStart":"`+recorded.day+"T") || !strings.Contains(recorded.priced, "catalog "+catalogOf(t, row)+",") {
+				t.Fatalf("%s: a recorded row is of another day than %s, or names another catalog than %q:\n%s", state, recorded.day, recorded.priced, row)
+			}
+		}
+		writeFile(t, configFile, "policy:\n  run_budget_usd: \"5\"\n")
+		if code, _, stderr := execute(t, "demo", "--state", state, "--out", "rows.jsonl", "--force"); code != 0 || stderr != said+"Next: costroid policy --rows rows.jsonl holds these rows to costroid.yml here.\n" {
+			t.Fatalf("%s, with a costroid.yml in the directory: exit %d, stderr:\n%s", state, code, stderr)
+		}
+		path := "rows.jsonl"
 		written := readFile(t, path)
 		got := strings.Split(strings.TrimSuffix(written, "\n"), "\n")
 		if !strings.HasSuffix(written, "\n") || len(got) != len(want) {
@@ -126,8 +171,9 @@ func TestDemoWritesItsRecordedRows(t *testing.T) {
 	if code, _, stderr := execute(t, "demo", "--out", filepath.Join(t.TempDir(), "rows.jsonl"), "--quiet"); code != 0 || stderr != "" {
 		t.Errorf("--quiet: exit %d, stderr %q", code, stderr)
 	}
+	// The directory still holds the costroid.yml written above.
 	spaced := filepath.Join(t.TempDir(), "my rows.jsonl")
-	if code, _, stderr := execute(t, "demo", "--out", spaced); code != 0 || lineWith(stderr, "Next: ") != "Next: costroid policy --rows '"+spaced+"' holds these rows to costroid.yml here." {
+	if code, _, stderr := execute(t, "demo", "--out", spaced); code != 0 || lineWith(stderr, "Next: ") != "Next: costroid policy --rows '"+spaced+"' holds these rows to costroid.yml here." || !strings.HasPrefix(stderr, "costroid: wrote "+spaced+", the ") {
 		t.Errorf("a path with a space: exit %d, and the next step is not the command a shell reads: %q", code, stderr)
 	}
 }
@@ -185,18 +231,21 @@ func nextCommand(t *testing.T, stderr, verb string) []string {
 // person who has installed costroid and nothing else: an empty directory, an
 // empty home, no key, no agent and no CI system. demo prints the comment.
 // demo --out writes the recorded run's rows, and its next step, typed as it
-// is printed, is costroid policy on that file: it gives a verdict on the
-// recorded run's own total and says on standard error that the rows are the
-// demo's, as report --preview does on standard error and under the verdict
-// sentence of the comment. validate says that no costroid.yml is there.
+// is printed, is costroid policy on that file. With no costroid.yml in the
+// directory the step names none. policy gives a verdict on the recorded
+// run's own total, names the recorded run in its sentence, and says on
+// standard error that the rows are the demo's, as report --preview does on
+// standard error and under the verdict sentence of the comment. validate
+// says that no costroid.yml is there, and so does policy.
 //
 // Then the person writes a costroid.yml. validate finds it valid and names
 // demo --out, which, typed with a file's name, writes rows again and names
-// policy. Under a budget of USD 0.01 the recorded run is over budget, and
-// under one of USD 5.00 within it: the settings are theirs, and the run the
-// demo's. Each step leaves the home directory empty. docs/configuration.md
-// shows the three commands and what policy prints under the first budget, and
-// both are what the walk typed and read.
+// policy, this time as the command that holds the rows to the file. Under a
+// budget of USD 0.01 the recorded run is over budget, and under one of USD
+// 5.00 within it: the settings are theirs, and the run the demo's. Each step
+// leaves the home directory empty. docs/configuration.md shows the three
+// commands and what policy prints under the first budget, and both are what
+// the walk typed and read.
 //
 // demo's own next step is the path to a real check, and init writes at a
 // repository's root: typed here it stops, says this directory is in no
@@ -211,11 +260,14 @@ func TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun(t *testing.T) {
 	page.Language = "text"
 	outputShown := docstest.At(t, repositoryRoot, page)
 	t.Chdir(t.TempDir())
-	const figure = "this run cost USD " + demoTotal + " at list (Measured)"
+	const (
+		cost   = " cost USD " + demoTotal + " at list (Measured)"
+		figure = "the recorded run" + cost
+	)
 	note := "costroid: rows.jsonl holds the demo's recorded run: no spend of yours\n"
 
 	code, stdout, stderr := execute(t, "demo")
-	if code != 0 || !strings.Contains(strings.Join(strings.Fields(stdout), " "), figure) {
+	if code != 0 || !strings.Contains(strings.Join(strings.Fields(stdout), " "), "this run"+cost) {
 		t.Fatalf("demo: exit %d, stderr %q", code, stderr)
 	}
 	code, _, refused := execute(t, nextCommand(t, stderr, "writes")...)
@@ -226,21 +278,22 @@ func TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 
 	code, stdout, stderr = execute(t, "demo", "--out", "rows.jsonl")
-	if code != 0 || stdout != "" || lineWith(stderr, "Next: ") != "Next: costroid policy --rows rows.jsonl holds these rows to costroid.yml here." {
+	if code != 0 || stdout != "" || lineWith(stderr, "Next: ") != "Next: costroid policy --rows rows.jsonl gives the verdict on these rows." {
 		t.Fatalf("demo --out: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
-	holds := nextCommand(t, stderr, "holds")
+	gives := nextCommand(t, stderr, "gives")
 
 	if code, stdout, stderr := execute(t, "validate"); code != 0 || stdout != "costroid.yml: no file, so the defaults apply\n" || stderr != "" {
 		t.Errorf("validate with no file: exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 
-	code, stdout, stderr = execute(t, holds...)
-	if code != 0 || stderr != note || lastLine(stdout) != "No budget set: "+figure+". No rule decides this check." {
-		t.Errorf("costroid %s: exit %d, stderr %q, stdout:\n%s", strings.Join(holds, " "), code, stderr, stdout)
+	code, stdout, stderr = execute(t, gives...)
+	const noFile = "No rule applied: there is no costroid.yml in this directory, and the defaults set no budget and no limit. Set policy.run_budget_usd to hold each run to a budget.\n"
+	sentence := "No budget set: " + figure + ". No rule decides this check."
+	if code != 0 || stderr != note || stdout != noFile+sentence+"\n" {
+		t.Errorf("costroid %s: exit %d, stderr %q, stdout:\n%s", strings.Join(gives, " "), code, stderr, stdout)
 	}
 	code, stdout, stderr = execute(t, "report", "--preview", "--rows", "rows.jsonl")
-	sentence := "No budget set: " + figure + ". No rule decides this check."
 	if code != 0 || stderr != note+sentence+"\n" ||
 		!strings.Contains(stdout, "**"+sentence+"**\n\nThese figures are from the demo's recorded run, and are no spend of yours.\n\n") {
 		t.Errorf("report --preview: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
