@@ -30,6 +30,7 @@ type outcome struct {
 	RefusedStatus int    `json:"refused_status"`
 	Refusal       string `json:"refusal"`
 	AfterPause    int    `json:"after_pause_status"`
+	AfterAnswer   string `json:"after_pause_answer"`
 	Settings      string `json:"settings"`
 	SettingsMode  string `json:"settings_mode"`
 }
@@ -54,12 +55,14 @@ func main() {
 		output += usage.Output
 		if pause := os.Getenv("GATEWAY_AGENT_PAUSE"); pause != "" && result.Accepted == 1 {
 			await(pause)
-			status, _, usage := send(base, token)
+			status, body, usage := send(base, token)
 			result.AfterPause = status
 			if status == http.StatusOK {
 				result.Accepted++
 				input += usage.Input
 				output += usage.Output
+			} else {
+				result.AfterAnswer = string(body)
 			}
 			break
 		}

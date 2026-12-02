@@ -601,6 +601,7 @@ type agentOutcome struct {
 	RefusedStatus int    `json:"refused_status"`
 	Refusal       string `json:"refusal"`
 	AfterPause    int    `json:"after_pause_status"`
+	AfterAnswer   string `json:"after_pause_answer"`
 	Settings      string `json:"settings"`
 	SettingsMode  string `json:"settings_mode"`
 }
@@ -840,10 +841,11 @@ func recordAStoreFailureAsNone(t *testing.T, stack *gatewayStack, job *gatewayJo
 	for mock.requests.Load() == before && time.Now().Before(deadline) {
 		time.Sleep(200 * time.Millisecond)
 	}
+	stopping := time.Now()
 	if out, err := stack.docker("stop", "litellm-db"); err != nil {
 		t.Fatalf("stop the store: %v\n%s", err, out)
 	}
-	stack.awaitStoreDown()
+	probes := stack.awaitStoreDown(stopping)
 	resumed := time.Since(opened).Round(time.Second)
 	if err := os.WriteFile(resume, nil, 0o600); err != nil {
 		t.Fatal(err)
@@ -851,8 +853,11 @@ func recordAStoreFailureAsNone(t *testing.T, stack *gatewayStack, job *gatewayJo
 	if err := command.Wait(); err != nil {
 		t.Fatalf("costroid run: %v\n%s", err, output.String())
 	}
-	if status := job.outcome().AfterPause; status != http.StatusOK {
-		t.Errorf("with its store down the gateway answered %d, %s after mint, and the journey needs a gateway that fails open; LiteLLM is sure to only for a key still in its cache, which holds a key for user_api_key_cache_ttl in testdata/litellm.yaml", status, resumed)
+	if result := job.outcome(); result.AfterPause != http.StatusOK {
+		t.Logf("the gateway's log from mint:\n%s", stack.logSince(opened))
+		t.Errorf("with its store down the gateway answered %d, %s after mint, and the journey needs a gateway that fails open: %s\n"+
+			"its readiness answers, from the store's stop:\n%s\nwhat it logged from the store's stop, tracebacks' frames left out:\n%s",
+			result.AfterPause, resumed, result.AfterAnswer, strings.Join(probes, "\n"), stack.saidSince(stopping))
 	}
 	t.Logf("the agent resumed with the store down %s after mint", resumed)
 	for _, row := range job.readRows() {
@@ -877,22 +882,61 @@ func recordAStoreFailureAsNone(t *testing.T, stack *gatewayStack, job *gatewayJo
 }
 
 // awaitStoreDown waits until the gateway answers that its store is not
-// connected, whatever word it uses.
-func (s *gatewayStack) awaitStoreDown() {
+// connected, whatever word it uses. It returns each answer, at its time since
+// the moment given.
+func (s *gatewayStack) awaitStoreDown(since time.Time) []string {
 	s.t.Helper()
+	var answers []string
 	deadline := time.Now().Add(gatewayWait)
 	for time.Now().Before(deadline) {
 		response, err := http.Get(s.url + "/health/readiness")
-		if err == nil {
+		at := time.Since(since).Round(time.Millisecond)
+		if err != nil {
+			answers = append(answers, fmt.Sprintf("%s: %v", at, err))
+		} else {
 			body, _ := io.ReadAll(response.Body)
 			_ = response.Body.Close()
+			answers = append(answers, fmt.Sprintf("%s: %d %s", at, response.StatusCode, body))
 			if !strings.Contains(string(body), `"db":"connected"`) {
-				return
+				return answers
 			}
 		}
 		time.Sleep(time.Second)
 	}
-	s.t.Fatal("the gateway kept reading its store as connected")
+	s.t.Fatalf("the gateway kept reading its store as connected:\n%s", strings.Join(answers, "\n"))
+	return nil
+}
+
+// logSince is what the gateway's container logged from the moment given.
+func (s *gatewayStack) logSince(since time.Time) string {
+	s.t.Helper()
+	out, err := s.docker("logs", "--no-color", "--timestamps", "--since", since.UTC().Format(time.RFC3339Nano), "litellm")
+	if err != nil {
+		return fmt.Sprintf("docker compose logs: %v: %s", err, out)
+	}
+	return string(out)
+}
+
+// saidSince is what the gateway logged from the moment given, each line with
+// its time, without the frames of its tracebacks or its readiness probes'
+// access lines, so that its errors and the requests it answered stand out.
+func (s *gatewayStack) saidSince(since time.Time) string {
+	s.t.Helper()
+	var said []string
+	for line := range strings.Lines(s.logSince(since)) {
+		_, stamped, found := strings.Cut(line, "| ")
+		if !found {
+			said = append(said, strings.TrimSpace(line))
+			continue
+		}
+		_, message, _ := strings.Cut(stamped, " ")
+		if strings.TrimSpace(message) == "" || strings.HasPrefix(message, " ") || strings.HasPrefix(message, "Traceback (most recent call last)") ||
+			strings.Contains(message, "GET /health/readiness") {
+			continue
+		}
+		said = append(said, strings.TrimSpace(stamped))
+	}
+	return strings.Join(said, "\n")
 }
 
 const (
