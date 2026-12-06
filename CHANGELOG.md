@@ -2,6 +2,24 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.44 (2026-12-06)
+
+### Read this if you run Gemini 4 Argon
+
+Google routes requests to `gemini-4-argon` to Gemini 4 Carbon from 2026-12-15, at Carbon's rates, as its pricing page states. This release prices with catalog 0.4.6, read on 2026-12-06, which carries that day.
+
+- In the standard, batch, flex and priority tiers a request prices at Argon's own row through 2026-12-14 and at the row dated from 2026-12-15 after it. The price is the same on both sides of the day: in the standard tier USD 4.00 input, USD 20.00 output and USD 0.20 cache read per million tokens.
+- The Contributor tier does not carry over: Google's page says the tier does not transfer through the route, and names no price for it from that day. Through 2026-12-14 it prices at USD 2.00 input, USD 10.00 output and USD 0.10 cache read per million tokens. From 2026-12-15 it prices at Google's fallback tier, USD 7.20, USD 36.00 and USD 0.72, and each row says "priced at the catalog fallback tier: the sheet's price for this model, tier and class ended on 2026-12-15". The fallback is the highest price a request can reach on Google's sheet, so the figure never understates a price Google lists. `costroid version --verbose` and `costroid doctor` do not warn of it, because the model keeps its other tiers' prices.
+- On Cursor, Gemini 4 Argon and Gemini 4 Carbon are USD 4 input, USD 0.2 cache read and USD 20 output per million tokens from 2026-12-03, up from USD 2, USD 0.1 and USD 10. Cursor's page gives no day, so the catalog dates the change from the first daily reading that recorded the page. A request dated 2026-12-02 or earlier prices at the old price.
+- On GitHub Copilot, Gemini 4 Argon is USD 4.00 input, USD 0.20 cache read and USD 20.00 output per million tokens from 2026-12-03. Its promotional price ended on 2026-12-01 and the page states no price for 2026-12-01 and 2026-12-02, so a request on those two days prices at GitHub Copilot's fallback tier and its row says the price ended on 2026-12-01.
+
+What to do: move the recipe's pin to this release before 2026-12-15. An earlier release prices a Contributor tier request after that day at the price that ended.
+
+### Changed
+
+- Cursor's GPT-6 Astra, GPT-6 Luna, GPT-6 Sol, GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Astra and GPT-6.2 Sol price at their own rows, which earlier releases priced at Cursor's fallback tier. GPT-6 Cyber on OpenAI above 272,000 input tokens prices its 30-minute and 12-hour cache writes at USD 50.00 and USD 100.00 per million tokens, which earlier releases priced at OpenAI's fallback tier. No other price changed, and no fallback moved. The catalog's [diff report](https://github.com/Costroid/costroid-catalog/blob/v0.4.6/reports/0.4.6-diff.md) lists every row 0.4.6 adds, ends or changes.
+- [`recipes/github-claude-code-action-infrastructure.yml`](recipes/github-claude-code-action-infrastructure.yml) writes its `report` job as one call to Costroid's report workflow, pinned to the commit its `read` step is pinned to. The other recipes keep the job with one step. A recorded GitHub Actions run, 47660255884 of 2026-12-06, shows the call posting the `costroid` check and the comment from rows a `read` step kept, with no agent in it; no run with an agent has been recorded through the call, and none from a fork's pull request. [`docs/existing-workflow.md`](docs/existing-workflow.md#the-report-job-in-one-call) says what that run showed.
+
 ## 1.0.0-alpha.43 (2026-12-02)
 
 ### What you can now do
