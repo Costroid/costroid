@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 
 	"github.com/Costroid/costroid/internal/focus"
@@ -210,22 +209,23 @@ func focus15Record(source row) ([]string, error) {
 // credentialOf is a row's CredentialId: the credential its SubAccountId
 // states. FOCUS 1.5 states CredentialId "MUST NOT contain a credential value
 // that authenticates a request", so a SubAccountId that reads like a key
-// refuses the export, and the value is never repeated. A SubAccountId that is
-// the session id names no credential, so CredentialId is null.
+// refuses the export, and the value is never repeated. So does a
+// SubAccountName that reads like a key, because the name stands for the same
+// credential. A SubAccountId that is the session id names no credential, so
+// CredentialId is null.
 func credentialOf(source row, tags map[string]string) (string, error) {
 	stated := source.cell("SubAccountId")
 	if focus.ReadsLikeKey(stated) {
 		return "", &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: "SubAccountId reads like a key, and a CredentialId never holds a value that authenticates a request"}
+	}
+	if focus.ReadsLikeKey(source.cell("SubAccountName")) {
+		return "", &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: "SubAccountName reads like a key, and a credential's name never holds a value that authenticates a request"}
 	}
 	if stated == tags[focus.TagSessionID] {
 		return "", nil
 	}
 	return stated, nil
 }
-
-// gatewayKeyID is the form of the id of a key a gateway made for a run: the
-// SHA-256 of the key in lower-case hex. No provider's own id has that form.
-var gatewayKeyID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // credentialDetails are the properties of the Credential entry of
 // RequesterDetails. FOCUS 1.5 requires the entry's value to hold at least one
@@ -251,7 +251,7 @@ func requesterDetailsOf(source row, credential string) (string, error) {
 		return "", nil
 	}
 	details := credentialDetails{Basis: "stated"}
-	if gatewayKeyID.MatchString(credential) {
+	if focus.IsGatewayKeyID(credential) {
 		details = credentialDetails{Type: "API Key"}
 	}
 	return compactJSON(source, "RequesterDetails", []requesterEntry{{Key: "Credential", Value: details}})

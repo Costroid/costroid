@@ -128,7 +128,7 @@ func golden(t *testing.T, name string, got []byte) {
 // TestFocusCSVHeaderIsFocus14 holds focus-csv's header to FOCUS 1.4: each
 // column is a FOCUS 1.4 Column ID, spelled as the specification spells it, or
 // a custom column under its rule. The file is the row contract's CSV, byte for
-// byte.
+// byte, with the name of the one credential the example rows leave unnamed.
 func TestFocusCSVHeaderIsFocus14(t *testing.T) {
 	written := write(t, FocusCSV, readFile(t, exampleRows))
 	if len(written.Files) != 1 {
@@ -143,9 +143,24 @@ func TestFocusCSVHeaderIsFocus14(t *testing.T) {
 			t.Errorf("%s is neither a FOCUS 1.4 column nor a custom column", column)
 		}
 	}
-	if !bytes.Equal(written.Files[0].Body, readFile(t, exampleCSV)) {
-		t.Error("focus-csv is not the row contract's CSV")
+	if !bytes.Equal(written.Files[0].Body, namedExampleCSV(t)) {
+		t.Error("focus-csv is not the row contract's CSV with each credential named")
 	}
+}
+
+// unnamedCredential is the example rows' one SubAccountId beside a null
+// SubAccountName, as its CSV cells read.
+const unnamedCredential = ",gateway-key-ci,,"
+
+// namedExampleCSV is the example CSV with that credential's name beside it:
+// the credential itself, which is a name its user gave.
+func namedExampleCSV(t *testing.T) []byte {
+	t.Helper()
+	example := readFile(t, exampleCSV)
+	if count := bytes.Count(example, []byte(unnamedCredential)); count != 1 {
+		t.Fatalf("the example CSV holds %q %d times, want once", unnamedCredential, count)
+	}
+	return bytes.Replace(example, []byte(unnamedCredential), []byte(",gateway-key-ci,gateway-key-ci,"), 1)
 }
 
 // smallRows are n copies of the first example row with no tags, each under

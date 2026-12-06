@@ -950,12 +950,20 @@ func TestExportFormatWritesAFileAndSendsNothing(t *testing.T) {
 			}
 		})
 	}
-	want, err := os.ReadFile(exampleCSV)
+	taken, err := os.ReadFile(exampleCSV)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, stdout, _ := runExport(t, "--rows", exampleRows, "--format", "focus-csv"); stdout != string(want) {
-		t.Error("focus-csv is not the CSV the platform takes")
+	// The example rows state one credential with no name. The file names it,
+	// as this release names every credential it writes, and the CSV the
+	// platform takes keeps the rows as they are.
+	unnamed, named := ",gateway-key-ci,,", ",gateway-key-ci,gateway-key-ci,"
+	if count := strings.Count(string(taken), unnamed); count != 1 {
+		t.Fatalf("the example CSV holds %q %d times, want once", unnamed, count)
+	}
+	want := strings.Replace(string(taken), unnamed, named, 1)
+	if _, stdout, _ := runExport(t, "--rows", exampleRows, "--format", "focus-csv"); stdout != want {
+		t.Error("focus-csv is not the CSV the platform takes with each credential named")
 	}
 }
 

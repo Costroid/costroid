@@ -432,7 +432,7 @@ func (e Estimate) Row() focus.Row {
 		SkuMeter:            focus.TokenClass(cmp.Or(e.SkuMeter, notStated)),
 		SkuPriceID:          cmp.Or(e.SkuPriceID, notStated),
 		SubAccountID:        optional(e.SubAccount),
-		SubAccountName:      optional(e.SubAccountName),
+		SubAccountName:      subAccountName(e.SubAccount, e.SubAccountName),
 		Tags:                e.Tags,
 		RowID:               e.RowID,
 	}
@@ -543,6 +543,20 @@ func serviceCategory(stated string) string {
 		return stated
 	}
 	return otherCategory
+}
+
+// subAccountName is the name the file states for its sub account, or the name
+// focus.SubAccountName makes from the id where it states none. A name with no
+// id names nothing and is null, and a stated name that reads like a key is
+// never kept.
+func subAccountName(id, stated string) *string {
+	if id == "" {
+		return nil
+	}
+	if stated != "" && !focus.ReadsLikeKey(stated) {
+		return &stated
+	}
+	return focus.SubAccountName(id)
 }
 
 func optional(text string) *string {

@@ -9,6 +9,7 @@ package export
 import (
 	"bytes"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -118,10 +119,16 @@ type Export struct {
 
 // Write reads rows as JSON lines and writes them in format. A line that is
 // not a row of the contract refuses the export, as does a row the format
-// cannot take, and nothing is written.
+// cannot take, and nothing is written. A row that names a credential and no
+// name for it is written with the name focus.SubAccountName makes, the name
+// focus.NewRow writes beside every credential.
 func Write(format Format, lines io.Reader, options Options) (Export, error) {
+	named, err := withNames(lines)
+	if err != nil {
+		return Export{}, err
+	}
 	var contract bytes.Buffer
-	count, err := focus.WriteCSV(&contract, lines)
+	count, err := focus.WriteCSV(&contract, bytes.NewReader(named))
 	if err != nil {
 		return Export{}, err
 	}
@@ -150,6 +157,54 @@ func Write(format Format, lines io.Reader, options Options) (Export, error) {
 		return writeFocus15(rows)
 	}
 	return Export{}, fmt.Errorf("export writes no format %q", format)
+}
+
+// withNames fills SubAccountName beside each SubAccountId on a line that states
+// the name null, as a row of an earlier release does. Every other line is kept
+// as it is, so WriteCSV still refuses a line that is not a row, at its number.
+func withNames(lines io.Reader) ([]byte, error) {
+	data, err := io.ReadAll(lines)
+	if err != nil {
+		return nil, fmt.Errorf("export: read the rows: %w", err)
+	}
+	split := bytes.Split(data, []byte("\n"))
+	for i, line := range split {
+		named, err := withName(line)
+		if err != nil {
+			return nil, err
+		}
+		split[i] = named
+	}
+	return bytes.Join(split, []byte("\n")), nil
+}
+
+// withName is one line with the name of its credential, or the line as it is
+// where there is nothing to fill.
+func withName(line []byte) ([]byte, error) {
+	var columns map[string]json.RawMessage
+	if json.Unmarshal(line, &columns) != nil || string(columns["SubAccountName"]) != "null" {
+		return line, nil
+	}
+	var id string
+	if json.Unmarshal(columns["SubAccountId"], &id) != nil {
+		return line, nil
+	}
+	name := focus.SubAccountName(id)
+	if name == nil {
+		return line, nil
+	}
+	cell, err := json.Marshal(*name)
+	if err != nil {
+		return nil, fmt.Errorf("export: name the credential: %w", err)
+	}
+	columns["SubAccountName"] = cell
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(columns); err != nil {
+		return nil, fmt.Errorf("export: name the credential: %w", err)
+	}
+	return bytes.TrimSuffix(out.Bytes(), []byte("\n")), nil
 }
 
 // table is the contract's CSV read back: its header and one record per row.

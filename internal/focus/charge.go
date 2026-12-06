@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -127,6 +128,7 @@ func NewRow(c Charge) Row {
 		SkuID:               fmt.Sprintf("%s/%s/%s", c.Provider, c.Model, c.Class),
 		SkuMeter:            c.Class,
 		SubAccountID:        optional(c.Credential),
+		SubAccountName:      SubAccountName(c.Credential),
 		Tags:                c.Tags,
 		CatalogVersion:      &c.CatalogVersion,
 		OvershootBound:      c.OvershootBound,
@@ -157,6 +159,39 @@ func NewRow(c Charge) Row {
 		row.EffectiveCost = cost
 	}
 	return row
+}
+
+// gatewayKeyID is the form of the id of a key Costroid's gateway made for a
+// run: the SHA-256 of the key in lower-case hex.
+var gatewayKeyID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// gatewayKeyName opens the name of a gateway key.
+const gatewayKeyName = "gateway key "
+
+// IsGatewayKeyID reports whether a credential has the form of a gateway key's
+// id. No provider's own id has that form.
+func IsGatewayKeyID(credential string) bool {
+	return gatewayKeyID.MatchString(credential)
+}
+
+// SubAccountName is the name of the credential a row's SubAccountId states,
+// and nil where the row states none. FOCUS 1.2, 1.4 and 1.5 say SubAccountName
+// "MUST NOT be null when SubAccountId is not null". A gateway key's name is
+// "gateway key " and its whole id, because the key has no other name and a
+// part of the id could name two keys. Any other credential is a name the user
+// gave, and is its own name. The name is made from the id alone, so a
+// credential has one name on every row, whichever writer and release wrote
+// it. A credential that reads like a key gets no name, so its value never
+// reaches a second column.
+func SubAccountName(credential string) *string {
+	switch {
+	case credential == "" || ReadsLikeKey(credential):
+		return nil
+	case IsGatewayKeyID(credential):
+		name := gatewayKeyName + credential
+		return &name
+	}
+	return &credential
 }
 
 func optional(text string) *string {
