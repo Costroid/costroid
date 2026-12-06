@@ -49,7 +49,7 @@ jobs:
       - name: Install Claude Code
         run: npm install --global @anthropic-ai/claude-code@2.1.316
       - name: Install costroid
-        uses: Costroid/costroid/action@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
+        uses: Costroid/costroid/action@cbda47254edb1c3406e671b13754434febb0132f # v1.0.0-alpha.44
         with:
           stage: install
       - name: Check the agent's version
@@ -127,7 +127,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: Costroid/costroid/action@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
+      - uses: Costroid/costroid/action@cbda47254edb1c3406e671b13754434febb0132f # v1.0.0-alpha.44
         with:
           stage: ingest
           ingest-url: ${{ vars.COSTROID_INGEST_URL }}
@@ -149,7 +149,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: Costroid/costroid/action@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
+      - uses: Costroid/costroid/action@cbda47254edb1c3406e671b13754434febb0132f # v1.0.0-alpha.44
         with:
           stage: report
           # A skipped agent job then reads as skipped, not as a run with no rows.
