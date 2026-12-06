@@ -138,20 +138,18 @@ jobs:
           installation-id: github-owner:${{ github.repository_owner_id }}
           platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
 
+  # The report job in one call: Costroid's report workflow, pinned to the same
+  # commit as the read step, so it runs the release that kept the rows.
   report:
     needs: agent
     # Always posts, even with no rows. Another label says nothing about the run.
     if: always() && (github.event.action != 'labeled' || github.event.label.name == 'costroid-agent')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
     permissions:
       checks: write
       # Reads costroid.yml at the base commit. Without it a private repository
       # answers 403 and comment.show_cost cannot be read.
       contents: read
       pull-requests: write
-    steps:
-      - uses: Costroid/costroid/action@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
-        with:
-          stage: report
-          agent-result: ${{ needs.agent.result }}
+    uses: Costroid/costroid/.github/workflows/report.yml@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
+    with:
+      agent-result: ${{ needs.agent.result }}

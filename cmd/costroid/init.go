@@ -98,8 +98,9 @@ https://docs.costroid.com/existing-workflow shows the result.
 
 --report-workflow writes that report job as one call to Costroid's report
 workflow, pinned to the read step's commit, in place of a job with one step.
-No run of the report workflow is recorded yet, so the job with one step stays
-the default.`)}},
+A recorded run shows the call posting the check and the comment from kept
+rows. None with an agent in the calling job is recorded yet, so the job with
+one step stays the default.`)}},
 		{Heading: "What it can add", Body: []cli.Block{cli.Text(`--post-review adds post-review: "true" to the agent's step and the report's
 step, so the agent's own answer is posted as a second comment. https://docs.costroid.com/review
 says what that comment shows.

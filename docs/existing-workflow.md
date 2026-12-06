@@ -72,7 +72,25 @@ jobs:
 
 ## The report job in one call
 
-`costroid init github --existing <workflow> --report-workflow` writes the `report` job as one call to Costroid's report workflow, [`.github/workflows/report.yml`](../.github/workflows/report.yml), in place of the job with one step: the same `needs`, `if`, permissions and inputs, and `uses: Costroid/costroid/.github/workflows/report.yml@<commit> # v<release>` at the commit of the release `init` belongs to, the commit the `read` step is pinned to. The report workflow checks Costroid's repository out at that commit and runs the action from there, so the report installs the release the `read` step installed, checked by its signature. It runs on github.com alone: GitHub's [contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) marks `job.workflow_sha`, the commit a called workflow runs at, as not available on GitHub Enterprise Server (read 2026-11-12). No run of the report workflow has been recorded yet, so the job with one step stays the default. The workflow hands the action its commit as `release-commit`, which the action reads before its own path and `github.action_ref`, so the install does not rest on what `github.action_ref` holds for an action run from a checkout, which no recorded run shows yet.
+`costroid init github --existing <workflow> --report-workflow` writes the `report` job as one call to Costroid's report workflow, [`.github/workflows/report.yml`](../.github/workflows/report.yml), in place of the job with one step: the same `needs`, `if`, permissions and inputs, and `uses: Costroid/costroid/.github/workflows/report.yml@<commit> # v<release>` at the commit of the release `init` belongs to, the commit the `read` step is pinned to. The report workflow checks Costroid's repository out at that commit and runs the action from there, so the report installs the release the `read` step installed, checked by its signature. It runs on github.com alone: GitHub's [contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) marks `job.workflow_sha`, the commit a called workflow runs at, as not available on GitHub Enterprise Server (read 2026-11-12). A recorded GitHub Actions run, 47660255884 of 2026-12-06, shows the call at 1.0.0-alpha.43. Its first job ran the `read` step on a recorded Claude Code execution file, with no agent and no key, and kept the rows. The called workflow checked Costroid out at its own commit, installed 1.0.0-alpha.43 checked by its signature, read the kept rows, and posted the `costroid` check and the comment with the `read` step's figure, USD 0.0391529 at list (Measured) over 7 rows. No run with an agent in the calling job has been recorded through the call, and none from a fork's pull request, so the job with one step stays the default. The workflow hands the action its commit as `release-commit`, which the action reads before its own path and `github.action_ref`, so the install does not rest on `github.action_ref`, which that run shows empty for an action run from a checkout.
+
+On the workflow above, the job reads:
+
+```yaml
+  report:
+    needs: review
+    if: always() && github.event_name == 'pull_request'
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@be5e4889e1aeb82d2703472698c554b78b6faced # v1.0.0-alpha.43
+    with:
+      budget-usd: "5"
+      agent-result: ${{ needs.review.result }}
+```
+
+A test runs `init --existing --report-workflow` on the same lines and gets this job back, byte for byte. `costroid lint` finds nothing in the workflow with this job in place of the other.
 
 ## What changes and what does not
 

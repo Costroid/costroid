@@ -102,9 +102,11 @@ It needs the same one secret, `ANTHROPIC_API_KEY`. Then open a test pull request
 
 ## An infrastructure estimate beside the agent's cost
 
-[`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) is the `claude-code-action` recipe with one step and two inputs added. The step is yours: it runs your estimator before the agent and writes a FOCUS cost file, a header and one row per resource with its period, cost and currency. The `read` step takes the file as `infrastructure-file`, and its rows join the agent's before the rows are kept. The report job does not change. The comment states the estimate under the agent's figure, one line per currency and period, and never adds the two together. [`docs/infrastructure.md`](infrastructure.md) lists the columns the file needs.
+[`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) is the `claude-code-action` recipe with one step and two inputs added. The step is yours: it runs your estimator before the agent and writes a FOCUS cost file, a header and one row per resource with its period, cost and currency. The `read` step takes the file as `infrastructure-file`, and its rows join the agent's before the rows are kept. The comment states the estimate under the agent's figure, one line per currency and period, and never adds the two together. [`docs/infrastructure.md`](infrastructure.md) lists the columns the file needs.
 
 The estimator's key, `INFRASTRUCTURE_ESTIMATOR_KEY` in the recipe, reaches the estimate step alone, and the agent's job holds no new permission. With `infrastructure-optional: "true"`, a run whose estimate step wrote no file, because the key is not set, adds no rows and does not fail, and the comment reads "Infrastructure estimate: not available", with the reason. A fork's pull request runs no agent job in this recipe, as in the others, so its comment says the agent did not run.
+
+Its `report` job is one call to Costroid's report workflow, [`.github/workflows/report.yml`](../.github/workflows/report.yml), pinned to the commit the `read` step is pinned to, so the report installs the release that kept the rows. [`docs/existing-workflow.md`](existing-workflow.md#the-report-job-in-one-call) says how the call finds its release. A recorded GitHub Actions run, 47660255884 of 2026-12-06, shows the call posting the check and the comment from rows a `read` step kept, with no agent in it. No run with an agent has been recorded through the call, and none from a fork's pull request. The other recipes keep the report job with one step.
 
 ## codex-action
 
@@ -268,6 +270,7 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `actions/checkout`          | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | `step-security/harden-runner` | v2.22.3 | `46b06cea07f9e64621fdf066ba77ac6915163d43` |
 | `Costroid/costroid/action` | v1.0.0-alpha.43 | `be5e4889e1aeb82d2703472698c554b78b6faced` |
+| `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.43 | `be5e4889e1aeb82d2703472698c554b78b6faced` |
 | `anthropics/claude-code-action` | v1.0.248 | `1d6de8cb0c237e7c15e9e1bdf973826ebae490cc` |
 | `actions/upload-artifact`   | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |

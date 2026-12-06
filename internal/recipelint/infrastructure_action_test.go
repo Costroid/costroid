@@ -140,22 +140,28 @@ func TestActionCarriesTheInfrastructureFileIntoTheRows(t *testing.T) {
 }
 
 // TestEstimateInputsAreHeldToWhatTheStepDoes edits the estimate recipe's read
-// step, and holds lint-recipes to a finding and costroid lint to a note for
-// each input that would do nothing or fail the step.
+// step, and the report step of the claude-code-action recipe, whose report job
+// is a step of its own, and holds lint-recipes to a finding and costroid lint
+// to a note for each input that would do nothing or fail the step.
 func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
-	source := read(t, filepath.Join(recipesDir, "github-claude-code-action-infrastructure.yml"))
+	const estimateRecipe = "github-claude-code-action-infrastructure.yml"
+	source := read(t, filepath.Join(recipesDir, estimateRecipe))
 	const file = "          infrastructure-file: ${{ runner.temp }}/infrastructure.csv\n"
 	const optional = "          infrastructure-optional: \"true\"\n"
-	edits := []edit{
-		{"optional without a file", file, "", RuleInfrastructureFile},
-		{"a source without a file", file + optional, "          infrastructure-source: hcp-terraform\n", RuleInfrastructureFile},
-		{"a source the command refuses", optional, optional + "          infrastructure-source: HCP Terraform\n", RuleInfrastructureFile},
-		{"optional neither true nor false", optional, "          infrastructure-optional: \"yes\"\n", RuleInfrastructureFile},
-		{"a file on the report", "          stage: report\n", "          stage: report\n" + file, RuleInfrastructureFile},
+	edits := []struct {
+		recipe string
+		edit
+	}{
+		{estimateRecipe, edit{"optional without a file", file, "", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a source without a file", file + optional, "          infrastructure-source: hcp-terraform\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a source the command refuses", optional, optional + "          infrastructure-source: HCP Terraform\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"optional neither true nor false", optional, "          infrastructure-optional: \"yes\"\n", RuleInfrastructureFile}},
+		{"github-claude-code-action.yml", edit{"a file on the report", "          stage: report\n", "          stage: report\n" + file, RuleInfrastructureFile}},
 	}
 	for _, change := range edits {
 		t.Run(change.name, func(t *testing.T) {
-			expectRule(t, source, change)
+			source := read(t, filepath.Join(recipesDir, change.recipe))
+			expectRule(t, source, change.edit)
 			edited := strings.Replace(source, change.from, change.to, 1)
 			notes := LintCustomer("x.yml", []byte(edited)).Notes
 			if !slices.ContainsFunc(notes, func(f Finding) bool { return f.Rule == RuleInfrastructureFile && f.Severity == Note }) {

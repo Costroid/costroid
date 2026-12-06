@@ -96,8 +96,8 @@ func TestCustomerWorkflows(t *testing.T) {
 // test file, byte for byte, and the test file to no finding at all.
 func TestTwoBlockExampleIsClean(t *testing.T) {
 	blocks := regexp.MustCompile("(?s)```yaml\n(.*?)```").FindAllStringSubmatch(read(t, existingWorkflowMD), -1)
-	if len(blocks) != 1 {
-		t.Fatalf("the page holds %d YAML blocks, want 1", len(blocks))
+	if len(blocks) != 2 {
+		t.Fatalf("the page holds %d YAML blocks, want the workflow and its report job in one call", len(blocks))
 	}
 	if blocks[0][1] != read(t, filepath.Join(customerDir, "two-block.yml")) {
 		t.Fatal("the page's example and testdata/customer/two-block.yml differ")

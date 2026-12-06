@@ -38,7 +38,37 @@ type recipeWorkflow struct {
 	Jobs        map[string]struct {
 		Permissions map[string]string `yaml:"permissions"`
 		Steps       []recipeStep      `yaml:"steps"`
+		Uses        string            `yaml:"uses"`
 	} `yaml:"jobs"`
+}
+
+// reportWorkflow is the report workflow as a recipe's job calls it, and
+// shortFormRecipe the recipe whose report job calls it.
+const (
+	reportWorkflow  = "Costroid/costroid/" + reportWorkflowFile
+	shortFormRecipe = "recipes/github-claude-code-action-infrastructure.yml"
+)
+
+// calledSteps are the steps of the report workflow's one job, for a job that
+// calls it: the job runs them under the token it grants. A job that calls
+// another workflow is refused, because this test cannot read its steps.
+func calledSteps(t *testing.T, uses string) []recipeStep {
+	t.Helper()
+	if uses == "" {
+		return nil
+	}
+	if called, _, _ := strings.Cut(uses, "@"); called != reportWorkflow {
+		t.Errorf("a recipe's job calls %s, whose steps this test cannot read", uses)
+		return nil
+	}
+	var workflow recipeWorkflow
+	if err := yaml.Unmarshal(read(t, filepath.Join("..", reportWorkflowFile)), &workflow); err != nil || len(workflow.Jobs) != 1 {
+		t.Fatalf("%s: %d jobs, %v", reportWorkflowFile, len(workflow.Jobs), err)
+	}
+	for _, job := range workflow.Jobs {
+		return job.Steps
+	}
+	return nil
 }
 
 // stageCondition names a stage in a step's if.
@@ -181,7 +211,7 @@ func githubJobs(t *testing.T, runs recipeRuns) []recipeJob {
 		for _, name := range slices.Sorted(maps.Keys(workflow.Jobs)) {
 			job := workflow.Jobs[name]
 			var made []string
-			for _, step := range job.Steps {
+			for _, step := range slices.Concat(job.Steps, calledSteps(t, job.Uses)) {
 				made = append(made, runs.ofStep(t, step)...)
 			}
 			jobs = append(jobs, recipeJob{repositoryPath(file), name, "github", job.Permissions, sortedUnique(made)})
@@ -308,7 +338,8 @@ func holdRecordedWrites(t *testing.T, manifest docstest.Manifest) {
 // TestTheReportWorkflowsCheckoutReadsNoneOfTheCallersCode holds the report
 // workflow's checkout of Costroid's public repository to a step of its own in
 // the manifest, which needs no permission of the job's token, so the scope
-// page never says the report job reads the caller's code. A checkout that
+// page never says the report job reads the caller's code, neither for the
+// workflow's own job nor for a recipe's job that calls it. A checkout that
 // names no repository stays the step that reads the repository's code.
 func TestTheReportWorkflowsCheckoutReadsNoneOfTheCallersCode(t *testing.T) {
 	manifest := docstest.Permissions(t, "..")
@@ -331,12 +362,17 @@ func TestTheReportWorkflowsCheckoutReadsNoneOfTheCallersCode(t *testing.T) {
 	}
 	var jobs []recipeJob
 	for _, job := range githubJobs(t, runs) {
-		if job.file == reportWorkflowFile {
+		if job.file == reportWorkflowFile || job.file == shortFormRecipe && job.name == "report" {
 			jobs = append(jobs, job)
 		}
 	}
-	if len(jobs) != 1 || !slices.Contains(jobs[0].runs, another) || slices.Contains(jobs[0].runs, "actions/checkout") {
-		t.Errorf("the report workflow's jobs run %v", jobs)
+	if len(jobs) != 2 {
+		t.Fatalf("the report workflow's job and the call of it are %v", jobs)
+	}
+	for _, job := range jobs {
+		if !slices.Contains(job.runs, another) || slices.Contains(job.runs, "actions/checkout") {
+			t.Errorf("%s, job %s runs %v", job.file, job.name, job.runs)
+		}
 	}
 	page := string(read(t, "../docs/permissions.md"))
 	_, section, found := strings.Cut(page, "\n### `report.yml`\n")

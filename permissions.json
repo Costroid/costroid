@@ -1176,6 +1176,7 @@
       "job": "report",
       "token": "GITHUB_TOKEN",
       "runs": [
+        "actions/checkout of another repository",
         "costroid report",
         "costroid review --post"
       ],

@@ -618,8 +618,8 @@ func TestInitExistingPrintsAPatchAndWritesNothing(t *testing.T) {
 func TestInitExistingMatchesTheDocs(t *testing.T) {
 	page := readFile(t, "../../docs/existing-workflow.md")
 	blocks := regexp.MustCompile("(?s)```yaml\n(.*?)```").FindAllStringSubmatch(page, -1)
-	if len(blocks) != 1 {
-		t.Fatalf("the page holds %d YAML blocks", len(blocks))
+	if len(blocks) != 2 {
+		t.Fatalf("the page holds %d YAML blocks, want the workflow and its report job in one call", len(blocks))
 	}
 	example := blocks[0][1]
 	cut := strings.Index(example, "        id: claude\n")
@@ -657,6 +657,35 @@ func TestInitExistingMatchesTheDocs(t *testing.T) {
 	}
 	if patched := readFile(t, filepath.Join(root, name)); patched != example {
 		t.Errorf("init --existing writes a workflow other than the page's example:\n%s", lineDiff(example, patched))
+	}
+}
+
+// TestInitExistingMatchesTheShortFormDocs runs init --existing
+// --report-workflow, as the release the page's example pins, on the
+// example's lines above the step id init adds, applies the patch, and gets the
+// example back with its report job as the page's second block, byte for byte.
+func TestInitExistingMatchesTheShortFormDocs(t *testing.T) {
+	page := readFile(t, "../../docs/existing-workflow.md")
+	blocks := regexp.MustCompile("(?s)```yaml\n(.*?)```").FindAllStringSubmatch(page, -1)
+	if len(blocks) != 2 {
+		t.Fatalf("the page holds %d YAML blocks, want the workflow and its report job in one call", len(blocks))
+	}
+	example, call := blocks[0][1], blocks[1][1]
+	docsPin := regexp.MustCompile(regexp.QuoteMeta(costroidActionPath) + `@([0-9a-f]{40}) # v(\S+)`).FindStringSubmatch(example)
+	if docsPin == nil {
+		t.Fatal("the example pins no release")
+	}
+	name := workflowDir + "/review.yml"
+	root := t.TempDir()
+	original := example[:strings.Index(example, "        id: claude\n")]
+	writeFile(t, filepath.Join(root, name), original)
+	code, patch, stderr := runInit(t, root, buildInfo{version: docsPin[2], commit: docsPin[1]}, costroid.Recipes, "github", "--existing", name, "--report-workflow")
+	if code != 0 {
+		t.Fatalf("exit %d, stderr %q", code, stderr)
+	}
+	long, _, _ := strings.Cut(example, "\n  report:\n")
+	if patched, want := applyPatch(t, name, original, patch), long+"\n"+call; patched != want {
+		t.Errorf("init --existing --report-workflow writes other than the page's example with its second block:\n%s", lineDiff(want, patched))
 	}
 }
 

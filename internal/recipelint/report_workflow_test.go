@@ -367,6 +367,62 @@ func TestShortFormLintsClean(t *testing.T) {
 	}
 }
 
+// shortFormExample is the page's two-block example with its report job in one
+// call, as the page's second block shows it.
+func shortFormExample(t *testing.T) string {
+	t.Helper()
+	blocks := regexp.MustCompile("(?s)```yaml\n(.*?)```").FindAllStringSubmatch(read(t, existingWorkflowMD), -1)
+	if len(blocks) != 2 {
+		t.Fatalf("the page holds %d YAML blocks, want 2", len(blocks))
+	}
+	long, call := blocks[0][1], blocks[1][1]
+	at := strings.Index(long, "\n  report:\n")
+	if at < 0 || !strings.HasPrefix(call, "  report:\n") {
+		t.Fatal("the page's blocks hold no report job to swap")
+	}
+	return long[:at+1] + call
+}
+
+// TestTheShippedShortFormRecipeAndThePageLintClean holds the recipe that
+// ships with its report job as one call, and the page's example of the same,
+// under both profiles. The recipe is the test data recipe, its header and its
+// pins apart, so every test of the test data holds it too.
+func TestTheShippedShortFormRecipeAndThePageLintClean(t *testing.T) {
+	const name = "github-claude-code-action-infrastructure.yml"
+	recipe := shortFormCalls(t, filepath.Join(recipesDir, name))
+	if report := LintBytes(name, []byte(recipe)); len(report.Findings) != 0 {
+		t.Errorf("lint-recipes on %s: %v", name, report.Findings)
+	}
+	example := shortFormExample(t)
+	for _, finding := range LintBytes("x.yml", []byte(example)).Findings {
+		if finding.Rule == RuleReportJob || finding.Rule == RuleUnpinned || finding.Rule == RuleUnrecordedPin || finding.Rule == RulePermissions || finding.Rule == RuleTwoCaps {
+			t.Errorf("lint-recipes on the page's example: %s", finding)
+		}
+	}
+	for label, source := range map[string]string{name: recipe, "the page's example": example} {
+		if report := LintCustomer("x.yml", []byte(source)); report.Agents != 1 || len(report.Findings) != 0 {
+			t.Errorf("costroid lint on %s: %d agents, %v", label, report.Agents, report.Findings)
+		}
+	}
+	pin := regexp.MustCompile(`@[0-9a-f]{40} # v\S+`)
+	body := func(source string) string {
+		_, rest := recipeBody(source)
+		return pin.ReplaceAllString(rest, "@<pin>")
+	}
+	if body(recipe) != body(read(t, shortFormFile)) {
+		t.Errorf("%s and %s differ beyond their header and their pins", name, shortFormFile)
+	}
+}
+
+// recipeBody splits a recipe into the comment lines it opens with and the rest.
+func recipeBody(source string) (string, string) {
+	rest := source
+	for strings.HasPrefix(rest, "#") {
+		_, rest, _ = strings.Cut(rest, "\n")
+	}
+	return source[:len(source)-len(rest)], rest
+}
+
 // TestShortFormAgentJobStillHoldsNoWritePermission edits the agent's job of
 // the recipe whose report job is one call: it still holds contents: read and
 // nothing else, and no id token, under both profiles. The call itself holds no
