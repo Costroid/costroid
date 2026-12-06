@@ -2,10 +2,12 @@ package export
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/Costroid/costroid/internal/focus"
 )
@@ -57,12 +59,14 @@ var focus15Columns = []struct{ name, kind string }{
 // costroid/model. The row states no model developer, family or version, so
 // the file names none. TokenCacheAction has no lifetime, and FOCUS 1.5 says
 // cache retention duration is not one of its values, so a cache write keeps
-// its lifetime in x_CacheWriteLifetime.
+// its lifetime in x_CacheWriteLifetime. x_CatalogSkuPriceId is the catalog's
+// id of a row the file gives an id of its own.
 type skuPriceDetails struct {
 	ModelID            string `json:"ModelId,omitempty"`
 	TokenCacheAction   string `json:"TokenCacheAction,omitempty"`
 	TokenDirection     string `json:"TokenDirection,omitempty"`
 	CacheWriteLifetime string `json:"x_CacheWriteLifetime,omitempty"`
+	CatalogSkuPriceID  string `json:"x_CatalogSkuPriceId,omitempty"`
 }
 
 // tokenProperties are FOCUS 1.5's TokenDirection and TokenCacheAction of a
@@ -180,7 +184,8 @@ func focus15Record(source row) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	details, err := skuPriceDetailsOf(source, tags)
+	priceID, catalogID := skuPriceIDOf(source)
+	details, err := skuPriceDetailsOf(source, tags, catalogID)
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +204,8 @@ func focus15Record(source row) ([]string, error) {
 			record[i] = requester
 		case "SkuPriceDetails":
 			record[i] = details
+		case "SkuPriceId":
+			record[i] = priceID
 		default:
 			record[i] = source.cell(column.name)
 		}
@@ -257,14 +264,51 @@ func requesterDetailsOf(source row, credential string) (string, error) {
 	return compactJSON(source, "RequesterDetails", []requesterEntry{{Key: "Credential", Value: details}})
 }
 
+// skuPriceIDOf is a row's SkuPriceId in the file, and the catalog's id where
+// the file gives the row another. A row the catalog's fallback tier priced
+// holds the fallback's id, <provider>:fallback:<class>, which names no model.
+// FOCUS 1.5 says a SkuPriceId "MUST have one and only one parent SkuId" and
+// "one and only one ListUnitPrice" for a provider, a currency and a
+// ChargePeriodStart. So the file gives such a row an id made of what decides
+// its price in one catalog: the catalog's id, for the provider and the class;
+// the region, or global, for the data-residency multiplier; and the model of
+// its SkuId, which decides whether that multiplier applies and is the id's one
+// parent. The model goes last, because a model's name may hold a colon. Like
+// the catalog's own ids, the id names no catalog version, so it stays the
+// same across releases. A row that states no catalog version was priced by no
+// catalog, so the id it states is no catalog's, and it keeps it.
+func skuPriceIDOf(source row) (id, catalogID string) {
+	id = source.cell("SkuPriceId")
+	noted, _ := focus.FallbackNoted(source.cell("ChargeDescription"))
+	if !noted || id == "" || source.cell("x_CostroidCatalogVersion") == "" {
+		return id, ""
+	}
+	region := cmp.Or(source.cell("RegionId"), focus.RegionGlobal)
+	return strings.Join([]string{id, region, skuModel(source.cell("SkuId"))}, ":"), id
+}
+
+// skuModel is the model a SkuId names: what lies between the first and the
+// last slash of provider/model/class. A SkuId of another shape is its own
+// model.
+func skuModel(skuID string) string {
+	_, rest, _ := strings.Cut(skuID, "/")
+	if end := strings.LastIndex(rest, "/"); end >= 0 {
+		return rest[:end]
+	}
+	return skuID
+}
+
 // skuPriceDetailsOf is a row's SkuPriceDetails, null where the row has no
-// SkuPriceId or states no property.
-func skuPriceDetailsOf(source row, tags map[string]string) (string, error) {
+// SkuPriceId or states no property. Where the file gives a fallback row an id
+// of its own, x_CatalogSkuPriceId keeps the catalog's id, so the row can be
+// joined back to the sheet's fallback row.
+func skuPriceDetailsOf(source row, tags map[string]string, catalogID string) (string, error) {
 	if source.cell("SkuPriceId") == "" {
 		return "", nil
 	}
 	details := tokenProperties(focus.TokenClass(source.cell("SkuMeter")))
 	details.ModelID = tags[focus.TagModel]
+	details.CatalogSkuPriceID = catalogID
 	if details == (skuPriceDetails{}) {
 		return "", nil
 	}
