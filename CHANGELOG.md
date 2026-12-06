@@ -2,6 +2,31 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.46 (2026-12-06)
+
+### Read this if you write FOCUS files with `costroid export`
+
+FOCUS 1.5 was released on 2026-12-03. `costroid export --format focus-1.5` writes it, in place of its candidate release.
+
+- `--format focus-1.5-cr` is refused before anything is written, and the line names `focus-1.5`. The schema metadata states `FocusVersion` `1.5`, under a new `SchemaId`. The release changed nothing else in the file.
+- Reading the released text against the file found three places where the candidate's file was already wrong, in every release since 1.0.0-alpha.24. None changes a figure of cost.
+  - A `RequesterDetails` entry's value held no property, which the column's schema refuses. It now holds `Type` `API Key` for the id of a key `costroid run --gateway` made, and `x_CredentialBasis` `stated` for any other credential, whose kind Costroid does not know.
+  - The file held the informational rows, `reasoning_output` and `cached_input_reported`, whose tokens another row of the file counts. A FOCUS 1.5 file now leaves them out, and the command says how many. The rows file and every other format keep them.
+  - A row that named a credential in `SubAccountId` stated no `SubAccountName`, which FOCUS 1.2, 1.4 and 1.5 require. The next section says what a row states now.
+- The file still departs from FOCUS 1.5 in two places, and [`docs/export.md`](docs/export.md#focus-15) states both: `EffectiveCost` on a default row, and the `SkuPriceId` of a row the catalog's fallback tier priced.
+
+What to do: name `focus-1.5` where a job named `focus-1.5-cr`.
+
+### Changed
+
+- Every row that names a credential in `SubAccountId` names it in `SubAccountName`. A key `costroid run --gateway` made is named `gateway key` and its whole id; any other credential is its own name; a FOCUS file read by `costroid ingest-run --from focus` keeps the name it states, else the id. The name is made from the id alone, so a credential has one name on every row. A credential that reads like a key gets no name. No figure changes, and the row contract's version stays the same: its schema takes text or null there.
+- `costroid export --format` names the credential of a row an earlier release wrote without a name, in every format, so the `focus-csv`, `ternary` and `focus-1.5` files no longer depart from FOCUS there. The rows file and the CSV sent to Costroid Platform keep each row as written. `--format focus-1.5` refuses a row whose `SubAccountName` reads like a key, as it refuses such a `SubAccountId`, and never prints the value.
+
+### Upgrade notes
+
+- Rows written before this release state no `SubAccountName`. Grouped by name, a credential used across the upgrade shows under its name and under a blank one; grouped by `SubAccountId`, it is one credential. `costroid serve` reads neither name and counts nothing twice.
+- The gh-aw follow-up's reading job, run again after the upgrade on a run that names a credential, prices the ended run again, and its rows now state names, so they differ from the batch its first attempt sent. Where that batch holds only `unverified` rows, Costroid Platform replaces them and the names appear. Where it holds `token_verified` rows, the platform keeps the first attempt's rows, so the run counts once, and `costroid export` says so and exits 1, as it does when the ended run's artifacts change between two reads. A recipe whose agent's job writes its own rows is not affected.
+
 ## 1.0.0-alpha.45 (2026-12-06)
 
 ### Changed
