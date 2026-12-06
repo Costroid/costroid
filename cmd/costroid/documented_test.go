@@ -56,6 +56,7 @@ var documentedBlocks = map[place]held{
 	{"docs/agents.md", "Read the run's status", "json"}:                           {test: "TestAgentsPageStatusExampleIsWhatTheRunWrites", in: "internal/run"},
 	{"docs/approval.md", "What the check shows", "text"}:                          {test: "TestApprovalPageQuotesTheApprovedSentence", in: "internal/comment"},
 	{"docs/catalog.md", "A price that ended", "text"}:                             {test: "TestVersionWarnsOfEachPriceThatEnded", in: thisPackage},
+	{"docs/catalog.md", "A service tier that ended", "text"}:                      {test: "TestDoctorAndVersionNameALapsedTier", in: thisPackage},
 	{"docs/comment-example.md", "Costroid", "json"}:                               {test: "TestDocsExampleIsTheRenderedCommentForARealRowsFile", in: "internal/comment"},
 	{"docs/existing-workflow.md", "On `openai/codex-action`", "diff"}:             {test: "TestInitExistingMatchesTheCodexDocs", in: thisPackage},
 	{"docs/configuration.md", "A policy pack", "text"}:                            {test: thisTest, in: thisPackage},

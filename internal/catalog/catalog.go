@@ -477,51 +477,92 @@ func (s *sheet) lastEnd(q Query) string {
 	return last
 }
 
-// Ended is a model a sheet prices on no day from the one asked about on.
+// Ended is a model, or one service tier of a model, that a sheet prices on no
+// day from the one asked about on.
 type Ended struct {
 	Provider            string
 	ServiceProviderName string
 	Model               string
-	// On is the first day none of the model's prices holds, as YYYY-MM-DD.
+	// ServiceTier is the service tier whose every price ended, as the sheet's
+	// rows write it, while the model keeps a price in another tier. It is
+	// empty when every price of the model ended.
+	ServiceTier string
+	// On is the first day none of the prices named holds, as YYYY-MM-DD.
 	On string
 }
 
-// Ended lists, by provider and then model, each model whose every unit price
-// in its sheet ended by at's day, the last of them after the sheet's date.
-// Such a model prices at the fallback tier from On, whatever its tier and
-// class. A model whose prices had all ended by the sheet's date is left out:
-// the sheet carries them for the days before their end, and no newer release
-// prices the model again on that account.
+// Ended lists, by provider, model and service tier, each model whose every
+// unit price in its sheet ended by at's day, and each service tier of any
+// other model whose every unit price in that tier ended by then; in both the
+// last of them ended after the sheet's date. A model listed prices at the
+// fallback tier from On, whatever its tier and class; a model listed with a
+// tier prices there in that tier alone. A model whose every price ended is
+// listed once, never by its tiers. A model or tier whose prices had all ended
+// by the sheet's date is left out: the sheet carries them for the days before
+// their end, and no newer release prices them again on that account.
 func (c *Catalog) Ended(at time.Time) []Ended {
 	day := at.UTC().Format(dayLayout)
 	var ended []Ended
 	for _, provider := range slices.Sorted(maps.Keys(c.sheets)) {
 		s := c.sheets[provider]
-		last := map[string]string{}
-		var models []string
-		for i := range s.Rows {
-			r := &s.Rows[i]
-			if r.RowType != "unit_price" {
+		named := Ended{Provider: provider, ServiceProviderName: s.ServiceProviderName}
+		models := s.lastEnds(day)
+		for _, model := range slices.Sorted(maps.Keys(models)) {
+			named.Model = model
+			tiers := models[model]
+			if on, all := everyTierEnded(tiers); all {
+				if on > s.SheetDate {
+					named.ServiceTier, named.On = "", on
+					ended = append(ended, named)
+				}
 				continue
 			}
-			on, seen := last[r.ModelID]
-			if !seen {
-				models = append(models, r.ModelID)
-			}
-			if r.EffectiveEnd == nil || *r.EffectiveEnd > day || (seen && on == "") {
-				last[r.ModelID] = ""
-				continue
-			}
-			if !seen || *r.EffectiveEnd > on {
-				last[r.ModelID] = *r.EffectiveEnd
-			}
-		}
-		slices.Sort(models)
-		for _, model := range models {
-			if on := last[model]; on > s.SheetDate {
-				ended = append(ended, Ended{Provider: provider, ServiceProviderName: s.ServiceProviderName, Model: model, On: on})
+			for _, tier := range slices.Sorted(maps.Keys(tiers)) {
+				if on := tiers[tier]; on > s.SheetDate {
+					named.ServiceTier, named.On = tier, on
+					ended = append(ended, named)
+				}
 			}
 		}
 	}
 	return ended
+}
+
+// lastEnds maps each model of the sheet to its service tiers, and each tier
+// to the day the last of its unit prices ended by day: empty while one of
+// them has not ended.
+func (s *sheet) lastEnds(day string) map[string]map[string]string {
+	models := map[string]map[string]string{}
+	for i := range s.Rows {
+		r := &s.Rows[i]
+		if r.RowType != "unit_price" {
+			continue
+		}
+		tiers := models[r.ModelID]
+		if tiers == nil {
+			tiers = map[string]string{}
+			models[r.ModelID] = tiers
+		}
+		on, seen := tiers[r.ServiceTier]
+		switch {
+		case r.EffectiveEnd == nil || *r.EffectiveEnd > day:
+			tiers[r.ServiceTier] = ""
+		case !seen || (on != "" && *r.EffectiveEnd > on):
+			tiers[r.ServiceTier] = *r.EffectiveEnd
+		}
+	}
+	return models
+}
+
+// everyTierEnded is the day the last of a model's tiers ended, and whether
+// every one of them did.
+func everyTierEnded(tiers map[string]string) (string, bool) {
+	last := ""
+	for _, on := range tiers {
+		if on == "" {
+			return "", false
+		}
+		last = max(last, on)
+	}
+	return last, true
 }

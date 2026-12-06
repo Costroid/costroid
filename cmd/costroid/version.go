@@ -200,7 +200,9 @@ func (f buildFacts) verbose() []string {
 var catalogClock = time.Now
 
 // endedPrices is a warn line for each model whose every price in the embedded
-// catalog ended by at's day: the fallback tier prices it from then on.
+// catalog ended by at's day, and for each service tier of another model whose
+// every price in that tier did: the fallback tier prices the model, or its
+// requests in that tier, from then on.
 func endedPrices(at time.Time) ([]finding, error) {
 	pinned, err := catalog.Load()
 	if err != nil {
@@ -208,16 +210,25 @@ func endedPrices(at time.Time) ([]finding, error) {
 	}
 	var lines []finding
 	for _, ended := range pinned.Ended(at) {
-		lines = append(lines, warn(
-			fmt.Sprintf("catalog %s's price for %s on %s ended on %s, so the fallback tier prices it", pinned.Version(), ended.Model, ended.ServiceProviderName, ended.On),
+		lines = append(lines, warn(endedFact(pinned.Version(), ended),
 			"install the newest release, as README.md#install shows; if this line remains, the provider states no later price"))
 	}
 	return lines, nil
 }
 
-// warnEnded says, on stderr, which models of the embedded catalog price at
-// the fallback tier today because every price of theirs ended. A bug report
-// carries it; the plain line, which scripts and job logs read, does not.
+// endedFact says what ended, on which day, and what prices it since.
+func endedFact(version string, ended catalog.Ended) string {
+	if ended.ServiceTier == "" {
+		return fmt.Sprintf("catalog %s's price for %s on %s ended on %s, so the fallback tier prices it", version, ended.Model, ended.ServiceProviderName, ended.On)
+	}
+	return fmt.Sprintf("catalog %s's price for %s on %s in the %s service tier ended on %s, so the fallback tier prices the model's requests in that service tier",
+		version, ended.Model, ended.ServiceProviderName, ended.ServiceTier, ended.On)
+}
+
+// warnEnded says, on stderr, which models of the embedded catalog, or which
+// of their service tiers, price at the fallback tier today because every price
+// of theirs ended. A bug report carries it; the plain line, which scripts and
+// job logs read, does not.
 func warnEnded(std stdio) int {
 	ended, err := endedPrices(catalogClock())
 	if err != nil {

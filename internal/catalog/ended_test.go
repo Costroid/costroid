@@ -134,11 +134,12 @@ func TestARegionalRequestEndsWhenItsGlobalPriceDoes(t *testing.T) {
 // all ended by the sheet's date is not on it. On the default release, 0.4.6,
 // read on 2026-12-06, no model is on it before 2027-01-01: GPT-5.6 Sol's price
 // on Cursor ended on 2026-11-22, by the sheet's date; Gemini 4 Argon's on
-// GitHub Copilot ended on 2026-12-01 and priced again from 2026-12-03; Claude
-// Opus 4.8 on GitHub Copilot keeps its standard price when its fast mode ends
-// on 2026-12-02; and Gemini 4 Argon on Google keeps its other tiers' prices
-// when its Contributor tier ends on 2026-12-15. On 2027-01-01 seven OpenAI
-// models' and Gemini 3.8 Flash's on GitHub Copilot end.
+// GitHub Copilot ended on 2026-12-01 and priced again from 2026-12-03; and
+// Claude Opus 4.8 on GitHub Copilot keeps its standard price when its fast
+// mode ends on 2026-12-02. Gemini 4 Argon on Google keeps its other tiers'
+// prices when its contributor tier ends on 2026-12-15, so that tier alone is
+// on it from that day. On 2027-01-01 seven OpenAI models' and Gemini 3.8
+// Flash's on GitHub Copilot end.
 func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	c := endingCatalog(t)
 	for on, want := range map[string][]Ended{
@@ -164,10 +165,11 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		"2026-12-02": nil,
 		"2026-12-03": nil,
 		"2026-12-06": nil,
-		"2026-12-15": nil,
-		"2026-12-31": nil,
+		"2026-12-15": {argonContributor},
+		"2026-12-31": {argonContributor},
 		"2027-01-01": {
 			newYear("github-copilot", "GitHub", "gemini-3.8-flash"),
+			argonContributor,
 			newYear("openai", "OpenAI", "gpt-6-astra-healthcare"),
 			newYear("openai", "OpenAI", "gpt-6-astra-law"),
 			newYear("openai", "OpenAI", "gpt-6-rosalind"),
@@ -180,5 +182,216 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 		if got := release.Ended(day(t, on)); !slices.Equal(got, want) {
 			t.Errorf("catalog 0.4.6 on %s: %+v, want %+v", on, got, want)
 		}
+	}
+}
+
+// argonContributor is Gemini 4 Argon's contributor tier on Google in catalog
+// 0.4.6, whose every price ends on 2026-12-15 while the model's standard,
+// batch, flex and priority prices hold.
+var argonContributor = Ended{Provider: "google", ServiceProviderName: "Google", Model: "gemini-4-argon", ServiceTier: "contributor", On: "2026-12-15"}
+
+// tierSheet is an OpenAI sheet dated 2026-12-01. Model keeps has an open
+// standard price, and its contributor tier's two prices end on 2026-12-08 and
+// 2026-12-10. Model both's standard price ends on 2026-12-10 and its fast
+// price on 2026-12-20. Model returns has an open standard price, and its
+// batch price ends on 2026-12-05 and starts again on 2026-12-08. Model early
+// has an open standard price, and its fast price ended on 2026-11-25, before
+// the sheet's date.
+const tierSheet = `{"Provider":"openai","ServiceProviderName":"OpenAI","SheetDate":"2026-12-01","rows":[
+{"RowType":"unit_price","SkuPriceId":"openai:keeps:global:standard:all:output","ModelId":"keeps","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":null},
+{"RowType":"unit_price","SkuPriceId":"openai:keeps:global:contributor:all:output","ModelId":"keeps","RegionId":"global","ServiceTier":"contributor","TokenClass":"output","ListUnitPrice":"5","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-10"},
+{"RowType":"unit_price","SkuPriceId":"openai:keeps:global:contributor:all:input_uncached","ModelId":"keeps","RegionId":"global","ServiceTier":"contributor","TokenClass":"input_uncached","ListUnitPrice":"1","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-08"},
+{"RowType":"unit_price","SkuPriceId":"openai:both:global:standard:all:output","ModelId":"both","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-10"},
+{"RowType":"unit_price","SkuPriceId":"openai:both:global:fast:all:output","ModelId":"both","RegionId":"global","ServiceTier":"fast","TokenClass":"output","ListUnitPrice":"20","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-20"},
+{"RowType":"unit_price","SkuPriceId":"openai:returns:global:standard:all:output","ModelId":"returns","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":null},
+{"RowType":"unit_price","SkuPriceId":"openai:returns:global:batch:all:output","ModelId":"returns","RegionId":"global","ServiceTier":"batch","TokenClass":"output","ListUnitPrice":"5","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-12-05"},
+{"RowType":"unit_price","SkuPriceId":"openai:returns:global:batch:all:output:from-2026-12-08","ModelId":"returns","RegionId":"global","ServiceTier":"batch","TokenClass":"output","ListUnitPrice":"6","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-12-08","EffectiveEnd":null},
+{"RowType":"unit_price","SkuPriceId":"openai:early:global:standard:all:output","ModelId":"early","RegionId":"global","ServiceTier":"standard","TokenClass":"output","ListUnitPrice":"10","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":null},
+{"RowType":"unit_price","SkuPriceId":"openai:early:global:fast:all:output","ModelId":"early","RegionId":"global","ServiceTier":"fast","TokenClass":"output","ListUnitPrice":"20","PricingUnit":"1000000 Tokens","EffectiveStart":"2026-11-01","EffectiveEnd":"2026-11-25"},
+{"RowType":"fallback","SkuPriceId":"openai:fallback:output","TokenClass":"output","ListUnitPrice":"600","PricingUnit":"1000000 Tokens","FallbackBasis":"openai:x:global:standard:all:output","EffectiveStart":"2026-11-01","EffectiveEnd":null},
+{"RowType":"fallback","SkuPriceId":"openai:fallback:input_uncached","TokenClass":"input_uncached","ListUnitPrice":"60","PricingUnit":"1000000 Tokens","FallbackBasis":"openai:x:global:standard:all:input_uncached","EffectiveStart":"2026-11-01","EffectiveEnd":null}]}`
+
+func tierCatalog(t *testing.T) *Catalog {
+	t.Helper()
+	c, err := Parse("0.0.1", fstest.MapFS{"openai-2026-12-01.json": {Data: []byte(tierSheet)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+// endedTier is the tier of a model on tierSheet whose every price ended.
+func endedTier(model, tier, on string) Ended {
+	return Ended{Provider: "openai", ServiceProviderName: "OpenAI", Model: model, ServiceTier: tier, On: on}
+}
+
+// TestATierThatLapsesWhileItsModelKeepsOtherPricesIsNamed holds the list's
+// entry for a service tier: when every price of a model in one tier ended by
+// the day asked, the last of them after the sheet's date, with no later price
+// in that tier, while a price of the model in another tier has not ended, the
+// tier is listed with the day its last price ended. Before that day it is
+// not. A tier whose price starts again after a gap has a later price, and is
+// not listed. On catalog 0.4.6, Gemini 4 Argon's contributor tier on Google
+// is listed from 2026-12-15, the day a request in that tier first prices at
+// the fallback with that day as its ended day, and it is still listed on
+// 2027-01-01 beside the eight models whose every price ends that day. Its
+// standard tier prices at its own row on both sides of the day.
+func TestATierThatLapsesWhileItsModelKeepsOtherPricesIsNamed(t *testing.T) {
+	c := tierCatalog(t)
+	for on, want := range map[string][]Ended{
+		"2026-12-07": nil,
+		"2026-12-09": nil,
+		"2026-12-10": {endedTier("both", "standard", "2026-12-10"), endedTier("keeps", "contributor", "2026-12-10")},
+		"2026-12-19": {endedTier("both", "standard", "2026-12-10"), endedTier("keeps", "contributor", "2026-12-10")},
+	} {
+		if got := c.Ended(day(t, on)); !slices.Equal(got, want) {
+			t.Errorf("%s: %+v, want %+v", on, got, want)
+		}
+	}
+	release := pinned(t)
+	if release.Version() != "0.4.6" {
+		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
+	}
+	for on, want := range map[string][]Ended{"2026-12-14": nil, "2026-12-15": {argonContributor}, "2026-12-31": {argonContributor}, "2027-01-01": {argonContributor}} {
+		got := release.Ended(day(t, on))
+		var argon []Ended
+		for _, ended := range got {
+			if ended.Model == argonContributor.Model {
+				argon = append(argon, ended)
+			}
+		}
+		if !slices.Equal(argon, want) {
+			t.Errorf("catalog 0.4.6 on %s lists %+v for gemini-4-argon, want %+v", on, argon, want)
+		}
+		if on == "2027-01-01" && (len(got) != 9 || got[1] != argonContributor) {
+			t.Errorf("catalog 0.4.6 on 2027-01-01: %+v, want the eight models that end that day with gemini-4-argon's contributor tier second", got)
+		}
+		endedOn := ""
+		if want != nil {
+			endedOn = argonContributor.On
+		}
+		for _, class := range []focus.TokenClass{focus.InputUncached, focus.Output, focus.CacheRead} {
+			q := query("google", argonContributor.Model, class)
+			q.At = day(t, on)
+			standard, err := release.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			q.ServiceTier = argonContributor.ServiceTier
+			contributor, err := release.Lookup(q)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if standard.Fallback || contributor.Fallback != (want != nil) || contributor.EndedOn != endedOn {
+				t.Errorf("catalog 0.4.6 on %s, %s: standard %s, contributor %s ended on %q; want standard at its own row, and contributor at its own row through 2026-12-14 and at the fallback ended on 2026-12-15 from that day", on, class, standard.SkuPriceID, contributor.SkuPriceID, contributor.EndedOn)
+			}
+		}
+	}
+}
+
+// TestATierThatEndedByItsSheetsDateIsNotNamed holds the tiers the list leaves
+// out: a tier whose every price had ended by its sheet's date was known when
+// the release was built. On tierSheet, early's fast price ended on
+// 2026-11-25. On catalog 0.4.6, read on 2026-12-06, Claude Opus 4.8's fast
+// mode on Anthropic ended on 2026-12-01 and on GitHub Copilot on 2026-12-02,
+// and a fast request to either prices at the fallback with that day while its
+// standard price holds; neither is listed on any day. In every release the
+// binary carries, Gemini 4 Argon's contributor tier in 0.4.6 is the only tier
+// listed on any day.
+func TestATierThatEndedByItsSheetsDateIsNotNamed(t *testing.T) {
+	c := tierCatalog(t)
+	for _, on := range []string{"2026-12-01", "2026-12-10", "2027-03-01"} {
+		for _, ended := range c.Ended(day(t, on)) {
+			if ended.Model == "early" {
+				t.Errorf("%s: lists %+v, whose price ended before the sheet's date", on, ended)
+			}
+		}
+	}
+	release := pinned(t)
+	if release.Version() != "0.4.6" {
+		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
+	}
+	fastModes := []struct{ provider, model, endedOn string }{
+		{"anthropic", "claude-opus-4-8", "2026-12-01"},
+		{"github-copilot", "claude-opus-4.8", "2026-12-02"},
+	}
+	for _, mode := range fastModes {
+		q := query(mode.provider, mode.model, focus.Output)
+		q.At = day(t, "2026-12-06")
+		standard, err := release.Lookup(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q.ServiceTier = TierFast
+		fast, err := release.Lookup(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if standard.Fallback || !fast.Fallback || fast.EndedOn != mode.endedOn {
+			t.Errorf("%s %s on 2026-12-06: standard %s, fast %s ended on %q; want the standard row and the fast fallback ended on %s", mode.provider, mode.model, standard.SkuPriceID, fast.SkuPriceID, fast.EndedOn, mode.endedOn)
+		}
+	}
+	for _, on := range []string{"2026-12-02", "2026-12-03", "2026-12-06", "2026-12-15", "2027-01-01", "2027-06-01"} {
+		for _, ended := range release.Ended(day(t, on)) {
+			for _, mode := range fastModes {
+				if ended.Provider == mode.provider && ended.Model == mode.model {
+					t.Errorf("catalog 0.4.6 on %s lists %+v, whose fast mode ended by the sheet's date", on, ended)
+				}
+			}
+		}
+	}
+	for _, version := range embeddedVersions(t) {
+		var tiers []Ended
+		for _, ended := range embedded(t, version).Ended(day(t, "2027-06-01")) {
+			if ended.ServiceTier != "" {
+				tiers = append(tiers, ended)
+			}
+		}
+		var want []Ended
+		if version == "0.4.6" {
+			want = []Ended{argonContributor}
+		}
+		if !slices.Equal(tiers, want) {
+			t.Errorf("release %s on 2027-06-01 lists the tiers %+v, want %+v", version, tiers, want)
+		}
+	}
+}
+
+// TestAModelWhoseEveryPriceEndedIsNamedOnceAndNotByItsTiers holds that a
+// model whose every price ended is one entry with no tier, never one for each
+// of its tiers. On tierSheet, both's standard tier is listed from
+// 2026-12-10, and from 2026-12-20, when its fast price ends too, the model is
+// listed once with that day. On catalog 0.4.6 on 2027-01-01, each of the eight
+// models whose every price ends that day is listed once, with no tier.
+func TestAModelWhoseEveryPriceEndedIsNamedOnceAndNotByItsTiers(t *testing.T) {
+	c := tierCatalog(t)
+	keeps := endedTier("keeps", "contributor", "2026-12-10")
+	for on, want := range map[string][]Ended{
+		"2026-12-10": {endedTier("both", "standard", "2026-12-10"), keeps},
+		"2026-12-20": {endedTier("both", "", "2026-12-20"), keeps},
+		"2027-03-01": {endedTier("both", "", "2026-12-20"), keeps},
+	} {
+		if got := c.Ended(day(t, on)); !slices.Equal(got, want) {
+			t.Errorf("%s: %+v, want %+v", on, got, want)
+		}
+	}
+	release := pinned(t)
+	if release.Version() != "0.4.6" {
+		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
+	}
+	models := map[string]int{}
+	for _, ended := range release.Ended(day(t, "2027-01-01")) {
+		if ended != argonContributor && (ended.ServiceTier != "" || ended.On != "2027-01-01") {
+			t.Errorf("catalog 0.4.6 on 2027-01-01 lists %+v, want each model whose every price ended once, with no tier", ended)
+		}
+		models[ended.Provider+" "+ended.Model]++
+	}
+	for model, count := range models {
+		if count != 1 {
+			t.Errorf("catalog 0.4.6 on 2027-01-01 lists %s %d times", model, count)
+		}
+	}
+	if len(models) != 9 {
+		t.Errorf("catalog 0.4.6 on 2027-01-01 lists %d models, want the eight whose prices end that day and gemini-4-argon", len(models))
 	}
 }
