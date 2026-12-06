@@ -22,7 +22,7 @@ import (
 //	sha256sum rows.jsonl
 const (
 	realRowsSHA256     = "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4"
-	realRowsFileSHA256 = "97fbe3355e2b49b929039f1f3cebbdb719b6deb06a1d31ac182c84ccb5c99b84"
+	realRowsFileSHA256 = "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889"
 	// emptySHA256 is the SHA-256 of zero bytes.
 	emptySHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 	// earlierDigest stands for the digest of an earlier run's rows. The

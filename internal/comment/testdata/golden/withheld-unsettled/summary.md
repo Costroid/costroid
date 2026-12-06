@@ -4,7 +4,7 @@
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| List-equivalent, not billed | `0.4.5` | client-side estimate, can pass the cap |
+| List-equivalent, not billed | `0.4.6` | client-side estimate, can pass the cap |
 
 Amounts and token counts are withheld, because `comment.show_cost` or the repository's visibility could not be read. The step's outputs and the check run's machine block carry them.
 

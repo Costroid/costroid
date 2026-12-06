@@ -23,7 +23,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 
 A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.5`, prices read 2026-12-02.
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
 
@@ -34,13 +34,13 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 | Catalog | Token class |
 | --- | --- |
-| `0.4.5` | `input_uncached` |
-| `0.4.5` | `cache_read` |
-| `0.4.5` | `cache_write_5m` |
-| `0.4.5` | `cache_write_1h` |
-| `0.4.5` | `output` |
-| `0.4.5` | `reasoning_output` |
-| `0.4.5` | `cached_input_reported` |
+| `0.4.6` | `input_uncached` |
+| `0.4.6` | `cache_read` |
+| `0.4.6` | `cache_write_5m` |
+| `0.4.6` | `cache_write_1h` |
+| `0.4.6` | `output` |
+| `0.4.6` | `reasoning_output` |
+| `0.4.6` | `cached_input_reported` |
 
 Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
 
@@ -102,7 +102,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.5"
+      "0.4.6"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,

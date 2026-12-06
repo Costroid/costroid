@@ -12,7 +12,7 @@ Pull request budget: this pull request's runs are over the budget. The total add
 
 | Basis | Catalog | Enforcement |
 | --- | --- | --- |
-| List-equivalent, not billed | `0.4.5` | client-side estimate, can pass the cap |
+| List-equivalent, not billed | `0.4.6` | client-side estimate, can pass the cap |
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 

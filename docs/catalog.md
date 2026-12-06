@@ -8,7 +8,7 @@ The sheets are published in [Costroid/costroid-catalog](https://github.com/Costr
 
 From 0.3.0, the catalog's release workflow signs each release's `SHA256SUMS` at the release's tag. This repository embeds the same files under `catalog/<version>/`, and its CI checks that signature, then each sheet against the signed `SHA256SUMS`.
 
-Catalog 0.4.5 holds five sheets, each dated 2026-12-02: `anthropic-2026-12-02.json`, `cursor-2026-12-02.json`, `github-copilot-2026-12-02.json`, `google-2026-12-02.json` and `openai-2026-12-02.json`. Their prices were read on 2026-11-01, 2026-11-08, 2026-11-14, 2026-11-21, 2026-12-01 and 2026-12-02. A row read before 2026-11-21 prices a model its provider's page no longer lists, and the release keeps it as an earlier release read it.
+Catalog 0.4.6 holds five sheets, each dated 2026-12-06: `anthropic-2026-12-06.json`, `cursor-2026-12-06.json`, `github-copilot-2026-12-06.json`, `google-2026-12-06.json` and `openai-2026-12-06.json`. Their prices were read on 2026-11-01, 2026-11-08, 2026-11-14, 2026-11-21, 2026-12-01, 2026-12-02 and 2026-12-06. A row read before 2026-11-21 prices a model its provider's page no longer lists, and the release keeps it as an earlier release read it.
 
 ## How a price names its source
 
@@ -42,14 +42,14 @@ A provider with no sheet has no fallback tier, and Costroid does not price its r
 costroid version
 ```
 
-It prints the release, then the catalog and the day its sheets state, such as `catalog 0.4.5, prices read 2026-12-02`. `costroid run` names the same version in its summary line, and the action's `catalog_version` output on the report job states it. The dates are in that release's sheets: their file names and `SheetDate` give the sheet's day, which `prices read` names, and each row's `RetrievalDate` the day its own price was read.
+It prints the release, then the catalog and the day its sheets state, such as `catalog 0.4.6, prices read 2026-12-06`. `costroid run` names the same version in its summary line, and the action's `catalog_version` output on the report job states it. The dates are in that release's sheets: their file names and `SheetDate` give the sheet's day, which `prices read` names, and each row's `RetrievalDate` the day its own price was read.
 
 ## A price that ended
 
 A sheet can state when a price ends, as when a provider's page gives a promotion's last day. From that day the price no longer holds, and when no later row prices the model, every request for it prices at the fallback tier. `costroid version --verbose` and `costroid doctor` say so for each such model whose last price ended after the catalog's sheets were read, one warning line each, with the day its last price ended:
 
 ```text
-costroid: warning: catalog 0.4.5's price for gpt-6-rosalind on OpenAI ended on 2027-01-01, so the fallback tier prices it: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
+costroid: warning: catalog 0.4.6's price for gpt-6-rosalind on OpenAI ended on 2027-01-01, so the fallback tier prices it: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
 ```
 
 `doctor` prints the same words as a `warn:` line. The plain `costroid version` and `costroid version --json` print none, because scripts and job logs read them. Neither command fails on it: `version` exits 0, and a `warn` line never fails `doctor`. A newer release carries a newer catalog, and when the provider's page states a later price, its catalog prices the model again. When the line remains on the newest release, the page states no price after the one that ended.
