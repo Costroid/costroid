@@ -5,24 +5,24 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 
 	"github.com/Costroid/costroid/internal/focus"
 )
 
-// FOCUS 1.5's candidate release, the tag v1.5-cr of the specification
-// (https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/releases/tag/v1.5-cr,
-// FOCUS_spec-v1.5-cr.md and model-1.5-cr.json, retrieved 2026-11-12), adds
-// the SkuPriceDetails properties of AI Model Billing and the columns of
-// requester attribution. Its header reads "v1.5 Candidate Release" and "not
-// an official publication", so the file declares the version as that tag
-// names it, 1.5-cr, in the schema metadata the candidate's section 6.4 asks
-// for.
+// FOCUS 1.5, the tag v1.5 of the specification (commit
+// 09d09ab07fbbb098eea09452222154c5d14eb407), released 2026-12-03 with the
+// files FOCUS_spec-v1_5.pdf, FOCUS_specification-v1.5.zip and model-1.5.json
+// (https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/releases/tag/v1.5,
+// retrieved 2026-12-06), adds the SkuPriceDetails properties of AI Model
+// Billing and the columns of requester attribution. The schema metadata
+// declares it as the release names it, 1.5.
 const (
-	focus15Version = "1.5-cr"
+	focus15Version = "1.5"
 	// focus15SchemaDate is the day this schema was written. A change to the
-	// columns makes a new schema, with a new id and a new date.
-	focus15SchemaDate = "2026-11-12T00:00:00Z"
+	// columns or the version makes a new schema, with a new id and a new date.
+	focus15SchemaDate = "2026-12-06T00:00:00Z"
 	focus15Generator  = "Costroid"
 	focus15Instance   = "Costroid rows"
 	focus15Dataset    = "CostAndUsage"
@@ -33,9 +33,9 @@ const (
 	focus15TagPrefix  = "costroid/"
 )
 
-// focus15Columns are the file's columns: every candidate column a row fills,
-// in the candidate's alphabetical order, then the custom columns. Each FOCUS
-// column has the candidate's data type, from its Cost and Usage column table.
+// focus15Columns are the file's columns: every FOCUS 1.5 column a row fills,
+// in the specification's alphabetical order, then the custom columns. Each
+// FOCUS column has the data type of its Cost and Usage column table.
 var focus15Columns = []struct{ name, kind string }{
 	{"BilledCost", "DECIMAL"}, {"BillingAccountId", "STRING"}, {"BillingAccountName", "STRING"},
 	{"BillingCurrency", "STRING"}, {"BillingPeriodEnd", "DATETIME"}, {"BillingPeriodStart", "DATETIME"},
@@ -56,9 +56,9 @@ var focus15Columns = []struct{ name, kind string }{
 
 // skuPriceDetails holds the properties a row states. ModelId is the row's
 // costroid/model. The row states no model developer, family or version, so
-// the file names none. TokenCacheAction has no lifetime, and the candidate
-// says cache retention duration is not one of its values, so a cache write
-// keeps its lifetime in x_CacheWriteLifetime.
+// the file names none. TokenCacheAction has no lifetime, and FOCUS 1.5 says
+// cache retention duration is not one of its values, so a cache write keeps
+// its lifetime in x_CacheWriteLifetime.
 type skuPriceDetails struct {
 	ModelID            string `json:"ModelId,omitempty"`
 	TokenCacheAction   string `json:"TokenCacheAction,omitempty"`
@@ -66,11 +66,9 @@ type skuPriceDetails struct {
 	CacheWriteLifetime string `json:"x_CacheWriteLifetime,omitempty"`
 }
 
-// tokenProperties are the candidate's TokenDirection and TokenCacheAction of a
-// class, and a cache write's lifetime. An informational class repeats tokens
-// a billed class counts, so it carries neither property and no query that
-// selects them counts its tokens twice. A class this version does not know
-// carries none either.
+// tokenProperties are FOCUS 1.5's TokenDirection and TokenCacheAction of a
+// class, and a cache write's lifetime. A class this version does not know
+// carries neither property.
 func tokenProperties(class focus.TokenClass) skuPriceDetails {
 	switch {
 	case class == focus.InputUncached:
@@ -119,13 +117,21 @@ type dataIndex struct {
 	DataLocation []dataLocation `json:"data_location"`
 }
 
-// writeFocus15CR writes the rows as the candidate's Cost and Usage dataset,
-// with its metadata laid out as the candidate's metadata examples lay theirs
+// writeFocus15 writes the rows as FOCUS 1.5's Cost and Usage dataset, with
+// its metadata laid out as the specification's metadata examples lay theirs
 // out: the data generator, the dataset instance and the schema under
-// metadata/, and beside the data, a file naming its schema.
-func writeFocus15CR(rows table) (Export, error) {
+// metadata/, and beside the data, a file naming its schema. An informational
+// row is left out, because its tokens are counted on another row, and FOCUS
+// 1.5's ConsumedQuantity "MUST NOT include tokens counted on a different row"
+// as a cache read or write.
+func writeFocus15(rows table) (Export, error) {
 	records := make([][]string, 0, len(rows.records))
+	omitted := 0
 	for _, source := range rows.rows() {
+		if focus.TokenClass(source.cell("SkuMeter")).Informational() {
+			omitted++
+			continue
+		}
 		record, err := focus15Record(source)
 		if err != nil {
 			return Export{}, err
@@ -162,7 +168,7 @@ func writeFocus15CR(rows table) (Export, error) {
 		}
 		files = append(files, File{Name: part.name, Body: encoded, Note: part.note})
 	}
-	return Export{Files: files}, nil
+	return Export{Files: files, OmittedInformational: omitted}, nil
 }
 
 // focus15Record is a row's cells in the file's columns.
@@ -179,9 +185,9 @@ func focus15Record(source row) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	requester := ""
-	if credential != "" {
-		requester = `[{"key":"Credential","value":{}}]`
+	requester, err := requesterDetailsOf(source, credential)
+	if err != nil {
+		return nil, err
 	}
 	record := make([]string, len(focus15Columns))
 	for i, column := range focus15Columns {
@@ -202,19 +208,53 @@ func focus15Record(source row) ([]string, error) {
 }
 
 // credentialOf is a row's CredentialId: the credential its SubAccountId
-// states. The candidate states CredentialId "MUST NOT contain a credential
-// value that authenticates a request", so a SubAccountId that reads like a key
+// states. FOCUS 1.5 states CredentialId "MUST NOT contain a credential value
+// that authenticates a request", so a SubAccountId that reads like a key
 // refuses the export, and the value is never repeated. A SubAccountId that is
 // the session id names no credential, so CredentialId is null.
 func credentialOf(source row, tags map[string]string) (string, error) {
 	stated := source.cell("SubAccountId")
 	if focus.ReadsLikeKey(stated) {
-		return "", &RowsError{Format: Focus15CR, Rows: []string{source.name()}, Reason: "SubAccountId reads like a key, and a CredentialId never holds a value that authenticates a request"}
+		return "", &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: "SubAccountId reads like a key, and a CredentialId never holds a value that authenticates a request"}
 	}
 	if stated == tags[focus.TagSessionID] {
 		return "", nil
 	}
 	return stated, nil
+}
+
+// gatewayKeyID is the form of the id of a key a gateway made for a run: the
+// SHA-256 of the key in lower-case hex. No provider's own id has that form.
+var gatewayKeyID = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+// credentialDetails are the properties of the Credential entry of
+// RequesterDetails. FOCUS 1.5 requires the entry's value to hold at least one
+// property. Type is the kind of credential, stated only where Costroid knows
+// it: a gateway key's id names an API key. Any other credential is a name the
+// rows state, which Costroid did not issue and whose kind it does not know,
+// so the entry says only that: x_CredentialBasis "stated".
+type credentialDetails struct {
+	Type  string `json:"Type,omitempty"`
+	Basis string `json:"x_CredentialBasis,omitempty"`
+}
+
+// requesterEntry is one entry of RequesterDetails.
+type requesterEntry struct {
+	Key   string            `json:"key"`
+	Value credentialDetails `json:"value"`
+}
+
+// requesterDetailsOf is a row's RequesterDetails: one Credential entry beside
+// a CredentialId, and null where the row names no credential.
+func requesterDetailsOf(source row, credential string) (string, error) {
+	if credential == "" {
+		return "", nil
+	}
+	details := credentialDetails{Basis: "stated"}
+	if gatewayKeyID.MatchString(credential) {
+		details = credentialDetails{Type: "API Key"}
+	}
+	return compactJSON(source, "RequesterDetails", []requesterEntry{{Key: "Credential", Value: details}})
 }
 
 // skuPriceDetailsOf is a row's SkuPriceDetails, null where the row has no
@@ -228,11 +268,17 @@ func skuPriceDetailsOf(source row, tags map[string]string) (string, error) {
 	if details == (skuPriceDetails{}) {
 		return "", nil
 	}
+	return compactJSON(source, "SkuPriceDetails", details)
+}
+
+// compactJSON is a JSON cell of a row's column, on one line, its strings as
+// written.
+func compactJSON(source row, column string, value any) (string, error) {
 	var cell bytes.Buffer
 	encoder := json.NewEncoder(&cell)
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(details); err != nil {
-		return "", fmt.Errorf("%s: write SkuPriceDetails: %w", source.name(), err)
+	if err := encoder.Encode(value); err != nil {
+		return "", fmt.Errorf("%s: write %s: %w", source.name(), column, err)
 	}
 	return string(bytes.TrimSpace(cell.Bytes())), nil
 }

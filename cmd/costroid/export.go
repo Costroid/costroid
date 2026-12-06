@@ -143,7 +143,7 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 		{"--installation-id ID", "the installation the rows came through: github:<id>, github-owner:<id> or gitlab-namespace:<id>"},
 		{"--batch-id ID", "the batch id; GitHub Actions derives one from the run"},
 		{"--format FORMAT", "the file format to write instead of sending"},
-		{"--out PATH", "the file --format writes, or the directory for cloudability, ternary and focus-1.5-cr; standard output when absent"},
+		{"--out PATH", "the file --format writes, or the directory for cloudability, ternary and focus-1.5; standard output when absent"},
 		{"--root-dir BUCKET", "the bucket or container a cloudability manifest names"},
 	},
 	Sections: []cli.Section{
@@ -218,10 +218,11 @@ names, a gzip CSV and its manifest for each billing
 period. --root-dir names the bucket the manifest names`},
 				{"ternary", `Ternary's FOCUS 1.2 CSV: under the directory --out names,
 one file for each UTC day a charge starts on`},
-				{"focus-1.5-cr", `FOCUS 1.5's candidate release, with its token and
-credential columns and its metadata, under the directory
---out names. Ratification may change it, and the format
-is then named focus-1.5`},
+				{"focus-1.5", `FOCUS 1.5, with its token and credential columns and its
+metadata, under the directory --out names. It leaves out
+the informational rows, whose tokens other rows count,
+and says how many. focus-1.5-cr, the name it had as a
+candidate release, is refused`},
 			},
 			cli.Text(`In vantage and datadog, BilledCost is the row's EffectiveCost, because a row's
 own BilledCost is 0: Costroid issues no invoice.
@@ -488,7 +489,16 @@ func writeFormat(flags exportFlags, stdout, stderr io.Writer) int {
 		}
 		printWritten(stderr, flags.format, part, paths[i])
 	}
+	printOmitted(stderr, flags.format, written.OmittedInformational)
 	return 0
+}
+
+// printOmitted counts the informational rows a format left out, as
+// printWritten counts the rows it wrote.
+func printOmitted(stderr io.Writer, format exportformat.Format, rows int) {
+	if rows > 0 {
+		cli.Say(stderr, "costroid: the %s file leaves out %d informational rows, because each repeats tokens another row counts\n", format, rows)
+	}
 }
 
 // layoutPaths are the paths of a layout format's files under the directory

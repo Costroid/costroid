@@ -9,7 +9,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -584,7 +586,7 @@ func TestExportHelpNamesEveryFlag(t *testing.T) {
 	if _, err := parseExport([]string{"-h"}, new(bytes.Buffer), io.Discard); err != flag.ErrHelp {
 		t.Fatalf("-h: %v", err)
 	}
-	for _, name := range []string{"--rows", "--platform-url", "--installation-id", "--batch-id", "--format", "--out", "--root-dir", "focus-csv", "vantage", "datadog", "harness", "cloudability", "ternary", "focus-1.5-cr", platformTokenVariable} {
+	for _, name := range []string{"--rows", "--platform-url", "--installation-id", "--batch-id", "--format", "--out", "--root-dir", "focus-csv", "vantage", "datadog", "harness", "cloudability", "ternary", "focus-1.5", platformTokenVariable} {
 		if !strings.Contains(exportHelp, name) {
 			t.Errorf("the help does not name %s", name)
 		}
@@ -975,7 +977,7 @@ func TestExportFormatRefusesBeforeWriting(t *testing.T) {
 		args []string
 		want string
 	}{
-		"an unknown format":           {[]string{"--rows", exampleRows, "--format", "parquet"}, `--format is "parquet", and export writes focus-csv, vantage, datadog, harness, cloudability, ternary, focus-1.5-cr`},
+		"an unknown format":           {[]string{"--rows", exampleRows, "--format", "parquet"}, `--format is "parquet", and export writes focus-csv, vantage, datadog, harness, cloudability, ternary, focus-1.5`},
 		"a layout to standard output": {[]string{"--rows", exampleRows, "--format", "ternary"}, "export --format ternary writes a directory of files, so it needs --out to name the directory"},
 		"a drop with no bucket":       {[]string{"--rows", exampleRows, "--format", "cloudability", "--out", "drops"}, "cloudability needs --root-dir"},
 		"a bucket for another format": {[]string{"--rows", exampleRows, "--format", "harness", "--root-dir", "drops"}, "only --format cloudability writes one"},
@@ -1116,12 +1118,16 @@ func TestExportDocsFormatExampleRuns(t *testing.T) {
 // format, or what the file is, and its path.
 var writtenLine = regexp.MustCompile(`^costroid: wrote (?:(\d+) rows as ([a-z0-9.-]+)|the [A-Za-z ]+) to (.+)$`)
 
+// omittedLine is the line a FOCUS 1.5 export prints for the informational
+// rows it leaves out.
+var omittedLine = regexp.MustCompile(`^costroid: the focus-1\.5 file leaves out (\d+) informational rows, because each repeats tokens another row counts$`)
+
 // TestExportLayoutFormatsWriteTheirFiles writes each layout format of the
 // example rows under a directory, and reads back every file a line names:
 // each exists under the directory, and the data files hold the rows the
-// lines count, 11 in all.
+// lines count. With the rows a line says were left out, that is 11 in all.
 func TestExportLayoutFormatsWriteTheirFiles(t *testing.T) {
-	for _, format := range []string{"cloudability", "ternary", "focus-1.5-cr"} {
+	for _, format := range []string{"cloudability", "ternary", "focus-1.5"} {
 		t.Run(format, func(t *testing.T) {
 			dir := t.TempDir()
 			args := []string{"--rows", exampleRows, "--format", format, "--out", dir}
@@ -1134,6 +1140,11 @@ func TestExportLayoutFormatsWriteTheirFiles(t *testing.T) {
 			}
 			total := 0
 			for _, line := range strings.Split(strings.TrimSpace(stderr), "\n") {
+				if omitted := omittedLine.FindStringSubmatch(line); omitted != nil && format == "focus-1.5" {
+					rows, _ := strconv.Atoi(omitted[1])
+					total += rows
+					continue
+				}
 				match := writtenLine.FindStringSubmatch(line)
 				if match == nil || !strings.HasPrefix(match[3], dir+string(filepath.Separator)) {
 					t.Fatalf("the line %q names no file under %s", line, dir)
@@ -1180,9 +1191,9 @@ func gunzipFile(t *testing.T, data []byte) []byte {
 	return plain
 }
 
-// A candidate export of a row whose SubAccountId reads like a key exits 1,
+// A FOCUS 1.5 export of a row whose SubAccountId reads like a key exits 1,
 // names the row and never the key, and writes nothing.
-func TestExportCandidateRefusesAKeyAndWritesNothing(t *testing.T) {
+func TestExportFocus15RefusesAKeyAndWritesNothing(t *testing.T) {
 	key := "sk-ant-api03-" + strings.Repeat("K", 40)
 	data, err := os.ReadFile(exampleRows)
 	if err != nil {
@@ -1193,8 +1204,8 @@ func TestExportCandidateRefusesAKeyAndWritesNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(t.TempDir(), "focus")
-	code, stdout, stderr := runExport(t, "--rows", rows, "--format", "focus-1.5-cr", "--out", dir)
-	if code != exitRejected || stdout != "" || !strings.HasPrefix(stderr, "costroid: focus-1.5-cr refuses row 1 (x_CostroidRowId ") || strings.Contains(stderr, key[:8]) {
+	code, stdout, stderr := runExport(t, "--rows", rows, "--format", "focus-1.5", "--out", dir)
+	if code != exitRejected || stdout != "" || !strings.HasPrefix(stderr, "costroid: focus-1.5 refuses row 1 (x_CostroidRowId ") || strings.Contains(stderr, key[:8]) {
 		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
@@ -1202,9 +1213,99 @@ func TestExportCandidateRefusesAKeyAndWritesNothing(t *testing.T) {
 	}
 }
 
+// TestTheCandidatesNameIsRefusedAndNamesTheRatifiedFormat refuses the name
+// the FOCUS 1.5 format had as a candidate release before anything is written,
+// with the exit code an unknown format gets, and a line that says when the
+// candidate became FOCUS 1.5 and names the format now.
+func TestTheCandidatesNameIsRefusedAndNamesTheRatifiedFormat(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "focus")
+	_, _, unknown := runExport(t, "--rows", exampleRows, "--format", "parquet", "--out", dir)
+	code, stdout, stderr := runExport(t, "--rows", exampleRows, "--format", "focus-1.5-cr", "--out", dir)
+	line := `costroid: --format is "focus-1.5-cr", FOCUS 1.5's candidate release, which became FOCUS 1.5 on 2026-12-03: export writes it as focus-1.5`
+	if code != exitUsage || stdout != "" || !strings.HasPrefix(stderr, line+"\n") || !strings.HasPrefix(unknown, `costroid: --format is "parquet"`) {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	if after, _ := strings.CutPrefix(stderr, line); !strings.HasSuffix(unknown, after) {
+		t.Errorf("the refusal ends %q, and an unknown format's ends %q", after, unknown)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("the directory was written: %v", err)
+	}
+}
+
+// TestTheFocus15FileCountsNoTokenTwice exports rows of a run with cached input
+// and reasoning tokens as FOCUS 1.5. The file holds no informational row, so
+// the ConsumedQuantity of its token rows, summed class by class, is the run's
+// token count of each class, and no token is counted twice. The command's line
+// says how many rows it left out, and the troubleshooting page quotes it.
+func TestTheFocus15FileCountsNoTokenTwice(t *testing.T) {
+	run := map[string]int64{
+		"input_uncached": 1840, "cache_read": 120000, "cache_write_5m": 6000, "cache_write_1h": 2000,
+		"cache_write_30m": 4000, "cache_write_12h": 1000, "output": 912 + 50000,
+	}
+	informational := map[string]int64{"reasoning_output": 340, "cached_input_reported": 120000}
+	stated := map[string]int64{}
+	for line := range strings.Lines(readFile(t, exampleRows)) {
+		var row struct{ SkuMeter, ConsumedQuantity, ConsumedUnit string }
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
+			t.Fatal(err)
+		}
+		tokens, err := strconv.ParseInt(row.ConsumedQuantity, 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row.ConsumedUnit != "Credits" {
+			stated[row.SkuMeter] += tokens
+		}
+	}
+	if !maps.Equal(stated, mergedCounts(run, informational)) {
+		t.Fatalf("the rows state %v, which is not the run this test counts", stated)
+	}
+	dir := t.TempDir()
+	code, stdout, stderr := runExport(t, "--rows", exampleRows, "--format", "focus-1.5", "--out", dir)
+	line := "costroid: the focus-1.5 file leaves out 2 informational rows, because each repeats tokens another row counts"
+	if code != 0 || stdout != "" || !strings.HasSuffix(stderr, "\n"+line+"\n") {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	records, err := csv.NewReader(strings.NewReader(readFile(t, filepath.Join(dir, "data", "cost-and-usage.csv")))).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := records[0]
+	at := func(column string) int { return slices.Index(header, column) }
+	counted := map[string]int64{}
+	for _, record := range records[1:] {
+		if unit := record[at("ConsumedUnit")]; unit != "Tokens" {
+			if unit != "Credits" {
+				t.Errorf("a row counts %s %s", record[at("ConsumedQuantity")], unit)
+			}
+			continue
+		}
+		tokens, err := strconv.ParseInt(record[at("ConsumedQuantity")], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		counted[record[at("SkuMeter")]] += tokens
+	}
+	if !maps.Equal(counted, run) {
+		t.Errorf("the file counts %v tokens, and the run %v", counted, run)
+	}
+	troubleshootingLists(t, "costroid: the focus-1.5 file leaves out <count> informational rows, because each repeats tokens another row counts")
+}
+
+// mergedCounts is the token counts of two sets of classes as one.
+func mergedCounts(sets ...map[string]int64) map[string]int64 {
+	merged := map[string]int64{}
+	for _, set := range sets {
+		maps.Copy(merged, set)
+	}
+	return merged
+}
+
 // TestExportDocsExamplesAllRun runs every costroid export line in the code
 // blocks of docs/export.md's Files for another tool, on the example rows,
-// into paths of its own.
+// into paths of its own. Each writes the 11 rows but those a line says it
+// left out.
 func TestExportDocsExamplesAllRun(t *testing.T) {
 	page, err := os.ReadFile(filepath.Join("..", "..", "docs", "export.md"))
 	if err != nil {
@@ -1230,13 +1331,21 @@ func TestExportDocsExamplesAllRun(t *testing.T) {
 					args[i] = filepath.Join(dir, arg)
 				}
 			}
-			if code, stdout, stderr := runExport(t, args...); code != 0 || stdout != "" || !strings.Contains(stderr, "costroid: wrote 11 rows as ") {
+			code, stdout, stderr := runExport(t, args...)
+			written := 11
+			for _, said := range strings.Split(stderr, "\n") {
+				if omitted := omittedLine.FindStringSubmatch(said); omitted != nil {
+					rows, _ := strconv.Atoi(omitted[1])
+					written -= rows
+				}
+			}
+			if code != 0 || stdout != "" || !strings.Contains(stderr, fmt.Sprintf("costroid: wrote %d rows as ", written)) {
 				t.Errorf("%s: exit %d: %s%s", line, code, stdout, stderr)
 			}
 			ran++
 		}
 	}
-	if ran < 3 {
-		t.Fatalf("the section runs %d examples, want the vantage, cloudability and ternary ones", ran)
+	if ran < 4 {
+		t.Fatalf("the section runs %d examples, want the vantage, cloudability, ternary and focus-1.5 ones", ran)
 	}
 }

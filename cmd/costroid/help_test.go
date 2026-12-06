@@ -894,7 +894,9 @@ var docsFile = regexp.MustCompile(`\bdocs/([a-z0-9-]+)\.md(#[a-z0-9-]+)?`)
 // withdrawn are the sentences of an earlier page that are false now and are
 // no longer said. validate takes a policy amount such as 5.0, as the schema
 // and the check do. export, merged and reconcile send by integration/v0.7
-// first, and a batch of v0.7 belongs to its run's attempt as well. The rest
+// first, and a batch of v0.7 belongs to its run's attempt as well. export
+// writes FOCUS 1.5 as released, named focus-1.5, where it wrote the candidate
+// release. The rest
 // are rows of an exit code table from when a wrong command line exited 125
 // and init outside a repository exited 2: each page now gives the command
 // line a row of its own. serve and keys named an owner by its login, which can
@@ -904,7 +906,7 @@ var withdrawn = map[string][]string{
 	"approve":      {"125 GitHub Actions was not detected, or an argument was given"},
 	"demo":         {"125 an argument or an unknown --state was given, or costroid could not build the comment"},
 	"egress":       {"125 costroid could not read the command line or the database"},
-	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it."},
+	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it.", "focus-1.5-cr FOCUS 1.5's candidate release, with its token and credential columns and its metadata, under the directory --out names. Ratification may change it, and the format is then named focus-1.5"},
 	"follow-up":    {"125 GitHub Actions was not detected, or the flags could not be read"},
 	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
 	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows"},
@@ -1249,7 +1251,7 @@ var twoMeanings = map[string]map[string]string{
 		"run":        "the file the FOCUS rows go to",
 		"ingest-run": "the file the FOCUS rows go to",
 		"review":     "the file the answer goes to",
-		"export":     "the file --format writes, or the directory for cloudability, ternary and focus-1.5-cr",
+		"export":     "the file --format writes, or the directory for cloudability, ternary and focus-1.5",
 		"reconcile":  "the file reconciliation rows are kept in",
 		"init":       "the file to write the recipe to",
 		"gateway":    "the directory the key and the sealed request go to",

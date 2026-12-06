@@ -3,17 +3,21 @@ package export
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
 // focus11Spec and focus12Spec are the Column IDs of FOCUS 1.1 and 1.2, one
@@ -379,9 +383,10 @@ func TestTernaryRefusesAnInstantWithAnOffset(t *testing.T) {
 	}
 }
 
-// focus15Spec are the Column IDs of the candidate's Cost and Usage dataset,
-// from the column table of FOCUS_spec-v1.5-cr.md at the release v1.5-cr,
-// retrieved 2026-11-12.
+// focus15Spec are the Column IDs of FOCUS 1.5's Cost and Usage dataset, one
+// for each file in specification/datasets/cost_and_usage/columns at the tag
+// v1.5 (commit 09d09ab07fbbb098eea09452222154c5d14eb407), retrieved
+// 2026-12-06.
 var focus15Spec = []string{
 	"AllocatedMethodDetails", "AllocatedMethodId", "AllocatedResourceId", "AllocatedResourceName", "AllocatedServiceName",
 	"AllocatedTags", "AvailabilityZone", "BilledCost", "BillingAccountId", "BillingAccountName",
@@ -399,7 +404,7 @@ var focus15Spec = []string{
 	"SubAccountId", "SubAccountName", "SubAccountType", "Tags",
 }
 
-// focus15File is the candidate's export, each file by its name.
+// focus15File is a FOCUS 1.5 export, each file by its name.
 func focus15File(t *testing.T, written Export) map[string]File {
 	t.Helper()
 	files := map[string]File{}
@@ -409,15 +414,23 @@ func focus15File(t *testing.T, written Export) map[string]File {
 	return files
 }
 
-// TestFocus15CandidateFillsTheTokenColumns holds the candidate file to v1.5-cr:
-// its columns are the candidate's or custom, with the four it adds; each
-// row's SkuPriceDetails names its model and, for a billed class, the token
-// direction and cache action, a cache write of either lifetime "Write" with
-// the lifetime kept in x_CacheWriteLifetime; an informational class carries
-// neither property; and the schema metadata declares 1.5-cr and defines each
-// column once, in order.
-func TestFocus15CandidateFillsTheTokenColumns(t *testing.T) {
-	files := focus15File(t, write(t, Focus15CR, readFile(t, exampleRows)))
+// sourceRows are the rows a test wrote, by x_CostroidRowId.
+func sourceRows(lines []map[string]any) map[string]map[string]any {
+	rows := map[string]map[string]any{}
+	for _, fields := range lines {
+		rows[fields["x_CostroidRowId"].(string)] = fields
+	}
+	return rows
+}
+
+// TestFocus15FillsTheTokenColumns holds the FOCUS 1.5 file to v1.5: its
+// columns are FOCUS 1.5's or custom, with the four 1.5 adds; each row's
+// SkuPriceDetails names its model and its class's token direction and cache
+// action, a cache write of either lifetime "Write" with the lifetime kept in
+// x_CacheWriteLifetime; and the schema metadata defines each column once, in
+// order.
+func TestFocus15FillsTheTokenColumns(t *testing.T) {
+	files := focus15File(t, write(t, Focus15, readFile(t, exampleRows)))
 	data := files["data/cost-and-usage.csv"]
 	header, rows := parsedCSV(t, data.Body)
 	custom := false
@@ -426,7 +439,7 @@ func TestFocus15CandidateFillsTheTokenColumns(t *testing.T) {
 		case customColumn.MatchString(column):
 			custom = true
 		case !slices.Contains(focus15Spec, column):
-			t.Errorf("%s is neither a candidate column nor a custom column", column)
+			t.Errorf("%s is neither a FOCUS 1.5 column nor a custom column", column)
 		case custom:
 			t.Errorf("%s follows a custom column", column)
 		}
@@ -437,24 +450,23 @@ func TestFocus15CandidateFillsTheTokenColumns(t *testing.T) {
 		}
 	}
 	want := map[string]map[string]string{
-		"input_uncached":        {"TokenDirection": "Input", "TokenCacheAction": "Uncached"},
-		"cache_read":            {"TokenDirection": "Input", "TokenCacheAction": "Read"},
-		"cache_write_5m":        {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "5m"},
-		"cache_write_1h":        {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "1h"},
-		"cache_write_30m":       {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "30m"},
-		"cache_write_12h":       {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "12h"},
-		"output":                {"TokenDirection": "Output"},
-		"reasoning_output":      {},
-		"cached_input_reported": {},
+		"input_uncached":  {"TokenDirection": "Input", "TokenCacheAction": "Uncached"},
+		"cache_read":      {"TokenDirection": "Input", "TokenCacheAction": "Read"},
+		"cache_write_5m":  {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "5m"},
+		"cache_write_1h":  {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "1h"},
+		"cache_write_30m": {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "30m"},
+		"cache_write_12h": {"TokenDirection": "Input", "TokenCacheAction": "Write", "x_CacheWriteLifetime": "12h"},
+		"output":          {"TokenDirection": "Output"},
 	}
-	source := exampleLines(t)
+	source := sourceRows(exampleLines(t))
 	for i, record := range rows {
+		from := source[cellOf(t, header, record, "x_CostroidRowId")]
 		var details map[string]string
 		if err := json.Unmarshal([]byte(cellOf(t, header, record, "SkuPriceDetails")), &details); err != nil {
 			t.Fatalf("row %d: SkuPriceDetails: %v", i+1, err)
 		}
-		class := source[i]["SkuMeter"].(string)
-		expected := map[string]string{"ModelId": source[i]["Tags"].(map[string]any)["costroid/model"].(string)}
+		class := from["SkuMeter"].(string)
+		expected := map[string]string{"ModelId": from["Tags"].(map[string]any)["costroid/model"].(string)}
 		for key, value := range want[class] {
 			expected[key] = value
 		}
@@ -464,8 +476,24 @@ func TestFocus15CandidateFillsTheTokenColumns(t *testing.T) {
 		if cellOf(t, header, record, "PrincipalId") != "" {
 			t.Errorf("row %d names a principal, which no row states", i+1)
 		}
-		holdsTheRow(t, header, record, source[i])
+		holdsTheRow(t, header, record, from)
 	}
+	schema := focus15SchemaIn(t, files)
+	var defined []string
+	for _, definition := range schema.ColumnDefinition {
+		defined = append(defined, definition.ColumnName)
+	}
+	if !slices.Equal(defined, header) {
+		t.Errorf("the schema defines %v, and the file holds %v", defined, header)
+	}
+	golden(t, "focus-1.5.csv", data.Body)
+	golden(t, "focus-1.5-schema.json", files["metadata/schemas/schema-"+schema.SchemaID+".json"].Body)
+}
+
+// focus15SchemaIn is the one schema a FOCUS 1.5 export writes under
+// metadata/schemas.
+func focus15SchemaIn(t *testing.T, files map[string]File) focus15Schema {
+	t.Helper()
 	var schema focus15Schema
 	schemas := 0
 	for name, file := range files {
@@ -476,36 +504,187 @@ func TestFocus15CandidateFillsTheTokenColumns(t *testing.T) {
 			}
 		}
 	}
-	if schemas != 1 || schema.FocusVersion != "1.5-cr" {
-		t.Fatalf("%d schemas, declaring %q", schemas, schema.FocusVersion)
+	if schemas != 1 {
+		t.Fatalf("%d schemas", schemas)
 	}
-	var defined []string
-	for _, definition := range schema.ColumnDefinition {
-		defined = append(defined, definition.ColumnName)
+	return schema
+}
+
+// TestFocus15DeclaresTheRatifiedVersion holds the metadata to the released
+// version. FocusVersion is 1.5, "Publication version 1.5" of the tag v1.5,
+// and the version of model-1.5.json. The SchemaId is derived from the version
+// and the columns: the SHA-256 of "1.5", a space and the JSON of the column
+// definitions, whose first 16 bytes are marked as a version 8 UUID. For the
+// file's 44 columns that is 32418c14-e6c7-8b37-a46f-a0a89c7a9b70. The schema
+// file is named for that id, and the data index names the same id.
+func TestFocus15DeclaresTheRatifiedVersion(t *testing.T) {
+	const id = "32418c14-e6c7-8b37-a46f-a0a89c7a9b70"
+	files := focus15File(t, write(t, Focus15, readFile(t, exampleRows)))
+	schema := focus15SchemaIn(t, files)
+	if schema.FocusVersion != "1.5" || schema.CreationDate != "2026-12-06T00:00:00Z" {
+		t.Errorf("the schema declares FocusVersion %q, written %q", schema.FocusVersion, schema.CreationDate)
 	}
-	if !slices.Equal(defined, header) {
-		t.Errorf("the schema defines %v, and the file holds %v", defined, header)
+	definitions, err := json.Marshal(schema.ColumnDefinition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte("1.5 " + string(definitions)))
+	sum[6], sum[8] = sum[6]&0x0f|0x80, sum[8]&0x3f|0x80
+	derived := fmt.Sprintf("%x-%x-%x-%x-%x", sum[0:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
+	if schema.SchemaID != id || derived != id {
+		t.Errorf("the SchemaId is %s, derived %s, want %s", schema.SchemaID, derived, id)
+	}
+	if _, named := files["metadata/schemas/schema-"+id+".json"]; !named {
+		t.Errorf("no schema file is named for %s", id)
 	}
 	var index dataIndex
 	if err := json.Unmarshal(files["data/cost-and-usage-metadata.json"].Body, &index); err != nil {
 		t.Fatal(err)
 	}
-	if index.SchemaID != schema.SchemaID || len(index.DataLocation) != 1 || index.DataLocation[0].TotalRows != len(rows) || index.DataLocation[0].TotalBytes != len(data.Body) {
+	data := files["data/cost-and-usage.csv"]
+	_, rows := parsedCSV(t, data.Body)
+	if index.SchemaID != id || len(index.DataLocation) != 1 || index.DataLocation[0].Filepath != "data/cost-and-usage.csv" ||
+		index.DataLocation[0].TotalRows != len(rows) || index.DataLocation[0].TotalBytes != len(data.Body) {
 		t.Errorf("the data names %+v", index)
 	}
-	golden(t, "focus-1.5-cr.csv", data.Body)
-	golden(t, "focus-1.5-cr-schema.json", files["metadata/schemas/schema-"+schema.SchemaID+".json"].Body)
+}
+
+// requesterDetailsSchema states what a RequesterDetails cell Costroid writes
+// must be. Each constraint names the line it answers to at the specification's
+// tag v1.5 (commit 09d09ab07fbbb098eea09452222154c5d14eb407, read 2026-12-06):
+// "schema" is specification/schemas/datasets/cost_and_usage/requesterdetailsobjectschema.json
+// and "page" is specification/datasets/cost_and_usage/columns/requesterdetails.md.
+// It is stricter than the specification where Costroid writes less: no Name,
+// no Email, and a custom property holds a string.
+var requesterDetailsSchema = map[string]any{
+	// schema:6, the cell is an array; schema:7, it holds an entry at least.
+	"type":     "array",
+	"minItems": 1,
+	"items": map[string]any{
+		// schema:9, each entry is an object; schema:10-13, it holds both
+		// properties; schema:34, and no other.
+		"type":                 "object",
+		"required":             []any{"key", "value"},
+		"additionalProperties": false,
+		"properties": map[string]any{
+			// schema:16 and page:54, the entry's name is a string.
+			"key": map[string]any{"type": "string", "minLength": 1},
+			// schema:38, the attributes are an object; schema:39, with a
+			// property at least.
+			"value": map[string]any{
+				"type":          "object",
+				"minProperties": 1,
+				"properties": map[string]any{
+					// schema:42-43 and page:70, the kind of entity, a string.
+					"Type": map[string]any{"type": "string", "minLength": 1},
+				},
+				// schema:55-58 and page:78, a custom property is named with
+				// the x_ prefix, as a custom column is; schema:67, no other.
+				"patternProperties":    map[string]any{customColumn.String(): map[string]any{"type": "string"}},
+				"additionalProperties": false,
+			},
+		},
+	},
+}
+
+func compileRequesterDetailsSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	encoded, err := json.Marshal(requesterDetailsSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	document, err := jsonschema.UnmarshalJSON(bytes.NewReader(encoded))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiler := jsonschema.NewCompiler()
+	if err := compiler.AddResource("requesterdetails.json", document); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := compiler.Compile("requesterdetails.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema
+}
+
+// gatewayKey and providerKey are credentials rows can state: the id of a key
+// a gateway made for a run, the SHA-256 of the key in hex, and the id of a
+// provider's API key, named with --credential as reconcile asks.
+const (
+	gatewayKey  = "f87edbb88470bc20b5b701ece0500b4bd75f061b5547255cb6518fd2eaa4e778"
+	providerKey = "apikey_01Example"
+)
+
+// TestEveryRequesterDetailsEntryMeetsItsSchema validates every non-null
+// RequesterDetails cell against requesterDetailsSchema, on rows
+// that state a gateway key, a provider's key and a name given with
+// --credential. A gateway key is an API key. The other two are names the rows
+// state, whose kind Costroid does not know, so their entry says how the
+// credential is known and no Type. The golden file holds the same cells.
+func TestEveryRequesterDetailsEntryMeetsItsSchema(t *testing.T) {
+	schema := compileRequesterDetailsSchema(t)
+	lines := exampleLines(t)
+	lines[0]["SubAccountId"] = gatewayKey
+	lines[2]["SubAccountId"] = providerKey
+	want := map[string]string{
+		gatewayKey:       `[{"key":"Credential","value":{"Type":"API Key"}}]`,
+		providerKey:      `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]`,
+		"workspace-ci":   `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]`,
+		"gateway-key-ci": `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]`,
+	}
+	seen := map[string]bool{}
+	for _, body := range [][]byte{
+		focus15File(t, write(t, Focus15, encodeLines(t, lines)))["data/cost-and-usage.csv"].Body,
+		readFile(t, filepath.Join("testdata", "focus-1.5.csv")),
+	} {
+		header, rows := parsedCSV(t, body)
+		for i, record := range rows {
+			cell, credential := cellOf(t, header, record, "RequesterDetails"), cellOf(t, header, record, "CredentialId")
+			if cell == "" {
+				continue
+			}
+			instance, err := jsonschema.UnmarshalJSON(strings.NewReader(cell))
+			if err != nil {
+				t.Fatalf("row %d: RequesterDetails %q: %v", i+1, cell, err)
+			}
+			if err := schema.Validate(instance); err != nil {
+				t.Errorf("row %d: RequesterDetails %s does not meet the schema: %v", i+1, cell, err)
+			}
+			if cell != want[credential] {
+				t.Errorf("row %d: CredentialId %q has RequesterDetails %s, want %s", i+1, credential, cell, want[credential])
+			}
+			seen[credential] = true
+		}
+	}
+	for credential := range want {
+		if !seen[credential] {
+			t.Errorf("no row states %s", credential)
+		}
+	}
+	for _, wrong := range []string{
+		`[]`, `[{"key":"Credential","value":{}}]`, `[{"value":{"Type":"API Key"}}]`,
+		`[{"key":"Credential","value":{"CredentialBasis":"stated"}}]`, `[{"key":"Credential","value":{"x_CredentialBasis":true}}]`,
+	} {
+		instance, err := jsonschema.UnmarshalJSON(strings.NewReader(wrong))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if schema.Validate(instance) == nil {
+			t.Errorf("the schema takes %s, which no cell may hold", wrong)
+		}
+	}
 }
 
 // TestCredentialIdNeverHoldsAKeyShape refuses a rows file with a provider key
 // in SubAccountId, never repeating it, and writes no file. A SubAccountId
 // that is the session id names no credential. A stated credential id is the
-// CredentialId, with the Credential entry the candidate asks beside it.
+// CredentialId, with the Credential entry FOCUS 1.5 asks beside it.
 func TestCredentialIdNeverHoldsAKeyShape(t *testing.T) {
 	for _, key := range []string{"sk-ant-api03-" + strings.Repeat("Q", 40), "sk-proj-" + strings.Repeat("Z", 48)} {
 		lines := exampleLines(t)
 		lines[4]["SubAccountId"] = key
-		written, err := Write(Focus15CR, bytes.NewReader(encodeLines(t, lines)), testOptions)
+		written, err := Write(Focus15, bytes.NewReader(encodeLines(t, lines)), testOptions)
 		var refused *RowsError
 		if !errors.As(err, &refused) || len(written.Files) != 0 || !strings.Contains(err.Error(), "row 5 ") || !strings.Contains(err.Error(), "SubAccountId reads like a key") {
 			t.Fatalf("Write returned %d files and %v", len(written.Files), err)
@@ -516,16 +695,18 @@ func TestCredentialIdNeverHoldsAKeyShape(t *testing.T) {
 	}
 	lines := exampleLines(t)
 	lines[1]["SubAccountId"] = lines[1]["Tags"].(map[string]any)["costroid/session_id"]
-	data := focus15File(t, write(t, Focus15CR, encodeLines(t, lines)))["data/cost-and-usage.csv"]
+	source := sourceRows(lines)
+	data := focus15File(t, write(t, Focus15, encodeLines(t, lines)))["data/cost-and-usage.csv"]
 	header, rows := parsedCSV(t, data.Body)
 	for i, record := range rows {
 		credential, requester := cellOf(t, header, record, "CredentialId"), cellOf(t, header, record, "RequesterDetails")
-		switch stated, _ := lines[i]["SubAccountId"].(string); {
-		case i == 1 || stated == "":
+		from := source[cellOf(t, header, record, "x_CostroidRowId")]
+		switch stated, _ := from["SubAccountId"].(string); {
+		case stated == "" || stated == from["Tags"].(map[string]any)["costroid/session_id"]:
 			if credential != "" || requester != "" {
 				t.Errorf("row %d: CredentialId %q and RequesterDetails %q, want null", i+1, credential, requester)
 			}
-		case credential != stated || requester != `[{"key":"Credential","value":{}}]`:
+		case credential != stated || requester != `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]`:
 			t.Errorf("row %d: CredentialId %q and RequesterDetails %q", i+1, credential, requester)
 		}
 	}

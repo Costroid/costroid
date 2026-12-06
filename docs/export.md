@@ -282,7 +282,7 @@ Every amount is written as the row states it. None is converted, rounded or adde
 | `harness` | A Harness custom cost CSV, in FOCUS 1.1 columns |
 | `cloudability` | A Cloudability FOCUS 1.1 drop: a gzip CSV and its manifest for each billing period, under the directory `--out` names |
 | `ternary` | FOCUS 1.2 CSV, one file for each UTC day, under the directory `--out` names |
-| `focus-1.5-cr` | FOCUS 1.5's candidate release, with its token and credential columns and its metadata, under the directory `--out` names |
+| `focus-1.5` | FOCUS 1.5, with its token and credential columns and its metadata, under the directory `--out` names. It leaves out the informational rows |
 
 A row's `BilledCost` is 0, because Costroid issues no invoice, and FOCUS 1.4 requires 0 there of anyone who does not invoice the charge. The row's figure is in `EffectiveCost`: the priced figure of a `measured` row, and 0 on a `list_equivalent` row, whose figure is never shown as billed. [The row contract](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.5#which-cost-column-holds-what) lists each cost column by basis. Vantage and Datadog read their cost from `BilledCost`, so both files carry the row's `EffectiveCost` there. Harness reads `EffectiveCost`. The Cloudability, Ternary and FOCUS 1.5 files are whole FOCUS files, so each keeps `BilledCost` at 0 and the figure in `EffectiveCost`, as the row states them.
 
@@ -411,11 +411,15 @@ duckdb -c "COPY (SELECT * FROM read_csv('days/*.csv', all_varchar = true)) TO 'c
 
 Place it at `ingestion/Costs/2026/11/costroid/<ingestion-id>__costroid.parquet`, then add the empty `manifest.json` beside it.
 
-### FOCUS 1.5's candidate release
+### FOCUS 1.5
 
-FOCUS 1.5 is a candidate release, published on 2026-11-02 as the tag [v1.5-cr](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/releases/tag/v1.5-cr) of the specification. Its text states: "This version is a candidate release but not an official publication." `--format focus-1.5-cr` writes the rows with the columns the candidate adds. Ratification may change them, and the format is then named `focus-1.5`. Read 2026-11-12, from `FOCUS_spec-v1.5-cr.md` and `model-1.5-cr.json`.
+FOCUS 1.5 was released on 2026-12-03 as the tag [v1.5](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/releases/tag/v1.5) of the specification, with the files `FOCUS_spec-v1_5.pdf`, `FOCUS_specification-v1.5.zip` and `model-1.5.json`. `--format focus-1.5` writes the rows with the columns 1.5 adds. Read 2026-12-06, from the tag's `specification` directory and `model-1.5.json`.
 
-`--out` names a directory, laid out as the candidate's metadata examples lay theirs out:
+```sh
+costroid export --rows rows.jsonl --format focus-1.5 --out focus
+```
+
+`--out` names a directory, laid out as the specification's metadata examples lay theirs out:
 
 | File | What it holds |
 | ---- | ------------- |
@@ -425,16 +429,18 @@ FOCUS 1.5 is a candidate release, published on 2026-11-02 as the tag [v1.5-cr](h
 | `metadata/dataset_instances.json` | The one dataset instance, `Costroid rows`, of the dataset `CostAndUsage` |
 | `metadata/schemas/schema-<SchemaId>.json` | `FocusVersion`, the date the schema was written, and each column's name and type, in the file's order |
 
-The schema declares `FocusVersion` `1.5-cr`, the name the candidate's tag gives it, never `1.5`, so no reader takes the file for the ratified version. Its id is derived from the version and the columns, so the same columns keep the same id.
+The schema declares `FocusVersion` `1.5`. Its id is derived from the version and the columns, so the same columns keep the same id.
 
-The file holds the row contract's 36 FOCUS columns, with four the candidate adds, in the candidate's alphabetical order, then the four `x_Costroid` columns:
+The file holds the row contract's 36 FOCUS columns, with four that 1.5 adds, in the specification's alphabetical order, then the four `x_Costroid` columns:
 
 | Column | From the row |
 | ------ | ------------ |
 | `SkuPriceDetails` | `ModelId` from `costroid/model`, and the token properties of the row's class in `SkuMeter`, as the next table shows. A row states no model developer, family or version, so the file names none |
 | `CredentialId` | The row's `SubAccountId`: the credential a run named with `--credential` or `COSTROID_CREDENTIAL`, or the id of the key `costroid run --gateway` made. Null where `SubAccountId` is null or is the session id, which names no credential |
-| `RequesterDetails` | `[{"key":"Credential","value":{}}]` where `CredentialId` is not null, and null where it is. The candidate asks for an entry beside every `CredentialId`. The row states no type, name or email of the credential, so the entry holds none |
+| `RequesterDetails` | One `Credential` entry where `CredentialId` is not null, and null where it is. A gateway key's id, 64 lower-case hexadecimal digits, names an API key: `[{"key":"Credential","value":{"Type":"API Key"}}]`. Any other credential is a name the rows state, and Costroid does not know what kind of credential it is: `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]` |
 | `PrincipalId` | Null on every row: no row states a principal |
+
+FOCUS 1.5 requires the entry's `value` to hold at least one property, and describes `Type` as "The kind of entity the entry describes". So the file states a `Type` only for a key Costroid's gateway made. The custom property `x_CredentialBasis` has one value, `stated`: the rows name the credential, and Costroid neither made it nor knows its kind. A provider's key id given with `--credential`, such as `apikey_01Example`, is such a name.
 
 | `SkuMeter` | `TokenDirection` | `TokenCacheAction` | `x_CacheWriteLifetime` |
 | ---------- | ---------------- | ------------------ | ---------------------- |
@@ -442,11 +448,20 @@ The file holds the row contract's 36 FOCUS columns, with four the candidate adds
 | `cache_read` | `Input` | `Read` | |
 | `cache_write_5m`, `cache_write_30m`, `cache_write_1h`, `cache_write_12h` | `Input` | `Write` | `5m`, `30m`, `1h`, `12h` |
 | `output` | `Output` | | |
-| `reasoning_output`, `cached_input_reported` | | | |
 
-The candidate gives a cache write no lifetime, and states that "cache retention duration" is not a value of either property. A 5-minute and a 1-hour write are both `Write`, and the custom property `x_CacheWriteLifetime` keeps which it was. The two informational classes count tokens that a billed row already counts, so they carry neither property, and a query that selects `TokenDirection` `Output` counts each token once.
+FOCUS 1.5 gives a cache write no lifetime, and states that "cache retention duration" is not a value of either property. A 5-minute and a 1-hour write are both `Write`, and the custom property `x_CacheWriteLifetime` keeps which it was.
 
-The candidate states that `CredentialId` "MUST NOT contain a *credential* value that authenticates a request (e.g., an API key string, an access token, a password)". A `SubAccountId` that opens with `sk-`, as provider keys do, refuses the file, and the line names the row and never the value. `--credential` refuses the same shape.
+The file leaves out the rows of the two informational classes, `reasoning_output` and `cached_input_reported`. Each counts tokens that a billed row already counts: reasoning tokens are part of the `output` row, and the cached input a provider reports is the `cache_read` row. FOCUS 1.5 states that `ConsumedQuantity` "MUST NOT include tokens counted on a different row with TokenCacheAction "Read" or "Write"" when the row carries neither value. So a sum of `ConsumedQuantity` over the file counts each token once. The command says how many rows it left out. The rows file and every other format keep them.
+
+The file departs from FOCUS 1.5 in three places:
+
+- `EffectiveCost` holds the default row's figure. FOCUS 1.5, as 1.4 did, says it "MUST be 0 for charges generated by entities that do not originate the cost and usage data". [Why the default departs from FOCUS](focus-profile.md#why-the-default-departs-from-focus) says why the row keeps it. `costroid export` refuses a strict row in every format.
+- A row the catalog's fallback tier priced keeps the fallback's `SkuPriceId`, which names the provider and the token class and no model, such as `openai:fallback:output`. FOCUS 1.5 says a `SkuPriceId` "MUST have one and only one parent SkuId" and "one and only one ListUnitPrice" for a provider, a currency and a `ChargePeriodStart`. Fallback rows of two models share one `SkuPriceId` under two `SkuId`s, and a fallback price times a data-residency multiplier gives the id a second unit price.
+- `SubAccountName` is null on a row whose `SubAccountId` names a credential, because a run and `costroid serve` write no name for it. FOCUS 1.5 says it "MUST NOT be null when SubAccountId is not null" (`specification/datasets/cost_and_usage/columns/subaccountname.md`, line 13, tag `v1.5`). FOCUS 1.2 and 1.4 say the same, so the `ternary` and `focus-csv` files depart from it too. FOCUS 1.1, which the `harness` and `cloudability` files follow, does not state it.
+
+FOCUS 1.5 states that `CredentialId` "MUST NOT contain a *credential* value that authenticates a request (e.g., an API key string, an access token, a password)". A `SubAccountId` that opens with `sk-`, as provider keys do, refuses the file, and the line names the row and never the value. `--credential` refuses the same shape.
+
+Releases made up to 2026-12-06 wrote the candidate release, tag [v1.5-cr](https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.5-cr) of the specification, as `--format focus-1.5-cr`. The candidate's own release page no longer exists, and its tag does. `focus-1.5-cr` is refused before anything is written, and the line names `focus-1.5`.
 
 ### Send the day's file
 

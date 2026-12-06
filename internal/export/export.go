@@ -1,7 +1,7 @@
 // Package export writes a rows file in the import format of another cost tool:
 // FOCUS 1.4 CSV, a Vantage custom provider's CSV, Datadog's Custom Costs CSV,
 // Harness's custom cost CSV, a Cloudability FOCUS drop, Ternary's daily FOCUS
-// 1.2 files, or FOCUS 1.5's candidate release. Every amount leaves as the row
+// 1.2 files, or FOCUS 1.5 with its metadata. Every amount leaves as the row
 // wrote it. Nothing is converted, rounded or added up, and a tool that takes
 // one currency refuses a row in another.
 package export
@@ -30,18 +30,21 @@ const (
 	Harness      Format = "harness"
 	Cloudability Format = "cloudability"
 	Ternary      Format = "ternary"
-	// Focus15CR is FOCUS 1.5's candidate release, v1.5-cr. Ratification may
-	// change its content, and the format is then named focus-1.5.
-	Focus15CR Format = "focus-1.5-cr"
+	Focus15      Format = "focus-1.5"
 )
 
+// focus15Candidate is the name the format had while FOCUS 1.5 was a candidate
+// release. The name states a version the file no longer declares, so it is
+// refused, and the refusal names the format's name now.
+const focus15Candidate = "focus-1.5-cr"
+
 // Formats are the formats in the order the help names them.
-var Formats = []Format{FocusCSV, Vantage, Datadog, Harness, Cloudability, Ternary, Focus15CR}
+var Formats = []Format{FocusCSV, Vantage, Datadog, Harness, Cloudability, Ternary, Focus15}
 
 // Layout reports a format that writes a tree of named files under a directory,
 // where the other formats write one file, or numbered parts of one.
 func (f Format) Layout() bool {
-	return f == Cloudability || f == Ternary || f == Focus15CR
+	return f == Cloudability || f == Ternary || f == Focus15
 }
 
 // ErrNoRows is a rows file that holds no row, of which no format writes a file.
@@ -71,6 +74,9 @@ func (e *RowsError) Error() string {
 func ParseFormat(name string) (Format, error) {
 	if slices.Contains(Formats, Format(name)) {
 		return Format(name), nil
+	}
+	if name == focus15Candidate {
+		return "", fmt.Errorf("--format is %q, FOCUS 1.5's candidate release, which became FOCUS 1.5 on 2026-12-03: export writes it as %s", name, Focus15)
 	}
 	names := make([]string, len(Formats))
 	for i, format := range Formats {
@@ -105,6 +111,9 @@ type Export struct {
 	// OmittedTags are the tag keys a Datadog file has no column for, because
 	// a row lacks them and Datadog takes no blank cell.
 	OmittedTags []string
+	// OmittedInformational counts the informational rows a FOCUS 1.5 file
+	// leaves out, because each repeats tokens another row counts.
+	OmittedInformational int
 }
 
 // Write reads rows as JSON lines and writes them in format. A line that is
@@ -137,8 +146,8 @@ func Write(format Format, lines io.Reader, options Options) (Export, error) {
 		return writeCloudability(rows, options)
 	case Ternary:
 		return writeTernary(rows)
-	case Focus15CR:
-		return writeFocus15CR(rows)
+	case Focus15:
+		return writeFocus15(rows)
 	}
 	return Export{}, fmt.Errorf("export writes no format %q", format)
 }
