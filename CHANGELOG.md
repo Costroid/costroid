@@ -2,6 +2,12 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.45 (2026-12-06)
+
+### Changed
+
+- `costroid version --verbose` and `costroid doctor` warn of a service tier whose every price in the binary's catalog ended while the model keeps prices in its other service tiers, one line for each model and service tier, with the day the last price ended. 1.0.0-alpha.44 named a model only when every one of its prices had ended, so it says nothing of Gemini 4 Argon's Contributor tier on Google. With catalog 0.4.6, from 2026-12-15 both commands print "catalog 0.4.6's price for gemini-4-argon on Google in the contributor service tier ended on 2026-12-15, so the fallback tier prices the model's requests in that service tier", and nothing of it before that day. A model whose every price ended is named once, as before. A service tier that had ended by the day the sheets were read draws no line, as a model's does. The warning never fails `doctor`, and no price, row or exit code changes. [`docs/catalog.md`](docs/catalog.md#a-service-tier-that-ended) shows the line.
+
 ## 1.0.0-alpha.44 (2026-12-06)
 
 ### Read this if you run Gemini 4 Argon
