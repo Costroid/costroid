@@ -2,6 +2,30 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.47 (2026-12-07)
+
+### Read this if a gateway or a cloud gives your models names of their own
+
+A gateway, a cloud or a deployment can give a model a name of its own, such as `corp-claude-opus` or `us.anthropic.claude-opus-5-5`. The catalog matches a model's name exactly, so every earlier release priced such a run at the sheet's fallback tier, the highest price of each token class. On two recorded runs with the model's name changed, the figure was 4.89 times too high for Claude Code (USD 0.2527874 against USD 0.0516717) and 62.2 times for Codex (USD 1.82424 against USD 0.029324). The run's own cap was priced the same way, so a capped run could be stopped far below its budget. Where an agent's sheet is read from the model's name, as with GitHub Copilot's CLI, such a request wrote no row at all.
+
+- `costroid.yml` takes `prices.models`: a list of a `name` and the catalog model it is priced as, `price_as: provider/model`. `costroid run` and `costroid ingest-run` price a named model's requests as its entry says, in the rows and in the cap. A row keeps the name the agent reported in `costroid/model`, names the model it is priced as in `SkuId`, and notes the mapping. [`docs/configuration.md`](docs/configuration.md#name-a-model-a-gateway-or-a-cloud-renames) says how to write an entry.
+- The report reads the entries at the base branch and prices again, in memory, any row that says otherwise, so a pull request's own entry cannot lower its own figure, and one that adds an honest entry is not failed for it. Where the report cannot hold the rows to the base, the comment says so beside the figure.
+- The figure is the named model's list price for the tokens the agent counted, and stays `measured`. An entry says which model a name is, not who bills it: the comment says that who bills it is not stated, and the provider columns of the row stay the sheet's.
+- Where the comment says the fallback priced a model, it now says where to name it. For a name of the shape Amazon Bedrock gives a model, it names the entry to write; nothing is priced by that suggestion. `costroid doctor` warns of a workflow that names a model no sheet prices and no entry names.
+- `costroid validate` and `costroid doctor` refuse an entry whose model the catalog does not price, a name two entries state, and a name that reads as another provider's model: two providers' sheets do not price the same token classes.
+- `costroid serve` takes a row whose `costroid/model` differs from the model in its `SkuId` only when the row states the mapping, prices it from `SkuId` and keeps the reported name. Reconciliation reads the model in `SkuId`.
+- Proven through a gateway: the end-to-end suite sends a run through LiteLLM v1.108.1 under a model name of the team's own. LiteLLM answers with that name, so the agent reports it. Without an entry the gateway counted USD 0.012 and the rows came to USD 1.92; with one, the two agree.
+
+What to do: if a comment of yours says "Fallback price" for a model you know, add an entry for it and move the recipe's pin to this release. Runs priced before the entry keep their figures, so the increase rules compare a new run with those older, higher figures until newer runs replace them.
+
+Not in this release: price sheets for Amazon Bedrock, Google Vertex AI or Azure OpenAI. An entry prices a model at its developer's list price, which a cloud may not charge.
+
+### Changed
+
+- A model name with `+` now reads `unknown-model` in the rows, as the published tag pattern holds; a ledger already refused such a row. A name with `@` keeps its name.
+- In a `costroid export --format focus-1.5` file, a row the catalog's fallback tier priced has a `SkuPriceId` of its own: the catalog's id, the region or `global`, and the model, such as `anthropic:fallback:output:us:example-model-a`. Fallback rows of two models, or of one model in two regions, no longer share one id. `SkuPriceDetails` keeps the catalog's id as `x_CatalogSkuPriceId`, and names in `ModelId` the model a row is priced as. The rows file and every other format keep the catalog's id. [`docs/export.md`](docs/export.md#focus-15) states the four places where the file still departs from FOCUS 1.5, each with the line of the text.
+- [`docs/install.md`](docs/install.md) names the catalog the pinned release prints.
+
 ## 1.0.0-alpha.46 (2026-12-06)
 
 ### Read this if you write FOCUS files with `costroid export`
