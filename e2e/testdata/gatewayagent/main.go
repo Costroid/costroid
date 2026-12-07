@@ -6,7 +6,9 @@
 // answers named. It reads both variables as Claude Code does: from its
 // environment, with the env of the working directory's .claude/settings.json,
 // then .claude/settings.local.json, then the last --settings set over it. It
-// exits 3 when a provider key reached it.
+// exits 3 when a provider key reached it. With GATEWAY_AGENT_HOLD set, it
+// writes its report once the gateway has refused it, and ends only once the
+// file that variable names exists.
 package main
 
 import (
@@ -37,6 +39,8 @@ type outcome struct {
 	SettingsMode  string `json:"settings_mode"`
 	// Answered is the model the gateway's first accepted answer named.
 	Answered string `json:"answered_model"`
+	// LastAccepted is when the gateway's last accepted answer arrived.
+	LastAccepted time.Time `json:"last_accepted"`
 }
 
 func main() {
@@ -56,6 +60,7 @@ func main() {
 		if result.Answered == "" {
 			result.Answered = answer.Model
 		}
+		result.LastAccepted = time.Now()
 	}
 	for range maxRequests {
 		status, body, answer := send(base, token, model)
@@ -65,7 +70,7 @@ func main() {
 		}
 		accept(answer)
 		if pause := os.Getenv("GATEWAY_AGENT_PAUSE"); pause != "" && result.Accepted == 1 {
-			await(pause)
+			await(pause, 3*time.Minute)
 			status, body, answer := send(base, token, model)
 			result.AfterPause = status
 			if status == http.StatusOK {
@@ -77,6 +82,9 @@ func main() {
 		}
 	}
 	report(result)
+	if hold := os.Getenv("GATEWAY_AGENT_HOLD"); hold != "" {
+		await(hold, 6*time.Minute)
+	}
 	reported := model
 	if result.Answered != "" {
 		reported = result.Answered
@@ -192,18 +200,24 @@ func send(base, token, model string) (int, []byte, answer) {
 	return response.StatusCode, data, read
 }
 
-func await(path string) {
-	for deadline := time.Now().Add(3 * time.Minute); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
+func await(path string, wait time.Duration) {
+	for deadline := time.Now().Add(wait); time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
 		if _, err := os.Stat(path); err == nil {
 			return
 		}
 	}
-	fail(fmt.Errorf("no %s within 3 minutes", path))
+	fail(fmt.Errorf("no %s within %s", path, wait))
 }
 
+// report writes the outcome whole under a name of its own, then renames it,
+// so a reader that finds the report finds all of it.
 func report(result outcome) {
 	data, _ := json.Marshal(result)
-	if err := os.WriteFile(os.Getenv("GATEWAY_AGENT_REPORT"), data, 0o600); err != nil {
+	path := os.Getenv("GATEWAY_AGENT_REPORT")
+	if err := os.WriteFile(path+".partial", data, 0o600); err != nil {
+		fail(err)
+	}
+	if err := os.Rename(path+".partial", path); err != nil {
 		fail(err)
 	}
 }

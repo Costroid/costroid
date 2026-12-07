@@ -316,7 +316,7 @@ prices:
       price_as: anthropic/claude-haiku-5-5
 ```
 
-With it the rows are priced as `claude-haiku-5-5`, keep `corp-claude-haiku` in `costroid/model`, add the note `priced as claude-haiku-5-5 by prices.models in costroid.yml`, and come to the gateway's own count, so the run warns of nothing. The e2e journey `TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames` runs both, on LiteLLM v1.108.1 and an upstream mock, and holds the model the upstream was asked for and the name in LiteLLM's answer.
+With it the rows are priced as `claude-haiku-5-5`, keep `corp-claude-haiku` in `costroid/model`, add the note `priced as claude-haiku-5-5 by prices.models in costroid.yml`, and come to the gateway's own count, so the run warns of nothing. The e2e journey `TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames` runs both, on LiteLLM v1.108.1 and an upstream mock, and holds the model the upstream was asked for and the name in LiteLLM's answer. Its agent ends only once LiteLLM's store holds the run's spend, so the run's wait meets a figure that has settled even where LiteLLM's write comes late.
 
 ## Reconcile the gateway's rows
 

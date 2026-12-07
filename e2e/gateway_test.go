@@ -614,14 +614,15 @@ func (j *gatewayJob) closeWith(admin string, env []string, flags ...string) (int
 }
 
 type agentOutcome struct {
-	Accepted      int    `json:"accepted"`
-	RefusedStatus int    `json:"refused_status"`
-	Refusal       string `json:"refusal"`
-	AfterPause    int    `json:"after_pause_status"`
-	AfterAnswer   string `json:"after_pause_answer"`
-	Settings      string `json:"settings"`
-	SettingsMode  string `json:"settings_mode"`
-	Answered      string `json:"answered_model"`
+	Accepted      int       `json:"accepted"`
+	RefusedStatus int       `json:"refused_status"`
+	Refusal       string    `json:"refusal"`
+	AfterPause    int       `json:"after_pause_status"`
+	AfterAnswer   string    `json:"after_pause_answer"`
+	Settings      string    `json:"settings"`
+	SettingsMode  string    `json:"settings_mode"`
+	Answered      string    `json:"answered_model"`
+	LastAccepted  time.Time `json:"last_accepted"`
 }
 
 func (j *gatewayJob) outcome() agentOutcome {
@@ -806,6 +807,15 @@ func runOnTheKey(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt int,
 	if err != nil {
 		t.Fatalf("costroid run: %v\n%s", err, out)
 	}
+	return holdTheRun(t, job, mock, before, id, bound, string(out))
+}
+
+// holdTheRun holds a run that has ended, which printed out, to the key, as
+// runToTheRefusal does: the upstream saw the requests the gateway accepted
+// since before, and every row names the key, reads gateway-precheck and
+// states the bound. It returns the rows' total and out.
+func holdTheRun(t *testing.T, job *gatewayJob, mock *mockUpstream, before int64, id, bound, out string) (decimal.Decimal, string) {
+	t.Helper()
 	result := job.outcome()
 	if result.Accepted < 1 || result.RefusedStatus == 0 {
 		t.Fatalf("the gateway never refused the key: %+v\n%s", result, out)
@@ -832,10 +842,112 @@ func runOnTheKey(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt int,
 	if over.Cmp(decimal.MustParse(bound)) > 0 {
 		t.Errorf("the run cost USD %s, past the budget by more than the bound", total)
 	}
-	if strings.Contains(string(out), job.key()) {
+	if strings.Contains(out, job.key()) {
 		t.Error("costroid run printed the key")
 	}
-	return total, string(out)
+	return total, out
+}
+
+// runQuiet is how long a figure that has moved must then hold before
+// costroid run takes it as settled, gatewaySpendStable in
+// cmd/costroid/gateway.go: 12 seconds of a 30-second wait that starts when
+// the agent ends. A figure that moves later than 18 seconds into that wait is
+// answered as one that may not have settled.
+const runQuiet = 12 * time.Second
+
+// runOnASettledKey runs the agent on the key as runOnTheKey does, and holds
+// its end until the gateway's store has settled. The agent writes its report
+// once the gateway refuses it and waits. The test then reads the key's spend
+// as costroid run reads it, GET /key/info on the key, until it is the
+// accepted requests at the gateway's price of one, perRequest, and has held
+// there for longer than runQuiet, and only then lets the agent end. So the
+// wait costroid run starts when the agent ends meets a figure that has
+// settled, however late LiteLLM's batch writes it on a busy box.
+func runOnASettledKey(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt int, id, bound string, perRequest decimal.Decimal) (decimal.Decimal, string) {
+	t.Helper()
+	release := filepath.Join(job.directory, "release-"+strconv.Itoa(attempt))
+	if err := os.Remove(job.report); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	before := mock.requests.Load()
+	command := job.run(attempt, "GATEWAY_AGENT_HOLD="+release)
+	var output bytes.Buffer
+	command.Stdout, command.Stderr = &output, &output
+	if err := command.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- command.Wait() }()
+	result := awaitTheRefusal(t, job, ended, &output)
+	job.stack.awaitSettledSpend(job.key(), perRequest.Mul(decimal.FromInt(int64(result.Accepted))), result.LastAccepted)
+	if err := os.WriteFile(release, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-ended; err != nil {
+		t.Fatalf("costroid run: %v\n%s", err, output.String())
+	}
+	return holdTheRun(t, job, mock, before, id, bound, output.String())
+}
+
+// awaitTheRefusal waits for the report the held agent writes once the
+// gateway has refused it, and fails when the run ends first.
+func awaitTheRefusal(t *testing.T, job *gatewayJob, ended chan error, output *bytes.Buffer) agentOutcome {
+	t.Helper()
+	deadline := time.Now().Add(gatewayWait)
+	for {
+		if _, err := os.Stat(job.report); err == nil {
+			return job.outcome()
+		}
+		select {
+		case err := <-ended:
+			t.Fatalf("costroid run ended before the agent reported: %v\n%s", err, output.String())
+		case <-time.After(200 * time.Millisecond):
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the agent wrote no report within %s", gatewayWait)
+		}
+	}
+}
+
+// awaitSettledSpend reads the key's spend as costroid run reads it, on the
+// key itself, every second, until it reads want and has held there for
+// longer than runQuiet. It logs when the figure moved, from the last
+// accepted request.
+func (s *gatewayStack) awaitSettledSpend(key string, want decimal.Decimal, lastAccepted time.Time) {
+	s.t.Helper()
+	deadline := time.Now().Add(gatewayWait)
+	var moves []string
+	var last *decimal.Decimal
+	var since time.Time
+	for {
+		status, body := s.call(key, http.MethodGet, "/key/info", nil)
+		var answer struct {
+			Info struct {
+				Spend json.Number `json:"spend"`
+			} `json:"info"`
+		}
+		decoder := json.NewDecoder(strings.NewReader(body))
+		decoder.UseNumber()
+		if err := decoder.Decode(&answer); status != http.StatusOK || err != nil {
+			s.t.Fatalf("GET /key/info on the run's key answered %d: %.200s", status, body)
+		}
+		spend, err := decimal.ParseNumber(answer.Info.Spend.String())
+		if err != nil {
+			s.t.Fatalf("the key's spend reads %q: %v", answer.Info.Spend, err)
+		}
+		if last == nil || spend.Cmp(*last) != 0 {
+			last, since = &spend, time.Now()
+			moves = append(moves, fmt.Sprintf("USD %s at %s", spend, since.Sub(lastAccepted).Round(100*time.Millisecond)))
+		}
+		if gateway.SameSpend(spend, want) && time.Since(since) > runQuiet {
+			s.t.Logf("the store's figure for the key, read from the last accepted request: %s", strings.Join(moves, ", "))
+			return
+		}
+		if time.Now().After(deadline) {
+			s.t.Fatalf("the store's figure for the key never held at USD %s: %s", want, strings.Join(moves, ", "))
+		}
+		time.Sleep(time.Second)
+	}
 }
 
 // holdTheMintersKeyToItsRoutes records what a key limited to mint's and
@@ -1594,7 +1706,9 @@ var renamingClaude = fakeAgent{name: "claude", source: "./testdata/gatewayagent"
 // name. Without an entry the rows are priced at Anthropic's fallback, and the
 // run warns that the gateway counted another figure. With an entry in
 // prices.models the rows are priced as claude-haiku-5-5, keep the name the
-// agent reported, note the mapping, and come to the gateway's own count.
+// agent reported, note the mapping, and come to the gateway's own count. Each
+// run's agent ends only once the gateway's store holds the run's spend, so the
+// run compares settled figures on a busy box too.
 func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
 	mock := startMock(t)
 	stack := composeGateway(t, mock)
@@ -1606,7 +1720,8 @@ func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
 
 	job.checkout = t.TempDir()
 	id := job.open(1)
-	total, out := runOnTheKey(t, job, mock, 1, id, fallbackBound(t, pinned))
+	gatewayPrice := perRequest(t, pinned, "claude-haiku-5-5")
+	total, out := runOnASettledKey(t, job, mock, 1, id, fallbackBound(t, pinned), gatewayPrice)
 	accepted := holdTheAnswerToTheAlias(t, job, mock)
 	for _, row := range job.readRows() {
 		if row.Tags["costroid/model"] != renamedModel || !strings.HasPrefix(row.SkuPriceID, "anthropic:fallback:") {
@@ -1620,7 +1735,7 @@ func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
 	counted, rest, found := strings.Cut(strings.TrimPrefix(line, "costroid: warning: the gateway counted USD "), " on the run's key, and the rows, priced at the catalog, come to USD ")
 	rows, _, ended := strings.Cut(rest, ". The gateway holds the budget in its own figure, and the rows keep theirs")
 	figure, err := decimal.Parse(counted)
-	if !found || !ended || err != nil || rows != total.String() || !gateway.SameSpend(figure, perRequest(t, pinned, "claude-haiku-5-5").Mul(decimal.FromInt(accepted))) {
+	if !found || !ended || err != nil || rows != total.String() || !gateway.SameSpend(figure, gatewayPrice.Mul(decimal.FromInt(accepted))) {
 		t.Errorf("without an entry, rows of USD %s from %d requests of claude-haiku-5-5, and costroid run printed %q:\n%s", total, accepted, line, out)
 	}
 	t.Logf("without an entry the rows read %s, and costroid run printed: %s", job.readRows()[0].SkuPriceID, line)
@@ -1632,7 +1747,10 @@ func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	id = job.open(2)
-	total = runToTheRefusal(t, job, mock, 2, id, gatewayBound)
+	total, out = runOnASettledKey(t, job, mock, 2, id, gatewayBound, gatewayPrice)
+	if line := gatewayCountLine(out); line != "" {
+		t.Errorf("with an entry the rows come to USD %s, and costroid run printed: %s", total, line)
+	}
 	accepted = holdTheAnswerToTheAlias(t, job, mock)
 	for _, row := range job.readRows() {
 		if row.Tags["costroid/model"] != renamedModel || !strings.HasPrefix(row.SkuPriceID, "anthropic:claude-haiku-5-5:") ||
@@ -1640,7 +1758,7 @@ func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
 			t.Errorf("with an entry a row reads %s, priced by %s: %s", row.Tags["costroid/model"], row.SkuPriceID, row.Description)
 		}
 	}
-	if want := perRequest(t, pinned, "claude-haiku-5-5").Mul(decimal.FromInt(accepted)); total.Cmp(want) != 0 {
+	if want := gatewayPrice.Mul(decimal.FromInt(accepted)); total.Cmp(want) != 0 {
 		t.Errorf("with an entry the rows come to USD %s, want USD %s, %d requests of claude-haiku-5-5", total, want, accepted)
 	}
 	t.Logf("with an entry the rows read %s and come to USD %s, the gateway's count", job.readRows()[0].SkuPriceID, total)
