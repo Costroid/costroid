@@ -20,12 +20,13 @@ import (
 const gitlabInitFix = "run costroid init gitlab --agent claude"
 
 // gitlabTemplate is a GitLab template that installs Costroid: the release and
-// the commit it pins, each with its line, and the agent it runs.
+// the commit it pins and the mirror it installs from, each with its line, and
+// the agent it runs.
 type gitlabTemplate struct {
-	path            string
-	source          []byte
-	version, commit templateValue
-	agent           string
+	path                    string
+	source                  []byte
+	version, commit, mirror templateValue
+	agent                   string
 }
 
 // templateValue is a variable's value in a template, and the line it is on.
@@ -35,7 +36,7 @@ type templateValue struct {
 }
 
 // templateVariable finds the variables of a template doctor reads.
-var templateVariable = regexp.MustCompile(`(?m)^ +COSTROID_(VERSION|COMMIT|AGENT): *(.*?) *$`)
+var templateVariable = regexp.MustCompile(`(?m)^ +COSTROID_(VERSION|COMMIT|AGENT|MIRROR): *(.*?) *$`)
 
 // readGitLabTemplates reads each file that installs Costroid on GitLab: the
 // one init writes, and each local file .gitlab-ci.yml includes. A file that
@@ -60,6 +61,8 @@ func readGitLabTemplates(root string) ([]gitlabTemplate, error) {
 				template.commit = value
 			case "AGENT":
 				template.agent = value.value
+			case "MIRROR":
+				template.mirror = value
 			}
 		}
 		if template.version.line > 0 || template.commit.line > 0 {

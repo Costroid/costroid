@@ -50,7 +50,7 @@ include:
 
 The agent's jobs run in the stage `test`. If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-agent` to one of yours, as above. `costroid:ingest` and `costroid:report` run in `.post`, which every pipeline has.
 
-The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
+The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
 Every merge request needs the label `costroid-agent`, because the template has no way to read whether an author is new. Without it, no Costroid job runs and no note posts. Merge requests from forks never run the agent.
 
@@ -168,7 +168,7 @@ The agent's own stream holds its reasoning, its replies and what it read. A publ
 
 The GitHub recipes run [`step-security/harden-runner`](https://github.com/step-security/harden-runner) in block mode as the first step of the agent's job. From that step on, the job reaches only the hosts in the step's `allowed-endpoints`, so an injected agent cannot send its key or your code to any other host. A lookup of another host fails, and when the job ends the step prints `domain not allowed: <host>` in its log.
 
-Each list names what its own job's steps call. They were read on 2026-11-08 from the source of each action at the commit the recipes pin, and the redirect host from a live request:
+Each list names what its own job's steps call. They were read on 2026-11-08 from the source of each action at the commit the recipes pin, and the redirect host from a live request. A runner that reaches none of them installs from a mirror, as [`docs/mirror.md`](mirror.md) shows:
 
 | Host | Why the job reaches it | Recipes |
 | ---- | ---------------------- | ------- |
@@ -229,6 +229,7 @@ Set the variables `COSTROID_INGEST_URL` and `COSTROID_INGEST_AUDIENCE`. The `ing
 | `id-token: write` on the `ingest` job, the connect job, the job that runs `costroid merged`, and the jobs that mint and close a gateway key in its environment | An agent that could mint the token could forge its run's identity, and only a job the environment admitted may attest a key |
 | A job that runs `costroid merged` holds `pull-requests: read` and `id-token: write`, and at most the `contents: read` an earlier release's recipe asked for, runs on `push` alone with the default-branch test joined by `&&` in its `if`, holds no code and no agent, and reads the integration token from one secret in the step's `env` | A pull request's event runs the pull request's own workflow file, so only the default branch's own file decides what a fact says |
 | Every action pinned to a full SHA, with its release beside it               | A moved tag cannot change what runs                                                 |
+| Every GitLab image pinned to a digest, one a variable names included; `COSTROID_MIRROR` empty or an https URL with no user or password | A moved tag cannot change what runs, and the job's log shows the mirror's address |
 | Content flags off                                                           | Prompts, responses, tool input and API bodies stay out of telemetry                 |
 | An agent outside `costroid run` sets the six join attributes               | The agent's own telemetry names the pull request, as under `costroid run`           |
 | The prompt is a literal in the recipe                                       | No comment, title or description reaches the agent, Costroid's own comment included |

@@ -55,18 +55,24 @@ GitHub's `costroid` check concludes `failure` on its own, so `--exit-on-verdict`
 
 ## Tested so far
 
-On 2026-11-09 the template ran end to end on a self-managed GitLab CE 19.5.1 (the image `gitlab/gitlab-ce:19.5.1-ce.0`, pushed 2026-10-21) with GitLab Runner 19.5.1 (`gitlab/gitlab-runner:ubuntu-v19.5.1`, pushed 2026-10-22), both in Docker. `go test -tags gitlab ./e2e/gitlab` runs it again in about 5 minutes. The report's token and the gate were set as this page and [`docs/recipes.md`](recipes.md#give-the-report-a-token) say, with a project access token of the Reporter role, and **Pipelines must succeed** was on. The base branch's `costroid.yml` set `run_budget_usd: "0.01"` and `enforce: true`, and the merge request carried the label `costroid-agent`.
+On 2026-11-09 the template ran end to end on a self-managed GitLab CE 19.5.1 (the image `gitlab/gitlab-ce:19.5.1-ce.0`, pushed 2026-10-21) with GitLab Runner 19.5.1 (`gitlab/gitlab-runner:ubuntu-v19.5.1`, pushed 2026-10-22), both in Docker. `go test -tags gitlab ./e2e/gitlab` runs it again. The report's token and the gate were set as this page and [`docs/recipes.md`](recipes.md#give-the-report-a-token) say, with a project access token of the Reporter role, and **Pipelines must succeed** was on. The base branch's `costroid.yml` set `run_budget_usd: "0.01"` and `enforce: true`, and the merge request carried the label `costroid-agent`.
 
 - The report's job ran in `.post`, posted one note, and exited 1 on the recorded run's USD 0.0391529. The pipeline failed, and GitLab refused the merge.
 - A second push ran the pipeline again. The report edited its note and added none.
 - After the base budget was raised to USD 1, a third push ran it again. The report concluded neutral and exited 3. The job failed with `allow_failure` set, which GitLab shows as a warning, the pipeline passed, and the merge request merged.
 
-That run did not cover:
+On 2026-12-07 a second run used the same two images and GitLab Runner's helper image for the Docker executor (`gitlab/gitlab-runner-helper:x86_64-v19.5.1`, pushed 2026-10-22). The same command runs both, in about 11 minutes together. GitLab answered on HTTPS, with a certificate from an authority the test makes, and the runner used the Docker executor. GitLab, the runner's jobs and a mirror sat on a Docker network with no route out of it and no address on the machine that ran them. The mirror was filled first, on that machine, by the commands [`docs/mirror.md`](mirror.md#fill-the-mirror) gives, and `COSTROID_MIRROR` named it. The template ran as it ships, with only the agent's script changed to copy the recorded rows.
 
-- The install step. The containers had no network, so the jobs ran a binary built from the checkout. The download from GitHub and the cosign check did not run.
-- An agent. The agent's job copied recorded rows, `cmd/costroid/demo/rows.jsonl`, instead of running Claude Code or Codex.
-- The Docker executor and the template's `image`. The runner used the shell executor.
-- HTTPS. The instance answered at `http://127.0.0.1`, a loopback address, the only kind the report sends its token to over plain HTTP.
+- Both jobs ran in the template's default image and installed the release the template pins from the mirror. cosign checked the signature on `SHA256SUMS` against the mirror's copy of Sigstore's trusted root, with no network, and each job's log reads `Verified OK`, then `costroid: installed <version> from <mirror>/v<version>, checked by its signature`.
+- The mirror served cosign, `SHA256SUMS`, its signature, the trusted root and the binary to each job, and nothing else.
+- The report's job reached GitLab over HTTPS, posted one note, and exited 1 on the recorded run's USD 0.0391529. The pipeline failed.
+
+Neither run covered:
+
+- An agent. The agent's job copied recorded rows, `cmd/costroid/demo/rows.jsonl`, instead of running Claude Code or Codex, so the agent's own install from npm did not run either.
 - gitlab.com: its shared runners, its Free tier's token rules, and the namespace id the comment's account link names there.
 - Premium and Ultimate features: protected environments and merged results pipelines.
 - The `costroid:ingest` and `costroid:connect` jobs, which need Costroid Platform, and a fork's merge request.
+- A runner on arm64. The template installs `costroid-linux-amd64` alone.
+
+The first run's jobs ran a binary built from the checkout, on a shell runner, with GitLab at `http://127.0.0.1`. It alone covered the gate across three pushes: an edited note, and a merge after the base budget was raised. The second ran one pipeline.

@@ -5,6 +5,7 @@ package gitlab
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -41,9 +42,9 @@ const (
 	pollEvery  = 2 * time.Second
 )
 
-// omnibusConfig keeps one Puma process and leaves out the services the run
-// does not use, to shorten the start.
-const omnibusConfig = `external_url 'http://127.0.0.1'
+// omnibusConfig names the address GitLab answers at, keeps one Puma process
+// and leaves out the services the run does not use, to shorten the start.
+const omnibusConfig = `external_url '%s'
 puma['worker_processes'] = 0
 sidekiq['concurrency'] = 5
 prometheus_monitoring['enable'] = false
@@ -51,45 +52,83 @@ gitlab_kas['enable'] = false
 registry['enable'] = false
 `
 
-// instance is GitLab CE and one runner, two containers with no network but
-// loopback. The runner shares GitLab's network namespace, so each reaches
-// the other at 127.0.0.1, and the test reaches GitLab through docker exec.
-// Every directory either writes to is a tmpfs: the test makes no volume and
-// no network.
+// instance is GitLab CE and one runner in Docker. The test reaches GitLab
+// through docker exec, at its own address inside its container. Every
+// directory either writes to is a tmpfs, so neither leaves a volume.
 type instance struct {
 	t      *testing.T
 	gitlab string
 	runner string
 	until  time.Time
+	// url is the address GitLab names itself by, port the port the test
+	// reaches it on inside its container, and tls how the test checks it on
+	// https, nil on http.
+	url  string
+	port string
+	tls  *tls.Config
+	// executor is how gitlab-runner register sets up the runner's executor,
+	// and failed the line it ends a failed job's log on, with the exit code
+	// as a verb.
+	executor []string
+	failed   string
 }
 
-// start runs both containers and waits for GitLab's API. Their removal is
-// registered first, so it runs on every way out of the test.
+// layout is how one run places GitLab and its runner: the address GitLab
+// names itself by, the arguments of docker run each container takes besides
+// the common ones, and the lines of GitLab's configuration besides the
+// common ones.
+type layout struct {
+	url, port                string
+	tls                      *tls.Config
+	gitlab, runner, executor []string
+	omnibus, failed          string
+}
+
+// start runs GitLab and a runner with no network but loopback. The runner
+// shares GitLab's network namespace, so each reaches the other at 127.0.0.1,
+// and it runs jobs in its own container with the binary at binary.
 func start(t *testing.T, binary string) *instance {
+	t.Helper()
+	return launch(t, func(in *instance) layout {
+		return layout{
+			url: "http://127.0.0.1", port: "80",
+			executor: []string{"--executor", "shell"},
+			failed:   "Job failed: exit status %d",
+			gitlab:   []string{"--network", "none"},
+			runner:   []string{"--network", "container:" + in.gitlab, "--volume", binary + ":/usr/local/bin/costroid:ro"},
+		}
+	})
+}
+
+// launch runs both containers as place lays them out and waits for GitLab's
+// API. Their removal is registered first, so it runs on every way out of the
+// test.
+func launch(t *testing.T, place func(in *instance) layout) *instance {
 	t.Helper()
 	sweep(t)
 	name := fmt.Sprintf("%s-%d", label, os.Getpid())
 	in := &instance{t: t, gitlab: name + "-ce", runner: name + "-runner", until: deadline(t)}
 	t.Cleanup(in.remove)
+	laid := place(in)
+	in.url, in.port, in.tls, in.executor, in.failed = laid.url, laid.port, laid.tls, laid.executor, laid.failed
 	script, err := filepath.Abs("testdata/root-token.rb")
 	if err != nil {
 		t.Fatal(err)
 	}
-	in.run(in.gitlab, "--network", "none", "--shm-size", "256m",
+	in.run(in.gitlab, append(laid.gitlab, "--shm-size", "256m",
 		"--tmpfs", "/etc/gitlab:rw,size=64m",
 		"--tmpfs", "/var/log/gitlab:rw,size=1g",
 		"--tmpfs", "/var/opt/gitlab:rw,exec,size=8g",
 		"--volume", script+":/costroid-e2e/root-token.rb:ro",
-		"--env", "GITLAB_OMNIBUS_CONFIG="+omnibusConfig,
+		"--env", "GITLAB_OMNIBUS_CONFIG="+fmt.Sprintf(omnibusConfig, laid.url)+laid.omnibus,
 		"--env", "GITLAB_POST_RECONFIGURE_SCRIPT="+rootTokenScript,
 		"--env", "GITLAB_SKIP_TAIL_LOGS=true",
 		"--env", "GITLAB_DISABLE_OPENSSH=true",
-		gitLabImage)
-	in.run(in.runner, "--network", "container:"+in.gitlab,
+		gitLabImage)...)
+	in.run(in.runner, append(laid.runner,
 		"--tmpfs", "/etc/gitlab-runner:rw,size=16m",
 		"--tmpfs", "/home/gitlab-runner:rw,exec,size=1g,mode=0700,uid=999,gid=999",
-		"--volume", binary+":/usr/local/bin/costroid:ro",
-		runnerImage)
+		runnerImage)...)
 	return in
 }
 
@@ -248,10 +287,10 @@ func failed(log string) bool {
 	return strings.HasPrefix(last, "exit ") && last != "exit 0"
 }
 
-// dial opens a connection to GitLab's port 80 through docker exec and nc,
+// dial opens a connection to GitLab's port through docker exec and nc,
 // because the container has no network the host can reach.
 func (in *instance) dial(context.Context, string, string) (net.Conn, error) {
-	command := exec.Command("docker", "exec", "--interactive", in.gitlab, "nc", "127.0.0.1", "80")
+	command := exec.Command("docker", "exec", "--interactive", in.gitlab, "nc", "127.0.0.1", in.port)
 	stdin, err := command.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -292,4 +331,4 @@ func (c *execConn) SetWriteDeadline(time.Time) error { return nil }
 type execAddr struct{}
 
 func (execAddr) Network() string { return "docker-exec" }
-func (execAddr) String() string  { return "gitlab:80" }
+func (execAddr) String() string  { return "gitlab" }

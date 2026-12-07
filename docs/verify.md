@@ -27,7 +27,7 @@ cosign verify-blob --bundle SHA256SUMS.sigstore.json \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
 ```
 
-The identity is the release workflow at the release's tag, so a file signed by any other workflow, branch or repository fails. A signed `SHA256SUMS` and a matching checksum together cover the binary. Each binary also has a bundle of its own, `costroid-linux-amd64.sigstore.json`, for the same command on the binary.
+The identity is the release workflow at the release's tag, so a file signed by any other workflow, branch or repository fails. With no network, add `--trusted-root trusted_root.json`, Sigstore's trusted root, as [`docs/mirror.md`](mirror.md#how-the-signature-is-checked) describes. A signed `SHA256SUMS` and a matching checksum together cover the binary. Each binary also has a bundle of its own, `costroid-linux-amd64.sigstore.json`, for the same command on the binary.
 
 ## The image
 

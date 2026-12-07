@@ -8,6 +8,11 @@
 # Given no version and no sha256, it installs the release whose tag points at
 # this action's commit, and takes the SHA-256 from that release's SHA256SUMS
 # once cosign shows the release workflow signed it at that tag and commit.
+# Given a mirror, every file comes from <mirror>/v<version>/ and from nowhere
+# else. The version is then the workflow's, since no tag list is read, and the
+# signature binds it to the action's commit. cosign comes from the mirror at the
+# SHA-256 below, and checks the signature against Sigstore's trusted root from
+# the mirror at the SHA-256 below, with no network.
 # The commit comes from the release-commit input when it is set, as the report
 # workflow sets it for the action it runs from its own checkout. Otherwise it
 # comes from the action's checkout path, because an action called from another
@@ -18,6 +23,16 @@ repository=Costroid/costroid
 issuer=https://token.actions.githubusercontent.com
 release_tag='^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'
 pin_hint="pin Costroid/costroid/action to the full commit SHA of a release tag, as the recipes do, or set both version and sha256"
+
+# cosign v3.0.6 for each runner, as the cosign release's cosign_checksums.txt
+# lists it, and Sigstore's trusted root, as version 14 of the targets.json of
+# Sigstore's TUF repository lists it. An install from a mirror reads both.
+cosign_version=v3.0.6
+declare -A cosign_sha256=(
+  [amd64]=c956e5dfcac53d52bcf058360d579472f0c1d2d9b69f55209e256fe7783f4c74
+  [arm64]=bedac92e8c3729864e13d4a17048007cfafa79d5deca993a43a90ffe018ef2b8
+)
+trusted_root_sha256=6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66
 
 fail() {
   echo "costroid: $1" >&2
@@ -103,9 +118,35 @@ asset=costroid-linux-$arch
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 
+# mirror is printed in what the step says, so it names no user or password.
+mirror=${COSTROID_MIRROR:-}
+if [[ -n $mirror ]]; then
+  [[ $mirror == https://* ]] || fail "mirror must be an https URL, got $mirror"
+  authority=${mirror#https://}
+  [[ ${authority%%/*} != *@* ]] || fail "mirror names a user or a password, which this step would print: give the mirror's address alone"
+  mirror=${mirror%/}
+fi
+
+# release prints the address of the release's files: the mirror's folder for
+# the release when there is one, and the release's page on github.com when not.
+release() {
+  if [[ -n $mirror ]]; then
+    echo "$mirror/v$version"
+  else
+    echo "https://github.com/Costroid/costroid/releases/download/v$version"
+  fi
+}
+
 download() {
-  curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" \
-    "https://github.com/Costroid/costroid/releases/download/v$version/$1"
+  curl --fail --silent --show-error --location --proto '=https' --output "$scratch/$1" "$(release)/$1"
+}
+
+# fetch downloads one file of the release, and fails the step naming the
+# mirror when the mirror does not hold it.
+fetch() {
+  download "$1" && return
+  [[ -z $mirror ]] || fail "could not download $1 of v$version from $(release)/, so nothing was installed"
+  return 1
 }
 
 # action_commit prints the commit whose release to install. release-commit
@@ -162,10 +203,15 @@ find_release() {
 # read_signed_sum sets sum to the binary's line of SHA256SUMS, once cosign
 # shows that the release workflow signed SHA256SUMS at the tag, from the commit.
 read_signed_sum() {
-  local commit=$1 tag=v$version
-  download SHA256SUMS || fail "$tag has no SHA256SUMS"
-  download SHA256SUMS.sigstore.json || fail "$tag has no signature for SHA256SUMS"
-  cosign verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" \
+  local commit=$1 tag=v$version cosign=cosign root trust=()
+  fetch SHA256SUMS || fail "$tag has no SHA256SUMS"
+  fetch SHA256SUMS.sigstore.json || fail "$tag has no signature for SHA256SUMS"
+  if [[ -n $mirror ]]; then
+    cosign=$(mirrored_cosign)
+    root=$(mirrored_trusted_root)
+    trust=(--trusted-root "$root")
+  fi
+  "$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "${trust[@]}" \
     --certificate-identity "https://github.com/$repository/.github/workflows/release.yml@refs/tags/$tag" \
     --certificate-oidc-issuer "$issuer" \
     --certificate-github-workflow-sha "$commit" \
@@ -175,20 +221,47 @@ read_signed_sum() {
   [[ $sum =~ ^[0-9a-f]{64}$ ]] || fail "SHA256SUMS of $tag holds no line for $asset"
 }
 
+# mirrored_cosign prints the path of cosign from the mirror, once it matches
+# its pin for this runner.
+mirrored_cosign() {
+  local name=cosign-linux-$arch
+  fetch "$name"
+  echo "${cosign_sha256[$arch]}  $scratch/$name" | sha256sum --check --status ||
+    fail "cosign $cosign_version from $(release)/ does not match its pinned SHA-256, so nothing was installed"
+  chmod 0755 "$scratch/$name"
+  echo "$scratch/$name"
+}
+
+# mirrored_trusted_root prints the path of Sigstore's trusted root from the
+# mirror, once it matches its pin.
+mirrored_trusted_root() {
+  fetch trusted_root.json
+  echo "$trusted_root_sha256  $scratch/trusted_root.json" | sha256sum --check --status ||
+    fail "trusted_root.json from $(release)/ is not the Sigstore trusted root whose SHA-256 this step holds, so nothing was installed"
+  echo "$scratch/trusted_root.json"
+}
+
 version=${COSTROID_VERSION:-}
 sum=${COSTROID_SHA256:-}
 if [[ -z $version && -z $sum ]]; then
+  [[ -z $mirror ]] || fail "set version to the release this action's commit belongs to: with a mirror, the step reads no tag from github.com"
   commit=$(action_commit)
   find_release "$commit"
   read_signed_sum "$commit"
   echo "costroid: installing $version, the release at this action's commit, checked by its signature" >&2
+elif [[ -n $mirror && -z $sum ]]; then
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]] || fail "version must be a release number, got '$version'"
+  commit=$(action_commit)
+  [[ $commit =~ ^[0-9a-f]{40}$ ]] || fail "the action's ref '$commit' is not a commit SHA: $pin_hint"
+  read_signed_sum "$commit"
+  echo "costroid: installing $version from $(release)/, the release at this action's commit, checked by its signature" >&2
 elif [[ -z $version || -z $sum ]]; then
   fail "set both version and sha256, or neither to install the release this action is pinned to"
 fi
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]] || fail "version must be a release number, got '$version'"
 [[ $sum =~ ^[0-9a-f]{64}$ ]] || fail "sha256 must be 64 lowercase hex characters"
 
-download "$asset"
+fetch "$asset"
 echo "$sum  $scratch/$asset" | sha256sum --check --status ||
   fail "the binary for $version does not match the pinned SHA-256"
 

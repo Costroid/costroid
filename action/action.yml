@@ -20,6 +20,14 @@ inputs:
   sha256:
     description: The SHA-256 of that release's binary for this runner. Set it with version, or neither.
     default: ""
+  mirror:
+    description: >-
+      An https URL that holds a folder for each release, named by its tag, v<version>, with
+      the release's files, cosign and Sigstore's trusted root. Set, every file of the install
+      comes from there and none from github.com, and version must name the release at this
+      action's commit, whose signature cosign still checks, with no network. docs/mirror.md
+      says what the folder holds.
+    default: ""
   release-commit:
     description: >-
       The commit of Costroid/costroid whose release to install, in place of the commit the
@@ -213,7 +221,7 @@ runs:
         path: ${{ runner.temp }}/costroid-rows-in
 
     - name: Install cosign
-      if: inputs.version == '' && inputs.sha256 == ''
+      if: inputs.version == '' && inputs.sha256 == '' && inputs.mirror == ''
       uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
 
     - name: Install costroid
@@ -225,6 +233,7 @@ runs:
         COSTROID_SHA256: ${{ inputs.sha256 }}
         COSTROID_ACTION_REF: ${{ github.action_ref }}
         COSTROID_RELEASE_COMMIT: ${{ inputs.release-commit }}
+        COSTROID_MIRROR: ${{ inputs.mirror }}
         COSTROID_POST_REVIEW: ${{ inputs.post-review }}
       run: bash "$GITHUB_ACTION_PATH/install.sh"
 

@@ -1,11 +1,15 @@
 //go:build gitlab
 
-// Package gitlab runs the GitLab recipe's report on a self-managed GitLab CE
-// and a GitLab Runner, both in Docker, on recorded rows. It uses no agent, no
-// key and no network: the containers have loopback only.
+// Package gitlab runs the GitLab recipe on a self-managed GitLab CE and a
+// GitLab Runner, both in Docker, on recorded rows, with no agent and no key.
+// One run has loopback only and a shell runner, with the binary built from
+// this checkout. The other has a Docker runner on a network that reaches
+// GitLab and a mirror alone, and installs the release the recipe pins from
+// the mirror, which it fills first from github.com on this machine, as
+// docs/mirror.md does.
 //
-// Run it with go test -tags gitlab ./e2e/gitlab. It needs Docker, the two
-// images it names and about 4 GB of memory, and it takes about 5 minutes.
+// Run it with go test -tags gitlab ./e2e/gitlab. It needs Docker, the images
+// it names and about 4 GB of memory.
 package gitlab
 
 import (
@@ -138,7 +142,7 @@ func maintainer(t *testing.T, root *client) *client {
 	root.must(http.MethodPost, fmt.Sprintf("/users/%d/impersonation_tokens", user.ID), map[string]any{
 		"name": "costroid-e2e", "scopes": []string{"api"}, "expires_at": expiry(),
 	}, &token)
-	return &client{t: t, http: root.http, token: token.Token}
+	return &client{t: t, http: root.http, root: root.root, token: token.Token}
 }
 
 // project is one GitLab project with the recipe's settings and a runner.
@@ -147,13 +151,16 @@ type project struct {
 	t     *testing.T
 	path  string
 	until time.Time
+	// failed is the line, with the exit code as a verb, that the runner's
+	// executor ends a failed job's log on.
+	failed string
 	// bot is the user of the report's project access token.
 	bot int64
 }
 
 // newProject creates the project, gives the report its token as docs/recipes.md
-// says, turns the gate on, makes the pipeline a merge check and registers a
-// shell runner for the project.
+// says, turns the gate on, makes the pipeline a merge check and registers the
+// instance's runner for the project.
 func newProject(t *testing.T, in *instance, user *client) *project {
 	t.Helper()
 	var created struct {
@@ -163,7 +170,7 @@ func newProject(t *testing.T, in *instance, user *client) *project {
 		"name": "widgets", "visibility": "private", "initialize_with_readme": true,
 		"only_allow_merge_if_pipeline_succeeds": true,
 	}, &created)
-	p := &project{client: user, t: t, path: fmt.Sprintf("/projects/%d", created.ID), until: in.until}
+	p := &project{client: user, t: t, path: fmt.Sprintf("/projects/%d", created.ID), until: in.until, failed: in.failed}
 	var token struct {
 		Token  string `json:"token"`
 		UserID int64  `json:"user_id"`
@@ -182,7 +189,8 @@ func newProject(t *testing.T, in *instance, user *client) *project {
 }
 
 // registerRunner creates a project runner through the API and registers the
-// runner container with its token, passed in the environment.
+// runner container with its token, passed in the environment, with the
+// executor the instance names.
 func (p *project) registerRunner(in *instance, id int64) {
 	p.t.Helper()
 	var runner struct {
@@ -191,9 +199,8 @@ func (p *project) registerRunner(in *instance, id int64) {
 	p.must(http.MethodPost, "/user/runners", map[string]any{
 		"runner_type": "project_type", "project_id": id, "description": "costroid-e2e",
 	}, &runner)
-	if _, err := in.exec(in.runner, []string{"CI_SERVER_TOKEN=" + runner.Token},
-		"gitlab-runner", "register", "--non-interactive", "--url", "http://127.0.0.1",
-		"--executor", "shell", "--name", "costroid-e2e"); err != nil {
+	register := append([]string{"gitlab-runner", "register", "--non-interactive", "--url", in.url, "--name", "costroid-e2e"}, in.executor...)
+	if _, err := in.exec(in.runner, []string{"CI_SERVER_TOKEN=" + runner.Token}, register...); err != nil {
 		p.t.Fatalf("register the runner: %v", err)
 	}
 }
@@ -290,7 +297,7 @@ func (p *project) expectGate(run pipeline, want gate) {
 	p.must(http.MethodGet, fmt.Sprintf("%s/jobs/%d/trace", p.path, report.ID), nil, &trace)
 	for _, line := range []string{
 		fmt.Sprintf("costroid: the verdict is %s, so the report exits %d", want.verdict, want.exit),
-		fmt.Sprintf("Job failed: exit status %d", want.exit),
+		fmt.Sprintf(p.failed, want.exit),
 	} {
 		if !strings.Contains(trace, line) {
 			p.t.Fatalf("pipeline %d: no %q in the report's log:\n%s", run.ID, line, trace)

@@ -14,6 +14,8 @@ sh costroid-install.sh
 
 With no cosign 3 or later on your `PATH`, the script downloads the cosign it pins to a temporary directory, checks it against the SHA-256 it holds, and removes it afterwards. Where that download fails, the script installs nothing and names both ways forward: install cosign 3 or later, as [Sigstore's installation page](https://docs.sigstore.dev/cosign/system_config/installation/) shows, or install by hand as [The binary](#the-binary) shows. A download that does not match its pin also installs nothing, and [`docs/troubleshooting.md`](troubleshooting.md#the-install-script) says what to do. The script never installs on `SHA256SUMS` alone.
 
+On a machine that reaches only your own network, the script installs from a mirror you fill, with the signature still checked: [`docs/mirror.md`](mirror.md) shows how.
+
 Its last line is the command to run next, `costroid demo`. When `$HOME/.local/bin` is not on your `PATH`, it names the binary by its full path, and the line above it adds the directory to `PATH` in that shell.
 
 ## The binary

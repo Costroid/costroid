@@ -25,6 +25,14 @@ inputs:
   sha256:
     description: The SHA-256 of that release's binary for this runner. Set it with version, or neither.
     default: ""
+  mirror:
+    description: >-
+      An https URL that holds a folder for each release, named by its tag, v<version>, with
+      the release's files, cosign and Sigstore's trusted root. Set, every file of the install
+      comes from there and none from github.com, and version must name the release at this
+      action's commit, whose signature cosign still checks, with no network. docs/mirror.md
+      says what the folder holds.
+    default: ""
   release-commit:
     description: >-
       The commit of Costroid/costroid whose release to install, in place of the commit the
@@ -209,6 +217,7 @@ runs:
         stage: ${{ inputs.stage }}
         version: ${{ inputs.version }}
         sha256: ${{ inputs.sha256 }}
+        mirror: ${{ inputs.mirror }}
         release-commit: ${{ inputs.release-commit }}
         agent: ${{ inputs.agent }}
         prompt: ${{ inputs.prompt }}

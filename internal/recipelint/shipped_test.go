@@ -79,7 +79,10 @@ func TestEveryRuleBitesAShippedRecipe(t *testing.T) {
 	}
 	source := read(t, filepath.Join(recipesDir, "gitlab-ci.yml"))
 	for _, change := range []edit{
-		{"image", "node:24-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6", "node:24-slim", RuleUnpinned},
+		{"image", "node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc", "node:24-bookworm", RuleUnpinned},
+		{"no image", "  COSTROID_JOB_IMAGE: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc\n", "", RuleUnpinned},
+		{"a mirror over http", `  COSTROID_MIRROR: ""`, "  COSTROID_MIRROR: http://mirror.example.com/costroid", RuleMirror},
+		{"a mirror with a password", `  COSTROID_MIRROR: ""`, "  COSTROID_MIRROR: https://ci:secret@mirror.example.com/costroid", RuleMirror},
 		{"id_tokens", "  environment:\n", "  id_tokens:\n    TOKEN:\n      aud: x\n  environment:\n", RuleAgentIDToken},
 		{"forks", "    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID\n      when: never\n", "", RuleAgentGuard},
 		{"flags", `OTEL_LOG_USER_PROMPTS: "0"`, `OTEL_LOG_USER_PROMPTS: "1"`, RuleAgentContentFlags},

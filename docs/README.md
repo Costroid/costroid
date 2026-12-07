@@ -6,6 +6,7 @@ One page per task, in the order a team meets them.
 
 - [`comment-example.md`](comment-example.md): the comment a pull request gets, as `costroid demo --markdown` prints it.
 - [`install.md`](install.md): install the binary, check it and write the workflow.
+- [`mirror.md`](mirror.md): install from a mirror, on a runner with no outbound access.
 - [`lint.md`](lint.md): judge the agent workflows a repository already has.
 
 ## Add it to a workflow

@@ -14,7 +14,12 @@ const (
 	RuleReportLabel     = "report-label"
 	RuleCosignCommit    = "cosign-commit"
 	RuleReportExitCodes = "report-exit-codes"
+	RuleMirror          = "mirror"
 )
+
+// mirrorVariable names the mirror the template installs from. Its value is
+// printed in the job's log.
+const mirrorVariable = "COSTROID_MIRROR"
 
 // neutralExit is the exit code of costroid report --exit-on-verdict on a
 // neutral verdict, the one code the report's job may fail on and pass.
@@ -23,6 +28,8 @@ const neutralExit = "3"
 var (
 	imageDigest = regexp.MustCompile(`@sha256:[0-9a-f]{64}$`)
 	fullSHA     = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	// imageVariable reads an image named by one variable alone.
+	imageVariable = regexp.MustCompile(`^\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?$`)
 
 	gitLabForbidden = regexp.MustCompile(`CI_MERGE_REQUEST_(TITLE|DESCRIPTION)\b|CI_COMMIT_(MESSAGE|TITLE|DESCRIPTION|BRANCH|REF_NAME)\b|/notes\b`)
 
@@ -75,14 +82,16 @@ func isGitLab(root *yaml.Node) bool {
 }
 
 func (l *linter) gitlab(root *yaml.Node) {
-	l.images(root)
-	l.images(field(root, "default"))
+	global := mergeVariables(field(root, "variables"), field(field(root, "default"), "variables"))
+	l.images(root, global)
+	l.images(field(root, "default"), global)
 	l.includes(field(root, "include"))
+	l.mirror(root)
 	for _, item := range entries(root) {
 		if gitLabReserved[item.key.Value] {
 			continue
 		}
-		l.images(item.value)
+		l.images(item.value, mergeVariables(variableLayers(root, chain(root, item.value))...))
 		if !strings.HasPrefix(item.key.Value, ".") {
 			l.gitlabJob(root, item)
 		}
@@ -90,23 +99,54 @@ func (l *linter) gitlab(root *yaml.Node) {
 	l.gitlabCaps(root)
 }
 
-func (l *linter) images(holder *yaml.Node) {
+// images holds each image a holder names to a digest. An image named by a
+// variable is held by the value the file gives that variable.
+func (l *linter) images(holder *yaml.Node, variables map[string]string) {
 	image := field(holder, "image")
 	if image != nil {
-		l.image(image)
+		l.image(image, variables)
 	}
 	for _, service := range sequence(field(holder, "services")) {
-		l.image(service)
+		l.image(service, variables)
 	}
 }
 
-func (l *linter) image(node *yaml.Node) {
+func (l *linter) image(node *yaml.Node, variables map[string]string) {
 	name := node.Value
 	if node.Kind == yaml.MappingNode {
 		name = scalarField(node, "name")
 	}
+	if match := imageVariable.FindStringSubmatch(name); match != nil {
+		if value := variables[match[1]]; !imageDigest.MatchString(value) {
+			l.add(node, RuleUnpinned, "image %s reads %q, which is not pinned to a digest", name, value)
+		}
+		return
+	}
 	if !imageDigest.MatchString(name) {
 		l.add(node, RuleUnpinned, "image %s is not pinned to a digest", name)
+	}
+}
+
+// mirror holds each value the file gives the mirror to nothing, or to an https
+// URL that names no user or password.
+func (l *linter) mirror(root *yaml.Node) {
+	holders := []*yaml.Node{root, field(root, "default")}
+	for _, item := range entries(root) {
+		if !gitLabReserved[item.key.Value] {
+			holders = append(holders, item.value)
+		}
+	}
+	for _, holder := range holders {
+		for _, item := range entries(field(holder, "variables")) {
+			if item.key.Value != mirrorVariable || item.value.Value == "" {
+				continue
+			}
+			authority, https := strings.CutPrefix(item.value.Value, "https://")
+			authority, _, _ = strings.Cut(authority, "/")
+			if !https || strings.Contains(authority, "@") {
+				l.add(item.value, RuleMirror, "%s reads %q: name an https URL with no user or password, which the job's log shows, or nothing", mirrorVariable, item.value.Value)
+			}
+		}
 	}
 }
 

@@ -1,0 +1,10 @@
+# The project's pipeline: Costroid's recipe as it ships, its install included,
+# with the agent's job changed. The runner reaches GitLab and a mirror alone,
+# and no agent and no key are at hand, so the agent's job hands on recorded
+# rows once the install has run.
+include:
+  - local: costroid-gitlab-ci.yml
+
+costroid:claude:
+  script:
+    - cp recorded-rows.jsonl costroid-rows.jsonl

@@ -11,14 +11,13 @@ import (
 	"time"
 )
 
-// apiRoot is GitLab's REST root as the instance names itself. The client's
-// dial ignores the address and reaches the container.
-const apiRoot = "http://127.0.0.1/api/v4"
-
-// client calls GitLab's REST API with one token.
+// client calls GitLab's REST API with one token, at its REST root as the
+// instance names itself. The client's dial ignores the address and reaches
+// the container.
 type client struct {
 	t     *testing.T
 	http  *http.Client
+	root  string
 	token string
 }
 
@@ -26,9 +25,10 @@ func (in *instance) client(token string) *client {
 	return &client{
 		t:     in.t,
 		token: token,
+		root:  in.url + "/api/v4",
 		http: &http.Client{
 			Timeout:   time.Minute,
-			Transport: &http.Transport{DisableKeepAlives: true, DialContext: in.dial},
+			Transport: &http.Transport{DisableKeepAlives: true, DialContext: in.dial, TLSClientConfig: in.tls},
 		},
 	}
 }
@@ -47,7 +47,7 @@ func (c *client) call(method, path string, in, out any) (int, string) {
 		}
 		body = bytes.NewReader(data)
 	}
-	request, err := http.NewRequest(method, apiRoot+path, body)
+	request, err := http.NewRequest(method, c.root+path, body)
 	if err != nil {
 		c.t.Fatalf("%s %s: %v", method, path, err)
 	}
