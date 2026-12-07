@@ -11,7 +11,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- |
 | Measured, fallback price | the wrapper stops the process at the cap |
 
-Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it.
+Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it. If `gpt-9-preview` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`.
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 

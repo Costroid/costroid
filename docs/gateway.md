@@ -303,6 +303,21 @@ When the prices cannot match, lower the key's budget by the ratio. If the gatewa
 
 The journey once showed USD 0.013951, and that figure was not a price. The mock model is priced in [`e2e/testdata/litellm.yaml`](../e2e/testdata/litellm.yaml) at the catalog's prices, and LiteLLM charged each request USD 0.006, USD 0.001 input and USD 0.005 output by its `x-litellm-response-cost-input` and `-output` headers. USD 0.013951 was the key's counter read while the third request's cost was still being settled. LiteLLM reserves an estimate of a request's cost before it runs and settles it to the real cost after (`reserve_budget_for_request` and `reconcile_budget_reservation` in [`budget_reservation.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/spend_tracking/budget_reservation.py)). How the counter came to that exact figure was not traced.
 
+## A model the gateway renames
+
+A LiteLLM `model_name` can be a name of the team's own. The e2e journey's [`e2e/testdata/litellm.yaml`](../e2e/testdata/litellm.yaml) routes `corp-claude-haiku` to `anthropic/claude-haiku-5-5`, at the catalog's prices. LiteLLM v1.108.1 asks the upstream for `claude-haiku-5-5` and answers the agent with the name the agent asked for in the response's `model`, `corp-claude-haiku`, on `/v1/messages` as on `/chat/completions`, unless a fallback model answered (`_override_openai_response_model`, called from `base_process_llm_request` in [`litellm/proxy/common_request_processing.py`](https://github.com/BerriAI/litellm/blob/v1.108.1/litellm/proxy/common_request_processing.py), read on 2026-12-07). Claude Code asked for that name and the answer states it, so its usage names `corp-claude-haiku` either way. No sheet of the catalog names it, so the rows are priced at Anthropic's [fallback tier](catalog.md#the-fallback-tier), far above what the gateway counts, and the run warns that the gateway counted another figure, as [above](#the-gateway-holds-the-budget-in-its-own-prices).
+
+An entry in `costroid.yml` names the model, as [`docs/configuration.md`](configuration.md) says:
+
+```yaml
+prices:
+  models:
+    - name: corp-claude-haiku
+      price_as: anthropic/claude-haiku-5-5
+```
+
+With it the rows are priced as `claude-haiku-5-5`, keep `corp-claude-haiku` in `costroid/model`, add the note `priced as claude-haiku-5-5 by prices.models in costroid.yml`, and come to the gateway's own count, so the run warns of nothing. The e2e journey `TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames` runs both, on LiteLLM v1.108.1 and an upstream mock, and holds the model the upstream was asked for and the name in LiteLLM's answer.
+
 ## Reconcile the gateway's rows
 
 A provider's report never names a run's key. It names the key the gateway sends with, the one in LiteLLM's model list. `costroid reconcile --upstream-credential anthropic=<that key's id>` compares every run key's rows under it. [Compare a ledger with a provider's report](reconcile.md#a-gateways-rows) says more.

@@ -1011,7 +1011,9 @@ func (i Input) agentErrorBesideFigures() string {
 
 // fallbackSentence names the models the fallback tier priced, why, and the
 // fallback prices that priced them: the catalog does not name them, or its
-// price for them ended, and on which day. It is empty when no row used one.
+// price for them ended, and on which day. Each model the catalog does not
+// name is told where to name the model it is. It is empty when no row used
+// one.
 func fallbackSentence(ledger Ledger) string {
 	catalog := "the catalog"
 	if len(ledger.FallbackCatalogs) > 0 {
@@ -1030,6 +1032,7 @@ func fallbackSentence(ledger Ledger) string {
 		sentences = append(sentences, fmt.Sprintf("Fallback price: in %s, the price for the tier and token class used ended %s, so %s priced %s.",
 			catalog, rows.endedOn(), rows.prices(), rows.object()))
 	}
+	sentences = append(sentences, ledger.NotNamed.cureSentences()...)
 	return strings.Join(sentences, " ")
 }
 

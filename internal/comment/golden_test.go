@@ -381,6 +381,14 @@ func goldenStates(t *testing.T) map[string]Input {
 	ended := realInput(t)
 	ended.Ledger = ledgerOf(t, sampleFields(), endedFields("gpt-5.6-sol", "2026-12-01"))
 	states["fallback-price-ended"] = ended
+	// The fallback tier priced a name Amazon Bedrock gives an OpenAI model,
+	// whose shape reads as a model the catalog prices.
+	cloud := fallbackFields()
+	cloud.model = "us.openai.gpt-6.1-sol"
+	cloud.description = "us.openai.gpt-6.1-sol output tokens; " + focus.NoteFallback
+	suggestion := realInput(t)
+	suggestion.Ledger = ledgerOf(t, sampleFields(), cloud)
+	states["fallback-price-suggested"] = suggestion
 
 	// The base's prices.models prices my-gpt-deployment as gpt-5.5, and the
 	// run priced its rows so. Then a run whose own costroid.yml priced the

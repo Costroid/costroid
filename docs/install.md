@@ -30,7 +30,7 @@ mv costroid-linux-amd64 ~/.local/bin/costroid
 ~/.local/bin/costroid version
 ```
 
-The last line prints `costroid 1.0.0-alpha.46, catalog 0.4.3, prices read 2026-11-21`. Any directory works in place of `~/.local/bin`, such as `/usr/local/bin` with `sudo mv`. With `~/.local/bin` on your `PATH`, `costroid` alone runs it. The release holds four binaries: `costroid-linux-amd64`, `costroid-linux-arm64`, `costroid-darwin-amd64` and `costroid-darwin-arm64`. For another platform, replace `linux-amd64` in every line. On macOS, `shasum -a 256 -c` takes the place of `sha256sum -c`.
+The last line prints `costroid 1.0.0-alpha.46, catalog 0.4.6, prices read 2026-12-06`. Any directory works in place of `~/.local/bin`, such as `/usr/local/bin` with `sudo mv`. With `~/.local/bin` on your `PATH`, `costroid` alone runs it. The release holds four binaries: `costroid-linux-amd64`, `costroid-linux-arm64`, `costroid-darwin-amd64` and `costroid-darwin-arm64`. For another platform, replace `linux-amd64` in every line. On macOS, `shasum -a 256 -c` takes the place of `sha256sum -c`.
 
 ## The signature
 

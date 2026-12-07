@@ -138,10 +138,13 @@ type FallbackRows struct {
 }
 
 // FallbackModel is a model the fallback tier priced, and the day the sheet's
-// own price for it ended, empty when the sheet never named it.
+// own price for it ended, empty when the sheet never named it. Suggested is
+// the model a cloud's shape of a name the sheet never named reads as, as
+// provider/model, empty when it reads as none.
 type FallbackModel struct {
-	Name    Data
-	EndedOn string
+	Name      Data
+	EndedOn   string
+	Suggested Data
 }
 
 // agentProvider is the agent a row's tag names, the provider its price id
@@ -612,24 +615,36 @@ func (t *tally) noteFallback(parsed row) {
 	}
 	why.models[FallbackModel{Name: name, EndedOn: ended}] = struct{}{}
 	why.prices[price] = struct{}{}
+	sheet, _, _ := strings.Cut(parsed.SkuPriceID, ":")
+	if why.sheets[name] == nil {
+		why.sheets[name] = map[string]struct{}{}
+	}
+	why.sheets[name][sheet] = struct{}{}
 }
 
-// fallbackTally gathers one reason's fallback models and price ids.
+// fallbackTally gathers one reason's fallback models and price ids, and the
+// sheets each model's rows were priced on.
 type fallbackTally struct {
 	models map[FallbackModel]struct{}
 	prices map[Data]struct{}
+	sheets map[Data]map[string]struct{}
 }
 
 func newFallbackTally() fallbackTally {
-	return fallbackTally{models: map[FallbackModel]struct{}{}, prices: map[Data]struct{}{}}
+	return fallbackTally{models: map[FallbackModel]struct{}{}, prices: map[Data]struct{}{}, sheets: map[Data]map[string]struct{}{}}
 }
 
 // rows orders the models by the day their price ended, then by name, and
-// caps both lists as every list of names is capped.
+// caps both lists as every list of names is capped. Each model shown is given
+// the model a cloud's shape of its name reads as on the sheet its rows were
+// priced on.
 func (f fallbackTally) rows() FallbackRows {
 	models, modelsOmitted := cappedBy(f.models, func(a, b FallbackModel) int {
 		return cmp.Or(cmp.Compare(a.EndedOn, b.EndedOn), cmp.Compare(a.Name, b.Name))
 	})
+	for index := range models {
+		models[index].Suggested = suggested(models[index].Name, f.sheets[models[index].Name])
+	}
 	prices, pricesOmitted := capped(f.prices)
 	return FallbackRows{Models: models, ModelsOmitted: modelsOmitted, Prices: prices, PricesOmitted: pricesOmitted}
 }

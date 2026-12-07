@@ -8,7 +8,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | --- | --- | --- |
 | Measured, fallback price | `0.1.0` | the wrapper stops the process at the cap |
 
-Fallback price: `my-gpt-deployment` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it.
+Fallback price: `my-gpt-deployment` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it. If `my-gpt-deployment` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`.
 
 This run's rows priced `my-gpt-deployment` as `gpt-5.5`. The base branch's `costroid.yml` says nothing of it, so the figure here is priced as the base says.
 

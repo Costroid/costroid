@@ -48,22 +48,28 @@ A file that is empty, `~`, `null` or only `---` reads as no file. A section writ
 
 `policy_pack` is a path of letters, digits, `.`, `_`, `-` and `/`, at most 256 characters, with no `.` or `..` segment, ending `.rego`. Any other value is a problem, and the file is then not valid, so no rule runs. The pack is read at the commit `costroid.yml` is read at, so a pull request cannot change the pack that judges it. [`docs/policy.md`](policy.md#a-repositorys-own-pack) says what a pack may call, what it sees and what each fault concludes.
 
-`prices.models` lists entries of a `name` and a `price_as`. A gateway, a cloud or an Azure deployment can give a model a name of its own, such as `corp-claude-opus` or `us.anthropic.claude-opus-5-5-v1:0`, and the catalog matches a model's name exactly, so such a name is priced at its sheet's fallback. An entry names the model it is:
+The schema also names `budget_owner`, `assumptions`, `catalog` and `agents`. They are reserved: this release accepts them and reads none of them. `costroid report` prints a warning in the job log for each reserved key it finds, and for each key it does not know, and still posts.
+
+## Name a model a gateway or a cloud renames
+
+`prices.models` lists entries of a `name` and a `price_as`. A gateway, a cloud or an Azure deployment can give a model a name of its own, such as `corp-claude-opus` or `us.anthropic.claude-sonnet-4-5-20250929-v1:0`, and the catalog matches a model's name exactly, so such a name is priced at its sheet's fallback. An entry names the model it is:
 
 ```yaml
 prices:
   models:
     - name: corp-claude-opus
       price_as: anthropic/claude-opus-5-5
-    - name: 'us.anthropic.claude-opus-5-5-v1:0'
-      price_as: anthropic/claude-opus-5-5
+    - name: 'us.anthropic.claude-sonnet-4-5-20250929-v1:0'
+      price_as: anthropic/claude-sonnet-4-5-20250929
 ```
 
 `name` is the name the agent reports: letters, digits, `.`, `_`, `:`, `/`, `@` and `-`, opening with a letter or a digit, at most 128 characters, the characters a row's `costroid/model` tag takes. Quote a name that holds `:`. `price_as` is a provider's sheet and a model on it, as a row's `SkuId` names them, and the catalog this release carries must price that model on that sheet. The sheet is the one the agent's requests are priced at: Claude Code's at `anthropic`, Codex's at `openai`. A name that reads as one provider's model, such as one that opens `claude` or `gpt-`, cannot name another provider's sheet, because the two sheets do not price the same token classes. Two entries for one name are each a problem, and neither is applied. `validate` and `costroid doctor` name each problem.
 
 `costroid run` and `costroid ingest-run` read `costroid.yml` in the directory they run in, the repository's root in a job, and price each request on a name an entry states as that entry's model, in the cap check and in the rows. A row keeps the reported name in `costroid/model`, names the model it was priced as in `SkuId` and `SkuPriceId`, and adds the note `priced as <model> by prices.models in costroid.yml`. Who bills it is not stated, and the provider columns stay the sheet's. An entry on another sheet than the agent's requests are priced at is not applied, and a warning says so. A Copilot CLI request on a model no sheet prices writes no row; an entry gives that name its sheet, so its rows are written. The report holds the rows to the base branch's entries in any case, as [`docs/policy.md`](policy.md#model-names-held-to-the-base) says.
 
-The schema also names `budget_owner`, `assumptions`, `catalog` and `agents`. They are reserved: this release accepts them and reads none of them. `costroid report` prints a warning in the job log for each reserved key it finds, and for each key it does not know, and still posts.
+Without an entry, a name the catalog does not name is priced at its sheet's [fallback tier](catalog.md#the-fallback-tier), and the comment says so. It then says, once for each such name: "If `corp-claude-opus` is a name your gateway or cloud gives a model, say which model it is under `prices.models` in `costroid.yml`." `costroid doctor` warns of a model a workflow names that no sheet prices and no entry names, with the same words. It reads the model from `--model` after `claude`, `codex` or `opencode` in a step's `run`, from `-m` after `codex` or `opencode`, from `--model` in `claude_args`, from the `model` input of `openai/codex-action` and from `ANTHROPIC_MODEL` in an `env`, and leaves out a value that holds `$`.
+
+One shape of name is read further: the one Amazon Bedrock gives a model of Anthropic's or OpenAI's. That is an optional geography, `us`, `eu`, `apac`, `au`, `jp`, `in` or `global`, then `anthropic.` or `openai.`, then the model's own name, with or without a version suffix such as `-v1:0`, as in `global.anthropic.claude-sonnet-4-5-20250929-v1:0` and `us.openai.gpt-6.1-sol`. Bedrock's pages on [geographic](https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html) and [global](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html) cross-Region inference and its model pages, such as [Claude Opus 5.5's](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-opus-5-5.html), name those ids, read on 2026-12-07. When exactly one model of that developer's sheet fits, and the comment's rows of the name were priced on that sheet, the comment and `doctor` add the entry to write: "It reads as `anthropic/claude-sonnet-4-5-20250929`." When two fit, as a name could with its suffix and without, they add nothing. That is a suggestion: no row is priced by it until an entry says so. A Bedrock application inference profile is an ARN that names no model, and an Azure deployment's name is the team's own, so neither is read.
 
 ## Check a file
 

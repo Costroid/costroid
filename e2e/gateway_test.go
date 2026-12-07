@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -32,6 +33,7 @@ import (
 	"github.com/Costroid/costroid/internal/agenttest"
 	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/gateway"
 	"github.com/Costroid/costroid/internal/oidc"
 	"github.com/Costroid/costroid/internal/oidc/oidctest"
@@ -68,10 +70,21 @@ const (
 )
 
 // mockUpstream answers the Messages API and the Responses API with fixed usage
-// and counts the requests that reached it.
+// and counts the requests that reached it. It answers each Messages API
+// request in the name of claude-haiku-5-5, as Anthropic names the model that
+// served it, and keeps the models those requests asked for.
 type mockUpstream struct {
 	url      string
 	requests atomic.Int64
+	mu       sync.Mutex
+	asked    []string
+}
+
+// askedFor lists, once each, the models the Messages API requests asked for.
+func (m *mockUpstream) askedFor() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return slices.Compact(slices.Sorted(slices.Values(m.asked)))
 }
 
 func startMock(t *testing.T) *mockUpstream {
@@ -84,12 +97,16 @@ func startMock(t *testing.T) *mockUpstream {
 	mock := &mockUpstream{url: "http://host.docker.internal:" + strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)}
 	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
-			Stream bool `json:"stream"`
+			Stream bool   `json:"stream"`
+			Model  string `json:"model"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&request)
 		switch r.URL.Path {
 		case "/v1/messages":
 			count := mock.requests.Add(1)
+			mock.mu.Lock()
+			mock.asked = append(mock.asked, request.Model)
+			mock.mu.Unlock()
 			w.Header().Set("Content-Type", "application/json")
 			fmt.Fprintf(w, `{"id":"msg_mock_%d","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"ok"}],"stop_reason":"end_turn","stop_sequence":null,"usage":%s}`, count, mockUsage)
 		case "/v1/responses":
@@ -604,6 +621,7 @@ type agentOutcome struct {
 	AfterAnswer   string `json:"after_pause_answer"`
 	Settings      string `json:"settings"`
 	SettingsMode  string `json:"settings_mode"`
+	Answered      string `json:"answered_model"`
 }
 
 func (j *gatewayJob) outcome() agentOutcome {
@@ -621,6 +639,7 @@ func (j *gatewayJob) outcome() agentOutcome {
 
 type gatewayRow struct {
 	SubAccountID   string            `json:"SubAccountId"`
+	SkuPriceID     string            `json:"SkuPriceId"`
 	ListCost       string            `json:"ListCost"`
 	Description    string            `json:"ChargeDescription"`
 	OvershootBound *string           `json:"x_CostroidOvershootBound"`
@@ -755,6 +774,33 @@ func holdCodex(t *testing.T, stack *gatewayStack, mock *mockUpstream) {
 // returns the rows' total.
 func runToTheRefusal(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt int, id, bound string) decimal.Decimal {
 	t.Helper()
+	total, out := runOnTheKey(t, job, mock, attempt, id, bound)
+	// The journey's gateway prices each model at the catalog's prices, so the
+	// figure costroid run read once the gateway's store settled is the rows'
+	// total, and the run sets no figure of the gateway's beside them.
+	if line := gatewayCountLine(out); line != "" {
+		t.Errorf("the rows come to USD %s, and costroid run printed: %s", total, line)
+	}
+	return total
+}
+
+// gatewayCountLine is the line costroid run printed that sets the gateway's
+// count beside the rows, or that says it could not, and empty when it printed
+// neither.
+func gatewayCountLine(out string) string {
+	for line := range strings.Lines(out) {
+		if strings.Contains(line, "the gateway counted USD") || strings.Contains(line, "the gateway's count of the key's spend") {
+			return strings.TrimSpace(line)
+		}
+	}
+	return ""
+}
+
+// runOnTheKey runs the agent on the key until the gateway refuses it, holds
+// the rows to the key as runToTheRefusal does, and returns the rows' total and
+// what costroid run printed.
+func runOnTheKey(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt int, id, bound string) (decimal.Decimal, string) {
+	t.Helper()
 	before := mock.requests.Load()
 	out, err := job.run(attempt).CombinedOutput()
 	if err != nil {
@@ -786,18 +832,10 @@ func runToTheRefusal(t *testing.T, job *gatewayJob, mock *mockUpstream, attempt 
 	if over.Cmp(decimal.MustParse(bound)) > 0 {
 		t.Errorf("the run cost USD %s, past the budget by more than the bound", total)
 	}
-	// The journey's gateway prices each model at the catalog's prices, so the
-	// figure costroid run read once the gateway's store settled is the rows'
-	// total, and the run sets no figure of the gateway's beside them.
-	for line := range strings.Lines(string(out)) {
-		if strings.Contains(line, "the gateway counted USD") || strings.Contains(line, "the gateway's count of the key's spend") {
-			t.Errorf("the rows come to USD %s, and costroid run printed: %s", total, line)
-		}
-	}
 	if strings.Contains(string(out), job.key()) {
 		t.Error("costroid run printed the key")
 	}
-	return total
+	return total, string(out)
 }
 
 // holdTheMintersKeyToItsRoutes records what a key limited to mint's and
@@ -1539,4 +1577,126 @@ func equalOutcomes(got, want map[string]string) bool {
 		}
 	}
 	return true
+}
+
+// renamedModel is the name the journey's LiteLLM gives claude-haiku-5-5, a
+// model_name of the team's own, which no sheet of the catalog names.
+const renamedModel = "corp-claude-haiku"
+
+// renamingClaude is Claude Code asking the gateway for renamedModel.
+var renamingClaude = fakeAgent{name: "claude", source: "./testdata/gatewayagent", command: []string{"-p", "--model", renamedModel, "Fix the failing test."},
+	provider: claudeCode.provider}
+
+// TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames runs Claude Code on
+// a LiteLLM model_name of the team's own, routed to claude-haiku-5-5 at the
+// catalog's prices. LiteLLM v1.108.1 asks the upstream for claude-haiku-5-5,
+// and answers the agent in the name it asked for, so the agent reports that
+// name. Without an entry the rows are priced at Anthropic's fallback, and the
+// run warns that the gateway counted another figure. With an entry in
+// prices.models the rows are priced as claude-haiku-5-5, keep the name the
+// agent reported, note the mapping, and come to the gateway's own count.
+func TestAGatewayThatRenamesAModelIsPricedAsTheModelItNames(t *testing.T) {
+	mock := startMock(t)
+	stack := composeGateway(t, mock)
+	job := newGatewayJob(t, stack, renamingClaude)
+	pinned, err := catalog.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	job.checkout = t.TempDir()
+	id := job.open(1)
+	total, out := runOnTheKey(t, job, mock, 1, id, fallbackBound(t, pinned))
+	accepted := holdTheAnswerToTheAlias(t, job, mock)
+	for _, row := range job.readRows() {
+		if row.Tags["costroid/model"] != renamedModel || !strings.HasPrefix(row.SkuPriceID, "anthropic:fallback:") {
+			t.Errorf("without an entry a row reads %s, priced by %s: %s", row.Tags["costroid/model"], row.SkuPriceID, row.Description)
+		}
+	}
+	if want := perRequest(t, pinned, renamedModel).Mul(decimal.FromInt(accepted)); total.Cmp(want) != 0 {
+		t.Errorf("without an entry the rows come to USD %s, want USD %s, %d requests at Anthropic's fallback", total, want, accepted)
+	}
+	line := gatewayCountLine(out)
+	counted, rest, found := strings.Cut(strings.TrimPrefix(line, "costroid: warning: the gateway counted USD "), " on the run's key, and the rows, priced at the catalog, come to USD ")
+	rows, _, ended := strings.Cut(rest, ". The gateway holds the budget in its own figure, and the rows keep theirs")
+	figure, err := decimal.Parse(counted)
+	if !found || !ended || err != nil || rows != total.String() || !gateway.SameSpend(figure, perRequest(t, pinned, "claude-haiku-5-5").Mul(decimal.FromInt(accepted))) {
+		t.Errorf("without an entry, rows of USD %s from %d requests of claude-haiku-5-5, and costroid run printed %q:\n%s", total, accepted, line, out)
+	}
+	t.Logf("without an entry the rows read %s, and costroid run printed: %s", job.readRows()[0].SkuPriceID, line)
+	job.close(1)
+
+	job.checkout = t.TempDir()
+	statement := "prices:\n  models:\n    - name: " + renamedModel + "\n      price_as: anthropic/claude-haiku-5-5\n"
+	if err := os.WriteFile(filepath.Join(job.checkout, "costroid.yml"), []byte(statement), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id = job.open(2)
+	total = runToTheRefusal(t, job, mock, 2, id, gatewayBound)
+	accepted = holdTheAnswerToTheAlias(t, job, mock)
+	for _, row := range job.readRows() {
+		if row.Tags["costroid/model"] != renamedModel || !strings.HasPrefix(row.SkuPriceID, "anthropic:claude-haiku-5-5:") ||
+			!strings.Contains(row.Description, focus.MappedNote("claude-haiku-5-5")) {
+			t.Errorf("with an entry a row reads %s, priced by %s: %s", row.Tags["costroid/model"], row.SkuPriceID, row.Description)
+		}
+	}
+	if want := perRequest(t, pinned, "claude-haiku-5-5").Mul(decimal.FromInt(accepted)); total.Cmp(want) != 0 {
+		t.Errorf("with an entry the rows come to USD %s, want USD %s, %d requests of claude-haiku-5-5", total, want, accepted)
+	}
+	t.Logf("with an entry the rows read %s and come to USD %s, the gateway's count", job.readRows()[0].SkuPriceID, total)
+	job.close(2)
+}
+
+// holdTheAnswerToTheAlias holds the run's requests to the route the alias
+// names: the upstream was asked for claude-haiku-5-5 alone, and LiteLLM
+// answered the agent in the alias's name. It returns how many requests the
+// gateway accepted.
+func holdTheAnswerToTheAlias(t *testing.T, job *gatewayJob, mock *mockUpstream) int64 {
+	t.Helper()
+	result := job.outcome()
+	if result.Answered != renamedModel {
+		t.Errorf("LiteLLM answered a request for %s in the name of %q, and the agent reports the name the answer states", renamedModel, result.Answered)
+	}
+	if asked := mock.askedFor(); !slices.Equal(asked, []string{"claude-haiku-5-5"}) {
+		t.Errorf("the upstream was asked for %v, want claude-haiku-5-5 alone", asked)
+	}
+	return int64(result.Accepted)
+}
+
+// perRequest is what one of the mock's requests, 10000 input and 10000 output
+// tokens, costs at the catalog's prices for the model on Anthropic's sheet.
+func perRequest(t *testing.T, pinned *catalog.Catalog, model string) decimal.Decimal {
+	t.Helper()
+	total := decimal.Decimal{}
+	for _, class := range []focus.TokenClass{focus.InputUncached, focus.Output} {
+		price, err := pinned.Lookup(catalog.Query{Provider: catalog.ProviderAnthropic, Model: model, Class: class, ServiceTier: catalog.TierStandard,
+			Region: catalog.RegionGlobal, ContextInputTokens: 10000, At: time.Now()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		total = total.Add(price.ListUnitPrice.Mul(decimal.FromInt(10000)).DivPow10(6))
+	}
+	return total
+}
+
+// fallbackBound is the overshoot bound of a run on a model Anthropic's sheet
+// does not name: one request in flight and one not yet counted, each of the
+// key's 20000 tokens, at the sheet's highest fallback price.
+func fallbackBound(t *testing.T, pinned *catalog.Catalog) string {
+	t.Helper()
+	highest := decimal.Decimal{}
+	for _, class := range []focus.TokenClass{focus.InputUncached, focus.CacheRead, focus.CacheWrite5m, focus.CacheWrite1h, focus.CacheWrite30m, focus.CacheWrite12h, focus.Output} {
+		price, err := pinned.Lookup(catalog.Query{Provider: catalog.ProviderAnthropic, Model: renamedModel, Class: class, ServiceTier: catalog.TierStandard,
+			Region: catalog.RegionGlobal, ContextInputTokens: 20000, At: time.Now()})
+		if errors.Is(err, catalog.ErrNoPrice) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if price.ListUnitPrice.Cmp(highest) > 0 {
+			highest = price.ListUnitPrice
+		}
+	}
+	return decimal.FromInt(2 * 20000).DivPow10(6).Mul(highest).String()
 }

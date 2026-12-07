@@ -279,6 +279,11 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 	lines = append(lines, settings...)
 	if !gitlab {
 		lines = append(lines, workflowLines(root, flows)...)
+		models, err := modelLines(root, flows)
+		if err != nil {
+			return nil, false, err
+		}
+		lines = append(lines, models...)
 	}
 	lines = append(lines, gitlabLines(templates, gitlab)...)
 	agents := agentsRun(flows, templates)
