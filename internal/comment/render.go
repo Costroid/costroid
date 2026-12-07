@@ -293,6 +293,11 @@ type Input struct {
 	// carries, nil for none. On a report with figures, the folded details end
 	// on one line about it. No sentence, conclusion, output or block reads it.
 	Accuracy *accuracy.Record
+	// Prices is what holding the rows to costroid.yml's prices.models at the
+	// base found: the names it maps, and the names whose rows were priced
+	// again. The details and a paragraph under the table say so, and the
+	// result object keeps the figures as they were priced again.
+	Prices Prices
 	// forkRows says a fork's own workflow run wrote the rows, as OnForkRows
 	// sets it.
 	forkRows bool
@@ -584,6 +589,9 @@ type view struct {
 	Lines           []figureLine
 	FiguresOmitted  int
 	Fallback        string
+	// Repriced says which names the report priced again as the base's
+	// costroid.yml states them, empty when it priced none again.
+	Repriced string
 	// Subscription says a figure's rows all note a subscription login, and
 	// what that means for the figure. The figure's cell carries the mark.
 	Subscription string
@@ -653,6 +661,7 @@ func (i Input) view() view {
 		AmountsOff:     i.Amounts == AmountsOff,
 		FiguresOmitted: i.Ledger.FiguresOmitted,
 		Fallback:       fallbackSentence(i.Ledger),
+		Repriced:       i.Prices.repricedParagraph(),
 		Purpose:        purposeLine(i.request()),
 		AccountURL:     i.accountLink(),
 		CheckRuns:      i.AccountHost != AccountGitLab,
@@ -865,6 +874,7 @@ func (i Input) details(shown, withCap bool) (lines, holds []string) {
 	}
 	if len(i.Ledger.Models) > 0 {
 		run, holds = append(run, "Models: "+spans(i.Ledger.Models)+more(i.Ledger.ModelsOmitted)+"."), append(holds, "models")
+		run = append(run, i.Prices.mappedSentences()...)
 	}
 	rows := fmt.Sprintf("%d %s", i.Ledger.Rows, plural(i.Ledger.Rows, "row", "rows"))
 	if len(i.Ledger.Catalogs) > 0 {

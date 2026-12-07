@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/adapter"
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 )
 
@@ -53,8 +54,17 @@ var valueFlags = []string{
 	"--enable-mcp-server", "--max-ai-credits", "--usage-output-file",
 }
 
-// Agent is Copilot CLI.
-type Agent struct{}
+// Agent is Copilot CLI. names is what costroid.yml states of model names
+// under prices.models, which gives a model no sheet prices a sheet.
+type Agent struct {
+	names catalog.Names
+}
+
+// WithNames gives the agent the names prices.models states.
+func (a Agent) WithNames(names catalog.Names) adapter.Agent {
+	a.names = names
+	return a
+}
 
 // Name returns the costroid/agent tag.
 func (Agent) Name() string {
@@ -130,8 +140,8 @@ func newSessionID() string {
 }
 
 // NewSession starts reading a run of the planned command.
-func (Agent) NewSession(plan adapter.Plan) adapter.Session {
-	session := &Session{home: homeDir(), keyed: providerKeyed(os.Getenv), planned: plan.Enforcement}
+func (a Agent) NewSession(plan adapter.Plan) adapter.Session {
+	session := &Session{home: homeDir(), keyed: providerKeyed(os.Getenv), names: a.names, planned: plan.Enforcement}
 	for _, flag := range flagsOf(plan.Argv) {
 		if flag.name == sessionFlag {
 			session.named = flag.value
@@ -180,6 +190,7 @@ var sessionWord = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,127}$`)
 type Session struct {
 	home    string
 	keyed   bool
+	names   catalog.Names
 	planned adapter.Enforcement
 	// named is the session id the plan gave Copilot CLI.
 	named string
@@ -254,7 +265,7 @@ func (s *Session) Finish() (adapter.Report, error) {
 		return adapter.Report{}, fmt.Errorf("copilot: open the session file: %w", err)
 	}
 	defer file.Close()
-	report, missed, err := readEvents(file, s.keyed)
+	report, missed, err := readEvents(file, s.keyed, s.names)
 	if err != nil {
 		return adapter.Report{}, err
 	}

@@ -67,9 +67,12 @@ var classes = map[focus.TokenClass]bool{
 // charge is one row's raw facts, as either ingest path read them. It holds no
 // cost and no price: those exist only on the row this package builds.
 type charge struct {
-	rowID       string
-	provider    string
-	model       string
+	rowID    string
+	provider string
+	model    string
+	// reported is the model name the row's costroid/model states when the
+	// repository's prices.models priced the row as model, empty otherwise.
+	reported    string
 	serviceTier string
 	region      string
 	credential  string
@@ -323,7 +326,7 @@ const noteNoContextTier = "its SkuPriceId states no context tier, so the prices 
 func tagsOf(c *charge, joined joinResult) map[string]string {
 	tags := map[string]string{
 		focus.TagAgent:            c.agent,
-		focus.TagModel:            c.model,
+		focus.TagModel:            cmp.Or(c.reported, c.model),
 		focus.TagCostSource:       c.source,
 		focus.TagCostBasis:        string(c.basis),
 		focus.TagAttributionGrade: joined.grade,

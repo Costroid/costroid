@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -51,6 +52,7 @@ type ledgerRow struct {
 	ListCost            string                     `json:"ListCost"`
 	RegionID            *string                    `json:"RegionId"`
 	ServiceProviderName string                     `json:"ServiceProviderName"`
+	SkuID               string                     `json:"SkuId"`
 	SkuMeter            focus.TokenClass           `json:"SkuMeter"`
 	SkuPriceID          string                     `json:"SkuPriceId"`
 	SubAccountID        *string                    `json:"SubAccountId"`
@@ -67,6 +69,21 @@ func (r ledgerRow) tag(key string) string {
 		return ""
 	}
 	return value
+}
+
+// skuModel finds the model in provider/model/class.
+var skuModel = regexp.MustCompile(`^[a-z0-9-]+/(.+)/[a-z0-9_]+$`)
+
+// model is the model that priced the row, which a provider's report names:
+// the one in its SkuId. A row the repository's prices.models priced as
+// another model than its costroid/model names keeps the reported name in
+// that tag, and the provider billed the model in SkuId. A row with no SkuId
+// reads its tag.
+func (r ledgerRow) model() string {
+	if parts := skuModel.FindStringSubmatch(r.SkuID); parts != nil {
+		return parts[1]
+	}
+	return r.tag(focus.TagModel)
 }
 
 // Ledger is the rows of one range, totalled per credential per day.
@@ -290,7 +307,7 @@ func (l *Ledger) add(row ledgerRow, options LedgerOptions) error {
 	}
 	group.upstream = group.upstream || upstream
 	group.tokens[row.SkuMeter] = group.tokens[row.SkuMeter].Add(tokens)
-	priced := priceKey{row.tag(focus.TagModel), row.tier(), row.region(), row.SkuMeter}
+	priced := priceKey{row.model(), row.tier(), row.region(), row.SkuMeter}
 	if !slices.Contains(group.skus[priced], row.SkuPriceID) {
 		group.skus[priced] = append(group.skus[priced], row.SkuPriceID)
 	}
@@ -308,7 +325,7 @@ func (l *Ledger) add(row ledgerRow, options LedgerOptions) error {
 }
 
 func (g *ledgerGroup) addMeasured(row ledgerRow, tokens decimal.Decimal) {
-	key := recordKey{row.tag(focus.TagModel), row.tier(), row.region()}
+	key := recordKey{row.model(), row.tier(), row.region()}
 	record := g.measured[key]
 	if record == nil {
 		record = &Usage{Model: key.model, Tier: key.tier, Region: key.region, Tokens: map[focus.TokenClass]decimal.Decimal{}}

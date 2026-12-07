@@ -88,7 +88,10 @@ func postInputCheck(ctx context.Context, host scm.Reporter, input comment.Input,
 // increase rules do not run. measured counts the pull request's reports with
 // a measured figure, and at the twentieth the warn-only period ends.
 type verdictRequest struct {
-	commits  policy.Commits
+	commits policy.Commits
+	// config is costroid.yml as the commit the settings are read at holds
+	// it, read once for the rows and the verdict.
+	config   policy.ConfigFile
 	start    func(context.Context) policy.Start
 	rows     rowsFile
 	state    comment.State
@@ -112,7 +115,7 @@ func decideVerdict(ctx context.Context, host scm.Reporter, request verdictReques
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
 	}
-	config := policy.ReadConfig(ctx, host, request.commits)
+	config := request.config
 	pack := policy.ReadPack(ctx, host, config)
 	verdict, err := policy.Evaluate(ctx, policy.Request{
 		Usage:                usage,

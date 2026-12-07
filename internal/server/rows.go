@@ -25,19 +25,20 @@ import (
 // Row columns the result-stream path reads. A sender's cost columns are not
 // among them: they are never read, so they cannot change anything.
 const (
-	columnSku       = "SkuId"
-	columnPrice     = "SkuPriceId"
-	columnMeter     = "SkuMeter"
-	columnQuantity  = "ConsumedQuantity"
-	columnStart     = "ChargePeriodStart"
-	columnEnd       = "ChargePeriodEnd"
-	columnTags      = "Tags"
-	columnOvershoot = "x_CostroidOvershootBound"
-	columnRowID     = "x_CostroidRowId"
-	columnRegion    = "RegionId"
-	columnTier      = "x_CostroidServiceTier"
-	columnAccount   = "SubAccountId"
-	columnBilling   = "BillingAccountId"
+	columnSku         = "SkuId"
+	columnPrice       = "SkuPriceId"
+	columnMeter       = "SkuMeter"
+	columnQuantity    = "ConsumedQuantity"
+	columnStart       = "ChargePeriodStart"
+	columnEnd         = "ChargePeriodEnd"
+	columnTags        = "Tags"
+	columnDescription = "ChargeDescription"
+	columnOvershoot   = "x_CostroidOvershootBound"
+	columnRowID       = "x_CostroidRowId"
+	columnRegion      = "RegionId"
+	columnTier        = "x_CostroidServiceTier"
+	columnAccount     = "SubAccountId"
+	columnBilling     = "BillingAccountId"
 )
 
 // ignoredColumns are the row contract's other columns. The server computes or
@@ -457,8 +458,8 @@ func (f rowFields) userTag(key string, value json.RawMessage, c *charge, drops m
 }
 
 func (f rowFields) applyTags(c *charge, tags map[string]string, drops map[string]int64) error {
-	if tags[focus.TagModel] != c.model {
-		return invalidRow(f.line, "costroid/model disagrees with SkuId")
+	if err := f.readMapping(c, tags[focus.TagModel]); err != nil {
+		return err
 	}
 	if ttl, stated := tags[focus.TagAssumedTTL]; stated {
 		if ttl != c.class.Lifetime() {
@@ -482,6 +483,27 @@ func (f rowFields) applyTags(c *charge, tags map[string]string, drops map[string
 	c.session = optionalTag(tags[focus.TagSessionID], sessionTag, drops)
 	c.agentVersion = optionalTag(tags[focus.TagAgentVersion], versionTag, drops)
 	return f.joinTags(c, tags)
+}
+
+// readMapping holds costroid/model to the model in SkuId. A row whose tag
+// names another model is taken only when its description states, as the run
+// writes it, that the repository's prices.models priced it as the model in
+// SkuId: the tag is then the name the agent reported, kept as stated, and the
+// row is priced from SkuId as every row is.
+func (f rowFields) readMapping(c *charge, reported string) error {
+	if reported == c.model {
+		return nil
+	}
+	description, err := f.text(columnDescription)
+	if err != nil {
+		return err
+	}
+	if mapped, noted := focus.MappedNoted(description); !noted || mapped != c.model || !modelTag.MatchString(reported) {
+		return invalidRow(f.line, "costroid/model disagrees with SkuId")
+	}
+	c.reported = reported
+	c.notes = append(c.notes, focus.MappedNote(c.model))
+	return nil
 }
 
 // joinTags keeps what every row states about its run: the source, the join

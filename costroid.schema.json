@@ -127,6 +127,35 @@
       "maxLength": 256,
       "pattern": "^((\\.?[A-Za-z0-9_-]|\\.\\.[A-Za-z0-9._-])[A-Za-z0-9._-]*/)*(\\.?[A-Za-z0-9_-]|\\.\\.[A-Za-z0-9._-])[A-Za-z0-9._-]*\\.rego$"
     },
+    "prices": {
+      "description": "How the rows price a model name the catalog does not hold. The report reads these keys at the head of the pull request's base branch, so a pull request cannot change how its own run is priced.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "models": {
+          "description": "Names a gateway or a cloud gives a model, each with the catalog model it is priced as. The report prices the rows of such a name at the list price of the model price_as names, and each row keeps the name the agent reported. An entry whose model no unit price of the catalog names, whose name reads as another provider's model, or whose name another entry states, is a problem.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "price_as"],
+            "properties": {
+              "name": {
+                "description": "The model name the agent reports, such as corp-claude-opus or us.anthropic.claude-opus-5-5-v1:0.",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$"
+              },
+              "price_as": {
+                "description": "The catalog model the name is priced as, as provider/model, such as anthropic/claude-opus-5-5. The sheet must be the one the agent's requests are priced at.",
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,64}/[A-Za-z0-9._:@-]{1,128}$"
+              }
+            }
+          }
+        }
+      }
+    },
     "budget_owner": {
       "description": "Who answers for this repository's budget, as an SCM login or team. Reserved: this release reads no owner.",
       "type": "string",

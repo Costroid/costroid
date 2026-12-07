@@ -213,7 +213,7 @@ func (f *sessionFile) read(line []byte) error {
 // row, and never become dollars.
 //
 // It also lists the requests that wrote no row.
-func readEvents(events io.Reader, keyed bool) (adapter.Report, []unpriced, error) {
+func readEvents(events io.Reader, keyed bool, names catalog.Names) (adapter.Report, []unpriced, error) {
 	file, err := readSessionFile(events)
 	if err != nil {
 		return adapter.Report{}, nil, fmt.Errorf("copilot: read the session file: %w", err)
@@ -240,7 +240,7 @@ func readEvents(events io.Reader, keyed bool) (adapter.Report, []unpriced, error
 	if file.cut {
 		report.Warnings = append(report.Warnings, "the session file ends inside a line, as a stopped run leaves it; that line is not read, and a usage record in it reached no row")
 	}
-	requests, missed, err := file.requests(keyed)
+	requests, missed, err := file.requests(keyed, names)
 	if err != nil {
 		return adapter.Report{}, nil, err
 	}
@@ -305,13 +305,14 @@ type unpriced struct {
 }
 
 // requests maps each usage record to one request. A record that no sheet of
-// the catalog prices writes no row, and is listed apart.
-func (f sessionFile) requests(keyed bool) ([]adapter.Request, []unpriced, error) {
+// the catalog prices, and whose model prices.models names no sheet for,
+// writes no row, and is listed apart.
+func (f sessionFile) requests(keyed bool, names catalog.Names) ([]adapter.Request, []unpriced, error) {
 	var requests []adapter.Request
 	var missed []unpriced
 	seen := map[string]bool{}
 	for i, record := range f.records {
-		request, err := record.request(keyed)
+		request, err := record.request(keyed, names)
 		if err != nil {
 			return nil, nil, fmt.Errorf("copilot: usage record %d: %w", i+1, err)
 		}
@@ -396,28 +397,33 @@ func (r usageRecord) keyProvider(keyed bool) string {
 
 // pricedAt is the catalog provider that prices the record, empty when no
 // sheet does. A request on the user's key is priced at its provider's sheet;
-// one Copilot served, at the sheet of the model's own provider.
-func (r usageRecord) pricedAt(keyed bool) string {
+// one Copilot served, at the sheet of the model's own provider. A model
+// prices.models names is priced at the sheet of the model it names, where no
+// provider with a sheet of its own served it.
+func (r usageRecord) pricedAt(keyed bool, names catalog.Names) string {
 	if !r.byok(keyed) {
-		return catalog.OwnerOf(r.Model)
+		return names.OwnerOf(r.Model)
 	}
 	switch r.ModelProvider {
 	case providerAnthropic, providerOpenAI:
 		return r.ModelProvider
 	case "":
-		return catalog.OwnerOf(r.Model)
+		return names.OwnerOf(r.Model)
+	}
+	if target, stated := names.PriceAs(r.Model); stated {
+		return target.Provider
 	}
 	return ""
 }
 
 // request maps one usage record. Copilot wrote it when the call ended, and
 // its duration says when the call began.
-func (r usageRecord) request(keyed bool) (adapter.Request, error) {
+func (r usageRecord) request(keyed bool, names catalog.Names) (adapter.Request, error) {
 	took, err := duration(r.Duration)
 	if err != nil {
 		return adapter.Request{}, err
 	}
-	provider := r.pricedAt(keyed)
+	provider := r.pricedAt(keyed, names)
 	tokens, assumed, err := r.tokens(provider)
 	if err != nil {
 		return adapter.Request{}, err

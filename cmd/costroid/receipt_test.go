@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/comment"
 	receipts "github.com/Costroid/costroid/internal/receipt"
 	"github.com/Costroid/costroid/internal/receipt/receipttest"
@@ -233,19 +234,19 @@ func TestASessionTheRunAlsoHoldsCountsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	stated := &comment.Receipt{}
-	if err := priceReceipt(stated, receiptOnBranch(), runSessions(rowsFile{path: rows})); err != nil {
+	if err := priceReceipt(stated, receiptOnBranch(), catalog.Names{}, runSessions(rowsFile{path: rows})); err != nil {
 		t.Fatal(err)
 	}
 	if stated.Sessions != 1 || stated.Held != 1 || len(stated.Figures) != 1 || stated.Figures[0].Cost.String() != "2" || stated.Figures[0].Rows != 1 {
 		t.Errorf("the receipt beside the run's rows: %+v", stated)
 	}
 	alone := &comment.Receipt{}
-	if err := priceReceipt(alone, receiptOnBranch(), runSessions(rowsFile{path: filepath.Join(t.TempDir(), "absent.jsonl")})); err != nil || alone.Sessions != 2 || alone.Held != 0 || alone.Figures[0].Cost.String() != "3" {
+	if err := priceReceipt(alone, receiptOnBranch(), catalog.Names{}, runSessions(rowsFile{path: filepath.Join(t.TempDir(), "absent.jsonl")})); err != nil || alone.Sessions != 2 || alone.Held != 0 || alone.Figures[0].Cost.String() != "3" {
 		t.Errorf("the receipt with no rows file: %+v, %v", alone, err)
 	}
 	held := receiptOnBranch()
 	held.Sessions = held.Sessions[:1]
-	if err := priceReceipt(&comment.Receipt{}, held, runSessions(rowsFile{path: rows})); err == nil {
+	if err := priceReceipt(&comment.Receipt{}, held, catalog.Names{}, runSessions(rowsFile{path: rows})); err == nil {
 		t.Error("a receipt whose every session the run holds was priced")
 	}
 }

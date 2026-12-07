@@ -10,8 +10,10 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/Costroid/costroid/internal/accuracy"
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
@@ -303,9 +305,15 @@ func postFollowUp(ctx context.Context, host scm.Reporter, pull pullContext, work
 	input.Amounts = resolveAmounts(ctx, host, pull.base, stderr)
 	// The settings come from the default branch's commit, the one the
 	// follow-up runs from, and the warn-only period starts from the agent's
-	// workflow file on that branch.
+	// workflow file on that branch. The rows are held to the model names it
+	// states.
+	commits := policy.Commits{Base: pull.base, Head: pull.head, PullRequest: true}
+	base := readBaseConfig(ctx, host, commits)
+	prices := sync.OnceValues(catalog.Load)
+	rows, input = holdToStatement(statedNames(base, prices, stderr), prices, rows, input, readReportRows, stderr)
 	input.Verdict = decideVerdict(ctx, host, verdictRequest{
-		commits: policy.Commits{Base: pull.base, Head: pull.head, PullRequest: true},
+		commits: commits,
+		config:  base,
 		start: func(ctx context.Context) policy.Start {
 			return finishedWorkflowStart(ctx, host, workflow, pull.base, stderr)
 		},

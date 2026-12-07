@@ -498,7 +498,7 @@ func ledgerUsage(lines []LedgerLine) Usage {
 		if !line.Attributed {
 			entry.UnattributedRows += rows
 		}
-		if len(line.Model) <= maxModelLength && modelPattern.MatchString(line.Model) {
+		if readableModel(line.Model) {
 			entry.Models[line.Model] += rows
 		} else {
 			entry.UnreadableModels += rows

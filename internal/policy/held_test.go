@@ -1,0 +1,63 @@
+package policy
+
+import (
+	"bytes"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/catalog"
+)
+
+// heldCatalog parses the embedded catalog once for the test binary.
+var heldCatalog = sync.OnceValues(catalog.Load)
+
+// TestHoldingKeepsEveryOtherLineAsItWas holds a file of an agent row priced
+// as another model than the statement says, an estimate's row, a blank line,
+// a line that is no JSON and a row with a carriage return. Only the agent row
+// changes: every other line is the bytes it was, at its line number, so a
+// reader still names the line at fault. The row priced again carries the
+// statement's model in its SkuId and its price, and the name it reported.
+func TestHoldingKeepsEveryOtherLineAsItWas(t *testing.T) {
+	agent := `{"BillingCurrency":"USD","ChargePeriodStart":"2026-11-01T00:00:00Z","ConsumedQuantity":"1000000","ChargeDescription":"corp-haiku output tokens; priced at the catalog fallback tier: the sheet does not name this model, tier and class","SkuId":"anthropic/corp-haiku/output","SkuPriceId":"anthropic:fallback:output","PricingQuantity":"1","PricingUnit":"1000000 Tokens","ListUnitPrice":"80","ListCost":"80","Tags":{"costroid/agent":"claude-code","costroid/model":"corp-haiku","costroid/cost_basis":"measured"}}`
+	estimate := `{"BillingCurrency":"USD","SkuId":"aws/x/y","Tags":{"costroid/cost_source":"infracost"}}`
+	file := strings.Join([]string{agent, "", estimate, "not json", agent + "\r", ""}, "\n")
+	prices, err := heldCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, problems := prices.Names([]catalog.Entry{{Name: "corp-haiku", PriceAs: "anthropic/claude-haiku-5-5"}})
+	if len(problems) != 0 {
+		t.Fatal(problems)
+	}
+	held, found, err := HoldRows([]byte(file), names, heldCatalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, after := strings.Split(file, "\n"), strings.Split(string(held), "\n")
+	if len(after) != len(before) {
+		t.Fatalf("%d lines, want %d", len(after), len(before))
+	}
+	for _, index := range []int{1, 2, 3, 5} {
+		if after[index] != before[index] {
+			t.Errorf("line %d reads %q, want %q", index+1, after[index], before[index])
+		}
+	}
+	for _, index := range []int{0, 4} {
+		line := after[index]
+		for _, want := range []string{`"SkuId":"anthropic/claude-haiku-5-5/output"`, `"costroid/model":"corp-haiku"`, `"ListCost":"2.5"`, "priced as claude-haiku-5-5 by prices.models in costroid.yml"} {
+			if !strings.Contains(line, want) {
+				t.Errorf("line %d holds no %s: %s", index+1, want, line)
+			}
+		}
+		if strings.Contains(line, "fallback") {
+			t.Errorf("line %d still notes the fallback: %s", index+1, line)
+		}
+	}
+	if !bytes.HasSuffix([]byte(after[4]), []byte("\r")) {
+		t.Error("the carriage return was dropped")
+	}
+	if len(found.Repriced) != 1 || found.Repriced[0].RowSaid != "corp-haiku" || len(found.Mapped) != 1 || found.Mapped[0].ServiceProvider != "Anthropic" {
+		t.Errorf("%+v", found)
+	}
+}

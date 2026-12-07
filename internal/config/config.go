@@ -36,7 +36,8 @@ func (p Problem) String() string {
 // Validate checks a file's bytes. An empty document is a valid file: every key
 // is optional. A file that is empty, ~, null or only --- reads as absent, and a
 // section with no value reads as that section absent, as the report reads
-// them. The error is for what could not be read; a file that was read and
+// them. Each entry of prices.models is held to the catalog the binary
+// carries. The error is for what could not be read; a file that was read and
 // breaks the schema answers Problems.
 func Validate(data []byte) ([]Problem, error) {
 	schema, err := compile()
@@ -68,6 +69,11 @@ func Validate(data []byte) ([]Problem, error) {
 		return nil, err
 	}
 	forms = append(forms, models...)
+	prices, err := priceForms(&root)
+	if err != nil {
+		return nil, err
+	}
+	forms = append(forms, prices...)
 	instance, err := jsonValue(document)
 	switch {
 	case err != nil && len(forms) > 0:

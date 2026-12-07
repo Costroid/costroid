@@ -45,8 +45,11 @@ var pricedAt = time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)
 // request is one token class of one request, priced as a run prices it.
 type request struct {
 	id, provider, model, tier, region, version, credential string
-	class                                                  focus.TokenClass
-	at                                                     time.Time
+	// reported is the name the agent reported, when the repository's
+	// prices.models priced it as model; empty when the two are one.
+	reported string
+	class    focus.TokenClass
+	at       time.Time
 }
 
 // unnamedOutput is Anthropic output of a model the catalog never names, so the
@@ -91,6 +94,10 @@ func pricedRow(t *testing.T, r request) map[string]any {
 		t.Fatal(err)
 	}
 	var notes []string
+	tagged := r.model
+	if r.reported != "" {
+		notes, tagged = append(notes, focus.MappedNote(r.model)), r.reported
+	}
 	if price.Fallback {
 		notes = append(notes, focus.FallbackNote(price.EndedOn))
 	}
@@ -103,7 +110,7 @@ func pricedRow(t *testing.T, r request) map[string]any {
 		Account: "org-example-0001", Credential: r.credential, Region: r.region, ServiceTier: r.tier,
 		CatalogVersion: prices.Version(), Basis: focus.Measured, Notes: notes,
 		Price: &focus.Price{SkuPriceID: price.SkuPriceID, PricingUnit: price.PricingUnit, ListUnitPrice: price.ListUnitPrice},
-		Tags:  map[string]string{focus.TagModel: r.model, focus.TagCostBasis: string(focus.Measured)},
+		Tags:  map[string]string{focus.TagModel: tagged, focus.TagCostBasis: string(focus.Measured)},
 	})
 	var encoded bytes.Buffer
 	if err := focus.NewWriter(&encoded).Write(written); err != nil {
@@ -209,11 +216,59 @@ func TestNoSkuPriceIdInAFocus15FileHasTwoParentsOrTwoPrices(t *testing.T) {
 		}
 	}
 	sets["the example rows"] = exampleLines(t)
-	sets["every set in one file"] = append(every, exampleLines(t)...)
+	sets["every set in one file"] = slices.Concat(every, exampleLines(t), mappedAliases(t))
 	for name, rows := range sets {
 		for _, fault := range skuPriceIDFaults(t, focus15Data(t, rows)) {
 			t.Errorf("%s: %s", name, fault)
 		}
+	}
+}
+
+// mappedAliases are the rows of two names a repository's prices.models prices
+// as claude-haiku-5-5, beside a row of claude-haiku-5-5 itself: one class at
+// one tier, so the three share one SkuPriceId.
+func mappedAliases(t *testing.T) []map[string]any {
+	t.Helper()
+	haiku := request{
+		id: "req-haiku", provider: "anthropic", model: "claude-haiku-5-5", tier: "standard",
+		version: "0.4.6", class: focus.Output, at: pricedAt,
+	}
+	return pricedRows(t, haiku,
+		haiku.with(func(r *request) { r.id, r.reported = "req-alias-a", "corp-haiku" }),
+		haiku.with(func(r *request) { r.id, r.reported = "req-alias-b", "team_haiku@v1" }))
+}
+
+// TestAMappedRowsFocus15ModelIdIsTheModelItIsPricedAs writes the FOCUS 1.5
+// file of two names prices.models prices as claude-haiku-5-5, beside a row of
+// that model. The three rows share one SkuPriceId, and its SkuPriceDetails
+// name one ModelId, claude-haiku-5-5, on each, while each row's Tags keep the
+// name its agent reported.
+func TestAMappedRowsFocus15ModelIdIsTheModelItIsPricedAs(t *testing.T) {
+	header, records := parsedCSV(t, focus15Data(t, mappedAliases(t)))
+	if len(records) != 3 {
+		t.Fatalf("%d records", len(records))
+	}
+	ids, models := map[string]bool{}, map[string]bool{}
+	var reported []string
+	for _, record := range records {
+		ids[cellOf(t, header, record, "SkuPriceId")] = true
+		var details struct{ ModelId string }
+		if err := json.Unmarshal([]byte(cellOf(t, header, record, "SkuPriceDetails")), &details); err != nil {
+			t.Fatal(err)
+		}
+		models[details.ModelId] = true
+		var tags map[string]string
+		if err := json.Unmarshal([]byte(cellOf(t, header, record, "Tags")), &tags); err != nil {
+			t.Fatal(err)
+		}
+		reported = append(reported, tags[focus.TagModel])
+	}
+	if len(ids) != 1 || !maps.Equal(models, map[string]bool{"claude-haiku-5-5": true}) {
+		t.Errorf("SkuPriceIds %v name the ModelIds %v", slices.Collect(maps.Keys(ids)), slices.Collect(maps.Keys(models)))
+	}
+	slices.Sort(reported)
+	if !slices.Equal(reported, []string{"claude-haiku-5-5", "corp-haiku", "team_haiku@v1"}) {
+		t.Errorf("the rows' costroid/model read %v", reported)
 	}
 }
 

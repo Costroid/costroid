@@ -23,6 +23,7 @@ comment:
 | `policy.enforce` | `false` | `true` ends the warn-only period now, so a run over a limit fails the check |
 | `policy.auto_demote` | `true` | `false` keeps every rule as written. Otherwise `costroid serve` lowers a cost rule's failure to a warning for 30 days once reviewers approved more than one in five of the latest pull requests it failed, as its own ledger recorded them. No rule is demoted without a ledger. [`docs/policy.md`](policy.md#demotion-by-the-override-rate) says how |
 | `policy_pack` | none | The path of a Rego file of the repository's own rules, from the repository's root, such as `.costroid/policy.rego`. Its rules can add a warning or a failure, never a pass. Unset, no pack runs |
+| `prices.models` | none | Names a gateway or a cloud gives a model, each with the catalog model it is priced as, such as `anthropic/claude-opus-5-5`. Unset, every name is priced as itself |
 
 An amount is a plain decimal of at most 12 fractional digits, quoted or not: `5`, `2.50` and `"2.50"` read the same. Costroid reads the amount's text, never a float made from it, so `0.1` stays 0.1. Any other way YAML writes a number is a problem: an exponent such as `1e3`, `.inf`, `.nan`, hex such as `0x10`, octal such as `0o17` or `017`, an underscore such as `1_000`, and a sign. A leading zero is octal in YAML, so `017` would read as 15. `policy.max_p95_factor` is read the same way, at least 1 and below 10000, so `0.5` and `10000` are problems too. [`docs/policy.md`](policy.md) says what each rule concludes, which rules need figures the check does not read yet, and when the warn-only period ends.
 
@@ -46,6 +47,21 @@ A file that is empty, `~`, `null` or only `---` reads as no file. A section writ
 `policy.models` must list distinct model ids, each of at most 128 characters, or prefixes that end in `*`. Each entry is read only as a YAML string: an unquoted `2026-11-14` is a date and `!x codex` carries a tag, so each is a problem. An alias such as `*shared` reads as the value `&shared` marks.
 
 `policy_pack` is a path of letters, digits, `.`, `_`, `-` and `/`, at most 256 characters, with no `.` or `..` segment, ending `.rego`. Any other value is a problem, and the file is then not valid, so no rule runs. The pack is read at the commit `costroid.yml` is read at, so a pull request cannot change the pack that judges it. [`docs/policy.md`](policy.md#a-repositorys-own-pack) says what a pack may call, what it sees and what each fault concludes.
+
+`prices.models` lists entries of a `name` and a `price_as`. A gateway, a cloud or an Azure deployment can give a model a name of its own, such as `corp-claude-opus` or `us.anthropic.claude-opus-5-5-v1:0`, and the catalog matches a model's name exactly, so such a name is priced at its sheet's fallback. An entry names the model it is:
+
+```yaml
+prices:
+  models:
+    - name: corp-claude-opus
+      price_as: anthropic/claude-opus-5-5
+    - name: 'us.anthropic.claude-opus-5-5-v1:0'
+      price_as: anthropic/claude-opus-5-5
+```
+
+`name` is the name the agent reports: letters, digits, `.`, `_`, `:`, `/`, `@` and `-`, opening with a letter or a digit, at most 128 characters, the characters a row's `costroid/model` tag takes. Quote a name that holds `:`. `price_as` is a provider's sheet and a model on it, as a row's `SkuId` names them, and the catalog this release carries must price that model on that sheet. The sheet is the one the agent's requests are priced at: Claude Code's at `anthropic`, Codex's at `openai`. A name that reads as one provider's model, such as one that opens `claude` or `gpt-`, cannot name another provider's sheet, because the two sheets do not price the same token classes. Two entries for one name are each a problem, and neither is applied. `validate` and `costroid doctor` name each problem.
+
+`costroid run` and `costroid ingest-run` read `costroid.yml` in the directory they run in, the repository's root in a job, and price each request on a name an entry states as that entry's model, in the cap check and in the rows. A row keeps the reported name in `costroid/model`, names the model it was priced as in `SkuId` and `SkuPriceId`, and adds the note `priced as <model> by prices.models in costroid.yml`. Who bills it is not stated, and the provider columns stay the sheet's. An entry on another sheet than the agent's requests are priced at is not applied, and a warning says so. A Copilot CLI request on a model no sheet prices writes no row; an entry gives that name its sheet, so its rows are written. The report holds the rows to the base branch's entries in any case, as [`docs/policy.md`](policy.md#model-names-held-to-the-base) says.
 
 The schema also names `budget_owner`, `assumptions`, `catalog` and `agents`. They are reserved: this release accepts them and reads none of them. `costroid report` prints a warning in the job log for each reserved key it finds, and for each key it does not know, and still posts.
 

@@ -307,6 +307,14 @@ When the host does not answer with that head, the report reads the file at the e
 
 The workflow's `budget-usd` caps the run, and a pull request can change its own workflow. No rule reads it. Set `policy.run_budget_usd` to hold each run to a budget.
 
+### Model names, held to the base
+
+`prices.models` is read at the base as well. The agent's job prices its rows before the report runs, so the report holds each row to the base's statement: a row is priced as the model the base's entry gives its `costroid/model`, or as that name itself when the base states nothing of it. A row the run priced as another model is priced again, in the report's memory, for the figures, the verdict and the comment. A pull request that maps an expensive model's name to a cheap one in its own `costroid.yml` therefore does not lower its own figure, and a run whose rows did not apply the base's entry is priced as the base says. The rows file is never rewritten, and the machine block's digests name it as the run wrote it.
+
+The comment names each such name once: `This run's rows priced <name> as <model>. The base branch's costroid.yml says <model>, so the figure here is priced as the base says.` A row priced again whose price id states no context tier takes the model's highest tier, which may read high. A row the report cannot price again, such as one of a class the sheet holds no price for, counts as the run priced it, and the comment says how many there are. When the report cannot hold the rows at all, the comment says so beside the figure, and the figure is as the run priced it. Neither lets a check conclude `success` on rows the agent's job wrote. `costroid policy` and `costroid report --preview` hold the rows to the file they read, as the base.
+
+An entry names the model a name is, not who bills it. The figure is that model's list price for the tokens the agent counted, as `measured` promises, and the comment says, for each name the base maps, that who bills it is not stated. The baselines of the increase rules and of the P95 limit read earlier runs as their check runs priced them, so a run priced at the fallback before the entry was added stays in a baseline at that figure.
+
 ## What a verdict records
 
 The check run's machine block carries the verdict under `policy`. It records each rule's outcome and reason, the figures the rule was held to, the warn-only period, the time of the check, the commit the settings came from, and the SHA-256 of the pack and of the `costroid.yml` bytes it read. A missing file hashes as zero bytes, and `config` reads `absent`. A file the report could not read or parse runs no rule, `config` reads `unread` or `invalid`, and the check concludes `neutral`.

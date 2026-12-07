@@ -451,7 +451,7 @@ The file holds the row contract's 36 FOCUS columns, with four that 1.5 adds, in 
 
 | Column | From the row |
 | ------ | ------------ |
-| `SkuPriceDetails` | `ModelId` from `costroid/model`, and the token properties of the row's class in `SkuMeter`, as the next table shows. A row states no model developer, family or version, so the file names none. A row the fallback tier priced adds `x_CatalogSkuPriceId`, as [A fallback row's price](#a-fallback-rows-price) says |
+| `SkuPriceDetails` | `ModelId`, the model in `SkuId`, which is the model the row is priced as (a row `prices.models` priced as another model keeps the reported name in its `costroid/model` tag), and the token properties of the row's class in `SkuMeter`, as the next table shows. A row states no model developer, family or version, so the file names none. A row the fallback tier priced adds `x_CatalogSkuPriceId`, as [A fallback row's price](#a-fallback-rows-price) says |
 | `CredentialId` | The row's `SubAccountId`: the credential a run named with `--credential` or `COSTROID_CREDENTIAL`, or the id of the key `costroid run --gateway` made. Null where `SubAccountId` is null or is the session id, which names no credential |
 | `RequesterDetails` | One `Credential` entry where `CredentialId` is not null, and null where it is. A gateway key's id, 64 lower-case hexadecimal digits, names an API key: `[{"key":"Credential","value":{"Type":"API Key"}}]`. Any other credential is a name the rows state, and Costroid does not know what kind of credential it is: `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]` |
 | `PrincipalId` | Null on every row: no row states a principal |

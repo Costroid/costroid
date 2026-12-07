@@ -26,9 +26,20 @@ const (
 
 var currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 
-// modelPattern is a model id a comment may print as a code span. A row whose
-// costroid/model tag is outside it has a model the check cannot read.
+// modelPattern is a model id a comment may print as a code span, and the
+// only one a verdict names.
 var modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+-]*$`)
+
+// rowModelPattern is a model id a run's rows state: the tag set's
+// costroid/model, opened by a letter or a digit, such as a cloud's id with an
+// @ version. A row whose costroid/model is outside both patterns has a model
+// the check cannot read.
+var rowModelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]*$`)
+
+// readableModel says whether the check reads a model id.
+func readableModel(model string) bool {
+	return len(model) <= maxModelLength && (modelPattern.MatchString(model) || rowModelPattern.MatchString(model))
+}
 
 // Usage is one run's rows, reduced to what the pack reads.
 type Usage struct {
@@ -77,8 +88,8 @@ func (u Usage) joinable() int {
 }
 
 // modelRows counts the rows whose model the allowlist refuses and the rows
-// whose model cannot be read. outside names the refused models, sorted, at
-// most maxNamedModels of them.
+// whose model cannot be read. outside names the refused models a comment may
+// print, sorted, at most maxNamedModels of them.
 func (u Usage) modelRows(settings Settings) (refused, unreadable int, outside []string) {
 	names := map[string]bool{}
 	for _, entry := range u.Currencies {
@@ -86,10 +97,11 @@ func (u Usage) modelRows(settings Settings) (refused, unreadable int, outside []
 		for model, rows := range entry.Models {
 			if !settings.allows(model) {
 				refused += rows
-				names[model] = true
+				names[model] = modelPattern.MatchString(model)
 			}
 		}
 	}
+	maps.DeleteFunc(names, func(_ string, printed bool) bool { return !printed })
 	outside = slices.Sorted(maps.Keys(names))
 	return refused, unreadable, outside[:min(len(outside), maxNamedModels)]
 }
@@ -326,7 +338,7 @@ func add(totals map[string]*CurrencyUsage, recording *Recording, line []byte) (b
 		entry = &CurrencyUsage{Currency: row.BillingCurrency, Models: map[string]int{}}
 		totals[row.BillingCurrency] = entry
 	}
-	if model := row.tag(focus.TagModel); len(model) <= maxModelLength && modelPattern.MatchString(model) {
+	if model := row.tag(focus.TagModel); readableModel(model) {
 		entry.Models[model]++
 	} else {
 		entry.UnreadableModels++

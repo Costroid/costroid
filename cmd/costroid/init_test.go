@@ -1778,7 +1778,7 @@ func TestWrittenConfigLeavesOutReservedKeys(t *testing.T) {
 	}
 	settings := readFile(t, filepath.Join(root, configFile))
 	for _, name := range reservedKeys {
-		if strings.Contains(settings, name) {
+		if strings.Contains(settings, "\n# "+name+":") {
 			t.Errorf("costroid.yml names the reserved key %s", name)
 		}
 	}

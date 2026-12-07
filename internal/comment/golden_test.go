@@ -16,6 +16,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/adapter"
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/reason"
@@ -380,6 +381,36 @@ func goldenStates(t *testing.T) map[string]Input {
 	ended := realInput(t)
 	ended.Ledger = ledgerOf(t, sampleFields(), endedFields("gpt-5.6-sol", "2026-12-01"))
 	states["fallback-price-ended"] = ended
+
+	// The base's prices.models prices my-gpt-deployment as gpt-5.5, and the
+	// run priced its rows so. Then a run whose own costroid.yml priced the
+	// name as gpt-5.5, at a base that states nothing of it, so the report
+	// priced its rows again at OpenAI's fallback.
+	deployment := sampleFields()
+	deployment.model = "my-gpt-deployment"
+	deployment.description = "gpt-5.5 output tokens; priced as gpt-5.5 by prices.models in costroid.yml"
+	mapped := realInput(t)
+	mapped.Ledger = ledgerOf(t, deployment)
+	mapped.Prices = Prices{Mapped: []MappedName{{Name: "my-gpt-deployment", Model: "gpt-5.5", ServiceProvider: "OpenAI"}}}
+	states["prices-mapped"] = mapped
+	states["prices-mapped-withheld"] = withheld(mapped)
+	unmapped := fallbackFields()
+	unmapped.model = "my-gpt-deployment"
+	unmapped.description = "my-gpt-deployment output tokens; " + focus.NoteFallback
+	repriced := realInput(t)
+	repriced.Ledger = ledgerOf(t, unmapped)
+	repriced.Prices = Prices{Repriced: []RepricedName{{Name: "my-gpt-deployment", RowSaid: "gpt-5.5"}}}
+	states["prices-repriced"] = repriced
+	states["prices-repriced-withheld"] = withheld(repriced)
+	// A report that could not hold the rows to the base's prices.models,
+	// and one that left rows it could not price again as the run priced them.
+	unheld := realInput(t)
+	unheld.Ledger = ledgerOf(t, deployment)
+	unheld.Prices = Prices{Unheld: true}
+	states["prices-unheld"] = unheld
+	unpriced := repriced
+	unpriced.Prices.Unpriced = 2
+	states["prices-unpriced"] = unpriced
 
 	states["figures-omitted"] = manyFigures(t)
 	states["figures-omitted-withheld"] = withheld(manyFigures(t))

@@ -28,10 +28,13 @@ const (
 var (
 	sessionTagPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,256}$`)
 	versionTagPattern = regexp.MustCompile(`^[A-Za-z0-9._+-]{1,64}$`)
-	// modelPattern is the allowlist and the 128-character cap the comment
-	// holds every string from the pull request to. The agent writes the model
-	// name, so a row states it only when it passes.
-	modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/+_-]{0,127}$`)
+	// modelPattern is the tag convention's pattern for costroid/model, with
+	// its 128-character cap, and a name opens with a letter or a digit, as a
+	// row's description opens with it. The agent writes the model name, so a
+	// row states it only when it passes, and a name a team's prices.models can
+	// state, such as a cloud's id with an @ version, reaches the rows as the
+	// agent wrote it.
+	modelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$`)
 	// rowIDPattern is the shape of an x_CostroidRowId.
 	rowIDPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 )
@@ -97,6 +100,8 @@ type rowBuilder struct {
 	// held is the run's gateway key, nil without one. Its id is the rows'
 	// credential, and its limits state the overshoot bound.
 	held *heldKey
+	// names is what costroid.yml states of model names under prices.models.
+	names catalog.Names
 }
 
 // rows prices the run's requests, then each nested session's under its own
@@ -127,12 +132,13 @@ func (b rowBuilder) sessionRows(report adapter.Report, notes []string) ([]focus.
 		if err := request.Tokens.Check(); err != nil {
 			return nil, fmt.Errorf("run: request %s: %w", request.ID, err)
 		}
-		request, err := b.withContextTier(request)
+		reported := request.Model
+		request, err := b.withContextTier(b.pricedAs(request))
 		if err != nil {
 			return nil, err
 		}
 		for _, count := range request.Tokens.Counts() {
-			row, err := b.row(report, request, count, notes)
+			row, err := b.row(report, request, reported, count, notes)
 			if err != nil {
 				return nil, err
 			}
@@ -142,7 +148,44 @@ func (b rowBuilder) sessionRows(report adapter.Report, notes []string) ([]focus.
 	return rows, nil
 }
 
-func (b rowBuilder) row(report adapter.Report, request adapter.Request, count adapter.Count, notes []string) (focus.Row, error) {
+// pricedAs is the request as its rows are priced: on a name prices.models
+// prices as a model of the request's own sheet, that model. An entry on
+// another sheet is not applied, because the two sheets do not price the same
+// token classes.
+func (b rowBuilder) pricedAs(request adapter.Request) adapter.Request {
+	if target, stated := b.names.PriceAs(request.Model); stated && target.Provider == request.Provider {
+		request.Model = target.Model
+	}
+	return request
+}
+
+// otherSheets says, for each name prices.models prices on another sheet than
+// the one the run's requests on it are priced at, that its entry is not
+// applied. Nested sessions are read too.
+func (b rowBuilder) otherSheets(report adapter.Report) []string {
+	var lines []string
+	seen := map[string]bool{}
+	var walk func(adapter.Report)
+	walk = func(report adapter.Report) {
+		for _, request := range report.Requests {
+			target, stated := b.names.PriceAs(request.Model)
+			if !stated || target.Provider == request.Provider || seen[request.Model] {
+				continue
+			}
+			seen[request.Model] = true
+			lines = append(lines, fmt.Sprintf("prices.models prices %s on the %s sheet, and this run's requests on it are priced on the %s sheet: the two sheets do not price the same token classes, so the entry is not applied", request.Model, target.Provider, request.Provider))
+		}
+		for _, nested := range report.Nested {
+			walk(nested)
+		}
+	}
+	walk(report)
+	return lines
+}
+
+// row prices one class of a request as pricedAs gave it. reported is the
+// model name the agent reported, which the row's costroid/model keeps.
+func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported string, count adapter.Count, notes []string) (focus.Row, error) {
 	provider, err := b.catalog.ServiceProviderName(request.Provider)
 	if err != nil {
 		return focus.Row{}, err
@@ -162,7 +205,7 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, count ad
 		ServiceTier:         request.ServiceTier,
 		CatalogVersion:      b.catalog.Version(),
 		Basis:               report.CostBasis,
-		Tags:                b.tags(report, request, count.Class),
+		Tags:                b.tags(report, request, reported, count.Class),
 	}
 	if count.Class.Informational() {
 		charge.Notes = []string{focus.NoteInformational}
@@ -193,6 +236,9 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, count ad
 	var own []string
 	if request.Note != "" {
 		own = []string{request.Note}
+	}
+	if reported != request.Model {
+		own = append(own, focus.MappedNote(request.Model))
 	}
 	charge.Notes = slices.Concat(notes, own, charge.Notes, []string{b.enforcement.Note})
 	return focus.NewRow(charge), nil
@@ -271,14 +317,14 @@ func tierNote(price catalog.Price, request adapter.Request) string {
 	return ""
 }
 
-func (b rowBuilder) tags(report adapter.Report, request adapter.Request, class focus.TokenClass) map[string]string {
+func (b rowBuilder) tags(report adapter.Report, request adapter.Request, reported string, class focus.TokenClass) map[string]string {
 	source := report.CostSource
 	if request.CostSource != "" {
 		source = request.CostSource
 	}
 	tags := map[string]string{
 		focus.TagAgent:            b.agent,
-		focus.TagModel:            request.Model,
+		focus.TagModel:            reported,
 		focus.TagCostSource:       source,
 		focus.TagCostBasis:        string(report.CostBasis),
 		focus.TagAttributionGrade: attributionGrade,

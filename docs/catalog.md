@@ -36,6 +36,8 @@ For a model, tier and class the sheet does not name, the note reads `priced at t
 
 A provider with no sheet has no fallback tier, and Costroid does not price its requests.
 
+A gateway, a cloud or an Azure deployment can give a model a name of its own, which the sheet does not name, so its requests take the fallback tier. `prices.models` in `costroid.yml` names the catalog model such a name is, and the report then prices the rows of that name at that model's list price. [`docs/configuration.md`](configuration.md) says how to write an entry, and [`docs/policy.md`](policy.md#model-names-held-to-the-base) how the report holds the rows to the base branch's entries.
+
 ## See which catalog a binary carries
 
 ```sh

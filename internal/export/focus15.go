@@ -55,9 +55,12 @@ var focus15Columns = []struct{ name, kind string }{
 	{"x_CostroidRowId", "STRING"}, {"x_CostroidServiceTier", "STRING"},
 }
 
-// skuPriceDetails holds the properties a row states. ModelId is the row's
-// costroid/model. The row states no model developer, family or version, so
-// the file names none. TokenCacheAction has no lifetime, and FOCUS 1.5 says
+// skuPriceDetails holds the properties a row states. ModelId is the model
+// the row is priced as, the one its SkuId names: the details of one
+// SkuPriceId are one on every row of it, and a repository's prices.models can
+// price two names as one model. The name the agent reported stays in the
+// row's costroid/model tag. The row states no model developer, family or
+// version, so the file names none. TokenCacheAction has no lifetime, and FOCUS 1.5 says
 // cache retention duration is not one of its values, so a cache write keeps
 // its lifetime in x_CacheWriteLifetime. x_CatalogSkuPriceId is the catalog's
 // id of a row the file gives an id of its own.
@@ -308,6 +311,9 @@ func skuPriceDetailsOf(source row, tags map[string]string, catalogID string) (st
 	}
 	details := tokenProperties(focus.TokenClass(source.cell("SkuMeter")))
 	details.ModelID = tags[focus.TagModel]
+	if sku := source.cell("SkuId"); details.ModelID != "" && strings.Count(sku, "/") >= 2 {
+		details.ModelID = skuModel(sku)
+	}
 	details.CatalogSkuPriceID = catalogID
 	if details == (skuPriceDetails{}) {
 		return "", nil

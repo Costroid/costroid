@@ -344,6 +344,7 @@ func runCommand(ctx context.Context, args []string, std stdio) int {
 		Stdout:         agentOutput,
 		Stderr:         cli.Under(stderr),
 		Catalog:        pinned,
+		Names:          runNames(pinned, stderr),
 		Gateway:        session,
 		// The agent can work for minutes and print nothing, so run says it
 		// is starting it, by the name and with the cap the summary states.

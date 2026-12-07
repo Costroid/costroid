@@ -21,6 +21,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/run"
 )
 
@@ -359,6 +360,13 @@ func ingestRunCommand(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// runNames is what costroid.yml in the working directory, the repository's
+// root in a job, states of model names under prices.models, as a run prices
+// its rows. The report holds the rows to the base branch's file in any case.
+func runNames(pinned *catalog.Catalog, stderr io.Writer) catalog.Names {
+	return statedNames(policy.ConfigFromFile(configFile), func() (*catalog.Catalog, error) { return pinned, nil }, stderr)
+}
+
 // ingestRun writes the rows and, beside them, the result object, as costroid
 // run does. Once the source is open, the rows file and the object are written
 // whatever the reader makes of it, so the report can say why no rows came.
@@ -383,7 +391,7 @@ func ingestRun(flags ingestRunFlags, stderr io.Writer) error {
 	}
 	ci := readCI(stderr)
 	record := runRecord{out: flags.out, budget: flags.cap.USD, head: ci.Head}
-	result, err := recordEndedRun(flags, pinned, ci, ended, rows)
+	result, err := recordEndedRun(flags, pinned, runNames(pinned, stderr), ci, ended, rows)
 	if closeErr := rows.Close(); err == nil && closeErr != nil {
 		err = fmt.Errorf("close %s: %w", flags.out, closeErr)
 	}
@@ -406,7 +414,7 @@ func ingestRun(flags ingestRunFlags, stderr io.Writer) error {
 	return nil
 }
 
-func recordEndedRun(flags ingestRunFlags, pinned *catalog.Catalog, ci cicontext.Context, ended endedRun, rows io.Writer) (run.Result, error) {
+func recordEndedRun(flags ingestRunFlags, pinned *catalog.Catalog, names catalog.Names, ci cicontext.Context, ended endedRun, rows io.Writer) (run.Result, error) {
 	report, err := ended.read()
 	if err != nil {
 		return run.Result{}, err
@@ -417,5 +425,6 @@ func recordEndedRun(flags ingestRunFlags, pinned *catalog.Catalog, ci cicontext.
 		CI:             ci,
 		Rows:           focus.Shaped(rows, flags.shape),
 		Catalog:        pinned,
+		Names:          names,
 	}, ended.agent(), report)
 }

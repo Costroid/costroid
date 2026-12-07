@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Costroid/costroid/internal/accuracy"
@@ -26,6 +27,7 @@ import (
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/config"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -505,8 +507,8 @@ var previewClock clock = time.Now
 
 // previewReport prints, as Markdown, the comment a report posts for the rows,
 // and reads and posts nothing on any host. The verdict holds the rows to
-// costroid.yml in the working directory, as costroid policy does, the
-// comment says so, and the amounts are shown. A rows file that is not there
+// costroid.yml in the working directory, as costroid policy does, its
+// prices.models included, the comment says so, and the amounts are shown. A rows file that is not there
 // is refused: no job ran that could say why. So is --recorded beside the
 // demo's recorded run: the flag names a CI run whose rows a report shows in
 // place of a pull request's own, and a recording is no CI run's.
@@ -517,9 +519,14 @@ func previewReport(ctx context.Context, flags reportFlags, at time.Time, stdout,
 	err := previewRowsExist(flags)
 	if err == nil {
 		input := heldRowsInput(flags, stderr)
+		prices := sync.OnceValues(catalog.Load)
+		held := flags.rows
+		if input.Refused == nil {
+			held, input = holdToStatement(statedNames(policy.ConfigFromFile(configFile), prices, stderr), prices, flags.rows, input, readHeldRows, stderr)
+		}
 		input.Installation = flags.installation
 		input.Amounts = comment.AmountsShown
-		input.Verdict = previewVerdict(ctx, flags.rows, input.State, at, stderr)
+		input.Verdict = previewVerdict(ctx, held, input.State, at, stderr)
 		input.Preview = true
 		err = printPreview(stdout, stderr, input, flags.rows)
 	}
@@ -791,8 +798,16 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Platform, input.Repository, input.PullRequest = target.platform, target.repository, pull.pullRequest
 	shown, settings := resolveSettings(ctx, host, pull.settingsRef(), stderr)
 	input.Amounts = shown
+	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
+	base := readBaseConfig(ctx, host, commits)
+	prices := sync.OnceValues(catalog.Load)
+	names := statedNames(base, prices, stderr)
+	held := rows
+	if input.Refused == nil {
+		held, input = holdToStatement(names, prices, rows, input, readReportRows, stderr)
+	}
 	if input.ReceiptsAsked {
-		input.Receipt, input.ReceiptsAsked = readReceipt(ctx, host, pull, settings, rows, stderr)
+		input.Receipt, input.ReceiptsAsked = readReceipt(ctx, host, pull, settings, names, rows, stderr)
 	}
 	// A recorded run's figures were spent on no commit of this pull request,
 	// so they join no total and no baseline.
@@ -803,9 +818,10 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Lifetime = runs.lifetime
 	if input.Refused == nil {
 		input.Verdict = decideVerdict(ctx, host, verdictRequest{
-			commits:  policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0},
+			commits:  commits,
+			config:   base,
 			start:    func(ctx context.Context) policy.Start { return workflowStart(ctx, host, pull, stderr) },
-			rows:     rows,
+			rows:     held,
 			state:    input.State,
 			earlier:  runs.earlier,
 			baseline: runs.baseline,
@@ -967,6 +983,65 @@ func reportUsage(rows rowsFile, state comment.State) (policy.Usage, error) {
 	return usage, nil
 }
 
+// readBaseConfig reads costroid.yml at the commit the settings are read at,
+// in part of the report's time, so the check still posts.
+func readBaseConfig(ctx context.Context, host scm.Reporter, commits policy.Commits) policy.ConfigFile {
+	ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
+	defer cancel()
+	return policy.ReadConfig(ctx, host, commits)
+}
+
+// statedNames is what costroid.yml, as the base holds it, states of model
+// names under prices.models. A file that could not be read or parsed states
+// nothing, and the verdict's own warning names it. Each entry that is not
+// applied is a warning.
+func statedNames(settings policy.ConfigFile, prices func() (*catalog.Catalog, error), stderr io.Writer) catalog.Names {
+	if settings.Unread != nil || !settings.Found {
+		return catalog.Names{}
+	}
+	names, problems, err := config.Names(settings.Data, prices)
+	if err != nil {
+		return catalog.Names{}
+	}
+	for _, problem := range problems {
+		fmt.Fprintf(stderr, "costroid: warning: %s: an entry of prices.models is not applied: %s\n", configFile, problem)
+	}
+	return names
+}
+
+// holdToStatement holds the run's rows to what the base states of model
+// names: a row priced as another model than the base gives its name is
+// priced again, in memory, and the comment's ledger is read again from the
+// rows so held. The rows file stays as the run wrote it, and so do its
+// digests. It gives the rows the verdict reads, and the input with what
+// holding found. Rows that gave no figures are left as they are.
+func holdToStatement(names catalog.Names, prices func() (*catalog.Catalog, error), rows rowsFile, input comment.Input, read func(rowsFile) (rowsReading, error), stderr io.Writer) (rowsFile, comment.Input) {
+	if input.State != comment.Reported {
+		return rows, input
+	}
+	data, err := rows.read()
+	var found policy.Held
+	if err == nil {
+		data, found, err = policy.HoldRows(data, names, prices)
+	}
+	held, reading := rows, rowsReading{}
+	held.priced = data
+	if err == nil && len(found.Repriced) > 0 {
+		reading, err = read(held)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "costroid: warning: the rows are not held to %s's prices.models: %v\n", configFile, err)
+		input.Prices = comment.Prices{Unheld: true}
+		return rows, input
+	}
+	input.Prices = comment.PricesHeld(found)
+	if len(found.Repriced) == 0 {
+		return rows, input
+	}
+	input.Ledger = reading.ledger
+	return held, input
+}
+
 // workflowStart reads when the workflow this job runs from reached the base
 // branch, at the commit the settings are read at. A host without the history,
 // as GitLab is here, starts no period.
@@ -1020,7 +1095,7 @@ type receiptHost interface {
 // fork's pull request, which this release leaves out, and when every session
 // the receipt states is one the run's own rows hold. Nothing it returns
 // reaches a rule, a total or the verdict.
-func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, settings *comment.Config, rows rowsFile, stderr io.Writer) (*comment.Receipt, bool) {
+func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, settings *comment.Config, names catalog.Names, rows rowsFile, stderr io.Writer) (*comment.Receipt, bool) {
 	reader, readable := host.(receiptHost)
 	if !readable || pull.pullRequest < 1 {
 		return nil, false
@@ -1056,7 +1131,7 @@ func readReceipt(ctx context.Context, host scm.Reporter, pull pullContext, setti
 		stated.Refused = comment.ReceiptReason(reading.Refused)
 		return stated, true
 	}
-	if err := priceReceipt(stated, reading.Receipt, runSessions(rows)); err != nil {
+	if err := priceReceipt(stated, reading.Receipt, names, runSessions(rows)); err != nil {
 		noReceipt(stderr, err.Error())
 		return nil, false
 	}
@@ -1070,14 +1145,14 @@ func noReceipt(stderr io.Writer, why string) {
 }
 
 // priceReceipt prices a receipt's sessions, but those the run's own rows
-// hold, into stated.
-func priceReceipt(stated *comment.Receipt, read receipts.Receipt, held func(string) bool) error {
+// hold, into stated, each name as the base's prices.models states it.
+func priceReceipt(stated *comment.Receipt, read receipts.Receipt, names catalog.Names, held func(string) bool) error {
 	prices, err := catalog.Load()
 	if err != nil {
 		return err
 	}
 	ci, _ := cicontext.Read(os.Getenv)
-	rows, err := receipts.Rows(read, prices, ci.Tags(), held)
+	rows, err := receipts.Rows(pricedAs(read, names), prices, ci.Tags(), held)
 	if err != nil {
 		return err
 	}
@@ -1091,6 +1166,20 @@ func priceReceipt(stated *comment.Receipt, read receipts.Receipt, held func(stri
 		stated.Figures = append(stated.Figures, comment.ReceiptFigure{Currency: figure.Currency, Cost: figure.Cost, Rows: figure.Rows})
 	}
 	return nil
+}
+
+// pricedAs gives a copy of the receipt whose sessions on a name the base's
+// prices.models states name the Anthropic model it prices them as, the sheet
+// a receipt's entries are priced at. Only the figure of a receipt's rows is
+// read, so no name a reader sees changes.
+func pricedAs(read receipts.Receipt, names catalog.Names) receipts.Receipt {
+	read.Sessions = slices.Clone(read.Sessions)
+	for index, session := range read.Sessions {
+		if target, stated := names.PriceAs(session.Model); stated && target.Provider == catalog.ProviderAnthropic {
+			read.Sessions[index].Model = target.Model
+		}
+	}
+	return read
 }
 
 // runSessions reports a session id that a row of the rows file names, so a

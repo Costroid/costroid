@@ -9,8 +9,10 @@ import (
 	"io"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/history"
@@ -79,6 +81,7 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.rows.hold(std.stdin); err != nil {
 		return cli.Fail(stderr, err)
 	}
+	flags.rows = flags.heldToConfig()
 	if err := flags.besideRecording(); err != nil {
 		return cli.Fail(stderr, cli.Mistaken("policy", err))
 	}
@@ -100,6 +103,30 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 		return exitRejected
 	}
 	return 0
+}
+
+// heldToConfig holds the rows to what --config states of model names under
+// prices.models, as a report holds them to the base's file: a row priced as
+// another model than the file gives its name is priced again, in memory.
+// Rows that cannot be read are left as they are, for the reading that says
+// why.
+func (f policyFlags) heldToConfig() rowsFile {
+	data, err := f.rows.read()
+	if err != nil {
+		return f.rows
+	}
+	prices := sync.OnceValues(catalog.Load)
+	held, found, err := policy.HoldRows(data, statedNames(policy.ConfigFromFile(f.config), prices, f.warnings), prices)
+	if err != nil {
+		fmt.Fprintf(f.warnings, "costroid: warning: the rows are not held to %s's prices.models: %v\n", f.config, err)
+		return f.rows
+	}
+	if len(found.Repriced) == 0 {
+		return f.rows
+	}
+	rows := f.rows
+	rows.priced = held
+	return rows
 }
 
 // besideRecording refuses --history and --baseline beside the demo's recorded

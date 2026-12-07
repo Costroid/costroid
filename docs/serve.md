@@ -310,6 +310,8 @@ A cache write prices at its own class, and `cache_write_30m` and `cache_write_12
 
 A provider with no catalog sheet is refused. It is never stored at zero. An unknown model of a known provider falls to the sheet's non-zero fallback tier, and the row says so.
 
+A row's `costroid/model` names the model in its `SkuId`, or the row is refused with `ROW_INVALID` and `costroid/model disagrees with SkuId`. One row may differ: one whose `ChargeDescription` holds the note `priced as <model> by prices.models in costroid.yml`, once, naming the model in its `SkuId`, as `costroid run` writes a row a repository's `prices.models` priced as another model than the agent reported. The service prices it from its `SkuId`, as every row, keeps `costroid/model` as stated, and its stored description keeps the note. The per-pull-request view and the model allowlist read `costroid/model`, the name the agent reported. Reconciliation reads the model in `SkuId`, which the provider's report names. The service holds no row to a repository's `prices.models`.
+
 ## Estimate rows
 
 A row whose `costroid/cost_basis` tag reads `estimate` is an infrastructure estimate: a figure from the customer's own estimator, which `costroid ingest-run --from focus` adds to the rows file after the agent's rows. [`docs/infrastructure.md`](infrastructure.md) describes the file.

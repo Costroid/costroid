@@ -64,6 +64,11 @@ type Options struct {
 	// is left that can refuse the run without starting the agent, just before
 	// its process starts.
 	Starting func(agent string)
+	// Names is what the repository's costroid.yml states of model names
+	// under prices.models. A request on a name it prices as a model of the
+	// request's own sheet is priced as that model, in its rows, its cap
+	// check and its overshoot bound, and its rows keep the name.
+	Names catalog.Names
 }
 
 // installLines are the commands that install each agent at the version this
@@ -170,15 +175,32 @@ func AgentNamed(name string) (adapter.Agent, error) {
 }
 
 // agent is the run's adapter: the one Agent names, or the one the command's
-// name picks.
+// name picks, given the names prices.models states when it reads a sheet
+// from a model's name.
 func (o Options) agent() (adapter.Agent, error) {
 	if len(o.Argv) == 0 {
 		return nil, errors.New("run: no agent command")
 	}
+	var agent adapter.Agent
+	var err error
 	if o.Agent != "" {
-		return AgentNamed(o.Agent)
+		agent, err = AgentNamed(o.Agent)
+	} else {
+		agent, err = AgentFor(o.Argv)
 	}
-	return AgentFor(o.Argv)
+	if err != nil {
+		return nil, err
+	}
+	if named, ok := agent.(namedAgent); ok {
+		agent = named.WithNames(o.Names)
+	}
+	return agent, nil
+}
+
+// namedAgent is an agent that reads a request's sheet from its model's name,
+// so prices.models can give a name a sheet.
+type namedAgent interface {
+	WithNames(names catalog.Names) adapter.Agent
 }
 
 // AgentFor picks the adapter by the command's name, by agentcommand's rule.
@@ -392,6 +414,7 @@ func (o Options) record(result *Result, builder rowBuilder, report adapter.Repor
 	if renamed > 0 {
 		report.Warnings = append(report.Warnings, unknownModelLine(renamed))
 	}
+	report.Warnings = append(report.Warnings, builder.otherSheets(report)...)
 	rows, err := builder.rows(report)
 	if err != nil {
 		result.Report = report
@@ -439,6 +462,7 @@ func (o Options) builder(agent string, enforcement adapter.Enforcement) rowBuild
 		account:     o.BillingAccount,
 		credential:  o.Credential,
 		ci:          o.CI,
+		names:       o.Names,
 	}
 }
 

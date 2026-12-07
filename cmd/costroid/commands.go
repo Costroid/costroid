@@ -272,6 +272,10 @@ type rowsFile struct {
 	path string
 	// held is what standard input held, once hold has read it.
 	held []byte
+	// priced are the rows as a report holds them to a statement of model
+	// names, nil when it priced no row again. Every later reading is of
+	// these bytes, and the rows keep their name.
+	priced []byte
 }
 
 // hold reads standard input when a dash names the rows.
@@ -304,7 +308,10 @@ func (r rowsFile) kept(clause string) string {
 
 // read gives the rows whole.
 func (r rowsFile) read() ([]byte, error) {
-	if r.onStandardInput() {
+	switch {
+	case r.priced != nil:
+		return r.priced, nil
+	case r.onStandardInput():
 		return r.held, nil
 	}
 	return os.ReadFile(r.path)
@@ -312,7 +319,10 @@ func (r rowsFile) read() ([]byte, error) {
 
 // open opens the rows for one reading.
 func (r rowsFile) open() (io.ReadCloser, error) {
-	if r.onStandardInput() {
+	switch {
+	case r.priced != nil:
+		return io.NopCloser(bytes.NewReader(r.priced)), nil
+	case r.onStandardInput():
 		return io.NopCloser(bytes.NewReader(r.held)), nil
 	}
 	return os.Open(r.path)

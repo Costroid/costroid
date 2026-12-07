@@ -67,6 +67,13 @@ func runFakeAs(t *testing.T, name, agent, budget, pause string) (run.Result, []r
 // events in place of the recorded one.
 func runFakeOn(t *testing.T, name, agent, budget, pause, events string) (run.Result, []row, error) {
 	t.Helper()
+	return runFakeNamed(t, name, agent, budget, pause, events, catalog.Names{})
+}
+
+// runFakeNamed runs the fake as runFakeOn does, under the names a
+// costroid.yml's prices.models states.
+func runFakeNamed(t *testing.T, name, agent, budget, pause, events string, names catalog.Names) (run.Result, []row, error) {
+	t.Helper()
 	dir := t.TempDir()
 	command := filepath.Join(dir, name)
 	if err := os.WriteFile(command, []byte(fakeCopilot), 0o755); err != nil {
@@ -99,6 +106,7 @@ func runFakeOn(t *testing.T, name, agent, budget, pause, events string) (run.Res
 		Stderr:  &stderr,
 		Catalog: pinned,
 		Grace:   time.Second,
+		Names:   names,
 	})
 	if err != nil {
 		return result, nil, fmt.Errorf("%w\n%s", err, stderr.String())

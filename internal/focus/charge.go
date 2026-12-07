@@ -67,6 +67,38 @@ func FallbackNoted(description string) (noted bool, endedOn string) {
 	return strings.Contains(description, NoteFallback), ""
 }
 
+// mappedNote opens and closes the note of a row priced as another model than
+// the one its costroid/model reports, by the repository's prices.models.
+const (
+	mappedOpens  = "priced as "
+	mappedCloses = " by prices.models in costroid.yml"
+)
+
+// MappedNote is the note of a row priced as model, which its costroid/model
+// does not name, by the repository's prices.models. The run writes it, and
+// MappedNoted reads it.
+func MappedNote(model string) string {
+	return mappedOpens + model + mappedCloses
+}
+
+// MappedNoted reports the model a row's description says prices.models
+// priced it as. The note must be one whole note of the description, and the
+// only one of its kind: a description that names two models names none.
+func MappedNoted(description string) (string, bool) {
+	var models []string
+	for note := range strings.SplitSeq(description, "; ") {
+		rest, opens := strings.CutPrefix(note, mappedOpens)
+		model, closes := strings.CutSuffix(rest, mappedCloses)
+		if opens && closes && model != "" {
+			models = append(models, model)
+		}
+	}
+	if len(models) != 1 {
+		return "", false
+	}
+	return models[0], true
+}
+
 // ResidencyNote states a residency multiplier in ChargeDescription.
 func ResidencyNote(multiplier decimal.Decimal, region string) string {
 	return fmt.Sprintf("list price times %s for data residency in %s", multiplier, region)

@@ -94,7 +94,7 @@ func (s *Session) follow(t *tail) ([]adapter.Request, bool) {
 			return nil, false
 		}
 	}
-	requests, _, err := t.read.requests(s.keyed)
+	requests, _, err := t.read.requests(s.keyed, s.names)
 	if err != nil {
 		s.stopWatch(t, "a usage record could not be read during the run")
 		return nil, false

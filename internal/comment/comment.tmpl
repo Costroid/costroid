@@ -42,6 +42,10 @@
 {{.Fallback}}
 
 {{end -}}
+{{if .Repriced -}}
+{{.Repriced}}
+
+{{end -}}
 {{if .Subscription -}}
 {{.Subscription}}
 
@@ -213,6 +217,10 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{end -}}
 {{if .Fallback -}}
 {{.Fallback}}
+
+{{end -}}
+{{if .Repriced -}}
+{{.Repriced}}
 
 {{end -}}
 {{if .Subscription -}}

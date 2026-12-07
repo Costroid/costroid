@@ -214,6 +214,9 @@ func rowsOf(t *testing.T, written []byte) []row {
 	t.Helper()
 	var rows []row
 	for _, raw := range bytes.Split(bytes.TrimSpace(written), []byte("\n")) {
+		if len(raw) == 0 {
+			continue
+		}
 		var r row
 		if err := json.Unmarshal(raw, &r); err != nil {
 			t.Fatal(err)

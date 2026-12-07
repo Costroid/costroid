@@ -133,5 +133,6 @@ func policyAnswer(ctx context.Context, request mcpserver.PolicyRequest) (policy.
 	if flags.rows.onStandardInput() {
 		return policy.Verdict{}, errors.New("rows names a file: standard input carries the MCP session")
 	}
+	flags.rows = flags.heldToConfig()
 	return offlineVerdict(ctx, flags)
 }
