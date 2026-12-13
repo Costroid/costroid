@@ -7,6 +7,13 @@ on:
 
 permissions: {}
 
+# A new push to a pull request cancels the run it supersedes. A push to main is
+# never cancelled: each commit there keeps its own run, because a release ships
+# only a commit whose own ci run passed.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GO_VERSION: 1.27.4
   STATICCHECK_VERSION: 2026.2.2
