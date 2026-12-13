@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 )
 
 // Profile is how a row states the figure Costroid measured.
@@ -33,6 +34,16 @@ const (
 	columnEffectiveCost = "EffectiveCost"
 	columnTags          = "Tags"
 	zeroCost            = `"0"`
+	// basisEstimate is the cost basis of a row ingest-run reads from a FOCUS
+	// cost file, a figure estimated and never incurred.
+	basisEstimate = "estimate"
+)
+
+// decimalCell and zeroCell are the row contract's decimal string, at most 26
+// integer digits and 12 fractional ones, and its zero.
+var (
+	decimalCell = regexp.MustCompile(`^[0-9]{1,26}(\.[0-9]{1,12})?$`)
+	zeroCell    = regexp.MustCompile(`^0(\.0{1,12})?$`)
 )
 
 // Shape is what a caller adds to every row a command writes: the tags it
@@ -132,4 +143,63 @@ func (s Shape) tagged(raw json.RawMessage) (map[string]string, error) {
 		tags[key] = value
 	}
 	return tags, nil
+}
+
+// SplitStrict reads one line of a rows file for its profile. A line that
+// carries x_CostroidMeasuredCost is a strict row: it comes back without that
+// column, with the figure the column held, as the line states it, and
+// ProfileStrict. Any other line comes back as it is, with ProfileDefault, and
+// so does a line that is not a JSON object, for the caller's reader to refuse.
+//
+// A strict line the row contract rules out is refused: a figure that is not a
+// decimal string, an EffectiveCost other than 0, and a figure other than 0 on
+// an informational, list_equivalent or estimate row, none of which states a
+// cost incurred.
+func SplitStrict(line []byte) (row []byte, measured string, profile Profile, err error) {
+	if !bytes.Contains(line, []byte(ColumnMeasuredCost)) {
+		return line, "", ProfileDefault, nil
+	}
+	var columns map[string]json.RawMessage
+	if json.Unmarshal(line, &columns) != nil {
+		return line, "", ProfileDefault, nil
+	}
+	figure, strict := columns[ColumnMeasuredCost]
+	if !strict {
+		return line, "", ProfileDefault, nil
+	}
+	if json.Unmarshal(figure, &measured) != nil || !decimalCell.MatchString(measured) {
+		return nil, "", "", fmt.Errorf("%s is not a decimal string of at most %d fractional digits", ColumnMeasuredCost, MaxScale)
+	}
+	var effective string
+	if json.Unmarshal(columns[columnEffectiveCost], &effective) != nil || !zeroCell.MatchString(effective) {
+		return nil, "", "", fmt.Errorf("the row carries %s, and its %s is not 0", ColumnMeasuredCost, columnEffectiveCost)
+	}
+	if !zeroCell.MatchString(measured) {
+		var stated struct {
+			SkuMeter TokenClass `json:"SkuMeter"`
+			Tags     Tags       `json:"Tags"`
+		}
+		if err := json.Unmarshal(line, &stated); err != nil {
+			return nil, "", "", fmt.Errorf("read a strict row: %w", err)
+		}
+		basis, _ := stated.Tags.Text(TagCostBasis)
+		kind := ""
+		switch {
+		case stated.SkuMeter.Informational():
+			kind = "an informational row"
+		case basis == string(ListEquivalent) || basis == basisEstimate:
+			kind = "a row of the basis " + basis
+		}
+		if kind != "" {
+			return nil, "", "", fmt.Errorf("%s is %s on %s, which states no cost incurred and 0 there", ColumnMeasuredCost, measured, kind)
+		}
+	}
+	delete(columns, ColumnMeasuredCost)
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(columns); err != nil {
+		return nil, "", "", fmt.Errorf("read a strict row: %w", err)
+	}
+	return bytes.TrimSuffix(out.Bytes(), []byte{'\n'}), measured, ProfileStrict, nil
 }

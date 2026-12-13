@@ -896,7 +896,8 @@ var docsFile = regexp.MustCompile(`\bdocs/([a-z0-9-]+)\.md(#[a-z0-9-]+)?`)
 // and the check do. export, merged and reconcile send by integration/v0.7
 // first, and a batch of v0.7 belongs to its run's attempt as well. export
 // writes FOCUS 1.5 as released, named focus-1.5, where it wrote the candidate
-// release. The rest
+// release. run and ingest-run sent default rows to costroid export, and
+// export's focus-1.5 takes a file of strict rows now. The rest
 // are rows of an exit code table from when a wrong command line exited 125
 // and init outside a repository exited 2: each page now gives the command
 // line a row of its own. serve and keys named an owner by its login, which can
@@ -909,13 +910,14 @@ var withdrawn = map[string][]string{
 	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it.", "focus-1.5-cr FOCUS 1.5's candidate release, with its token and credential columns and its metadata, under the directory --out names. Ratification may change it, and the format is then named focus-1.5"},
 	"follow-up":    {"125 GitHub Actions was not detected, or the flags could not be read"},
 	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
-	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows"},
+	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows", "Send default rows to Costroid Platform and costroid export."},
 	"init":         {"2 the directory is in no git repository", "125 costroid could not read or write a file, refused to, or a command --pr runs failed"},
 	"keys":         {"125 costroid could not read the command line, reach the database or find the tenant or the key", "costroid keys create --owner HOST:OWNER"},
 	"lint-recipes": {"Each rejected line goes to stderr.", "costroid lint-recipes <paths>"},
 	"lint":         {"costroid lint [--strict] [paths]"},
 	"mcp":          {"125 costroid could not read the flags or --ledger, or the session failed"},
 	"merged":       {"125 costroid could not read the flags, the run or GitHub's answer, or reach Costroid Platform, or the platform does not serve integration/v0.5 or later", "It sends by integration/v0.6, or by v0.5 to a platform that states no later version, under the integration token in COSTROID_PLATFORM_TOKEN, and names the version on standard error.", "The platform stores a fact as token_verified when the run token names the fact's commit, which is the tip of the push, and, by v0.6, a protected branch, which merged then names.", "A fact sent without a run token, a fact of a merge queue's group whose commit is not the tip, or by v0.6 a fact of a push to a branch that is not protected, is stored as unverified, and merged says why.", "--json prints, on standard output, one object per fact sent: its merge id, its pull request, the status the platform answered, the fact's run_identity and, on a token_verified fact by v0.6, the ref of its branch, or the refusal's code."},
+	"run":          {"Send default rows to Costroid Platform and costroid export."},
 	"reconcile":    {"--export sends the rows this run wrote to --out to the Costroid Platform COSTROID_PLATFORM_URL names, under the integration token in COSTROID_PLATFORM_TOKEN, by integration/v0.6, or by v0.5 to a platform that states no later version, and names the version on standard error."},
 	"report":       {"125 the flags could not be read, neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment"},
 	"review":       {"125 costroid could not read the flags or write --out, or --post found neither GitHub Actions nor GitLab CI"},

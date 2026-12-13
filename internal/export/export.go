@@ -121,9 +121,22 @@ type Export struct {
 // not a row of the contract refuses the export, as does a row the format
 // cannot take, and nothing is written. A row that names a credential and no
 // name for it is written with the name focus.SubAccountName makes, the name
-// focus.NewRow writes beside every credential.
+// focus.NewRow writes beside every credential. FOCUS 1.5 alone takes rows of
+// the strict profile, and only where every row is strict: every other format
+// reads x_CostroidMeasuredCost as a column the row contract does not have.
 func Write(format Format, lines io.Reader, options Options) (Export, error) {
-	named, err := withNames(lines)
+	data, err := io.ReadAll(lines)
+	if err != nil {
+		return Export{}, fmt.Errorf("export: read the rows: %w", err)
+	}
+	var profiles []rowProfile
+	if format == Focus15 {
+		data, profiles, err = splitProfiles(data)
+		if err != nil {
+			return Export{}, err
+		}
+	}
+	named, err := withNames(data)
 	if err != nil {
 		return Export{}, err
 	}
@@ -154,19 +167,44 @@ func Write(format Format, lines io.Reader, options Options) (Export, error) {
 	case Ternary:
 		return writeTernary(rows)
 	case Focus15:
-		return writeFocus15(rows)
+		return writeFocus15(rows, profiles)
 	}
 	return Export{}, fmt.Errorf("export writes no format %q", format)
+}
+
+// rowProfile is the profile of one row and, on a strict row, the figure its
+// x_CostroidMeasuredCost held, as the row states it.
+type rowProfile struct {
+	profile  focus.Profile
+	measured string
+}
+
+// splitProfiles reads the profile of each row, in the order WriteCSV reads the
+// rows: a line that is blank but for spaces is no row. Each strict row loses
+// x_CostroidMeasuredCost, which the row contract's CSV has no column for, and
+// its figure is kept beside it. A strict row the contract rules out refuses
+// the export at its line.
+func splitProfiles(data []byte) ([]byte, []rowProfile, error) {
+	split := bytes.Split(data, []byte("\n"))
+	var profiles []rowProfile
+	for i, line := range split {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		row, measured, profile, err := focus.SplitStrict(line)
+		if err != nil {
+			return nil, nil, fmt.Errorf("focus: rows line %d: %w", i+1, err)
+		}
+		split[i] = row
+		profiles = append(profiles, rowProfile{profile: profile, measured: measured})
+	}
+	return bytes.Join(split, []byte("\n")), profiles, nil
 }
 
 // withNames fills SubAccountName beside each SubAccountId on a line that states
 // the name null, as a row of an earlier release does. Every other line is kept
 // as it is, so WriteCSV still refuses a line that is not a row, at its number.
-func withNames(lines io.Reader) ([]byte, error) {
-	data, err := io.ReadAll(lines)
-	if err != nil {
-		return nil, fmt.Errorf("export: read the rows: %w", err)
-	}
+func withNames(data []byte) ([]byte, error) {
 	split := bytes.Split(data, []byte("\n"))
 	for i, line := range split {
 		named, err := withName(line)

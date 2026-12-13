@@ -166,3 +166,33 @@ func TestStrictRowsMatchTheSchemasExample(t *testing.T) {
 		t.Errorf("strict rows:\n%s\nwant:\n%s", got.Bytes(), want)
 	}
 }
+
+// TestSplitStrictUndoesTheStrictProfile reads the charges in both profiles.
+// Each strict row splits into the default row with EffectiveCost 0 and the
+// default row's EffectiveCost as its figure, byte for byte. A default row
+// comes back as it is, the same bytes, even with the strict column's name in a
+// tag's value.
+func TestSplitStrictUndoesTheStrictProfile(t *testing.T) {
+	charges := profileCharges()
+	defaults := bytes.Split(bytes.TrimSuffix(writeRows(t, Shape{}, charges), []byte{'\n'}), []byte{'\n'})
+	stricts := bytes.Split(bytes.TrimSuffix(writeRows(t, Shape{Profile: ProfileStrict}, charges), []byte{'\n'}), []byte{'\n'})
+	for i := range charges {
+		row, measured, profile, err := SplitStrict(stricts[i])
+		if err != nil || profile != ProfileStrict {
+			t.Fatalf("row %d: %s, %v", i+1, profile, err)
+		}
+		plain, split := columnsOf(t, defaults[i]), columnsOf(t, row)
+		if `"`+measured+`"` != string(plain[columnEffectiveCost]) || string(split[columnEffectiveCost]) != zeroCost {
+			t.Errorf("row %d: figure %s and EffectiveCost %s, the default row's EffectiveCost %s", i+1, measured, split[columnEffectiveCost], plain[columnEffectiveCost])
+		}
+		split[columnEffectiveCost] = plain[columnEffectiveCost]
+		if !maps.EqualFunc(plain, split, func(a, b json.RawMessage) bool { return bytes.Equal(a, b) }) {
+			t.Errorf("row %d: split %s, default %s", i+1, row, defaults[i])
+		}
+	}
+	tagged := writeRows(t, Shape{Tags: map[string]string{"costroid/team": "x_CostroidMeasuredCost"}}, charges[:1])
+	row, measured, profile, err := SplitStrict(tagged)
+	if err != nil || profile != ProfileDefault || measured != "" || !bytes.Equal(row, tagged) {
+		t.Errorf("a default row split as %s, figure %q, %v", profile, measured, err)
+	}
+}

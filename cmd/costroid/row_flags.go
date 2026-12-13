@@ -24,8 +24,9 @@ digit, and is never a key.
 --focus-profile strict writes EffectiveCost as 0 on every row, as BilledCost
 always is, and the measured figure in x_CostroidMeasuredCost, for a reader that
 adds these rows to the provider's own FOCUS data. The default profile keeps the
-figure in EffectiveCost. Send default rows to Costroid Platform and costroid
-export. https://docs.costroid.com/tags and https://docs.costroid.com/focus-profile describe both.`
+figure in EffectiveCost. Send default rows to Costroid Platform. Of costroid
+export's formats, focus-1.5 alone takes strict rows, in a file of no others.
+https://docs.costroid.com/tags and https://docs.costroid.com/focus-profile describe both.`
 
 // rowFlags are what a caller adds to every row a command writes.
 type rowFlags struct {
