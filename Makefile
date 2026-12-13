@@ -29,7 +29,8 @@ bench-view:
 INGEST_CORES ?= 8
 
 # Prints rows per second through POST /v1/rows, parsing and pricing included,
-# for one stream and for four at once, on an instance of INGEST_CORES cores.
+# for one stream and for four at once, on an instance of INGEST_CORES cores,
+# and fails when one stream writes fewer than 10,000 rows a second.
 bench-ingest:
 	GOMAXPROCS=$(INGEST_CORES) go test -run '^$$' -bench '^BenchmarkIngestRows(Concurrently)?$$' -benchtime 10x ./internal/server
 
