@@ -1,7 +1,7 @@
 # One image for the service, the worker and the customer-side pull agent. It
 # holds one static binary with its NOTICE and LICENSE, and runs as a user with
 # no shell and no home.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 ARG VERSION=dev
 # The commit the release's tag names. The build context holds no .git, so the
 # commit comes in as an argument, as it does for the release's binaries.
