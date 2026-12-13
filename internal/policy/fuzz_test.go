@@ -75,7 +75,8 @@ func agentLine(line []byte) bool {
 
 // assertUsage holds what ReadUsage returned to the rows it read: the counts
 // add up and none is negative, each currency's sum is the exact sum of its
-// rows, the currencies are distinct and sorted, and every row is
+// rows, the currencies are distinct and sorted, every model counted is one
+// the check reads, a row's id with an @ version among them, and every row is
 // unattributed.
 func assertUsage(t *testing.T, data []byte, usage Usage) {
 	t.Helper()
@@ -98,7 +99,7 @@ func assertUsage(t *testing.T, data []byte, usage Usage) {
 		}
 		named := 0
 		for model, count := range entry.Models {
-			if count < 1 || !modelPattern.MatchString(model) {
+			if count < 1 || !readableModel(model) {
 				t.Fatalf("model %q counted %d times", model, count)
 			}
 			named += count
@@ -131,7 +132,8 @@ func assertRefusalNamesALine(t *testing.T, data []byte, err error) {
 
 // assertUnverifiedNeverPasses evaluates rows the job wrote and holds the
 // verdict to L51's rule: it never concludes success, no budget rule passes,
-// and every outcome and reason is one the pack states.
+// every outcome and reason is one the pack states, and a result names only
+// models the comment prints.
 func assertUnverifiedNeverPasses(t *testing.T, usage Usage, config []byte) {
 	t.Helper()
 	verdict, err := Evaluate(context.Background(), Request{
@@ -151,6 +153,11 @@ func assertUnverifiedNeverPasses(t *testing.T, usage Usage, config []byte) {
 		}
 		if !slices.Contains([]string{Pass, Warn, Fail, Unproven}, result.Outcome) || result.Reason == "" {
 			t.Fatalf("a result outside the pack's words: %+v", result)
+		}
+		for _, model := range result.Models {
+			if len(model) > maxModelLength || !modelPattern.MatchString(model) {
+				t.Fatalf("a result names %q, which the comment cannot print: %+v", model, result)
+			}
 		}
 	}
 	if verdict.ConfigProblem() != nil && (verdict.Conclusion != Neutral || len(verdict.Results) != 0) {
