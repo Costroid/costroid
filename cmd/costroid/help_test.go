@@ -775,12 +775,12 @@ func TestAGroupCommandAloneListsItsSubcommands(t *testing.T) {
 }
 
 // TestValidatesHelpSaysWhatValidateDoes runs validate on each value its help
-// names: the amounts it calls valid, the amount it calls a problem, and the
-// float it says approval.expires_days may not be.
+// names: the amounts it calls valid, the amounts it calls a problem, and the
+// days it calls valid and a problem.
 func TestValidatesHelpSaysWhatValidateDoes(t *testing.T) {
 	help := strings.Join(strings.Fields(validateHelp), " ")
-	amounts := `A policy amount is a plain decimal, quoted or not: 5, 5.0 and "2.50" are valid, and an amount written another way, such as 1e3, is a problem.`
-	days := "An approval.expires_days that YAML reads as a float, such as 7.0, is a problem too, because the check refuses it."
+	amounts := `A policy amount is a plain decimal of at most 12 fractional digits, quoted or not: 5, 5.0 and "2.50" are valid, and an amount written another way, such as 1e3, is a problem.`
+	days := `approval.expires_days is a whole number of days from 1 to 90, in plain digits and unquoted: 7 is valid, and 7.0, 017 and "7" are problems.`
 	for _, sentence := range []string{amounts, days} {
 		if !strings.Contains(help, sentence) {
 			t.Fatalf("validate's help does not say: %s", sentence)
@@ -789,12 +789,20 @@ func TestValidatesHelpSaysWhatValidateDoes(t *testing.T) {
 	dir := t.TempDir()
 	t.Chdir(dir)
 	for file, valid := range map[string]bool{
-		"policy:\n  run_budget_usd: 5\n":        true,
-		"policy:\n  run_budget_usd: 5.0\n":      true,
-		"policy:\n  run_budget_usd: \"2.50\"\n": true,
-		"policy:\n  run_budget_usd: 1e3\n":      false,
-		"approval:\n  expires_days: 7\n":        true,
-		"approval:\n  expires_days: 7.0\n":      false,
+		"policy:\n  run_budget_usd: 5\n":               true,
+		"policy:\n  run_budget_usd: 5.0\n":             true,
+		"policy:\n  run_budget_usd: \"2.50\"\n":        true,
+		"policy:\n  run_budget_usd: 1e3\n":             false,
+		"policy:\n  run_budget_usd: 0.000000000001\n":  true,
+		"policy:\n  run_budget_usd: 0.0000000000001\n": false,
+		"approval:\n  expires_days: 1\n":               true,
+		"approval:\n  expires_days: 7\n":               true,
+		"approval:\n  expires_days: 90\n":              true,
+		"approval:\n  expires_days: 0\n":               false,
+		"approval:\n  expires_days: 91\n":              false,
+		"approval:\n  expires_days: 7.0\n":             false,
+		"approval:\n  expires_days: 017\n":             false,
+		"approval:\n  expires_days: \"7\"\n":           false,
 	} {
 		writeFile(t, filepath.Join(dir, "costroid.yml"), file)
 		code, stdout, stderr := execute(t, "validate")
