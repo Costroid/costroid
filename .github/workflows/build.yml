@@ -1,0 +1,184 @@
+# Builds one release's files and image, and attests their SLSA build
+# provenance. The release workflow calls it for a tag, and the dry run calls it
+# for a pull request that changes how a release is built.
+#
+# The provenance is signed under this workflow's identity, never the caller's,
+# so a check that names this workflow as the signer refuses provenance any
+# other workflow wrote. The jobs that run build steps hold no OIDC token. Each
+# hands the provenance job the SHA-256 of what it built as a job output, and
+# the provenance job attests those digests and runs no build step.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version the files are built as, without a leading v.
+        required: true
+        type: string
+      push:
+        description: Push the image to ghcr.io by its digest. The dry run builds it and pushes nothing.
+        required: true
+        type: boolean
+    outputs:
+      files:
+        description: The SHA-256 of each file in dist, as sha256sum writes them, in base64.
+        value: ${{ jobs.binaries.outputs.files }}
+      digest:
+        description: The digest of the image index.
+        value: ${{ jobs.image.outputs.digest }}
+
+permissions: {}
+
+env:
+  GO_VERSION: 1.27.5
+  IMAGE: ghcr.io/costroid/costroid
+
+jobs:
+  binaries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+    outputs:
+      files: ${{ steps.sum.outputs.files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No cache: a cache another run wrote could change what this build
+      # links, and SLSA Build Level 3 requires that no build can feed another.
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      # costroid-install.sh is the install script with this release's version
+      # and commit written in, so it checks the signature at this tag and
+      # commit. Its name falls under costroid-*, so it is summed, signed and
+      # attested with the binaries.
+      - name: Write the install script
+        run: |
+          if [[ ! $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::$VERSION is not a version the install script can name"
+            exit 1
+          fi
+          mkdir -p dist
+          sed -e "s/^version=\$/version=$VERSION/" -e "s/^commit=\$/commit=$GITHUB_SHA/" scripts/install.sh >dist/costroid-install.sh
+          grep -qx "version=$VERSION" dist/costroid-install.sh
+          grep -qx "commit=$GITHUB_SHA" dist/costroid-install.sh
+      - name: Build
+        run: |
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build -trimpath \
+              -ldflags "-s -w -X main.version=$VERSION -X main.commit=$GITHUB_SHA" \
+              -o "dist/costroid-${target%/*}-${target#*/}" ./cmd/costroid
+          done
+      - name: Write the SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          path: dist
+          format: spdx-json
+          output-file: dist/costroid.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Add the notice and the licence
+        run: cp NOTICE LICENSE dist/
+      - id: sum
+        name: Sum the files
+        working-directory: dist
+        run: |
+          sha256sum costroid-* costroid.spdx.json NOTICE LICENSE >SHA256SUMS
+          echo "files=$({ cat SHA256SUMS; sha256sum SHA256SUMS; } | base64 -w 0)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binaries
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ inputs.version }}
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: inputs.push
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The image is pushed by its digest alone. The release's tag job names it
+      # by its version after the sign job signs that digest, so a failed
+      # signature leaves no version tag on ghcr.io. The build reads no cache.
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ env.IMAGE }}
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=${{ inputs.push }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            COMMIT=${{ github.sha }}
+          provenance: false
+      - name: Require the image's digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          if [[ ! $DIGEST =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::the image build reported no digest, so its provenance cannot name it"
+            exit 1
+          fi
+      - if: inputs.push
+        name: Write the image's SBOM
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: costroid-image.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - if: inputs.push
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-sbom
+          path: costroid-image.spdx.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that holds an OIDC token. It reads the digests from the build
+  # jobs' outputs, never from files another job of the run could replace.
+  provenance:
+    needs: [binaries, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      id-token: write
+    steps:
+      - name: Write the files' digests
+        env:
+          FILES: ${{ needs.binaries.outputs.files }}
+        run: base64 -d <<<"$FILES" >"$RUNNER_TEMP/subjects"
+      - name: Attest the files' provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/subjects
+      - name: Attest the image's provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.image.outputs.digest }}

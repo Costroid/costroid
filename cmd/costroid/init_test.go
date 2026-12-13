@@ -459,7 +459,7 @@ func TestInitPinsTheBinarysOwnRelease(t *testing.T) {
 // stamping main.commit beside main.version, so init can pin the release.
 func TestTheBuildsStampTheCommit(t *testing.T) {
 	stamps := regexp.MustCompile(`-ldflags "[^"]*-X main\.version=\$\(?VERSION\)? -X main\.commit=(\S+)"`)
-	for file, commitValue := range map[string]string{"../../Makefile": "$(COMMIT)", "../../.github/workflows/release.yml": "$GITHUB_SHA"} {
+	for file, commitValue := range map[string]string{"../../Makefile": "$(COMMIT)", "../../.github/workflows/build.yml": "$GITHUB_SHA"} {
 		match := stamps.FindStringSubmatch(readFile(t, file))
 		if match == nil || match[1] != commitValue {
 			t.Errorf("%s does not stamp main.commit with %s: %v", file, commitValue, match)

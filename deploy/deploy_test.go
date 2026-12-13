@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,7 +20,10 @@ const (
 	composed   = "compose.yaml"
 	chart      = "helm/costroid"
 	workflows  = "../.github/workflows"
-	ledger     = "../docs/ledger.md"
+	// buildWorkflow builds a release's files and image and attests their
+	// provenance. release.yml and release-dry-run.yml call it.
+	buildWorkflow = "build.yml"
+	ledger        = "../docs/ledger.md"
 
 	egressVariable = "COSTROID_EGRESS_ALLOW"
 )
@@ -129,33 +133,46 @@ func TestTheDocsCallTheFirewallTheStrongerControl(t *testing.T) {
 	}
 }
 
-// TestWorkflowsPassTheRecipeLinter puts the five workflows under the pin rules.
-// A release signs with its OIDC identity, so id-token-scope, a rule about agents,
-// does not apply to it. No agent runs in any of them.
+// TestWorkflowsPassTheRecipeLinter puts the seven workflows under the pin rules.
+// A release signs with its OIDC identity, and the build it calls and the dry
+// run attest with theirs, so id-token-scope, a rule about agents, does not
+// apply to them. No agent runs in any of them. build.yml, called by its path,
+// runs from the caller's own commit, so the pin rule does not apply to it.
 func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	report, err := recipelint.Lint([]string{workflows})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 5 {
+	if report.Files != 7 {
 		t.Fatalf("linted %d files", report.Files)
 	}
+	signing := []string{"release.yml", buildWorkflow, "release-dry-run.yml"}
+	called := "./.github/workflows/" + buildWorkflow + " is not pinned"
 	for _, finding := range report.Findings {
-		if finding.Rule == "id-token-scope" && filepath.Base(finding.Path) == "release.yml" {
+		if finding.Rule == "id-token-scope" && slices.Contains(signing, filepath.Base(finding.Path)) {
+			continue
+		}
+		if finding.Rule == "unpinned-action" && strings.HasPrefix(finding.Message, called) {
 			continue
 		}
 		t.Errorf("%s", finding)
 	}
 }
 
+// TestEveryActionIsPinnedBySHAWithItsRelease holds every action to a commit
+// and the release it is. A workflow of this repository called by its path runs
+// from the caller's own commit, so it needs no pin.
 func TestEveryActionIsPinnedBySHAWithItsRelease(t *testing.T) {
 	uses := regexp.MustCompile(`uses:\s*(\S+)(.*)`)
 	full := regexp.MustCompile(`@[0-9a-f]{40}$`)
 	release := regexp.MustCompile(`^\s*# v[0-9]`)
-	for _, name := range []string{"ci.yml", "release.yml", "sigstore-root.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml"} {
 		found := 0
 		for _, match := range uses.FindAllSubmatch(read(t, filepath.Join(workflows, name)), -1) {
 			found++
+			if string(match[1]) == "./.github/workflows/"+buildWorkflow && len(match[2]) == 0 {
+				continue
+			}
 			if !full.Match(match[1]) || !release.Match(match[2]) {
 				t.Errorf("%s: %s%s", name, match[1], match[2])
 			}
@@ -171,10 +188,8 @@ func TestReleaseRefusesTheTagAnOldInstallFetches(t *testing.T) {
 	if !bytes.Contains(workflow, []byte("$TAG == v0.7.0")) {
 		t.Error("release.yml does not refuse v0.7.0")
 	}
-	for _, job := range []string{"binaries", "image"} {
-		if !regexp.MustCompile(`(?m)^  ` + job + `:\n    needs: guard$`).Match(workflow) {
-			t.Errorf("%s does not wait for the guard", job)
-		}
+	if !regexp.MustCompile(`(?m)^  build:\n    needs: guard\n(?:    .*\n)*?    uses: \./\.github/workflows/` + buildWorkflow + `\n`).Match(workflow) {
+		t.Error("the build does not wait for the guard")
 	}
 }
 
@@ -185,7 +200,7 @@ func TestReleaseSignsAndWritesAnSPDXSBOM(t *testing.T) {
 			t.Errorf("release.yml has no %q", want)
 		}
 	}
-	if sboms := strings.Count(workflow, "format: spdx-json"); sboms != 2 {
+	if sboms := strings.Count(string(read(t, filepath.Join(workflows, buildWorkflow))), "format: spdx-json"); sboms != 2 {
 		t.Errorf("%d SPDX SBOMs, want one for the binaries and one for the image", sboms)
 	}
 }

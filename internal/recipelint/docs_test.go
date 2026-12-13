@@ -20,6 +20,8 @@ const (
 	changelogPath       = "../../CHANGELOG.md"
 	docsDir             = "../../docs"
 	releaseWorkflowFile = "../../.github/workflows/release.yml"
+	// buildWorkflowFile builds the files release.yml publishes.
+	buildWorkflowFile = "../../.github/workflows/build.yml"
 	// fakeBinary stands for the released binary when the install block runs.
 	// It prints installedMark.
 	installedMark = "the installed costroid ran"
@@ -278,9 +280,9 @@ func TestInstallPageBlockIsComplete(t *testing.T) {
 	if !strings.Contains(binary, "`shasum -a 256 -c` takes the place of `sha256sum -c`") {
 		t.Error("the binary section does not give macOS's checksum command")
 	}
-	match := releaseTargets.FindStringSubmatch(read(t, releaseWorkflowFile))
+	match := releaseTargets.FindStringSubmatch(read(t, buildWorkflowFile))
 	if match == nil {
-		t.Fatal("release.yml lists no targets")
+		t.Fatal("build.yml lists no targets")
 	}
 	for _, target := range strings.Fields(match[1]) {
 		if asset := "costroid-" + strings.ReplaceAll(target, "/", "-"); !strings.Contains(binary, "`"+asset+"`") {

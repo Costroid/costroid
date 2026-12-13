@@ -12,20 +12,40 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// releaseJob is one job of release.yml, with what it waits for and what its
-// token may do.
+// releaseJob is one job of release.yml or build.yml, with what it waits for,
+// what its token may do and the workflow it calls.
 type releaseJob struct {
 	name        string
 	needs       []string
 	permissions map[string]string
 	steps       []releaseStep
+	uses        string
+	with        map[string]string
 }
 
 // releaseJobs reads release.yml's jobs in the order the file lists them.
 func releaseJobs(t *testing.T) []releaseJob {
 	t.Helper()
+	return workflowJobs(t, "release.yml")
+}
+
+// buildJob reads one job of build.yml.
+func buildJob(t *testing.T, name string) releaseJob {
+	t.Helper()
+	for _, job := range workflowJobs(t, buildWorkflow) {
+		if job.name == name {
+			return job
+		}
+	}
+	t.Fatalf("%s has no %s job", buildWorkflow, name)
+	return releaseJob{}
+}
+
+// workflowJobs reads a workflow's jobs in the order the file lists them.
+func workflowJobs(t *testing.T, name string) []releaseJob {
+	t.Helper()
 	var root yaml.Node
-	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, "release.yml")), &root); err != nil {
+	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, name)), &root); err != nil {
 		t.Fatal(err)
 	}
 	var jobs *yaml.Node
@@ -35,7 +55,7 @@ func releaseJobs(t *testing.T) []releaseJob {
 		}
 	}
 	if jobs == nil {
-		t.Fatal("release.yml has no jobs")
+		t.Fatalf("%s has no jobs", name)
 	}
 	var found []releaseJob
 	for i := 0; i+1 < len(jobs.Content); i += 2 {
@@ -43,11 +63,13 @@ func releaseJobs(t *testing.T) []releaseJob {
 			Needs       yaml.Node         `yaml:"needs"`
 			Permissions map[string]string `yaml:"permissions"`
 			Steps       []releaseStep     `yaml:"steps"`
+			Uses        string            `yaml:"uses"`
+			With        map[string]string `yaml:"with"`
 		}
 		if err := jobs.Content[i+1].Decode(&body); err != nil {
 			t.Fatal(err)
 		}
-		job := releaseJob{name: jobs.Content[i].Value, permissions: body.Permissions, steps: body.Steps}
+		job := releaseJob{name: jobs.Content[i].Value, permissions: body.Permissions, steps: body.Steps, uses: body.Uses, with: body.With}
 		switch body.Needs.Kind {
 		case yaml.ScalarNode:
 			job.needs = []string{body.Needs.Value}
@@ -194,14 +216,8 @@ func TestImageBuildPassesTheCommit(t *testing.T) {
 		t.Errorf("the image's go build links no commit: %q", goBuild)
 	}
 
-	var image releaseJob
-	for _, job := range releaseJobs(t) {
-		if job.name == "image" {
-			image = job
-		}
-	}
 	var buildArgs string
-	for _, step := range image.steps {
+	for _, step := range buildJob(t, "image").steps {
 		if strings.HasPrefix(step.Uses, "docker/build-push-action@") {
 			buildArgs = step.With["build-args"]
 		}
@@ -214,21 +230,31 @@ func TestImageBuildPassesTheCommit(t *testing.T) {
 	}
 }
 
-// TestTheImageIsTaggedOnlyAfterItIsSigned holds the image job to a push by
-// digest, and the one command that names the image by its version to a job
-// that runs after the signing job.
+// TestTheImageIsTaggedOnlyAfterItIsSigned holds the build's image job to a
+// push by digest, and the one command that names the image by its version to a
+// job of the release that runs after the signing job.
 func TestTheImageIsTaggedOnlyAfterItIsSigned(t *testing.T) {
 	jobs := releaseJobs(t)
+	pushes := 0
+	for _, step := range buildJob(t, "image").steps {
+		if strings.HasPrefix(step.Uses, "docker/build-push-action@") {
+			pushes++
+			if step.With["push"] != "" || strings.Contains(step.With["tags"], ":") {
+				t.Errorf("the image job pushes a tag: push %q, tags %q", step.With["push"], step.With["tags"])
+			}
+			if !strings.Contains(step.With["outputs"], "push-by-digest=true") {
+				t.Errorf("the image job does not push by digest: %q", step.With["outputs"])
+			}
+		}
+	}
+	if pushes != 1 {
+		t.Errorf("the image job builds the image %d times, want once", pushes)
+	}
 	tagging := 0
 	for _, job := range jobs {
 		for _, step := range job.steps {
 			if strings.HasPrefix(step.Uses, "docker/build-push-action@") {
-				if step.With["push"] == "true" || strings.Contains(step.With["tags"], ":") {
-					t.Errorf("the %s job pushes a tag: push %q, tags %q", job.name, step.With["push"], step.With["tags"])
-				}
-				if !strings.Contains(step.With["outputs"], "push-by-digest=true") {
-					t.Errorf("the %s job does not push by digest: %q", job.name, step.With["outputs"])
-				}
+				t.Errorf("release.yml's %s job builds an image, which only %s does", job.name, buildWorkflow)
 			}
 			if strings.Contains(step.Run, "imagetools create") {
 				tagging++

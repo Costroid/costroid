@@ -1,0 +1,133 @@
+# Builds a release's files and image through build.yml, as a release does, and
+# checks the provenance it attests. It runs on a pull request that changes how a
+# release is built, and on demand. It creates no tag, pushes no image, signs no
+# file with cosign and publishes no release. The attestations it makes name the
+# pull request's ref, so a check for a release's tag refuses them.
+name: release-dry-run
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - .github/workflows/release.yml
+      - .github/workflows/release-dry-run.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-dry-run-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION: 1.27.5
+  # slsa-framework/verifier, the SLSA project's verifier for provenance in
+  # Sigstore bundles, at its release of 2026-11-22.
+  SLSA_VERIFIER: github.com/slsa-framework/verifier@v0.1.2
+
+jobs:
+  # A pull request from a fork gets no OIDC token, so it cannot attest.
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    uses: ./.github/workflows/build.yml
+    with:
+      version: 0.0.0-dryrun.${{ github.run_number }}
+      push: false
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      attestations: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: binaries
+          path: dist
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Install the SLSA verifier
+        run: GOBIN="$RUNNER_TEMP/bin" go install "$SLSA_VERIFIER" && echo "$RUNNER_TEMP/bin" >>"$GITHUB_PATH"
+      # Each file must carry provenance signed by build.yml at this run's ref
+      # and commit, on a runner GitHub hosts.
+      - name: Verify each file's provenance with the GitHub CLI
+        working-directory: dist
+        run: |
+          mkdir -p ../verified
+          while read -r _ file; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA" \
+              --deny-self-hosted-runners --format json >"../verified/$file.json" </dev/null
+            echo "$file: verified"
+          done < <(cat SHA256SUMS; sha256sum SHA256SUMS)
+      - name: Verify the binary's and the image's provenance with the SLSA verifier
+        run: |
+          signer="sigstore::https://token.actions.githubusercontent.com::https://github.com/$GITHUB_REPOSITORY/.github/workflows/build.yml@$GITHUB_REF"
+          builder="https://github.com/$GITHUB_REPOSITORY/.github/workflows/build.yml"
+          jq '.[0].attestation.bundle' verified/costroid-linux-amd64.json >binary.sigstore.json
+          verifier build --require-signatures --signer "$signer" --level 3 --skip-buildtype-checks \
+            --param "expected_source:github.com/$GITHUB_REPOSITORY" --param "trusted_builders:[$builder]" \
+            binary.sigstore.json dist/costroid-linux-amd64
+          gh api "repos/$GITHUB_REPOSITORY/attestations/$DIGEST" \
+            --jq '[.attestations[].bundle | select(.dsseEnvelope.payload | @base64d | fromjson | .predicateType == "https://slsa.dev/provenance/v1")][0]' >image.sigstore.json
+          verifier build --require-signatures --signer "$signer" --level 3 --skip-buildtype-checks \
+            --param "expected_source:github.com/$GITHUB_REPOSITORY" --param "trusted_builders:[$builder]" \
+            --subject "$DIGEST" image.sigstore.json
+      # The checks above must fail on provenance that another workflow signed,
+      # and on this run's files when a release's tag is asked for. Release
+      # 1.0.0-alpha.48's install script carries provenance that release.yml
+      # signed, from before build.yml existed.
+      - name: Refuse provenance from another signer or another ref
+        env:
+          RELEASED: https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.48/costroid-install.sh
+        run: |
+          curl -fsSL --retry 3 -o released-install.sh "$RELEASED"
+          gh attestation verify released-install.sh --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" >/dev/null
+          if gh attestation verify released-install.sh --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml"; then
+            echo "::error::provenance that release.yml signed passed as build.yml's"
+            exit 1
+          fi
+          if gh attestation verify dist/costroid-linux-amd64 --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" --source-ref refs/tags/v0.0.0; then
+            echo "::error::a dry run's file passed as a release's"
+            exit 1
+          fi
+      - name: Show the provenance
+        run: |
+          {
+            echo "## Provenance of costroid-linux-amd64"
+            echo
+            echo '```json'
+            jq '.[0].verificationResult.statement' verified/costroid-linux-amd64.json
+            echo '```'
+            echo
+            echo "## Signing certificate"
+            echo
+            echo '```json'
+            jq '.[0].verificationResult.signature.certificate | {subjectAlternativeName, buildSignerURI, buildSignerDigest, runnerEnvironment, sourceRepositoryURI, sourceRepositoryRef, sourceRepositoryDigest, runInvocationURI}' verified/costroid-linux-amd64.json
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-provenance
+          path: |
+            verified
+            binary.sigstore.json
+            image.sigstore.json
+          if-no-files-found: error
+          retention-days: 7
