@@ -165,7 +165,7 @@ mint may still be waiting for the request, so close waits --retry-after, no
 time by default, and deletes once more. The recipe runs close after mint, so
 it waits none. When COSTROID_INGEST_URL is set,
 close first blocks the key, so nothing spends on it, then reads what the
-gateway counted on it, waiting up to 30 seconds for the figure to settle,
+gateway counted on it, waiting up to 60 seconds for the figure to settle,
 and attests it to that ledger under the job's OIDC token, for
 COSTROID_INGEST_AUDIENCE, which needs id-token: write, before it deletes the
 key. When the gateway does not block the key, as when the admin key may not
@@ -230,6 +230,20 @@ const (
 	// writes.
 	gatewaySpendSettle = 30 * time.Second
 	gatewaySpendStable = 12 * time.Second
+	// Close states the figure to a ledger and Costroid Platform, which keep
+	// the first figure they take for a key, so it waits longer than run,
+	// which only compares. Each LiteLLM worker queues spend and writes its
+	// queue on a schedule of its own, so after one worker's write moves the
+	// figure another can write up to 15 seconds later: the figure must hold
+	// longer than that. With use_redis_transaction_buffer set, a worker writes
+	// its queue to Redis and the worker that holds the lock writes Redis to
+	// the store, each on its own schedule, so a figure can reach the store up
+	// to 30 seconds after the block and the store's own time
+	// (_commit_spend_updates_to_db_with_redis in
+	// litellm/proxy/db/db_spend_update_writer.py, v1.108.1). A figure that
+	// has not moved counts as settled only after closeSpendSettle.
+	closeSpendSettle = 60 * time.Second
+	closeSpendStable = 20 * time.Second
 )
 
 func gatewayCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
@@ -933,7 +947,7 @@ func gatewayClose(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	}
 	counter := gateway.Counter{
 		Client: gateway.NewClient(*address), AdminKey: admin, Run: binding,
-		Poll: gatewayPoll, Stable: gatewaySpendStable, Settle: gatewaySpendSettle,
+		Poll: gatewayPoll, Stable: closeSpendStable, Settle: closeSpendSettle,
 	}
 	return closeKey(ctx, counter, *retry, &http.Client{Timeout: 30 * time.Second}, *triggering, *sendFor, stdout, stderr)
 }
