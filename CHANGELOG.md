@@ -2,6 +2,45 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.48 (2026-12-13)
+
+### Read this if you send a gateway's count to a ledger or to Costroid Platform
+
+`costroid gateway close --for-triggering-run` could state a key's count below what the key spent. A ledger and Costroid Platform keep the first figure close states for a key and never a later one, so such a figure stood, and a pull request's figure that adds up the gateway's counts held less than the run spent. The provider's bill was never affected.
+
+- Close took the figure as settled once a write had moved it and it then held for 12 seconds, or once it had not moved for 30 seconds. LiteLLM gives each of its workers a spend queue of its own, written on a schedule of its own, every 10 to 15 seconds. So one worker's write could move the figure and another's land up to 15 seconds later, and close stated the first worker's share. With `use_redis_transaction_buffer` set, a figure can reach LiteLLM's store more than 30 seconds after the key is blocked, and close stated USD 0 for a run that spent. On a timeline LiteLLM v1.108.1's code allows, with no slow store, the earlier close stated USD 0.012 with two workers and USD 0 with the Redis buffer, for a run that spent USD 0.018. A test now holds both.
+- Close now takes a figure as settled once it has held for 20 seconds after a move, longer than any worker waits between two writes, or once it has not moved for 60 seconds. A figure still moving when the 60 seconds end is not sent, and the warning reads `the key's spend still moved in the last 20s of a 60s wait`. `costroid run` keeps its 12 and 30 seconds: it compares the gateway's figure with the rows and states it nowhere.
+- Close can now take about 5 and a half minutes, up from about 5, when a ledger or the platform answers late. The gateway recipe gives the close job 10 minutes, and `costroid lint` still flags a close job with less as `gateway-close-timeout`.
+
+What the wait still misses: a write later than LiteLLM's own schedule. A store whose writes are retried after errors, or a gateway set with `proxy_batch_write_at` in `general_settings` to write less often, can leave the figure unmoved for the whole 60 seconds, and close then states the figure from before that write. A request still running when the wait ends lands its spend after the figure is read. [`docs/gateway.md`](docs/gateway.md#when-a-ledger-or-the-platform-answers-later) states both.
+
+What to do: move the recipe's pin to this release. A figure an earlier release stated stays as it was, since neither a ledger nor the platform replaces a key's figure.
+
+### Security
+
+- Built with Go 1.27.5, which fixes four vulnerabilities in the standard library that `govulncheck` reports as reached by Costroid's code: GO-2026-7038 in `encoding/json`, GO-2026-7049 and GO-2026-7051 in `net/http`, and GO-2026-7052 in its HTTP/2 code. Every command decodes JSON, and `costroid serve` is an HTTP server, so a self-hosted `serve` should move to this release. The binary, the container image and every release file are built with it.
+
+### Breaking changes
+
+- Every job of the GitLab template runs in the image `COSTROID_JOB_IMAGE` names, `node:24-bookworm` pinned by its digest unless you set another, and no job runs `apt-get` any more. It ran `node:24-slim` and installed `curl`, `git` and CA certificates in each job. A pipeline that sets its own `image` on a job of the template needs an image that holds `bash` or `sh`, `curl`, CA certificates, `sha256sum`, `grep`, `mktemp` and `install`, and for the agent's jobs `git`, Node.js and npm. Set it in `COSTROID_JOB_IMAGE`, pinned by its digest: `costroid lint-recipes` holds an image a variable names to the value the file gives that variable.
+
+### What you can now do
+
+- Install Costroid on a runner that reaches only your own network. Fill a mirror, any https server your runners reach, with a folder for each release that holds the release's files, cosign v3.0.6 and Sigstore's trusted root, and name its base URL: `COSTROID_MIRROR` for `costroid-install.sh` and for the GitLab template, and the inputs `mirror` and `version` for Costroid's action. The install then reaches the mirror and no other host. [`docs/mirror.md`](docs/mirror.md) lists the files, the commands that fill a folder, and each host a default install reaches.
+- The signature on `SHA256SUMS` is still checked, against the same identity, tag and commit as a default install. cosign reads Sigstore's trusted root from the mirror's `trusted_root.json`, with no network, and the install refuses that file and cosign unless each matches the SHA-256 the install holds, so a mirror cannot replace the keys a signature is checked against. Nothing falls back: a mirror that does not answer or lacks a file fails the install, and no request leaves for github.com.
+- Tell which script read the mirror. The install's last line names it: `costroid: installed v<version> from <mirror>/v<version>/ at <directory>/costroid, checked by its signature`. This release's script, its action and the template pinned to it are the first to read a mirror. A script from an earlier release ignores `COSTROID_MIRROR` and fetches from GitHub, and its last line names no mirror.
+- See what an install reaches. `costroid doctor` prints one line on a repository whose workflow or template installs Costroid: the hosts a default install reaches, `github.com`, `release-assets.githubusercontent.com` and `tuf-repo-cdn.sigstore.dev`, and each mirror a step or a template names. It reads the files, tests no network, and never warns or fails on it.
+- Check a release by hand with no network: [`docs/verify.md`](docs/verify.md) adds `--trusted-root trusted_root.json` to the same cosign command.
+- `costroid lint-recipes` refuses a `COSTROID_MIRROR` in a GitLab file that is not an https URL or that names a user or a password, which the job's log would show, under the rule `mirror`.
+
+Proven on GitLab: on 2026-12-07 the end-to-end suite ran the template's own install and signature check on GitLab CE 19.5.1 over HTTPS, with the Docker executor, on a network whose only other host was a mirror. [`docs/gitlab.md`](docs/gitlab.md#tested-so-far) states what that run did not cover: an agent, whose install from npm reads the registry in `NPM_CONFIG_REGISTRY`; gitlab.com; and a runner on arm64, since the template installs `costroid-linux-amd64` alone.
+
+The trusted root is pinned: the file Sigstore's root-signing repository last changed at commit `c9bda74` of 2025-09-22, SHA-256 `6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66`. Sigstore states that the file's contents "will change without notification". On the day it changes, a release signed under the new root fails to install from a mirror, with the line that the signature does not verify, until a release that pins the new file. It is never installed unchecked. A default install reads the current root through TUF and is not affected.
+
+### Changed
+
+- [`docs/policy.md`](docs/policy.md) states the model ids `model_allowlist` reads, as the check has read them since 1.0.0-alpha.47: at most 128 characters, opening with a letter or a digit, of letters, digits and `._:/-`, with `+` or `@` but not both. A model off the list fails the rule; the verdict names only models of letters, digits and `._:/+-`, so a model with `@` fails it unnamed. The page stated the narrower set. No verdict changes.
+
 ## 1.0.0-alpha.47 (2026-12-07)
 
 ### Read this if a gateway or a cloud gives your models names of their own
