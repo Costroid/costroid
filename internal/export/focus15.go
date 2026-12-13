@@ -34,10 +34,14 @@ const (
 	focus15TagPrefix  = "costroid/"
 )
 
-// focus15Columns are the file's columns: every FOCUS 1.5 column a row fills,
-// in the specification's alphabetical order, then the custom columns. Each
-// FOCUS column has the data type of its Cost and Usage column table.
-var focus15Columns = []struct{ name, kind string }{
+// focus15Column is a column of the file and its FOCUS data type.
+type focus15Column struct{ name, kind string }
+
+// focus15Columns are the columns of a file of default rows: every FOCUS 1.5
+// column a row fills, in the specification's alphabetical order, then the
+// custom columns. Each FOCUS column has the data type of its Cost and Usage
+// column table.
+var focus15Columns = []focus15Column{
 	{"BilledCost", "DECIMAL"}, {"BillingAccountId", "STRING"}, {"BillingAccountName", "STRING"},
 	{"BillingCurrency", "STRING"}, {"BillingPeriodEnd", "DATETIME"}, {"BillingPeriodStart", "DATETIME"},
 	{"ChargeCategory", "STRING"}, {"ChargeClass", "STRING"}, {"ChargeDescription", "STRING"},
@@ -53,6 +57,24 @@ var focus15Columns = []struct{ name, kind string }{
 	{"SkuPriceId", "STRING"}, {"SubAccountId", "STRING"}, {"SubAccountName", "STRING"},
 	{"Tags", "JSON"}, {"x_CostroidCatalogVersion", "STRING"}, {"x_CostroidOvershootBound", "DECIMAL"},
 	{"x_CostroidRowId", "STRING"}, {"x_CostroidServiceTier", "STRING"},
+}
+
+// focus15StrictColumns are the columns of a file of strict rows: the default
+// file's, with x_CostroidMeasuredCost in its alphabetical place among the
+// custom columns. The columns differ, so the schema and its id differ too.
+var focus15StrictColumns = withColumn(focus15Columns, focus15Column{focus.ColumnMeasuredCost, "DECIMAL"})
+
+// withColumn is the columns with one more custom column, placed before the
+// first custom column whose name sorts after it, so the custom columns stay in
+// name order.
+func withColumn(columns []focus15Column, added focus15Column) []focus15Column {
+	at := slices.IndexFunc(columns, func(column focus15Column) bool {
+		return strings.HasPrefix(column.name, "x_") && column.name > added.name
+	})
+	if at < 0 {
+		at = len(columns)
+	}
+	return slices.Insert(slices.Clone(columns), at, added)
 }
 
 // skuPriceDetails holds the properties a row states. ModelId is the model
@@ -130,22 +152,40 @@ type dataIndex struct {
 // row is left out, because its tokens are counted on another row, and FOCUS
 // 1.5's ConsumedQuantity "MUST NOT include tokens counted on a different row"
 // as a cache read or write.
-func writeFocus15(rows table) (Export, error) {
+//
+// A file holds rows of one profile. A file of strict rows has EffectiveCost 0
+// on every row, as the rows state it, and the figure in x_CostroidMeasuredCost,
+// so its columns, and with them its schema, are its own. A file whose rows mix
+// the two profiles is refused, with the first row of each named: some of its
+// figures would stand in EffectiveCost and the rest beside it.
+func writeFocus15(rows table, profiles []rowProfile) (Export, error) {
+	sources := rows.rows()
+	if len(profiles) != len(sources) {
+		return Export{}, fmt.Errorf("export: %d rows and the profiles of %d", len(sources), len(profiles))
+	}
+	profile, err := fileProfile(sources, profiles)
+	if err != nil {
+		return Export{}, err
+	}
+	columns := focus15Columns
+	if profile == focus.ProfileStrict {
+		columns = focus15StrictColumns
+	}
 	records := make([][]string, 0, len(rows.records))
 	omitted := 0
-	for _, source := range rows.rows() {
+	for i, source := range sources {
 		if focus.TokenClass(source.cell("SkuMeter")).Informational() {
 			omitted++
 			continue
 		}
-		record, err := focus15Record(source)
+		record, err := focus15Record(source, columns, profiles[i].measured)
 		if err != nil {
 			return Export{}, err
 		}
 		records = append(records, record)
 	}
-	header := make([]string, len(focus15Columns))
-	for i, column := range focus15Columns {
+	header := make([]string, len(columns))
+	for i, column := range columns {
 		header[i] = column.name
 	}
 	body, err := csvFile(header, records)
@@ -153,7 +193,7 @@ func writeFocus15(rows table) (Export, error) {
 		return Export{}, err
 	}
 	instance := datasetInstance{DatasetInstanceID: derivedID(focus15Generator + " " + focus15Instance), DatasetInstanceName: focus15Instance, FocusDatasetID: focus15Dataset}
-	schema, err := focus15SchemaOf(instance.DatasetInstanceID)
+	schema, err := focus15SchemaOf(instance.DatasetInstanceID, columns)
 	if err != nil {
 		return Export{}, err
 	}
@@ -177,8 +217,34 @@ func writeFocus15(rows table) (Export, error) {
 	return Export{Files: files, OmittedInformational: omitted}, nil
 }
 
-// focus15Record is a row's cells in the file's columns.
-func focus15Record(source row) ([]string, error) {
+// fileProfile is the one profile of the file's rows, or the refusal of rows
+// that mix two, which names the first row of each.
+func fileProfile(sources []row, profiles []rowProfile) (focus.Profile, error) {
+	first := map[focus.Profile]int{}
+	for i, stated := range profiles {
+		if _, seen := first[stated.profile]; !seen {
+			first[stated.profile] = i
+		}
+	}
+	if len(first) < 2 {
+		if len(profiles) > 0 {
+			return profiles[0].profile, nil
+		}
+		return focus.ProfileDefault, nil
+	}
+	return "", &RowsError{
+		Format: Focus15,
+		Rows: []string{
+			sources[first[focus.ProfileDefault]].name() + ", the first default row",
+			sources[first[focus.ProfileStrict]].name() + ", the first strict row",
+		},
+		Reason: "a file holds rows of one profile: a default row keeps its figure in EffectiveCost, and a strict row in " + focus.ColumnMeasuredCost,
+	}
+}
+
+// focus15Record is a row's cells in the file's columns. measured is a strict
+// row's figure, which x_CostroidMeasuredCost holds.
+func focus15Record(source row, columns []focus15Column, measured string) ([]string, error) {
 	_, tags, err := orderedTags(source.cell("Tags"))
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", source.name(), err)
@@ -196,9 +262,11 @@ func focus15Record(source row) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	record := make([]string, len(focus15Columns))
-	for i, column := range focus15Columns {
+	record := make([]string, len(columns))
+	for i, column := range columns {
 		switch column.name {
+		case focus.ColumnMeasuredCost:
+			record[i] = measured
 		case "CredentialId":
 			record[i] = credential
 		case "PrincipalId":
@@ -335,9 +403,9 @@ func compactJSON(source row, column string, value any) (string, error) {
 
 // focus15SchemaOf is the schema of the file's columns. Its id is derived from
 // the version and the columns, so the same columns keep the same id.
-func focus15SchemaOf(instance string) (focus15Schema, error) {
-	definitions := make([]columnDefinition, len(focus15Columns))
-	for i, column := range focus15Columns {
+func focus15SchemaOf(instance string, columns []focus15Column) (focus15Schema, error) {
+	definitions := make([]columnDefinition, len(columns))
+	for i, column := range columns {
 		definitions[i] = columnDefinition{ColumnName: column.name, DataType: column.kind}
 		if column.kind == "DECIMAL" {
 			definitions[i].NumberScale = focus.MaxScale

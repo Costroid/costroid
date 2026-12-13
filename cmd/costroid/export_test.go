@@ -1221,6 +1221,50 @@ func TestExportFocus15RefusesAKeyAndWritesNothing(t *testing.T) {
 	}
 }
 
+// TestExportFocus15TakesAFileOfStrictRows writes a file of strict rows as
+// FOCUS 1.5 and exits 0, and refuses a file that adds one default row to
+// them: it exits 1, names the first row of each profile and writes nothing.
+// The page quotes the refusal's reason.
+func TestExportFocus15TakesAFileOfStrictRows(t *testing.T) {
+	strictRows := filepath.Join("..", "..", "internal", "focus", "testdata", "request-rows-strict.jsonl")
+	dir := filepath.Join(t.TempDir(), "focus")
+	code, stdout, stderr := runExport(t, "--rows", strictRows, "--format", "focus-1.5", "--out", dir)
+	if code != 0 || stdout != "" || !strings.Contains(stderr, "costroid: wrote 9 rows as focus-1.5 to ") {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "data", "cost-and-usage.csv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if header, _, _ := strings.Cut(string(data), "\n"); !strings.Contains(header, ",x_CostroidCatalogVersion,x_CostroidMeasuredCost,x_CostroidOvershootBound,") {
+		t.Errorf("the file's header is %s", header)
+	}
+
+	strict, err := os.ReadFile(strictRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain, err := os.ReadFile(exampleRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstDefault, _, _ := bytes.Cut(plain, []byte("\n"))
+	mixed := filepath.Join(t.TempDir(), "rows.jsonl")
+	if err := os.WriteFile(mixed, append(strict, append(firstDefault, '\n')...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dir = filepath.Join(t.TempDir(), "focus")
+	code, stdout, stderr = runExport(t, "--rows", mixed, "--format", "focus-1.5", "--out", dir)
+	line := regexp.MustCompile(`^costroid: focus-1\.5 refuses row 12 \(x_CostroidRowId [0-9a-f]{64}\), the first default row; row 1 \(x_CostroidRowId [0-9a-f]{64}\), the first strict row: a file holds rows of one profile: a default row keeps its figure in EffectiveCost, and a strict row in x_CostroidMeasuredCost\. Nothing was written\n$`)
+	if code != exitRejected || stdout != "" || !line.MatchString(stderr) {
+		t.Fatalf("exit %d: %s%s", code, stdout, stderr)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("the directory was written: %v", err)
+	}
+	troubleshootingLists(t, "a file holds rows of one profile: a default row keeps its figure in EffectiveCost, and a strict row in x_CostroidMeasuredCost")
+}
+
 // TestTheCandidatesNameIsRefusedAndNamesTheRatifiedFormat refuses the name
 // the FOCUS 1.5 format had as a candidate release before anything is written,
 // with the exit code an unknown format gets, and a line that says when the

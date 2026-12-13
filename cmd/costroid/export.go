@@ -221,8 +221,11 @@ one file for each UTC day a charge starts on`},
 				{"focus-1.5", `FOCUS 1.5, with its token and credential columns and its
 metadata, under the directory --out names. It leaves out
 the informational rows, whose tokens other rows count,
-and says how many. focus-1.5-cr, the name it had as a
-candidate release, is refused`},
+and says how many. It alone takes strict rows, written
+with --focus-profile strict, when every row is strict:
+EffectiveCost is 0 and the figure is in
+x_CostroidMeasuredCost. focus-1.5-cr, the name it had as
+a candidate release, is refused`},
 			},
 			cli.Text(`In vantage and datadog, BilledCost is the row's EffectiveCost, because a row's
 own BilledCost is 0: Costroid issues no invoice.
