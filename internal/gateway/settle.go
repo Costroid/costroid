@@ -11,6 +11,15 @@ import (
 // ended. The figure is answered beside it.
 var ErrUnsettled = errors.New("may not have settled")
 
+// Wait is a wait as the warnings name it: whole seconds as 60s, and any
+// other length as time.Duration prints it.
+func Wait(d time.Duration) string {
+	if d%time.Second == 0 {
+		return fmt.Sprintf("%ds", d/time.Second)
+	}
+	return d.String()
+}
+
 // settling is how a key's spend is read until it settles. LiteLLM queues a
 // request's spend and by default writes the queue to its store every 10 to 15
 // seconds: PROXY_BATCH_WRITE_AT, 10, plus a random 0 to 5 drawn at startup
@@ -42,7 +51,7 @@ func (s settling) settle(ctx context.Context, read func(context.Context) (Count,
 		case done(last), held && (moved || late):
 			return last, nil
 		case late:
-			return last, fmt.Errorf("gateway: the key's spend still moved in the last %s of a %s wait, so its last figure, USD %s, %w", s.stable, s.bound, last.Spend, ErrUnsettled)
+			return last, fmt.Errorf("gateway: the key's spend still moved in the last %s of a %s wait, so its last figure, USD %s, %w", Wait(s.stable), Wait(s.bound), last.Spend, ErrUnsettled)
 		}
 		select {
 		case <-ctx.Done():
