@@ -483,11 +483,11 @@ func unsettledCountIsPrinted(t *testing.T, shown string) {
 	if err := closeKey(context.Background(), counter, 0, w.ledger.Client(), false, statementPace.limit, &stdout, &stderr); err != nil {
 		t.Fatalf("%v: %s", err, stderr.String())
 	}
-	waits := " in the last " + gatewaySpendStable.String() + " of a " + gatewaySpendSettle.String() + " wait,"
+	waits := " in the last " + gateway.Wait(closeSpendStable) + " of a " + gateway.Wait(closeSpendSettle) + " wait,"
 	if !strings.Contains(shown, waits) {
-		t.Fatalf("the page does not state the waits of a job, %s and %s:\n%s", gatewaySpendStable, gatewaySpendSettle, shown)
+		t.Fatalf("the page does not state the waits of a job, %s and %s:\n%s", closeSpendStable, closeSpendSettle, shown)
 	}
-	waited := strings.Replace(shown, waits, " in the last "+counter.Stable.String()+" of a "+counter.Settle.String()+" wait,", 1)
+	waited := strings.Replace(shown, waits, " in the last "+gateway.Wait(counter.Stable)+" of a "+gateway.Wait(counter.Settle)+" wait,", 1)
 	if said := lineWith(stderr.String(), "costroid: warning: "); !docstest.Fills(waited, said) {
 		t.Errorf("close says\n%s\nand the page shows\n%s", stderr.String(), shown)
 	}

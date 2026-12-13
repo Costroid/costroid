@@ -70,7 +70,7 @@ func TestEveryDocumentedOutputIsWhatTheCommandPrints(t *testing.T) {
 			}
 			line, warned := strings.CutPrefix(lines[i], "costroid: warning: ")
 			if session == moving {
-				line = pageWaits.ReplaceAllString(line, " in the last "+session.Stable.String()+" of a "+session.Settle.String()+" wait,")
+				line = pageWaits.ReplaceAllString(line, " in the last "+gateway.Wait(session.Stable)+" of a "+gateway.Wait(session.Settle)+" wait,")
 			}
 			if !warned || !slices.ContainsFunc(got.result.Report.Warnings, func(warning string) bool { return docstest.Fills(line, warning) }) {
 				t.Errorf("under %q the page shows\n%s\nand the run warns\n%s", shown.heading, lines[i], strings.Join(got.result.Report.Warnings, "\n"))
