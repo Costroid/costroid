@@ -28,6 +28,8 @@ helm install costroid deploy/helm/costroid --set image.tag=1.0.0-alpha.48 \
   --set oidcAudience=https://costroid.example --set 'bindings={github-owner:7204411}'
 ```
 
+The chart in this repository names the release before the one tagged at its commit, because a release's pin lands after its tag, so set `image.tag` as above. Releases tagged after 2026-12-13 also carry the chart packaged as that release, `costroid-<version>.tgz`, signed and attested like the binaries, as [`docs/verify.md`](verify.md) describes. Its `appVersion` is that release, so it runs that release's image with no `image.tag`.
+
 The chart starts its own Postgres and makes one Secret, which it keeps across upgrades. `helm uninstall` leaves the Secret and Postgres's volume, so an install of the same release name in the same namespace opens the same ledger. To start empty, delete both: the Secret `<release>-costroid` and the claim `data-<release>-costroid-postgres-0`.
 
 A chart from an earlier release deletes the Secret on uninstall. Run `helm upgrade` with this chart before you uninstall, and the Secret is kept.
