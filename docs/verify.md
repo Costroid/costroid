@@ -2,7 +2,7 @@
 
 Every release carries its binaries, `SHA256SUMS`, an SPDX SBOM and one Sigstore bundle per file. Costroid's release workflow signs each file with cosign, keyless, under its own GitHub Actions identity. The image is signed the same way. Each release also carries SLSA build provenance for each file and for the image, as GitHub artifact attestations. Releases tagged before 2026-11-08 carry none (the last of them was tagged 2026-11-07 17:40 UTC), so `gh attestation verify` fails on them.
 
-Each release also carries `NOTICE`, which lists the modules the binaries link and their licences, and `LICENSE`. `SHA256SUMS` names both, each is signed and attested like a binary, and the image holds the same two files in `/usr/share/doc/costroid/`.
+Each release also carries `NOTICE`, which lists the modules the binaries link and their licences, and `LICENSE`. `SHA256SUMS` names both, each is signed and attested like a binary, and the image holds the same two files in `/usr/share/doc/costroid/`. Releases tagged after 2026-12-13 also carry the Helm chart packaged as that release, `costroid-<version>.tgz`, summed, signed and attested the same way.
 
 The commands below check `1.0.0-alpha.48`. Replace the version in every line for another release.
 

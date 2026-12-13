@@ -148,8 +148,8 @@ type releaseWorkflow struct {
 }
 
 // TestReleaseUploadsNoticeAndLicense runs the release build's and the release
-// workflow's own shell steps on a stand-in build, with cosign and gh replaced
-// by recorders, from the binaries the build writes to the files gh
+// workflow's own shell steps on a stand-in build, with helm, cosign and gh
+// replaced by recorders, from the binaries the build writes to the files gh
 // uploads. Every file uploaded is one the build attested and cosign signed.
 func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 	var release, build releaseWorkflow
@@ -178,6 +178,8 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 	for _, tool := range []string{"cosign", "gh"} {
 		stub(t, tools, tool, "echo \""+tool+" $*\" >>\""+recorded+"\"\n")
 	}
+	// helm package <chart> --version <v> --app-version <v> --destination <dir>
+	stub(t, tools, "helm", "echo \"helm $*\" >>\""+recorded+"\"\nprintf chart >\"$8/costroid-$4.tgz\"\n")
 	const version = "1.0.0-alpha.99"
 	env := append(os.Environ(),
 		"PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"),
@@ -238,7 +240,7 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 	runStep(t, *sign, work, env)
 	runStep(t, *publish, work, env)
 	calls := string(read(t, recorded))
-	for _, name := range append([]string{"SHA256SUMS"}, shipped...) {
+	for _, name := range append([]string{"costroid-" + version + ".tgz", "SHA256SUMS"}, shipped...) {
 		if !files.names[name] {
 			t.Errorf("the provenance attestation does not name %s", name)
 		}

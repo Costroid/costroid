@@ -200,6 +200,25 @@ jobs:
         run: |
           helm lint --strict deploy/helm/costroid
           helm lint --strict deploy/helm/costroid --values deploy/helm/costroid/ci/external-postgres-values.yaml
+      # A release ships the chart that build.yml packages. Packaged for a
+      # release, it must run that release's image when image.tag is empty.
+      - name: Package the chart as a release does and read its image back
+        env:
+          VERSION: 1.0.0-alpha.99
+        run: |
+          yq -r '.jobs.binaries.steps[] | select(.name == "Package the chart as this release") | .run' .github/workflows/build.yml >package.sh
+          if [[ ! -s package.sh ]]; then
+            echo "::error::build.yml's binaries job has no step that packages the chart"
+            exit 1
+          fi
+          mkdir dist
+          bash -e -o pipefail package.sh
+          image=$(helm template costroid "dist/costroid-$VERSION.tgz" --set oidcAudience=https://costroid.example --set 'bindings={github-owner:7204411}' |
+            yq -r 'select(.kind == "Deployment" and .metadata.name == "costroid-costroid") | .spec.template.spec.containers[0].image')
+          if [[ $image != "ghcr.io/costroid/costroid:$VERSION" ]]; then
+            echo "::error::the chart packaged as $VERSION runs $image"
+            exit 1
+          fi
 
   # Installs the chart on a kind cluster in both its shapes, from an image
   # built from this commit, sends one recorded run's rows and reads the pull

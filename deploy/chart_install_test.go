@@ -80,3 +80,25 @@ func TestTheChartsStartupProbeOutlastsTheServicesWait(t *testing.T) {
 		t.Errorf("docs/ledger.md does not say %q", pair)
 	}
 }
+
+// TestTheReleasePackagesTheChartWithTheHelmCIInstallsIt holds the helm that
+// build.yml packages a release's chart with to the release and SHA-256 the
+// chart-install job installs.
+func TestTheReleasePackagesTheChartWithTheHelmCIInstallsIt(t *testing.T) {
+	var ci, build struct {
+		Env  map[string]string `yaml:"env"`
+		Jobs map[string]struct {
+			Env map[string]string `yaml:"env"`
+		} `yaml:"jobs"`
+	}
+	for name, workflow := range map[string]any{"ci.yml": &ci, buildWorkflow: &build} {
+		if err := yaml.Unmarshal(read(t, filepath.Join(workflows, name)), workflow); err != nil {
+			t.Fatal(err)
+		}
+	}
+	installed := [2]string{ci.Env["HELM_VERSION"], ci.Jobs["chart-install"].Env["HELM_SHA256"]}
+	packaged := [2]string{build.Env["HELM_VERSION"], build.Env["HELM_SHA256"]}
+	if installed[0] == "" || installed[1] == "" || packaged != installed {
+		t.Errorf("build.yml packages with helm %v; the chart-install job installs %v", packaged, installed)
+	}
+}
