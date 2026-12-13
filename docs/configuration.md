@@ -42,7 +42,7 @@ policy:
 
 A file that is empty, `~`, `null` or only `---` reads as no file. A section written with no value, such as `approval:` alone or `policy: ~`, reads as that section's defaults. `validate`, the report, `costroid policy` and `costroid approve` read both the same way.
 
-`approval.expires_days` is a whole number of days from 1 to 90. An unquoted `7.0` is a YAML float, so it is a problem.
+`approval.expires_days` is a whole number of days from 1 to 90, written in plain digits and unquoted, such as `7`. Unlike an amount, a quoted `"7"` is a problem, and so are `7.0`, hex such as `0x7`, octal such as `0o7` or `017`, an underscore such as `1_0`, and a sign. A leading zero is octal in YAML, so `017` would read as 15 days.
 
 `policy.models` must list distinct model ids, each of at most 128 characters, or prefixes that end in `*`. Each entry is read only as a YAML string: an unquoted `2026-11-14` is a date and `!x codex` carries a tag, so each is a problem. An alias such as `*shared` reads as the value `&shared` marks.
 

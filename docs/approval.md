@@ -43,7 +43,7 @@ approval:
   expires_days: 7
 ```
 
-`allow_author` is `true` or `false`. `expires_days` is a whole number from 1 to 90. A key outside these two, or a value outside its range, means no approval counts until the file is fixed, and the job's log says so.
+`allow_author` is `true` or `false`. `expires_days` is a whole number from 1 to 90, in plain digits such as `7`: `7.0`, `017` and `"7"` are not read. A key outside these two, or a value outside its range or written another way, means no approval counts until the file is fixed, and the job's log says so.
 
 ## What the check shows
 

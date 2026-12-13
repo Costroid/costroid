@@ -828,12 +828,14 @@ the schema allows.`,
 	Examples: []string{"costroid validate", "costroid validate base.yml", "costroid validate --json"},
 	Flags:    []cli.Row{{"--json", "print what validate found as one JSON object"}},
 	Sections: []cli.Section{
-		{Heading: "What it checks and prints", Body: []cli.Block{cli.Text(`A policy amount is a plain decimal, quoted or not: 5, 5.0 and "2.50" are
-valid, and an amount written another way, such as 1e3, is a problem. An
-approval.expires_days that YAML reads as a float, such as 7.0, is a problem
-too, because the check refuses it. validate
-prints one line per problem, or valid. With no file named and no costroid.yml
-here, it says the defaults apply.
+		{Heading: "What it checks and prints", Body: []cli.Block{cli.Text(`A policy amount is a plain decimal of at most 12 fractional digits, quoted
+or not: 5, 5.0 and "2.50" are valid, and an amount written another way, such
+as 1e3, is a problem. approval.expires_days is a whole number of days from 1
+to 90, in plain digits and unquoted: 7 is valid, and 7.0, 017 and "7" are
+problems. YAML reads 017 as 15.
+
+validate prints one line per problem, or valid. With no file named and no
+costroid.yml here, it says the defaults apply.
 
 With - in place of a file, validate reads standard input.
 
