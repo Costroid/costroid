@@ -129,15 +129,15 @@ func TestTheDocsCallTheFirewallTheStrongerControl(t *testing.T) {
 	}
 }
 
-// TestWorkflowsPassTheRecipeLinter puts the four workflows under the pin rules.
+// TestWorkflowsPassTheRecipeLinter puts the five workflows under the pin rules.
 // A release signs with its OIDC identity, so id-token-scope, a rule about agents,
-// does not apply to it. No agent runs in either file.
+// does not apply to it. No agent runs in any of them.
 func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	report, err := recipelint.Lint([]string{workflows})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 4 {
+	if report.Files != 5 {
 		t.Fatalf("linted %d files", report.Files)
 	}
 	for _, finding := range report.Findings {
@@ -152,7 +152,7 @@ func TestEveryActionIsPinnedBySHAWithItsRelease(t *testing.T) {
 	uses := regexp.MustCompile(`uses:\s*(\S+)(.*)`)
 	full := regexp.MustCompile(`@[0-9a-f]{40}$`)
 	release := regexp.MustCompile(`^\s*# v[0-9]`)
-	for _, name := range []string{"ci.yml", "release.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", "sigstore-root.yml"} {
 		found := 0
 		for _, match := range uses.FindAllSubmatch(read(t, filepath.Join(workflows, name)), -1) {
 			found++

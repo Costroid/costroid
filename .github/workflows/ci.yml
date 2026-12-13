@@ -243,6 +243,39 @@ jobs:
           cd catalog/0.4.6
           sha256sum --check --strict SHA256SUMS
 
+  # Runs the release workflow's check of SHA256SUMS under the pinned trusted
+  # root, with no network, on the files of a published release. A change to
+  # the pinned root, or to the check, that would stop the next release shows
+  # here first. When Sigstore's root moves on and the pinned root no longer
+  # verifies 1.0.0-alpha.48, name a release the new root verifies.
+  release-root:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Run the release's check on the files of 1.0.0-alpha.48
+        env:
+          RELEASE: https://github.com/Costroid/costroid/releases/download/v1.0.0-alpha.48
+          TAG: v1.0.0-alpha.48
+          TAGGED: 29118a8b07775c07c253860ab3e69c2e945eda7c
+        run: |
+          mkdir dist
+          for file in SHA256SUMS SHA256SUMS.sigstore.json costroid-install.sh; do
+            curl -fsSL --retry 3 -o "dist/$file" "$RELEASE/$file"
+          done
+          yq -r '.jobs.sign.steps[] | select((.run // "") | contains("--trusted-root")) | .run' source/.github/workflows/release.yml >check.sh
+          if [[ ! -s check.sh ]]; then
+            echo "::error::release.yml's sign job has no step that verifies under --trusted-root"
+            exit 1
+          fi
+          GITHUB_SHA=$TAGGED bash -e -o pipefail check.sh
+
   dco:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04

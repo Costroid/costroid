@@ -317,3 +317,109 @@ func TestReleaseNotesOpenWithTheVersionsChanges(t *testing.T) {
 		})
 	}
 }
+
+// TestAReleaseStopsWhenThePinnedRootCannotVerifyIt runs the sign job's check
+// of SHA256SUMS against stand-ins for sudo, unshare and cosign. The release
+// goes on only when the trusted root in the repository is the one the
+// release's install script pins, and cosign verifies SHA256SUMS under that
+// root, at the release's tag and commit, in a network namespace of its own.
+// The check runs after the files are signed and before the job hands them on.
+func TestAReleaseStopsWhenThePinnedRootCannotVerifyIt(t *testing.T) {
+	var sign releaseJob
+	for _, job := range releaseJobs(t) {
+		if job.name == "sign" {
+			sign = job
+		}
+	}
+	step := stepRunning(t, sign, "--trusted-root")
+	order := map[string]int{}
+	for i, s := range sign.steps {
+		switch {
+		case strings.Contains(s.Run, "cosign sign-blob"):
+			order["sign"] = i
+		case s.Run == step.Run:
+			order["check"] = i
+		case strings.HasPrefix(s.Uses, "actions/upload-artifact@"):
+			order["hand on"] = i
+		}
+	}
+	if !(order["sign"] < order["check"] && order["check"] < order["hand on"]) {
+		t.Errorf("the sign job signs at step %d, checks at %d and hands the files on at %d", order["sign"], order["check"], order["hand on"])
+	}
+
+	const (
+		version = "1.0.0-alpha.49"
+		commit  = "61a5b2e3836a940838e127311ed15f3087f3d6d5"
+	)
+	root := read(t, pinnedRoot)
+	installText := read(t, installScript)
+	for name, check := range map[string]struct {
+		root, install []byte
+		cosignExit    string
+		refusal       string
+	}{
+		"the pinned root verifies SHA256SUMS": {root, installText, "0", ""},
+		"the pinned root does not verify SHA256SUMS": {root, installText, "1",
+			"::error::SHA256SUMS of v" + version + " does not verify under the pinned trusted root, so every install from a mirror would refuse it and nothing is published"},
+		"the repository holds a root the install script does not pin": {[]byte(`{"mediaType": "another root"}`), installText, "0",
+			"::error::scripts/trusted_root.json is not the trusted root costroid-install.sh pins, " + sumOf(root) + ", so nothing is published"},
+		"the install script pins no root": {root, trustedRootPin.ReplaceAll(installText, nil), "0",
+			"::error::costroid-install.sh pins no trusted root, so nothing is published"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			work := t.TempDir()
+			tools := filepath.Join(work, "tools")
+			for _, dir := range []string{tools, filepath.Join(work, "dist"), filepath.Join(work, "source", "scripts")} {
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(t, filepath.Join(work, "source", "scripts", "trusted_root.json"), check.root)
+			write(t, filepath.Join(work, "dist", "costroid-install.sh"), check.install)
+			stub(t, tools, "sudo", `exec "$@"`+"\n")
+			stub(t, tools, "unshare", `printf '%s\n' "$@" >"$STUB_UNSHARE"
+[ "$1" = --net ] && [ "$2" = -- ] || exit 2
+shift 2
+exec "$@"
+`)
+			stub(t, tools, "cosign", `printf '%s\n' "$@" >"$STUB_COSIGN"
+exit "$STUB_EXIT"
+`)
+			unshared, cosigned := filepath.Join(work, "unshare-argv"), filepath.Join(work, "cosign-argv")
+			code, output := runStepFor(t, step, work, append(os.Environ(),
+				"PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"),
+				"TAG=v"+version, "GITHUB_SHA="+commit,
+				"STUB_UNSHARE="+unshared, "STUB_COSIGN="+cosigned, "STUB_EXIT="+check.cosignExit,
+			))
+			if check.refusal == "" {
+				if code != 0 {
+					t.Fatalf("exit %d: %s", code, output)
+				}
+			} else if code == 0 || !strings.Contains(output, check.refusal) {
+				t.Fatalf("exit %d, want the refusal %q: %s", code, check.refusal, output)
+			}
+			if check.cosignExit == "1" || check.refusal == "" {
+				if !strings.HasPrefix(string(read(t, unshared)), "--net\n--\n"+filepath.Join(tools, "cosign")+"\nverify-blob\n") {
+					t.Errorf("cosign did not run in a network namespace of its own: %q", read(t, unshared))
+				}
+				argv := string(read(t, cosigned))
+				for _, want := range []string{
+					"--bundle\ndist/SHA256SUMS.sigstore.json\n",
+					"--trusted-root\nsource/scripts/trusted_root.json\n",
+					"--certificate-identity\n" + releaseIdentity + version + "\n",
+					"--certificate-oidc-issuer\n" + issuer + "\n",
+					"--certificate-github-workflow-sha\n" + commit + "\n",
+				} {
+					if !strings.Contains(argv, want) {
+						t.Errorf("cosign ran without %q: %q", want, argv)
+					}
+				}
+				if !strings.HasSuffix(argv, "\ndist/SHA256SUMS\n") {
+					t.Errorf("cosign verified something other than SHA256SUMS: %q", argv)
+				}
+			} else if _, err := os.Stat(cosigned); err == nil {
+				t.Error("cosign ran on a root the install script does not pin")
+			}
+		})
+	}
+}

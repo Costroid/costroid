@@ -260,6 +260,39 @@ jobs:
           done
           retry cosign sign --yes "$IMAGE@$DIGEST"
           retry cosign attest --yes --type spdxjson --predicate ../sbom/costroid-image.spdx.json "$IMAGE@$DIGEST"
+      # An install from a mirror checks SHA256SUMS against the trusted root
+      # whose SHA-256 the install script holds, with no network. When Sigstore
+      # has changed its root since that pin, a signature it now makes can fail
+      # that check, so the release stops here, before the image is named by its
+      # version and before anything is published.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: source
+          sparse-checkout: scripts/trusted_root.json
+          sparse-checkout-cone-mode: false
+      - name: Verify SHA256SUMS under the pinned trusted root, with no network
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          root=source/scripts/trusted_root.json
+          pin=$(sed -n 's/^trusted_root_sha256=//p' dist/costroid-install.sh)
+          if [[ ! $pin =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::costroid-install.sh pins no trusted root, so nothing is published"
+            exit 1
+          fi
+          if [[ $(sha256sum <"$root" | cut -d ' ' -f 1) != "$pin" ]]; then
+            echo "::error::scripts/trusted_root.json is not the trusted root costroid-install.sh pins, $pin, so nothing is published"
+            exit 1
+          fi
+          if ! sudo unshare --net -- "$(command -v cosign)" verify-blob \
+            --bundle dist/SHA256SUMS.sigstore.json --trusted-root "$root" \
+            --certificate-identity "https://github.com/Costroid/costroid/.github/workflows/release.yml@refs/tags/$TAG" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-github-workflow-sha "$GITHUB_SHA" dist/SHA256SUMS; then
+            echo "::error::SHA256SUMS of $TAG does not verify under the pinned trusted root, so every install from a mirror would refuse it and nothing is published: move the pin to the root Sigstore serves, then release again"
+            exit 1
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-assets
