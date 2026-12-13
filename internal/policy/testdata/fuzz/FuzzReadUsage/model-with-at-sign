@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"BillingCurrency\":\"USD\",\"ListCost\":\"0\",\"Tags\":{\"costroid/model\":\"0@\"}}")
