@@ -43,31 +43,53 @@ Image signatures need cosign 3. The release workflow also attaches the image's S
 
 ## The provenance
 
-A signature says who signed a file. Provenance also says how it was built: an attestation in the SLSA provenance format names the repository, the workflow, the tag, the commit and the run that produced the file. The release workflow attests each binary, the SBOM and `SHA256SUMS`, and the image by its digest. The attestations are signed with a Sigstore certificate issued to the workflow, like the cosign signatures, and GitHub stores them beside the repository.
+A signature says who signed a file. Provenance also says how it was built: an attestation in the SLSA provenance format names the repository, the workflow, the tag, the commit and the run that produced the file. Each release attests every file it carries, `SHA256SUMS` included, and the image by its digest. The attestations are signed with a Sigstore certificate issued to the workflow that built the files, and GitHub stores them beside the repository.
 
-With the GitHub CLI signed in, in the directory that holds the download:
+The release workflow builds nothing itself. It calls [`build.yml`](../.github/workflows/build.yml), a reusable workflow, which builds the files and the image and attests them, so the certificate names `build.yml` at the release's tag.
 
-```sh
-gh attestation verify costroid-linux-amd64 --repo Costroid/costroid
-```
-
-The command hashes the file, fetches the attestations for that digest from GitHub, and checks each one's signature and certificate. It exits 0 only when an attestation of the SLSA provenance type covers the file's SHA-256 digest and was signed by a workflow in `Costroid/costroid`. A file changed after the build has another digest, and no attestation covers it.
-
-`--repo` accepts any workflow in the repository. To accept only the release workflow, at the tag you downloaded, set `VERSION` to that release and add two flags:
+With the GitHub CLI signed in, set `VERSION` to the release, and in the directory that holds the download:
 
 ```sh
 gh attestation verify costroid-linux-amd64 --repo Costroid/costroid \
-  --signer-workflow Costroid/costroid/.github/workflows/release.yml \
+  --signer-workflow Costroid/costroid/.github/workflows/build.yml \
   --source-ref "refs/tags/v$VERSION"
 ```
+
+The command hashes the file, fetches the attestations for that digest from GitHub, and checks each one's signature and certificate. It exits 0 only when an attestation of the SLSA provenance type covers the file's SHA-256 digest and was signed by `build.yml` in a run for the release's tag. A file changed after the build has another digest, and no attestation covers it. Add `--deny-self-hosted-runners` to refuse provenance from a runner GitHub does not host.
+
+Give both flags. With `--repo` alone, the command accepts provenance from any workflow in the repository. Without `--source-ref`, it also accepts a dry run of the build: a pull request that changes how a release is built runs `build.yml` on its own ref, and that run attests what it built under the same workflow's name.
+
+Releases tagged up to 2026-12-13 were attested by `release.yml` itself, not by `build.yml`. For those, give `--signer-workflow Costroid/costroid/.github/workflows/release.yml`.
 
 The image is checked by the digest the release notes name. The GitHub CLI reads the image from the registry, and its help asks that you be signed in to that registry first:
 
 ```sh
-gh attestation verify oci://ghcr.io/costroid/costroid@sha256:<digest> --repo Costroid/costroid
+gh attestation verify oci://ghcr.io/costroid/costroid@sha256:<digest> --repo Costroid/costroid \
+  --signer-workflow Costroid/costroid/.github/workflows/build.yml \
+  --source-ref "refs/tags/v$VERSION"
 ```
 
-The attestations are made in the job that signs, from the files the build jobs hand over, so they record the release workflow's run rather than the build job alone. Costroid's GitHub action does not read them. It installs a release only after the cosign check on `SHA256SUMS`, described below. Provenance is for a check by hand.
+Costroid's GitHub action does not read the provenance. It installs a release only after the cosign check on `SHA256SUMS`, described below. Provenance is for a check by hand.
+
+## What the provenance proves
+
+GitHub states that artifact attestations alone provide SLSA Build Level 2, and that a build in a reusable workflow, isolated from the workflow that calls it, can meet Build Level 3. Releases whose provenance names `build.yml` are built that way. Against the Build Level 3 requirements of SLSA 1.2, this holds for them:
+
+- Every job runs on a runner GitHub hosts, each on a fresh machine. The provenance records the runner's environment.
+- Only the job that attests holds an OIDC token, so only it can get the certificate that signs provenance. The jobs that run the build hold none. The attesting job checks out no code, downloads no file and runs no build step. It attests the SHA-256 of each file and the image's digest, which the build jobs hand it as job outputs. SLSA allows the build steps to name the subjects and their digests.
+- No build reads a cache another run wrote. Go is set up without its module and build cache, and the image build reads no cache.
+- The certificate names the workflow that asked for it, and no other workflow can get one in its name. Provenance that any other workflow signed, `release.yml` included, fails the check above.
+
+What it does not prove:
+
+- That the build instructions were reviewed. `build.yml` and `release.yml` come from the commit the tag names, in the same repository, so whoever can push a tag can change both. The provenance names that commit. Claims about how the commit was reviewed belong to SLSA's source track, and Costroid makes none.
+- Which modules, base images and actions the build used. They are pinned by checksum, digest and commit, and the SBOM lists the Go modules, but the provenance names the source commit as the build's only dependency.
+- That a rebuild gives the same bytes. The build has not been shown to be reproducible.
+- Anything beyond the platform: GitHub's runners, its OIDC tokens and its signing service are trusted.
+
+The cosign signatures are separate from the provenance. They are made under `release.yml`'s identity, after the release workflow has checked each file against the digest `build.yml` attested, and they are what the install script and the action check.
+
+The sources, read on 2026-12-13: GitHub's [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations) page for the two levels, its guide to [Build Level 3 with reusable workflows](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/increase-security-rating), and SLSA's [Build track requirements](https://slsa.dev/spec/v1.2/build-requirements) at version 1.2.
 
 ## A retried signature
 

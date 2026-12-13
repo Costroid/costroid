@@ -37,12 +37,12 @@ var (
 	buildTargets      = regexp.MustCompile(`for target in ([a-z0-9/ ]+); do`)
 )
 
-// stampedInstallScript runs the release workflow's own step that writes the
+// stampedInstallScript runs the release build's own step that writes the
 // install script for a release, and returns the script it wrote.
 func stampedInstallScript(t *testing.T) []byte {
 	t.Helper()
 	var workflow releaseWorkflow
-	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, "release.yml")), &workflow); err != nil {
+	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, buildWorkflow)), &workflow); err != nil {
 		t.Fatal(err)
 	}
 	var stamp *releaseStep
@@ -255,7 +255,7 @@ func fetchLine(t *testing.T) string {
 }
 
 // TestInstallScriptChecksTheSums runs the script a release carries, as the
-// release workflow writes it, against a scratch release, with cosign 3 on
+// release build writes it, against a scratch release, with cosign 3 on
 // PATH. It installs the binary only after cosign accepts the signature on
 // SHA256SUMS for the release's tag and commit, and only when the binary
 // matches its line, and it says each step before it takes it.
@@ -592,9 +592,9 @@ func TestInstallScriptPinsTheCosignTheGitLabTemplatePins(t *testing.T) {
 	if pins["linux-amd64"] != template.Install.Variables["COSIGN_SHA256"] {
 		t.Errorf("the script pins cosign-linux-amd64 at %s, the GitLab template at %s", pins["linux-amd64"], template.Install.Variables["COSIGN_SHA256"])
 	}
-	match := buildTargets.FindStringSubmatch(string(read(t, filepath.Join(workflows, "release.yml"))))
+	match := buildTargets.FindStringSubmatch(string(read(t, filepath.Join(workflows, buildWorkflow))))
 	if match == nil {
-		t.Fatal("release.yml builds no targets")
+		t.Fatal(buildWorkflow + " builds no targets")
 	}
 	var built []string
 	for _, target := range strings.Fields(match[1]) {

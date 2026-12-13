@@ -2,6 +2,7 @@ package deploy
 
 import (
 	"bytes"
+	"encoding/base64"
 	"os"
 	"os/exec"
 	"path"
@@ -146,19 +147,23 @@ type releaseWorkflow struct {
 	} `yaml:"jobs"`
 }
 
-// TestReleaseUploadsNoticeAndLicense runs the release workflow's own shell
-// steps on a stand-in build, with cosign and gh replaced by recorders, from the
-// binaries the build writes to the files gh uploads.
+// TestReleaseUploadsNoticeAndLicense runs the release build's and the release
+// workflow's own shell steps on a stand-in build, with cosign and gh replaced
+// by recorders, from the binaries the build writes to the files gh
+// uploads. Every file uploaded is one the build attested and cosign signed.
 func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
-	var workflow releaseWorkflow
-	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, "release.yml")), &workflow); err != nil {
-		t.Fatal(err)
+	var release, build releaseWorkflow
+	for name, workflow := range map[string]*releaseWorkflow{"release.yml": &release, buildWorkflow: &build} {
+		if err := yaml.Unmarshal(read(t, filepath.Join(workflows, name)), workflow); err != nil {
+			t.Fatal(err)
+		}
 	}
 	work := t.TempDir()
 	dist := filepath.Join(work, "dist")
 	recorded := filepath.Join(work, "recorded")
 	tools := filepath.Join(work, "tools")
-	for _, directory := range []string{dist, tools, filepath.Join(work, "changes")} {
+	outputs := filepath.Join(work, "outputs")
+	for _, directory := range []string{dist, tools, filepath.Join(work, "changes"), filepath.Join(work, "runner")} {
 		if err := os.Mkdir(directory, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -171,18 +176,17 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 		write(t, filepath.Join(dist, name), []byte(name))
 	}
 	for _, tool := range []string{"cosign", "gh"} {
-		write(t, filepath.Join(tools, tool), []byte("#!/usr/bin/env bash\necho \""+tool+" $*\" >>\""+recorded+"\"\n"))
-		if err := os.Chmod(filepath.Join(tools, tool), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		stub(t, tools, tool, "echo \""+tool+" $*\" >>\""+recorded+"\"\n")
 	}
+	const version = "1.0.0-alpha.99"
 	env := append(os.Environ(),
 		"PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"),
-		"IMAGE="+workflow.Env["IMAGE"], "DIGEST=sha256:"+strings.Repeat("0", 64),
-		"TAG=v1.0.0-alpha.99", "GH_REPO=Costroid/costroid", "GH_TOKEN=unused",
+		"IMAGE="+release.Env["IMAGE"], "DIGEST=sha256:"+strings.Repeat("0", 64),
+		"TAG=v"+version, "VERSION="+version, "GH_REPO=Costroid/costroid", "GH_TOKEN=unused",
+		"GITHUB_OUTPUT="+outputs, "RUNNER_TEMP="+filepath.Join(work, "runner"),
 	)
 
-	binaries := workflow.Jobs["binaries"].Steps
+	binaries := build.Jobs["binaries"].Steps
 	built, uploaded := -1, -1
 	for i, step := range binaries {
 		if strings.Contains(step.Run, "go build") {
@@ -205,60 +209,78 @@ func TestReleaseUploadsNoticeAndLicense(t *testing.T) {
 			t.Errorf("the binaries job hands over a %s that is not the repository's", name)
 		}
 	}
-
-	var sum, sign, publish *releaseStep
-	var subjects string
-	for i, step := range workflow.Jobs["sign"].Steps {
-		switch {
-		case strings.Contains(step.Run, ">SHA256SUMS"):
-			sum = &workflow.Jobs["sign"].Steps[i]
-		case strings.Contains(step.Run, "cosign sign-blob"):
-			sign = &workflow.Jobs["sign"].Steps[i]
-		case strings.HasPrefix(step.Uses, "actions/attest-build-provenance@") && step.With["subject-path"] != "":
-			subjects = step.With["subject-path"]
-		}
-	}
-	for i, step := range workflow.Jobs["publish"].Steps {
-		if strings.Contains(step.Run, "gh release create") {
-			publish = &workflow.Jobs["publish"].Steps[i]
-		}
-	}
-	if sum == nil || sign == nil || publish == nil || subjects == "" {
-		t.Fatal("release.yml lost the step that sums, signs, attests or publishes the files")
-	}
-	runStep(t, *sum, work, env)
 	sums := string(read(t, filepath.Join(dist, "SHA256SUMS")))
 	for _, name := range shipped {
 		if !strings.Contains(sums, sumOf(read(t, filepath.Join("..", name)))+"  "+name+"\n") {
 			t.Errorf("SHA256SUMS holds no line for the repository's %s:\n%s", name, sums)
 		}
 	}
+	files := attestedFiles(t, outputs)
 
-	attested := map[string]bool{}
-	for _, subject := range strings.Fields(subjects) {
-		matches, err := filepath.Glob(filepath.Join(work, subject))
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, match := range matches {
-			attested[filepath.Base(match)] = true
+	var hold, sign, publish *releaseStep
+	for i, step := range release.Jobs["sign"].Steps {
+		switch {
+		case strings.Contains(step.Run, "sha256sum --check"):
+			hold = &release.Jobs["sign"].Steps[i]
+		case strings.Contains(step.Run, "cosign sign-blob"):
+			sign = &release.Jobs["sign"].Steps[i]
 		}
 	}
-
+	for i, step := range release.Jobs["publish"].Steps {
+		if strings.Contains(step.Run, "gh release create") {
+			publish = &release.Jobs["publish"].Steps[i]
+		}
+	}
+	if hold == nil || sign == nil || publish == nil {
+		t.Fatal("release.yml lost the step that holds the files to their attested digests, signs or publishes them")
+	}
+	runStep(t, *hold, work, append(env, "FILES="+files.encoded))
 	runStep(t, *sign, work, env)
 	runStep(t, *publish, work, env)
 	calls := string(read(t, recorded))
-	for _, name := range shipped {
-		if !attested[name] {
+	for _, name := range append([]string{"SHA256SUMS"}, shipped...) {
+		if !files.names[name] {
 			t.Errorf("the provenance attestation does not name %s", name)
 		}
 		if !strings.Contains(calls, "cosign sign-blob --yes --bundle "+name+".sigstore.json "+name+"\n") {
 			t.Errorf("cosign did not sign %s:\n%s", name, calls)
 		}
-		if !regexp.MustCompile(`(?m)^gh release create .* dist/` + name + ` `).MatchString(calls) {
+		if !regexp.MustCompile(`(?m)^gh release create .* dist/` + regexp.QuoteMeta(name) + ` `).MatchString(calls) {
 			t.Errorf("gh release create does not upload %s:\n%s", name, calls)
 		}
 	}
+}
+
+// attested is what the binaries job hands the provenance job: the sha256sum
+// lines of every file it built and of SHA256SUMS, in base64, and their names.
+type attested struct {
+	encoded string
+	names   map[string]bool
+}
+
+// attestedFiles reads the files output the binaries job wrote to
+// GITHUB_OUTPUT.
+func attestedFiles(t *testing.T, outputs string) attested {
+	t.Helper()
+	encoded, found := "", false
+	for _, line := range strings.Split(string(read(t, outputs)), "\n") {
+		if value, ok := strings.CutPrefix(line, "files="); ok {
+			encoded, found = value, true
+		}
+	}
+	decoded, err := base64.StdEncoding.DecodeString(encoded)
+	if !found || err != nil {
+		t.Fatalf("the binaries job wrote no files output: %v", err)
+	}
+	names := map[string]bool{}
+	for _, line := range strings.Split(strings.TrimSpace(string(decoded)), "\n") {
+		sum, name, ok := strings.Cut(line, "  ")
+		if !ok || len(sum) != 64 {
+			t.Fatalf("the files output holds %q, not a line of sha256sum", line)
+		}
+		names[name] = true
+	}
+	return attested{encoded: encoded, names: names}
 }
 
 func runStep(t *testing.T, step releaseStep, work string, env []string) {
