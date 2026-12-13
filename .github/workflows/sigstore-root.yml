@@ -1,0 +1,119 @@
+name: sigstore-root
+
+# An install from a mirror checks a release's signature against Sigstore's
+# trusted root as scripts/trusted_root.json holds it, and never against the
+# root Sigstore serves that day. The install script, the action and the GitLab
+# template each pin that file's SHA-256. Sigstore can change its root at any
+# time. A release signed after such a change can then fail every install from
+# a mirror, and release.yml refuses to publish it. This workflow says so on
+# the day the root changes, before a release meets it.
+#
+# served: cosign reads the trusted root through Sigstore's TUF repository,
+# each step checked from the root cosign embeds. The job fails when those
+# bytes differ from scripts/trusted_root.json, or when cosign cannot read
+# them. It runs once a day, by hand, and on a pull request that changes the
+# pinned root.
+#
+# issue: runs when served failed on the schedule or by hand. It opens one issue
+# titled "Sigstore's trusted root check is failing", or comments on the one
+# that is open, with the run and what served printed. It closes nothing: a
+# person moves the pin, or finds why cosign could not read the root, and
+# closes the issue. It is the only job that may write issues.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/sigstore-root.yml
+      - scripts/trusted_root.json
+
+permissions: {}
+
+jobs:
+  served:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.compare.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Compare the trusted root Sigstore serves with the pinned one
+        id: compare
+        env:
+          TUF_ROOT: ${{ runner.temp }}/tuf
+        run: |
+          # cosign keeps what it reads under TUF_ROOT, in a folder named after
+          # the repository's address, with each target under targets/.
+          compare() {
+            if ! cosign initialize >"$RUNNER_TEMP/initialize.txt" 2>&1; then
+              cat "$RUNNER_TEMP/initialize.txt"
+              echo "cosign could not read the trusted root from Sigstore's TUF repository."
+              return 1
+            fi
+            local served
+            mapfile -t served < <(find "$TUF_ROOT" -path '*/targets/trusted_root.json')
+            if [[ ${#served[@]} != 1 ]]; then
+              cat "$RUNNER_TEMP/initialize.txt"
+              echo "cosign kept ${#served[@]} copies of trusted_root.json from Sigstore's TUF repository, not one."
+              return 1
+            fi
+            local targets sum pinned
+            targets=$(jq -r .signed.version "${served[0]%/targets/trusted_root.json}/targets.json")
+            sum=$(sha256sum <"${served[0]}" | cut -d ' ' -f 1)
+            pinned=$(sha256sum <scripts/trusted_root.json | cut -d ' ' -f 1)
+            if [[ $sum != "$pinned" ]]; then
+              echo "Sigstore's TUF repository serves trusted_root.json with SHA-256 $sum, as version $targets of its targets.json lists it."
+              echo "The pinned root, scripts/trusted_root.json, has SHA-256 $pinned."
+              return 1
+            fi
+            echo "Sigstore's TUF repository serves the pinned trusted root, SHA-256 $sum, as version $targets of its targets.json lists it."
+          }
+          status=0
+          compare >"$RUNNER_TEMP/report.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/report.txt"
+          echo "report=$(base64 -w0 "$RUNNER_TEMP/report.txt")" >>"$GITHUB_OUTPUT"
+          exit "$status"
+
+  issue:
+    needs: served
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue that says the check is failing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ needs.served.outputs.report }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: Sigstore's trusted root check is failing
+        run: |
+          printed=$(base64 -d <<<"$REPORT")
+          {
+            echo "The check of Sigstore's trusted root failed in $RUN. It printed:"
+            echo
+            echo '```text'
+            echo "${printed:-nothing}"
+            echo '```'
+          } >run.md
+          number=$(gh issue list --state open --limit 500 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
+          if [[ -n $number ]]; then
+            gh issue comment "$number" --body-file run.md
+            exit 0
+          fi
+          cat run.md - >issue.md <<'TEXT'
+
+          An install from a mirror checks a release's signature against `scripts/trusted_root.json`, whose SHA-256 `scripts/install.sh`, `action/install.sh` and `recipes/gitlab-ci.yml` pin. `release.yml` refuses to publish a release whose `SHA256SUMS` that root cannot verify.
+
+          To move the pin, read the root as cosign reads it: `cosign initialize`, then the copy of `trusted_root.json` it keeps under `~/.sigstore/root/`. Replace `scripts/trusted_root.json` with that file. Write its SHA-256 into the three files above and into `docs/mirror.md`, with the commit of `sigstore/root-signing` that last changed `targets/trusted_root.json`. CI holds every pin to the file.
+          TEXT
+          gh issue create --title "$TITLE" --body-file issue.md
