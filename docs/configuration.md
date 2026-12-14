@@ -19,6 +19,7 @@ comment:
 | `policy.max_p95_factor` | none | How many times the P95 of this agent's latest 20 runs on merged pull requests a run may cost, such as `2` or `"1.5"`, at least 1 and below 10000. With fewer than 20 runs the rule does not run. Unset, the rule does not run |
 | `policy.pr_budget_usd` | none | The budget a pull request's runs are held to together, in USD. Unset, the rule does not run |
 | `policy.monthly_budget_usd` | none | The budget the repository's runs are held to over a calendar month, in USD. It reads a ledger's month to date only. Unset, the rule does not run |
+| `policy.infrastructure_budget` | none | What each infrastructure estimate for a calendar month may reach, as `amount` and `currency`, both required: a plain decimal and an ISO 4217 code such as `USD`. Only an estimate in that currency is compared, and none is converted. Unset, the rule does not run |
 | `policy.models` | none | The models a run may use: exact model ids, or prefixes that end in `*`. Unset, the rule does not run |
 | `policy.enforce` | `false` | `true` ends the warn-only period now, so a run over a limit fails the check |
 | `policy.auto_demote` | `true` | `false` keeps every rule as written. Otherwise `costroid serve` lowers a cost rule's failure to a warning for 30 days once reviewers approved more than one in five of the latest pull requests it failed, as its own ledger recorded them. No rule is demoted without a ledger. [`docs/policy.md`](policy.md#demotion-by-the-override-rate) says how |

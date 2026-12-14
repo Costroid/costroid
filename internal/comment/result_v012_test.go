@@ -95,7 +95,9 @@ func TestResultV012SchemaCopyMatchesItsDigest(t *testing.T) {
 		"the pack":        {reflect.TypeFor[policy.PackRun](), document.Defs.Pack.Properties},
 		"a pack result":   {reflect.TypeFor[policy.PackResult](), document.Defs.PackResult.Properties},
 	} {
-		fromCode := slices.DeleteFunc(jsonKeys(pair.code), func(key string) bool { return slices.Contains(resultKeysAddedIn014, key) })
+		fromCode := slices.DeleteFunc(jsonKeys(pair.code), func(key string) bool {
+			return slices.Contains(resultKeysAddedIn014, key) || slices.Contains(resultKeysAddedIn016, key)
+		})
 		if fromSchema := slices.Sorted(maps.Keys(pair.schema)); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.12 states %v", name, fromCode, fromSchema)
 		}

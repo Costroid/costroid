@@ -32,9 +32,12 @@ var demotable = map[string]bool{
 	RuleRunP95:             true,
 	RulePullRequestBudget:  true,
 	RuleMonthlyBudget:      false,
-	RuleModelAllowlist:     false,
-	RuleAttribution:        false,
-	RuleCustomerPack:       false,
+	// No ledger holds an infrastructure estimate, so no record can show
+	// reviewers approving this rule's failures.
+	RuleInfrastructureBudget: false,
+	RuleModelAllowlist:       false,
+	RuleAttribution:          false,
+	RuleCustomerPack:         false,
 }
 
 // Demotable reports whether a rule's record can demote it.

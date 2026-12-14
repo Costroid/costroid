@@ -443,6 +443,7 @@ func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 	examples := map[string]Input{
 		schemaV09: states["neutral-shown"], schema: states["infrastructure"], schemaV011: states["p95-over"],
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
+		schemaV016: states["infrastructure-budget-over"],
 	}
 	for _, version := range PostedSchemas() {
 		input, known := examples[version]

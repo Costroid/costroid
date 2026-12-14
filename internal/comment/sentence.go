@@ -239,26 +239,28 @@ func packAnswered(verdict *policy.Verdict) bool {
 // leadNouns name what each rule holds a cost to, in the state a sentence
 // opens with: a budget, or a limit.
 var leadNouns = map[string]string{
-	policy.RuleRunBudget:          "budget",
-	policy.RuleRunCostThreshold:   "limit",
-	policy.RuleRunIncrease:        "limit",
-	policy.RuleRunIncreasePercent: "limit",
-	policy.RuleRunP95:             "limit",
-	policy.RulePullRequestBudget:  "budget",
-	policy.RuleMonthlyBudget:      "budget",
+	policy.RuleRunBudget:            "budget",
+	policy.RuleRunCostThreshold:     "limit",
+	policy.RuleRunIncrease:          "limit",
+	policy.RuleRunIncreasePercent:   "limit",
+	policy.RuleRunP95:               "limit",
+	policy.RulePullRequestBudget:    "budget",
+	policy.RuleMonthlyBudget:        "budget",
+	policy.RuleInfrastructureBudget: "budget",
 }
 
 // ruleNouns name each rule inside a sentence. The budget on a change's total
 // is named by ruleNoun, after the host's word for the change.
 var ruleNouns = map[string]string{
-	policy.RuleRunBudget:          "run budget",
-	policy.RuleRunCostThreshold:   "run cost limit",
-	policy.RuleRunIncrease:        "increase over baseline",
-	policy.RuleRunIncreasePercent: "percent increase over baseline",
-	policy.RuleRunP95:             "P95 limit",
-	policy.RuleMonthlyBudget:      "monthly budget",
-	policy.RuleModelAllowlist:     "model list",
-	policy.RuleAttribution:        "attribution",
+	policy.RuleRunBudget:            "run budget",
+	policy.RuleRunCostThreshold:     "run cost limit",
+	policy.RuleRunIncrease:          "increase over baseline",
+	policy.RuleRunIncreasePercent:   "percent increase over baseline",
+	policy.RuleRunP95:               "P95 limit",
+	policy.RuleMonthlyBudget:        "monthly budget",
+	policy.RuleInfrastructureBudget: "infrastructure budget",
+	policy.RuleModelAllowlist:       "model list",
+	policy.RuleAttribution:          "attribution",
 }
 
 // ruleNoun names a rule inside a sentence. request is the host's word for a
@@ -436,6 +438,8 @@ func (b telling) against(result policy.Result, said cut, over bool) (figure, lim
 	shown := b.Amounts == amountsShown
 	noun := ruleNoun(result.Rule, b.request)
 	switch result.Rule {
+	case policy.RuleInfrastructureBudget:
+		return b.infrastructureAgainst(result, over)
 	case policy.RuleModelAllowlist:
 		used := "used a model that is not on the list"
 		if len(result.Models) > 1 {

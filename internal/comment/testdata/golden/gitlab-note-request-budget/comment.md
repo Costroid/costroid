@@ -115,7 +115,7 @@ Costroid is the cost check for merge requests. [How the check decides](https://d
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "f84d18175bfb78fe6191ad65956fb930e4065a88f3d7401a64d9b0f47ffaec64",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

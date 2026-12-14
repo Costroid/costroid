@@ -59,7 +59,7 @@ func basisForms() []basisForm {
 		form("baseline", `\bAMOUNT at list (?:P95 of this agent's latest [0-9]+ runs|median of earlier runs)`),
 		// An amount a person set, named by what it is: a budget, a limit or a
 		// cap. It is no cost, so it has no cost basis.
-		form("set", `\bAMOUNT (?:(?:run|pull request|merge request|monthly) budget|run cost limit|budget|limit|cap)\b`),
+		form("set", `\bAMOUNT (?:(?:run|pull request|merge request|monthly|infrastructure) budget|run cost limit|budget|limit|cap)\b`),
 		form("set", `\bCap: AMOUNT`),
 		form("set", `\b(?:Run budget|Run cost limit): AMOUNT, from `),
 		form("set", `\b(?:at most|more than) AMOUNT over the `),
@@ -68,6 +68,8 @@ func basisForms() []basisForm {
 		// An estimate's monthly cost before the change, and what the change
 		// moves it by: the estimate is their basis.
 		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
+		// The estimate the infrastructure budget's verdict names.
+		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
 		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
 		// A figure a source states about itself, which Costroid did not compute.
 		form("stated", `\bstated AMOUNT `),

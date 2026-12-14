@@ -163,7 +163,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
   "os": "linux",
   "arch": "amd64",
   "catalog": { "version": "0.4.6", "prices_read": "2026-12-06" },
-  "result_schemas": ["costroid.result/0.9", "costroid.result/0.10", "costroid.result/0.11", "costroid.result/0.12", "costroid.result/0.13", "costroid.result/0.14", "costroid.result/0.15"],
+  "result_schemas": ["costroid.result/0.9", "costroid.result/0.10", "costroid.result/0.11", "costroid.result/0.12", "costroid.result/0.13", "costroid.result/0.14", "costroid.result/0.15", "costroid.result/0.16"],
   "config": { "file": "costroid.yml", "found": false }
 }
 ```

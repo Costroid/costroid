@@ -66,13 +66,16 @@ const (
 	RuleRunP95            = "run_p95"
 	RulePullRequestBudget = "pr_budget"
 	RuleMonthlyBudget     = "monthly_budget"
-	RuleModelAllowlist    = "model_allowlist"
-	RuleAttribution       = "attribution"
+	// RuleInfrastructureBudget holds each infrastructure estimate for a
+	// month to policy.infrastructure_budget, in the currency it states.
+	RuleInfrastructureBudget = "infrastructure_budget"
+	RuleModelAllowlist       = "model_allowlist"
+	RuleAttribution          = "attribution"
 )
 
 var ruleOrder = []string{
 	RuleRunBudget, RuleRunCostThreshold, RuleRunIncrease, RuleRunIncreasePercent, RuleRunP95,
-	RulePullRequestBudget, RuleMonthlyBudget, RuleModelAllowlist, RuleAttribution,
+	RulePullRequestBudget, RuleMonthlyBudget, RuleInfrastructureBudget, RuleModelAllowlist, RuleAttribution,
 }
 
 // runCostRules hold this run's own cost to a limit, so their results carry it.
@@ -123,6 +126,12 @@ const (
 	// ReasonNoRunRows is a run rule asked of a ledger, whose answer covers the
 	// pull request and not one run.
 	ReasonNoRunRows = "no_run_rows"
+	// ReasonNoEstimate is the infrastructure budget beside rows that hold no
+	// infrastructure estimate.
+	ReasonNoEstimate = "no_estimate"
+	// ReasonOtherPeriod is the infrastructure budget beside an estimate for
+	// a period that is not one whole calendar month.
+	ReasonOtherPeriod = "other_period"
 )
 
 var outcomes = []string{Pass, Warn, Fail, Unproven}
@@ -132,7 +141,7 @@ var reasons = []string{
 	ReasonUnattributedRows, ReasonOtherCurrency, ReasonJoinableRows,
 	ReasonOverBaseline, ReasonNoBaseline, ReasonNoLifetime, ReasonRepeatPossible,
 	ReasonNoLedger, ReasonOutsideAllowlist, ReasonUnreadableModel, ReasonOnAllowlist,
-	ReasonUnmeasuredSpend, ReasonNoRunRows,
+	ReasonUnmeasuredSpend, ReasonNoRunRows, ReasonNoEstimate, ReasonOtherPeriod,
 }
 
 // Request is everything one evaluation reads. The pack reads no clock, so At
@@ -194,8 +203,8 @@ type Verdict struct {
 	problem, packProblem error
 }
 
-// Result is one rule's outcome. LimitUSD, CostUSD, BaselineUSD and P95USD
-// are amounts, so a comment that withholds amounts drops them.
+// Result is one rule's outcome. LimitUSD, CostUSD, BaselineUSD, P95USD and
+// LimitAmount are amounts, so a comment that withholds amounts drops them.
 type Result struct {
 	Rule           string `json:"rule"`
 	Outcome        string `json:"outcome"`
@@ -224,6 +233,11 @@ type Result struct {
 	BaselineRuns *int `json:"baseline_runs,omitempty"`
 	// Models names the models off the allowlist, sorted, at most 10.
 	Models []string `json:"models,omitempty"`
+	// LimitAmount and LimitCurrency are policy.infrastructure_budget, the
+	// amount an infrastructure estimate may reach in a month, in the one
+	// currency the budget states. Only infrastructure_budget carries them.
+	LimitAmount   string `json:"limit_amount,omitempty"`
+	LimitCurrency string `json:"limit_currency,omitempty"`
 	// Demoted is the record a ledger demoted the rule by, nil unless its
 	// failure was lowered to a warning. It holds counts and an instant, so a
 	// comment that withholds amounts keeps it.
@@ -251,6 +265,7 @@ func (v Verdict) WithoutAmounts() Verdict {
 		v.Results[index].CostUSD = ""
 		v.Results[index].BaselineUSD = ""
 		v.Results[index].P95USD = ""
+		v.Results[index].LimitAmount = ""
 	}
 	if v.Pack != nil {
 		pack := *v.Pack

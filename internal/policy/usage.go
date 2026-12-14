@@ -10,9 +10,11 @@ import (
 	"maps"
 	"regexp"
 	"slices"
+	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 )
 
 const (
@@ -48,6 +50,27 @@ type Usage struct {
 	// Recording says the rows are the demo's recorded run, each marked
 	// costroid/origin recording: no spend of the person who holds the file.
 	Recording bool
+	// Estimates are the figures of the estimate rows at the basis estimate,
+	// one per currency, source and charge period, sorted. No rule but
+	// infrastructure_budget reads them.
+	Estimates []EstimateFigure
+}
+
+// EstimateFigure is the exact sum of the estimate rows that share a
+// currency, a source and a charge period.
+type EstimateFigure struct {
+	Currency string
+	Source   string
+	ListCost decimal.Decimal
+	// Start and End are the charge period, the end exclusive.
+	Start, End time.Time
+}
+
+// Monthly reports whether the figure is for one whole UTC calendar month,
+// the period policy.infrastructure_budget states an amount for.
+func (e EstimateFigure) Monthly() bool {
+	first := time.Date(e.Start.Year(), e.Start.Month(), 1, 0, 0, 0, 0, time.UTC)
+	return e.Start.Equal(first) && e.End.Equal(first.AddDate(0, 1, 0))
 }
 
 // CurrencyUsage is the rows of one currency. ListCost is their exact sum, and
@@ -107,10 +130,12 @@ func (u Usage) modelRows(settings Settings) (refused, unreadable int, outside []
 }
 
 type usageRow struct {
-	BillingCurrency string     `json:"BillingCurrency"`
-	ListCost        string     `json:"ListCost"`
-	SubAccountID    *string    `json:"SubAccountId"`
-	Tags            focus.Tags `json:"Tags"`
+	BillingCurrency   string     `json:"BillingCurrency"`
+	ListCost          string     `json:"ListCost"`
+	ChargePeriodStart string     `json:"ChargePeriodStart"`
+	ChargePeriodEnd   string     `json:"ChargePeriodEnd"`
+	SubAccountID      *string    `json:"SubAccountId"`
+	Tags              focus.Tags `json:"Tags"`
 }
 
 // tag reads a string tag, empty when it is absent or not a string.
@@ -276,10 +301,11 @@ func (r Recording) Whole() bool {
 // ErrMixedRecording.
 func ReadUsage(source io.Reader) (Usage, error) {
 	totals := map[string]*CurrencyUsage{}
+	estimates := map[estimateKey]*EstimateFigure{}
 	rows := 0
 	var recording Recording
 	err := focus.EachLine(source, func(line []byte) error {
-		read, err := add(totals, &recording, line)
+		read, err := add(totals, estimates, &recording, line)
 		if read {
 			rows++
 		}
@@ -299,13 +325,49 @@ func ReadUsage(source io.Reader) (Usage, error) {
 		usage.Currencies = append(usage.Currencies, *entry)
 	}
 	slices.SortFunc(usage.Currencies, func(a, b CurrencyUsage) int { return cmp.Compare(a.Currency, b.Currency) })
+	for _, figure := range estimates {
+		usage.Estimates = append(usage.Estimates, *figure)
+	}
+	slices.SortFunc(usage.Estimates, func(a, b EstimateFigure) int {
+		return cmp.Or(cmp.Compare(a.Currency, b.Currency), a.Start.Compare(b.Start), a.End.Compare(b.End), cmp.Compare(a.Source, b.Source))
+	})
 	return usage, nil
 }
 
+type estimateKey struct {
+	currency, source string
+	start, end       time.Time
+}
+
+// addEstimate adds an estimate row to its figure. A row at another basis
+// states no estimate, so no figure holds it. A row whose charge period does
+// not read refuses the file, as the report's reader refuses it.
+func addEstimate(estimates map[estimateKey]*EstimateFigure, row usageRow, cost decimal.Decimal) error {
+	if row.tag(focus.TagCostBasis) != focusfile.Basis {
+		return nil
+	}
+	start, err := time.Parse(focus.InstantLayout, row.ChargePeriodStart)
+	if err != nil {
+		return errors.New("ChargePeriodStart of an estimate row is not a UTC instant")
+	}
+	end, err := time.Parse(focus.InstantLayout, row.ChargePeriodEnd)
+	if err != nil || !end.After(start) {
+		return errors.New("ChargePeriodEnd of an estimate row is not a UTC instant after its start")
+	}
+	key := estimateKey{row.BillingCurrency, row.tag(focus.TagCostSource), start, end}
+	figure, found := estimates[key]
+	if !found {
+		figure = &EstimateFigure{Currency: key.currency, Source: key.source, Start: start, End: end}
+		estimates[key] = figure
+	}
+	figure.ListCost = figure.ListCost.Add(cost)
+	return nil
+}
+
 // add adds one row to its currency's totals, and reports whether it read it:
-// an estimate's row is checked as every row is, and left out, and a row from a
-// developer's machine is refused. A recorded row is read as a run's row.
-func add(totals map[string]*CurrencyUsage, recording *Recording, line []byte) (bool, error) {
+// an estimate's row is checked as every row is and added to its figure, apart
+// from every run's total, and a row from a developer's machine is refused. A recorded row is read as a run's row.
+func add(totals map[string]*CurrencyUsage, estimates map[estimateKey]*EstimateFigure, recording *Recording, line []byte) (bool, error) {
 	var row usageRow
 	if err := json.Unmarshal(line, &row); err != nil {
 		return false, err
@@ -331,7 +393,7 @@ func add(totals map[string]*CurrencyUsage, recording *Recording, line []byte) (b
 		return false, err
 	}
 	if kind == EstimateRow {
-		return false, nil
+		return false, addEstimate(estimates, row, cost)
 	}
 	entry, found := totals[row.BillingCurrency]
 	if !found {

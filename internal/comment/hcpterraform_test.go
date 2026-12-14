@@ -6,9 +6,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/hcpterraform"
+	"github.com/Costroid/costroid/internal/policy"
 )
 
 // hcpSamplePath is the cost estimate written for the tests, in the shape
@@ -56,6 +58,26 @@ func withHCPEstimate(t testing.TB, input Input, lines string) Input {
 		t.Fatal(err)
 	}
 	input.Ledger = ledger
+	return input
+}
+
+// hcpBudgetInput is the report on the golden rows and the sample estimate's
+// row in currency, under a costroid.yml that holds infrastructure estimates
+// to a USD budget of amount, with the verdict the default pack gives over
+// both at the time given.
+func hcpBudgetInput(t *testing.T, currency, amount string, at time.Time) Input {
+	t.Helper()
+	lines := hcpEstimateLines(t, currency)
+	input := withHCPEstimate(t, realInput(t), lines)
+	agent, err := os.ReadFile(goldenRowsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	usage, err := policy.ReadUsage(strings.NewReader(string(agent) + lines))
+	if err != nil {
+		t.Fatal(err)
+	}
+	input.Verdict = verdictOver(t, usage, "policy:\n  infrastructure_budget:\n    amount: \""+amount+"\"\n    currency: USD\n", policy.Unverified, at)
 	return input
 }
 
