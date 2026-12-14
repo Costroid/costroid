@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 
@@ -8,16 +9,25 @@ import (
 )
 
 // RuleInfrastructureFile names a step of Costroid's action whose estimate
-// inputs do nothing or cannot work: infrastructure-source or
-// infrastructure-optional without infrastructure-file, infrastructure-file on
-// a stage that keeps no rows, a source name the command refuses, or an
-// optional setting that is neither true nor false.
+// inputs do nothing or cannot work: another estimate input without
+// infrastructure-file, infrastructure-file on a stage that keeps no rows, a
+// source name the command refuses, an optional setting that is neither true
+// nor false, a format the action does not read, or a currency where the
+// format states its own or none where it states none.
 const RuleInfrastructureFile = "infrastructure-file"
 
 const (
 	infrastructureFileInput     = "infrastructure-file"
 	infrastructureSourceInput   = "infrastructure-source"
 	infrastructureOptionalInput = "infrastructure-optional"
+	infrastructureFormatInput   = "infrastructure-format"
+	infrastructureCurrencyInput = "infrastructure-currency"
+)
+
+// The formats infrastructure-format names.
+const (
+	focusFormat        = "focus"
+	hcpTerraformFormat = "hcp-terraform"
 )
 
 // sourceName is the rule costroid ingest-run --source holds a name to.
@@ -43,9 +53,9 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	file := field(with, infrastructureFileInput)
 	var gaps []estimateGap
 	if file == nil || strings.TrimSpace(file.Value) == "" {
-		for _, name := range []string{infrastructureSourceInput, infrastructureOptionalInput} {
+		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput} {
 			if input := field(with, name); input != nil {
-				gaps = append(gaps, estimateGap{input, name + " is set and infrastructure-file is not, so no estimate is read: set infrastructure-file to the FOCUS cost file your estimator step writes"})
+				gaps = append(gaps, estimateGap{input, name + " is set and infrastructure-file is not, so no estimate is read: set infrastructure-file to the file your estimator step writes"})
 			}
 		}
 		return gaps
@@ -59,7 +69,33 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	if optional := field(with, infrastructureOptionalInput); optional != nil && !wholeExpression.MatchString(optional.Value) && optional.Value != "true" && optional.Value != "false" {
 		gaps = append(gaps, estimateGap{optional, "infrastructure-optional is neither true nor false, so the step fails: write true to let a fork's pull request run without the file"})
 	}
-	return gaps
+	return append(gaps, formatGaps(with, file)...)
+}
+
+// formatGaps lists what is wrong with a step's infrastructure-format and
+// infrastructure-currency: a format the action does not read, a currency
+// beside a FOCUS file, which states its own, or no currency beside an HCP
+// Terraform estimate, which states none. A value that is one expression is
+// not read.
+func formatGaps(with, file *yaml.Node) []estimateGap {
+	format, currency := field(with, infrastructureFormatInput), field(with, infrastructureCurrencyInput)
+	name := focusFormat
+	if format != nil {
+		if wholeExpression.MatchString(format.Value) {
+			return nil
+		}
+		name = format.Value
+	}
+	stated := currency != nil && strings.TrimSpace(currency.Value) != ""
+	switch {
+	case name != focusFormat && name != hcpTerraformFormat:
+		return []estimateGap{{format, "infrastructure-format is neither focus nor hcp-terraform, so the step fails: write the format of the file your estimator step writes"}}
+	case name == focusFormat && stated:
+		return []estimateGap{{currency, "infrastructure-currency is set beside a FOCUS cost file, which states BillingCurrency on every row, so the step fails: set infrastructure-format to hcp-terraform, or remove the currency"}}
+	case name == hcpTerraformFormat && !stated:
+		return []estimateGap{{cmp.Or(currency, format, file), "infrastructure-format is hcp-terraform and infrastructure-currency is not set, so the step fails: HCP Terraform states no currency, so state the one its estimates are in, such as USD"}}
+	}
+	return nil
 }
 
 // estimateInputs holds each of a job's Costroid action steps to its estimate

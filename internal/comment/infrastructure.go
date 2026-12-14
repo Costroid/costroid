@@ -35,6 +35,42 @@ type InfrastructureFigure struct {
 	Period   Period
 	Cost     decimal.Decimal
 	Rows     int
+	// Stated is what the figure's rows state beside their amounts, as an
+	// estimate such as HCP Terraform's states it.
+	Stated StatedNotes
+}
+
+// StatedNotes are the notes of a figure's rows, added up: the monthly cost
+// before the change and the change, the resources no price matched, and
+// whether the workflow stated the currency.
+type StatedNotes struct {
+	// Prior and Change are nil unless every row of the figure states both.
+	Prior, Change *decimal.Decimal
+	// Resources and Unmatched add up the counts the rows state.
+	Resources, Unmatched int
+	// CurrencyStated says a row's estimate named no currency, and the
+	// workflow stated it.
+	CurrencyStated bool
+	// unstated says a row of the figure states no prior cost or no change.
+	unstated bool
+}
+
+// add adds one row's notes.
+func (s *StatedNotes) add(notes focusfile.Notes) {
+	s.Resources += notes.Resources
+	s.Unmatched += notes.Unmatched
+	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
+	switch {
+	case notes.Prior == nil || notes.Change == nil:
+		s.unstated, s.Prior, s.Change = true, nil, nil
+	case s.unstated:
+	case s.Prior == nil:
+		prior, change := *notes.Prior, *notes.Change
+		s.Prior, s.Change = &prior, &change
+	default:
+		prior, change := s.Prior.Add(*notes.Prior), s.Change.Add(*notes.Change)
+		s.Prior, s.Change = &prior, &change
+	}
 }
 
 // InfrastructureRow is one row: what the figure is for, the period it covers
@@ -124,6 +160,7 @@ func (t *infrastructureTally) add(parsed row) error {
 	}
 	figure.Cost = figure.Cost.Add(cost)
 	figure.Rows++
+	figure.Stated.add(focusfile.ReadNotes(parsed.ChargeDescription))
 	t.count++
 	if len(t.rows) < maxInfrastructureRows {
 		t.rows = append(t.rows, InfrastructureRow{
@@ -251,6 +288,9 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 			line = fmt.Sprintf("Infrastructure, %s: %s for %s, from %s.", basisWords[figure.Basis], Money(figure.Currency, figure.Cost.String()), figure.Period, figure.Source.Code())
 		}
 		section.Lines = append(section.Lines, line)
+		if stated := figure.statedLine(shown); stated != "" {
+			section.Lines = append(section.Lines, stated)
+		}
 	}
 	if len(currencies) > 1 || i.FiguresOmitted > 0 {
 		section.Apart = apartCurrenciesLine
@@ -276,6 +316,38 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 		section.Rows = append(section.Rows, cells)
 	}
 	return section
+}
+
+// statedLine says what the figure's rows state beside their amounts, empty
+// when they state nothing more: that the workflow stated the currency, what
+// the change moves, and how many resources no price matched. Withheld, it
+// names no amount.
+func (f InfrastructureFigure) statedLine(shown bool) string {
+	var sentences []string
+	if f.Stated.CurrencyStated {
+		sentences = append(sentences, fmt.Sprintf("The estimate states no currency, so %s is the currency the workflow stated.", f.Currency))
+	}
+	if shown && f.Stated.Prior != nil && f.Stated.Change != nil {
+		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
+		change := *f.Stated.Change
+		switch change.Sign() {
+		case 1:
+			sentences = append(sentences, "The change adds "+Money(f.Currency, change.String())+" a month to the estimate.")
+		case -1:
+			sentences = append(sentences, "The change takes "+Money(f.Currency, decimal.Decimal{}.Sub(change).String())+" a month off the estimate.")
+		default:
+			sentences = append(sentences, "The change does not move the estimate.")
+		}
+	}
+	switch {
+	case f.Stated.Unmatched == 1 && f.Stated.Resources == 1:
+		sentences = append(sentences, "Its one resource is unmatched, and no figure here holds its cost.")
+	case f.Stated.Unmatched == 1:
+		sentences = append(sentences, fmt.Sprintf("1 of %d resources is unmatched, and no figure here holds its cost.", f.Stated.Resources))
+	case f.Stated.Unmatched > 1:
+		sentences = append(sentences, fmt.Sprintf("%d of %d resources are unmatched, and no figure here holds their cost.", f.Stated.Unmatched, f.Stated.Resources))
+	}
+	return strings.Join(sentences, " ")
 }
 
 // estimateUnavailable is the line that says an estimate the workflow named was

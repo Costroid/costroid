@@ -152,7 +152,7 @@ func TestASourceNamesTheEstimatesOrigin(t *testing.T) {
 	}
 	for _, flag := range [][]string{{"--source", "hcp-terraform"}, {"--source", "infrastructure"}, {"--optional"}, {"--optional=false"}} {
 		args := append([]string{"ingest-run", "--from", "execution-file=" + executionFile, "--out", filepath.Join(t.TempDir(), "rows.jsonl")}, flag...)
-		if code, _, stderr := execute(t, args...); code != exitUsage || !strings.Contains(stderr, "ingest-run takes --source and --optional only with focus") {
+		if code, _, stderr := execute(t, args...); code != exitUsage || !strings.Contains(stderr, "ingest-run takes --source and --optional only with focus or hcp-terraform") {
 			t.Errorf("%v with execution-file: exit %d: %s", flag, code, stderr)
 		}
 	}
@@ -253,7 +253,7 @@ func TestARefusedFileAddsNoRow(t *testing.T) {
 // The ingest-run lines of docs/infrastructure.md's shell and YAML blocks.
 var (
 	docsCodeBlock  = regexp.MustCompile("(?ms)^```(?:sh|yaml)\n(.*?)^```")
-	docsIngestLine = regexp.MustCompile(`(?m)costroid ingest-run --from focus=.*$`)
+	docsIngestLine = regexp.MustCompile(`(?m)costroid ingest-run --from (?:focus|hcp-terraform)=.*$`)
 )
 
 // TestTheInfrastructurePageExampleParses holds the page's example to the
@@ -264,7 +264,7 @@ func TestTheInfrastructurePageExampleParses(t *testing.T) {
 		lines = append(lines, docsIngestLine.FindAllString(block[1], -1)...)
 	}
 	if len(lines) < 2 {
-		t.Fatal("docs/infrastructure.md shows no ingest-run --from focus line")
+		t.Fatal("docs/infrastructure.md shows no ingest-run --from focus or hcp-terraform line")
 	}
 	for _, line := range lines {
 		args := strings.Fields(line)[2:]

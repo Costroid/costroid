@@ -88,7 +88,7 @@ func TestActionCarriesTheInfrastructureFileIntoTheRows(t *testing.T) {
 	estimate := filepath.Join(s.root, "infrastructure.csv")
 	write(t, estimate, estimateCSV)
 
-	env := estimateStep(t, s.root, map[string]string{"infrastructure-file": estimate, "infrastructure-source": "infrastructure", "infrastructure-optional": "false"})
+	env := estimateStep(t, s.root, map[string]string{"infrastructure-file": estimate, "infrastructure-format": "focus", "infrastructure-currency": "", "infrastructure-source": "infrastructure", "infrastructure-optional": "false"})
 	if code, output := s.run("add-infrastructure.sh", env...); code != 0 {
 		t.Fatalf("exit %d: %s", code, output)
 	}
@@ -116,7 +116,7 @@ func TestActionCarriesTheInfrastructureFileIntoTheRows(t *testing.T) {
 	}
 
 	gone := filepath.Join(s.root, "not-written.csv")
-	env = estimateStep(t, s.root, map[string]string{"infrastructure-file": gone, "infrastructure-source": "infrastructure", "infrastructure-optional": "true"})
+	env = estimateStep(t, s.root, map[string]string{"infrastructure-file": gone, "infrastructure-format": "focus", "infrastructure-currency": "", "infrastructure-source": "infrastructure", "infrastructure-optional": "true"})
 	code, output := s.run("add-infrastructure.sh", env...)
 	if code != 0 || !strings.Contains(output, "the infrastructure estimate is not available") {
 		t.Fatalf("an optional file that is not there: exit %d: %s", code, output)
@@ -133,9 +133,43 @@ func TestActionCarriesTheInfrastructureFileIntoTheRows(t *testing.T) {
 		t.Errorf("the action keeps %v, not the note", kept)
 	}
 
-	env = estimateStep(t, s.root, map[string]string{"infrastructure-file": gone, "infrastructure-source": "infrastructure", "infrastructure-optional": "yes"})
+	env = estimateStep(t, s.root, map[string]string{"infrastructure-file": gone, "infrastructure-format": "focus", "infrastructure-currency": "", "infrastructure-source": "infrastructure", "infrastructure-optional": "yes"})
 	if code, output := s.run("add-infrastructure.sh", env...); code != 125 || !strings.Contains(output, "infrastructure-optional must be true or false") {
 		t.Errorf("infrastructure-optional yes: exit %d: %s", code, output)
+	}
+}
+
+func TestActionReadsAnHCPTerraformEstimateInTheCurrencyStated(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	rows := filepath.Join(s.root, "costroid-rows.jsonl")
+	estimate := filepath.Join(s.root, "cost-estimate.json")
+	write(t, estimate, read(t, "../hcpterraform/testdata/cost-estimate.json"))
+
+	env := estimateStep(t, s.root, map[string]string{"infrastructure-file": estimate, "infrastructure-format": "hcp-terraform", "infrastructure-currency": "USD", "infrastructure-source": "", "infrastructure-optional": "false"})
+	if code, output := s.run("add-infrastructure.sh", env...); code != 0 {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	var row struct {
+		ListCost        string            `json:"ListCost"`
+		BillingCurrency string            `json:"BillingCurrency"`
+		Tags            map[string]string `json:"Tags"`
+	}
+	if err := json.Unmarshal([]byte(read(t, rows)), &row); err != nil {
+		t.Fatal(err)
+	}
+	if row.ListCost != "164.27" || row.BillingCurrency != "USD" || row.Tags["costroid/cost_source"] != "hcp-terraform" {
+		t.Errorf("the row reads %+v", row)
+	}
+	for inputs, want := range map[[2]string]string{
+		{"hcp-terraform", ""}: "infrastructure-format hcp-terraform needs infrastructure-currency",
+		{"focus", "USD"}:      "infrastructure-currency is for infrastructure-format hcp-terraform",
+		{"infracost", ""}:     "infrastructure-format must be focus or hcp-terraform",
+	} {
+		env := estimateStep(t, s.root, map[string]string{"infrastructure-file": estimate, "infrastructure-format": inputs[0], "infrastructure-currency": inputs[1], "infrastructure-source": "", "infrastructure-optional": "false"})
+		if code, output := s.run("add-infrastructure.sh", env...); code != 125 || !strings.Contains(output, want) {
+			t.Errorf("%v: exit %d: %s", inputs, code, output)
+		}
 	}
 }
 
@@ -156,6 +190,10 @@ func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
 		{estimateRecipe, edit{"a source without a file", file + optional, "          infrastructure-source: hcp-terraform\n", RuleInfrastructureFile}},
 		{estimateRecipe, edit{"a source the command refuses", optional, optional + "          infrastructure-source: HCP Terraform\n", RuleInfrastructureFile}},
 		{estimateRecipe, edit{"optional neither true nor false", optional, "          infrastructure-optional: \"yes\"\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a format without a file", file + optional, "          infrastructure-format: hcp-terraform\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a format the action does not read", optional, optional + "          infrastructure-format: infracost\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a currency beside a FOCUS file", optional, optional + "          infrastructure-currency: USD\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"an HCP Terraform estimate with no currency", optional, optional + "          infrastructure-format: hcp-terraform\n", RuleInfrastructureFile}},
 		{"github-claude-code-action.yml", edit{"a file on the report", "          stage: report\n", "          stage: report\n" + file, RuleInfrastructureFile}},
 	}
 	for _, change := range edits {
@@ -168,6 +206,10 @@ func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
 				t.Errorf("costroid lint notes %v", notes)
 			}
 		})
+	}
+	stated := strings.Replace(source, optional, optional+"          infrastructure-format: hcp-terraform\n          infrastructure-currency: USD\n", 1)
+	if found := LintBytes("x.yml", []byte(stated)).Findings; slices.ContainsFunc(found, func(f Finding) bool { return f.Rule == RuleInfrastructureFile }) {
+		t.Errorf("an HCP Terraform estimate in USD: %v", found)
 	}
 	for _, kept := range []string{"${{ inputs.source }}", "hcp-terraform"} {
 		edited := strings.Replace(source, optional, optional+"          infrastructure-source: "+kept+"\n", 1)

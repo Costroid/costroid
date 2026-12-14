@@ -145,16 +145,29 @@ inputs:
     default: "false"
   infrastructure-file:
     description: >-
-      For stages run, read and all, a FOCUS cost file, as CSV, that an earlier step of the job
-      wrote: the workflow's own estimate of the change's infrastructure. Its rows join the agent's
-      before the rows are kept, with the basis estimate, and the comment states them apart from the
-      agent's figure. Empty reads none. docs/infrastructure.md describes the file.
+      For stages run, read and all, a file that an earlier step of the job wrote: the workflow's
+      own estimate of the change's infrastructure, in the format infrastructure-format names. Its
+      rows join the agent's before the rows are kept, with the basis estimate, and the comment
+      states them apart from the agent's figure. Empty reads none. docs/infrastructure.md
+      describes the file.
+    default: ""
+  infrastructure-format:
+    description: >-
+      What infrastructure-file holds: focus, a FOCUS cost file, or hcp-terraform, an HCP
+      Terraform cost estimate an earlier step saved from GET /cost-estimates/:id.
+    default: focus
+  infrastructure-currency:
+    description: >-
+      With infrastructure-format hcp-terraform, the ISO 4217 code of the estimate's amounts, such
+      as USD. HCP Terraform states none, so it is required there, and the comment says the
+      workflow stated it.
     default: ""
   infrastructure-source:
     description: >-
       What the estimate came from, as costroid/cost_source and in the comment: lower-case letters,
-      digits and single hyphens.
-    default: infrastructure
+      digits and single hyphens. Empty names it after the format: infrastructure for focus,
+      hcp-terraform for hcp-terraform.
+    default: ""
   infrastructure-optional:
     description: >-
       true lets infrastructure-file be absent, as on a fork's pull request whose estimator step
@@ -242,5 +255,7 @@ runs:
         post-review: ${{ inputs.post-review }}
         receipts: ${{ inputs.receipts }}
         infrastructure-file: ${{ inputs.infrastructure-file }}
+        infrastructure-format: ${{ inputs.infrastructure-format }}
+        infrastructure-currency: ${{ inputs.infrastructure-currency }}
         infrastructure-source: ${{ inputs.infrastructure-source }}
         infrastructure-optional: ${{ inputs.infrastructure-optional }}

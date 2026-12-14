@@ -482,6 +482,8 @@ the run left at PATH.`,
 		"                    [--claude-args TEXT]",
 		"costroid ingest-run --from focus=FILE --out rows.jsonl [--source NAME]",
 		"                    [--optional] [--billing-account ID]",
+		"costroid ingest-run --from hcp-terraform=FILE --currency CODE",
+		"                    --out rows.jsonl [--source NAME] [--optional]",
 	},
 	Examples: []string{
 		"costroid ingest-run --from execution-file=execution.json --out rows.jsonl",
@@ -491,6 +493,8 @@ the run left at PATH.`,
 		"    --since 2026-11-21T09:00:00Z",
 		"costroid ingest-run --from focus=infrastructure.csv --out rows.jsonl \\",
 		"    --optional",
+		"costroid ingest-run --from hcp-terraform=cost-estimate.json --currency USD \\",
+		"    --out rows.jsonl",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--from KIND=PATH", "the source to read"},
@@ -500,8 +504,9 @@ the run left at PATH.`,
 		{"--since T", "when the job started, in RFC 3339"},
 		{"--cap-usd N", "the cap the workflow held the run to, in USD"},
 		{"--claude-args TEXT", "the claude_args the claude-code-action step was given"},
-		{"--source NAME", "with focus, what the estimate came from, in costroid/cost_source"},
-		{"--optional", "with focus, add no rows and say why when the file is not there"},
+		{"--source NAME", "with an estimate, what it came from, in costroid/cost_source"},
+		{"--optional", "with an estimate, add no rows and say why when the file is not there"},
+		{"--currency CODE", "with hcp-terraform, the ISO 4217 code of the estimate's amounts"},
 	}, accountFlagRows, rowFlagRows),
 	Sections: []cli.Section{
 		{Heading: "Sources", Body: []cli.Block{
@@ -511,6 +516,7 @@ the run left at PATH.`,
 				{"codex-home", "the codex-home given to openai/codex-action"},
 				{"gh-aw", "the directory a gh-aw run's usage artifact was downloaded to"},
 				{"focus", "a FOCUS cost file, as CSV, that a step of the workflow wrote"},
+				{"hcp-terraform", "an HCP Terraform cost estimate, as JSON, that a step saved"},
 			},
 			cli.Text(`--since, with codex-home, is when the job started, in RFC 3339: a file last
 written before it belongs to an earlier job and is not read. --execution-file F
@@ -531,6 +537,13 @@ ChargePeriodStart and ChargePeriodEnd. The file's Tags are dropped, and
 --credential is not read: SubAccountId is the file's. --source names the
 estimate's origin, infrastructure unless given. --optional adds no rows and
 says why when FILE is not there. https://docs.costroid.com/infrastructure describes the file.`)}},
+		{Heading: "An HCP Terraform cost estimate", Body: []cli.Block{cli.Text(`--from hcp-terraform=FILE adds one row for the cost estimate an earlier step
+saved from HCP Terraform's GET /cost-estimates/:id: the workspace's proposed
+monthly cost, for the month the estimate finished in, with the basis estimate.
+The prior cost, the change and the unmatched resources are notes on the row.
+The API states no currency, so --currency is required, and the comment says
+the workflow stated it. Only a finished estimate is read. --source is
+hcp-terraform unless given, and --optional is as for focus.`)}},
 		{Heading: "The rows", Body: []cli.Block{accountHelp, rowFlagsHelp, ciHelp}},
 		{Heading: "The result object", Body: []cli.Block{resultFileHelp}},
 	},

@@ -15,29 +15,32 @@ import (
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/hcpterraform"
 )
 
-// estimateFlags are what ingest-run --from focus takes beside the file.
+// estimateFlags are what ingest-run takes beside an estimate's file.
 type estimateFlags struct {
 	// source is costroid/cost_source on every row.
 	source string
+	// currency is the code of the amounts of an estimate that states none.
+	currency string
 	// optional says a file that is not there adds no rows and ends the
 	// command with exit 0, as on a fork's pull request whose estimator step
 	// had no secret to run with.
 	optional bool
 }
 
-// ingestEstimate adds a FOCUS cost file's rows to the rows file, after any
-// rows it holds, and leaves the run's result object as it is: the rows are
-// not a run's. Every row is checked before one is written, so a refused file
-// adds nothing.
+// ingestEstimate adds the rows of an infrastructure estimate's file to the
+// rows file, after any rows it holds, and leaves the run's result object as it
+// is: the rows are not a run's. Every row is checked before one is written, so
+// a refused file adds nothing.
 func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 	// A note an earlier command left would say an estimate this one reads is
 	// not available.
 	if err := os.Remove(estimateNotePath(flags.out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	path := flags.source.path
+	kind, path := flags.source.kind.name, flags.source.path
 	info, err := os.Lstat(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && flags.estimate.optional:
@@ -45,37 +48,80 @@ func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 		writeEstimateNote(flags, stderr)
 		return nil
 	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("focus %s does not exist: the step that writes it did not run or wrote nothing. Pass --optional where that step can be skipped", path)
+		return fmt.Errorf("%s %s does not exist: the step that writes it did not run or wrote nothing. Pass --optional where that step can be skipped", kind, path)
 	case err != nil:
 		return err
 	case !info.Mode().IsRegular():
-		return fmt.Errorf("focus %s is not a regular file: write the estimate to a file of its own", path)
+		return fmt.Errorf("%s %s is not a regular file: write the estimate to a file of its own", kind, path)
 	}
 	file, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
+	read := readFocusEstimate
+	if kind == hcpTerraformKind {
+		read = readHCPTerraformEstimate
+	}
+	estimate, err := read(file, flags, stderr)
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", kind, path, err)
+	}
+	var rows bytes.Buffer
+	writer := focus.NewWriter(focus.Shaped(&rows, flags.shape))
+	for _, row := range estimate.rows {
+		if err := writer.Write(row); err != nil {
+			return fmt.Errorf("%s %s: %w", kind, path, err)
+		}
+	}
+	if err := appendRows(flags.out, rows.Bytes()); err != nil {
+		return err
+	}
+	summarizeEstimate(stderr, path, flags.out, estimate, rows.Bytes())
+	return nil
+}
+
+// readEstimate is what a reader of one kind of estimate made of its file:
+// the rows, and the line that says where their figures came from.
+type readEstimate struct {
+	rows []focus.Row
+	// from says where each figure was read from, after "each figure read
+	// from".
+	from string
+	// taggedRows counts the rows whose Tags the reader dropped.
+	taggedRows int
+}
+
+func readFocusEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (readEstimate, error) {
 	read, err := focusfile.Read(file, focusfile.Options{
 		Source:         flags.estimate.source,
 		Tags:           readCI(stderr).Tags(),
 		BillingAccount: *flags.account.billing,
 	})
 	if err != nil {
-		return fmt.Errorf("focus %s: %w", path, err)
+		return readEstimate{}, err
 	}
-	var rows bytes.Buffer
-	writer := focus.NewWriter(focus.Shaped(&rows, flags.shape))
-	for _, row := range read.Rows {
-		if err := writer.Write(row); err != nil {
-			return fmt.Errorf("focus %s: %w", path, err)
-		}
+	return readEstimate{rows: read.Rows, from: read.CostColumn, taggedRows: read.TaggedRows}, nil
+}
+
+// readHCPTerraformEstimate reads a saved answer of GET /cost-estimates/:id,
+// and prints the estimate's prior cost, change and unmatched resources, which
+// its row keeps as notes.
+func readHCPTerraformEstimate(file io.Reader, flags ingestRunFlags, stderr io.Writer) (readEstimate, error) {
+	estimate, row, err := hcpterraform.Read(file, hcpterraform.Options{
+		Currency:       flags.estimate.currency,
+		Source:         flags.estimate.source,
+		Tags:           readCI(stderr).Tags(),
+		BillingAccount: *flags.account.billing,
+	})
+	if err != nil {
+		return readEstimate{}, err
 	}
-	if err := appendRows(flags.out, rows.Bytes()); err != nil {
-		return err
-	}
-	summarizeEstimate(stderr, path, flags.out, read, rows.Bytes())
-	return nil
+	currency := flags.estimate.currency
+	cli.Say(stderr, "costroid: HCP Terraform estimate %s: %s a month before the change and %s after it, a change of %s, in the currency --currency states. %s\n",
+		estimate.ID, comment.Money(currency, estimate.Prior.String()), comment.Money(currency, estimate.Proposed.String()),
+		comment.Money(currency, estimate.Change.String()), unmatchedSentence(estimate.Unmatched, estimate.Resources))
+	return readEstimate{rows: []focus.Row{row}, from: "proposed-monthly-cost"}, nil
 }
 
 // estimateNotePath is where ingest-run --optional notes an estimate that was
@@ -144,15 +190,24 @@ func endsInLineFeed(path string, size int64) error {
 	return nil
 }
 
+// unmatchedSentence says how many of an estimate's resources no price
+// matched, so no figure holds their cost.
+func unmatchedSentence(unmatched, resources int) string {
+	if unmatched == 1 {
+		return fmt.Sprintf("1 of %d resources is unmatched, and no figure holds its cost", resources)
+	}
+	return fmt.Sprintf("%d of %d resources are unmatched, and no figure holds their cost", unmatched, resources)
+}
+
 // summarizeEstimate states what was added, one line per currency, basis,
 // source and period, as the comment states it, and counts the rows whose tags
 // were dropped.
-func summarizeEstimate(stderr io.Writer, path, out string, read focusfile.File, rows []byte) {
-	if len(read.Rows) == 0 {
+func summarizeEstimate(stderr io.Writer, path, out string, read readEstimate, rows []byte) {
+	if len(read.rows) == 0 {
 		cli.Say(stderr, "costroid: %s holds no rows, so no rows were added to %s\n", path, out)
 		return
 	}
-	cli.Say(stderr, "costroid: added %d %s from %s to %s, each figure read from %s, with the basis estimate\n", len(read.Rows), plural("row", len(read.Rows)), path, out, read.CostColumn)
+	cli.Say(stderr, "costroid: added %d %s from %s to %s, each figure read from %s, with the basis estimate\n", len(read.rows), plural("row", len(read.rows)), path, out, read.from)
 	ledger, err := comment.ReadRows(bytes.NewReader(rows))
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: %v\n", err)
@@ -163,7 +218,7 @@ func summarizeEstimate(stderr io.Writer, path, out string, read focusfile.File, 
 	if more := ledger.Infrastructure.FiguresOmitted; more > 0 {
 		cli.Say(stderr, "costroid: %d more %s\n", more, plural("figure", more))
 	}
-	if read.TaggedRows > 0 {
-		fmt.Fprintf(stderr, "costroid: warning: %d %s of %s carried Tags, which were dropped: a file can carry any tag, and the rows take the pull request's from the CI system\n", read.TaggedRows, plural("row", read.TaggedRows), path)
+	if read.taggedRows > 0 {
+		fmt.Fprintf(stderr, "costroid: warning: %d %s of %s carried Tags, which were dropped: a file can carry any tag, and the rows take the pull request's from the CI system\n", read.taggedRows, plural("row", read.taggedRows), path)
 	}
 }

@@ -223,8 +223,8 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 		}
 	}
-	if stated != 4 {
-		t.Errorf("%d golden states state an estimate, want the 4 infrastructure states", stated)
+	if stated != 6 {
+		t.Errorf("%d golden states state an estimate, want the 6 infrastructure states", stated)
 	}
 }
 

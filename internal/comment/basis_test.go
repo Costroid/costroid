@@ -65,6 +65,10 @@ func basisForms() []basisForm {
 		form("set", `\b(?:at most|more than) AMOUNT over the `),
 		// An infrastructure figure: its basis stands before it.
 		form("infrastructure", `\bInfrastructure, (?:`+strings.Join(words, "|")+`): AMOUNT for `),
+		// An estimate's monthly cost before the change, and what the change
+		// moves it by: the estimate is their basis.
+		form("infrastructure", `\bthe estimate was AMOUNT a month\b`),
+		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
 		// A figure a source states about itself, which Costroid did not compute.
 		form("stated", `\bstated AMOUNT `),
 	}

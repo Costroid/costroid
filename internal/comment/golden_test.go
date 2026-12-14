@@ -488,6 +488,11 @@ func goldenStates(t *testing.T) map[string]Input {
 	note := focusfile.NotAvailable(focusfile.DefaultSource)
 	unavailable.EstimateUnavailable = &note
 	states["infrastructure-not-available"] = unavailable
+	// An HCP Terraform cost estimate's row beside the agent's: the currency
+	// the workflow stated, the change, and the resources no price matched.
+	hcp := withHCPEstimate(t, neutral, hcpEstimateLines(t, "USD"))
+	states["infrastructure-hcp-terraform"] = hcp
+	states["infrastructure-hcp-terraform-withheld"] = withheld(hcp)
 
 	// A reviewer approved the failure: the check concludes neutral on the
 	// approved commit, and the sentence names the reviewer.

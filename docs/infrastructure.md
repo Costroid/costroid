@@ -1,6 +1,6 @@
 # Show an infrastructure estimate beside the agent's cost
 
-A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. The comment then states both, apart. The two figures are never added together.
+A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
 
 Costroid does not estimate infrastructure. It reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
 
@@ -141,6 +141,76 @@ EUR,2026-12-01T00:00:00Z,2027-01-01T00:00:00Z,9.52,aws_ebs_volume.data,Amazon EB
 
 Write the cost the resources will have. The row contract holds no negative amount, so a saving cannot be one row: a file with a negative amount is refused.
 
+## An HCP Terraform cost estimate
+
+HCP Terraform and Terraform Enterprise estimate the monthly cost of a run's plan when cost estimation is turned on for the organization, as HashiCorp's [cost estimation overview](https://developer.hashicorp.com/terraform/cloud-docs/cost-estimation) describes. `costroid ingest-run --from hcp-terraform=FILE` adds that estimate as one row, from the answer an earlier step of your workflow saved.
+
+```sh
+costroid ingest-run --from hcp-terraform=cost-estimate.json --currency USD --out costroid-rows.jsonl
+```
+
+`--currency` is required. HashiCorp's [cost estimates API reference](https://developer.hashicorp.com/terraform/cloud-docs/api-docs/cost-estimates) states every amount as a decimal string and names no currency. State the currency the workspace's prices are in, and the comment says the workflow stated it. `--source` is `hcp-terraform` unless given, and `--optional` works as it does for a FOCUS file.
+
+### Save the estimate
+
+The file is the body of `GET /cost-estimates/:id`. The API has no endpoint that lists estimates: the run names its estimate's id in `relationships.cost-estimate`. Your step fetches both with a token your workflow holds for HCP Terraform. Costroid calls no HashiCorp API and reads no token.
+
+```sh
+estimate=$(curl --fail --silent --header "Authorization: Bearer $HCP_TERRAFORM_TOKEN" \
+  "https://app.terraform.io/api/v2/runs/$RUN_ID" | jq -r '.data.relationships["cost-estimate"].data.id')
+curl --fail --silent --header "Authorization: Bearer $HCP_TERRAFORM_TOKEN" \
+  "https://app.terraform.io/api/v2/cost-estimates/$estimate" > cost-estimate.json
+costroid ingest-run --from hcp-terraform=cost-estimate.json --currency USD --optional --out costroid-rows.jsonl
+```
+
+`HCP_TERRAFORM_TOKEN` and `RUN_ID` stand for a secret of your own and the run your workflow started. On Terraform Enterprise, use your instance's host in place of `app.terraform.io`.
+
+### What its row says
+
+The row follows the same contract as a FOCUS file's row, with the basis `estimate`. These columns differ:
+
+| Column                                 | Value                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ListCost`, `ContractedCost`           | `proposed-monthly-cost`: the workspace's monthly cost if the run's plan were applied                                         |
+| `BillingCurrency`                      | `--currency`                                                                                                                 |
+| `ChargePeriodStart`, `ChargePeriodEnd` | The UTC month that holds the estimate's `status-timestamps.finished-at`                                                      |
+| `ChargeDescription`                    | `resource id` and the estimate's id, then `prior monthly cost`, `monthly change`, `unmatched resources N of M` and `currency stated by the workflow`, apart by `; ` |
+| `ServiceName`                          | `HCP Terraform cost estimation`                                                                                              |
+| `costroid/cost_source`                 | `hcp-terraform`, or `--source`                                                                                               |
+
+The change, `delta-monthly-cost`, is negative when the run lowers the estimate. The row contract holds no negative amount, so the change is a note on the row and never its figure. The comment states it beside the figure.
+
+The command reads the estimate's totals and its two resource counts. It does not read the `resources` attribute, which the API reference documents as low-level detail whose keys and structure may change. So the comment counts the unmatched resources and does not name them. The run's cost estimate in HCP Terraform lists them, and no figure holds their cost.
+
+### What the comment adds
+
+The figure stands in the `Infrastructure figures` section with every other estimate. Under its line, one paragraph says who stated the currency, what the change moves, and how many resources are unmatched:
+
+```markdown
+Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`.
+
+The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. The change adds USD 45.85 a month to the estimate. 1 of 9 resources is unmatched, and no figure here holds its cost.
+```
+
+Where the comment withholds amounts, the paragraph keeps the currency and the count, and drops the two amounts.
+
+### When an estimate is refused
+
+The command names the field, the start of its value and what to do instead, and exits with code 125. The rows file is left as it was.
+
+| Refusal                                                        | Fix                                                                                       |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| No `--currency`, or not three upper-case letters               | State the currency of the workspace's prices, such as `--currency USD`                    |
+| The file is not JSON, or holds no `data`                       | Save the body of `GET /cost-estimates/:id`, not an error object                           |
+| `data` holds more than one resource, or one of another type    | Save one estimate, whose `data` has the type `cost-estimates`, per file                   |
+| `status` is not `finished`                                     | Fetch the estimate again once it has finished                                             |
+| An amount is absent, not a string, or not a plain decimal      | Save the answer as the API gave it                                                        |
+| `prior-monthly-cost` or `proposed-monthly-cost` is negative    | Save the answer as the API gave it. Only the change can be negative                       |
+| An amount has more than 12 digits after the point              | The row contract holds 12                                                                 |
+| A resource count is absent or negative, or more resources are unmatched than counted | Save the answer as the API gave it                                  |
+| No `status-timestamps.finished-at` in RFC 3339                 | Save the answer of a finished estimate                                                    |
+| The file is over 4,194,304 bytes                               | Save one estimate per file                                                                |
+
 ## In a workflow
 
 The order is: the agent's job records its run, your estimator step writes the file, `ingest-run --from focus` adds its rows, and the report job reads the rows as it does today. In the GitLab template, [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml), the two steps go at the end of the agent job's `script`, after `costroid run`, so the job's artifact carries the rows with the estimate:
@@ -174,9 +244,24 @@ On GitHub Actions, give the file to the action's `run` or `read` step, which add
 
 | Input                     | What it does                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| `infrastructure-file`     | The FOCUS cost file an earlier step of the job wrote. Empty reads none                             |
-| `infrastructure-source`   | `--source`: what the estimate came from. `infrastructure` unless given                             |
+| `infrastructure-file`     | The file an earlier step of the job wrote. Empty reads none                                        |
+| `infrastructure-format`   | `focus`, the default, for a FOCUS cost file, or `hcp-terraform` for an HCP Terraform cost estimate |
+| `infrastructure-currency` | `--currency`, required with `hcp-terraform` and refused with `focus`                               |
+| `infrastructure-source`   | `--source`: what the estimate came from. Empty names it after the format: `infrastructure` or `hcp-terraform` |
 | `infrastructure-optional` | `true` is `--optional`. `false`, the default, fails the step when the file is not there            |
+
+For an HCP Terraform estimate, the step that saves it comes before the action's step:
+
+```yaml
+      - uses: Costroid/costroid/action@<commit>
+        with:
+          stage: read
+          # The other inputs of the step, as before.
+          infrastructure-file: ${{ runner.temp }}/cost-estimate.json
+          infrastructure-format: hcp-terraform
+          infrastructure-currency: USD
+          infrastructure-optional: "true"
+```
 
 The step needs no permission the agent's job does not hold. [`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) runs an estimator before `claude-code-action` and gives the `read` step its file. The report job does not change. `costroid lint-recipes` and `costroid lint` name an estimate input that does nothing or fails its step under `infrastructure-file`.
 

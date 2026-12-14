@@ -371,7 +371,7 @@ func (w rowWriter) row(f fields) (focus.Row, bool, error) {
 		ServiceName: f.cell(columnServiceName), ServiceCategory: f.cell(columnServiceCategory),
 		ServiceSubcategory: f.cell(columnServiceSubcat), SkuID: f.cell(columnSkuID), SkuMeter: meter,
 		SkuPriceID: f.cell(columnSkuPriceID), Region: f.cell(columnRegionID), RegionName: f.cell(columnRegionName),
-		Tags:  w.rowTags(),
+		Tags:  EstimateTags(w.source, w.tags),
 		RowID: focus.RowIdentity(fmt.Sprintf("%s:%d", w.standIn, f.line), focus.TokenClass(meter)),
 	}
 	row := estimate.Row()
@@ -448,22 +448,6 @@ func (e Estimate) Row() focus.Row {
 // negative. The error is one of the refusals.
 func ReadFigure(text string) (decimal.Decimal, error) {
 	return readAmount(text)
-}
-
-// rowTags are the tags of every row: the CI system's join keys, the source and
-// the basis, and the grades of a row nothing holds and nothing verified.
-func (w rowWriter) rowTags() map[string]string {
-	tags := map[string]string{
-		focus.TagCostSource:       w.source,
-		focus.TagCostBasis:        Basis,
-		focus.TagAttributionGrade: "unattributed",
-		focus.TagEnforcementGrade: "none",
-		focus.TagRunIdentity:      "unverified",
-	}
-	for key, value := range w.tags {
-		tags[key] = value
-	}
-	return tags
 }
 
 // readAmount reads a figure: a plain decimal of at most 26 integer digits and
