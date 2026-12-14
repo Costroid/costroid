@@ -27,6 +27,7 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/policy.md", Heading: "What a verdict records", Language: "json"}, []string{"fail-shown"}, member("policy")},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment shows", Language: "markdown"}, []string{"infrastructure"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "A fork's pull request", Language: "markdown"}, []string{"infrastructure-not-available"}, nil},
+	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment adds", Language: "markdown"}, []string{"infrastructure-hcp-terraform"}, nil},
 	{docstest.Place{Page: "docs/receipt.md", Heading: "What the line says", Language: "text"}, []string{"receipt", "receipt-none"}, nil},
 }
 

@@ -1675,6 +1675,109 @@ infrastructure	`output`
 infrastructure	`policy.run_budget_usd`
 infrastructure	`reasoning_output`
 infrastructure	| client-side estimate, can pass the cap |
+infrastructure-hcp-terraform	0.0000008
+infrastructure-hcp-terraform	0.000136
+infrastructure-hcp-terraform	0.00015605
+infrastructure-hcp-terraform	0.000436875
+infrastructure-hcp-terraform	0.00089
+infrastructure-hcp-terraform	0.001619725
+infrastructure-hcp-terraform	0.01
+infrastructure-hcp-terraform	0.10
+infrastructure-hcp-terraform	0.125
+infrastructure-hcp-terraform	0.20
+infrastructure-hcp-terraform	0.50
+infrastructure-hcp-terraform	1
+infrastructure-hcp-terraform	118.42
+infrastructure-hcp-terraform	121
+infrastructure-hcp-terraform	15605
+infrastructure-hcp-terraform	164.27
+infrastructure-hcp-terraform	19
+infrastructure-hcp-terraform	2026-12
+infrastructure-hcp-terraform	2026-12-06
+infrastructure-hcp-terraform	272
+infrastructure-hcp-terraform	3495
+infrastructure-hcp-terraform	4.998380275
+infrastructure-hcp-terraform	4450
+infrastructure-hcp-terraform	5.00
+infrastructure-hcp-terraform	8
+infrastructure-hcp-terraform	9
+infrastructure-hcp-terraform	Estimate
+infrastructure-hcp-terraform	List-equivalent, not billed
+infrastructure-hcp-terraform	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+infrastructure-hcp-terraform	USD 0.0000008
+infrastructure-hcp-terraform	USD 0.000136
+infrastructure-hcp-terraform	USD 0.00015605
+infrastructure-hcp-terraform	USD 0.000436875
+infrastructure-hcp-terraform	USD 0.00089
+infrastructure-hcp-terraform	USD 0.001619725
+infrastructure-hcp-terraform	USD 0.01
+infrastructure-hcp-terraform	USD 0.10
+infrastructure-hcp-terraform	USD 0.125
+infrastructure-hcp-terraform	USD 0.20
+infrastructure-hcp-terraform	USD 0.50
+infrastructure-hcp-terraform	USD 118.42
+infrastructure-hcp-terraform	USD 164.27
+infrastructure-hcp-terraform	USD 4.998380275
+infrastructure-hcp-terraform	USD 5.00
+infrastructure-hcp-terraform	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-hcp-terraform	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-hcp-terraform	](https://docs.costroid.com/accuracy)
+infrastructure-hcp-terraform	](https://docs.costroid.com/export)
+infrastructure-hcp-terraform	](https://docs.costroid.com/policy)
+infrastructure-hcp-terraform	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-hcp-terraform	`0.4.6`
+infrastructure-hcp-terraform	`9f2c6e1`
+infrastructure-hcp-terraform	`HCP Terraform cost estimation`
+infrastructure-hcp-terraform	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-hcp-terraform	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-hcp-terraform	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-hcp-terraform	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-hcp-terraform	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-hcp-terraform	`anthropic:informational:cached_input_reported`
+infrastructure-hcp-terraform	`anthropic:informational:reasoning_output`
+infrastructure-hcp-terraform	`cache_read`
+infrastructure-hcp-terraform	`cache_write_1h`
+infrastructure-hcp-terraform	`cache_write_5m`
+infrastructure-hcp-terraform	`cached_input_reported`
+infrastructure-hcp-terraform	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-hcp-terraform	`claude-code`
+infrastructure-hcp-terraform	`claude-haiku-5-5`
+infrastructure-hcp-terraform	`costroid.yml`
+infrastructure-hcp-terraform	`hcp-terraform`
+infrastructure-hcp-terraform	`input_uncached`
+infrastructure-hcp-terraform	`output`
+infrastructure-hcp-terraform	`policy.run_budget_usd`
+infrastructure-hcp-terraform	`reasoning_output`
+infrastructure-hcp-terraform	| client-side estimate, can pass the cap |
+infrastructure-hcp-terraform-withheld	1
+infrastructure-hcp-terraform-withheld	19
+infrastructure-hcp-terraform-withheld	2026-12
+infrastructure-hcp-terraform-withheld	2026-12-06
+infrastructure-hcp-terraform-withheld	9
+infrastructure-hcp-terraform-withheld	List-equivalent, not billed
+infrastructure-hcp-terraform-withheld	Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.
+infrastructure-hcp-terraform-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-hcp-terraform-withheld	](https://docs.costroid.com/accuracy)
+infrastructure-hcp-terraform-withheld	](https://docs.costroid.com/export)
+infrastructure-hcp-terraform-withheld	](https://docs.costroid.com/policy)
+infrastructure-hcp-terraform-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-hcp-terraform-withheld	`0.4.6`
+infrastructure-hcp-terraform-withheld	`9f2c6e1`
+infrastructure-hcp-terraform-withheld	`HCP Terraform cost estimation`
+infrastructure-hcp-terraform-withheld	`cache_read`
+infrastructure-hcp-terraform-withheld	`cache_write_1h`
+infrastructure-hcp-terraform-withheld	`cache_write_5m`
+infrastructure-hcp-terraform-withheld	`cached_input_reported`
+infrastructure-hcp-terraform-withheld	`ce-W4qN7rTzK2pXv8Lc`
+infrastructure-hcp-terraform-withheld	`claude-code`
+infrastructure-hcp-terraform-withheld	`claude-haiku-5-5`
+infrastructure-hcp-terraform-withheld	`comment.show_cost: false`
+infrastructure-hcp-terraform-withheld	`costroid.yml`
+infrastructure-hcp-terraform-withheld	`hcp-terraform`
+infrastructure-hcp-terraform-withheld	`input_uncached`
+infrastructure-hcp-terraform-withheld	`output`
+infrastructure-hcp-terraform-withheld	`reasoning_output`
+infrastructure-hcp-terraform-withheld	| client-side estimate, can pass the cap |
 infrastructure-not-available	0.0000008
 infrastructure-not-available	0.000136
 infrastructure-not-available	0.00015605

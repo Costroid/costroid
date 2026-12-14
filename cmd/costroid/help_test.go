@@ -560,7 +560,7 @@ var flagMistakes = []struct {
 	{[]string{"result", "--pr", "abc"}, []string{`costroid: --pr takes a whole number, not "abc"`, "Run costroid help result to list its flags."}},
 	{[]string{"report", "--json=maybe"}, []string{`costroid: --json takes true or false, not "maybe"`, "Run costroid help report to list its flags."}},
 	{[]string{"gateway", "close", "--retry-after", "soon"}, []string{`costroid: --retry-after takes a duration, such as 30s, not "soon"`, "Run costroid help gateway to list its flags."}},
-	{[]string{"ingest-run", "--from", "nowhere"}, []string{"costroid: --from: takes KIND=PATH, with KIND one of execution-file, codex-home, gh-aw or focus", "Run costroid help ingest-run to list its flags."}},
+	{[]string{"ingest-run", "--from", "nowhere"}, []string{"costroid: --from: takes KIND=PATH, with KIND one of execution-file, codex-home, gh-aw, focus or hcp-terraform", "Run costroid help ingest-run to list its flags."}},
 	{[]string{"gateway", "mint", "--budget", "5"}, []string{"costroid: --budget is not a flag of costroid gateway mint", "The nearest flag is --budget-usd.", "Run costroid help gateway to list its flags."}},
 	{[]string{"init", "github", "--agnet", "claude"}, []string{"costroid: --agnet is not a flag of costroid init", "The nearest flag is --agent.", "Run costroid help init to list its flags."}},
 	{[]string{"doctor", "--cli"}, []string{"costroid: --cli is not a flag of costroid doctor", "The nearest flag is --ci.", "Run costroid help doctor to list its flags."}},

@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/hcpterraform"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/run"
 )
@@ -52,9 +54,16 @@ type sourceKind struct {
 	since bool
 	// capped says the kind takes --cap-usd and --claude-args.
 	capped bool
-	// estimate says PATH is a FOCUS cost file, whose rows join the agent's in
-	// the rows file. It takes --source and --optional, and opens no run.
+	// estimate says PATH is an infrastructure estimate, whose rows join the
+	// agent's in the rows file. It takes --source and --optional, and opens
+	// no run.
 	estimate bool
+	// source is costroid/cost_source of an estimate's rows when --source is
+	// not given.
+	source string
+	// currency says the estimate states no currency, so the kind requires
+	// --currency.
+	currency bool
 	open     func(path string, since time.Time) (endedRun, error)
 }
 
@@ -64,8 +73,12 @@ var sourceKinds = []sourceKind{
 	{name: "execution-file", alias: true, what: "the execution_file output of anthropics/claude-code-action", capped: true, open: openExecutionFile},
 	{name: "codex-home", alias: true, what: "the codex-home given to openai/codex-action", since: true, open: openCodexHome},
 	{name: ghAwKind, what: "the directory a gh-aw run's usage artifact was downloaded to", open: openGhAwUsage},
-	{name: "focus", what: "a FOCUS cost file, as CSV, that a step of the workflow wrote", estimate: true},
+	{name: "focus", what: "a FOCUS cost file, as CSV, that a step of the workflow wrote", estimate: true, source: focusfile.DefaultSource},
+	{name: hcpTerraformKind, what: "an HCP Terraform cost estimate, as JSON, that a step saved", estimate: true, source: hcpterraform.DefaultSource, currency: true},
 }
+
+// hcpTerraformKind names the source that reads an HCP Terraform cost estimate.
+const hcpTerraformKind = "hcp-terraform"
 
 // ghAwKind names the source whose lines the troubleshooting page lists in a
 // section of their own.
@@ -132,8 +145,9 @@ func parseIngestRun(args []string, stdout, stderr io.Writer) (ingestRunFlags, er
 	capUSD := set.String("cap-usd", "", "the cap the workflow held the run to, in USD")
 	claudeArgs := set.String("claude-args", "", "the claude_args the claude-code-action step was given")
 	out := set.String("out", "", "the file the FOCUS rows go to, as JSON lines")
-	source := set.String("source", focusfile.DefaultSource, "with focus, what the estimate came from, in costroid/cost_source")
-	optional := set.Bool("optional", false, "with focus, add no rows and say why when the file is not there")
+	source := set.String("source", "", "with an estimate, what it came from, in costroid/cost_source")
+	optional := set.Bool("optional", false, "with an estimate, add no rows and say why when the file is not there")
+	currency := set.String("currency", "", "with hcp-terraform, the ISO 4217 code of the estimate's amounts")
 	account := addAccountFlags(set)
 	shaping := addRowFlags(set)
 	if err := parseFlags(set, args, ingestRunHelp, stdout, stderr); err != nil {
@@ -156,12 +170,19 @@ func parseIngestRun(args []string, stdout, stderr io.Writer) (ingestRunFlags, er
 	case *claudeArgs != "" && *capUSD == "":
 		return ingestRunFlags{}, errors.New("ingest-run takes --claude-args only with --cap-usd, the cap they are held to")
 	case (named(set, "source") || named(set, "optional")) && !given[0].kind.estimate:
-		return ingestRunFlags{}, errors.New("ingest-run takes --source and --optional only with focus")
+		return ingestRunFlags{}, fmt.Errorf("ingest-run takes --source and --optional only with %s", kindNames(estimateKinds(), "or"))
+	case named(set, "currency") && !given[0].kind.currency:
+		return ingestRunFlags{}, fmt.Errorf("ingest-run takes --currency only with %s: a FOCUS file states BillingCurrency on every row", hcpTerraformKind)
+	case given[0].kind.currency && !currencyPattern.MatchString(*currency):
+		return ingestRunFlags{}, fmt.Errorf("ingest-run --from %s needs --currency, an ISO 4217 code such as USD: HCP Terraform states no currency for its estimates", hcpTerraformKind)
 	}
-	if err := focusfile.CheckSource(*source); err != nil {
+	if !named(set, "source") {
+		*source = given[0].kind.source
+	}
+	if err := focusfile.CheckSource(*source); err != nil && given[0].kind.estimate {
 		return ingestRunFlags{}, fmt.Errorf("ingest-run --source %w", err)
 	}
-	flags := ingestRunFlags{source: given[0], out: *out, account: account, estimate: estimateFlags{source: *source, optional: *optional}}
+	flags := ingestRunFlags{source: given[0], out: *out, account: account, estimate: estimateFlags{source: *source, optional: *optional, currency: *currency}}
 	if *since != "" {
 		at, err := time.Parse(time.RFC3339Nano, *since)
 		if err != nil {
@@ -186,6 +207,20 @@ func parseIngestRun(args []string, stdout, stderr io.Writer) (ingestRunFlags, er
 	flags.shape = shape
 	return flags, nil
 }
+
+// estimateKinds are the kinds whose rows are an estimate.
+func estimateKinds() []sourceKind {
+	var kinds []sourceKind
+	for _, kind := range sourceKinds {
+		if kind.estimate {
+			kinds = append(kinds, kind)
+		}
+	}
+	return kinds
+}
+
+// currencyPattern is an ISO 4217 code as a row states it.
+var currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // named reports whether the command line set the flag, whatever its value.
 func named(set *flag.FlagSet, name string) bool {

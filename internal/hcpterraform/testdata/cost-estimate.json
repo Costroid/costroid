@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": "ce-W4qN7rTzK2pXv8Lc",
+      "type": "cost-estimates",
+      "attributes": {
+        "error-message": null,
+        "status": "finished",
+        "status-timestamps": {
+          "queued-at": "2026-12-07T09:14:05+00:00",
+          "finished-at": "2026-12-07T09:14:12+00:00"
+        },
+        "resources": {},
+        "resources-count": 9,
+        "matched-resources-count": 8,
+        "unmatched-resources-count": 1,
+        "prior-monthly-cost": "118.42",
+        "proposed-monthly-cost": "164.27",
+        "delta-monthly-cost": "45.85"
+      },
+      "links": {
+        "self": "/api/v2/cost-estimates/ce-W4qN7rTzK2pXv8Lc"
+      }
+    }
+  ]
+}

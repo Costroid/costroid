@@ -1,0 +1,132 @@
+package focusfile
+
+import (
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
+)
+
+// NotStated stands in for a text column the row contract requires and the
+// estimate does not fill.
+const NotStated = notStated
+
+// The notes an estimate that states more than its figure adds to
+// ChargeDescription, after the resource it is for. The comment reads them
+// back, so each has one fixed form.
+const (
+	priorNote          = "prior monthly cost "
+	changeNote         = "monthly change "
+	unmatchedNote      = "unmatched resources "
+	currencyStatedNote = "currency stated by the workflow"
+)
+
+var (
+	unmatchedPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8}) of (0|[1-9][0-9]{0,8})$`)
+	signedAmount     = regexp.MustCompile(`^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`)
+)
+
+// Notes are what an estimate states beside its figure: the monthly cost
+// before the change and the change itself, the resources it could not match
+// to a price, and whether the workflow, not the estimate, stated the currency.
+type Notes struct {
+	// Prior and Change are nil when the estimate states neither.
+	Prior, Change *decimal.Decimal
+	// Resources counts the resources the estimate looked at, and Unmatched
+	// those it matched to no price. Both 0 when it states no count.
+	Resources, Unmatched int
+	// CurrencyStated says the estimate names no currency, and the workflow
+	// stated it.
+	CurrencyStated bool
+}
+
+// Describe writes ChargeDescription for an estimate of the resource id: the
+// id, then each note the estimate states.
+func (n Notes) Describe(id string) string {
+	notes := []string{resourceIDNote + id}
+	if n.Prior != nil && n.Change != nil {
+		notes = append(notes, priorNote+n.Prior.String(), changeNote+n.Change.String())
+	}
+	if n.Resources > 0 {
+		notes = append(notes, fmt.Sprintf("%s%d of %d", unmatchedNote, n.Unmatched, n.Resources))
+	}
+	if n.CurrencyStated {
+		notes = append(notes, currencyStatedNote)
+	}
+	return strings.Join(notes, noteSeparator)
+}
+
+// ReadNotes reads the notes back from ChargeDescription. A note that does not
+// read in its one form is left out, as text of the estimate's own.
+func ReadNotes(description string) Notes {
+	var notes Notes
+	var prior, change *decimal.Decimal
+	for _, note := range strings.Split(description, noteSeparator) {
+		switch {
+		case note == currencyStatedNote:
+			notes.CurrencyStated = true
+		case strings.HasPrefix(note, priorNote):
+			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
+		case strings.HasPrefix(note, changeNote):
+			change = readSigned(strings.TrimPrefix(note, changeNote), true)
+		case strings.HasPrefix(note, unmatchedNote):
+			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
+		}
+	}
+	if prior != nil && change != nil {
+		notes.Prior, notes.Change = prior, change
+	}
+	return notes
+}
+
+// readSigned reads an amount a note states, nil when it does not read. Only
+// a change can be negative.
+func readSigned(text string, signed bool) *decimal.Decimal {
+	negative := strings.HasPrefix(text, "-")
+	if !signedAmount.MatchString(text) || negative && !signed {
+		return nil
+	}
+	amount, err := readAmount(strings.TrimPrefix(text, "-"))
+	if err != nil {
+		return nil
+	}
+	if negative {
+		amount = decimal.Decimal{}.Sub(amount)
+	}
+	return &amount
+}
+
+// readUnmatched reads "N of M", with N at most M and M above 0, and 0 and 0
+// when it does not read.
+func readUnmatched(text string) (unmatched, resources int) {
+	parts := unmatchedPattern.FindStringSubmatch(text)
+	if parts == nil {
+		return 0, 0
+	}
+	unmatched, _ = strconv.Atoi(parts[1])
+	resources, _ = strconv.Atoi(parts[2])
+	if resources == 0 || unmatched > resources {
+		return 0, 0
+	}
+	return unmatched, resources
+}
+
+// EstimateTags are the tags of an estimate's row from the source named: the
+// CI system's join keys, the source and the basis, and the grades of a row
+// nothing holds and nothing verified.
+func EstimateTags(source string, ciTags map[string]string) map[string]string {
+	tags := map[string]string{
+		focus.TagCostSource:       source,
+		focus.TagCostBasis:        Basis,
+		focus.TagAttributionGrade: "unattributed",
+		focus.TagEnforcementGrade: "none",
+		focus.TagRunIdentity:      "unverified",
+	}
+	for key, value := range ciTags {
+		tags[key] = value
+	}
+	return tags
+}
