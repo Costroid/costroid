@@ -125,9 +125,18 @@ A rows file with no estimate row gives the same comment, byte for byte, as befor
 
 ## The policy
 
-The policy's rules read an agent's rows alone. An estimate row never raises a budget and never satisfies one: every rule of [`docs/policy.md`](policy.md), `policy.run_budget_usd` among them, reads the rows as if the estimate were not there.
+The agent's rules read an agent's rows alone. An estimate row never raises an agent's budget and never satisfies one: `policy.run_budget_usd` and every other rule on a run's cost read the rows as if the estimate were not there.
 
-No rule holds an infrastructure estimate to a budget yet.
+One rule reads the estimates and nothing else: `policy.infrastructure_budget`, an amount a month in the one currency it states.
+
+```yaml
+policy:
+  infrastructure_budget:
+    amount: 500
+    currency: USD
+```
+
+Each figure of the infrastructure section for a whole calendar month in that currency is held to the amount. A figure over it fails the check, or warns in the warn-only period. An estimate in another currency is never converted and never compared, so beside one the rule cannot pass. Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
 
 ## Make the file
 

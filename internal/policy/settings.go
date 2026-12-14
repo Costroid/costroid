@@ -40,6 +40,16 @@ type Settings struct {
 	// Pack is the path of the customer pack policy_pack names, empty when it
 	// names none.
 	Pack string
+	// Infrastructure is policy.infrastructure_budget, nil when it is not set.
+	Infrastructure *InfrastructureBudget
+}
+
+// InfrastructureBudget is what one month's infrastructure estimate may come
+// to, in the one currency it states. An estimate in another currency is never
+// compared with it.
+type InfrastructureBudget struct {
+	Amount   decimal.Decimal
+	Currency string
 }
 
 // amountPattern is a plain decimal of at most the row contract's scale, the
@@ -69,6 +79,9 @@ const (
 	keyMonthlyBudget      = "monthly_budget_usd"
 	keyMaxP95Factor       = "max_p95_factor"
 	keyModels             = "models"
+	keyInfrastructure     = "infrastructure_budget"
+	keyBudgetAmount       = "amount"
+	keyBudgetCurrency     = "currency"
 	keyEnforce            = "enforce"
 	keyAutoDemote         = "auto_demote"
 )
@@ -82,7 +95,7 @@ var amountKeys = []string{
 
 // Keys are the keys under policy that ParseSettings reads, sorted.
 func Keys() []string {
-	keys := append([]string{keyModels, keyEnforce, keyAutoDemote, keyMaxP95Factor}, amountKeys...)
+	keys := append([]string{keyModels, keyEnforce, keyAutoDemote, keyMaxP95Factor, keyInfrastructure}, amountKeys...)
 	slices.Sort(keys)
 	return keys
 }
@@ -124,6 +137,12 @@ func ParseSettings(data []byte) (Settings, error) {
 				return Settings{}, err
 			}
 			settings.Amounts[key] = factor
+		case key == keyInfrastructure:
+			budget, err := readInfrastructureBudget(value)
+			if err != nil {
+				return Settings{}, err
+			}
+			settings.Infrastructure = budget
 		case key == keyModels:
 			models, err := parseModels(value)
 			if err != nil {
@@ -306,6 +325,40 @@ var amountTags = []string{"!!int", "!!float", "!!str"}
 func readAmount(key string, value *yaml.Node) (decimal.Decimal, error) {
 	refused := fmt.Errorf("policy: policy.%s must be a plain decimal of at most %d fractional digits, such as 5, 2.50 or \"2.50\"", key, focus.MaxScale)
 	return readDecimal(value, amountPattern, refused)
+}
+
+// errInfrastructureBudget refuses a policy.infrastructure_budget that is not
+// an amount and a currency.
+var errInfrastructureBudget = fmt.Errorf("policy: policy.infrastructure_budget must hold amount, a plain decimal of at most %d fractional digits such as 500 or \"500.00\", and currency, an ISO 4217 code such as USD, and nothing else", focus.MaxScale)
+
+// readInfrastructureBudget reads policy.infrastructure_budget: a mapping of
+// amount, read from its text as every amount is, and currency, three
+// upper-case letters.
+func readInfrastructureBudget(value *yaml.Node) (*InfrastructureBudget, error) {
+	if value.Kind != yaml.MappingNode {
+		return nil, errInfrastructureBudget
+	}
+	var budget InfrastructureBudget
+	var amount, currency bool
+	for i := 0; i+1 < len(value.Content); i += 2 {
+		key, entry := resolved(value.Content[i]).Value, resolved(value.Content[i+1])
+		switch {
+		case key == keyBudgetAmount && !amount:
+			number, err := readDecimal(entry, amountPattern, errInfrastructureBudget)
+			if err != nil {
+				return nil, err
+			}
+			budget.Amount, amount = number, true
+		case key == keyBudgetCurrency && !currency && entry.Kind == yaml.ScalarNode && entry.Tag == "!!str" && currencyPattern.MatchString(entry.Value):
+			budget.Currency, currency = entry.Value, true
+		default:
+			return nil, errInfrastructureBudget
+		}
+	}
+	if !amount || !currency {
+		return nil, errInfrastructureBudget
+	}
+	return &budget, nil
 }
 
 // readFactor reads policy.max_p95_factor from its source text as an amount is

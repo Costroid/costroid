@@ -87,3 +87,39 @@ func TestAnAliasReadsAsTheNodeItNames(t *testing.T) {
 		t.Error("an alias to 0x10 read as an amount")
 	}
 }
+
+// TestTheInfrastructureBudgetStatesAnAmountAndItsCurrency holds that
+// policy.infrastructure_budget reads as an amount and an ISO 4217 code, both
+// required, and refuses anything else: an amount alone, a currency alone, a
+// key of its own, a lower-case code, an amount in another form, and a key
+// with no value.
+func TestTheInfrastructureBudgetStatesAnAmountAndItsCurrency(t *testing.T) {
+	settings, err := ParseSettings([]byte("policy:\n  infrastructure_budget:\n    amount: 500.50\n    currency: EUR\n"))
+	if err != nil || settings.Infrastructure == nil || settings.Infrastructure.Amount.String() != "500.5" || settings.Infrastructure.Currency != "EUR" {
+		t.Fatalf("read as %+v, %v", settings.Infrastructure, err)
+	}
+	if settings, err := ParseSettings([]byte("policy:\n  run_budget_usd: \"5\"\n")); err != nil || settings.Infrastructure != nil {
+		t.Errorf("a file without the key set %+v, %v", settings.Infrastructure, err)
+	}
+	for _, body := range []string{
+		"    amount: \"500\"\n",
+		"    currency: USD\n",
+		"    amount: \"500\"\n    currency: USD\n    period: month\n",
+		"    amount: \"500\"\n    currency: usd\n",
+		"    amount: \"500\"\n    currency: US\n",
+		"    amount: \"500\"\n    currency: 840\n",
+		"    amount: 1e3\n    currency: USD\n",
+		"    amount: -5\n    currency: USD\n",
+		"    amount: \"0.1234567890123\"\n    currency: USD\n",
+		"    amount: [500]\n    currency: USD\n",
+	} {
+		if got, err := ParseSettings([]byte("policy:\n  infrastructure_budget:\n" + body)); err == nil || !strings.Contains(err.Error(), "policy.infrastructure_budget must hold amount") {
+			t.Errorf("%q read as %+v, %v", body, got.Infrastructure, err)
+		}
+	}
+	for _, body := range []string{"policy:\n  infrastructure_budget:\n", "policy:\n  infrastructure_budget: \"500\"\n", "policy:\n  infrastructure_budget: [USD, \"500\"]\n"} {
+		if got, err := ParseSettings([]byte(body)); err == nil {
+			t.Errorf("%q read as %+v", body, got.Infrastructure)
+		}
+	}
+}

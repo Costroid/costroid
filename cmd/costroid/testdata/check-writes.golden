@@ -125,7 +125,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -274,7 +274,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -432,7 +432,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -566,7 +566,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "3333333333333333333333333333333333333333",
     "config": "found",
@@ -643,7 +643,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "3333333333333333333333333333333333333333",
     "config": "found",
@@ -794,7 +794,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -900,7 +900,7 @@ Check run 1001 carries this report in full.
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1048,7 +1048,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1154,7 +1154,7 @@ Check run 1001 carries this report in full.
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1260,7 +1260,7 @@ Check run 1003 carries this report in full.
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1408,7 +1408,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1514,7 +1514,7 @@ Check run 1001 carries this report in full.
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1660,7 +1660,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "083ffd3e65658f79fd16055a7154735dcdf62014c51593c19c44e621a47b87da",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1807,7 +1807,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "95563eb18e14e68596a3cc6ffbe24069d7cafd6432562f654c571703eb2d0b27",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -1913,7 +1913,7 @@ Check run 1001 carries this report in full.
   "policy": {
     "conclusion": "failure",
     "trust": "unverified",
-    "pack_sha256": "3bf380556f54cfd4284e2c843f43cfac4cf4fdfca7e8a5ea148fe54bd1e0d3d6",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
     "config_sha256": "95563eb18e14e68596a3cc6ffbe24069d7cafd6432562f654c571703eb2d0b27",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

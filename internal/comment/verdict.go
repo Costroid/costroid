@@ -21,15 +21,16 @@ func blockVerdict(verdict *policy.Verdict, shown bool) *policy.Verdict {
 // ruleLabels open each rule's own line. The budget on a change's total is
 // labelled by ruleLabel, after the host's word for the change.
 var ruleLabels = map[string]string{
-	policy.RuleRunBudget:          "Run budget",
-	policy.RuleRunCostThreshold:   "Run cost limit",
-	policy.RuleRunIncrease:        "Increase over baseline",
-	policy.RuleRunIncreasePercent: "Percent increase over baseline",
-	policy.RuleRunP95:             "P95 limit",
-	policy.RuleMonthlyBudget:      "Monthly budget",
-	policy.RuleModelAllowlist:     "Model allowlist",
-	policy.RuleAttribution:        "Attribution",
-	policy.RuleCustomerPack:       "Policy pack",
+	policy.RuleRunBudget:            "Run budget",
+	policy.RuleRunCostThreshold:     "Run cost limit",
+	policy.RuleRunIncrease:          "Increase over baseline",
+	policy.RuleRunIncreasePercent:   "Percent increase over baseline",
+	policy.RuleRunP95:               "P95 limit",
+	policy.RuleMonthlyBudget:        "Monthly budget",
+	policy.RuleInfrastructureBudget: "Infrastructure budget",
+	policy.RuleModelAllowlist:       "Model allowlist",
+	policy.RuleAttribution:          "Attribution",
+	policy.RuleCustomerPack:         "Policy pack",
 }
 
 // ruleLabel opens a rule's own line. request is the host's word for a change.
@@ -46,13 +47,14 @@ func capital(text string) string {
 }
 
 var limitNouns = map[string]string{
-	policy.RuleRunBudget:          "budget",
-	policy.RuleRunCostThreshold:   "limit",
-	policy.RuleRunIncrease:        "limit",
-	policy.RuleRunIncreasePercent: "limit",
-	policy.RuleRunP95:             "limit",
-	policy.RulePullRequestBudget:  "budget",
-	policy.RuleMonthlyBudget:      "budget",
+	policy.RuleRunBudget:            "budget",
+	policy.RuleRunCostThreshold:     "limit",
+	policy.RuleRunIncrease:          "limit",
+	policy.RuleRunIncreasePercent:   "limit",
+	policy.RuleRunP95:               "limit",
+	policy.RulePullRequestBudget:    "budget",
+	policy.RuleMonthlyBudget:        "budget",
+	policy.RuleInfrastructureBudget: "budget",
 }
 
 // The costroid.yml a verdict reads: a report reads the pull request's base
@@ -422,6 +424,8 @@ func resultSentence(result policy.Result, joinable int, shown bool, bases addedB
 		return label + ": " + packFaultSentence(result)
 	case result.Rule == policy.RuleModelAllowlist:
 		return label + ": " + allowlistSentence(result)
+	case result.Rule == policy.RuleInfrastructureBudget:
+		return label + ": " + infrastructureSentence(result, shown)
 	case result.Rule == policy.RuleRunIncrease || result.Rule == policy.RuleRunIncreasePercent:
 		if sentence := increaseSentence(result, shown, bases.run); sentence != "" {
 			return label + ": " + sentence

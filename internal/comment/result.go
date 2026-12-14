@@ -218,11 +218,14 @@ func Result(input Input) (string, error) {
 }
 
 // block writes the object with its receipts. A receipt makes it result/0.13,
-// unless it holds a demoted result, which only 0.14 holds, or its rows are a
-// recording, which only 0.15 states.
+// unless it holds a demoted result, which only 0.14 holds, its rows are a
+// recording, which only 0.15 states, or it holds an infrastructure_budget
+// result, which only 0.16 holds.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case addedIn(addedValues("", block), schemaV016):
+		block.Schema = schemaV016
 	case block.RowsOrigin != "":
 		block.Schema = schemaV015
 	case addedIn(addedValues("", block), schemaV014):
@@ -296,6 +299,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case addedIn(added, schemaV016):
+		block.Schema = schemaV016
 	case block.RowsOrigin != "":
 		block.Schema = schemaV015
 	case addedIn(added, schemaV014):
@@ -395,6 +400,12 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // 0.15 holds the fields of 0.14 and rows_origin. This release writes it only
 // for an object whose rows are a recording. A preview prints that object and
 // no job posts it, so ParseResult never reads one.
+//
+// 0.16 holds the fields of 0.15, with rows_origin only beside a recording,
+// and an infrastructure_budget result with its two reasons and its two
+// fields. This release writes it for every object that holds that result.
+// ParseResult reads it, and refuses one whose rows are a recording, as it
+// refuses 0.15.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -405,19 +416,21 @@ const (
 	schemaV012 = "costroid.result/0.12"
 	schemaV014 = "costroid.result/0.14"
 	schemaV015 = "costroid.result/0.15"
+	schemaV016 = "costroid.result/0.16"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
-	// writtenSchemas are the versions this release writes: the posted ones,
-	// then 0.15, the object of a recording, which is printed and never posted.
-	writtenSchemas = append(slices.Clone(postedSchemas), schemaV015)
+	// writtenSchemas are the versions this release writes, oldest first: the
+	// posted ones and 0.15, the object of a recording, which is printed and
+	// never posted.
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016}
 	// knownSchemas order every version this release names, oldest first.
-	knownSchemas = append(slices.Clone(readSchemas), schemaV015)
+	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
 
 // WrittenSchemas are the versions of the result object this release writes,
@@ -489,7 +502,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -593,7 +606,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014} {
+	if block.Schema == schemaV016 && block.RowsOrigin != "" {
+		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
+	}
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -629,6 +645,9 @@ var (
 	// rulesAddedIn011 are the rules of policy.results that result/v0.11
 	// added.
 	rulesAddedIn011 = []string{policy.RuleRunP95}
+	// reasonsAddedIn016 are the reasons of policy.results that result/v0.16
+	// added, each of the rule infrastructure_budget, which it added too.
+	reasonsAddedIn016 = []string{policy.ReasonNoEstimate, policy.ReasonOtherPeriod}
 	// reasonsAddedIn012 are the reasons of policy.results that result/v0.12
 	// added, each of the rule customer_pack, which it added too.
 	reasonsAddedIn012 = []string{policy.ReasonPackUnread, policy.ReasonPackInvalid, policy.ReasonPackBound, policy.ReasonPackResult}
@@ -696,6 +715,12 @@ func addedValues(object string, block Block) []addedValue {
 		if result.Rule == policy.RuleCustomerPack {
 			found = append(found, addedValue{"the rule " + result.Rule, schemaV012})
 		}
+		if result.Rule == policy.RuleInfrastructureBudget {
+			found = append(found, addedValue{"the rule " + result.Rule, schemaV016})
+		}
+		if slices.Contains(reasonsAddedIn016, result.Reason) {
+			found = append(found, addedValue{"the reason " + result.Reason, schemaV016})
+		}
 		if slices.Contains(reasonsAddedIn012, result.Reason) {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV012})
 		}
@@ -713,6 +738,7 @@ func addedValues(object string, block Block) []addedValue {
 			{"models", schemaV06, len(result.Models) > 0}, {"p95_usd", schemaV011, result.P95USD != ""},
 			{"limit_factor", schemaV011, result.LimitFactor != ""}, {"baseline_runs", schemaV011, result.BaselineRuns != nil},
 			{"line", schemaV012, result.Line != 0}, {"demoted", schemaV014, result.Demoted != nil},
+			{"limit_amount", schemaV016, result.LimitAmount != ""}, {"limit_currency", schemaV016, result.LimitCurrency != ""},
 		} {
 			if field.set {
 				found = append(found, addedValue{"the field policy.results." + field.name, field.version})

@@ -75,7 +75,8 @@ func TestResultV014SchemaCopyMatchesItsDigest(t *testing.T) {
 		"a policy result": {reflect.TypeFor[policy.Result](), document.Defs.Policy.Properties.Results.Items.Properties},
 		"a demotion":      {reflect.TypeFor[policy.Demoted](), document.Defs.Demoted.Properties},
 	} {
-		if fromCode, fromSchema := jsonKeys(pair.code), slices.Sorted(maps.Keys(pair.schema)); !slices.Equal(fromCode, fromSchema) {
+		fromCode := slices.DeleteFunc(jsonKeys(pair.code), func(key string) bool { return slices.Contains(resultKeysAddedIn016, key) })
+		if fromSchema := slices.Sorted(maps.Keys(pair.schema)); !slices.Equal(fromCode, fromSchema) {
 			t.Errorf("%s: the code writes %v, result/v0.14 states %v", name, fromCode, fromSchema)
 		}
 	}

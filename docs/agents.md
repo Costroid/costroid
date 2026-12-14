@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.16`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.16). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -73,7 +73,7 @@ This is a recorded Codex run, stopped at a 0.001 USD cap after its first request
 
 `cost` and the fields after it are null when the figures in USD span more than one basis, because no single figure compares with the cap.
 
-The cap is not the policy's budget. The policy reads its budget from `policy.run_budget_usd` in `costroid.yml`, and `policy.results` states it as `limit_usd` beside the rule `run_budget`. No rule reads the cap. Either can be present without the other, and the comment names them apart: `Cap:` for the one, `Run budget:` for the other.
+The cap is not the policy's budget. The policy reads its budget from `policy.run_budget_usd` in `costroid.yml`, and `policy.results` states it as `limit_usd` beside the rule `run_budget`. An infrastructure budget states its own currency, so its result carries `limit_amount` and `limit_currency` in place of `limit_usd`. No rule reads the cap. Either can be present without the other, and the comment names them apart: `Cap:` for the one, `Run budget:` for the other.
 
 ## Name the rows
 
@@ -174,7 +174,7 @@ Costroid never converts it and never adds it to `figures`, `cap` or `lifetime`. 
 
 `recorded` names a recorded run whose rows the figures are, in place of the pull request's own: `{"run_id": 42368537950, "date": "2026-11-07"}`. `costroid report --recorded` fills it, and the comment then says, in the line under its first, that the figures are that run's, not the pull request's. It is null on every other report. The pull request's total never counts a recorded report. `costroid report --preview` refuses `--recorded` beside the rows `costroid demo --out` writes, which are no CI run's.
 
-`rows_origin` says what the rows are when they are no run's own. It reads `"recording"` in the object `costroid report --preview` prints for the rows `costroid demo --out` writes, where every row states the tag `costroid/origin` `recording`. That object is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15#rows-of-a-recording), and no other object holds the field. Its figures are a recorded run's and no spend of yours, so its verdict sentence names the recorded run. No check run carries such an object. Given one, `costroid result`, `costroid approve` and `pull_result` refuse it for its version, a pull request's total leaves it out, and no baseline is read from a head that carries one.
+`rows_origin` says what the rows are when they are no run's own. It reads `"recording"` in the object `costroid report --preview` prints for the rows `costroid demo --out` writes, where every row states the tag `costroid/origin` `recording`. That object is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15#rows-of-a-recording), or `result/v0.16` when its verdict holds an infrastructure budget, and no other object holds the field. Its figures are a recorded run's and no spend of yours, so its verdict sentence names the recorded run. No check run carries such an object. Given one, `costroid result`, `costroid approve` and `pull_result` refuse it for its version, a pull request's total leaves it out, and no baseline is read from a head that carries one.
 
 ## Read the run's status
 

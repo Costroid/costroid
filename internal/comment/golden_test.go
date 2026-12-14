@@ -493,6 +493,21 @@ func goldenStates(t *testing.T) map[string]Input {
 	hcp := withHCPEstimate(t, neutral, hcpEstimateLines(t, "USD"))
 	states["infrastructure-hcp-terraform"] = hcp
 	states["infrastructure-hcp-terraform-withheld"] = withheld(hcp)
+	// The same estimate held to policy.infrastructure_budget: over a USD 150
+	// budget after the warn-only period, within a USD 500 one on rows the
+	// job wrote, and in EUR beside a USD budget, which is never compared.
+	for name, budget := range map[string]struct {
+		currency, amount string
+		at               time.Time
+	}{
+		"over":           {"USD", "150", afterPeriod},
+		"within":         {"USD", "500", insidePeriod},
+		"other-currency": {"EUR", "500", afterPeriod},
+	} {
+		held := hcpBudgetInput(t, budget.currency, budget.amount, budget.at)
+		states["infrastructure-budget-"+name] = held
+		states["infrastructure-budget-"+name+"-withheld"] = withheld(held)
+	}
 
 	// A reviewer approved the failure: the check concludes neutral on the
 	// approved commit, and the sentence names the reviewer.

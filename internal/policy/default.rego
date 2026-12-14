@@ -8,7 +8,13 @@
 #   usage       per currency: list_cost as a decimal string, rows,
 #               unattributed_rows and joinable_rows.
 #   settings    each amount key that is set and max_p95_factor, as decimal
-#               strings, and models when it is set.
+#               strings, models when it is set, and infrastructure_budget,
+#               its amount as a decimal string and its currency, when it is
+#               set.
+#   estimates   the infrastructure estimates the rows hold, one per currency,
+#               source and charge period: currency, list_cost as a decimal
+#               string, source, and monthly, true when the period is one
+#               whole calendar month.
 #   model_rows  present when models is set. outside: the rows whose model the
 #               allowlist refuses; unreadable: the rows whose model cannot be
 #               read.
@@ -62,6 +68,12 @@ results contains {"rule": "monthly_budget", "limit_usd": limit, "outcome": "unpr
 }
 
 results contains result if {
+	budget := input.settings.infrastructure_budget
+	limit := {"rule": "infrastructure_budget", "limit_amount": budget.amount, "limit_currency": budget.currency}
+	result := object.union(limit, infrastructure(budget))
+}
+
+results contains result if {
 	input.settings.models
 	result := object.union({"rule": "model_allowlist"}, allowlist)
 }
@@ -100,6 +112,28 @@ pull_request(limit) := {"outcome": "unproven", "reason": "no_lifetime"} if {
 pull_request_within := {"outcome": "unproven", "reason": "other_currency"} if {
 	input.lifetime.other_currency
 } else := within_limit
+
+# The infrastructure budget states its own currency and a monthly amount, so
+# only an estimate for a whole month in that currency is compared with it. An
+# estimate in another currency is never converted: it keeps the rule from
+# passing. Like the agent's rows, an estimate a workflow step wrote can show
+# the change over the budget, and never within it.
+infrastructure(budget) := broken("over_limit") if {
+	some estimate in input.estimates
+	estimate.currency == budget.currency
+	estimate.monthly
+	costroid.compare_decimal(estimate.list_cost, budget.amount) > 0
+} else := {"outcome": "unproven", "reason": "no_estimate"} if {
+	input.estimates == []
+} else := {"outcome": "unproven", "reason": "other_currency"} if {
+	some estimate in input.estimates
+	estimate.currency != budget.currency
+} else := {"outcome": "unproven", "reason": "other_period"} if {
+	some estimate in input.estimates
+	not estimate.monthly
+} else := {"outcome": "unproven", "reason": "unverified_rows"} if {
+	input.trust != "token_verified"
+} else := {"outcome": "pass", "reason": "within_limit"}
 
 # The allowlist reads every row, whatever its currency.
 allowlist := broken("model_outside_allowlist") if {

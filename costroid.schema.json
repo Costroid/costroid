@@ -78,6 +78,26 @@
           "maxLength": 64,
           "minimum": 0
         },
+        "infrastructure_budget": {
+          "description": "The amount each infrastructure estimate for a calendar month may reach, in the one currency stated beside it. An estimate over the amount in that currency warns during the warn-only period and fails after it. An estimate in another currency is never converted, and one for any period but a whole calendar month is never compared, so beside either the rule concludes unproven. An estimate a workflow step wrote cannot show a change within the budget, so on that path the rule concludes neutral at best.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["amount", "currency"],
+          "properties": {
+            "amount": {
+              "description": "A plain decimal such as 500 or 2.50, quoted or not.",
+              "type": ["string", "number"],
+              "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]{1,12})?$",
+              "maxLength": 64,
+              "minimum": 0
+            },
+            "currency": {
+              "description": "An ISO 4217 code such as USD or EUR, in upper case.",
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            }
+          }
+        },
         "models": {
           "description": "The models a run may use. policy.models must list distinct model ids, each of at most 128 characters, or prefixes that end in *. A run that used another model warns during the warn-only period and fails after it.",
           "type": "array",

@@ -95,3 +95,136 @@ func TestARowIsAnAgentsWhenItNamesOneOrStatesNoSource(t *testing.T) {
 		}
 	}
 }
+
+// estimateRowsIn are the rows ingest-run writes for a FOCUS cost file of one
+// resource, at amount in currency, for the charge period given.
+func estimateRowsIn(t *testing.T, currency, amount, start, end string) string {
+	t.Helper()
+	file, err := focusfile.Read(strings.NewReader(
+		"BillingCurrency,ChargePeriodStart,ChargePeriodEnd,ListCost,ResourceName\n"+
+			currency+","+start+","+end+","+amount+",aws_instance.web\n"),
+		focusfile.Options{Source: "hcp-terraform", Tags: map[string]string{focus.TagPR: "7", focus.TagCommitSHA: head}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows bytes.Buffer
+	if err := focus.NewWriter(&rows).Write(file.Rows[0]); err != nil {
+		t.Fatal(err)
+	}
+	return rows.String()
+}
+
+const (
+	december     = "2026-12-01T00:00:00Z"
+	january      = "2027-01-01T00:00:00Z"
+	usdBudget500 = "policy:\n  infrastructure_budget:\n    amount: \"500\"\n    currency: USD\n  enforce: true\n"
+)
+
+// infrastructureVerdict reads rows and evaluates the default pack under
+// settings, on rows the job wrote or on rows a ledger checked.
+func infrastructureVerdict(t *testing.T, rows, settings string, trust Trust) Result {
+	t.Helper()
+	usage, err := ReadUsage(strings.NewReader(rows))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result(t, evaluate(t, Request{Usage: usage, Trust: trust, Evidence: GatewayMeasured, Config: config(settings)}), RuleInfrastructureBudget)
+}
+
+// TestAUSDBudgetRefusesAEURestimate is the rule's currency line: a budget
+// stated in USD is never compared with an estimate in EUR, whatever the two
+// amounts. The EUR amount is far over 500 and far under it, and the rule
+// concludes the same each time: unproven, other_currency, with the budget it
+// holds and no figure of the estimate's. On token-verified rows, where a USD
+// estimate within the budget passes, the EUR one still does not.
+func TestAUSDBudgetRefusesAEURestimate(t *testing.T) {
+	for _, amount := range []string{"164.27", "500", "100000"} {
+		for _, trust := range []Trust{Unverified, TokenVerified} {
+			got := infrastructureVerdict(t, estimateRowsIn(t, "EUR", amount, december, january), usdBudget500, trust)
+			want := Result{Rule: RuleInfrastructureBudget, Outcome: Unproven, Reason: ReasonOtherCurrency, LimitAmount: "500", LimitCurrency: "USD"}
+			if got.Rule != want.Rule || got.Outcome != want.Outcome || got.Reason != want.Reason || got.LimitAmount != want.LimitAmount || got.LimitCurrency != want.LimitCurrency || got.CostUSD != "" || got.LimitUSD != "" {
+				t.Errorf("EUR %s, %s: %+v, want %+v", amount, trust, got, want)
+			}
+		}
+	}
+	if got := infrastructureVerdict(t, estimateRowsIn(t, "USD", "164.27", december, january), usdBudget500, TokenVerified); got.Outcome != Pass {
+		t.Errorf("a USD estimate within a USD budget on checked rows: %+v, want a pass", got)
+	}
+	eurBudget := strings.ReplaceAll(usdBudget500, "USD", "EUR")
+	if got := infrastructureVerdict(t, estimateRowsIn(t, "USD", "164.27", december, january), eurBudget, TokenVerified); got.Reason != ReasonOtherCurrency {
+		t.Errorf("a USD estimate under a EUR budget: %+v, want other_currency", got)
+	}
+}
+
+func TestTheInfrastructureBudgetHoldsEachMonthlyEstimateInItsCurrency(t *testing.T) {
+	agent := rowsOf(t, line{"USD", "0.4", "key-1", map[string]string{"costroid/agent": "codex", "costroid/model": "gpt-5.5", "costroid/cost_source": "agent_stream"}})
+	usd := func(amount string) string { return estimateRowsIn(t, "USD", amount, december, january) }
+	cases := []struct {
+		name, rows string
+		trust      Trust
+		outcome    string
+		reason     string
+	}{
+		{"over, on rows the job wrote", usd("500.000000000001"), Unverified, Fail, ReasonOverLimit},
+		{"at the budget, on rows the job wrote", usd("500"), Unverified, Unproven, ReasonUnverifiedRows},
+		{"at the budget, on checked rows", usd("500"), TokenVerified, Pass, ReasonWithinLimit},
+		{"agent rows alone", agent, TokenVerified, Unproven, ReasonNoEstimate},
+		{"no rows", "", TokenVerified, Unproven, ReasonNoEstimate},
+		{"two months, each within", usd("400") + estimateRowsIn(t, "USD", "400", january, "2027-02-01T00:00:00Z"), TokenVerified, Pass, ReasonWithinLimit},
+		{"two rows of one month add up past it", usd("300") + usd("300"), Unverified, Fail, ReasonOverLimit},
+		{"over beside a EUR estimate", usd("600") + estimateRowsIn(t, "EUR", "1", december, january), Unverified, Fail, ReasonOverLimit},
+		{"within beside a EUR estimate", usd("1") + estimateRowsIn(t, "EUR", "1", december, january), TokenVerified, Unproven, ReasonOtherCurrency},
+		{"a week's estimate", estimateRowsIn(t, "USD", "1", december, "2026-12-08T00:00:00Z"), TokenVerified, Unproven, ReasonOtherPeriod},
+		{"a week's estimate over the monthly amount", estimateRowsIn(t, "USD", "900", december, "2026-12-08T00:00:00Z"), Unverified, Unproven, ReasonOtherPeriod},
+		{"a month that does not start on the first", estimateRowsIn(t, "USD", "1", "2026-12-02T00:00:00Z", "2027-01-02T00:00:00Z"), TokenVerified, Unproven, ReasonOtherPeriod},
+	}
+	for _, tc := range cases {
+		got := infrastructureVerdict(t, agent+tc.rows, usdBudget500, tc.trust)
+		if tc.name == "no rows" {
+			got = infrastructureVerdict(t, "", usdBudget500, tc.trust)
+		}
+		if got.Outcome != tc.outcome || got.Reason != tc.reason || got.LimitAmount != "500" || got.LimitCurrency != "USD" {
+			t.Errorf("%s: %+v, want %s %s", tc.name, got, tc.outcome, tc.reason)
+		}
+	}
+}
+
+func TestTheInfrastructureBudgetWarnsInTheWarnOnlyPeriodAndNeverHoldsAgentRows(t *testing.T) {
+	over := estimateRowsIn(t, "USD", "501", december, january)
+	usage, err := ReadUsage(strings.NewReader(over))
+	if err != nil {
+		t.Fatal(err)
+	}
+	held := evaluate(t, Request{Usage: usage, Trust: Unverified, Config: config(strings.TrimSuffix(usdBudget500, "  enforce: true\n"))})
+	if got := result(t, held, RuleInfrastructureBudget); got.Outcome != Warn || !got.HeldByWarnOnly || got.Reason != ReasonOverLimit {
+		t.Errorf("in the warn-only period: %+v", got)
+	}
+
+	// An agent's USD 900 is spend, never an estimate, so the infrastructure
+	// budget does not read it.
+	agent := rowsOf(t, line{"USD", "900", "key-1", map[string]string{"costroid/agent": "codex", "costroid/model": "gpt-5.5", "costroid/cost_source": "agent_stream"}})
+	if got := infrastructureVerdict(t, agent, usdBudget500, Unverified); got.Reason != ReasonNoEstimate {
+		t.Errorf("an agent's USD 900 against the infrastructure budget: %+v", got)
+	}
+
+	// A row at the basis estimate is the only estimate the rule holds: one at
+	// another basis is left out of the figures.
+	measured := strings.Replace(over, `"costroid/cost_basis":"estimate"`, `"costroid/cost_basis":"billed"`, 1)
+	if measured == over {
+		t.Fatal("the estimate row states no costroid/cost_basis estimate")
+	}
+	if got := infrastructureVerdict(t, measured, usdBudget500, Unverified); got.Reason != ReasonNoEstimate {
+		t.Errorf("a billed infrastructure row against the infrastructure budget: %+v", got)
+	}
+}
+
+func TestAWithheldVerdictDropsTheInfrastructureBudgetsAmountAndKeepsItsCurrency(t *testing.T) {
+	usage, err := ReadUsage(strings.NewReader(estimateRowsIn(t, "USD", "501", december, january)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withheld := evaluate(t, Request{Usage: usage, Trust: Unverified, Config: config(usdBudget500)}).WithoutAmounts()
+	if got := result(t, withheld, RuleInfrastructureBudget); got.LimitAmount != "" || got.LimitCurrency != "USD" {
+		t.Errorf("withheld: %+v", got)
+	}
+}
