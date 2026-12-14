@@ -512,7 +512,7 @@ A test sends each example of the contract that the service receives to the servi
 
 ## Checks
 
-`make check` runs everything with Postgres in Docker, and fails when Docker is missing. It ends with the per-PR view's benchmark on one million rows, which prints its p99 and fails at 200 ms. `make check-short` runs without Docker. `make fuzz` runs each parser's fuzz target for `FUZZTIME`. `make bench-ingest` prints the rows per second of `POST /v1/rows`, for one stream and for four, on `INGEST_CORES` cores, 8 by default, and fails when one stream writes fewer than 10,000 rows a second.
+`make check` runs everything with Postgres in Docker, and fails when Docker is missing. It ends with the per-PR view's benchmark on one million rows, which prints its p99 and fails at 200 ms. `make check-short` runs without Docker. `make fuzz` runs each parser's fuzz target for `FUZZTIME`. `make bench-ingest` prints the rows per second of `POST /v1/rows`, for one stream and for four, on `INGEST_CORES` cores, 8 by default.
 
 ## Throughput
 
