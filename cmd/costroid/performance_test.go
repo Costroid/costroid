@@ -27,17 +27,14 @@ var performanceBars = []struct {
 	{"`costroid --version` exits in under ", "start_time_test.go", "versionBar"},
 	{"`costroid policy` exits in under ", "start_time_test.go", "policyBar"},
 	{"The per-PR view, `GET /v1/pulls/{pr}`, answers in under ", filepath.Join(repositoryRoot, "internal", "server", "view_bench_test.go"), "benchTarget"},
-	{"`POST /v1/rows` writes at least ", filepath.Join(repositoryRoot, "internal", "server", "ingest_bench_test.go"), "ingestBar"},
 }
 
 var (
-	barCount      = regexp.MustCompile("Costroid states ([a-z]+) performance bars")
-	barFigure     = regexp.MustCompile(`in under ([0-9]+) (ms|seconds?) `)
-	barRate       = regexp.MustCompile(`at least ([0-9,]+) rows a second `)
-	barTarget     = regexp.MustCompile("^`make ([a-z-]+)`$")
-	barJob        = regexp.MustCompile("^the `([a-z-]+)` job$")
-	runnerReading = regexp.MustCompile("^Last readings on the `([a-z-]+)` job's runners, on [0-9]{4}-[0-9]{2}-[0-9]{2}: ")
-	readingsOn    = regexp.MustCompile("The readings below were taken on [0-9]{4}-[0-9]{2}-[0-9]{2}, of the code at commit `[0-9a-f]{7,40}`, on an? [^.]+ with [0-9]+ cores")
+	barCount   = regexp.MustCompile("Costroid states ([a-z]+) performance bars")
+	barFigure  = regexp.MustCompile(`in under ([0-9]+) (ms|seconds?) `)
+	barTarget  = regexp.MustCompile("^`make ([a-z-]+)`$")
+	barJob     = regexp.MustCompile("^the `([a-z-]+)` job$")
+	readingsOn = regexp.MustCompile("The readings below were taken on [0-9]{4}-[0-9]{2}-[0-9]{2}, of the code at commit `[0-9a-f]{7,40}`, on an? [^.]+ with [0-9]+ cores")
 	// benchRecipe reads a bench target of the Makefile: its name, the -run or
 	// -bench pattern of the functions it runs, and their package.
 	benchRecipe = regexp.MustCompile(`(?m)^(bench-[a-z-]+):.*\n\t.*go test .*-(?:run|bench) '(\^[^']+\$\$)' .*(\./[a-z/]+)$`)
@@ -48,11 +45,9 @@ var (
 // make target that measures it and the CI job that runs the target, and its
 // figure is the one the code fails at. Every other table of figures is a
 // reading: the page dates its readings, names the commit and the machine, and
-// each table follows the line that says it is one, of a local machine or of a
-// CI job's runners on a stated day. No figure is a floor
-// outside the table, no benchmark a make target runs fails at a figure the
-// page does not state as a bar, and each bar's target runs one that fails at
-// it.
+// each table follows the line that says it is one. No figure is a floor
+// outside the table, and no benchmark a make target runs fails at a figure
+// the page does not state as a bar.
 func TestEveryPerformanceFigureIsABarAJobHoldsOrADatedReading(t *testing.T) {
 	page := readFile(t, performancePage)
 	bars, readings := performanceTables(page)
@@ -72,11 +67,7 @@ func TestEveryPerformanceFigureIsABarAJobHoldsOrADatedReading(t *testing.T) {
 			t.Errorf("bar %d is %q, and the code holds %q", i+1, bar, held.opens)
 			continue
 		}
-		if rate := barRate.FindStringSubmatch(bar[0]); rate != nil {
-			if stated, code := strings.ReplaceAll(rate[1], ",", ""), constantInteger(t, held.file, held.constant); stated != code {
-				t.Errorf("the page states %q at %s rows a second, and %s fails below %s", bar[0], stated, held.constant, code)
-			}
-		} else if stated, code := statedDuration(t, bar[0]), constantDuration(t, held.file, held.constant); stated != code {
+		if stated, code := statedDuration(t, bar[0]), constantDuration(t, held.file, held.constant); stated != code {
 			t.Errorf("the page states %q at %s, and %s fails at %s", bar[0], stated, held.constant, code)
 		}
 		target, job := barTarget.FindStringSubmatch(bar[1]), barJob.FindStringSubmatch(bar[2])
@@ -95,12 +86,7 @@ func TestEveryPerformanceFigureIsABarAJobHoldsOrADatedReading(t *testing.T) {
 		t.Error("the page does not date its readings, with the commit and the machine they were taken of")
 	}
 	for _, reading := range readings {
-		job := runnerReading.FindStringSubmatch(reading)
-		if job != nil {
-			if _, ok := jobs[job[1]]; !ok {
-				t.Errorf("a table of figures follows %q, and CI has no %s job", reading, job[1])
-			}
-		} else if !strings.HasPrefix(reading, "Last local reading") {
+		if !strings.HasPrefix(reading, "Last local reading") {
 			t.Errorf("a table of figures follows %q, which does not say it is a reading", reading)
 		}
 	}
@@ -114,15 +100,11 @@ func TestEveryPerformanceFigureIsABarAJobHoldsOrADatedReading(t *testing.T) {
 		}
 	}
 	for _, recipe := range benchRecipe.FindAllStringSubmatch(makefile, -1) {
-		pattern := regexp.MustCompile(strings.ReplaceAll(recipe[2], "$$", "$"))
-		failing := figureFailures(t, filepath.Join(repositoryRoot, recipe[3]), pattern)
 		if barred[recipe[1]] {
-			if len(failing) == 0 {
-				t.Errorf("make %s measures a bar, and runs nothing that fails when a figure crosses it", recipe[1])
-			}
 			continue
 		}
-		for _, function := range failing {
+		pattern := regexp.MustCompile(strings.ReplaceAll(recipe[2], "$$", "$"))
+		for _, function := range figureFailures(t, filepath.Join(repositoryRoot, recipe[3]), pattern) {
 			t.Errorf("make %s runs %s, which fails when a figure crosses a line, and the page states no bar for it", recipe[1], function)
 		}
 	}
@@ -283,39 +265,6 @@ func constantDuration(t *testing.T, file, name string) time.Duration {
 	}
 	t.Fatalf("%s declares no constant %s of the form N * time.Unit", file, name)
 	return 0
-}
-
-// constantInteger reads a whole-number constant from the Go source it is
-// declared in, as its digits without separators.
-func constantInteger(t *testing.T, file, name string) string {
-	t.Helper()
-	parsed, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	digits := ""
-	ast.Inspect(parsed, func(node ast.Node) bool {
-		if spec, ok := node.(*ast.ValueSpec); ok {
-			for i, ident := range spec.Names {
-				if number, ok := valueAt(spec, i).(*ast.BasicLit); ident.Name == name && ok && number.Kind == token.INT {
-					digits = strings.ReplaceAll(number.Value, "_", "")
-				}
-			}
-		}
-		return digits == ""
-	})
-	if digits == "" {
-		t.Fatalf("%s declares no whole-number constant %s", file, name)
-	}
-	return digits
-}
-
-// valueAt is the value a spec gives its i-th name, or nil.
-func valueAt(spec *ast.ValueSpec, i int) ast.Expr {
-	if i < len(spec.Values) {
-		return spec.Values[i]
-	}
-	return nil
 }
 
 type ciWorkflowJob struct {

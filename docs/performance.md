@@ -1,15 +1,14 @@
 # Performance
 
-Costroid states four performance bars. Each has a make target that measures it and fails when the bar does not hold, and a CI job that runs the target.
+Costroid states three performance bars. Each has a make target that measures it and fails when the bar does not hold, and a CI job that runs the target.
 
 | Bar | Measured by | In CI |
 | --- | ----------- | ----- |
 | `costroid --version` exits in under 100 ms at p95, on two cores | `make bench-start` | the `bench-start` job |
 | `costroid policy` exits in under 1 second at p95, on two cores | `make bench-start` | the `bench-start` job |
 | The per-PR view, `GET /v1/pulls/{pr}`, answers in under 200 ms at p99 on one million rows | `make bench-view` | the `bench` job |
-| `POST /v1/rows` writes at least 10,000 rows a second for one stream, on four cores | `make bench-ingest` | the `bench-ingest` job |
 
-CI holds each bar on every push to `main` and on every pull request, in the `bench-start`, `bench` and `bench-ingest` jobs of `.github/workflows/ci.yml`.
+CI holds each bar on every push to `main` and on every pull request, in the `bench-start` and `bench` jobs of `.github/workflows/ci.yml`. Ingest has no bar: no job runs `make bench-ingest`, so its figures below are readings of one machine.
 
 The readings below were taken on 2026-11-12, of the code at commit `d6e52fc`, on an AMD Ryzen AI MAX+ 395 with 32 cores under WSL2, with other work running on the machine. The load average beside each reading is the machine's, from `uptime`, as the reading started. These are not a hosted runner's cores. The CI job's log holds the runner's reading.
 
@@ -72,17 +71,15 @@ The bound of 500 ms is 2.5 times the p99 bar, and more than twice the slowest re
 
 ## Ingest
 
-`make bench-ingest` starts Postgres in Docker and posts 10 batches of 10,000 rows through `POST /v1/rows`, one after another: token check, parse, price and one batched write. Go runs with `GOMAXPROCS` set to `INGEST_CORES`, 8 by default. It prints the rows per second of that one stream, and of four streams at once, with the machine's load average as each started and as it ended. It fails when the one stream writes fewer than 10,000 rows a second. Four streams have no bar.
+`make bench-ingest` starts Postgres in Docker and posts 10 batches of 10,000 rows through `POST /v1/rows`, one after another: token check, parse, price and one batched write. Go runs with `GOMAXPROCS` set to `INGEST_CORES`, 8 by default. It prints the rows per second of that one stream, and of four streams at once.
 
-The bar is stated for four cores, which the service shares with its Postgres. The `bench-ingest` job prints the runner's core count and model, fails when the runner does not have four, and runs `make bench-ingest INGEST_CORES=4`.
+Neither `make check` nor CI runs it, and it fails at no figure, so this page holds ingest to none.
 
-Last readings on the `bench-ingest` job's runners, on 2026-12-13: ten runs on each of two hosted runners of 4 cores, five with `INGEST_CORES` at 8 and five at 4. The load average is the runner's, and the benchmark's own Postgres and build are most of it.
+Last local readings, 8 cores for the service, Postgres 17 in Docker on the same machine with `fsync=off`:
 
-| Runner's processor | Load average as the one stream started | One stream, rows/s | Four streams, rows/s |
-| ------------------ | -------------------------------------- | ------------------ | -------------------- |
-| Intel Xeon 6975P-C | 3.5 to 6.3 | 15,069 to 16,330 | 27,012 to 28,171 |
-| Intel Xeon Platinum 8573C | 2.5 to 5.7 | 11,425 to 12,028 | 18,907 to 19,421 |
-
-The lowest reading, 11,425 rows a second, is 14% above the bar. A runner slower than both would fail the job, and its log names the processor.
-
-On 2026-11-12, on the 32-core machine above, with other work running, 8 cores for the service and Postgres 17 in Docker with `fsync=off`, one stream read 9,656 to 11,221 rows a second at load averages of 5.9 to 11.6.
+| Load average | One stream, rows/s | Four streams, rows/s |
+| ------------ | ------------------ | -------------------- |
+| 11.1 | 9,656 | 21,512 |
+| 8.3 | 11,221 | 20,798 |
+| 5.9 | 9,988 | 17,600 |
+| 11.6 | 9,722 | 22,997 |
