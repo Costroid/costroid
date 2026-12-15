@@ -144,9 +144,11 @@ func staleCitations(text string, sent []string) []string {
 
 // TestDocsCiteTheRowContractTheCodeSends holds every focus-row and tags
 // version the README and the docs name to one export sends by, read from the
-// code's own contracts. A sentence may name another as history.
+// code's own contracts, or to the one run and ingest-run write, which
+// TestAWorkloadReachesEveryRow holds their rows to. A sentence may name another
+// as history.
 func TestDocsCiteTheRowContractTheCodeSends(t *testing.T) {
-	var sent []string
+	sent := []string{writtenRowContract, writtenTagSet}
 	for _, version := range exportContracts {
 		sent = append(sent, version.FocusRow, version.TagSet)
 	}

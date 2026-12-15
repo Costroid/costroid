@@ -12,7 +12,7 @@ Any tool that reads newline-delimited JSON reads this file. Load amounts as deci
 
 ### The row contract
 
-The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run` and `costroid ingest-run` write rows of [`focus-row/v0.5`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.5) with tags of [`tags/v0.4`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.4). `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
+The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run` and `costroid ingest-run` write rows of [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9) with tags of [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7). `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
 
 | Integration contract | Rows | Tags |
 | -------------------- | ---- | ---- |
@@ -23,6 +23,8 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 | `integration/v0.2` | `focus-row/v0.3` | `tags/v0.2` |
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
+
+No version in the table names `tags/v0.7`, so a batch leaves out `costroid/workload`, which only that tag set defines. Export says on how many rows it did, and sends every other tag as the rows state it.
 
 A row that names a credential in `SubAccountId` states its name in `SubAccountName`, as [A credential's name](#a-credentials-name) says. Every version of the row contract takes text or null there, so the versions above stay as they are.
 
@@ -53,7 +55,7 @@ curl --header "Authorization: Bearer $TOKEN" \
 
 ## Costroid Platform
 
-`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7), or by `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.7` first, then `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its 40 columns, a blank cell for null, and `Tags` as its JSON object in one cell. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says. Nothing else in the row changes.
+`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7), or by `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.7` first, then `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its 40 columns, a blank cell for null, and `Tags` as its JSON object in one cell. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says, and a tag the version does not define is left out, as [The row contract](#the-row-contract) says. Nothing else in the row changes.
 
 The platform needs an integration token, which a tenant administrator creates there. It needs the `rows:write` scope, and `identity:read` on GitHub Actions. Elsewhere, a token without `identity:read` still sends, by `integration/v0.2`, and `costroid export` warns that it could not read the platform's contract. Keep it as a secret named `COSTROID_PLATFORM_TOKEN`. `costroid export` reads it from `COSTROID_PLATFORM_TOKEN` and never from an argument. [`docs/connect.md`](connect.md) says why one token per owner, with `installations:write` as well, serves both commands.
 

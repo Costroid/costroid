@@ -22,6 +22,8 @@ A span is named `chat <model>`, of kind client, and runs from the request's `Cha
 | `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, `gen_ai.usage.reasoning.output_tokens` | Set when not zero. The cache write count sums every lifetime |
 | `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.agent.version` | The rows' session, agent and agent version |
 | `vcs.repository.url.full`, `vcs.change.id`, `vcs.ref.head.revision`, `cicd.pipeline.run.id` | The repository, pull request, head commit and CI run the rows name |
+| `focus.workload.id` | The workload the rows name in `costroid/workload`, else their agent |
+| `focus.task.id` | The pull request, as its repository, `#` and its number, such as `github.com/example/widgets#1423`. Left out when the rows do not name both |
 | `costroid.cost.amount`, `costroid.cost.currency`, `costroid.cost.basis` | The request's cost: the exact sum of its rows' `ListCost`, their currency and their cost basis |
 | `costroid.enforcement_grade` | What held the run to its cap |
 | `x_CostroidServiceTier`, `x_CostroidCatalogVersion` | The rows' service tier and the catalog release that priced them |
@@ -29,9 +31,33 @@ A span is named `chat <model>`, of kind client, and runs from the request's `Cha
 
 Token counts are integers. The GenAI names follow `open-telemetry/semantic-conventions-genai` at commit `e6658f14c9d9ea0760825f029cb82e7673f48fab`, `model/gen-ai/registry.yaml`, which had no release on 2026-11-08 ([repository](https://github.com/open-telemetry/semantic-conventions-genai), retrieved 2026-11-08). The `vcs.*` and `cicd.*` names follow [semantic conventions](https://github.com/open-telemetry/semantic-conventions) v1.45.0, a release candidate when read on 2026-11-08.
 
+The two `focus.*` names follow [the FOCUS semantic conventions for OpenTelemetry](#the-focus-keys), version 0.3 of 2026-12-10.
+
 Every span of one CI run shares a trace id, made from the repository and the run. Outside CI, each request is its own trace. A span's id is made from its first row's id, so sending the same file twice repeats the same ids.
 
 The resource names `service.name` `costroid` and `service.version` the release. `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are not read, so a backend never files these spans as the agent's own.
+
+## The FOCUS keys
+
+The [FOCUS semantic conventions for OpenTelemetry](https://www.tokeneconomics.com/projects/focus-otel-semconv/) name the keys that join telemetry to a FOCUS bill and to the work it paid for. Costroid sends two of them, read on 2026-12-15 in version 0.3 of 2026-12-10, a draft. Both are marked "Define, pending SIG review" there, so a later version may rename them, and a release of Costroid that follows a rename says so.
+
+`focus.task.id` is "the unit of work that cost is allocated to". For Costroid that is the pull request. A pull request number repeats across repositories, so the value names the repository too: `costroid/repo`, `#`, then `costroid/pr`. Neither tag can hold a `#`, so the value splits at its one `#` into both tags as the rows wrote them. A run with no pull request, such as a scheduled job, sends no task id. A run whose repository's name was not kept sends none either. The draft has a reader roll such spans up under the reserved value `UNLINKED`; Costroid never writes that value.
+
+`focus.workload.id` "names a persistent business capability, such as a support bot or a coding agent". Unless someone names one, the workload is the agent, the same value as `gen_ai.agent.name`. A repository names its workload as `workload` in [`costroid.yml`](configuration.md), and a run names one with `--tag workload=NAME`, which takes the file's place. The rows carry it as `costroid/workload`. [`docs/tags.md`](tags.md#the-keys) gives the rule a value follows.
+
+Costroid's own tags stay the record. The `focus.*` keys are made from them each time a span is sent, and no tag holds a task id.
+
+Definitions quoted from "FOCUS Semantic Conventions for OpenTelemetry", Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/focus-otel-semconv/. Changed: the task id's form, which the draft leaves to each sender. The attribute registry is [FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv](https://github.com/FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv), under the Community Specification License 1.0.
+
+### Where Costroid departs from the draft
+
+- **The cost travels on the span.** The draft leaves costs off telemetry, because a request's cost is often unknown while it runs, and has a reader take the cost from the bill after the join. `emit-otlp` sends after the run, from rows already priced at the catalog release they name, so the figure is known. It is Costroid's figure at list price with its basis, as the next section says, never the bill. A reader that joins these spans to a FOCUS bill takes the cost from the bill, or from the rows. This holds until the registry reaches version 1.0, and is then looked at again.
+- **The task is the pull request.** The draft's own coding-agent example makes a ticket the task and the merged pull request its outcome. Costroid has no ticket unless the run names one in `costroid/work_item`, and it has the pull request on every run in CI.
+- **No `focus.outcome.id`.** Whether a pull request merged, and stayed merged, is not known when its spans are sent.
+- **The workload is the agent by default.** The draft's example workload is the capability, such as `coding_agent`. Name the capability in `costroid.yml` to send it instead.
+- **No baggage.** The draft has the service where a request starts put both keys in baggage. Costroid's spans are written after the run, so nothing propagates. Costroid also does not set `focus.task.id` in the agent's `OTEL_RESOURCE_ATTRIBUTES`: a resource attribute lands on the agent's metrics too, and the draft keeps task ids off metrics.
+- **No billing keys.** `focus.service_provider.name`, `focus.billing_account.id`, `focus.service.name` and `focus.sub_account.id` are not sent. The rows carry the same facts in their FOCUS columns, and the draft has not settled `focus.sub_account.id`.
+- **Pinned to a draft.** The keys follow version 0.3 of 2026-12-10, as the GenAI names follow one commit of their registry.
 
 ## The cost is a string
 
@@ -57,7 +83,7 @@ A protocol, timeout or compression the specification does not define draws a war
 
 An agent that sends its own telemetry to the same backend states the same tokens there. Filter on `service.name` before adding token counts up.
 
-`costroid serve` reads these spans at `/otlp/v1/traces`: their token counts, `costroid.cost.basis` and `costroid.enforcement_grade`. It reprices every request from its own catalog and never reads the amount. A span carries no provider request id, so a request whose rows the same ledger already took counts twice. Send a run to a ledger one way, its rows or its spans. [`docs/serve.md`](serve.md) says how `serve` reads OTLP.
+`costroid serve` reads these spans at `/otlp/v1/traces`: their token counts, `costroid.cost.basis`, `costroid.enforcement_grade` and the two [FOCUS keys](#the-focus-keys). It reprices every request from its own catalog and never reads the amount. A span carries no provider request id, so a request whose rows the same ledger already took counts twice. Send a run to a ledger one way, its rows or its spans. [`docs/serve.md`](serve.md) says how `serve` reads OTLP.
 
 `serve` reads a span from a sender it has no dialect for as the GenAI convention asks: the cache reads and writes "SHOULD be included in `gen_ai.usage.input_tokens`" ([attribute registry](https://opentelemetry.io/docs/specs/semconv/registry/attributes/gen-ai/), semantic conventions v1.41.0, retrieved 2026-11-12). A span whose cache counts pass its input can only come from a sender that leaves them out, as Anthropic's API reports input. `serve` reads that input as uncached and keeps the cache counts, and each of the request's rows says so. Such a sender whose input is above its cache counts cannot be told apart from one that follows the convention, and its figure reads low.
 
