@@ -18,8 +18,8 @@
 # service runs its migrations on start, as the chart deploys it. Each rollout
 # is awaited for at most ROLLOUT, 180s by default, and the pods, the events and
 # the logs are printed when the bound passes. The rows are the recorded run
-# make e2e walks, priced by this tree's costroid run, sent through a
-# port-forward under a key the service issues. Every password and key is
+# make e2e walks, priced by costroid run, sent through a port-forward under a
+# key the service issues. Every password and key is
 # generated here and lives only in the cluster and in a private temporary
 # directory. On a first install this tree's service waits for Postgres at
 # start, so a restart of it fails the walk.
@@ -28,9 +28,13 @@
 # release that this tree's Chart.yaml names shipped it, read with git from the
 # release's tag, is installed with the image that release published, which the
 # cluster pulls without a sign-in. One run's rows go in and the figure is read.
-# helm upgrade then moves the release to this tree's chart and image, and the
-# service runs the migrations as it starts. The first figure must read the
-# same, and after a second run's rows the total must be the exact sum. In the
+# Those rows are priced by the release's own costroid run, built with Go from
+# the release's tag, because a service refuses a row whose costroid/ tags are
+# newer than its own, and a ledger is upgraded before the jobs that send to
+# it. helm upgrade then moves the release to this tree's chart and image, and
+# the service runs the migrations as it starts. The first figure must read the
+# same, and after a second run's rows, priced by this tree, the total must be
+# the exact sum. In the
 # bundled shape the release is then uninstalled and installed again in the
 # same namespace: Postgres keeps its volume and the chart keeps its Secret, so
 # the sum must read the same from the rows already stored.
@@ -224,7 +228,8 @@ build_image() {
 }
 
 # read_released puts the chart as release $released shipped it under
-# $released_chart, from the release's tag in this clone, and checks that the
+# $released_chart, from the release's tag in this clone, builds the release's
+# costroid as $work/costroid-released from the same tag, and checks that the
 # release's image can be pulled without a sign-in, as the cluster will.
 read_released() {
   local published
@@ -232,7 +237,9 @@ read_released() {
   git rev-parse --quiet --verify "refs/tags/v$released" >/dev/null ||
     fail "tag v$released is not in this clone; fetch it with: git fetch --no-tags --depth=1 origin refs/tags/v$released:refs/tags/v$released"
   mkdir -p "$work/released"
-  git archive "v$released" "$chart" | tar --extract --directory "$work/released"
+  git archive "v$released" | tar --extract --directory "$work/released"
+  step="building costroid $released from tag v$released"
+  (cd "$work/released" && CGO_ENABLED=0 go build -o "$work/costroid-released" ./cmd/costroid)
   published=$(sed -n 's/^  repository: \(.*costroid.*\)$/\1/p' "$released_chart/values.yaml"):$released
   step="checking that $published pulls without a sign-in"
   mkdir -p "$work/docker-anonymous"
@@ -240,18 +247,23 @@ read_released() {
     fail "$published cannot be read without a sign-in"
 }
 
-# make_rows prices the recorded run with this tree's costroid run, as a pull
-# request's job would, as run $1, and leaves its rows in $3. The provider's
-# request ids, which a row's id is made from, are rewritten to start with $2:
+# build_cli builds this tree's costroid as $work/costroid, and writes the
+# pull request's event that each run reads.
+build_cli() {
+  step="building costroid from this tree"
+  CGO_ENABLED=0 go build -o "$work/costroid" ./cmd/costroid
+  printf '{"pull_request":{"number":%s,"head":{"sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"},"base":{"sha":"1111111111111111111111111111111111111111","ref":"main"}},"repository":{"visibility":"private","private":true}}' "$pull" >"$work/event.json"
+}
+
+# make_rows prices the recorded run with the costroid binary $1, as a pull
+# request's job would, as run $2, and leaves its rows in $4. The provider's
+# request ids, which a row's id is made from, are rewritten to start with $3:
 # a second run of the recording is a second set of rows at the same price.
 make_rows() {
-  local run=$1 requests=$2 rows=$3 dir=$work/run-$1
+  local cli=$1 run=$2 requests=$3 rows=$4
+  local dir=$work/run-$2-${1##*/}
   local project=$dir/config/projects/-work
-  step="pricing the recorded run as run $run"
-  if [[ ! -x $work/costroid ]]; then
-    CGO_ENABLED=0 go build -o "$work/costroid" ./cmd/costroid
-    printf '{"pull_request":{"number":%s,"head":{"sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"},"base":{"sha":"1111111111111111111111111111111111111111","ref":"main"}},"repository":{"visibility":"private","private":true}}' "$pull" >"$work/event.json"
-  fi
+  step="pricing the recorded run as run $run with ${cli##*/}"
   mkdir -p "$project/$session/subagents"
   sed "s/req_fixture_/$requests/g" "$fixtures/session.jsonl" >"$project/$session.jsonl"
   sed "s/req_fixture_/$requests/g" "$fixtures/subagents/agent-1.jsonl" >"$project/$session/subagents/agent-1.jsonl"
@@ -262,7 +274,7 @@ make_rows() {
     GITHUB_REPOSITORY=${repository#github.com/} GITHUB_RUN_ID=$run GITHUB_JOB=agent \
     GITHUB_SHA=2222222222222222222222222222222222222222 GITHUB_EVENT_NAME=pull_request \
     GITHUB_EVENT_PATH=$work/event.json COSTROID_INSTALLATION_ID='' COSTROID_CREDENTIAL=apikey_01ExampleChart \
-    "$work/costroid" run --budget-usd 5 --out "$rows" -- "$dir/claude" -p 'Fix the failing test.' >/dev/null 2>"$dir/run.log" ||
+    "$cli" run --budget-usd 5 --out "$rows" -- "$dir/claude" -p 'Fix the failing test.' >/dev/null 2>"$dir/run.log" ||
     { cat "$dir/run.log" >&2; fail "costroid run could not price the recorded run"; }
   grep --quiet "USD $recorded_total at list" "$dir/run.log" ||
     { cat "$dir/run.log" >&2; fail "costroid run did not state USD $recorded_total at list"; }
@@ -433,12 +445,12 @@ read_total() {
   echo "chart-install: $shape: $2: pull request $pull reads $want"
 }
 
-# ingest_and_read issues a key for owner $3, sends the first run's rows and
-# reads them.
+# ingest_and_read issues a key for owner $3, sends the first run's rows from
+# the file $4 and reads them.
 ingest_and_read() {
   open_forward "$1"
   issue_key "$1" "$3"
-  send_rows "$work/run-1.jsonl"
+  send_rows "$4"
   read_total "$recorded_total" "$2"
   stop_forward
 }
@@ -467,7 +479,7 @@ walk_bundled() {
   helm_tree install "$namespace" --create-namespace --set "bindings={$owner}"
   await_rollout "$namespace" statefulset "$service-postgres"
   await_service "$namespace"
-  ingest_and_read "$namespace" "a fresh install" "$owner"
+  ingest_and_read "$namespace" "a fresh install" "$owner" "$work/run-1.jsonl"
   uninstall "$namespace"
 
   namespace=costroid-bundled-upgrade
@@ -475,7 +487,7 @@ walk_bundled() {
   helm_released "$namespace" --set "bindings={$owner}"
   await_rollout "$namespace" statefulset "$service-postgres"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released" "$owner"
+  ingest_and_read "$namespace" "release $released" "$owner" "$work/run-1-released.jsonl"
   upgrade_and_read "$namespace" --set "bindings={$owner}"
   uninstall "$namespace"
   phase="an install after the uninstall"
@@ -494,7 +506,7 @@ walk_external() {
   start_external_postgres "$namespace"
   helm_tree install "$namespace" --values "$chart/ci/external-postgres-values.yaml"
   await_service "$namespace"
-  ingest_and_read "$namespace" "a fresh install" "$owner"
+  ingest_and_read "$namespace" "a fresh install" "$owner" "$work/run-1.jsonl"
   uninstall "$namespace"
 
   namespace=costroid-external-upgrade
@@ -502,15 +514,17 @@ walk_external() {
   start_external_postgres "$namespace"
   helm_released "$namespace" --values "$released_chart/ci/external-postgres-values.yaml"
   await_service "$namespace" released
-  ingest_and_read "$namespace" "release $released" "$owner"
+  ingest_and_read "$namespace" "release $released" "$owner" "$work/run-1-released.jsonl"
   upgrade_and_read "$namespace" --values "$chart/ci/external-postgres-values.yaml"
   uninstall "$namespace"
 }
 
 read_released
 build_image
-make_rows 16873409921 req_fixture_ "$work/run-1.jsonl"
-make_rows 16873409922 req_second_run_ "$work/run-2.jsonl"
+build_cli
+make_rows "$work/costroid" 16873409921 req_fixture_ "$work/run-1.jsonl"
+make_rows "$work/costroid-released" 16873409921 req_fixture_ "$work/run-1-released.jsonl"
+make_rows "$work/costroid" 16873409922 req_second_run_ "$work/run-2.jsonl"
 create_cluster
 for shape in "$@"; do
   "walk_$shape"
