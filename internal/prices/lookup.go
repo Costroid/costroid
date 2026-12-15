@@ -36,6 +36,10 @@ type Answer struct {
 	// Unsigned, when set, says the price came from a bundle whose signature
 	// was not checked, and why.
 	Unsigned string
+	// SetAside counts the Spot and Low Priority prices that match and that
+	// the lookup left out, as SetAsideNote says; past candidateCap it
+	// is candidateCap+1.
+	SetAside int
 }
 
 // RefusalKind says why a lookup gave no price.
@@ -69,6 +73,20 @@ type Refusal struct {
 	// Matches are up to ten of the prices that match, in SkuPriceId order,
 	// each with its value of every Deciding attribute.
 	Matches []Match
+}
+
+// SetAsideNote says how many Spot and Low Priority prices a lookup left out
+// and how to ask for one; "" when it left out none.
+func SetAsideNote(n int) string {
+	switch {
+	case n == 0:
+		return ""
+	case n == 1:
+		return "1 Spot or Low Priority price matches and is left out: name meterName or skuName with --where to ask for it"
+	case n > candidateCap:
+		return fmt.Sprintf("more than %d Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one", candidateCap)
+	}
+	return fmt.Sprintf("%d Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one", n)
 }
 
 // Match is one price an ambiguous lookup matched: its id and its values of
@@ -113,6 +131,10 @@ func postingKeys(text string) ([]string, error) {
 // groups of the class shard whose attribute set ids can hold a match: the
 // rows are sorted by that id, and each row group states its least and
 // greatest.
+//
+// An Azure lookup leaves out Spot and Low Priority meters unless it names
+// meterName or skuName. An answer counts them in SetAside, and a refusal's
+// reason says how many.
 func (b *Bundle) Lookup(q Query) (Answer, error) {
 	want := ShardPath(q.Provider, q.Service, q.Region, q.Class)
 	at := slices.IndexFunc(b.Manifest.Shards, func(s Shard) bool { return s.Path == want })
@@ -131,10 +153,35 @@ func (b *Bundle) Lookup(q Query) (Answer, error) {
 	if refusal != nil {
 		return Answer{}, refusal
 	}
+	sets, aside := group.setAside(sets, q)
 	matched, err := shard.rows(sets, q)
 	if err != nil {
 		return Answer{}, &ShardMismatch{Path: want, Reason: err.Error()}
 	}
+	setAside := 0
+	if len(aside) > 0 {
+		left, err := shard.rows(aside, q)
+		if err != nil {
+			return Answer{}, &ShardMismatch{Path: want, Reason: err.Error()}
+		}
+		setAside = len(left)
+	}
+	answer, err := b.answer(group, matched, q, want)
+	var refused *Refusal
+	switch {
+	case errors.As(err, &refused):
+		if note := SetAsideNote(setAside); note != "" {
+			refused.Reason += "; " + note
+		}
+	case err == nil:
+		answer.SetAside = setAside
+	}
+	return answer, err
+}
+
+// answer picks the one price of matched that holds at the moment asked, or
+// refuses.
+func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) (Answer, error) {
 	if len(matched) > candidateCap {
 		refusal, err := group.ambiguous(matched, true)
 		if err != nil {
@@ -194,6 +241,8 @@ type groupIndex struct {
 	table    *parquet.File
 	sets     int64
 	postings map[string][]int32
+	// spot are the sets of Azure's Spot and Low Priority meters, in order.
+	spot []int32
 }
 
 // group loads the attribute table of a provider's service in a region,
@@ -233,8 +282,45 @@ func (b *Bundle) group(provider, service, region string) (*groupIndex, error) {
 	if err != nil {
 		return nil, &ShardMismatch{Path: want, Reason: err.Error()}
 	}
+	if provider == "azure" {
+		for key, posting := range index.postings {
+			if strings.HasPrefix(key, "meterName=") && (strings.HasSuffix(key, " Spot") || strings.HasSuffix(key, " Low Priority")) {
+				index.spot = append(index.spot, posting...)
+			}
+		}
+		slices.Sort(index.spot)
+		index.spot = slices.Compact(index.spot)
+	}
 	b.groups[want] = index
 	return index, nil
+}
+
+// setAside splits the sets a lookup matched, nil for every set, into those it
+// reads and Azure's Spot and Low Priority meters, which it leaves out unless
+// the query names meterName or skuName: one size of virtual machine has a
+// Spot and a Low Priority price beside each of its Linux and Windows prices,
+// and a lookup by its armSkuName means the price most pay.
+func (g *groupIndex) setAside(sets []int32, q Query) (kept, aside []int32) {
+	_, meter := q.Attributes["meterName"]
+	_, sku := q.Attributes["skuName"]
+	if len(g.spot) == 0 || meter || sku {
+		return sets, nil
+	}
+	if sets == nil {
+		sets = make([]int32, g.sets)
+		for n := range sets {
+			sets[n] = int32(n)
+		}
+	}
+	kept = []int32{}
+	for _, set := range sets {
+		if _, ok := slices.BinarySearch(g.spot, set); ok {
+			aside = append(aside, set)
+		} else {
+			kept = append(kept, set)
+		}
+	}
+	return kept, aside
 }
 
 // eachSet reads an attribute table a batch at a time and refuses one whose

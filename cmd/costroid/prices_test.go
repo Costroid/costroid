@@ -1,10 +1,14 @@
 package main
 
 import (
+	"encoding/json"
+	"fmt"
+	"maps"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -241,6 +245,15 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 		items[i] = azuretest.Item("Virtual Machines", "westeurope", i)
 	}
 	items[7]["reservationTerm"] = "18 Months"
+	// The same size as Spot and as Low Priority, each a meter of its own.
+	for n, kind := range []string{"Spot", "Low Priority"} {
+		other := maps.Clone(items[0])
+		other["meterId"] = fmt.Sprintf("00000000-0000-4000-8000-%012d", 100+n)
+		other["meterName"], other["skuName"] = "D0 invented "+kind, "D0 "+kind
+		other["retailPrice"], other["unitPrice"] = json.Number("0.02"), json.Number("0.02")
+		delete(other, "savingsPlan")
+		items = append(items, other)
+	}
 	server := httptest.NewServer(&azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items}})
 	t.Cleanup(server.Close)
 	code, stdout, stderr := execute(t, "prices", "build", "--provider", "azure", "--region", "westeurope", "--service", "Virtual Machines", "--out", "prices", "--price-list", server.URL+"/api/retail/prices")
@@ -251,8 +264,18 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 	}
 	where := []string{"prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--where", "armSkuName=Standard_D0", "--where", "skuId=TESTPRODUCT/0000"}
 	code, stdout, _ = execute(t, append(where, "prices")...)
-	if code != 0 || !strings.Contains(stdout, "UnitPrice                 0.1000") {
+	if code != 0 || !strings.Contains(stdout, "UnitPrice                 0.1000") ||
+		!strings.Contains(stdout, "\nleft out: 2 Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one\n") {
 		t.Errorf("an on-demand lookup: exit %d:\n%s", code, stdout)
+	}
+	// Named by its meter, a Spot price is the answer, and nothing is left out.
+	code, stdout, _ = execute(t, slices.Concat(where[:len(where)-2], []string{"--where", "meterName=D0 invented Spot", "prices"})...)
+	if code != 0 || !strings.Contains(stdout, "UnitPrice                 0.02") || strings.Contains(stdout, "left out:") {
+		t.Errorf("a Spot lookup: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, slices.Concat(where[:len(where)-2], []string{"--where", "skuName=D0 Low Priority", "prices"})...)
+	if code != 0 || !strings.Contains(stdout, "00000000-0000-4000-8000-000000000101") || strings.Contains(stdout, "left out:") {
+		t.Errorf("a Low Priority lookup: exit %d:\n%s", code, stdout)
 	}
 	code, stdout, _ = execute(t, append(where, "--class", "savingsplan", "--term", "term=3 Years", "prices")...)
 	if code != 0 || !strings.Contains(stdout, "UnitPrice                   0.05") || !strings.Contains(stdout, "CommitmentDiscountCategory  Spend") {
@@ -266,7 +289,7 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 	}
 	// Two prices share the SKU: the refusal shows what tells them apart.
 	code, stdout, _ = execute(t, "prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--where", "armSkuName=Standard_D0", "prices")
-	if code != exitRejected || !strings.Contains(stdout, "; name one of skuId to pick one\n  skuId\n  TESTPRODUCT/0000\n  TESTPRODUCT/0001\n") {
+	if code != exitRejected || !strings.Contains(stdout, "; name one of skuId to pick one; 2 Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one\n  skuId\n  TESTPRODUCT/0000\n  TESTPRODUCT/0001\n") {
 		t.Errorf("a lookup two prices match: exit %d:\n%s", code, stdout)
 	}
 	code, stdout, _ = execute(t, append(reserved, "--term", "PurchasePaymentModel=No Upfront", "prices")...)
