@@ -227,6 +227,28 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 	return answer, nil
 }
 
+// Values answers the values the product attributes of a provider's service
+// in a region state for key, in order: the values a lookup can ask for. A
+// group the bundle does not hold is a *Refusal of kind NoShard.
+func (b *Bundle) Values(provider, service, region, key string) ([]string, error) {
+	at := ShardPath(provider, service, region, AttributesClass)
+	if !slices.ContainsFunc(b.Manifest.Shards, func(s Shard) bool { return s.Path == at }) {
+		return nil, &Refusal{Kind: NoShard, Reason: fmt.Sprintf("bundle %s holds no prices of %s %s in %s", b.Manifest.BundleID, provider, service, region)}
+	}
+	group, err := b.group(provider, service, region)
+	if err != nil {
+		return nil, err
+	}
+	var values []string
+	for posting := range group.postings {
+		if value, found := strings.CutPrefix(posting, key+"="); found {
+			values = append(values, value)
+		}
+	}
+	slices.Sort(values)
+	return values, nil
+}
+
 // count writes n with the noun that agrees with it.
 func count(n int, one, many string) string {
 	if n == 1 {

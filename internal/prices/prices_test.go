@@ -146,7 +146,7 @@ func TestALookupSaysWhyItGivesNoPrice(t *testing.T) {
 	ended := testRow("SKUD", "r7i.large", "Linux", "0.2000000000")
 	ended.SkuPriceEffectiveEnd = Text("2026-12-01T00:00:00Z")
 	odd := testRow("SKUE", "x9.large", "Linux", "0.3000000000")
-	odd.PricingUnit, odd.UnitRefusal = "GiBps-mo", Text("AWS states the unit \"GiBps-mo\", which Costroid does not map to a FOCUS unit")
+	odd.PricingUnit, odd.UnitRefusal = "Widget-Mo", Text("AWS states the unit \"Widget-Mo\", which Costroid does not map to a FOCUS unit")
 	out := t.TempDir()
 	writeBundle(t, out, append(slices.Clone(invented), ended, odd), nil)
 	bundle, err := Open(out, nil)
@@ -332,5 +332,25 @@ func TestABuildRemovesOnlyTheFilesOfItsOwnOlderBundles(t *testing.T) {
 		if strings.HasPrefix(entry.Name(), stagingPrefix) {
 			t.Errorf("%s was left behind", entry.Name())
 		}
+	}
+}
+
+func TestValuesAnswersWhatAnAttributeStatesInOrder(t *testing.T) {
+	out := t.TempDir()
+	writeBundle(t, out, invented, nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values, err := bundle.Values("aws", "AmazonEC2", "eu-central-1", "Instance Type")
+	if err != nil || !slices.Equal(values, []string{"c7i.large", "m7i.large"}) {
+		t.Errorf("Instance Type states %v, %v", values, err)
+	}
+	if values, err := bundle.Values("aws", "AmazonEC2", "eu-central-1", "Nothing"); err != nil || len(values) != 0 {
+		t.Errorf("an attribute no price states gave %v, %v", values, err)
+	}
+	var refusal *Refusal
+	if _, err := bundle.Values("aws", "AmazonEC2", "eu-west-1", "Instance Type"); !errors.As(err, &refusal) || refusal.Kind != NoShard {
+		t.Errorf("a region the bundle does not hold gave %v", err)
 	}
 }

@@ -97,8 +97,9 @@ var (
 
 // units maps the units AWS writes to FOCUS's unit format, each spelling AWS
 // uses for one unit to the same FOCUS name. A unit not here is carried as AWS
-// wrote it and the row says it is not understood: among them GiBps-mo, which
-// AWS states for gp3 throughput priced per MiBps.
+// wrote it and the row says it is not understood. AWS prices gp3 throughput in
+// GiBps-mo, and the price is one GiBps a month: 1,024 times the price per
+// MiBps its description states.
 var units = map[string]string{
 	"Hrs": "Hours", "Hours": "Hours", "hours": "Hours", "Hour": "Hours", "hour": "Hours", "Hourly": "Hours",
 	"minutes": "Minutes", "Month": "Months",
@@ -106,7 +107,7 @@ var units = map[string]string{
 	"GB": "GB", "GigaBytes": "GB",
 	"GB-Mo": "GB-Months", "GB-month": "GB-Months", "GigaBytesMonth": "GB-Months",
 	"GB-Hours": "GB-Hours", "GB-Seconds": "GB-Seconds", "Lambda-GB-Second": "GB-Seconds",
-	"IOPS-Mo":    "IOPS-Months",
+	"IOPS-Mo": "IOPS-Months", "GiBps-mo": "GiBps-Months",
 	"vCPU-Hours": "vCPU-Hours", "vCPU-hour": "vCPU-Hours", "vCPU-Seconds": "vCPU-Seconds",
 	"ACU-Hr": "ACU-Hours", "ACU-Hours": "ACU-Hours", "ACU-hour": "ACU-Hours",
 	"LCU-Hrs":  "LCU-Hours",
