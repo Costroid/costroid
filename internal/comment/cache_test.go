@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 )
@@ -22,6 +23,8 @@ type inputRow struct {
 	// tier is the price id's context tier, all unless the sheet splits the
 	// model's prices by context length.
 	tier string
+	// catalog is the release that priced the row, 0.4.6 unless set.
+	catalog string
 }
 
 func opusRow(class string, tokens int64) inputRow {
@@ -64,7 +67,7 @@ func (r inputRow) line(t testing.TB) string {
 		"PricingQuantity": quantity.String(), "PricingUnit": "1000000 Tokens",
 		"SkuId": sheet + "/" + r.model + "/" + r.class, "SkuMeter": r.class,
 		"SkuPriceId": sheet + ":" + r.model + ":global:standard:" + tier + ":" + r.class,
-		"Tags":       tags, "x_CostroidCatalogVersion": "0.4.6", "x_CostroidServiceTier": "standard",
+		"Tags":       tags, "x_CostroidCatalogVersion": cmp.Or(r.catalog, "0.4.6"), "x_CostroidServiceTier": "standard",
 	}
 	line, err := json.Marshal(row)
 	if err != nil {
@@ -154,14 +157,14 @@ func TestCacheFiguresOfAMeasuredRun(t *testing.T) {
 	opus := figureOf(t, ledger.Cache, "claude-opus-5-5")
 	// 1 − 35564.4 / 138920 = 103355.6 / 138920.
 	assertFigure(t, opus, CacheFigured, ratio("28767", "34730"), ratio("103355.6", "138920"), "0.0355644", "0.13892")
-	if hit, efficiency := Percent(*opus.HitRate), Percent(*opus.Efficiency); hit != "82.8%" || efficiency != "74.4%" {
+	if hit, efficiency := opus.hitPercent(), opus.efficiencyPercent(); hit != "82.8%" || efficiency != "74.4%" {
 		t.Errorf("drawn as %s and %s", hit, efficiency)
 	}
 	// Haiku read and wrote nothing: 1200 uncached tokens, the same cost
 	// either way.
 	haiku := figureOf(t, ledger.Cache, "claude-haiku-5-5")
 	assertFigure(t, haiku, CacheFigured, "0.0000", "0.0000", "0.00012", "0.00012")
-	if lines := cacheLines(ledger.Cache); len(lines) != 1 || lines[0].Model != "claude-opus-5-5" {
+	if lines := cacheLines(ledger.Cache, true); len(lines) != 1 || lines[0].Model != "claude-opus-5-5" {
 		t.Errorf("a line for %+v; haiku's USD 0.00012 is under 1%% of USD 0.0356764", lines)
 	}
 }
@@ -239,6 +242,92 @@ func TestAModelTheCatalogPricesNoCacheForStatesNone(t *testing.T) {
 	assertFigure(t, opus, CacheFigured, "0.0000", "0.0000", "0.036", "0.036")
 }
 
+// TestARowFromACatalogThisReleaseDoesNotCarryStatesNoRatio reads rows a newer
+// release priced with catalog 0.4.7, which this binary does not carry. With
+// nothing cached it cannot tell a cache that read nothing from a model with
+// no cache prices, so it states neither figure, never 0.0%. With something
+// cached, the model has a cache, and the rows are figured as they are.
+func TestARowFromACatalogThisReleaseDoesNotCarryStatesNoRatio(t *testing.T) {
+	if _, err := catalog.Release("0.4.7"); err == nil {
+		t.Fatal("this binary carries catalog 0.4.7: name a release it does not carry")
+	}
+	for _, row := range []inputRow{
+		{model: "gpt-5.5-pro", class: "input_uncached", unit: "30.00", basis: "measured", tokens: 9000, tier: "to-272000", catalog: "0.4.7"},
+		{model: "claude-opus-5-5", class: "input_uncached", unit: "4", basis: "measured", tokens: 9000, catalog: "0.4.7"},
+	} {
+		figure := oneFigure(t, inputLedger(t, row))
+		assertFigure(t, figure, CacheReleaseUnread, "none", "none", figure.PromptCost.String(), "0")
+		line := cacheLine(figure, false, true)
+		want := "Prompt cache, `" + row.model + "`: not figured. No cache was read or written, and this release of Costroid does not carry catalog `0.4.7`, which says whether the model has a prompt cache."
+		if line != want {
+			t.Errorf("line\n%s\nwant\n%s", line, want)
+		}
+		cell := cacheRowOf(figure, true)
+		for _, text := range []string{line, cell.HitRate, cell.Efficiency} {
+			if strings.Contains(text, "0%") || strings.Contains(text, "0.0") {
+				t.Errorf("states a zero: %q", text)
+			}
+		}
+		entries, _ := blockCache([]CacheFigure{figure}, true)
+		if entry := entries[0]; entry.State != CacheReleaseUnread || entry.HitRate != "" || entry.CostEfficiency != "" {
+			t.Errorf("result entry %+v", entry)
+		}
+	}
+	read := opusRow("cache_read", 30000)
+	read.catalog = "0.4.7"
+	uncached := opusRow("input_uncached", 10000)
+	uncached.catalog = "0.4.7"
+	figure := oneFigure(t, inputLedger(t, uncached, read))
+	// 30000 ÷ 40000; 1 − (0.04 + 0.006) ÷ 0.16 = 0.7125.
+	assertFigure(t, figure, CacheFigured, "0.7500", "0.7125", "0.046", "0.16")
+}
+
+// TestAWithheldCopySortsByNameAndGivesEachModelALine: a copy that withholds
+// amounts must not tell which model cost more, so it neither sorts by cost
+// nor picks lines by their share of it.
+func TestAWithheldCopySortsByNameAndGivesEachModelALine(t *testing.T) {
+	ledger := cacheStates(t)["prompt-cache-measured"].Ledger
+	shown, _ := cacheInOrder(ledger.Cache, true)
+	withheld, _ := cacheInOrder(ledger.Cache, false)
+	names := func(figures []CacheFigure) string {
+		var models []string
+		for _, figure := range figures {
+			models = append(models, string(figure.Model))
+		}
+		return strings.Join(models, " ")
+	}
+	if got := names(shown); got != "claude-opus-5-5 claude-haiku-5-5" {
+		t.Errorf("shown in order %s", got)
+	}
+	if got := names(withheld); got != "claude-haiku-5-5 claude-opus-5-5" {
+		t.Errorf("withheld in order %s", got)
+	}
+	if got := names(cacheLines(withheld, false)); got != "claude-haiku-5-5 claude-opus-5-5" {
+		t.Errorf("withheld lines for %s", got)
+	}
+	if got := names(cacheLines(shown, true)); got != "claude-opus-5-5" {
+		t.Errorf("shown lines for %s", got)
+	}
+}
+
+// TestAnEfficiencyDrawnAsZeroSaysNothingCostMore: −0.0004 is stored as such
+// and drawn 0.0%, and the line does not say the writes cost more beside it.
+func TestAnEfficiencyDrawnAsZeroSaysNothingCostMore(t *testing.T) {
+	figure := CacheFigure{
+		Model: "claude-opus-5-5", Currency: "USD", Basis: "measured", State: CacheFigured,
+		Catalogs:           []Data{"0.4.6"},
+		Tokens:             map[focus.TokenClass]decimal.Decimal{focus.CacheRead: decimal.FromInt(1), focus.InputUncached: decimal.FromInt(1)},
+		PromptCost:         decimal.MustParse("10.004"),
+		UncachedEquivalent: decimal.MustParse("10000").Quo(decimal.FromInt(1000), 3),
+	}
+	hit, efficiency := decimal.MustParse("0.5"), decimal.Decimal{}.Sub(decimal.MustParse("0.0004"))
+	figure.HitRate, figure.Efficiency = &hit, &efficiency
+	line := cacheLine(figure, false, true)
+	if !strings.Contains(line, "cost efficiency 0.0% at list prices") || strings.Contains(line, "cost more") {
+		t.Errorf("line %q", line)
+	}
+}
+
 // TestCacheRowsThatStateNoUncachedPriceStateTheHitRateAlone reads rows a
 // release before the tag wrote: the hit rate counts tokens, and the
 // efficiency needs the uncached price no row states. On claude-sonnet-5-5,
@@ -270,7 +359,8 @@ func TestAWithheldCacheFigureStatesTheHitRateAlone(t *testing.T) {
 	if line := cacheLine(figure, false, false); line != want {
 		t.Errorf("line\n%s\nwant\n%s", line, want)
 	}
-	entry := blockCache([]CacheFigure{figure}, false)[0]
+	entries, _ := blockCache([]CacheFigure{figure}, false)
+	entry := entries[0]
 	if entry.HitRate != "0.0870" || entry.CostEfficiency != "" || entry.PromptCost != "" || entry.UncachedEquivalent != "" || entry.Tokens != nil {
 		t.Errorf("withheld entry %+v", entry)
 	}
@@ -292,29 +382,61 @@ func TestAnInvalidUncachedPriceRefusesTheRow(t *testing.T) {
 	}
 }
 
-// TestPercentRoundsOnceMoreHalfToEven draws the stored figure, already four
-// places, at one place.
-func TestPercentRoundsOnceMoreHalfToEven(t *testing.T) {
-	for ratio, want := range map[string]string{
-		"0.8283": "82.8%", "0.7440": "74.4%", "-0.7870": "−78.7%", "0.0000": "0.0%",
-		"1.0000": "100.0%", "0.1225": "12.2%", "0.1235": "12.4%", "-0.0004": "0.0%",
+// TestPercentRoundsOnceFromTheOperands draws each figure from the exact
+// operands, half to even, never from the four-place figure the result object
+// stores. 12346 of 100000 is 12.346%, drawn 12.3%, though it is stored as
+// 0.1235; 66254 of 100000 is stored as 0.6625 and drawn 66.3%. Rounding the
+// stored figure again would draw 12.4% and 66.2%.
+func TestPercentRoundsOnceFromTheOperands(t *testing.T) {
+	for _, c := range []struct{ numerator, denominator, stored, want string }{
+		{"12346", "100000", "0.1235", "12.3%"},
+		{"12451", "100000", "0.1245", "12.5%"},
+		{"66254", "100000", "0.6625", "66.3%"},
+		{"6625", "10000", "0.6625", "66.2%"},
+		{"28767", "34730", "0.8283", "82.8%"},
+		{"0", "1200", "0.0000", "0.0%"},
+		{"1", "1", "1.0000", "100.0%"},
+		{"-36200", "46000", "-0.7870", "−78.7%"},
+		{"-4", "10000", "-0.0004", "0.0%"},
+		{"-5", "10000", "-0.0005", "0.0%"},
+		{"-6", "10000", "-0.0006", "−0.1%"},
 	} {
-		figure := decimal.Decimal{}
-		if magnitude, negative := strings.CutPrefix(ratio, "-"); negative {
-			figure = figure.Sub(decimal.MustParse(magnitude))
-		} else {
-			figure = decimal.MustParse(ratio)
+		numerator, denominator := signed(c.numerator), decimal.MustParse(c.denominator)
+		if stored := numerator.Quo(denominator, ratioPlaces).Fixed(ratioPlaces); stored != c.stored {
+			t.Errorf("%s ÷ %s: stored %s, want %s", c.numerator, c.denominator, stored, c.stored)
 		}
-		if got := Percent(figure); got != want {
-			t.Errorf("%s: %s, want %s", ratio, got, want)
+		if got := Percent(numerator, denominator); got != c.want {
+			t.Errorf("%s ÷ %s: drawn %s, want %s", c.numerator, c.denominator, got, c.want)
 		}
 	}
 }
 
+// TestAHitRateIsDrawnFromItsTokenCounts reads rows whose hit rate is stored
+// as 0.1235 and must still draw 12.3%: 12346 tokens read of 100000.
+func TestAHitRateIsDrawnFromItsTokenCounts(t *testing.T) {
+	figure := oneFigure(t, inputLedger(t, opusRow("input_uncached", 87654), opusRow("cache_read", 12346)))
+	if figure.HitRate.Fixed(4) != "0.1235" {
+		t.Fatalf("stored %s", figure.HitRate.Fixed(4))
+	}
+	line := cacheLine(figure, false, false)
+	if !strings.Contains(line, "hit rate 12.3%") {
+		t.Errorf("drawn as %q", line)
+	}
+}
+
+// signed parses a decimal that may be negative, which MustParse refuses.
+func signed(text string) decimal.Decimal {
+	if magnitude, negative := strings.CutPrefix(text, "-"); negative {
+		return decimal.Decimal{}.Sub(decimal.MustParse(magnitude))
+	}
+	return decimal.MustParse(text)
+}
+
 // cacheStates are the golden states whose prompt-cache figures are the point:
 // a measured run, a run on a subscription, a cache that cost more than it
-// saved beside a model the catalog prices no cache for, and rows a release
-// before the uncached price wrote. Each other state leaves the figures out.
+// saved beside a model the catalog prices no cache for, rows a release
+// before the uncached price wrote, and a row priced by a catalog this binary
+// does not carry. Each other state leaves the figures out.
 func cacheStates(t *testing.T) map[string]Input {
 	t.Helper()
 	measured := realInput(t)
@@ -332,6 +454,18 @@ func cacheStates(t *testing.T) map[string]Input {
 		opusRow("input_uncached", 500), opusRow("cache_read", 1000), opusRow("cache_write_1h", 10000),
 		inputRow{model: "gpt-5.5-pro", class: "input_uncached", unit: "30.00", basis: "measured", tokens: 9000, tier: "to-272000"},
 	)
+	// A newer release priced the run with catalog 0.4.7, which this binary
+	// does not carry. Opus cached, so it has a cache, and is figured from the
+	// rows; nothing was cached on gpt-5.5-pro.
+	unread := realInput(t)
+	unreadRows := []inputRow{
+		opusRow("input_uncached", 500), opusRow("cache_read", 1000), opusRow("cache_write_5m", 2000),
+		{model: "gpt-5.5-pro", class: "input_uncached", unit: "30.00", basis: "measured", tokens: 9000, tier: "to-272000"},
+	}
+	for index := range unreadRows {
+		unreadRows[index].catalog = "0.4.7"
+	}
+	unread.Ledger = inputLedger(t, unreadRows...)
 	unpriced := realInput(t)
 	file, err := os.Open("testdata/subscription-rows.jsonl")
 	if err != nil {
@@ -345,7 +479,7 @@ func cacheStates(t *testing.T) map[string]Input {
 		"prompt-cache-measured": measured, "prompt-cache-measured-withheld": withheld(measured),
 		"prompt-cache-subscription": subscription,
 		"prompt-cache-cost-more":    costMore, "prompt-cache-cost-more-withheld": withheld(costMore),
-		"prompt-cache-unpriced": unpriced,
+		"prompt-cache-unpriced": unpriced, "prompt-cache-release-unread": unread,
 	}
 }
 
@@ -370,8 +504,8 @@ func TestThePromptCachePageWorksTheDemosFigures(t *testing.T) {
 		"| Cache write, 5 minutes | " + opus.Tokens[focus.CacheWrite5m].String() + " | 5.00 | USD 0.029795 |",
 		"| All input | " + input.String() + " | | USD " + opus.PromptCost.String() + " |",
 		input.String() + " × 4.00 ÷ 1000000 = USD " + opus.UncachedEquivalent.String(),
-		read.String() + " ÷ " + input.String() + " = " + opus.HitRate.Fixed(4) + ", shown as " + Percent(*opus.HitRate),
-		"1 − " + opus.PromptCost.String() + " ÷ " + opus.UncachedEquivalent.String() + " = " + opus.Efficiency.Fixed(4) + ", shown as " + Percent(*opus.Efficiency),
+		read.String() + " ÷ " + input.String() + " = " + opus.HitRate.Fixed(4) + ", shown as " + opus.hitPercent(),
+		"1 − " + opus.PromptCost.String() + " ÷ " + opus.UncachedEquivalent.String() + " = " + opus.Efficiency.Fixed(4) + ", shown as " + opus.efficiencyPercent(),
 	} {
 		if !strings.Contains(string(page), want) {
 			t.Errorf("docs/prompt-cache.md does not hold %q", want)

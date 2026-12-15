@@ -1,0 +1,12 @@
+cost=0.2822
+currency=USD
+cost_basis=measured
+tokens_input_uncached=9500
+tokens_cache_read=1000
+tokens_cache_write=2000
+tokens_output=0
+enforcement_grade=none
+catalog_version=0.4.7
+check_run_id=16873409921
+conclusion=neutral
+result={"schema":"costroid.result/0.17","conclusion":"neutral","state":"reported","agent_error":null,"agent_skipped":null,"head_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d","ci_run":null,"rows_sha256":null,"rows_file_sha256":null,"amounts":"shown","rows":4,"run_identity":"unverified","figures":[{"currency":"USD","list_cost":"0.2822","cost_basis":"measured","attribution_grade":"unattributed","enforcement_grade":"none","rows":4,"fallback_rows":0,"tokens":{"cache_read":"1000","cache_write_5m":"2000","input_uncached":"9500"}}],"figures_omitted":0,"cap":{"currency":"USD","amount":"5","enforcement_grade":"none","cost":"0.2822","cost_basis":"measured","remainder":"4.7178","overshoot":"0","overshoot_tokens":"0"},"data":{"agents":["claude-code"],"models":["claude-opus-5-5","gpt-5.5-pro"],"models_omitted":0,"catalog_versions":["0.4.7"],"fallback_models":[],"fallback_models_omitted":0,"fallback_price_ids":[],"fallback_price_ids_omitted":0},"lifetime":null,"agent_stated":null,"recorded":null,"cache":[{"agent":"claude-code","model":"gpt-5.5-pro","currency":"USD","cost_basis":"measured","state":"release_unread","catalog_versions":["0.4.7"],"tokens":{"input_uncached":"9000"},"prompt_cost":"0.27","assumed_ttl":[],"fallback_rows":0,"unpriced_rows":0},{"agent":"claude-code","model":"claude-opus-5-5","currency":"USD","cost_basis":"measured","state":"figured","catalog_versions":["0.4.7"],"tokens":{"cache_read":"1000","cache_write_5m":"2000","input_uncached":"500"},"prompt_cost":"0.0122","uncached_equivalent":"0.014","hit_rate":"0.2857","cost_efficiency":"0.1286","assumed_ttl":[],"fallback_rows":0,"unpriced_rows":0}],"cache_omitted":0}

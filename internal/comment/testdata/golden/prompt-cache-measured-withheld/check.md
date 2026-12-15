@@ -14,6 +14,8 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- |
 | Measured | no cap held the run |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 0.0% (Measured, catalog `0.4.6`).
+
 Prompt cache, `claude-opus-5-5`: hit rate 82.8% (Measured, catalog `0.4.6`).
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
@@ -34,8 +36,8 @@ Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 o
 
 | Agent | Model | Basis | Hit rate |
 | --- | --- | --- | --- |
-| `claude-code` | `claude-opus-5-5` | Measured | 82.8% |
 | `claude-code` | `claude-haiku-5-5` | Measured | 0.0% |
+| `claude-code` | `claude-opus-5-5` | Measured | 82.8% |
 
 Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 

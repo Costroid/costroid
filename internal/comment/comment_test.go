@@ -101,7 +101,7 @@ func realLedger(t testing.TB) Ledger {
 // before result/0.17 holds no cache figure. The cache states read the rows
 // with their figures.
 func withoutCache(ledger Ledger) Ledger {
-	ledger.Cache, ledger.CacheOmitted = nil, 0
+	ledger.Cache = nil
 	return ledger
 }
 

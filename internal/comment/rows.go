@@ -126,9 +126,9 @@ type Ledger struct {
 	// to two.
 	ran []agentProvider
 	// Cache is how well the prompt cache worked, per agent, model, currency
-	// and basis, and CacheOmitted counts the figures left out.
-	Cache        []CacheFigure
-	CacheOmitted int
+	// and basis: every figure, in no order. The comment and the result object
+	// sort and cap them (cacheInOrder).
+	Cache []CacheFigure
 }
 
 // FallbackRows names some of the rows the fallback tier priced: their models,
@@ -680,10 +680,8 @@ func (t *tally) ledger() Ledger {
 	fallbackModels, fallbackModelsOmitted := capped(t.fallbackModels)
 	fallbackPrices, fallbackPricesOmitted := capped(t.fallbackPrices)
 	fallbackCatalogs, _ := capped(t.fallbackCatalogs)
-	cache, cacheOmitted := t.cacheFigures()
 	return Ledger{
-		Cache:                 cache,
-		CacheOmitted:          cacheOmitted,
+		Cache:                 t.cacheFigures(),
 		Recording:             t.recording.Whole(),
 		Rows:                  t.rows,
 		Figures:               figures,

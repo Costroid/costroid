@@ -8,9 +8,9 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | --- | --- | --- |
 | Measured | `0.4.6` | no cap held the run |
 
-Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.6` prices no prompt cache for this model.
-
 Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.6`).
+
+Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.6` prices no prompt cache for this model.
 
 Amounts and token counts are off on this public repository (`comment.show_cost: false`). The step's outputs and the check run's machine block carry them.
 

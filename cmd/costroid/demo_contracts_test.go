@@ -13,13 +13,12 @@ import (
 
 // The result contract a preview of a recorded run is written under: version
 // 0.17, which the prompt-cache figures of the recorded run's rows call for,
-// as the schemas' branch that adds it holds it, copied and held to its
-// SHA-256:
+// copied from Costroid/costroid-schemas and held to its SHA-256:
 //
-//	git show claude/project-thread-qsmbey:result/v0.17/result.schema.json | sha256sum
+//	git show main:result/v0.17/result.schema.json | sha256sum
 const (
 	recordingResultVersion = "result/v0.17"
-	recordingResultSHA256  = "9dce4e51522fd4cde9964ca1e11704cbbf37bd41ebb42ba0313e77c2c100ea1e"
+	recordingResultSHA256  = "4beaecb5937f63442f0e45bf3aed2ebf2a1ed72d47f0709d2fedd21250e6502a"
 )
 
 // recordingResultContract is the copy of result/v0.17 the comment package

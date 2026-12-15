@@ -83,8 +83,9 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 | `unpriced` | yes | no: a cache row states no uncached price, and `unpriced_rows` counts them |
 | `no_cache_prices` | no: the catalog prices no cache for the model | no |
 | `no_input` | no | no |
+| `release_unread` | no: nothing was cached, and this release does not carry the catalog release the rows name, so it cannot tell whether the model has a cache | no |
 
-The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. `cache` holds at most 20, and `cache_omitted` counts the rest.
+The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. The withheld copy sorts them by currency, basis, agent and model instead, so its order tells nothing about cost. `cache` holds at most 20, and `cache_omitted` counts the rest.
 
 ## Read the cap
 
