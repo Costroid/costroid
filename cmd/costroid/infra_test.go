@@ -57,6 +57,23 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	}
 }
 
+func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "minimal")
+	t.Chdir(t.TempDir())
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-10-15T00:00:00Z")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	want := "costroid: --at 2026-10-15T00:00:00Z is before 1 price of price bundle "
+	if strings.Count(stderr, want) != 1 || !strings.Contains(stderr, " starts, the first on 2026-11-01: those parts are left out. Build the bundle from an older price list, or move --at\n") {
+		t.Errorf("stderr does not say once that --at is before the prices:\n%s", stderr)
+	}
+	code, _, stderr = execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if code != 0 || strings.Contains(stderr, "is before") {
+		t.Errorf("exit %d, and a moment the prices hold at is said to be before them:\n%s", code, stderr)
+	}
+}
+
 // TestAPlanReachesTheCommentAndTheInfrastructureBudget is the whole path: a
 // plan's rows join the agent's, the comment states their figure, the change
 // and what was left out, and infrastructure_budget judges them.
@@ -115,6 +132,40 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("a budget of USD %s: no infrastructure_budget result in %s", budget, stdout)
+		}
+	}
+}
+
+// TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment holds the
+// warning at 35 days and the stale line at 90, against the fixture bundle's
+// price lists of 2026-12-01.
+func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
+	inPullRequest(t)
+	bundle := estimatetest.Bundle(t)
+	plan := readFile(t, goldenPlan(t, "minimal"))
+	for _, tc := range []struct {
+		stamp, stderr, comment string
+	}{
+		{"2026-12-15T12:00:00Z", "", ""},
+		{"2027-01-05T12:00:00Z", "", ""},
+		{"2027-01-06T12:00:00Z", "costroid: warning: the oldest price list of bundle ", "The prices are from price lists published 36 days before the plan."},
+		{"2027-03-02T12:00:00Z", "costroid: warning: the prices are stale: the oldest price list of bundle ", "The prices are stale: they are from price lists published 91 days before the plan."},
+	} {
+		stamped := writeTemp(t, "plan.json", strings.Replace(plan, `"timestamp":"2026-12-15T12:00:00Z"`, `"timestamp":"`+tc.stamp+`"`, 1))
+		out := agentRows(t)
+		code, _, stderr := execute(t, "infra", "estimate", "--plan", stamped, "--prices", bundle, "--at", "2026-12-15T12:00:00Z", "--out", out)
+		if code != 0 {
+			t.Fatalf("%s: exit %d: %s", tc.stamp, code, stderr)
+		}
+		if said := strings.Contains(stderr, "days before the plan"); said != (tc.stderr != "") || tc.stderr != "" && !strings.Contains(stderr, tc.stderr) {
+			t.Errorf("a plan of %s: stderr reads\n%s", tc.stamp, stderr)
+		}
+		code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
+		if code != 0 {
+			t.Fatalf("report: exit %d: %s", code, stderr)
+		}
+		if said := strings.Contains(comment, "days before the plan"); said != (tc.comment != "") || tc.comment != "" && !strings.Contains(comment, tc.comment) {
+			t.Errorf("a plan of %s: the comment reads\n%s", tc.stamp, comment)
 		}
 	}
 }
