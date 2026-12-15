@@ -127,7 +127,8 @@ func (s Shape) apply(line []byte) (map[string]any, error) {
 }
 
 // tagged adds the shape's tags to a row's own. A tag the row already holds is
-// never overwritten.
+// never overwritten. A workload that is the row's own agent is not written,
+// because a row without the tag is counted to its agent already.
 func (s Shape) tagged(raw json.RawMessage) (map[string]string, error) {
 	tags := map[string]string{}
 	if err := json.Unmarshal(raw, &tags); err != nil {
@@ -137,6 +138,9 @@ func (s Shape) tagged(raw json.RawMessage) (map[string]string, error) {
 		tags = map[string]string{}
 	}
 	for key, value := range s.Tags {
+		if key == TagWorkload && value == tags[TagAgent] {
+			continue
+		}
 		if _, held := tags[key]; held {
 			return nil, fmt.Errorf("focus: shape a row: it already holds the tag %s", key)
 		}

@@ -425,6 +425,7 @@ func ingestRun(flags ingestRunFlags, stderr io.Writer) error {
 		return err
 	}
 	ci := readCI(stderr)
+	flags.shape = withWorkload(flags.shape, policy.ConfigFromFile(configFile), stderr)
 	record := runRecord{out: flags.out, budget: flags.cap.USD, head: ci.Head}
 	result, err := recordEndedRun(flags, pinned, runNames(pinned, stderr), ci, ended, rows)
 	if closeErr := rows.Close(); err == nil && closeErr != nil {

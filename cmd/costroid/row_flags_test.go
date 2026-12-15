@@ -75,7 +75,7 @@ func TestTagFlag(t *testing.T) {
 		for refusal, tc := range map[string]struct {
 			tag, stderr string
 		}{
-			"an unnamed key":         {"branch=main", "--tag takes the key work_item, arm or team"},
+			"an unnamed key":         {"branch=main", "--tag takes the key work_item, arm, team or workload"},
 			"a key as a value":       {"team=sk-ant-api03-sentinel", "this value reads like a key"},
 			"outside the allowlist":  {"arm=<b>", "--tag arm takes 1 to 128 letters"},
 			"past the allowlist cap": {"team=" + strings.Repeat("a", 129), "--tag team takes 1 to 128 letters"},

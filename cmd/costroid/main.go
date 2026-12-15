@@ -339,7 +339,7 @@ func runCommand(ctx context.Context, args []string, std stdio) int {
 		BillingAccount: *flags.account.billing,
 		Credential:     *flags.account.credential,
 		CI:             ci,
-		Rows:           focus.Shaped(rows, flags.shape),
+		Rows:           focus.Shaped(rows, withWorkload(flags.shape, policy.ConfigFromFile(configFile), stderr)),
 		Stdin:          stdin,
 		Stdout:         agentOutput,
 		Stderr:         cli.Under(stderr),
