@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 7416.4696875
+aws_instance.dedicated
+  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system is Linux, from the usage file's aws_instance
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+  left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+aws_instance.gp3_root
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Linux, from the usage file's aws_instance, tenancy defaulted to default
+  after root volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume gp3 iops: 1000 IOPS-Months x 0.005 USD = 5 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume gp3 throughput: 0.0732421875 GiBps-Months x 40 USD = 2.9296875 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_instance.host
+  after compute: 744 Hours x 0 USD = 0 USD, EUC1SKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system is Linux, from the usage file's aws_instance
+  after root volume: 20 GB-Months x 0.08 USD = 1.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+  left out dedicated host: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
+aws_instance.io1_root
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Linux, from the usage file's aws_instance, tenancy defaulted to default
+  after root volume: 40 GB-Months x 0.12 USD = 4.8 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io1 iops: 2000 IOPS-Months x 0.065 USD = 130 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_instance.io2_root
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Linux, from the usage file's aws_instance, tenancy defaulted to default
+  after root volume: 50 GB-Months x 0.125 USD = 6.25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops tier 2: 18000 IOPS-Months x 0.045 USD = 810 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_instance.io2_root_tiers
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Linux, from the usage file's aws_instance, tenancy defaulted to default
+  after root volume: 50 GB-Months x 0.125 USD = 6.25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops tier 3: 6000 IOPS-Months x 0.03 USD = 180 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_instance.windows
+  after compute: 744 Hours x 0.2 USD = 148.8 USD, EUC1SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system is Windows, from the usage file's aws_instance.windows, tenancy defaulted to default
+  after root volume: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_nat_gateway.regional
+  after zone hours: 2232 Hours x 0.045 USD = 100.44 USD, EUC1SKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after regional data processed: 100 GB x 0.04 USD = 4 USD, EUC1SKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 100, from the usage file's aws_nat_gateway.regional
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.

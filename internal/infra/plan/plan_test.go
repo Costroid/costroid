@@ -125,7 +125,7 @@ func TestTheRegionComesFromAVariableOrIsSaidUnknown(t *testing.T) {
 // FuzzParsePlan reads any bytes as a plan, from the golden plans on, and
 // every path of every resource it reads: neither may panic.
 func FuzzParsePlan(f *testing.F) {
-	for _, name := range []string{"istanbul", "minimal", "typical", "unknowns", "update"} {
+	for _, name := range []string{"istanbul", "instances", "minimal", "typical", "unknowns", "update", "volumes"} {
 		f.Add(golden(f, name))
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {

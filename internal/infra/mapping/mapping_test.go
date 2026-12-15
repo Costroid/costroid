@@ -103,14 +103,25 @@ func TestAMappingWithATypeErrorOrAnUnknownNameIsRefusedAtLoad(t *testing.T) {
 		{[]string{where, `quantity: undeclared_function(1)`}, `undeclared reference`},
 		{[]string{where, `quantity: 1.5`}, `is a double`},
 		{[]string{where, `quantity: "1"`, `times: "-2"`}, `is not a decimal above 0`},
+		{[]string{where, `quantity: attr("kind")`}, `is a string, and it must be a int`},
+		{[]string{`where: {Kind: 'attr("size")'}`, `quantity: "1"`}, `is a int, and it must be a string`},
+		{[]string{where, `when: attr("size")`, `quantity: "1"`}, `is a int, and it must be a bool`},
+		{[]string{where, `quantity: usage("system")`}, `is a string, and it must be a int`},
+		{[]string{where, `quantity: "1"`, `when: attr("kind") == 1`}, `no matching overload`},
+		{[]string{`where: {Kind: 'location("size")'}`, `quantity: "1"`}, `location reads a zone, a text attribute, and the schema states size as "number"`},
 	} {
 		_, err := load(t, testMapping(tc.fields...))
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%v: %v, want %q", tc.fields, err, tc.want)
 		}
 	}
-	if _, err := load(t, testMapping(where, `quantity: attr("block[0].size") + usage("hours", 1)`)); err != nil {
-		t.Errorf("a mapping that holds: %v", err)
+	for _, holds := range [][]string{
+		{where, `quantity: attr("block[0].size") + usage("hours", 1)`},
+		{`where: {Kind: 'location("zone") + region() + usage("system", "Linux")'}`, `when: attr("block", []).size() > 0`, `quantity: attr("size")`},
+	} {
+		if _, err := load(t, testMapping(holds...)); err != nil {
+			t.Errorf("a mapping that holds, %v: %v", holds, err)
+		}
 	}
 }
 
@@ -211,5 +222,91 @@ func TestAQuantityIsExactAndCountsWholeUnits(t *testing.T) {
 	}
 	if part := evaluate(t, size, `{"size": 1e3}`, `{}`, nil); part.Quantity.String() != "0.9765625" {
 		t.Errorf("a whole plan number in an exponent: %+v", part)
+	}
+}
+
+// TestLocationReadsTheZoneThroughAttr prices a zone the plan knows where it
+// is, its Local Zone or its region, and a zone the plan does not know in the
+// region. The unknown zone lowers the quality, through attr, only when the
+// prices hold a Local Zone of the region.
+func TestLocationReadsTheZoneThroughAttr(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'location("zone")'}`, `quantity: "1"`)
+	for _, tc := range []struct {
+		after, unknown string
+		localZones     bool
+		want           string
+		quality        Quality
+		reasons        string
+	}{
+		{`{"zone": "eu-central-1-ist-1a"}`, `{}`, true, "eu-central-1-ist-1", Complete, ""},
+		{`{"zone": "eu-central-1-ist-1a"}`, `{}`, false, "eu-central-1-ist-1", Complete, ""},
+		{`{"zone": "eu-central-1b"}`, `{}`, true, "eu-central-1", Complete, ""},
+		{`{"zone": "us-east-1-bos-1a"}`, `{}`, true, "eu-central-1", Complete, ""},
+		{`{}`, `{"zone": true}`, true, "eu-central-1", DefaultedAttribute, "zone defaulted to eu-central-1"},
+		{`{}`, `{"zone": true}`, false, "eu-central-1", Complete, ""},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), MonthHours: 744, Region: "eu-central-1",
+			HasLocalZone: func(region string) bool { return tc.localZones && region == "eu-central-1" },
+			Usage:        func(string) (Value, bool) { return Value{}, false }})
+		if err != nil || len(parts) != 1 {
+			t.Fatalf("%s: %v %+v", tc.after, err, parts)
+		}
+		part := parts[0]
+		if part.Where["Kind"] != tc.want || part.Quality != tc.quality || strings.Join(part.Reasons, "|") != tc.reasons {
+			t.Errorf("%s, Local Zones %v: %q %s %q, want %q %s %q", tc.after, tc.localZones, part.Where["Kind"], part.Quality, part.Reasons, tc.want, tc.quality, tc.reasons)
+		}
+	}
+}
+
+// TestANotPricedPartIsNamedWhenItsWhenHolds names a not_priced entry without
+// a when always, and one with a when only when it holds. A when that reads a
+// value the plan does not know until apply, with no default, names the entry
+// as well, so nothing that may be billed goes unnamed; with a default, the
+// default stands in.
+func TestANotPricedPartIsNamedWhenItsWhenHolds(t *testing.T) {
+	text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "components:\n", `not_priced:
+  - name: transfer
+    reason: Data transfer is not priced.
+  - name: blocks
+    when: attr("block").size() > 0
+    reason: Blocks are not priced.
+  - name: fast
+    when: attr("kind", "slow") == "fast"
+    reason: Fast disks carry a fee.
+components:
+`, 1)
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for _, tc := range []struct {
+		after, unknown, want string
+	}{
+		{`{"block": [], "kind": "slow"}`, `{}`, "transfer"},
+		{`{"block": [{"size": 1}], "kind": "fast"}`, `{}`, "transfer|blocks|fast"},
+		{`{"kind": "slow"}`, `{"block": true}`, "transfer|blocks"},
+		{`{"block": []}`, `{"kind": true}`, "transfer"},
+	} {
+		unpriced, err := m.Unpriced(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744, Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, u := range unpriced {
+			names = append(names, u.Name)
+		}
+		if strings.Join(names, "|") != tc.want {
+			t.Errorf("%s unknown %s: %v, want %s", tc.after, tc.unknown, names, tc.want)
+		}
+	}
+	for _, refused := range []string{
+		"not_priced:\n  - name: a\n    reason: A.\n  - name: a\n    reason: B.\ncomponents:\n",
+		"not_priced:\n  - name: a\ncomponents:\n",
+		"not_priced:\n  - name: a\n    when: attr(\"size\")\n    reason: A.\ncomponents:\n",
+	} {
+		if _, err := load(t, strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "components:\n", refused, 1)); err == nil {
+			t.Errorf("a mapping with\n%s\nloads", refused)
+		}
 	}
 }

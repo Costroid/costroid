@@ -20,6 +20,7 @@ import (
 
 	costroid "github.com/Costroid/costroid"
 	catalogdata "github.com/Costroid/costroid/catalog"
+	"github.com/Costroid/costroid/internal/infra/estimate"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -148,7 +149,9 @@ func staleCitations(text string, sent []string) []string {
 // TestAWorkloadReachesEveryRow holds their rows to. A sentence may name another
 // as history.
 func TestDocsCiteTheRowContractTheCodeSends(t *testing.T) {
-	sent := []string{writtenRowContract, writtenTagSet}
+	// infra estimate writes the same contracts, estimate.RowContract and
+	// estimate.TagSet.
+	sent := []string{writtenRowContract, writtenTagSet, estimate.RowContract, estimate.TagSet}
 	for _, version := range exportContracts {
 		sent = append(sent, version.FocusRow, version.TagSet)
 	}

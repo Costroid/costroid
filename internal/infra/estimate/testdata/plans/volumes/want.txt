@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 4282.9828125
+aws_ebs_volume.gp3
+  after storage: 200 GB-Months x 0.08 USD = 16 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 2000 IOPS-Months x 0.005 USD = 10 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.io1
+  after storage: 100 GB-Months x 0.12 USD = 12 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io1 iops: 3000 IOPS-Months x 0.065 USD = 195 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.io2
+  after storage: 100 GB-Months x 0.125 USD = 12.5 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops: 32000 IOPS-Months x 0.065 USD = 2080 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops tier 2: 32000 IOPS-Months x 0.045 USD = 1440 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after io2 iops tier 3: 16000 IOPS-Months x 0.03 USD = 480 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.sc1
+  after storage: 500 GB-Months x 0.015 USD = 7.5 USD, EUC1SKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.st1
+  after storage: 500 GB-Months x 0.04 USD = 20 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_ebs_volume.standard
+  after storage: 100 GB-Months x 0.05 USD = 5 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after standard io requests: 2000000 Requests x 0.00000005 USD = 0.1 USD, EUC1SKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: io_requests_millions is 2, from the usage file's aws_ebs_volume.standard

@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -52,7 +51,9 @@ type Resource struct {
 	Before, After []Priced
 	// Unsupported, when set, says why no part of the resource is priced.
 	Unsupported string
-	// LeftOut are its parts after the change that are not priced.
+	// LeftOut are its parts after the change that are not priced: those no
+	// price answered, and those its mapping names and does not price yet,
+	// such as data transfer.
 	LeftOut []LeftOut
 }
 
@@ -60,16 +61,18 @@ type Resource struct {
 type Priced struct {
 	Component, Service, Category, Region string
 	SkuID, SkuPriceID, Unit              string
-	UnitPrice, Quantity, Cost            decimal.Decimal
-	Quality                              mapping.Quality
-	Reasons                              []string
+	// Provider is the price's ServiceProviderName.
+	Provider                  string
+	UnitPrice, Quantity, Cost decimal.Decimal
+	Quality                   mapping.Quality
+	Reasons                   []string
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
 type LeftOut struct {
 	Component string
 	// Reason says why. A part whose quantity no one gave states its unit
-	// price, as "0.045 USD per GB", so the person can weigh it.
+	// price, as "USD 0.045 per unit GB", so the person can weigh it.
 	Reason string
 }
 
@@ -117,28 +120,26 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		if side.after && resource.Deletes() || !side.after && resource.Creates() {
 			continue
 		}
-		parts, err := m.Evaluate(mapping.Input{
-			Address: resource.Address, Type: resource.Type, After: side.object, MonthHours: r.Hours,
-			Usage: func(key string) (mapping.Value, bool) {
-				value, ok := o.Usage.Lookup(resource.Address, resource.Type, key)
-				return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
-			},
-		})
-		if err != nil {
-			return Resource{}, err
-		}
 		region, err := regionOf(o.Plan, resource, side.object)
 		if err != nil {
 			out.Unsupported = err.Error()
 			return out, nil
 		}
-		location, reason := locate(region, side.object)
+		in := mapping.Input{
+			Address: resource.Address, Type: resource.Type, After: side.object, MonthHours: r.Hours,
+			Usage: func(key string) (mapping.Value, bool) {
+				value, ok := o.Usage.Lookup(resource.Address, resource.Type, key)
+				return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
+			},
+			Region:       region,
+			HasLocalZone: func(region string) bool { return hasLocalZone(o.Bundle, provider, region) },
+		}
+		parts, err := m.Evaluate(in)
+		if err != nil {
+			return Resource{}, err
+		}
 		for _, part := range parts {
-			if reason != "" {
-				part.Quality = max(part.Quality, mapping.DefaultedAttribute)
-				part.Reasons = append(part.Reasons, reason)
-			}
-			priced, left := r.lookup(o, provider, location, part)
+			priced, left := r.lookup(o, provider, part.Location, part)
 			switch {
 			case left != nil && side.after:
 				out.LeftOut = append(out.LeftOut, *left)
@@ -149,6 +150,17 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 				// Dedicated Host, is one.
 			default:
 				*side.into = append(*side.into, priced)
+			}
+		}
+		if side.after {
+			// The parts the mapping names and does not price are left out
+			// too, each with its reason, so the person sees every one.
+			unpriced, err := m.Unpriced(in)
+			if err != nil {
+				return Resource{}, err
+			}
+			for _, u := range unpriced {
+				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason})
 			}
 		}
 	}
@@ -174,29 +186,12 @@ func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string,
 	return p.Region(resource)
 }
 
-// localZone matches an Availability Zone of a Local Zone, as
-// eu-central-1-ist-1a, whose prices AWS states as a location of their own.
-var localZone = regexp.MustCompile(`^([a-z]+-[a-z]+-[0-9]+)-([a-z]+-[0-9]+)[a-z]$`)
-
-// locate answers where the resource's prices are: its region, or the Local
-// Zone its availability_zone names. A zone the plan does not know prices in
-// the region, and the reason says so.
-func locate(region string, object plan.Object) (string, string) {
-	zone, err := object.Get("availability_zone")
-	if err != nil {
-		return region, ""
-	}
-	switch zone.State {
-	case plan.Unknown:
-		return region, fmt.Sprintf("availability_zone is not known until apply, so the prices are %s's", region)
-	case plan.Known:
-		if text, ok := zone.Raw.(string); ok {
-			if match := localZone.FindStringSubmatch(text); match != nil && match[1] == region {
-				return region + "-" + match[2], ""
-			}
-		}
-	}
-	return region, ""
+// hasLocalZone says the bundle holds prices of a Local Zone of a region, as
+// eu-central-1-ist-1 is one of eu-central-1.
+func hasLocalZone(bundle *prices.Bundle, provider, region string) bool {
+	return slices.ContainsFunc(bundle.Manifest.Shards, func(s prices.Shard) bool {
+		return s.Provider == provider && strings.HasPrefix(s.Region, region+"-")
+	})
 }
 
 // lookup prices one part, or says why it is left out.
@@ -244,13 +239,15 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave(fmt.Sprintf("price %s states the unit %s, and the mapping prices %s", row.SkuPriceId, row.PricingUnit, part.Unit))
 	case row.PriceBasis != prices.BasisPerUnit:
 		return leave(fmt.Sprintf("price %s is not a price per unit", row.SkuPriceId))
+	case row.PricingCurrency != currency:
+		return leave(fmt.Sprintf("price %s is in %s, and an estimate's rows state %s", row.SkuPriceId, row.PricingCurrency, currency))
 	}
 	unitPrice, err := decimal.Parse(row.UnitPrice)
 	if err != nil {
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
 	}
 	if part.NotSet != "" {
-		return leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s USD per %s", part.NotSet, unitPrice, row.PricingUnit))
+		return leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
 	}
 	cost := unitPrice.Mul(part.Quantity)
 	if part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {
@@ -258,7 +255,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	}
 	return Priced{
 		Component: part.Component, Service: part.Service, Category: part.Category, Region: location,
-		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit,
+		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons,
 	}, nil

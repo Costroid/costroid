@@ -23,9 +23,8 @@ func TestADescriptionPastTheContractDropsReasonsFromTheEnd(t *testing.T) {
 	if utf8.RuneCountInString(text) > focusfile.MaxText || !strings.Contains(text, " more") {
 		t.Errorf("%d characters: %s", utf8.RuneCountInString(text), text)
 	}
-	read := focusfile.ReadNotes(text)
-	if read.Priced == nil || read.Priced.Quality != "defaulted_attribute" || focusfile.Resource(text) != "aws_instance.web" {
-		t.Errorf("%s reads back as %+v", text, read)
+	if !strings.Contains(text, "quality defaulted_attribute: ") || focusfile.Resource(text) != "aws_instance.web" {
+		t.Errorf("%s names the resource %q", text, focusfile.Resource(text))
 	}
 	long := describe("module.a."+strings.Repeat("x", 600), notes, []string{"a; b"})
 	if utf8.RuneCountInString(long) > focusfile.MaxText || strings.Contains(strings.TrimPrefix(long, "resource name "), "; b") {
@@ -45,7 +44,7 @@ func TestAResourceInALocalZoneIsPricedThereAndAnUnknownZoneInItsRegion(t *testin
 	}
 	result, _ = f.run(t, "testdata/plans/minimal")
 	compute := result.Resources[0].After[0]
-	if compute.Region != "eu-central-1" || !strings.Contains(strings.Join(compute.Reasons, ", "), "availability_zone is not known until apply, so the prices are eu-central-1's") {
+	if compute.Region != "eu-central-1" || !strings.Contains(strings.Join(compute.Reasons, ", "), "availability_zone defaulted to eu-central-1") {
 		t.Errorf("an unknown zone gave %+v", compute)
 	}
 }

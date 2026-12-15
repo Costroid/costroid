@@ -32,10 +32,11 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
 	for _, want := range []string{
-		"aws_ebs_volume.data   io2 iops     4000 IOPS-Months  USD 0.065   USD 260.00  complete",
-
+		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
+		"aws_eip.nat                                                              not priced\n",
+		"aws_instance.web      public ipv4 address                                left out\n",
 		"USD 379.06 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
-		"1 resource and 1 part are left out, and no figure here holds their cost: stderr names each.",
+		"1 resource and 4 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("no %q in:\n%s", want, stdout)
@@ -43,7 +44,8 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	}
 	for _, want := range []string{
 		"costroid: aws_eip.nat is not priced: no mapping prices aws_eip of hashicorp/aws yet",
-		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is 0.04 USD per GB",
+		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB",
+		"costroid: aws_nat_gateway.main, data transfer, is left out: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.",
 		"costroid: note: the prices come from an unsigned bundle",
 	} {
 		if !strings.Contains(stderr, want) {
@@ -177,5 +179,29 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 	}
 	if usages != 1 || lines == 0 {
 		t.Errorf("docs/infrastructure.md shows %d usage files and %d infra estimate lines", usages, lines)
+	}
+}
+
+// TestTheInfraHelpKeepsItsTablesAndNamesOnlyWhatTheCommandReads holds the
+// qualities and the usage file's example as the page lays them out, and
+// leaves out a flag the command refuses and a usage key no mapping reads.
+func TestTheInfraHelpKeepsItsTablesAndNamesOnlyWhatTheCommandReads(t *testing.T) {
+	code, stdout, stderr := execute(t, "help", "infra")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{
+		"\n  complete             every value came from the plan\n",
+		"\n  defaulted_attribute  the plan does not know a value until apply, and the\n",
+		"\n    version: 1\n    resources:\n      aws_nat_gateway:\n        data_processed_gb: 500\n",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("no %q in:\n%s", want, stdout)
+		}
+	}
+	for _, refused := range []string{"--credential", "COSTROID_CREDENTIAL", "hours a month", "unsupported "} {
+		if strings.Contains(stdout, refused) {
+			t.Errorf("the help names %q:\n%s", refused, stdout)
+		}
 	}
 }

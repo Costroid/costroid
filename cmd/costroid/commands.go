@@ -451,8 +451,12 @@ var accountEnvironment = []cli.Row{
 // ciEnvironment is what a CI system says about the job that runs the command.
 var ciEnvironment = cli.Row{"GITHUB_*, CI_*", "what GitHub Actions or GitLab CI sets about the job"}
 
-const accountHelp cli.Text = `--billing-account fills BillingAccountId on every row. Without it, the
-COSTROID_BILLING_ACCOUNT variable does. With neither, the rows read unknown.
+// billingAccountHelp is accountHelp's first paragraph, for a command that
+// takes no credential.
+const billingAccountHelp cli.Text = `--billing-account fills BillingAccountId on every row. Without it, the
+COSTROID_BILLING_ACCOUNT variable does. With neither, the rows read unknown.`
+
+const accountHelp cli.Text = billingAccountHelp + `
 
 --credential fills SubAccountId: the id of the key, workspace or project the run
 spends on, never the key itself. Without it, COSTROID_CREDENTIAL does. With

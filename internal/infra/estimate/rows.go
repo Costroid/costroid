@@ -24,11 +24,14 @@ type RowOptions struct {
 	Plan []byte
 }
 
-// provider is ServiceProviderName of every row: the bundle prices AWS's list
-// prices, in USD.
+// currency is the currency of every row: a price in another is left out.
+const currency = "USD"
+
+// The row contract and the tag set the rows follow, as Costroid/costroid-schemas
+// publishes them.
 const (
-	provider = "AWS"
-	currency = "USD"
+	RowContract = "focus-row/v0.9"
+	TagSet      = "tags/v0.7"
 )
 
 // Rows are the estimate's rows: one for each part priced after the change,
@@ -88,7 +91,8 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 // ended is the part of a resource whose cost the change ends: nothing, at
 // the worst quality of what it cost before.
 func ended(resource Resource) Priced {
-	part := Priced{Component: "removed", Service: resource.Before[0].Service, Category: resource.Before[0].Category, Region: resource.Before[0].Region}
+	first := resource.Before[0]
+	part := Priced{Component: "removed", Service: first.Service, Category: first.Category, Region: first.Region, Provider: first.Provider}
 	for _, before := range resource.Before {
 		if before.Quality > part.Quality {
 			part.Quality, part.Reasons = before.Quality, before.Reasons
@@ -102,10 +106,10 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 	row := focusfile.Estimate{
 		Figure: part.Cost, Currency: currency, Start: r.Start, End: r.End,
 		Description:    describe(address, notes, part.Reasons),
-		BillingAccount: o.BillingAccount, Provider: provider,
+		BillingAccount: o.BillingAccount, Provider: part.Provider,
 		ServiceName: part.Service, ServiceCategory: part.Category,
 		SkuID: part.SkuID, SkuMeter: part.Component, SkuPriceID: part.SkuPriceID, Region: part.Region,
-		Tags:  focusfile.EstimateTags(o.Source, o.Tags),
+		Tags:  r.tags(o, part),
 		RowID: focus.RowIdentity(standIn+":"+address+":"+part.Component, focus.TokenClass(part.Component)),
 	}.Row()
 	if part.Unit != "" {
@@ -114,6 +118,15 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 		row.PricingUnit, row.ConsumedUnit = part.Unit, part.Unit
 	}
 	return row
+}
+
+// tags are the row's tags: the estimate's, then the part's quality and the
+// bundle it was priced from, which no tag the CI system names replaces.
+func (r *Result) tags(o RowOptions, part Priced) map[string]string {
+	tags := focusfile.EstimateTags(o.Source, o.Tags)
+	tags[focus.TagEstimateQuality] = part.Quality.String()
+	tags[focus.TagPriceBundle] = r.BundleID + "@sha256:" + r.ManifestSHA256
+	return tags
 }
 
 // maxAddress bounds the resource address a row names, so the notes after
@@ -133,8 +146,13 @@ func describe(address string, notes focusfile.Notes, reasons []string) string {
 	}
 	for kept := len(clauses); ; kept-- {
 		notes.Priced.Reasons = strings.Join(clauses[:kept], ", ")
-		if dropped := len(clauses) - kept; dropped > 0 {
-			notes.Priced.Reasons = strings.TrimPrefix(notes.Priced.Reasons+fmt.Sprintf(", and %d more", dropped), ", ")
+		switch dropped := len(clauses) - kept; {
+		case dropped == 1 && kept == 0:
+			notes.Priced.Reasons = "1 reason not shown"
+		case dropped > 0 && kept == 0:
+			notes.Priced.Reasons = fmt.Sprintf("%d reasons not shown", dropped)
+		case dropped > 0:
+			notes.Priced.Reasons += fmt.Sprintf(", and %d more", dropped)
 		}
 		text := notes.DescribeName(address)
 		if utf8.RuneCountInString(text) <= focusfile.MaxText || kept == 0 {

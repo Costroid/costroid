@@ -69,6 +69,11 @@ const (
 	// TagUncachedUnitPrice is the list price of uncached input for a cache
 	// row's request, from the catalog that priced the row (tags/v0.7).
 	TagUncachedUnitPrice = "costroid/uncached_unit_price"
+	// TagEstimateQuality and TagPriceBundle, of tags/v0.7, state how much
+	// of an infrastructure estimate's figure rests on what the plan states,
+	// and the price bundle it was priced from.
+	TagEstimateQuality = "costroid/estimate_quality"
+	TagPriceBundle     = "costroid/price_bundle"
 )
 
 // CostBasis is a value of costroid/cost_basis.
