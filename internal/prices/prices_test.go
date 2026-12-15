@@ -346,11 +346,61 @@ func TestValuesAnswersWhatAnAttributeStatesInOrder(t *testing.T) {
 	if err != nil || !slices.Equal(values, []string{"c7i.large", "m7i.large"}) {
 		t.Errorf("Instance Type states %v, %v", values, err)
 	}
+	for range 2 {
+		values[0] = "changed"
+		values, _ = bundle.Values("aws", "AmazonEC2", "eu-central-1", "Instance Type")
+	}
+	if again := values; !slices.Equal(again, []string{"c7i.large", "m7i.large"}) {
+		t.Errorf("asked again, Instance Type states %v: a caller's change reached the next", again)
+	}
 	if values, err := bundle.Values("aws", "AmazonEC2", "eu-central-1", "Nothing"); err != nil || len(values) != 0 {
 		t.Errorf("an attribute no price states gave %v, %v", values, err)
 	}
 	var refusal *Refusal
 	if _, err := bundle.Values("aws", "AmazonEC2", "eu-west-1", "Instance Type"); !errors.As(err, &refusal) || refusal.Kind != NoShard {
 		t.Errorf("a region the bundle does not hold gave %v", err)
+	}
+}
+
+// TestTheSameQueryAskedAgainReadsNoRowAgain asks one query twice, as a plan of
+// many instances of one type does, and a query in another order of the same
+// attributes: only the first reads the shard. A refusal asked again is a copy
+// the caller may change.
+func TestTheSameQueryAskedAgainReadsNoRowAgain(t *testing.T) {
+	out := t.TempDir()
+	writeBundle(t, out, invented, nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := func(attributes map[string]string) Query {
+		return Query{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand, Attributes: attributes, At: december}
+	}
+	first, err := bundle.Lookup(query(map[string]string{"Instance Type": "m7i.large", "Operating System": "Windows"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	shard := bundle.shards[ShardPath("aws", "AmazonEC2", "eu-central-1", ClassOnDemand)]
+	read := shard.read.Load()
+	again, err := bundle.Lookup(query(map[string]string{"Operating System": "Windows", "Instance Type": "m7i.large"}))
+	if err != nil || again.Row.SkuPriceId != first.Row.SkuPriceId {
+		t.Fatalf("asked again: %s, %v", again.Row.SkuPriceId, err)
+	}
+	if shard.read.Load() != read {
+		t.Errorf("the same query read %d row groups again", shard.read.Load()-read)
+	}
+	_, err = bundle.Lookup(query(map[string]string{"Instance Type": "m9.large"}))
+	var refusal *Refusal
+	if !errors.As(err, &refusal) {
+		t.Fatalf("an instance type no price states gave %v", err)
+	}
+	refusal.Reason = "changed"
+	_, err = bundle.Lookup(query(map[string]string{"Instance Type": "m9.large"}))
+	if errors.As(err, &refusal) && refusal.Reason == "changed" {
+		t.Error("a refusal asked again is the one an earlier caller changed")
+	}
+	if other, err := bundle.Lookup(Query{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand,
+		Attributes: map[string]string{"Instance Type": "m7i.large", "Operating System": "Windows"}, At: december.AddDate(-1, 0, 0)}); err == nil && other.Row.SkuPriceId == first.Row.SkuPriceId && shard.read.Load() == read {
+		t.Error("a query at another moment was answered from the first")
 	}
 }
