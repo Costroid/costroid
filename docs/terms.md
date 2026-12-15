@@ -44,9 +44,11 @@ Definition adapted from "AI Tokenomics Terminology and KPIs", Tokenomics Foundat
 
 ## Unlinked
 
-In the VEST Schema, usage that joins no task or outcome, because the work was abandoned or the link was never recorded, is unlinked. VEST counts it as scrap until it is linked, on a line of its own.
+In the VEST Schema, usage that joins no task or outcome, because the work was abandoned or the link was never recorded, is unlinked.
 
-A Costroid row is unlinked when it names no pull request: a row from a run on a push, a GitLab row in a ledger, or a row whose pull request the CI token could not prove ([`docs/serve.md`](serve.md#what-the-token-decides)). The ledger's per-PR view leaves such rows out. Costroid does not call them scrap or waste, because a run on the default branch can be planned work.
+A Costroid row is unlinked when it names no pull request: a row from a run on a push, a GitLab row in a ledger, or a row whose pull request the CI token could not prove ([`docs/serve.md`](serve.md#what-the-token-decides)). The ledger's per-PR view leaves such rows out.
+
+VEST counts both unlinked cost and the cost of a pull request closed without a merge as scrap, and Costroid names them apart, as unlinked and unmerged, and calls neither scrap nor waste.
 
 Definition adapted from "Value Evidence for Spend and Telemetry (VEST) Schema", version 0.3, Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/vest/schema/. Changed: the link Costroid reads is to a pull request, rows carry no `UNLINKED` value, and Costroid counts no scrap.
 
