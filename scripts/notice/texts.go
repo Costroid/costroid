@@ -269,6 +269,27 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`
 
+	bsd2Text = `Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE <<holder>> OR CONTRIBUTORS BE LIABLE FOR ANY
+DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.`
+
 	apacheHeaderText = `Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -309,4 +330,34 @@ No rights beyond those granted by the applicable original license are conveyed f
 Documentation in this project (excluding specifications) is licensed under
 CC-BY-4.0. See https://creativecommons.org/licenses/by/4.0/legalcode for
 the full license text.`
+
+	// github.com/klauspost/compress names the files each of its licences
+	// covers, before the licence: BSD-3-Clause for the module, then
+	// Apache-2.0, MIT, BSD-3-Clause and MIT for four directories.
+	compressGzhttpText    = `Files: gzhttp/*`
+	compressReadaheadText = `Files: s2/cmd/internal/readahead/*`
+	compressSnappyText    = `Files: snappy/*
+Files: internal/snapref/*`
+	compressFilepathxText = `Files: s2/cmd/internal/filepathx/*`
+
+	// github.com/parquet-go/parquet-go names, after the Apache License, the
+	// code it took from Apache Parquet.
+	parquetGoText = `This product includes code from Apache Parquet.
+
+* deprecated/parquet.go is based on Apache Parquet's thrift file
+* format/parquet.go is based on Apache Parquet's thrift file
+
+Copyright: 2014 The Apache Software Foundation.
+Home page: https://github.com/apache/parquet-format
+License: http://www.apache.org/licenses/LICENSE-2.0`
+
+	// parquet-go's bloom/xxhash says where its files came from before their
+	// MIT licence.
+	parquetGoXXHashText = `The following files in this directory were derived from the open-source
+project at https://github.com/cespare/xxhash. A copy of the original
+license is provided below.`
+
+	// github.com/pierrec/lz4 carries the LZ4 library's licence under the
+	// library's name.
+	lz4LibraryTitle = `LZ4 Library`
 )
