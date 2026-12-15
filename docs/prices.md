@@ -138,15 +138,18 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
 | `--at TIME` | The moment the price must hold at, as `2026-12-15T00:00:00Z` |
 | `--trust-key FILE` | The public key the bundle must be signed with, as for `verify` |
 
-`lookup` checks the shard's SHA-256 against the manifest before it reads a row. A price from a bundle whose signature was not checked ends on a line that opens `unsigned:`, and says why. A price whose unit Costroid does not map is refused, with the unit's reason.
+`lookup` checks the shard's SHA-256 against the manifest before it reads a row. A price from a bundle whose signature was not checked ends on a line that opens `unsigned:`, and says why. An Azure price, or refusal, that left out Spot or Low Priority prices says how many, on a line that opens `left out:` or in the reason. A price whose unit Costroid does not map is refused, with the unit's reason.
 
-Azure states one size of virtual machine under several meters, each a price of its own: in December 2026, `armSkuName` `Standard_D2s_v5` in `westeurope` matched six consumption prices, Linux and Windows, each also as Spot and as Low Priority. `productName` and `meterName` pick one. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for that size and `E4s v5` for another.
+Azure states one size of virtual machine under several meters, each a price of its own: in December 2026, `armSkuName` `Standard_D2s_v5` in `westeurope` had six consumption prices, Linux and Windows, each also as Spot and as Low Priority. An Azure lookup leaves out Spot and Low Priority prices, whose `meterName` ends in ` Spot` or ` Low Priority`, unless it names `meterName` or `skuName`, and says how many it left out. So a lookup by that `armSkuName` matches 2 prices, Linux and Windows, and `productName` picks one:
 
 ```sh
 costroid prices lookup --provider azure --service 'Virtual Machines' --region westeurope \
-    --where 'productName=Virtual Machines Dsv5 Series' --where 'meterName=D2s v5' \
+    --where armSkuName=Standard_D2s_v5 \
+    --where 'productName=Virtual Machines Dsv5 Series' \
     azure-prices
 ```
+
+`--where 'meterName=D2s v5 Spot'` asks for the Spot price. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for that size and `E4s v5` for another, so `meterName` is the surer name.
 
 ## The manifest
 

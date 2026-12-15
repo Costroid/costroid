@@ -559,6 +559,9 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	}
 	printRow(stdout, answer.Row)
 	fmt.Fprintf(stdout, "from bundle %s, manifest sha256:%s\n", answer.BundleID, answer.ManifestSHA256[:8])
+	if note := prices.SetAsideNote(answer.SetAside); note != "" {
+		fmt.Fprintf(stdout, "left out: %s\n", note)
+	}
 	if answer.Unsigned != "" {
 		fmt.Fprintf(stdout, "unsigned: %s\n", answer.Unsigned)
 	}
