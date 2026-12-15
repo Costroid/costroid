@@ -3,12 +3,15 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/policy"
 )
@@ -202,6 +205,52 @@ func TestTheInfraHelpKeepsItsTablesAndNamesOnlyWhatTheCommandReads(t *testing.T)
 	for _, refused := range []string{"--credential", "COSTROID_CREDENTIAL", "hours a month", "unsupported "} {
 		if strings.Contains(stdout, refused) {
 			t.Errorf("the help names %q:\n%s", refused, stdout)
+		}
+	}
+}
+
+// TestExportLeavesTheEstimateTagsOut sends an infra estimate's rows, beside
+// the agent's, by the newest integration version export speaks. Its tag set
+// defines neither costroid/estimate_quality nor costroid/price_bundle, so no
+// row goes with either, every other tag goes as the row states it, and export
+// says how many rows lost each.
+func TestExportLeavesTheEstimateTagsOut(t *testing.T) {
+	out := agentRows(t)
+	if code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "typical"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", out); code != 0 {
+		t.Fatalf("infra estimate: exit %d: %s", code, stderr)
+	}
+	estimated := 0
+	for _, row := range readRows(t, out) {
+		if tags, _ := row["Tags"].(map[string]any); tags[focus.TagEstimateQuality] != nil {
+			estimated++
+		}
+	}
+	if estimated == 0 {
+		t.Fatal("the estimate wrote no row with its quality")
+	}
+	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
+	if code != 0 || len(stub.exports) != 1 {
+		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
+	}
+	bases := 0
+	for index, tags := range sentTags(t, stub.bodies[0]) {
+		for _, key := range []string{focus.TagEstimateQuality, focus.TagPriceBundle} {
+			if _, sent := tags[key]; sent {
+				t.Errorf("row %d went with %s", index+1, key)
+			}
+		}
+		if tags[focus.TagCostBasis] == "estimate" {
+			bases++
+		}
+	}
+	if bases != estimated {
+		t.Errorf("%d estimate rows went, of %d", bases, estimated)
+	}
+	for _, key := range []string{focus.TagEstimateQuality, focus.TagPriceBundle} {
+		line := fmt.Sprintf("costroid: the batch leaves %s out of %d rows: integration %s does not define it\n", key, estimated, exportContracts[0].Version)
+		if !strings.Contains(stderr, line) {
+			t.Errorf("stderr lacks %q:\n%s", line, stderr)
 		}
 	}
 }

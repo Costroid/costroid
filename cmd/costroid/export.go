@@ -1118,7 +1118,7 @@ type pullRequest struct {
 // version export speaks defines: each names tags/v0.5 or an earlier set, and
 // those reject a key under costroid/ they do not define. A batch leaves them
 // out, and export says how many rows lost one.
-var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice}
+var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
 
 // stampRows sets costroid/run_identity on each row: token_verified on a row
 // the claim names, unverified on every other. It leaves out the unsentTags.
