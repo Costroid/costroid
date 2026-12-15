@@ -261,6 +261,65 @@ func TestASUSEReservationIsPaidAtOnceAndOthersAtOnceOrMonthly(t *testing.T) {
 	}
 }
 
+func TestATermOfAnyWholeNumberOfYearsIsReadAndAPriceOfAnotherShapeIsLeftOutAndNamed(t *testing.T) {
+	shaped := items("Virtual Machines", "westeurope", 8)
+	shaped[3]["reservationTerm"] = "10 Years"
+	shaped[0]["savingsPlan"] = []map[string]any{{"unitPrice": json.Number("0.0400"), "retailPrice": json.Number("0.0400"), "term": "10 Years"}}
+	shaped[1]["effectiveStartDate"] = "soon"
+	shaped[2]["type"] = "Invented Type"
+	shaped[7]["reservationTerm"] = "18 Months"
+	shaped[5]["currencyCode"] = "EUR"
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: shaped}}, []string{"Virtual Machines"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := m.Sources[0]
+	want := []string{
+		`meter 00000000-0000-4000-8000-000000000000: effectiveStartDate "soon", not an RFC 3339 time`,
+		`meter 00000000-0000-4000-8000-000000000001: the type "Invented Type", which this build does not read`,
+		`meter 00000000-0000-4000-8000-000000000002: priced in "EUR", and the build reads USD prices`,
+		`meter 00000000-0000-4000-8000-000000000003: the reservation term "18 Months", which this build does not read`,
+	}
+	if source.Unread != 4 || !slices.Equal(source.UnreadReasons, want) {
+		t.Errorf("the manifest states %d prices left out unread, for %q", source.Unread, source.UnreadReasons)
+	}
+	var terms []string
+	for _, class := range []string{prices.ClassCommitment, prices.ClassSavingsPlan} {
+		rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Virtual Machines/westeurope", class+".parquet"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			if row.SkuId == "00000000-0000-4000-8000-000000000001" || row.SkuId == "00000000-0000-4000-8000-000000000000" {
+				terms = append(terms, row.SkuPriceId)
+			}
+			if row.SkuId == "00000000-0000-4000-8000-000000000001" && (row.PurchaseDurationType == nil || *row.PurchaseDurationType != "10 Years") {
+				t.Errorf("a ten-year reservation states the duration %v", row.PurchaseDurationType)
+			}
+		}
+	}
+	slices.Sort(terms)
+	if !slices.Equal(terms, []string{
+		"00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/SavingsPlan/0/10Years",
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/10Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/10Years/NoUpfront",
+	}) {
+		t.Errorf("the ten-year terms are %v", terms)
+	}
+}
+
+func TestATermIsAWholeNumberOfYears(t *testing.T) {
+	for term, want := range map[string]bool{
+		"1 Year": true, "3 Years": true, "5 Years": true, "10 Years": true,
+		"1 Years": false, "3 Year": false, "0 Years": false, "-1 Years": false, "03 Years": false,
+		"1.5 Years": false, "18 Months": false, "Years": false, "10Years": false, "10 years": false, "": false,
+	} {
+		if got, ok := years(term); ok != want || ok && got != term {
+			t.Errorf("%q reads %q, %v", term, got, ok)
+		}
+	}
+}
+
 func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testing.T) {
 	for number, want := range map[string]string{"6E-05": "0.00006", "1.5e2": "150", "0.10": "0.10", "12": "12"} {
 		got, err := plain(json.Number(number))

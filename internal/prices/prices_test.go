@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -105,6 +106,39 @@ func TestALookupThatMatchesTwoPricesIsRefusedNamingBoth(t *testing.T) {
 	}
 	if answer.Unsigned == "" {
 		t.Error("a price from an unsigned bundle does not say so")
+	}
+}
+
+func TestAnAmbiguousLookupGivesEachMatchsValueOfTheAttributesThatTellThemApart(t *testing.T) {
+	tiered := testRow("SKUF", "m7i.large", "Linux", "0.0800000000")
+	tiered.QuantityTierMinimum = "100"
+	var object Object
+	object.Add("Instance Type", "m7i.large")
+	object.Add("Operating System", "Linux")
+	object.Add("Pre Installed S/W", "SQL Std")
+	object.Add("Tenancy", "Shared")
+	tiered.SkuAttributes, _ = object.Close()
+	out := t.TempDir()
+	writeBundle(t, out, append(slices.Clone(invented), tiered), nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = bundle.Lookup(Query{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand, Attributes: map[string]string{"Instance Type": "m7i.large"}, At: december})
+	var refusal *Refusal
+	if !errors.As(err, &refusal) || refusal.Kind != Ambiguous {
+		t.Fatalf("three matching prices gave %v, want an Ambiguous refusal", err)
+	}
+	if want := []string{"Operating System", "Pre Installed S/W", "QuantityTierMinimum"}; !slices.Equal(refusal.Deciding, want) {
+		t.Fatalf("the refusal says %v would decide, want %v", refusal.Deciding, want)
+	}
+	want := []Match{
+		{"SKUA.JRTCKXETXF.6YS6EN2CT7", []string{"Linux", "", "0"}},
+		{"SKUB.JRTCKXETXF.6YS6EN2CT7", []string{"Windows", "", "0"}},
+		{"SKUF.JRTCKXETXF.6YS6EN2CT7", []string{"Linux", "SQL Std", "100"}},
+	}
+	if !reflect.DeepEqual(refusal.Matches, want) {
+		t.Errorf("the refusal gives the matches %v, want %v", refusal.Matches, want)
 	}
 }
 

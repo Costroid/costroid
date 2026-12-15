@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -54,9 +55,20 @@ var types = map[string]struct{ class, category string }{
 	"Reservation": {prices.ClassCommitment, prices.ChargePurchase},
 }
 
-// durations are the reservation and savings plan terms Azure states, as
-// FOCUS names them.
-var durations = map[string]string{"1 Year": "1 Year", "3 Years": "3 Years", "5 Years": "5 Years"}
+// years reads a reservation or savings plan term, a whole number of years
+// as Azure writes it, such as "1 Year" or "10 Years", into FOCUS's
+// PurchaseDurationType, which has the same form.
+func years(term string) (string, bool) {
+	number, unit, _ := strings.Cut(term, " ")
+	n, err := strconv.Atoi(number)
+	if err != nil || n < 1 || strconv.Itoa(n) != number {
+		return "", false
+	}
+	if (n == 1) != (unit == "Year") || (n > 1 && unit != "Years") {
+		return "", false
+	}
+	return term, true
+}
 
 // units maps Azure's unitOfMeasure to FOCUS's unit format. A unit not here is
 // carried as Azure wrote it and the row says it is not understood: among them
@@ -68,13 +80,25 @@ var units = map[string]string{
 	"1 GiB/Hour": "GiB-Hours", "1 TB/Month": "TB-Months",
 }
 
+// counts are what add left out or kept once of a part's prices.
+type counts struct {
+	devTest, duplicates int64
+	// unread counts the prices whose shape the build cannot read, which it
+	// left out; reasons names the first of them.
+	unread  int64
+	reasons []string
+}
+
+// unreadNamed is how many unread prices a part names.
+const unreadNamed = 10
+
 // add turns one part's prices into rows of group: a price for each price
 // and, of a consumption price, one for each savings plan term it states. It
-// answers how many Dev/Test prices it left out and how many prices repeated
-// an earlier one, which it kept once. A price stated twice with two values
-// stops the build.
-func add(group *prices.Group, raw []json.RawMessage, p part, version string) (int64, int64, error) {
-	var leftOut, duplicates int64
+// leaves out Dev/Test prices and the meters whose shape it cannot read, and
+// keeps a price repeated as it was once, counting each. A price stated twice
+// with two values stops the build.
+func add(group *prices.Group, raw []json.RawMessage, p part, version string) (counts, error) {
+	var c counts
 	type stated struct {
 		text  []byte
 		price int
@@ -83,138 +107,151 @@ func add(group *prices.Group, raw []json.RawMessage, p part, version string) (in
 	var rows []prices.Row
 	var object prices.Object
 	for n, text := range raw {
-		// keep keeps a row once, before tiers are set, so that a repeated
+		var it item
+		if err := json.Unmarshal(text, &it); err != nil {
+			c.unread++
+			if len(c.reasons) < unreadNamed {
+				c.reasons = append(c.reasons, fmt.Sprintf("price %d: %v", n+1, err))
+			}
+			continue
+		}
+		if it.Type == devTest {
+			c.devTest++
+			continue
+		}
+		meter, err := meterRows(it, text, p, version, &object)
+		if err != nil {
+			c.unread++
+			if len(c.reasons) < unreadNamed {
+				c.reasons = append(c.reasons, fmt.Sprintf("meter %s: %v", it.MeterID, err))
+			}
+			continue
+		}
+		// Each row is kept once, before tiers are set, so that a repeated
 		// price does not read as a tier of its own.
-		keep := func(row prices.Row) error {
+		for _, row := range meter {
 			text, _ := json.Marshal(row)
 			if earlier, ok := seen[row.SkuPriceId]; ok {
 				if bytes.Equal(earlier.text, text) {
-					duplicates++
-					return nil
+					c.duplicates++
+					continue
 				}
-				return fmt.Errorf("price %s is stated twice, as prices %d and %d, with different values", row.SkuPriceId, earlier.price, n+1)
+				return c, fmt.Errorf("price %s is stated twice, as prices %d and %d, with different values", row.SkuPriceId, earlier.price, n+1)
 			}
 			seen[row.SkuPriceId] = stated{text, n + 1}
 			rows = append(rows, row)
-			return nil
-		}
-		var it item
-		if err := json.Unmarshal(text, &it); err != nil {
-			return 0, 0, fmt.Errorf("price %d: %w", n+1, err)
-		}
-		if it.Type == devTest {
-			leftOut++
-			continue
-		}
-		kind, ok := types[it.Type]
-		if !ok {
-			return 0, 0, fmt.Errorf("meter %s has the type %q, which this build does not read", it.MeterID, it.Type)
-		}
-		if it.CurrencyCode != "USD" {
-			return 0, 0, fmt.Errorf("meter %s is priced in %q, and the build reads USD prices", it.MeterID, it.CurrencyCode)
-		}
-		attributes, err := productAttributes(text, &object)
-		if err != nil {
-			return 0, 0, fmt.Errorf("meter %s: %w", it.MeterID, err)
-		}
-		tier, err := plain(it.TierMinimumUnits)
-		if err != nil {
-			return 0, 0, fmt.Errorf("meter %s has tierMinimumUnits %q: %w", it.MeterID, it.TierMinimumUnits, err)
-		}
-		start, err := time.Parse(time.RFC3339, it.EffectiveStartDate)
-		if err != nil {
-			return 0, 0, fmt.Errorf("meter %s has effectiveStartDate %q, not an RFC 3339 time", it.MeterID, it.EffectiveStartDate)
-		}
-		base := prices.NewListRow()
-		base.ServiceProviderName = providerName
-		base.PricingServiceName = it.ServiceName
-		if it.ArmRegionName != "" {
-			base.PricingRegionId = prices.Text(it.ArmRegionName)
-		}
-		base.SkuId = it.MeterID
-		base.SkuPriceDescription = strings.Join(slices.DeleteFunc([]string{it.ProductName, it.SkuName, it.MeterName}, func(s string) bool { return s == "" }), ", ")
-		base.QuantityTierMinimum = tier
-		base.SkuPriceEffectiveStart = prices.Text(start.UTC().Format(prices.TimeLayout))
-		// The API states no publication date; the day a price takes effect is
-		// the one date it gives, and it keeps a shard's bytes the same from
-		// one read to the next.
-		base.SkuPriceCreated, base.SkuPriceLastUpdated = *base.SkuPriceEffectiveStart, *base.SkuPriceEffectiveStart
-		base.ProviderUnit = it.UnitOfMeasure
-		base.IsPrimaryMeterRegion = it.IsPrimaryMeterRegion
-		base.SkuAttributes = attributes
-		base.SourceUrl, base.SourceVersion = p.query(RetailPrices, version, 0), version
-		setUnit(&base)
-
-		row := base
-		row.ChargeCategory, row.ChargeClass = kind.category, kind.class
-		if row.UnitPrice, err = plain(it.RetailPrice); err != nil {
-			return 0, 0, fmt.Errorf("meter %s has retailPrice %q: %w", it.MeterID, it.RetailPrice, err)
-		}
-		if it.Type == "Reservation" {
-			duration, ok := durations[it.ReservationTerm]
-			if !ok {
-				return 0, 0, fmt.Errorf("meter %s has the reservation term %q, which this build does not read", it.MeterID, it.ReservationTerm)
-			}
-			// Azure states a reservation's price for its whole term, though
-			// its unit reads per hour: one reservation, bought for the term.
-			row.CommitmentDiscountCategory = prices.Text(prices.CommitmentUsage)
-			row.PurchaseDurationType = prices.Text(duration)
-			row.PricingUnit, row.UnitRefusal, row.PriceBasis = "Units", nil, prices.BasisTermTotal
-			object.Add("reservationTerm", it.ReservationTerm)
-		}
-		// By sorted key, after reservationTerm.
-		object.Add("type", it.Type)
-		row.TermAttributes, _ = object.Close()
-		row.SkuPriceId = priceID(it, tier, it.Type, it.ReservationTerm)
-		if it.Type != "Reservation" {
-			if err := keep(row); err != nil {
-				return 0, 0, err
-			}
-		}
-		for _, model := range paymentModels(it) {
-			bought := row
-			bought.PurchasePaymentModel = prices.Text(model)
-			bought.SkuPriceId = row.SkuPriceId + "/" + strings.ReplaceAll(model, " ", "")
-			if err := keep(bought); err != nil {
-				return 0, 0, err
-			}
-		}
-
-		// Only the pinned version states savings plan rates; what another
-		// version's answer holds there is not read.
-		plans := it.SavingsPlan
-		if version != APIVersion {
-			plans = nil
-		}
-		for _, plan := range plans {
-			if it.Type != "Consumption" {
-				return 0, 0, fmt.Errorf("meter %s states a savings plan rate on a %s price", it.MeterID, it.Type)
-			}
-			if _, ok := durations[plan.Term]; !ok {
-				return 0, 0, fmt.Errorf("meter %s has the savings plan term %q, which this build does not read", it.MeterID, plan.Term)
-			}
-			rate := base
-			rate.ChargeCategory, rate.ChargeClass = prices.ChargeUsage, prices.ClassSavingsPlan
-			rate.CommitmentDiscountCategory = prices.Text(prices.CommitmentSpend)
-			if rate.UnitPrice, err = plain(plan.RetailPrice); err != nil {
-				return 0, 0, fmt.Errorf("meter %s has a savings plan retailPrice %q: %w", it.MeterID, plan.RetailPrice, err)
-			}
-			object.Add("term", plan.Term)
-			object.Add("type", "SavingsPlan")
-			rate.TermAttributes, _ = object.Close()
-			rate.SkuPriceId = priceID(it, tier, "SavingsPlan", plan.Term)
-			if err := keep(rate); err != nil {
-				return 0, 0, err
-			}
 		}
 	}
 	setTierMaximums(rows)
 	for _, row := range rows {
 		if err := group.Add(row); err != nil {
-			return 0, 0, err
+			return c, err
 		}
 	}
-	return leftOut, duplicates, nil
+	return c, nil
+}
+
+// meterRows are the rows of one price: the price, once for each way a
+// reservation is paid for, and a row for each savings plan term. An error
+// says why the build cannot read its shape.
+func meterRows(it item, text []byte, p part, version string, object *prices.Object) ([]prices.Row, error) {
+	kind, ok := types[it.Type]
+	if !ok {
+		return nil, fmt.Errorf("the type %q, which this build does not read", it.Type)
+	}
+	if it.CurrencyCode != "USD" {
+		return nil, fmt.Errorf("priced in %q, and the build reads USD prices", it.CurrencyCode)
+	}
+	attributes, err := productAttributes(text, object)
+	if err != nil {
+		return nil, err
+	}
+	tier, err := plain(it.TierMinimumUnits)
+	if err != nil {
+		return nil, fmt.Errorf("tierMinimumUnits %q: %w", it.TierMinimumUnits, err)
+	}
+	start, err := time.Parse(time.RFC3339, it.EffectiveStartDate)
+	if err != nil {
+		return nil, fmt.Errorf("effectiveStartDate %q, not an RFC 3339 time", it.EffectiveStartDate)
+	}
+	base := prices.NewListRow()
+	base.ServiceProviderName = providerName
+	base.PricingServiceName = it.ServiceName
+	if it.ArmRegionName != "" {
+		base.PricingRegionId = prices.Text(it.ArmRegionName)
+	}
+	base.SkuId = it.MeterID
+	base.SkuPriceDescription = strings.Join(slices.DeleteFunc([]string{it.ProductName, it.SkuName, it.MeterName}, func(s string) bool { return s == "" }), ", ")
+	base.QuantityTierMinimum = tier
+	base.SkuPriceEffectiveStart = prices.Text(start.UTC().Format(prices.TimeLayout))
+	// The API states no publication date; the day a price takes effect is
+	// the one date it gives, and it keeps a shard's bytes the same from one
+	// read to the next.
+	base.SkuPriceCreated, base.SkuPriceLastUpdated = *base.SkuPriceEffectiveStart, *base.SkuPriceEffectiveStart
+	base.ProviderUnit = it.UnitOfMeasure
+	base.IsPrimaryMeterRegion = it.IsPrimaryMeterRegion
+	base.SkuAttributes = attributes
+	base.SourceUrl, base.SourceVersion = p.query(RetailPrices, version, 0), version
+	setUnit(&base)
+
+	var rows []prices.Row
+	row := base
+	row.ChargeCategory, row.ChargeClass = kind.category, kind.class
+	if row.UnitPrice, err = plain(it.RetailPrice); err != nil {
+		return nil, fmt.Errorf("retailPrice %q: %w", it.RetailPrice, err)
+	}
+	if it.Type == "Reservation" {
+		duration, ok := years(it.ReservationTerm)
+		if !ok {
+			return nil, fmt.Errorf("the reservation term %q, which this build does not read", it.ReservationTerm)
+		}
+		// Azure states a reservation's price for its whole term, though its
+		// unit reads per hour: one reservation, bought for the term.
+		row.CommitmentDiscountCategory = prices.Text(prices.CommitmentUsage)
+		row.PurchaseDurationType = prices.Text(duration)
+		row.PricingUnit, row.UnitRefusal, row.PriceBasis = "Units", nil, prices.BasisTermTotal
+		object.Add("reservationTerm", it.ReservationTerm)
+	}
+	// By sorted key, after reservationTerm.
+	object.Add("type", it.Type)
+	row.TermAttributes, _ = object.Close()
+	row.SkuPriceId = priceID(it, tier, it.Type, it.ReservationTerm)
+	if it.Type != "Reservation" {
+		rows = append(rows, row)
+	}
+	for _, model := range paymentModels(it) {
+		bought := row
+		bought.PurchasePaymentModel = prices.Text(model)
+		bought.SkuPriceId = row.SkuPriceId + "/" + strings.ReplaceAll(model, " ", "")
+		rows = append(rows, bought)
+	}
+
+	// Only the pinned version states savings plan rates; what another
+	// version's answer holds there is not read.
+	plans := it.SavingsPlan
+	if version != APIVersion {
+		plans = nil
+	}
+	for _, plan := range plans {
+		if it.Type != "Consumption" {
+			return nil, fmt.Errorf("a savings plan rate on a %s price", it.Type)
+		}
+		if _, ok := years(plan.Term); !ok {
+			return nil, fmt.Errorf("the savings plan term %q, which this build does not read", plan.Term)
+		}
+		rate := base
+		rate.ChargeCategory, rate.ChargeClass = prices.ChargeUsage, prices.ClassSavingsPlan
+		rate.CommitmentDiscountCategory = prices.Text(prices.CommitmentSpend)
+		if rate.UnitPrice, err = plain(plan.RetailPrice); err != nil {
+			return nil, fmt.Errorf("a savings plan retailPrice %q: %w", plan.RetailPrice, err)
+		}
+		object.Add("term", plan.Term)
+		object.Add("type", "SavingsPlan")
+		rate.TermAttributes, _ = object.Close()
+		rate.SkuPriceId = priceID(it, tier, "SavingsPlan", plan.Term)
+		rows = append(rows, rate)
+	}
+	return rows, nil
 }
 
 // paymentModels are the ways a reservation can be paid for, as FOCUS's

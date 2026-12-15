@@ -114,7 +114,7 @@ func classRows(m *prices.Manifest) int64 {
 // The same hashes hold on linux/amd64 and linux/arm64, which CI runs this
 // test on: a release of a dependency that changes a byte turns it red.
 var keptHashes = map[string]string{
-	"manifest.json": "d5923b4e505e2afa8aeb04891d549ebb77e9e5bde940ad8436180a8c143bc68b",
+	"manifest.json": "f19da56bc81d50710c69067755a9258b40875302fc2d282c9017c576df5eea34",
 	"aws/AmazonEC2/eu-central-1/attributes.parquet":       "03f0546eb215f18558352c2920e1ac1892c8e1bf05b99732c43d77048d2b59ac",
 	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "ca1390acc794007697f766ddf1716635eee3f02c2ee584feb8275158a239922f",
 	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "904a59ed6009c39c003222c097a67d045bc290e9e71af4b1ca0d02b51a5ad96e",

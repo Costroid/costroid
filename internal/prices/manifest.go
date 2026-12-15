@@ -97,6 +97,10 @@ type Source struct {
 	// service or region the build was not asked for, which no shard holds.
 	SavingsPlans bool  `json:"savings_plans"`
 	NotAsked     int64 `json:"not_asked"`
+	// Unread counts the prices whose shape the build cannot read, which it
+	// left out; UnreadReasons names the first ten, each with why.
+	Unread        int64    `json:"unread"`
+	UnreadReasons []string `json:"unread_reasons"`
 	// Note says how the file was read when that differs from the usual
 	// way, such as an older API version after the pinned one failed.
 	Note string `json:"note"`

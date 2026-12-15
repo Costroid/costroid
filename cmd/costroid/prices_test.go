@@ -51,7 +51,9 @@ func TestPricesBuildsVerifiesAndLooksUpAnUnsignedBundle(t *testing.T) {
 		t.Errorf("lookup: exit %d:\n%s", code, stdout)
 	}
 	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonEC2", "--region", "eu-central-1", "--class", "commitment", "--where", "Instance Type=m7i.large", "prices")
-	if code != exitRejected || !strings.HasPrefix(stdout, "no price: 3 prices match: ") {
+	if code != exitRejected || !strings.HasPrefix(stdout, "no price: 3 prices match: ") ||
+		!strings.Contains(stdout, "\n  term LeaseContractLength  term OfferTermCode  term PurchaseOption  term PurchasePaymentModel\n") ||
+		!strings.Contains(stdout, "\n  3 yr                      TERM000002          Partial Upfront      Partial Upfront\n") {
 		t.Errorf("a lookup three prices match: exit %d:\n%s", code, stdout)
 	}
 	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonRDS", "--region", "eu-central-1", "prices")
@@ -238,10 +240,13 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 	for i := range items {
 		items[i] = azuretest.Item("Virtual Machines", "westeurope", i)
 	}
+	items[7]["reservationTerm"] = "18 Months"
 	server := httptest.NewServer(&azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items}})
 	t.Cleanup(server.Close)
 	code, stdout, stderr := execute(t, "prices", "build", "--provider", "azure", "--region", "westeurope", "--service", "Virtual Machines", "--out", "prices", "--price-list", server.URL+"/api/retail/prices")
-	if code != 0 || !strings.Contains(stdout, "azure  Virtual Machines  westeurope  savingsplan") || !strings.Contains(stdout, "1 Dev/Test price left out") {
+	if code != 0 || !strings.Contains(stdout, "azure  Virtual Machines  westeurope  savingsplan") || !strings.Contains(stdout, "1 Dev/Test price left out") ||
+		!strings.Contains(stdout, "1 price of a shape this build cannot read left out") ||
+		!strings.Contains(stdout, `left out: meter 00000000-0000-4000-8000-000000000003: the reservation term "18 Months", which this build does not read`) {
 		t.Fatalf("an Azure build: exit %d:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
 	where := []string{"prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--where", "armSkuName=Standard_D0", "--where", "skuId=TESTPRODUCT/0000"}
@@ -256,11 +261,27 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 	// A reservation is paid at once or monthly: the payment model picks one.
 	reserved := []string{"prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--class", "commitment", "--where", "armSkuName=Standard_D1", "--where", "skuId=TESTPRODUCT/0001"}
 	code, stdout, _ = execute(t, append(reserved, "prices")...)
-	if code != exitRejected || !strings.Contains(stdout, "name one of term PurchasePaymentModel to pick one") {
+	if code != exitRejected || !strings.Contains(stdout, "name one of term PurchasePaymentModel to pick one\n  term PurchasePaymentModel\n  All Upfront\n  No Upfront\n") {
 		t.Errorf("a reservation with no payment model: exit %d:\n%s", code, stdout)
+	}
+	// Two prices share the SKU: the refusal shows what tells them apart.
+	code, stdout, _ = execute(t, "prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--where", "armSkuName=Standard_D0", "prices")
+	if code != exitRejected || !strings.Contains(stdout, "; name one of skuId to pick one\n  skuId\n  TESTPRODUCT/0000\n  TESTPRODUCT/0001\n") {
+		t.Errorf("a lookup two prices match: exit %d:\n%s", code, stdout)
 	}
 	code, stdout, _ = execute(t, append(reserved, "--term", "PurchasePaymentModel=No Upfront", "prices")...)
 	if code != 0 || !strings.Contains(stdout, "PurchasePaymentModel        No Upfront") {
 		t.Errorf("a reservation paid monthly: exit %d:\n%s", code, stdout)
+	}
+}
+
+func TestAnAmbiguousLookupPrintsADashForAnAttributeAMatchDoesNotState(t *testing.T) {
+	var out strings.Builder
+	printMatches(&out, &prices.Refusal{Deciding: []string{"License", "Operating System"}, Matches: []prices.Match{
+		{SkuPriceId: "A", Values: []string{"", "Linux"}},
+		{SkuPriceId: "B", Values: []string{"SQL Std", "Windows"}},
+	}})
+	if want := "  License  Operating System\n  -        Linux\n  SQL Std  Windows\n"; out.String() != want {
+		t.Errorf("printed:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
