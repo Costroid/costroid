@@ -61,10 +61,10 @@ func TestAPreviewOfTheDemosRowsWritesTheObjectOfARecording(t *testing.T) {
 		t.Helper()
 		object := previewedObject(t, args...)
 		if err := breaks(t, contract, object); err != nil {
-			t.Errorf("%s: the object breaks result/v0.15: %v\n%s", name, err, object)
+			t.Errorf("%s: the object breaks %s: %v\n%s", name, recordingResultVersion, err, object)
 		}
 		stated := statedOf(t, object)
-		if stated.Schema != "costroid.result/0.15" || stated.RowsOrigin != "recording" || stated.State != comment.Reported || stated.Rows != rows ||
+		if stated.Schema != "costroid."+strings.Replace(recordingResultVersion, "/v", "/", 1) || stated.RowsOrigin != "recording" || stated.State != comment.Reported || stated.Rows != rows ||
 			stated.CheckRunID != nil || stated.Lifetime != nil || stated.Recorded != nil || stated.Policy == nil {
 			t.Fatalf("%s: the object states:\n%s", name, object)
 		}
@@ -91,7 +91,12 @@ func TestAPreviewOfTheDemosRowsWritesTheObjectOfARecording(t *testing.T) {
 	} {
 		object := previewedObject(t, args...)
 		stated := statedOf(t, object)
-		if stated.Schema != "costroid.result/0.9" || strings.Contains(object, "rows_origin") {
+		// Rows that read as none hold no prompt-cache figure.
+		want := "costroid.result/0.17"
+		if name == "a file of no rows" || name == "a recording mixed with rows" {
+			want = "costroid.result/0.9"
+		}
+		if stated.Schema != want || strings.Contains(object, "rows_origin") {
 			t.Errorf("%s: the object is %s and states rows_origin:\n%s", name, stated.Schema, object)
 		}
 		if named := strings.HasSuffix(name, "--recorded"); named != (stated.Recorded != nil) {

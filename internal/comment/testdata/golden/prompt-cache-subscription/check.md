@@ -1,0 +1,151 @@
+# Title
+
+No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.
+
+# Summary
+
+**No budget set: this run cost USD 0.001619725 at list (List-equivalent, not billed). No rule decides this check.**
+
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+| Cost | Basis | Enforcement |
+| --- | --- | --- |
+| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
+<details>
+<summary>Cap, policy, agents, models and catalog</summary>
+
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+
+No policy ran on this change.
+
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
+
+Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
+
+</details>
+
+<details>
+<summary>How USD 0.001619725 at list (List-equivalent, not billed) was computed</summary>
+
+| Catalog | Token class | Price id | Unit price | Tokens | Amount |
+| --- | --- | --- | --- | --- | --- |
+| `0.4.6` | `input_uncached` | `anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached` | USD 0.10 per million tokens | 8 | USD 0.0000008 |
+| `0.4.6` | `cache_read` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read` | USD 0.01 per million tokens | 15605 | USD 0.00015605 |
+| `0.4.6` | `cache_write_5m` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m` | USD 0.125 per million tokens | 3495 | USD 0.000436875 |
+| `0.4.6` | `cache_write_1h` | `anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h` | USD 0.20 per million tokens | 4450 | USD 0.00089 |
+| `0.4.6` | `output` | `anthropic:claude-haiku-5-5:global:standard:to-100000:output` | USD 0.50 per million tokens | 272 | USD 0.000136 |
+| `0.4.6` | `reasoning_output` | `anthropic:informational:reasoning_output` | informational, not priced | 121 | No amount: not priced |
+| `0.4.6` | `cached_input_reported` | `anthropic:informational:cached_input_reported` | informational, not priced | 15605 | No amount: not priced |
+
+</details>
+
+# Text
+
+```json
+{
+  "schema": "costroid.result/0.17",
+  "conclusion": "neutral",
+  "state": "reported",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "shown",
+  "rows": 19,
+  "run_identity": "unverified",
+  "figures": [
+    {
+      "currency": "USD",
+      "list_cost": "0.001619725",
+      "cost_basis": "list_equivalent",
+      "attribution_grade": "unattributed",
+      "enforcement_grade": "agent-flag",
+      "rows": 19,
+      "fallback_rows": 0,
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "cached_input_reported": "15605",
+        "input_uncached": "8",
+        "output": "272",
+        "reasoning_output": "121"
+      }
+    }
+  ],
+  "figures_omitted": 0,
+  "cap": {
+    "currency": "USD",
+    "amount": "5",
+    "enforcement_grade": "agent-flag",
+    "cost": "0.001619725",
+    "cost_basis": "list_equivalent",
+    "remainder": "4.998380275",
+    "overshoot": "0",
+    "overshoot_tokens": "0"
+  },
+  "data": {
+    "agents": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "models_omitted": 0,
+    "catalog_versions": [
+      "0.4.6"
+    ],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
+}
+```

@@ -29,6 +29,8 @@ var shownParts = []struct {
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "A fork's pull request", Language: "markdown"}, []string{"infrastructure-not-available"}, nil},
 	{docstest.Place{Page: "docs/infrastructure.md", Heading: "What the comment adds", Language: "markdown"}, []string{"infrastructure-hcp-terraform"}, nil},
 	{docstest.Place{Page: "docs/receipt.md", Heading: "What the line says", Language: "text"}, []string{"receipt", "receipt-none"}, nil},
+	{docstest.Place{Page: "docs/agents.md", Heading: "Prompt cache", Language: "json"}, []string{"prompt-cache-measured"}, first("cache")},
+	{docstest.Place{Page: "docs/prompt-cache.md", Heading: "A worked example", Language: "markdown"}, []string{"prompt-cache-measured"}, nil},
 }
 
 // field is one field of the machine block.

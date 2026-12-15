@@ -204,7 +204,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			stated++
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsCache(input) {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -355,8 +355,14 @@ func postedBlockKeys() []string {
 	return slices.DeleteFunc(allBlockKeys(), func(key string) bool { return key == "rows_origin" })
 }
 
-// allBlockKeys are Block's JSON keys, sorted.
+// allBlockKeys are Block's JSON keys, sorted, but cache and cache_omitted,
+// which only result/v0.17 holds.
 func allBlockKeys() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "cache" || key == "cache_omitted" })
+}
+
+// everyBlockKey are Block's JSON keys, sorted.
+func everyBlockKey() []string {
 	var keys []string
 	blockType := reflect.TypeFor[Block]()
 	for index := range blockType.NumField() {
@@ -445,7 +451,7 @@ func TestMachineBlockStatesAnEstimateAtItsBasisAlone(t *testing.T) {
 		t.Fatal(err)
 	}
 	input := realInput(t)
-	input.Ledger = ledger
+	input.Ledger = withoutCache(ledger)
 	body, err := Comment(input)
 	if err != nil {
 		t.Fatal(err)

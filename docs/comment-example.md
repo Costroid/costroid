@@ -9,6 +9,8 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.0391529 | Measured | no cap held the run |
 
+Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -21,6 +23,18 @@ Over budget, the rule would warn until the warn-only period ends, then fail. [Th
 Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 14 of the 14 days it ran, 2026-11-15 to 2026-11-28 (UTC), and on each day that passed every token class matched Anthropic's usage report count for count. [The accuracy page](https://docs.costroid.com/accuracy) lists every day. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-opus-5-5` | Measured | 28767 | 5959 | 4 | 82.8% | USD 0.0355644 | USD 0.13892 | 74.4% |
+| `claude-code` | `claude-haiku-5-5` | Measured | 0 | 0 | 1200 | 0.0% | USD 0.00012 | USD 0.00012 | 0.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -48,7 +62,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
 
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 16873409921,
   "conclusion": "neutral",
   "state": "reported",
@@ -126,7 +140,52 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-opus-5-5",
+      "currency": "USD",
+      "cost_basis": "measured",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "28767",
+        "cache_write_5m": "5959",
+        "input_uncached": "4"
+      },
+      "prompt_cost": "0.0355644",
+      "uncached_equivalent": "0.13892",
+      "hit_rate": "0.8283",
+      "cost_efficiency": "0.7440",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    },
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "measured",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "input_uncached": "1200"
+      },
+      "prompt_cost": "0.00012",
+      "uncached_equivalent": "0.00012",
+      "hit_rate": "0.0000",
+      "cost_efficiency": "0.0000",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 

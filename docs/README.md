@@ -40,6 +40,7 @@ One page per task, in the order a team meets them.
 - [`catalog.md`](catalog.md): where each price comes from, and the day it was read.
 - [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine.
 - [`accuracy.md`](accuracy.md): Costroid's figures beside the provider's reports, one UTC day at a time.
+- [`prompt-cache.md`](prompt-cache.md): how well a run's prompt cache worked, and what it saved.
 - [`agents.md`](agents.md): read a run's result object from an agent or a script.
 - [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack.
 

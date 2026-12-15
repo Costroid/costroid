@@ -79,6 +79,33 @@ type Block struct {
 	// refused, apart from every field above. Only a result/0.13 object holds
 	// it, and nothing above reads it.
 	Receipts []BlockReceipt `json:"receipts,omitempty"`
+	// Cache is how well the prompt cache worked, one entry per agent, model,
+	// currency and basis, and CacheOmitted counts the entries left out. Only
+	// a result/0.17 object holds them, and it holds both.
+	Cache        []BlockCache `json:"cache,omitempty"`
+	CacheOmitted *int         `json:"cache_omitted,omitempty"`
+}
+
+// BlockCache is one entry of a result/0.17 object's cache. Each figure is a
+// decimal string rounded to four places, half to even, and stands beside the
+// exact amounts it was worked out from. A copy that withholds amounts keeps
+// the hit rate, which counts tokens alone, and drops every amount, every
+// token count and the efficiency.
+type BlockCache struct {
+	Agent              Data              `json:"agent"`
+	Model              Data              `json:"model"`
+	Currency           string            `json:"currency"`
+	CostBasis          string            `json:"cost_basis"`
+	State              CacheState        `json:"state"`
+	Catalogs           []Data            `json:"catalog_versions"`
+	Tokens             map[string]string `json:"tokens,omitempty"`
+	PromptCost         string            `json:"prompt_cost,omitempty"`
+	UncachedEquivalent string            `json:"uncached_equivalent,omitempty"`
+	HitRate            string            `json:"hit_rate,omitempty"`
+	CostEfficiency     string            `json:"cost_efficiency,omitempty"`
+	AssumedTTL         []string          `json:"assumed_ttl"`
+	FallbackRows       int               `json:"fallback_rows"`
+	UnpricedRows       int               `json:"unpriced_rows"`
 }
 
 // BlockEstimate is one entry of a result/0.10 object's estimates. A figure
@@ -224,6 +251,8 @@ func Result(input Input) (string, error) {
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case len(block.Cache) > 0:
+		block.Schema = schemaV017
 	case addedIn(addedValues("", block), schemaV016):
 		block.Schema = schemaV016
 	case block.RowsOrigin != "":
@@ -287,6 +316,10 @@ func (i Input) fields() Block {
 		}
 		block.Figures = append(block.Figures, line)
 	}
+	if len(i.Ledger.Cache) > 0 && i.State == Reported {
+		omitted := i.Ledger.CacheOmitted
+		block.Cache, block.CacheOmitted = blockCache(i.Ledger.Cache, shown), &omitted
+	}
 	if shown {
 		block.Amounts = amountsShown
 		block.Cap = i.capCheck().block()
@@ -299,6 +332,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case len(block.Cache) > 0:
+		block.Schema = schemaV017
 	case addedIn(added, schemaV016):
 		block.Schema = schemaV016
 	case block.RowsOrigin != "":
@@ -403,9 +438,14 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 //
 // 0.16 holds the fields of 0.15, with rows_origin only beside a recording,
 // and an infrastructure_budget result with its two reasons and its two
-// fields. This release writes it for every object that holds that result.
-// ParseResult reads it, and refuses one whose rows are a recording, as it
-// refuses 0.15.
+// fields. This release writes it for every object that holds that result
+// and no cache figure. ParseResult reads it, and refuses one whose rows are
+// a recording, as it refuses 0.15.
+//
+// 0.17 holds the fields of 0.16 and cache with cache_omitted: how well the
+// prompt cache worked per agent, model, currency and basis. This release
+// writes it for every object that holds a cache figure, and ParseResult
+// refuses one whose rows are a recording, as it refuses 0.15.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -417,18 +457,19 @@ const (
 	schemaV014 = "costroid.result/0.14"
 	schemaV015 = "costroid.result/0.15"
 	schemaV016 = "costroid.result/0.16"
+	schemaV017 = "costroid.result/0.17"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -502,7 +543,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -606,10 +647,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if block.Schema == schemaV016 && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -656,7 +697,7 @@ var (
 	fieldsAdded = []addedValue{
 		{"rows_sha256", schemaV06}, {"rows_file_sha256", schemaV06}, {"lifetime", schemaV06}, {"agent_stated", schemaV07},
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
-		{"rows_origin", schemaV015},
+		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
 	}
 )
 
@@ -797,5 +838,10 @@ func (b Block) withoutAmounts() Block {
 	b.Cap, b.Lifetime, b.AgentStated = nil, nil, nil
 	b.Policy = blockVerdict(b.Policy, false)
 	b.Receipts = withoutReceiptAmounts(b.Receipts)
+	b.Cache = slices.Clone(b.Cache)
+	for index := range b.Cache {
+		entry := &b.Cache[index]
+		entry.Tokens, entry.PromptCost, entry.UncachedEquivalent, entry.CostEfficiency = nil, "", "", ""
+	}
 	return b
 }

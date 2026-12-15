@@ -36,7 +36,8 @@ var schemas = append([]string{"costroid.result/0.3", "costroid.result/0.4", "cos
 // 0.6 to 0.8, and every version this release posts, so a check run this
 // release posts is always one it adds up again. result/0.15 is none of them:
 // its figures are a recording's, which no job posts and no total or baseline
-// takes.
+// takes. A result/0.16 or 0.17 object that states rows_origin is a
+// recording's too, and Parse refuses it.
 var digestSchemas = append([]string{"costroid.result/0.6", "costroid.result/0.7", "costroid.result/0.8"}, comment.PostedSchemas()...)
 
 // usd is the one currency the policy's pull request budget is held in.
@@ -73,7 +74,8 @@ type Totals struct {
 // older object states none, so it counts once per check run. The agent's own
 // figure in a result/v0.7 or later object is never added, even in USD: it is
 // the agent's claim, not Costroid's. Nor is an estimate in a result/v0.10
-// object: it is not an agent's spend.
+// object: it is not an agent's spend. An object of a recording's rows, which
+// states rows_origin, is refused whole.
 func Parse(object []byte) (Report, error) {
 	var block comment.Block
 	if err := json.Unmarshal(object, &block); err != nil {
@@ -86,6 +88,8 @@ func Parse(object []byte) (Report, error) {
 		return Report{}, errors.New("history: the result object withholds its amounts")
 	case block.FiguresOmitted != 0:
 		return Report{}, errors.New("history: the result object leaves figures out")
+	case block.RowsOrigin != "":
+		return Report{}, fmt.Errorf("history: the result object states rows_origin %q, so its figures are no run's of this pull request", string(comment.Clean(block.RowsOrigin)))
 	case block.RowsSHA256 != nil && !digestPattern.MatchString(*block.RowsSHA256):
 		return Report{}, errors.New("history: rows_sha256 is not a SHA-256 digest")
 	}

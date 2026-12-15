@@ -34,6 +34,12 @@ func (c TokenClass) Informational() bool {
 	return c == ReasoningOutput || c == CachedInputReported
 }
 
+// Cached reports whether a class is input read from or written to a prompt
+// cache: cache_read and every cache_write class.
+func (c TokenClass) Cached() bool {
+	return c == CacheRead || c.Lifetime() != ""
+}
+
 // Lifetime is the value costroid/assumed_ttl takes on a row of this class, and
 // empty for a class that is not a cache write.
 func (c TokenClass) Lifetime() string {
@@ -60,6 +66,9 @@ const (
 	TagCommitSHA        = "costroid/commit_sha"
 	TagWorkflowRunID    = "costroid/workflow_run_id"
 	TagAssumedTTL       = "costroid/assumed_ttl"
+	// TagUncachedUnitPrice is the list price of uncached input for a cache
+	// row's request, from the catalog that priced the row (tags/v0.7).
+	TagUncachedUnitPrice = "costroid/uncached_unit_price"
 )
 
 // CostBasis is a value of costroid/cost_basis.

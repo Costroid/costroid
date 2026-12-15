@@ -307,7 +307,8 @@ var (
 // forTerminal renders the comment as plain text: each paragraph wrapped, each
 // table in aligned columns, links as their text and address. The machine
 // block is for programs that read the check run, so it is left out, and so
-// is the comment's marker.
+// is the comment's marker. So is the prompt cache by model, whose table is
+// wider than a terminal: the lines above it state the figures that count.
 func forTerminal(markdown string) string {
 	var blocks []string
 	lines := strings.Split(markdown, "\n")
@@ -319,7 +320,7 @@ func forTerminal(markdown string) string {
 			blocks = append(blocks, strings.TrimPrefix(line, "### "))
 		case summaryElement.MatchString(line):
 			summary := summaryElement.FindStringSubmatch(line)[1]
-			if strings.HasPrefix(summary, "Machine block") {
+			if strings.HasPrefix(summary, "Machine block") || summary == "Prompt cache by model" {
 				for i < len(lines) && lines[i] != "</details>" {
 					i++
 				}

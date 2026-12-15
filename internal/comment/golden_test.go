@@ -263,7 +263,7 @@ func rowsFileInput(t *testing.T, rows string) Input {
 		t.Fatal(err)
 	}
 	input := realInput(t)
-	input.Ledger, input.Budget = ledger, nil
+	input.Ledger, input.Budget = withoutCache(ledger), nil
 	return input
 }
 
@@ -593,6 +593,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	demo.Preview, demo.Ledger.Recording = true, true
 	states["preview-recording"] = demo
 	maps.Copy(states, accuracyStates(t, neutral))
+	maps.Copy(states, cacheStates(t))
 	// A report carries the record of its release on every surface, so each
 	// state does, and a state with figures ends its fold on the line.
 	for name, input := range states {

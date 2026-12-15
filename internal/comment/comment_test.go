@@ -93,6 +93,30 @@ func realLedger(t testing.TB) Ledger {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return withoutCache(ledger)
+}
+
+// withoutCache is the ledger with its prompt-cache figures left out. Each
+// state built on it tests what its name says, and the object of every version
+// before result/0.17 holds no cache figure. The cache states read the rows
+// with their figures.
+func withoutCache(ledger Ledger) Ledger {
+	ledger.Cache, ledger.CacheOmitted = nil, 0
+	return ledger
+}
+
+// cachedLedger is realLedger with its prompt-cache figures.
+func cachedLedger(t testing.TB) Ledger {
+	t.Helper()
+	file, err := os.Open(filepath.Join("testdata", "rows.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	ledger, err := ReadRows(file)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return ledger
 }
 

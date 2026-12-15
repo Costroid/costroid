@@ -23,6 +23,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -35,6 +37,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -55,7 +68,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -64,7 +77,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -145,7 +158,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == report: an approved failure
@@ -172,6 +211,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -184,6 +225,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -204,7 +256,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "neutral",
   "state": "reported",
@@ -213,7 +265,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -294,7 +346,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == report: the host refuses the check
@@ -331,6 +409,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -343,6 +423,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -363,7 +454,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "conclusion": "failure",
   "state": "reported",
   "agent_error": null,
@@ -371,7 +462,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -452,7 +543,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == follow-up: a fork's rows over an enforced budget
@@ -477,6 +594,8 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -489,6 +608,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -509,7 +639,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "neutral",
   "state": "reported",
@@ -586,7 +716,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == follow-up: a fork's run left no rows
@@ -692,6 +848,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -704,6 +862,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -724,7 +893,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -733,7 +902,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -814,7 +983,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
@@ -830,7 +1025,7 @@ Check run 1001 carries this report in full.
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1003,
   "conclusion": "neutral",
   "state": "reported",
@@ -839,7 +1034,7 @@ Check run 1001 carries this report in full.
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -920,7 +1115,33 @@ Check run 1001 carries this report in full.
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == approve: a dismissal
@@ -946,6 +1167,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -958,6 +1181,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -978,7 +1212,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -987,7 +1221,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1068,7 +1302,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
@@ -1084,7 +1344,7 @@ Check run 1001 carries this report in full.
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1003,
   "conclusion": "neutral",
   "state": "reported",
@@ -1093,7 +1353,7 @@ Check run 1001 carries this report in full.
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1174,7 +1434,33 @@ Check run 1001 carries this report in full.
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 -- check 1004 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d failure
@@ -1190,7 +1476,7 @@ Check run 1003 carries this report in full.
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1004,
   "conclusion": "failure",
   "state": "reported",
@@ -1199,7 +1485,7 @@ Check run 1003 carries this report in full.
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1280,7 +1566,33 @@ Check run 1003 carries this report in full.
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == approve: the host refuses the check's name
@@ -1306,6 +1618,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -1318,6 +1632,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -1338,7 +1663,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -1347,7 +1672,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1428,7 +1753,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
@@ -1444,7 +1795,7 @@ Check run 1001 carries this report in full.
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "neutral",
   "state": "reported",
@@ -1453,7 +1804,7 @@ Check run 1001 carries this report in full.
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1534,7 +1885,33 @@ Check run 1001 carries this report in full.
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == approve: the host refuses the check
@@ -1558,6 +1935,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2%, cost efficiency 37.0% at list prices (List-equivalent, not billed, catalog `0.4.6`).
+
 <details>
 <summary>Cap, budget, policy, agents, models and catalog</summary>
 
@@ -1570,6 +1949,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 15605 | 7945 | 8 | 66.2% | USD 0.001483725 | USD 0.0023558 | 37.0% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -1590,7 +1980,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -1599,7 +1989,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1680,7 +2070,33 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 == approve: an approval where amounts are withheld
@@ -1705,6 +2121,8 @@ This is one run at commit `9f2c6e1`, not a total across runs.
 | --- | --- |
 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Prompt cache, `claude-haiku-5-5`: hit rate 66.2% (List-equivalent, not billed, catalog `0.4.6`).
+
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 
 <details>
@@ -1715,6 +2133,17 @@ A change to `costroid.yml` in this pull request applies after the merge, because
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
 
 Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Prompt cache by model</summary>
+
+| Agent | Model | Basis | Hit rate |
+| --- | --- | --- | --- |
+| `claude-code` | `claude-haiku-5-5` | List-equivalent, not billed | 66.2% |
+
+Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
 </details>
 
@@ -1737,7 +2166,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1001,
   "conclusion": "failure",
   "state": "reported",
@@ -1746,7 +2175,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1827,7 +2256,33 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```
 -- check 1003 costroid 9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d neutral
@@ -1843,7 +2298,7 @@ Check run 1001 carries this report in full.
 -- text
 ```json
 {
-  "schema": "costroid.result/0.9",
+  "schema": "costroid.result/0.17",
   "check_run_id": 1003,
   "conclusion": "neutral",
   "state": "reported",
@@ -1852,7 +2307,7 @@ Check run 1001 carries this report in full.
   "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
   "ci_run": null,
   "rows_sha256": "ffbdfb76589dfdfd44187050fde97f7a44684d0cb9bb588394dc005ff65bc8f4",
-  "rows_file_sha256": "7579a7d92ae20b24b619bfb0cbebc09d930a364e7da6d8f3870eb9e3cad37889",
+  "rows_file_sha256": "d3d752be6d04880de76775194e9a81539f2fb797e44a120eb1f6478b93302738",
   "amounts": "shown",
   "rows": 19,
   "run_identity": "unverified",
@@ -1933,6 +2388,32 @@ Check run 1001 carries this report in full.
       }
     ],
     "joinable_rows": 0
-  }
+  },
+  "cache": [
+    {
+      "agent": "claude-code",
+      "model": "claude-haiku-5-5",
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "state": "figured",
+      "catalog_versions": [
+        "0.4.6"
+      ],
+      "tokens": {
+        "cache_read": "15605",
+        "cache_write_1h": "4450",
+        "cache_write_5m": "3495",
+        "input_uncached": "8"
+      },
+      "prompt_cost": "0.001483725",
+      "uncached_equivalent": "0.0023558",
+      "hit_rate": "0.6624",
+      "cost_efficiency": "0.3702",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    }
+  ],
+  "cache_omitted": 0
 }
 ```

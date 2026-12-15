@@ -172,6 +172,18 @@ Costroid reads an agent error's class from the agent's own fields, never from it
 | `server_error` | The provider failed the request | Run the job again |
 | `unknown` | The agent stated an error in no class this list names | Run the agent alone with the same arguments to read its error |
 
+## A low prompt-cache hit rate
+
+The comment states each model's prompt-cache hit rate and cost efficiency, as [`docs/prompt-cache.md`](prompt-cache.md) defines them. A cache serves only a prompt whose beginning it has seen, on the same model, before the entry expires. These are the usual reasons a coding agent's hit rate is low.
+
+| What the run did | Why the cache missed | What to change |
+| --- | --- | --- |
+| Ran subagents in parallel | Each subagent sends its own prompt, and parallel subagents do not share a cache, so each one writes its prefix before any of them can read it | Run fewer subagents at once, or give them the same opening context so a later one can read what an earlier one wrote |
+| Compacted its context | Compaction rewrites the conversation, so the next request opens on a prefix the cache has never seen and writes it again | Raise the point at which the agent compacts, or start a new session for a new task in place of compacting a long one |
+| Switched models | A cache belongs to one model, so the first request on another model starts a new cache | Keep one model for a task. The comment states each model's figure apart, so the switch shows as a second line with a low hit rate |
+
+A negative cost efficiency means the cache writes cost more than the reads saved. In catalog 0.4.6, Anthropic's list price for a cache write is 1.25 times the uncached input price on a 5-minute write and 2 times on a 1-hour one, so a prefix pays for itself only when it is read again before it expires.
+
 ## Reading a claude-code-action run
 
 The `read` stage. A line here ends the step with exit code 125, or with 2 when it is the command line of `costroid ingest-run` that is wrong.

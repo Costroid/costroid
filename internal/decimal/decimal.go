@@ -177,7 +177,12 @@ func (d Decimal) Scale() int {
 
 // String writes the value in plain notation with no padding.
 func (d Decimal) String() string {
-	n := d.normal()
+	return d.normal().text()
+}
+
+// text writes the coefficient at the value's own scale.
+func (d Decimal) text() string {
+	n := d
 	digits := new(big.Int).Abs(n.int()).String()
 	sign := ""
 	if n.int().Sign() < 0 {
@@ -196,4 +201,40 @@ func (d Decimal) String() string {
 // MarshalJSON writes the value as a JSON string, never a JSON number.
 func (d Decimal) MarshalJSON() ([]byte, error) {
 	return []byte(`"` + d.String() + `"`), nil
+}
+
+// Quo returns d ÷ other rounded to places fractional digits, half to even.
+// It panics when other is zero, as integer division does: a caller checks.
+func (d Decimal) Quo(other Decimal, places int) Decimal {
+	a, b, _ := aligned(d, other)
+	if b.Sign() == 0 {
+		panic("decimal: division by zero")
+	}
+	if b.Sign() < 0 {
+		a, b = new(big.Int).Neg(a), new(big.Int).Neg(b)
+	}
+	// a/b × 10^places, as an integer quotient and its remainder.
+	a = new(big.Int).Mul(a, new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(places)), nil))
+	quotient, remainder := new(big.Int).QuoRem(a, b, new(big.Int))
+	// Compare twice the remainder's size with the divisor's to round.
+	twice := new(big.Int).Mul(new(big.Int).Abs(remainder), big.NewInt(2))
+	switch twice.Cmp(b) {
+	case 1:
+		quotient.Add(quotient, big.NewInt(int64(a.Sign())))
+	case 0:
+		if quotient.Bit(0) == 1 {
+			quotient.Add(quotient, big.NewInt(int64(a.Sign())))
+		}
+	}
+	return Decimal{coefficient: quotient, scale: places}.normal()
+}
+
+// Fixed writes the value with exactly places fractional digits. A value with
+// more digits than that is written as String writes it, so nothing is cut.
+func (d Decimal) Fixed(places int) string {
+	n := d.normal()
+	if n.scale > places {
+		return n.String()
+	}
+	return Decimal{coefficient: rescale(n, places), scale: places}.text()
 }

@@ -17,10 +17,11 @@ import (
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
 
-// versionNotRead opens the line costroid result, costroid approve and the MCP
-// server's pull_result print for a result object of a version they do not
-// read, when that version is result/0.15.
-const versionNotRead = `comment: the result object's schema is "costroid.result/0.15", and this release reads costroid.result/0.5, `
+// versionNotRead is the line costroid result, costroid approve and the MCP
+// server's pull_result print for the object of a recording. A preview of the
+// demo's recorded run writes result/0.17, for its prompt-cache figures, and
+// states rows_origin, which no check run's object of that version does.
+const versionNotRead = `comment: the result object states rows_origin "recording", and no job posts the object of a recording`
 
 // recordingObject is the result object a preview of the demo's recorded run
 // prints, as the comment's machine block carries it. No job posts one. The
@@ -29,7 +30,7 @@ const versionNotRead = `comment: the result object's schema is "costroid.result/
 func recordingObject(t *testing.T) string {
 	t.Helper()
 	object := previewedObject(t, "--rows", demoOut(t))
-	if stated := statedOf(t, object); stated.Schema != "costroid.result/0.15" || !strings.Contains(object, `"list_cost": "`+demoTotal+`"`) {
+	if stated := statedOf(t, object); stated.Schema != "costroid.result/0.17" || stated.RowsOrigin != "recording" || !strings.Contains(object, `"list_cost": "`+demoTotal+`"`) {
 		t.Fatalf("the preview's object is no recording's:\n%s", object)
 	}
 	return object

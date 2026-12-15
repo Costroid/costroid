@@ -595,6 +595,10 @@ type view struct {
 	// Subscription says a figure's rows all note a subscription login, and
 	// what that means for the figure. The figure's cell carries the mark.
 	Subscription string
+	// CacheLines say how well the prompt cache worked on the models that
+	// took most of the input's cost, and Cache folds every figure in a table.
+	CacheLines []string
+	Cache      *cacheView
 	// Details are the lines folded under the table: the cap against the
 	// cost, each limit the policy checked and where it is set, what the
 	// policy read, and the run's agents, models, rows and catalogs.
@@ -708,6 +712,9 @@ func (i Input) view() view {
 		}, 0)
 		result.Lines = append(result.Lines, line)
 		result.Traces = append(result.Traces, traceOf(figure, index+1, shown, result.CheckRuns))
+	}
+	if !result.NoFigures {
+		result.CacheLines, result.Cache = cacheOf(i.Ledger, shown)
 	}
 	return result
 }

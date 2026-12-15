@@ -51,7 +51,7 @@ func TestDemoRendersForATerminal(t *testing.T) {
 		}
 	}
 	lines := strings.Split(stdout, "\n")
-	if len(lines) > 55 {
+	if len(lines) > 58 {
 		t.Errorf("the demo prints %d lines", len(lines))
 	}
 	want := "Within budget, by the job's own figures: this run cost USD " + demoTotal + " at list\n(Measured) of the USD 5.00 run budget. Nothing outside the job checked the\nfigures, so the check is neutral.\n\nCostroid\n\n"
@@ -343,7 +343,7 @@ func assertPreview(t *testing.T, stdout string) {
 	if !strings.HasPrefix(stdout, comment.Marker+"\n**") || !strings.Contains(stdout, "this run cost USD "+demoTotal+" at list (Measured)") || !strings.Contains(stdout, "\n\n### Costroid\n\n") {
 		t.Errorf("the preview does not open as the comment does:\n%s", stdout)
 	}
-	if !strings.Contains(stdout, "```json\n{\n  \"schema\": \"costroid.result/0.9\"") {
+	if !strings.Contains(stdout, "```json\n{\n  \"schema\": \"costroid.result/0.17\"") {
 		t.Errorf("no machine block in\n%s", stdout)
 	}
 }

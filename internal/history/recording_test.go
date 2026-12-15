@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/history"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
@@ -90,5 +92,47 @@ func TestNoReaderOfCheckRunsTakesARecordingsObject(t *testing.T) {
 		if reports, err := history.Merged(context.Background(), adapter(t, merged), "main", pullNumber, thirdCommit); err == nil || err.Error() != want {
 			t.Errorf("a baseline read %d reports beside a recording's object: %v, want %s", len(reports), err, want)
 		}
+	}
+}
+
+// TestNoTotalTakesARecordingsObjectOfAVersionItAddsUp puts on a check run the
+// object of a recorded run whose rows state prompt-cache figures, as a preview
+// of the demo's rows writes it: result/0.17, a version this release adds up,
+// with rows_origin recording. The history reader refuses it for its origin,
+// and a pull request's total leaves it out and counts it unread.
+func TestNoTotalTakesARecordingsObjectOfAVersionItAddsUp(t *testing.T) {
+	hit := decimal.MustParse("0.8283")
+	output, err := comment.Check(comment.Input{
+		State:   comment.Reported,
+		HeadSHA: thirdCommit,
+		Ledger: comment.Ledger{
+			Rows: 1, Agents: []comment.Data{"claude-code"}, Figures: []comment.Figure{figure("USD", "measured", "0.25")}, Recording: true,
+			Cache: []comment.CacheFigure{{
+				Agent: "claude-code", Model: "claude-opus-5-5", Currency: "USD", Basis: "measured", State: comment.CacheUnpriced,
+				Catalogs: []comment.Data{"0.4.6"}, HitRate: &hit, UnpricedRows: 1,
+				Tokens:     map[focus.TokenClass]decimal.Decimal{focus.CacheRead: decimal.MustParse("28767"), focus.InputUncached: decimal.MustParse("5963")},
+				PromptCost: decimal.MustParse("0.0355644"),
+			}},
+		},
+		RowsSHA256: otherDigest,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output.Text, `"schema": "costroid.result/0.17"`) || !strings.Contains(output.Text, `"rows_origin": "recording"`) {
+		t.Fatalf("the object is no recording's of result/0.17:\n%s", output.Text)
+	}
+	object := strings.TrimSuffix(strings.TrimPrefix(output.Text, "```json\n"), "\n```")
+	if report, err := history.Parse([]byte(object)); err == nil || err.Error() != `history: the result object states rows_origin "recording", so its figures are no run's of this pull request` {
+		t.Errorf("the history reader read %+v: %v", report.Block.Figures, err)
+	}
+	stub := scmtest.New(t)
+	pullWith(stub, secondCommit, thirdCommit)
+	posted(stub, secondCommit, withDigest(checkText(t, figure("USD", "measured", "0.1")), plantedDigest))
+	posted(stub, thirdCommit, output.Text)
+	totals := readWith(t, stub, thirdCommit, ownReport(t))
+	assertFigures(t, totals.Lifetime.Figures, want{"USD", "measured", "0.1", 1, false})
+	if totals.Lifetime.Unread != 1 || totals.Earlier.USD.String() != "0.1" {
+		t.Errorf("unread %d, earlier %+v: the recording's figures were added", totals.Lifetime.Unread, totals.Earlier)
 	}
 }

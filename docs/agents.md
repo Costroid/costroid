@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.16`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.16). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.17`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.17). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -51,6 +51,40 @@ Each entry of `figures` is one currency, one basis and one pair of grades. Figur
 Amounts and token counts are decimal strings. `reasoning_output` and `cached_input_reported` repeat tokens that `output` and `cache_read` already count, so they are not added to them.
 
 `cost_basis` says what the amount is: `measured` from an API key's usage, `list_equivalent` for a subscription run at list price, which nobody billed. `enforcement_grade` says what held the run to its cap, and [`adapters.md`](adapters.md) defines each grade. `run_identity` reads `unverified` on every object a CI job writes, because the agent's own job wrote the rows.
+
+## Prompt cache
+
+`cache` says how well the prompt cache worked, one entry per agent, model, currency and basis whose rows hold input tokens. [`prompt-cache.md`](prompt-cache.md) defines both figures. An object holds `cache` and `cache_omitted` only when there is an entry, and is then `costroid.result/0.17`.
+
+```json
+{
+  "agent": "claude-code",
+  "model": "claude-opus-5-5",
+  "currency": "USD",
+  "cost_basis": "measured",
+  "state": "figured",
+  "catalog_versions": ["0.4.6"],
+  "tokens": { "cache_read": "28767", "cache_write_5m": "5959", "input_uncached": "4" },
+  "prompt_cost": "0.0355644",
+  "uncached_equivalent": "0.13892",
+  "hit_rate": "0.8283",
+  "cost_efficiency": "0.7440",
+  "assumed_ttl": [],
+  "fallback_rows": 0,
+  "unpriced_rows": 0
+}
+```
+
+`hit_rate` and `cost_efficiency` are ratios rounded to four places, half to even, never percentages. `prompt_cost` and `uncached_equivalent` are the amounts the efficiency was computed from, so an agent can compute it again. `state` says what the entry can state:
+
+| `state` | `hit_rate` | `cost_efficiency` |
+| --- | --- | --- |
+| `figured` | yes | yes |
+| `unpriced` | yes | no: a cache row states no uncached price, and `unpriced_rows` counts them |
+| `no_cache_prices` | no: the catalog prices no cache for the model | no |
+| `no_input` | no | no |
+
+The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. `cache` holds at most 20, and `cache_omitted` counts the rest.
 
 ## Read the cap
 
@@ -174,7 +208,7 @@ Costroid never converts it and never adds it to `figures`, `cap` or `lifetime`. 
 
 `recorded` names a recorded run whose rows the figures are, in place of the pull request's own: `{"run_id": 42368537950, "date": "2026-11-07"}`. `costroid report --recorded` fills it, and the comment then says, in the line under its first, that the figures are that run's, not the pull request's. It is null on every other report. The pull request's total never counts a recorded report. `costroid report --preview` refuses `--recorded` beside the rows `costroid demo --out` writes, which are no CI run's.
 
-`rows_origin` says what the rows are when they are no run's own. It reads `"recording"` in the object `costroid report --preview` prints for the rows `costroid demo --out` writes, where every row states the tag `costroid/origin` `recording`. That object is [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15#rows-of-a-recording), or `result/v0.16` when its verdict holds an infrastructure budget, and no other object holds the field. Its figures are a recorded run's and no spend of yours, so its verdict sentence names the recorded run. No check run carries such an object. Given one, `costroid result`, `costroid approve` and `pull_result` refuse it for its version, a pull request's total leaves it out, and no baseline is read from a head that carries one.
+`rows_origin` says what the rows are when they are no run's own. It reads `"recording"` in the object `costroid report --preview` prints for the rows `costroid demo --out` writes, where every row states the tag `costroid/origin` `recording`. That object is `result/v0.17` when its rows hold prompt-cache figures, as the demo's rows do, `result/v0.16` when its verdict holds an infrastructure budget, and otherwise [`result/v0.15`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.15#rows-of-a-recording). No other object holds the field. Its figures are a recorded run's and no spend of yours, so its verdict sentence names the recorded run. No check run carries such an object. Given one, `costroid result`, `costroid approve` and `pull_result` refuse it for its version, a pull request's total leaves it out, and no baseline is read from a head that carries one.
 
 ## Read the run's status
 
