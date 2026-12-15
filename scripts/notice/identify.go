@@ -38,6 +38,8 @@ var licences = func() []licence {
 		{ids: []string{"MIT"}, pattern: patternWords(mitText)},
 		{ids: []string{"MIT-0"}, pattern: patternWords(mitNoAttributionText)},
 		{ids: []string{"BSD-3-Clause"}, pattern: patternWords(bsd3Text)},
+		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(bsd2Text)},
+		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(lz4LibraryTitle + "\n" + bsd2Text)},
 		{
 			ids:     []string{"Apache-2.0", "MIT"},
 			pattern: patternWords(yamlMITText + "\n" + mitText + "\n" + yamlApacheText + "\n" + apacheHeaderText),
@@ -45,6 +47,15 @@ var licences = func() []licence {
 		{
 			ids:     []string{"Apache-2.0", "MIT"},
 			pattern: patternWords(mcpTransitionText + "\n" + apacheEnded + "\n" + mitText + "\n" + mcpDocumentationText),
+		},
+		{ids: []string{"Apache-2.0"}, pattern: patternWords(apacheText + "\n" + parquetGoText)},
+		{ids: []string{"MIT"}, pattern: patternWords(parquetGoXXHashText + "\n" + mitText)},
+		{
+			ids: []string{"Apache-2.0", "BSD-3-Clause", "MIT"},
+			pattern: patternWords(strings.Join([]string{
+				bsd3Text, compressGzhttpText, apacheText, compressReadaheadText, mitText,
+				compressSnappyText, bsd3Text, compressFilepathxText, mitText,
+			}, "\n")),
 		},
 	}
 }()
