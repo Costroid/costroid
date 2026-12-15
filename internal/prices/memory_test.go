@@ -145,6 +145,34 @@ func TestALookupInTheLargestShardReadsOneRowGroupWithinItsBound(t *testing.T) {
 	}
 }
 
+// TestALookupThatNamesNoAttributeIsRefusedWithinItsBound looks up the largest
+// shard's shape with no attribute named, which matches every price: the
+// lookup stops one past candidateCap and asks for a narrower query, within
+// lookupBound.
+func TestALookupThatNamesNoAttributeIsRefusedWithinItsBound(t *testing.T) {
+	if testing.Short() {
+		t.Skip("writes a shard of 272,181 rows")
+	}
+	out := shapedBundle(t)
+	var lookupErr error
+	held := livePeak(func() {
+		bundle, err := Open(out, nil)
+		if err != nil {
+			lookupErr = err
+			return
+		}
+		_, lookupErr = bundle.Lookup(Query{Provider: "aws", Service: "AmazonEC2", Region: "us-east-1", Class: ClassCommitment, At: december})
+	})
+	var refusal *Refusal
+	if !errors.As(lookupErr, &refusal) || refusal.Kind != Ambiguous || !strings.HasPrefix(refusal.Reason, "more than 1000 prices match, and a lookup reads no more: narrow the query with --where or --term, as by one of ") {
+		t.Fatalf("a lookup that names no attribute gave %v", lookupErr)
+	}
+	t.Logf("the live heap peaked %d MB above where it began: %s", held>>20, refusal.Reason)
+	if held > lookupBound {
+		t.Errorf("the live heap grew by %d MB, and the bound is %d MB", held>>20, lookupBound>>20)
+	}
+}
+
 func TestABundleOfTheFirstLayoutIsRefusedNamingItsLayout(t *testing.T) {
 	out := t.TempDir()
 	m := writeBundle(t, out, invented, nil)

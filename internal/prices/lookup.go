@@ -125,6 +125,13 @@ func (b *Bundle) Lookup(q Query) (Answer, error) {
 	if err != nil {
 		return Answer{}, &ShardMismatch{Path: want, Reason: err.Error()}
 	}
+	if len(matched) > candidateCap {
+		refusal, err := group.ambiguous(matched, true)
+		if err != nil {
+			return Answer{}, err
+		}
+		return Answer{}, refusal
+	}
 	if len(matched) == 0 {
 		return Answer{}, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states every attribute and term asked for: %s", describe(q))}
 	}
@@ -138,7 +145,7 @@ func (b *Bundle) Lookup(q Query) (Answer, error) {
 	case len(holding) == 0:
 		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%s match, and none holds at %s", count(len(matched), "price", "prices"), q.At.UTC().Format(TimeLayout))}
 	case len(holding) > 1:
-		refusal, err := group.ambiguous(holding)
+		refusal, err := group.ambiguous(holding, false)
 		if err != nil {
 			return Answer{}, err
 		}
@@ -324,6 +331,14 @@ func (b *Bundle) classShard(entry Shard) (*classShard, error) {
 // rows reads the rows whose set is among sets, or every row when sets is nil,
 // and whose terms and tier are the query's. It reads only the row groups
 // whose least and greatest set id can hold one of sets.
+// candidateCap is the most prices a lookup collects. A lookup that matches
+// more is refused once it has read one past it, before it holds them all: a
+// savings plan lookup in EC2's shard of eu-central-1 that named no attribute
+// held 2.8 GB collecting its 775,637 matches on 2026-12-15.
+const candidateCap = 1000
+
+// rows reads the prices of the sets and terms asked for, and stops at one
+// past candidateCap.
 func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
 	var out []Row
 	terms := map[string]map[string]string{}
@@ -355,6 +370,10 @@ func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
 					continue
 				}
 				out = append(out, *row)
+				if len(out) > candidateCap {
+					reader.Close()
+					return out, nil
+				}
 			}
 			if errors.Is(err, io.EOF) {
 				break
@@ -422,9 +441,11 @@ func describe(q Query) string {
 // Candidates field holds them all.
 const namedCandidates = 10
 
-// ambiguous names the candidates and the attributes that tell them apart. A
-// term attribute is named with "term " before it, as describe writes it.
-func (g *groupIndex) ambiguous(rows []Row) (*Refusal, error) {
+// ambiguous refuses rows that match alike, naming up to ten of them and the
+// attributes that tell them apart. A term attribute is named with "term "
+// before it, as describe writes it. With more, the rows are the first past
+// candidateCap, and the refusal asks for a narrower query.
+func (g *groupIndex) ambiguous(rows []Row, more bool) (*Refusal, error) {
 	ids := make([]string, len(rows))
 	differ := map[string]bool{}
 	parsed := map[int64]map[string]string{}
@@ -481,6 +502,13 @@ func (g *groupIndex) ambiguous(rows []Row) (*Refusal, error) {
 	reason := fmt.Sprintf("%d prices match: %s", len(ids), strings.Join(named, ", "))
 	if len(deciding) > 0 {
 		reason += "; name one of " + strings.Join(deciding, ", ") + " to pick one"
+	}
+	if more {
+		reason = fmt.Sprintf("more than %d prices match, and a lookup reads no more: narrow the query with --where or --term", candidateCap)
+		if len(deciding) > 0 {
+			reason += ", as by one of " + strings.Join(deciding[:min(len(deciding), namedCandidates)], ", ")
+		}
+		ids = nil
 	}
 	return &Refusal{Kind: Ambiguous, Reason: reason, Candidates: ids, Deciding: deciding}, nil
 }

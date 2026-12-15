@@ -169,9 +169,12 @@ func list(flagName, value string) ([]string, error) {
 	return out, nil
 }
 
-// buildMemory is the soft memory limit a build runs under unless GOMEMLIMIT
-// names one.
-const buildMemory = 768 << 20
+// buildMemory and lookupMemory are the soft memory limits a build and a
+// lookup run under unless GOMEMLIMIT names one.
+const (
+	buildMemory  = 768 << 20
+	lookupMemory = 64 << 20
+)
 
 func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("prices build", flag.ContinueOnError)
@@ -252,6 +255,10 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 			},
 		}, builder)
 		sources, absent = result.Sources, result.Absent
+		if len(result.Added) > 0 {
+			classList = result.Classes
+			cli.Say(stderr, "costroid: --class savingsplan builds the %s prices too: a Savings Plans rate takes the product attributes of the on-demand price it discounts\n", strings.Join(result.Added, ", "))
+		}
 	} else {
 		var result azure.Result
 		result, err = azure.Build(ctx, azure.Options{
@@ -459,6 +466,13 @@ func readTrustKey(name string) (*ecdsa.PublicKey, error) {
 // pricesLookup prints the one price a query matches, and answers whether the
 // bundle refused the query.
 func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer) (bool, error) {
+	if os.Getenv("GOMEMLIMIT") == "" {
+		// A lookup in EC2's shards of us-east-1 holds less than 64 MiB live,
+		// and without a limit the collector lets the heap double: a lookup
+		// that matched past 1,000 prices peaked at 144 MB resident, and at
+		// 102 MB under this limit, in the same time.
+		defer debug.SetMemoryLimit(debug.SetMemoryLimit(lookupMemory))
+	}
 	set := flag.NewFlagSet("prices lookup", flag.ContinueOnError)
 	q := prices.Query{Provider: aws.Provider, Attributes: map[string]string{}, Term: map[string]string{}}
 	set.StringVar(&q.Service, "service", "", "")

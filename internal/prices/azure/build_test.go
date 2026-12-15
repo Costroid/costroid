@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -117,9 +118,9 @@ func TestAPartIsReadPageByPageAndEveryPriceReachesItsShard(t *testing.T) {
 }
 
 func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testing.T) {
-	parts := map[[2]string][]map[string]any{{"Storage", "northeurope"}: items("Storage", "northeurope", 1500)}
+	parts := map[[2]string][]map[string]any{{"Invented Service", "northeurope"}: items("Invented Service", "northeurope", 1500)}
 	server := &azuretest.Server{Parts: parts, Fail: map[int]int{1000: 2}, RetryAfter: "7"}
-	m, _, pauses, err := run(t, server, []string{"Storage"}, []string{"northeurope"})
+	m, _, pauses, err := run(t, server, []string{"Invented Service"}, []string{"northeurope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +128,7 @@ func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testin
 		t.Errorf("a page that failed twice gave the waits %v and %d prices", got, m.Sources[0].Rows)
 	}
 	server = &azuretest.Server{Parts: parts, Fail: map[int]int{1000: -1}}
-	_, out, pauses, err := run(t, server, []string{"Storage"}, []string{"northeurope"})
+	_, out, pauses, err := run(t, server, []string{"Invented Service"}, []string{"northeurope"})
 	if err == nil || !strings.Contains(err.Error(), "503") || !strings.Contains(err.Error(), "$skip=1000") {
 		t.Errorf("a page that kept failing gave %v", err)
 	}
@@ -140,20 +141,39 @@ func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testin
 }
 
 func TestAPageThatRepeatsOrALastPageThatIsShortStopsTheBuild(t *testing.T) {
-	parts := map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 3200)}
-	_, _, _, err := run(t, &azuretest.Server{Parts: parts, Repeat: 2000}, []string{"Storage"}, []string{"westeurope"})
+	parts := map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 3200)}
+	_, _, _, err := run(t, &azuretest.Server{Parts: parts, Repeat: 2000}, []string{"Invented Service"}, []string{"westeurope"})
 	if err == nil || !strings.Contains(err.Error(), "a page repeats or is missed") {
 		t.Errorf("a page served twice gave %v", err)
 	}
-	_, _, _, err = run(t, &azuretest.Server{Parts: parts, Short: 50}, []string{"Storage"}, []string{"westeurope"})
+	_, _, _, err = run(t, &azuretest.Server{Parts: parts, Short: 50}, []string{"Invented Service"}, []string{"westeurope"})
 	if err == nil || !strings.Contains(err.Error(), "50 more prices after the page that named no next one") {
 		t.Errorf("a last page 50 prices short gave %v", err)
 	}
 }
 
+func TestA400Or404PastTheLastPageEndsThePartAndOneToTheFirstPageStopsTheBuild(t *testing.T) {
+	parts := map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 2500)}
+	m, _, _, err := run(t, &azuretest.Server{Parts: parts, PastEnd: http.StatusBadRequest}, []string{"Invented Service"}, []string{"westeurope"})
+	if err != nil || m.Sources[0].Rows != 2500 || m.Sources[0].Pages != 3 {
+		t.Fatalf("a 400 to the request past the last page gave %v, %+v", err, m)
+	}
+	// A last page that is full and names a next page, which answers 404.
+	full := map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 2000)}
+	server := &azuretest.Server{Parts: full, PastEnd: http.StatusNotFound, LinkPastFull: true}
+	m, _, pauses, err := run(t, server, []string{"Invented Service"}, []string{"westeurope"})
+	if err != nil || m.Sources[0].Rows != 2000 || m.Sources[0].Pages != 2 || len(waits(pauses)) != 0 || len(server.Requests) != 3 {
+		t.Fatalf("a 404 to the page a full last page names gave %v, %+v, waits %v, requests %v", err, m, waits(pauses), server.Requests)
+	}
+	_, _, _, err = run(t, &azuretest.Server{Parts: parts, FirstPage: http.StatusBadRequest}, []string{"Invented Service"}, []string{"westeurope"})
+	if err == nil || !strings.Contains(err.Error(), "$filter=serviceName%20eq%20%27Invented%20Service%27") || !strings.HasSuffix(err.Error(), "the API answered 400 Bad Request") {
+		t.Errorf("a 400 to the first page gave %v", err)
+	}
+}
+
 func TestAFilterThatMatchesNothingIsAPartWithNoPrices(t *testing.T) {
-	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 10)}}
-	m, _, pauses, err := run(t, server, []string{"Storage"}, []string{"Global", "westeurope"})
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 10)}}
+	m, _, pauses, err := run(t, server, []string{"Invented Service"}, []string{"northeurope", "westeurope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,14 +182,19 @@ func TestAFilterThatMatchesNothingIsAPartWithNoPrices(t *testing.T) {
 	if got := waits(pauses); !slices.Equal(got, []time.Duration{time.Minute}) || len(server.Requests) != 4 {
 		t.Errorf("an empty part was asked %d times, with the waits %v", len(server.Requests), got)
 	}
-	global := m.Sources[slices.IndexFunc(m.Sources, func(s prices.Source) bool { return s.Region == "Global" })]
-	if global.Rows != 0 || global.Pages != 1 || slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Region == "Global" }) {
-		t.Errorf("the empty part reads %+v, and the shards %+v", global, m.Shards)
+	empty := m.Sources[slices.IndexFunc(m.Sources, func(s prices.Source) bool { return s.Region == "northeurope" })]
+	if empty.Rows != 0 || empty.Pages != 1 || slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Region == "northeurope" }) {
+		t.Errorf("the empty part reads %+v, and the shards %+v", empty, m.Shards)
 	}
 	// An empty page once in the middle is asked again; the build goes on.
-	server = &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 2100)}, Empty: map[int]bool{1000: true}}
-	if m, _, _, err = run(t, server, []string{"Storage"}, []string{"westeurope"}); err != nil || m.Sources[0].Rows != 2100 {
+	server = &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: items("Invented Service", "westeurope", 2100)}, Empty: map[int]bool{1000: true}}
+	if m, _, _, err = run(t, server, []string{"Invented Service"}, []string{"westeurope"}); err != nil || m.Sources[0].Rows != 2100 {
 		t.Errorf("a page empty once gave %v", err)
+	}
+	// A build whose every part is empty is a name the API does not know.
+	_, _, _, err = run(t, server, []string{"invented service"}, []string{"westeurope"})
+	if err == nil || err.Error() != "the API states no price of invented service in westeurope: a serviceName is case-sensitive, as Virtual Machines, and a region is an armRegionName, as westeurope" {
+		t.Errorf("a build of no price gave %v", err)
 	}
 }
 
@@ -191,20 +216,20 @@ func TestARefusedPreviewVersionFallsBackAndSaysSo(t *testing.T) {
 }
 
 func TestAPriceStatedTwiceIsKeptOnceAndOneStatedTwiceWithTwoValuesRefused(t *testing.T) {
-	same := items("Storage", "westeurope", 1200)
+	same := items("Invented Service", "westeurope", 1200)
 	same = append(same, same[4])
-	m, _, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: same}}, []string{"Storage"}, []string{"westeurope"})
+	m, _, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: same}}, []string{"Invented Service"}, []string{"westeurope"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if m.Sources[0].Rows != 1201 || m.Sources[0].DuplicateRows != 1 {
 		t.Errorf("a price stated twice the same gave %d prices read and %d repeated, want 1201 and 1", m.Sources[0].Rows, m.Sources[0].DuplicateRows)
 	}
-	differ := items("Storage", "westeurope", 1200)
+	differ := items("Invented Service", "westeurope", 1200)
 	again := maps.Clone(differ[4])
 	again["retailPrice"] = json.Number("0.2")
 	differ = append(differ, again)
-	_, _, _, err = run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: differ}}, []string{"Storage"}, []string{"westeurope"})
+	_, _, _, err = run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: differ}}, []string{"Invented Service"}, []string{"westeurope"})
 	if err == nil || !strings.Contains(err.Error(), "is stated twice, as prices 5 and 1201, with different values") {
 		t.Errorf("a price stated twice with two values gave %v", err)
 	}

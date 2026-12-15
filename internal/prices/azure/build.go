@@ -131,6 +131,10 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 			sources = append(sources, source)
 		}
 	}
+	if !slices.ContainsFunc(sources, func(s prices.Source) bool { return s.Rows > 0 }) {
+		return Result{}, fmt.Errorf("the API states no price of %s in %s: a serviceName is case-sensitive, as Virtual Machines, and a region is an armRegionName, as westeurope",
+			strings.Join(slices.Sorted(slices.Values(opts.Services)), ", "), strings.Join(slices.Sorted(slices.Values(opts.Regions)), ", "))
+	}
 	return Result{Sources: sources, Version: b.version}, nil
 }
 
@@ -166,16 +170,23 @@ type page struct {
 
 // read reads every page of a part. It proves it read them all: each
 // next-page link skips exactly the prices read so far, under the same filter
-// and version, and a request past the last page answers none. A page that fails or comes back empty is asked again
-// after a wait, because the API has answered a throttled request with an
-// empty page; one that stays so fails the build, unless it is the first, when
-// the filter matches nothing.
+// and version, and a request past the last page answers none, or answers 400
+// or 404, as the API has answered a $skip past the end. A page that fails or
+// comes back empty is asked again after a wait, because the API has answered
+// a throttled request with an empty page; one that stays so fails the build,
+// unless it is the first, when the filter matches nothing. A 400 or 404 to
+// the first page fails the build.
 func (b *build) read(ctx context.Context, p part) ([]json.RawMessage, prices.Source, error) {
 	var items []json.RawMessage
 	retrieved := b.now()
 	pages := 0
+	past := false
 	for {
 		got, err := b.page(ctx, p, len(items), pages)
+		if pages > 0 && pastEnd(err) {
+			past = true
+			break
+		}
 		if err != nil {
 			return nil, prices.Source{}, err
 		}
@@ -191,9 +202,12 @@ func (b *build) read(ctx context.Context, p part) ([]json.RawMessage, prices.Sou
 			return nil, prices.Source{}, err
 		}
 	}
-	if len(items) > 0 {
+	if len(items) > 0 && !past {
 		// The probe past the last page.
 		probe, err := b.retrying(ctx, p.query(b.endpoint, b.version, len(items)))
+		if pastEnd(err) {
+			probe, err = &page{}, nil
+		}
 		if err != nil {
 			return nil, prices.Source{}, err
 		}
@@ -291,6 +305,22 @@ type pageFailed struct {
 
 func (e *pageFailed) Error() string { return fmt.Sprintf("%s: %s", e.url, e.reason) }
 
+// clientRefused is a 400 or 404 the API answered: past a part's last page,
+// its end; to a part's first page, a request it does not take.
+type clientRefused struct {
+	url, status string
+}
+
+func (e *clientRefused) Error() string { return e.url + ": the API answered " + e.status }
+
+// pastEnd says err is the API's answer to a page past a part's end: a 400 or
+// 404, whatever its text.
+func pastEnd(err error) bool {
+	var refused *clientRefused
+	var version *versionRefused
+	return errors.As(err, &refused) || errors.As(err, &version)
+}
+
 // versionRefused is the API refusing the version asked for.
 type versionRefused struct {
 	status string
@@ -326,6 +356,8 @@ func (b *build) get(ctx context.Context, query string) (*page, error) {
 		return nil, &pageFailed{url: query, reason: err.Error()}
 	case response.StatusCode == http.StatusBadRequest && strings.Contains(string(body), "api-version"):
 		return nil, &versionRefused{status: response.Status}
+	case response.StatusCode == http.StatusBadRequest || response.StatusCode == http.StatusNotFound:
+		return nil, &clientRefused{url: query, status: response.Status}
 	case response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500:
 		return nil, &pageFailed{url: query, reason: "the API answered " + response.Status, retryAfter: retryAfter(response.Header)}
 	case response.StatusCode != http.StatusOK:

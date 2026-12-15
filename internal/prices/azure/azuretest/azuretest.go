@@ -69,6 +69,12 @@ type Server struct {
 	// RefuseVersion refuses this API version, as the API refuses one it does
 	// not know.
 	RefuseVersion string
+	// PastEnd, when set, is the status answered to a page past a part's
+	// end, in place of an empty page; FirstPage, the status answered to a
+	// part's first page.
+	PastEnd, FirstPage int
+	// LinkPastFull names a next page after a last page that is full.
+	LinkPastFull bool
 	// Requests are the URLs asked for, in order.
 	Requests []string
 }
@@ -90,6 +96,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	skip, _ := strconv.Atoi(query.Get("$skip"))
+	if skip == 0 && s.FirstPage != 0 {
+		http.Error(w, `{"Error":{"Code":"BadRequest"}}`, s.FirstPage)
+		return
+	}
+	if skip > 0 && skip >= len(s.Parts[[2]string{service, region}]) && s.PastEnd != 0 {
+		http.Error(w, `{"Error":{"Code":"BadRequest"}}`, s.PastEnd)
+		return
+	}
 	if times, ok := s.Fail[skip]; ok && times != 0 {
 		s.Fail[skip] = times - 1
 		if s.RetryAfter != "" {
@@ -108,7 +122,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		served = skip - 1000
 	}
 	end := min(served+1000, len(items))
-	last := end == len(items)
+	last := end == len(items) && !(s.LinkPastFull && end > served && end%1000 == 0)
 	if last && s.Short > 0 && skip+s.Short < len(items) && served == skip {
 		end -= s.Short
 	}
