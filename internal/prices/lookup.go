@@ -9,6 +9,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -136,6 +137,48 @@ func postingKeys(text string) ([]string, error) {
 // meterName or skuName. An answer counts them in SetAside, and a refusal's
 // reason says how many.
 func (b *Bundle) Lookup(q Query) (Answer, error) {
+	key := q.key()
+	b.mu.Lock()
+	known, ok := b.answers[key]
+	b.mu.Unlock()
+	if !ok {
+		answer, err := b.lookup(q)
+		known = memo{answer, err}
+		b.mu.Lock()
+		b.answers[key] = known
+		b.mu.Unlock()
+	}
+	var refusal *Refusal
+	if errors.As(known.err, &refusal) {
+		again := *refusal
+		return known.answer, &again
+	}
+	return known.answer, known.err
+}
+
+// memo is a lookup's answer, kept for the same query asked again: a plan of
+// many resources of one type asks the same few queries many times.
+type memo struct {
+	answer Answer
+	err    error
+}
+
+// key writes a query as one text, each map in key order.
+func (q Query) key() string {
+	var b strings.Builder
+	for _, field := range []string{q.Provider, q.Service, q.Region, q.Class, q.TierMinimum, q.At.UTC().Format(time.RFC3339Nano)} {
+		b.WriteString(strconv.Quote(field))
+	}
+	for _, m := range []map[string]string{q.Attributes, q.Term} {
+		b.WriteByte('|')
+		for _, k := range slices.Sorted(maps.Keys(m)) {
+			b.WriteString(strconv.Quote(k) + strconv.Quote(m[k]))
+		}
+	}
+	return b.String()
+}
+
+func (b *Bundle) lookup(q Query) (Answer, error) {
 	want := ShardPath(q.Provider, q.Service, q.Region, q.Class)
 	at := slices.IndexFunc(b.Manifest.Shards, func(s Shard) bool { return s.Path == want })
 	if q.Class == AttributesClass || at < 0 {
@@ -239,6 +282,11 @@ func (b *Bundle) Values(provider, service, region, key string) ([]string, error)
 	if err != nil {
 		return nil, err
 	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if values, ok := group.values[key]; ok {
+		return slices.Clone(values), nil
+	}
 	var values []string
 	for posting := range group.postings {
 		if value, found := strings.CutPrefix(posting, key+"="); found {
@@ -246,7 +294,8 @@ func (b *Bundle) Values(provider, service, region, key string) ([]string, error)
 		}
 	}
 	slices.Sort(values)
-	return values, nil
+	group.values[key] = values
+	return slices.Clone(values), nil
 }
 
 // count writes n with the noun that agrees with it.
@@ -263,6 +312,8 @@ type groupIndex struct {
 	table    *parquet.File
 	sets     int64
 	postings map[string][]int32
+	// values are the values of each key Values was asked for, in order.
+	values map[string][]string
 	// spot are the sets of Azure's Spot and Low Priority meters, in order.
 	spot []int32
 }
@@ -284,7 +335,7 @@ func (b *Bundle) group(provider, service, region string) (*groupIndex, error) {
 	if err != nil {
 		return nil, err
 	}
-	index := &groupIndex{table: table, sets: table.NumRows(), postings: map[string][]int32{}}
+	index := &groupIndex{table: table, sets: table.NumRows(), postings: map[string][]int32{}, values: map[string][]string{}}
 	kept := map[string]string{}
 	err = eachSet(table, func(set *AttributeSet) error {
 		keys, err := postingKeys(set.SkuAttributes)

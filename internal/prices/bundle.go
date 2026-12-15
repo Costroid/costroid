@@ -220,9 +220,10 @@ type Bundle struct {
 	// ManifestSHA256 names the exact manifest the prices came from.
 	ManifestSHA256 string
 
-	mu     sync.Mutex
-	groups map[string]*groupIndex
-	shards map[string]*classShard
+	mu      sync.Mutex
+	groups  map[string]*groupIndex
+	shards  map[string]*classShard
+	answers map[string]memo
 }
 
 // SignatureMismatch is a bundle the trust key does not vouch for: unsigned,
@@ -262,7 +263,7 @@ func Open(dir string, trust *ecdsa.PublicKey) (*Bundle, error) {
 		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: the trust key signed a manifest that does not name it", m.BundleID)}
 	}
 	sum := sha256.Sum256(text)
-	return &Bundle{Dir: dir, Manifest: m, Checked: trust != nil, ManifestSHA256: hex.EncodeToString(sum[:]), groups: map[string]*groupIndex{}, shards: map[string]*classShard{}}, nil
+	return &Bundle{Dir: dir, Manifest: m, Checked: trust != nil, ManifestSHA256: hex.EncodeToString(sum[:]), groups: map[string]*groupIndex{}, shards: map[string]*classShard{}, answers: map[string]memo{}}, nil
 }
 
 // checkSignature checks the signature beside a manifest's bytes with the trust
