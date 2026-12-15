@@ -150,3 +150,23 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 		t.Errorf("minimal with a subnet in Istanbul needs %q, want %q", got, want)
 	}
 }
+
+// TestABuildForAPlanReadsOnlyThePairsItNeeds builds Elastic Load Balancing
+// in Frankfurt and EC2 in Istanbul, though the fixture price list holds both
+// services in both places: a plan's needs are pairs, not every service in
+// every region it names.
+func TestABuildForAPlanReadsOnlyThePairsItNeeds(t *testing.T) {
+	only := map[[2]string]bool{{"AWSELB", "eu-central-1"}: true, {"AmazonEC2", "eu-central-1-ist-1"}: true}
+	bundle, err := prices.Open(estimatetest.BundleOf(t, []string{"AWSELB", "AmazonEC2"}, []string{"eu-central-1", "eu-central-1-ist-1"}, only), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read []string
+	for _, source := range bundle.Manifest.Sources {
+		read = append(read, source.Service+" "+source.Region)
+	}
+	slices.Sort(read)
+	if want := []string{"AWSELB eu-central-1", "AmazonEC2 eu-central-1-ist-1"}; !slices.Equal(read, want) {
+		t.Errorf("the build read %q, want %q", read, want)
+	}
+}
