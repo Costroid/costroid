@@ -178,7 +178,7 @@ type estimateEntry struct {
 	Reason   string `json:"reason"`
 }
 
-// holdsTheAgentsFigure reads a result object: result/v0.10, the estimates
+// holdsTheAgentsFigure reads a result object: result/v0.17, the estimates
 // wanted, and the agent's figure, cap and rows as the run alone gives them.
 func holdsTheAgentsFigure(t *testing.T, name, object string, estimates []estimateEntry) {
 	t.Helper()
@@ -198,7 +198,7 @@ func holdsTheAgentsFigure(t *testing.T, name, object string, estimates []estimat
 	if err := json.Unmarshal([]byte(object), &block); err != nil {
 		t.Fatalf("%s: %v\n%s", name, err, object)
 	}
-	if block.Schema != "costroid.result/0.10" || block.EstimatesOmitted == nil || !slices.Equal(block.Estimates, estimates) {
+	if block.Schema != "costroid.result/0.17" || block.EstimatesOmitted == nil || !slices.Equal(block.Estimates, estimates) {
 		t.Errorf("%s: schema %s, estimates %+v, want %+v", name, block.Schema, block.Estimates, estimates)
 	}
 	if block.Rows != recordedRows || len(block.Figures) != 1 || block.Figures[0].Currency != "USD" || block.Figures[0].ListCost != recordedTotal || block.Cap.Cost != recordedTotal {

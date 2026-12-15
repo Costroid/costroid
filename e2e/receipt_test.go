@@ -75,7 +75,7 @@ func TestAReceiptCommentIsShownApartFromTheRunsCost(t *testing.T) {
 	if err := json.Unmarshal([]byte(read.check), &block); err != nil {
 		t.Fatal(err)
 	}
-	if block.Schema != "costroid.result/0.13" || len(block.Receipts) != 1 || block.Receipts[0].Comment.ID != 40 ||
+	if block.Schema != "costroid.result/0.17" || len(block.Receipts) != 1 || block.Receipts[0].Comment.ID != 40 ||
 		block.Receipts[0].Figures[0].ListCost != figure.Cost.String() || len(block.Figures) != 1 || block.Figures[0].ListCost != recordedTotal {
 		t.Errorf("the check run's object: %s", read.check)
 	}
