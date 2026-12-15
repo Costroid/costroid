@@ -379,7 +379,7 @@ func TestARegionNoServiceKnowsIsRefusedAndOneServiceLacksIsNamed(t *testing.T) {
 func TestAUnitCostroidDoesNotMapIsCarriedAndSaidSo(t *testing.T) {
 	record := func(region string, n int) []string {
 		r := awstest.Record(region, n)
-		r[8] = "GiBps-mo"
+		r[8] = "Widget-Mo"
 		return r
 	}
 	list := awstest.NewPriceList(map[[2]string][]byte{{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 4, awstest.Header, record)})
@@ -392,7 +392,7 @@ func TestAUnitCostroidDoesNotMapIsCarriedAndSaidSo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows[0].PricingUnit != "GiBps-mo" || rows[0].ProviderUnit != "GiBps-mo" || rows[0].UnitRefusal == nil {
+	if rows[0].PricingUnit != "Widget-Mo" || rows[0].ProviderUnit != "Widget-Mo" || rows[0].UnitRefusal == nil {
 		t.Errorf("a unit Costroid does not map reads PricingUnit %q, refusal %v", rows[0].PricingUnit, rows[0].UnitRefusal)
 	}
 }
