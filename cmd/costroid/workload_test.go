@@ -16,6 +16,11 @@ import (
 //	git show 5ac7522:tags/v0.7/tags.schema.json | sha256sum
 //	git show 5ac7522:focus-row/v0.9/row.schema.json | sha256sum
 const (
+	// writtenRowContract and writtenTagSet are the versions run and
+	// ingest-run write.
+	writtenRowContract = "focus-row/v0.9"
+	writtenTagSet      = "tags/v0.7"
+
 	workloadRowContract       = "testdata/focus-row-v0.9.schema.json"
 	workloadRowContractSHA256 = "1eeca62b9282810bed1b5f8f5ff15437fefe8b7dc60205720a73e207a9bdb7a6"
 	workloadTagSet            = "testdata/tags-v0.7.schema.json"
@@ -75,7 +80,7 @@ func TestAWorkloadReachesEveryRow(t *testing.T) {
 			}
 			for index, row := range rowsOfFile(t, rows) {
 				if err := breaks(t, contract, row); err != nil {
-					t.Errorf("line %d breaks focus-row/v0.9: %v", index+1, err)
+					t.Errorf("line %d breaks %s: %v", index+1, writtenRowContract, err)
 				}
 			}
 		})

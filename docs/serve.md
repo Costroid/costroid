@@ -416,6 +416,21 @@ A request's rows from OTLP and from the result stream share row ids when both ca
 
 Telemetry does not say how a run is billed, so an OTLP row is `list_equivalent` unless the wrapper sets `costroid.cost_basis=measured` (or `costroid.cost.basis`, as `costroid emit-otlp` writes it) in `OTEL_RESOURCE_ATTRIBUTES`. `costroid.enforcement_grade` works the same way.
 
+### The FOCUS keys
+
+The edge also reads `focus.workload.id` and `focus.task.id`, two keys of the [FOCUS semantic conventions](otlp.md#the-focus-keys), on spans and log records alike, and stores what they say as tags of the request's rows:
+
+| The sender states | The rows get |
+| ----------------- | ------------ |
+| `focus.workload.id` other than the request's agent | `costroid/workload`, held to the rule of a [named tag](tags.md#the-keys) |
+| `focus.workload.id` that is the request's agent | Nothing: a row without the tag is counted to its agent |
+| `focus.task.id` in the form `costroid emit-otlp` writes, `github.com/example/widgets#1423`, where `vcs.repository.url.full` and `vcs.change.id` agree or are not set | `costroid/repo` and `costroid/pr` |
+| `focus.task.id` in that form where `vcs.*` name another repository or pull request | The `vcs.*` values. The task id is counted under `focus_task_disagrees` |
+| `focus.task.id` that is an issue key, such as `ENG-142` | `costroid/work_item` |
+| Any other `focus.task.id`, such as a bare number | Nothing. It is counted under `focus_task_unread` |
+
+A workload that misses the rule is counted under `invalid_tag_value`. A pull request a task id names is a claim like `vcs.change.id`: under a run token it is held to the token's pull request and refused with `403` when they differ, and an OTLP row's grade stops at `windowed` whatever it states.
+
 ## Tenants
 
 Every table carries row level security with `FORCE`. The service names a tenant with `SET LOCAL` in each transaction, and no statement carries a tenant predicate of its own. The application role can insert rows and read them. It cannot update or delete them, so a key's attestation and its figure, once kept, are never replaced.

@@ -1,6 +1,6 @@
-# Tag a run with its work item, arm or team
+# Tag a run with its work item, arm, team or workload
 
-`--tag` writes a label on every row of a run, so a ledger can group runs by the issue they worked on, the arm of an experiment they belong to, or the team they are counted to. `costroid run` and `costroid ingest-run` take it, once per key.
+`--tag` writes a label on every row of a run, so a ledger can group runs by the issue they worked on, the arm of an experiment they belong to, the team they are counted to, or the workload they serve. `costroid run` and `costroid ingest-run` take it, once per key.
 
 ```sh
 costroid run --budget-usd 5 --out rows.jsonl --tag work_item=ENG-142 --tag arm=b --tag team=platform -- claude -p "Fix the failing test."
@@ -14,28 +14,43 @@ Every row's `Tags` then holds the three tags beside the ones Costroid writes:
 
 ## The keys
 
-[The tag set](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.4#tags-a-caller-names) of [the row contract](export.md#the-row-contract) defines three keys a caller names. `--tag KEY=VALUE` writes the tag `costroid/KEY`.
+[The tag set](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7#tags-a-caller-names) of [the row contract](export.md#the-row-contract) defines four keys a caller names. `--tag KEY=VALUE` writes the tag `costroid/KEY`.
 
 | Key         | Tag                  | Value                                                                                                         |
 | ----------- | -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `work_item` | `costroid/work_item` | An issue key: an upper-case project key, a hyphen and a number from 1, as in `ENG-142`. At most 64 characters |
 | `arm`       | `costroid/arm`       | The arm of an experiment, as in `control` or `b`                                                              |
 | `team`      | `costroid/team`      | The team the run is counted to                                                                                |
+| `workload`  | `costroid/workload`  | The workload the run serves, as in `payments-assist`. Unset, a run is counted to its agent                    |
 
-`work_item` matches `^[A-Z][A-Z0-9_]*-[1-9][0-9]*$`, and nothing else. `arm` and `team` take 1 to 128 letters, digits and `.`, `_`, `:`, `/`, `+` and `-`, opening with a letter or a digit: the allowlist every string from a pull request passes before Costroid prints it.
+`work_item` matches `^[A-Z][A-Z0-9_]*-[1-9][0-9]*$`, and nothing else. `arm`, `team` and `workload` take 1 to 128 letters, digits and `.`, `_`, `:`, `/`, `+` and `-`, opening with a letter or a digit: the allowlist every string from a pull request passes before Costroid prints it.
 
 ## What is refused
 
 The command prints why before it writes a row, and exits 2 under `costroid ingest-run` and 125 under `costroid run`, whose own mistakes exit above the agent's codes, for:
 
-- a key other than `work_item`, `arm` and `team`. The row contract defines no other, because a free-form key and value are where content would hide;
+- a key other than `work_item`, `arm`, `team` and `workload`. The row contract defines no other, because a free-form key and value are where content would hide;
 - a value that opens with `sk-`, as provider keys do. `--credential` refuses the same shape. The value is never printed;
 - a value outside the allowlist, or a `work_item` that is not an issue key;
 - one key given twice.
 
+## Name a workload for every run
+
+A repository names its workload once, as `workload` in [`costroid.yml`](configuration.md):
+
+```yaml
+workload: payments-assist
+```
+
+`costroid run` and `costroid ingest-run` read it from `costroid.yml` in the directory they run in, and write it on every row as `costroid/workload`. A run's `--tag workload=NAME` takes its place for that run, so a job can name its workload with no change to the file. A workload is a label, not a limit: it changes no figure and no verdict, so a pull request's own `costroid.yml` names the workload of its own runs.
+
+A workload that is the row's own agent, such as `claude-code`, is not written: a row without the tag is counted to its agent already. A value in `costroid.yml` that misses the rule above is not applied, and the run warns that it is not, without repeating the value. `costroid validate` names it as a problem.
+
+`costroid emit-otlp` sends the workload as `focus.workload.id`, and the agent where no workload is named. [`docs/otlp.md`](otlp.md#the-focus-keys) says more.
+
 ## Where the tags go
 
-The tags travel with the rows. Costroid Platform keeps every tag under `costroid/`. The ledger that `costroid serve` hosts stores the three tags with the row, and holds each value to the rule above: a row whose value misses it is refused with 422 `ROW_INVALID`, and the refusal never repeats the value. It refuses any other key under `costroid/` the same way.
+The tags travel with the rows. Costroid Platform keeps every tag under `costroid/`, but no version of [the integration contract](export.md#the-row-contract) that `costroid export` speaks defines `costroid/workload` yet, so export leaves it out of the batch and says on how many rows. The ledger that `costroid serve` hosts stores the four tags with the row, and holds each value to the rule above: a row whose value misses it is refused with 422 `ROW_INVALID`, and the refusal never repeats the value. It refuses any other key under `costroid/` the same way.
 
 The comment and `costroid report` do not show the tags.
 
