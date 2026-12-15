@@ -12,9 +12,11 @@ import (
 // GenAI semantic conventions (github.com/open-telemetry/semantic-conventions-genai,
 // model/gen-ai/registry.yaml at e6658f14, stability development, read
 // 2026-11-08), and the vcs.* and cicd.* names those of semantic conventions
-// v1.45.0 (release candidate). The cost has no convention, and travels under
-// Costroid's own names as strings. The other names are the row contract's
-// FOCUS columns.
+// v1.45.0 (release candidate). The focus.* names are the FOCUS semantic
+// conventions for OpenTelemetry, version 0.3 of 2026-12-10, a draft. The cost
+// has no convention, and travels under Costroid's own names as strings: the
+// draft keeps costs off telemetry, and these spans are sent after the rows were
+// priced. The other names are the row contract's FOCUS columns.
 const (
 	keyOperation      = "gen_ai.operation.name"
 	keyProvider       = "gen_ai.provider.name"
@@ -31,6 +33,8 @@ const (
 	keyChange         = "vcs.change.id"
 	keyHead           = "vcs.ref.head.revision"
 	keyRun            = "cicd.pipeline.run.id"
+	keyWorkload       = focus.AttributeWorkload
+	keyTask           = focus.AttributeTask
 	keyCostAmount     = "costroid.cost.amount"
 	keyCostCurrency   = "costroid.cost.currency"
 	keyCostBasis      = "costroid.cost.basis"
@@ -122,6 +126,8 @@ func spanOf(q *request) span {
 	attributes = withTag(attributes, keyChange, q.tags[focus.TagPR])
 	attributes = withTag(attributes, keyHead, q.tags[focus.TagCommitSHA])
 	attributes = withTag(attributes, keyRun, q.tags[focus.TagWorkflowRunID])
+	attributes = withTag(attributes, keyWorkload, focus.Workload(q.tags))
+	attributes = withTag(attributes, keyTask, focus.TaskID(q.tags))
 	attributes = append(attributes, text(keyCostAmount, q.cost.String()), text(keyCostCurrency, q.currency))
 	attributes = withTag(attributes, keyCostBasis, q.tags[focus.TagCostBasis])
 	attributes = withTag(attributes, keyEnforcement, q.tags[focus.TagEnforcementGrade])

@@ -320,6 +320,8 @@ func usageShell(dialect Dialect, r *record) Usage {
 		PullRequest:      r.attrs.text("vcs.change.id"),
 		CommitSHA:        r.attrs.text("vcs.ref.head.revision"),
 		RunID:            r.attrs.text("cicd.pipeline.run.id"),
+		Workload:         r.attrs.text(focus.AttributeWorkload),
+		Task:             r.attrs.text(focus.AttributeTask),
 		Email:            r.attrs.text(keyEmail),
 		Start:            instant(r.start),
 		End:              instant(r.end),
