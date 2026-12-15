@@ -108,6 +108,7 @@ type Mapping struct {
 
 	file     string
 	location cel.Program
+	tables   map[string]ref.Val
 }
 
 // Source is a page or file a rule of the file comes from: its URL, the day
@@ -319,6 +320,10 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 			return nil, fail("table %s needs a name in lower-case words joined by _, a description, and values that are not empty", name)
 		}
 	}
+	m.tables = map[string]ref.Val{}
+	for name, table := range m.Tables {
+		m.tables[name] = types.NewStringStringMap(types.DefaultTypeAdapter, table.Values)
+	}
 	env, err := environment(resource.Paths, m.Usage, m.Tables)
 	if err != nil {
 		return nil, fail("%v", err)
@@ -409,6 +414,7 @@ const (
 	// table(name) is a table the file states, as a map of texts, and at()
 	// the moment the estimate prices, as a timestamp.
 	tableFunction = "table"
+	tableOf       = "table_of"
 	atFunction    = "at"
 	usageNumber   = "usage_number"
 	usageText     = "usage_text"
@@ -452,6 +458,8 @@ func environment(paths map[string]string, usage map[string]UsageKey, tables map[
 			cel.GlobalVarArgMacro(subnetsFunction, subnetsMacro(paths)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
+		cel.Function(tableOf,
+			cel.Overload("table_of_name", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.StringType), cel.LateFunctionBinding())),
 		cel.Function(atFunction,
 			cel.Overload("at", nil, cel.TimestampType, cel.LateFunctionBinding())),
 		cel.Function(subnetsKnown,
@@ -566,23 +574,19 @@ func locationMacro(paths map[string]string) cel.MacroFactory {
 	}
 }
 
-// tableMacro turns table(name) into the map of texts the file states under
-// that name, so the type checker sees its keys and values as texts.
+// tableMacro checks that the file states the table table(name) names, and
+// turns it into table_of(name), which answers the table as a map of texts,
+// built once when the file loads.
 func tableMacro(tables map[string]Table) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
 		name, err := literal(eh, tableFunction, args)
 		if err != nil {
 			return nil, err
 		}
-		table, ok := tables[name]
-		if !ok {
+		if _, ok := tables[name]; !ok {
 			return nil, eh.NewError(args[0].ID(), "the file states no table "+name)
 		}
-		var entries []ast.EntryExpr
-		for _, key := range slices.Sorted(maps.Keys(table.Values)) {
-			entries = append(entries, eh.NewMapEntry(eh.NewLiteral(types.String(key)), eh.NewLiteral(types.String(table.Values[key])), false))
-		}
-		return eh.NewMap(entries...), nil
+		return eh.NewCall(tableOf, args...), nil
 	}
 }
 
@@ -771,6 +775,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
+		},
+		tableOf: func(_ string, args ...ref.Val) ref.Val {
+			return e.m.tables[string(args[0].(types.String))]
 		},
 		subnetsKnown: func(_ string, args ...ref.Val) ref.Val {
 			_, ok := e.subnetZone(args[0])

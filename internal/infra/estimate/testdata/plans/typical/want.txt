@@ -10,6 +10,6 @@ aws_instance.web
   left out data transfer: Data transfer depends on traffic the plan does not state.
   left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
 aws_nat_gateway.main
-  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of subnet_id defaulted to eu-central-1
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
   left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.

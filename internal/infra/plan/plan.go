@@ -488,15 +488,14 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 	found := map[string]bool{}
 	named := false
 	for _, path := range paths {
+		// A path that refers to nothing and states no id, as a block the
+		// configuration leaves out, names no subnet.
 		refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
 		targets, ok := p.follow(prefix, refs, 0)
 		if !ok {
 			return nil, false
 		}
-		ids, idsKnown := subnetIDs(object, path)
-		if len(targets) == 0 && !idsKnown {
-			return nil, false
-		}
+		ids, _ := subnetIDs(object, path)
 		for _, target := range targets {
 			named = true
 			zone, ok := p.targetZones(target)
@@ -672,7 +671,8 @@ func (p *Plan) subnetByID(id string) (string, bool) {
 }
 
 // subnetIDs answers the subnet ids an attribute or a block's attribute
-// states. known is false when any is not known until apply.
+// states. known is false when any is not known until apply, and the ids
+// answered are then those the plan knows.
 func subnetIDs(object Object, path string) (ids []string, known bool) {
 	block, inner, isBlock := strings.Cut(path, "[].")
 	if !isBlock {

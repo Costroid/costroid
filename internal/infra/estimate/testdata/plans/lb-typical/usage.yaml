@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_lb:
+    capacity_unit_hours: 1488
+  aws_lb.api:
+    capacity_unit_hours: 372.5
+  aws_elb.legacy:
+    data_processed_gb: 250

@@ -1,11 +1,16 @@
 // Package estimatetest builds a price bundle for tests from price list files
-// in the shape of AWS's, for eu-central-1 and its Istanbul Local Zone. Every
-// price in them is invented.
+// in the shape of AWS's: EC2 in eu-central-1, its Istanbul Local Zone and
+// us-east-1, Elastic Load Balancing in eu-central-1 and Istanbul, and EKS in
+// eu-central-1. Every price in them is invented.
 package estimatetest
 
 import (
 	"context"
 	"embed"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,11 +19,19 @@ import (
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
 )
 
-//go:embed prices/*.csv
+// files holds one price list file for each service and region, as
+// prices/<service>/<region>.csv.
+//
+//go:embed prices/*/*.csv
 var files embed.FS
 
-// Regions are the regions the bundle prices.
-var Regions = []string{"eu-central-1", "eu-central-1-ist-1"}
+// Regions and Services are what the bundle is built for. A service has no
+// file for some of the regions, as EKS has none for Istanbul, and the
+// bundle says so.
+var (
+	Regions  = []string{"eu-central-1", "eu-central-1-ist-1", "us-east-1"}
+	Services = []string{"AWSELB", "AmazonEC2", "AmazonEKS"}
+)
 
 // At is a moment the bundle's prices hold at, in December 2026.
 var At = time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
@@ -28,12 +41,20 @@ var At = time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
 func Bundle(t testing.TB) string {
 	t.Helper()
 	lists := map[[2]string][]byte{}
-	for _, region := range Regions {
-		data, err := files.ReadFile("prices/" + region + ".csv")
+	names, err := fs.Glob(files, "prices/*/*.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range names {
+		data, err := files.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		lists[[2]string{"AmazonEC2", region}] = data
+		service, region := path.Base(path.Dir(name)), strings.TrimSuffix(path.Base(name), ".csv")
+		if !slices.Contains(Services, service) || !slices.Contains(Regions, region) {
+			t.Fatalf("%s is not a service and region the bundle is built for", name)
+		}
+		lists[[2]string{service, region}] = data
 	}
 	out := t.TempDir()
 	builder, err := prices.NewBuilder(out)
@@ -42,7 +63,7 @@ func Bundle(t testing.TB) string {
 	}
 	defer builder.Abort()
 	opts := aws.Options{
-		PriceList: awstest.Base, Services: []string{"AmazonEC2"}, Regions: Regions, Classes: []string{prices.ClassOnDemand},
+		PriceList: awstest.Base, Services: Services, Regions: Regions, Classes: []string{prices.ClassOnDemand},
 		Client: awstest.Client(awstest.NewPriceList(lists)), Now: func() time.Time { return At },
 		Sleep:   func(context.Context, time.Duration) error { return nil },
 		Backoff: []time.Duration{0, 0, 0},

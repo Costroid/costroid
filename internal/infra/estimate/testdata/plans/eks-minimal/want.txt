@@ -1,0 +1,3 @@
+month 2026-12, 744 hours; before 0, after 148.8
+aws_eks_cluster.main
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

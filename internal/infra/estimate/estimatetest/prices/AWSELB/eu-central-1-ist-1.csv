@@ -1,0 +1,8 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSELB
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,Group Description,usageType,operation,Region Code,serviceName
+ISTSKU0200,JRTCKXETXF,ISTSKU0200.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Application load balancer hour in Istanbul, invented",2026-11-01,0,Inf,Hrs,0.0330000000,USD,Load Balancer-Application,AWSELB,EU (Germany) Local Zone Istanbul,AWS Local Zone,ELB:Balancing,,IST1-LoadBalancerUsage,LoadBalancing:Application,eu-central-1-ist-1,Elastic Load Balancing
+ISTSKU0201,JRTCKXETXF,ISTSKU0201.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Application load balancer capacity unit hour in Istanbul, invented",2026-11-01,0,Inf,LCU-Hrs,0.0110000000,USD,Load Balancer-Application,AWSELB,EU (Germany) Local Zone Istanbul,AWS Local Zone,ELB:Balancing,,IST1-LCUUsage,LoadBalancing:Application,eu-central-1-ist-1,Elastic Load Balancing

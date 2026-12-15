@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 446.4, after 1190.4
+aws_eks_cluster.ancient
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out extended support: The version is not in the table of support dates this release holds, so whether the cluster pays for extended support is not known.
+aws_eks_cluster.auto
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out auto mode: EKS Auto Mode is billed for each instance it launches and manages, which the plan does not name.
+aws_eks_cluster.fresh
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eks_cluster.hybrid
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out hybrid nodes: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state.
+aws_eks_cluster.local
+  after outposts cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0306.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eks_cluster.upgraded
+  before cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before extended support: 744 Hours x 0.4 USD = 297.6 USD, EKSSKU0301.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support: 744 Hours x 0.4 USD = 297.6 USD, EKSSKU0301.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

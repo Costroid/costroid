@@ -151,6 +151,10 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			},
 			Region:       region,
 			HasLocalZone: func(region string) bool { return hasLocalZone(o.Bundle, provider, region) },
+			At:           o.At,
+			Subnets: func(paths ...string) ([]string, bool) {
+				return o.Plan.SubnetZones(resource, side.object, paths...)
+			},
 		}
 		parts, err := m.Evaluate(in)
 		if err != nil {
@@ -254,6 +258,9 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 			return leave(err.Error())
 		}
 		matches := ending(values, suffix)
+		if len(matches) == 0 {
+			return leave(fmt.Sprintf("the prices of %s in %s state no %s %s, so the price list sells no such part there", part.Service, location, key, suffix))
+		}
 		if len(matches) != 1 {
 			return leave(fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix))
 		}

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
@@ -186,5 +187,50 @@ func TestAValueEndsAfterTheLocationsPrefixAndNoOtherWord(t *testing.T) {
 	}
 	if got := ending(slices.Clone(values), "TS-LoadBalancerUsage"); !slices.Equal(got, []string{"EUC1-TS-LoadBalancerUsage"}) {
 		t.Errorf("a suffix of two words gives %q", got)
+	}
+}
+
+// TestExtendedSupportFollowsTheVersionsDates prices the typical EKS golden
+// in three months: before 1.34's standard support ends, after it, and after
+// its extended support ends, when AWS upgrades the cluster.
+func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
+	f := newFixture(t)
+	data, err := os.ReadFile(filepath.Join("testdata", "plans", "eks-typical", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := plan.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for at, want := range map[string]string{
+		"2026-11-15T12:00:00Z": "cluster hours",
+		"2026-12-15T12:00:00Z": "cluster hours, extended support",
+		"2027-12-15T12:00:00Z": "cluster hours; left out support after extended support",
+	} {
+		moment, _ := time.Parse(time.RFC3339, at)
+		r, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: moment})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, resource := range r.Resources {
+			if resource.Address != "aws_eks_cluster.legacy" {
+				continue
+			}
+			var parts, left []string
+			for _, part := range resource.After {
+				parts = append(parts, part.Component)
+			}
+			for _, l := range resource.LeftOut {
+				left = append(left, "left out "+l.Component)
+			}
+			got := strings.Join(parts, ", ")
+			if len(left) > 0 {
+				got += "; " + strings.Join(left, ", ")
+			}
+			if got != want {
+				t.Errorf("at %s: %s, want %s", at, got, want)
+			}
+		}
 	}
 }

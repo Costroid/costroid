@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 26.04, after 93
+aws_alb.front["blue"]
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of subnets and subnet_mapping[].subnet_id defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_alb.front["canary"]
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of subnets and subnet_mapping[].subnet_id defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_alb.front["green"]
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of subnets and subnet_mapping[].subnet_id defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_elb.old
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_elb.retired (deleted)
+  before hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of subnets defaulted to eu-central-1
+aws_lb.edge_tcp
+  unsupported: hours: no price states operation=LoadBalancing:Network; capacity units: no price states operation=LoadBalancing:Network; data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out hours: no price states operation=LoadBalancing:Network
+  left out capacity units: no price states operation=LoadBalancing:Network
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_subnet.edge
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
