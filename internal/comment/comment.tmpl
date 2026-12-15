@@ -58,6 +58,10 @@
 {{.AgentStated}}
 
 {{end -}}
+{{range .CacheLines -}}
+{{.}}
+
+{{end -}}
 {{if .FiguresOmitted -}}
 {{.FiguresOmitted}} more lines are left out of this table.
 
@@ -78,6 +82,10 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 
 {{end -}}
 {{template "details" .}}
+{{- if .Cache}}
+
+{{template "cache" .Cache}}
+{{- end}}
 {{- range .Traces}}
 
 {{template "trace" .}}
@@ -112,6 +120,31 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{range .Details}}
 {{.}}
 {{end}}
+</details>
+{{- end -}}
+
+{{- define "cache" -}}
+<details>
+<summary>Prompt cache by model</summary>
+
+{{if .Shown -}}
+| Agent | Model | Basis | Cache read | Cache write | Uncached input | Hit rate | Input cost | Same input uncached | Cost efficiency |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+{{range .Rows -}}
+| {{.Agent}} | {{.Model}} | {{.Basis}} | {{.Read}} | {{.Write}} | {{.Uncached}} | {{.HitRate}} | {{.PromptCost}} | {{.Equivalent}} | {{.Efficiency}} |
+{{end}}
+{{- else -}}
+| Agent | Model | Basis | Hit rate |
+| --- | --- | --- | --- |
+{{range .Rows -}}
+| {{.Agent}} | {{.Model}} | {{.Basis}} | {{.HitRate}} |
+{{end}}
+{{- end}}
+{{- if .Omitted}}
+{{.Omitted}} more models are left out of this table.
+{{end}}
+{{.Credit}}
+
 </details>
 {{- end -}}
 
@@ -229,6 +262,10 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{end -}}
 {{if .AgentError -}}
 {{.AgentError}}
+
+{{end -}}
+{{range .CacheLines -}}
+{{.}}
 
 {{end -}}
 {{if .FiguresOmitted -}}

@@ -225,6 +225,23 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported
 		}
 		charge.Price = &focus.Price{SkuPriceID: price.SkuPriceID, PricingUnit: price.PricingUnit, ListUnitPrice: price.ListUnitPrice}
 		charge.Notes = priceNotes(price, request, count.Class)
+		if count.Class.Cached() {
+			uncached, err := b.catalog.Lookup(catalog.Query{
+				Provider:           request.Provider,
+				Model:              request.Model,
+				Class:              focus.InputUncached,
+				ServiceTier:        request.ServiceTier,
+				Region:             request.Region,
+				ContextInputTokens: reach(request),
+				At:                 start,
+			})
+			// A cache row states the uncached price only when the catalog
+			// gives one in the row's own unit: a reader multiplies the row's
+			// PricingQuantity by it.
+			if err == nil && uncached.PricingUnit == price.PricingUnit {
+				charge.Tags[focus.TagUncachedUnitPrice] = uncached.ListUnitPrice.String()
+			}
+		}
 	}
 	if b.enforcement.Grade == adapter.GradeGatewayPrecheck && b.held != nil {
 		bound, err := overshootBound(b.catalog, b.held.grant, request)

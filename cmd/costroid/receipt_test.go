@@ -297,8 +297,9 @@ func reportOutputs(t *testing.T, stub *scmtest.Stub) (scmtest.Check, string, str
 // TestAReportStatesTheAuthorsReceiptApartFromTheRun posts the author's receipt
 // and a stranger's on a pull request and runs the report: the comment states
 // the author's on its own line, priced at the catalog, the check run's object
-// is result/0.13 with the receipt under receipts, and the title, the
-// conclusion and every output but result are the bytes the same report
+// is result/0.17, which the run's prompt-cache figures call for, with the
+// receipt under receipts, and the title, the conclusion and every output but
+// result are the bytes the same report
 // writes with no receipt. Where costroid.yml turns receipts off, the receipt
 // is refused.
 func TestAReportStatesTheAuthorsReceiptApartFromTheRun(t *testing.T) {
@@ -316,7 +317,7 @@ func TestAReportStatesTheAuthorsReceiptApartFromTheRun(t *testing.T) {
 	if !strings.Contains(body, line) || !strings.Contains(check.Summary, line) {
 		t.Errorf("the comment or the check lacks the receipt's line:\n%s", body)
 	}
-	for _, want := range []string{`"schema": "costroid.result/0.13"`, `"receipts": [`, `"id": 40,`, `"list_cost": "3",`} {
+	for _, want := range []string{`"schema": "costroid.result/0.17"`, `"receipts": [`, `"id": 40,`, `"list_cost": "3",`} {
 		if !strings.Contains(check.Text, want) {
 			t.Errorf("the check's object lacks %s:\n%s", want, check.Text)
 		}

@@ -55,7 +55,7 @@ func withEstimate(t testing.TB, input Input, file string) Input {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input.Ledger = ledger
+	input.Ledger = withoutCache(ledger)
 	return input
 }
 

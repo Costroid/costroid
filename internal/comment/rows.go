@@ -125,6 +125,10 @@ type Ledger struct {
 	// ran are the agent, the provider and the basis the agent rows name, up
 	// to two.
 	ran []agentProvider
+	// Cache is how well the prompt cache worked, per agent, model, currency
+	// and basis, and CacheOmitted counts the figures left out.
+	Cache        []CacheFigure
+	CacheOmitted int
 }
 
 // FallbackRows names some of the rows the fallback tier priced: their models,
@@ -284,6 +288,7 @@ type tally struct {
 	notNamed, ended  fallbackTally
 	infrastructure   infrastructureTally
 	ran              []agentProvider
+	cache            map[cacheKey]*cacheTally
 	// recording follows whether the file is the demo's recorded run, and
 	// fromJob says a job wrote the file, where a recorded row refuses it.
 	recording policy.Recording
@@ -325,6 +330,7 @@ func readRows(source io.Reader, fromJob bool) (Ledger, error) {
 		notNamed:         newFallbackTally(),
 		ended:            newFallbackTally(),
 		infrastructure:   infrastructureTally{figures: map[infrastructureKey]*InfrastructureFigure{}},
+		cache:            map[cacheKey]*cacheTally{},
 	}
 	err := focus.EachLine(source, total.add)
 	var fault *focus.LineError
@@ -382,6 +388,9 @@ func (t *tally) add(line []byte) error {
 	entry.figure.Cost = entry.figure.Cost.Add(priced.Cost)
 	entry.figure.Rows++
 	entry.add(priced)
+	if err := t.addCache(parsed, priced, key); err != nil {
+		return err
+	}
 	entry.proxyCaps[parsed.proxyCap()] = struct{}{}
 	if parsed.subscription() {
 		entry.subscriptionRows++
@@ -671,7 +680,10 @@ func (t *tally) ledger() Ledger {
 	fallbackModels, fallbackModelsOmitted := capped(t.fallbackModels)
 	fallbackPrices, fallbackPricesOmitted := capped(t.fallbackPrices)
 	fallbackCatalogs, _ := capped(t.fallbackCatalogs)
+	cache, cacheOmitted := t.cacheFigures()
 	return Ledger{
+		Cache:                 cache,
+		CacheOmitted:          cacheOmitted,
 		Recording:             t.recording.Whole(),
 		Rows:                  t.rows,
 		Figures:               figures,

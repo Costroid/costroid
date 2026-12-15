@@ -24,8 +24,9 @@ import (
 )
 
 const (
-	// resultSchema is result/v0.9 of Costroid/costroid-schemas, copied. A
-	// published version never changes in place, so the copy cannot go stale.
+	// resultSchema is result/v0.9 of Costroid/costroid-schemas, copied, with
+	// the copy of each later version beside it. A published version never
+	// changes in place, so a copy cannot go stale.
 	resultSchema = "../../internal/comment/testdata/result.schema.json"
 	agentsDoc    = "../../docs/agents.md"
 	actionFile   = "../../action/action.yml"
@@ -206,13 +207,17 @@ func TestActionOutputsAreTheOnesTheActionDeclares(t *testing.T) {
 }
 
 // codeSpan is where the summary puts a catalog version or a commit, the only
-// digits a withheld summary may hold beside the accuracy line.
+// digits a withheld summary may hold beside the accuracy line and a hit rate.
 var codeSpan = regexp.MustCompile("`[^`]*`")
 
 // accuracyParagraph is the summary's last line, on Costroid's own test: its
 // digits are days, dates and an agent's version, never an amount or a token
 // count of the run.
 var accuracyParagraph = regexp.MustCompile("\n\nCostroid's own test, not this run: [^\n]*\n$")
+
+// hitRate is a prompt cache's hit rate, the one figure a withheld summary
+// states: cache reads over all input tokens, a ratio of counts and no count.
+var hitRate = regexp.MustCompile(`hit rate [0-9]{1,3}\.[0-9]%`)
 
 func TestStepSummaryWithholdsAmountsAndTokenCountsOnAPublicRepository(t *testing.T) {
 	stub := reportEnvironment(t, pullRequestEvent())
@@ -229,7 +234,7 @@ func TestStepSummaryWithholdsAmountsAndTokenCountsOnAPublicRepository(t *testing
 	if !accuracyParagraph.MatchString(summary) {
 		t.Errorf("the withheld summary does not end on the accuracy line:\n%s", summary)
 	}
-	if digits := regexp.MustCompile(`[0-9]+`).FindAllString(codeSpan.ReplaceAllString(accuracyParagraph.ReplaceAllString(summary, ""), ""), -1); len(digits) > 0 {
+	if digits := regexp.MustCompile(`[0-9]+`).FindAllString(hitRate.ReplaceAllString(codeSpan.ReplaceAllString(accuracyParagraph.ReplaceAllString(summary, ""), ""), ""), -1); len(digits) > 0 {
 		t.Errorf("the withheld summary holds %v:\n%s", digits, summary)
 	}
 }
@@ -254,9 +259,26 @@ func TestStepSummaryWithholdsNothingWhereAmountsAreShown(t *testing.T) {
 	}
 }
 
+// validateResult holds an object to the copy of the result version it
+// states, which is one this release writes. A run's rows carry prompt-cache
+// figures, so most objects a run or a report writes are result/v0.17, and an
+// object without them is the version it was before.
 func validateResult(t *testing.T, object string) {
 	t.Helper()
-	file, err := os.Open(resultSchema)
+	var head struct {
+		Schema string `json:"schema"`
+	}
+	if err := json.Unmarshal([]byte(object), &head); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(comment.WrittenSchemas(), head.Schema) {
+		t.Fatalf("the object states %q, which this release does not write:\n%s", head.Schema, object)
+	}
+	path := resultSchema
+	if version := strings.TrimPrefix(head.Schema, "costroid.result/"); version != "0.9" {
+		path = filepath.Join(filepath.Dir(resultSchema), "result-v"+version+".schema.json")
+	}
+	file, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +300,7 @@ func validateResult(t *testing.T, object string) {
 		t.Fatal(err)
 	}
 	if err := schema.Validate(instance); err != nil {
-		t.Errorf("the object breaks result/v0.9: %#v\n%s", err, object)
+		t.Errorf("the object breaks %s: %#v\n%s", head.Schema, err, object)
 	}
 }
 

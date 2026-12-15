@@ -142,3 +142,63 @@ func TestParseIsLinearInTrailingZeros(t *testing.T) {
 		t.Errorf("the longest literal of trailing zeros read as %s at scale %d", got, got.Scale())
 	}
 }
+
+// TestQuoRoundsHalfToEven divides at a stated number of places, each case
+// worked by hand: 28767 ÷ 34730 is 0.82830405…, and 0.0355644 ÷ 0.13892 is
+// 0.25600633…, so 1 minus it is 0.7440 at four places.
+func TestQuoRoundsHalfToEven(t *testing.T) {
+	for _, c := range []struct {
+		a, b   string
+		places int
+		want   string
+	}{
+		{"28767", "34730", 4, "0.8283"},
+		{"0.0355644", "0.13892", 4, "0.256"},
+		{"1", "8", 2, "0.12"},
+		{"3", "8", 2, "0.38"},
+		{"5", "8", 2, "0.62"},
+		{"1", "3", 4, "0.3333"},
+		{"2", "3", 4, "0.6667"},
+		{"0", "7", 4, "0"},
+		{"0.0822", "0.046", 4, "1.787"},
+	} {
+		if got := MustParse(c.a).Quo(MustParse(c.b), c.places).String(); got != c.want {
+			t.Errorf("%s ÷ %s at %d places = %s, want %s", c.a, c.b, c.places, got, c.want)
+		}
+	}
+	if got := FromInt(0).Sub(MustParse("1")).Quo(MustParse("8"), 2).String(); got != "-0.12" {
+		t.Errorf("-1 ÷ 8 at 2 places = %s, want -0.12, half to even away from no sign", got)
+	}
+	if got := FromInt(0).Sub(MustParse("3")).Quo(MustParse("8"), 2).String(); got != "-0.38" {
+		t.Errorf("-3 ÷ 8 at 2 places = %s, want -0.38", got)
+	}
+}
+
+func TestQuoByZeroPanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("a division by zero returned")
+		}
+	}()
+	MustParse("1").Quo(Decimal{}, 4)
+}
+
+func TestFixedPadsToItsPlaces(t *testing.T) {
+	for _, c := range []struct {
+		value  string
+		places int
+		want   string
+	}{
+		{"0.744", 4, "0.7440"},
+		{"0", 4, "0.0000"},
+		{"1", 1, "1.0"},
+		{"0.12345", 4, "0.12345"},
+	} {
+		if got := MustParse(c.value).Fixed(c.places); got != c.want {
+			t.Errorf("%s at %d places = %s, want %s", c.value, c.places, got, c.want)
+		}
+	}
+	if got := FromInt(0).Sub(MustParse("0.787")).Fixed(4); got != "-0.7870" {
+		t.Errorf("-0.787 at 4 places = %s, want -0.7870", got)
+	}
+}

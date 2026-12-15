@@ -57,7 +57,7 @@ func withHCPEstimate(t testing.TB, input Input, lines string) Input {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input.Ledger = ledger
+	input.Ledger = withoutCache(ledger)
 	return input
 }
 

@@ -20,23 +20,18 @@ import (
 	"github.com/Costroid/costroid/internal/policy"
 )
 
-// The tag set that defines costroid/origin recording, version 0.6 of
-// Costroid/costroid-schemas, copied and held to its SHA-256 as the schemas'
-// branch for that version holds it.
-const (
-	recordingTagSet       = "testdata/tags-v0.6.schema.json"
-	recordingTagSetSHA256 = "cfeb1221806ec0ba808ea4b9cc0918633920cca6b1249c6febfd88352957e861"
-	// recordingMark is the one thing demo --out adds to a recorded row.
-	recordingMark = `"costroid/origin":"recording",`
-)
+// recordingMark is the one thing demo --out adds to a recorded row.
+const recordingMark = `"costroid/origin":"recording",`
 
-// recordingTags compiles the copied tag set, once its bytes are the ones the
+// recordingTags compiles the copied tag set rows are written under now,
+// tags/v0.7, which keeps costroid/origin as tags/v0.6 defines it and adds the
+// uncached price every cache row states, once its bytes are the ones the
 // digest names.
 func recordingTags(t *testing.T) *jsonschema.Schema {
 	t.Helper()
-	data := readFile(t, recordingTagSet)
-	if sum := sha256.Sum256([]byte(data)); hex.EncodeToString(sum[:]) != recordingTagSetSHA256 {
-		t.Fatalf("%s is not tags/v0.6 of the schemas: sha256 %x", recordingTagSet, sum)
+	data := readFile(t, workloadTagSet)
+	if sum := sha256.Sum256([]byte(data)); hex.EncodeToString(sum[:]) != workloadTagSetSHA256 {
+		t.Fatalf("%s is not %s of the schemas: sha256 %x", workloadTagSet, writtenTagSet, sum)
 	}
 	document, err := jsonschema.UnmarshalJSON(strings.NewReader(data))
 	if err != nil {

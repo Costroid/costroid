@@ -28,7 +28,7 @@ func codexStoppedLedger(t *testing.T) Ledger {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return ledger
+	return withoutCache(ledger)
 }
 
 func capInput(ledger Ledger, budget string) Input {

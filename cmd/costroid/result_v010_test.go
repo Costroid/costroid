@@ -2,10 +2,15 @@ package main
 
 import (
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 )
+
+// cacheFields are an object's prompt-cache figures, as result/v0.17 holds
+// them: the last two fields, after the fields of every earlier version.
+var cacheFields = regexp.MustCompile(`(?s),\n  "cache": \[\n.*?\n  \],\n  "cache_omitted": [0-9]+`)
 
 // estimatedRows is the recorded rows file with a FOCUS cost file's rows added
 // after them, as the action's step adds them, and the note of a second
@@ -24,10 +29,11 @@ func estimatedRows(t *testing.T) string {
 }
 
 // TestOlderResultsStillRead posts a report with an estimate, whose check run
-// carries result/v0.10, and reads it back with costroid result, byte for
-// byte. costroid approve then concludes it again and keeps its estimates.
-// costroid result reads the newest check run's object of each version from
-// 0.6 to 0.9 too.
+// carries result/v0.17 because the run's rows state prompt-cache figures,
+// and reads it back with costroid result, byte for byte. costroid approve
+// then concludes it again and keeps its estimates. costroid result reads the
+// newest check run's object of each version from 0.6 to 0.9 too, made from
+// the same object without its cache figures and estimates.
 func TestOlderResultsStillRead(t *testing.T) {
 	repository := approvalEnvironment(t)
 	setEvent(t, "pull_request", pullEvent(headCommit))
@@ -36,7 +42,7 @@ func TestOlderResultsStillRead(t *testing.T) {
 	}
 	check := repository.Checks[0]
 	object := checkBlock(t, check.Text)
-	for _, want := range []string{`"schema": "costroid.result/0.10"`, `"list_cost": "35.008"`, `"source": "cluster-estimate",` + "\n" + `      "reason": "no_file"`} {
+	for _, want := range []string{`"schema": "costroid.result/0.17"`, `"list_cost": "35.008"`, `"source": "cluster-estimate",` + "\n" + `      "reason": "no_file"`} {
 		if !strings.Contains(object, want) {
 			t.Fatalf("the check run's object lacks %s:\n%s", want, object)
 		}
@@ -54,11 +60,15 @@ func TestOlderResultsStillRead(t *testing.T) {
 	}
 	again := checkBlock(t, repository.Checks[1].Text)
 	estimates := object[strings.Index(object, `"estimates": [`):strings.Index(object, `"estimates_omitted": 0`)]
-	if objectOf(t, repository.Checks[1]).Conclusion != "neutral" || !strings.Contains(again, estimates) || !strings.Contains(again, `"costroid.result/0.10"`) {
+	if objectOf(t, repository.Checks[1]).Conclusion != "neutral" || !strings.Contains(again, estimates) || !strings.Contains(again, `"costroid.result/0.17"`) {
 		t.Errorf("the approved check lost its estimates or its conclusion:\n%s", again)
 	}
 
-	current := strings.Replace(object, `"costroid.result/0.10"`, `"costroid.result/0.9"`, 1)
+	uncached := cacheFields.ReplaceAllString(object, "")
+	if uncached == object {
+		t.Fatalf("the object states no cache figures:\n%s", object)
+	}
+	current := strings.Replace(uncached, `"costroid.result/0.17"`, `"costroid.result/0.9"`, 1)
 	current = strings.Replace(current, ",\n  "+estimates+`"estimates_omitted": 0`, "", 1)
 	for version, drop := range map[string][]string{
 		"0.9": nil,

@@ -383,15 +383,12 @@ func ingestIn(t *testing.T, head, source string, more ...string) (string, string
 }
 
 // TestAMappedRowMeetsThePublishedContracts holds every row of a mapped run to
-// focus-row/v0.7, with tags/v0.6 beside it, as Costroid/costroid-schemas
+// focus-row/v0.9, with tags/v0.7 beside it, as Costroid/costroid-schemas
 // publishes them: a mapped row is a row of the contract, its costroid/model
 // keeps the reported name, and its SkuId names the model that priced it. A
 // name with an @ version stands in the tag set's pattern too.
 func TestAMappedRowMeetsThePublishedContracts(t *testing.T) {
-	contract := publishedContract{
-		path: recordedRowContract, sha256: recordedRowContractSHA256,
-		beside: map[string]publishedContract{recordingTagSetAddress: {path: recordingTagSet, sha256: recordingTagSetSHA256}},
-	}.compile(t)
+	contract := writtenRows(t)
 	for name, head := range map[string]string{
 		renamedModel:               mapsToOpus,
 		"claude-opus-5-5@20261101": "prices:\n  models:\n    - name: claude-opus-5-5@20261101\n      price_as: anthropic/claude-opus-5-5\n",
@@ -400,7 +397,7 @@ func TestAMappedRowMeetsThePublishedContracts(t *testing.T) {
 		mapped := 0
 		for index, row := range rowsOfFile(t, rows) {
 			if err := breaks(t, contract, row); err != nil {
-				t.Errorf("%s: line %d breaks focus-row/v0.7: %v", name, index+1, err)
+				t.Errorf("%s: line %d breaks %s: %v", name, index+1, writtenRowContract, err)
 			}
 			if strings.Contains(row, `"costroid/model":"`+name+`"`) {
 				mapped++

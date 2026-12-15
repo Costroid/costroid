@@ -11,24 +11,20 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
-// The two contracts a recorded run is written under, as Costroid/costroid-schemas
-// publishes them at 6be8e4e, each copied and held to its SHA-256:
+// The result contract a preview of a recorded run is written under: version
+// 0.17, which the prompt-cache figures of the recorded run's rows call for,
+// as the schemas' branch that adds it holds it, copied and held to its
+// SHA-256:
 //
-//	git show 6be8e4e:focus-row/v0.7/row.schema.json | sha256sum
-//	git show 6be8e4e:result/v0.15/result.schema.json | sha256sum
-//
-// The row contract names the tag set by its address, so the tag set's copy
-// stands at that address when the row contract is compiled.
+//	git show claude/project-thread-qsmbey:result/v0.17/result.schema.json | sha256sum
 const (
-	recordedRowContract       = "testdata/focus-row-v0.7.schema.json"
-	recordedRowContractSHA256 = "1f91280ba68881118d97fb1b5a63c75f652cd36573964ba7ba711905cb7d7a62"
-	recordingTagSetAddress    = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.6/tags.schema.json"
-	recordingResultSHA256     = "e54b5aa5eabf118ef48e9e2401dda088f7e6f01cfa8b2253116fd22468823abc"
+	recordingResultVersion = "result/v0.17"
+	recordingResultSHA256  = "9dce4e51522fd4cde9964ca1e11704cbbf37bd41ebb42ba0313e77c2c100ea1e"
 )
 
-// recordingResultContract is the copy of result/v0.15 the comment package
+// recordingResultContract is the copy of result/v0.17 the comment package
 // holds its own objects to.
-var recordingResultContract = filepath.Join(repositoryRoot, "internal", "comment", "testdata", "result-v0.15.schema.json")
+var recordingResultContract = filepath.Join(repositoryRoot, "internal", "comment", "testdata", "result-v0.17.schema.json")
 
 // publishedContract is one contract's copy and the SHA-256 of the published
 // file. beside are the copies of the contracts it names, each at the address
@@ -79,17 +75,26 @@ func breaks(t *testing.T, schema *jsonschema.Schema, value string) error {
 	return schema.Validate(instance)
 }
 
+// writtenRows compiles focus-row/v0.9 with tags/v0.7 beside it, the
+// contracts run and ingest-run write rows under: tags/v0.7 keeps
+// costroid/origin as tags/v0.6 defines it, and adds the uncached price each
+// cache row states.
+func writtenRows(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	return publishedContract{
+		path: workloadRowContract, sha256: workloadRowContractSHA256,
+		beside: map[string]publishedContract{workloadTagSetAddress: {path: workloadTagSet, sha256: workloadTagSetSHA256}},
+	}.compile(t)
+}
+
 // TestEachRowDemoWritesHoldsToTheRowContract writes each recorded run with
-// demo --out and holds every row of the file to focus-row/v0.7, the row
-// version whose tag set defines costroid/origin recording. The same row with
+// demo --out and holds every row of the file to focus-row/v0.9, whose tag set
+// defines costroid/origin recording and the uncached price. The same row with
 // its catalog version taken out breaks the contract, which requires one of
 // every recorded row, and so does the row under a value of costroid/origin
 // the tag set does not list.
 func TestEachRowDemoWritesHoldsToTheRowContract(t *testing.T) {
-	contract := publishedContract{
-		path: recordedRowContract, sha256: recordedRowContractSHA256,
-		beside: map[string]publishedContract{recordingTagSetAddress: {path: recordingTagSet, sha256: recordingTagSetSHA256}},
-	}.compile(t)
+	contract := writtenRows(t)
 	for _, state := range []string{demoNeutral, demoCapped} {
 		path := filepath.Join(t.TempDir(), "rows.jsonl")
 		if code, _, stderr := execute(t, "demo", "--state", state, "--out", path); code != 0 {
@@ -101,7 +106,7 @@ func TestEachRowDemoWritesHoldsToTheRowContract(t *testing.T) {
 		}
 		for index, row := range rows {
 			if err := breaks(t, contract, row); err != nil {
-				t.Errorf("%s: line %d breaks focus-row/v0.7: %v", state, index+1, err)
+				t.Errorf("%s: line %d breaks %s: %v", state, index+1, writtenRowContract, err)
 			}
 		}
 		var fields map[string]json.RawMessage
