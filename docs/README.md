@@ -41,6 +41,7 @@ One page per task, in the order a team meets them.
 - [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine.
 - [`accuracy.md`](accuracy.md): Costroid's figures beside the provider's reports, one UTC day at a time.
 - [`agents.md`](agents.md): read a run's result object from an agent or a script.
+- [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack.
 
 ## Export
 
