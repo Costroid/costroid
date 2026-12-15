@@ -36,9 +36,9 @@ var (
 // At is a moment the bundle's prices hold at, in December 2026.
 var At = time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
 
-// Bundle builds the bundle into a directory of the test's own, unsigned, and
-// answers the directory, which prices.Open reads.
-func Bundle(t testing.TB) string {
+// PriceList serves the files in the shape of AWS's price list, with their
+// offer and region indexes.
+func PriceList(t testing.TB) *awstest.PriceList {
 	t.Helper()
 	lists := map[[2]string][]byte{}
 	names, err := fs.Glob(files, "prices/*/*.csv")
@@ -56,6 +56,20 @@ func Bundle(t testing.TB) string {
 		}
 		lists[[2]string{service, region}] = data
 	}
+	return awstest.NewPriceList(lists)
+}
+
+// Bundle builds the bundle into a directory of the test's own, unsigned, and
+// answers the directory, which prices.Open reads.
+func Bundle(t testing.TB) string {
+	t.Helper()
+	return BundleOf(t, Services, Regions, nil)
+}
+
+// BundleOf builds a bundle of the services and regions given, and with only
+// set, of only the {service, region} pairs it names.
+func BundleOf(t testing.TB, services, regions []string, only map[[2]string]bool) string {
+	t.Helper()
 	out := t.TempDir()
 	builder, err := prices.NewBuilder(out)
 	if err != nil {
@@ -63,8 +77,8 @@ func Bundle(t testing.TB) string {
 	}
 	defer builder.Abort()
 	opts := aws.Options{
-		PriceList: awstest.Base, Services: Services, Regions: Regions, Classes: []string{prices.ClassOnDemand},
-		Client: awstest.Client(awstest.NewPriceList(lists)), Now: func() time.Time { return At },
+		PriceList: awstest.Base, Services: services, Regions: regions, Classes: []string{prices.ClassOnDemand}, Only: only,
+		Client: awstest.Client(PriceList(t)), Now: func() time.Time { return At },
 		Sleep:   func(context.Context, time.Duration) error { return nil },
 		Backoff: []time.Duration{0, 0, 0},
 	}

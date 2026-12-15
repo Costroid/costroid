@@ -51,7 +51,12 @@ type Options struct {
 	Services  []string
 	Regions   []string
 	Classes   []string
-	Client    *http.Client
+	// Only, when set, names the services and regions to read, each as
+	// {service, region}: a build for a plan reads no other pair of Services
+	// and Regions. A pair AWS publishes no file for is absent, and a region
+	// whose every pair is absent is no mistake.
+	Only   map[[2]string]bool
+	Client *http.Client
 	// Now and Sleep are the clock; tests set them.
 	Now   func() time.Time
 	Sleep func(context.Context, time.Duration) error
@@ -126,7 +131,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	if b.reading == nil {
 		b.reading = func(string, string, int64) {}
 	}
-	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions)
+	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions, opts.Only)
 	if err != nil {
 		return Result{}, err
 	}
@@ -186,7 +191,7 @@ func canonical(path string) string { return PriceList + path }
 
 // plan finds the file of each service and region asked for, through the offer
 // index and each service's region index.
-func (b *build) plan(ctx context.Context, services, regions []string) ([]file, []file, []prices.Absent, error) {
+func (b *build) plan(ctx context.Context, services, regions []string, only map[[2]string]bool) ([]file, []file, []prices.Absent, error) {
 	var offers struct {
 		Offers map[string]struct {
 			RegionIndex string `json:"currentRegionIndexUrl"`
@@ -218,6 +223,9 @@ func (b *build) plan(ctx context.Context, services, regions []string) ([]file, [
 			return nil, nil, nil, err
 		}
 		for _, region := range slices.Sorted(slices.Values(regions)) {
+			if only != nil && !only[[2]string{service, region}] {
+				continue
+			}
 			entry, ok := index.Regions[region]
 			if !ok {
 				absent = append(absent, prices.Absent{Service: service, Region: region, RegionIndex: indexURL})
@@ -232,7 +240,7 @@ func (b *build) plan(ctx context.Context, services, regions []string) ([]file, [
 		}
 	}
 	for _, region := range regions {
-		if !known[region] {
+		if !known[region] && only == nil {
 			return nil, nil, nil, fmt.Errorf("no service asked for has a price list for a region named %s", region)
 		}
 	}

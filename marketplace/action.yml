@@ -165,15 +165,30 @@ inputs:
   infrastructure-source:
     description: >-
       What the estimate came from, as costroid/cost_source and in the comment: lower-case letters,
-      digits and single hyphens. Empty names it after the format: infrastructure for focus,
-      hcp-terraform for hcp-terraform.
+      digits and single hyphens. Empty names it after the format: infrastructure for focus and
+      for infrastructure-plan, hcp-terraform for hcp-terraform.
     default: ""
   infrastructure-optional:
     description: >-
-      true lets infrastructure-file be absent, as on a fork's pull request whose estimator step
-      did not run: no rows are added, the step does not fail, and the comment says the estimate is
-      not available and why.
+      true lets infrastructure-file or infrastructure-plan be absent, as on a fork's pull request
+      whose plan step did not run, and lets a plan that cannot be read or priced pass: no rows are
+      added, the step does not fail, and the comment says the estimate is not available and why.
     default: "false"
+  infrastructure-plan:
+    description: >-
+      For stages run, read and all, the change's Terraform or OpenTofu plan: a saved plan file, as
+      terraform plan -out writes it, or its terraform show -json output. The action prices the
+      plan's resources from AWS's public price list, and their rows join the agent's as
+      infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show -json,
+      in its own directory, where init ran. Name infrastructure-file or this, not both. Empty reads
+      none. docs/infrastructure.md describes it.
+    default: ""
+  infrastructure-prices:
+    description: >-
+      With infrastructure-plan, where its prices come from: build, which builds only the prices the
+      plan needs from AWS's price list and keeps them in the Actions cache for the day, or the path
+      of a bundle costroid prices build wrote, for a runner that does not reach AWS.
+    default: build
 
 outputs:
   cost:
@@ -259,3 +274,5 @@ runs:
         infrastructure-currency: ${{ inputs.infrastructure-currency }}
         infrastructure-source: ${{ inputs.infrastructure-source }}
         infrastructure-optional: ${{ inputs.infrastructure-optional }}
+        infrastructure-plan: ${{ inputs.infrastructure-plan }}
+        infrastructure-prices: ${{ inputs.infrastructure-prices }}

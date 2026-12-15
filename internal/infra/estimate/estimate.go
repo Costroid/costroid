@@ -143,19 +143,8 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			out.Unsupported = err.Error()
 			return out, nil
 		}
-		in := mapping.Input{
-			Address: resource.Address, Type: resource.Type, After: side.object, MonthHours: r.Hours,
-			Usage: func(key string) (mapping.Value, bool) {
-				value, ok := o.Usage.Lookup(resource.Address, resource.Type, key)
-				return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
-			},
-			Region:       region,
-			HasLocalZone: func(region string) bool { return hasLocalZone(o.Bundle, provider, region) },
-			At:           o.At,
-			Subnets: func(paths ...string) ([]string, bool) {
-				return o.Plan.SubnetZones(resource, side.object, paths...)
-			},
-		}
+		in := input(o.Plan, o.Usage, resource, side.object, region, r.Hours, o.At)
+		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		parts, err := m.Evaluate(in)
 		if err != nil {
 			return Resource{}, err
@@ -200,6 +189,23 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		out.Unsupported = strings.Join(reasons, "; ")
 	}
 	return out, nil
+}
+
+// input is what a mapping reads of one side of a resource, but for whether
+// the prices hold a Local Zone, which the caller answers.
+func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, region string, hours int, at time.Time) mapping.Input {
+	return mapping.Input{
+		Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
+		Usage: func(key string) (mapping.Value, bool) {
+			value, ok := u.Lookup(resource.Address, resource.Type, key)
+			return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
+		},
+		Region: region,
+		At:     at,
+		Subnets: func(paths ...string) ([]string, bool) {
+			return p.SubnetZones(resource, object, paths...)
+		},
+	}
 }
 
 // published answers when the oldest price list a bundle read was

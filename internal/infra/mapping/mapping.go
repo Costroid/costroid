@@ -867,6 +867,16 @@ func listTexts(v ref.Val) []string {
 // eu-central-1-ist-1a, whose prices AWS states as a location of their own.
 var localZone = regexp.MustCompile(`^([a-z]+-[a-z]+-[0-9]+)-([a-z]+-[0-9]+)[a-z]$`)
 
+// LocalZone answers the location of a zone of a Local Zone, as
+// eu-central-1-ist-1 of eu-central-1-ist-1a, and the region it belongs to.
+func LocalZone(zone string) (location, region string, ok bool) {
+	match := localZone.FindStringSubmatch(zone)
+	if match == nil {
+		return "", "", false
+	}
+	return match[1] + "-" + match[2], match[1], true
+}
+
 // usage answers a usage key's value, or the mapping's fallback, either of
 // which lowers the quality to assumed_usage. A key with neither leaves the
 // part's quantity unknown.
