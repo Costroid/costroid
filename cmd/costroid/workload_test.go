@@ -102,8 +102,13 @@ func TestAWorkloadTheRuleRefusesIsLeftOut(t *testing.T) {
 		if !strings.Contains(stderr, "costroid.yml: workload is not applied: workload takes") {
 			t.Errorf("%s: no warning: %s", value, stderr)
 		}
-		if bare := strings.Trim(value, `"`); strings.Contains(stderr, bare) {
-			t.Errorf("%s: the warning repeats the value: %s", value, stderr)
+		// Only the warning lines are read: the run's other lines name a
+		// temporary path, whose random digits can hold a value such as 42.
+		bare := strings.Trim(value, `"`)
+		for _, line := range strings.Split(stderr, "\n") {
+			if strings.Contains(line, "workload") && strings.Contains(line, bare) {
+				t.Errorf("%s: the warning repeats the value: %s", value, line)
+			}
 		}
 	}
 }
