@@ -130,11 +130,86 @@ func chargesOf(batch otlp.Batch, now func() time.Time) ([]charge, int) {
 			rejected++
 			continue
 		}
+		keys := focusKeysOf(usage, batch.Drops)
 		for _, count := range usage.Counts {
-			charges = append(charges, chargeOf(usage, count, batch.Drops, now))
+			c := chargeOf(usage, count, batch.Drops, now)
+			keys.join(&c)
+			charges = append(charges, c)
 		}
 	}
 	return charges, rejected
+}
+
+// Counter labels for a focus.* key the edge read and did not keep. A key that
+// misses its rule is invalid_tag_value, as any other optional tag is.
+const (
+	// dropTaskDisagrees counts a task id in Costroid's form that names
+	// another repository or pull request than the span's vcs.* attributes.
+	dropTaskDisagrees = "focus_task_disagrees"
+	// dropTaskUnread counts a task id in neither form serve reads.
+	dropTaskUnread = "focus_task_unread"
+)
+
+// focusKeys is what a request's focus.workload.id and focus.task.id add to
+// its rows: tags under the prefix, each held to the tag set's rule.
+type focusKeys struct {
+	repo, pull, workItem, workload string
+}
+
+// focusKeysOf reads the two keys of the FOCUS semantic conventions a sender
+// stated, once for the request. A workload other than the request's agent is
+// kept as costroid/workload; the agent's own name is the default and adds no
+// tag. A task id in the form Costroid writes, a repository, # and a pull
+// request, joins the rows to that pull request where the span's vcs.*
+// attributes agree or say nothing; where they disagree, they stand. A task id
+// that is an issue key is kept as costroid/work_item. Any other task id is
+// dropped and counted, and its rows are joined to no pull request by it.
+func focusKeysOf(usage *otlp.Usage, drops map[string]int64) focusKeys {
+	var keys focusKeys
+	switch workload := usage.Workload; {
+	case workload == "" || workload == usage.Agent:
+	case focus.CheckNamedTag(focus.TagWorkload, workload) != nil:
+		drops[dropInvalidTag]++
+	default:
+		keys.workload = workload
+	}
+	if usage.Task == "" {
+		return keys
+	}
+	if repo, pull, ours := focus.SplitTaskID(usage.Task); ours {
+		statedRepo, statedPull := repoOf(usage.Repo), usage.PullRequest
+		if (statedRepo != "" && statedRepo != repo) || (statedPull != "" && statedPull != pull) {
+			drops[dropTaskDisagrees]++
+			return keys
+		}
+		keys.repo, keys.pull = repo, pull
+		return keys
+	}
+	if focus.IsWorkItem(usage.Task) {
+		keys.workItem = usage.Task
+		return keys
+	}
+	drops[dropTaskUnread]++
+	return keys
+}
+
+// join adds the keys to one of the request's rows.
+func (k focusKeys) join(c *charge) {
+	if c.repo == "" {
+		c.repo = k.repo
+	}
+	if c.pr == "" {
+		c.pr = k.pull
+	}
+	for tag, value := range map[string]string{focus.TagWorkload: k.workload, focus.TagWorkItem: k.workItem} {
+		if value == "" {
+			continue
+		}
+		if c.named == nil {
+			c.named = map[string]string{}
+		}
+		c.named[tag] = value
+	}
 }
 
 func chargeOf(usage *otlp.Usage, count otlp.Count, batchDrops map[string]int64, now func() time.Time) charge {

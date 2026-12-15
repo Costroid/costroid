@@ -669,3 +669,78 @@ func TestEmitRefusesALineThatIsNoRow(t *testing.T) {
 		t.Errorf("%d calls, error %v", calls, err)
 	}
 }
+
+// editedRows is runRows with edit applied to each row's Tags.
+func editedRows(t *testing.T, edit func(tags map[string]any)) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	for line := range bytes.Lines(readFile(t, runRows)) {
+		var row map[string]any
+		if err := json.Unmarshal(line, &row); err != nil {
+			t.Fatal(err)
+		}
+		edit(row["Tags"].(map[string]any))
+		edited, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out.Write(append(edited, '\n'))
+	}
+	return out.Bytes()
+}
+
+// TestEmitCarriesTheFocusKeys holds each span to the two keys of the FOCUS
+// semantic conventions it carries: the task is the pull request, named with
+// its repository, and the workload is the agent unless the rows name one. A
+// run with no pull request has no task id, and no span ever says UNLINKED,
+// which the draft leaves to a reader.
+func TestEmitCarriesTheFocusKeys(t *testing.T) {
+	agents := []string{"claude-code", "claude-code", "claude-code", "claude-code", "codex"}
+	for name, test := range map[string]struct {
+		edit     func(tags map[string]any)
+		task     string
+		workload func(span int) string
+	}{
+		"a pull request's run": {
+			edit: func(map[string]any) {}, task: "github.com/example/widgets#1423",
+			workload: func(span int) string { return agents[span] },
+		},
+		"a named workload": {
+			edit:     func(tags map[string]any) { tags[focus.TagWorkload] = "payments-assist" },
+			task:     "github.com/example/widgets#1423",
+			workload: func(int) string { return "payments-assist" },
+		},
+		"a run with no pull request": {
+			edit:     func(tags map[string]any) { delete(tags, focus.TagPR) },
+			workload: func(span int) string { return agents[span] },
+		},
+		"a run whose repository was not kept": {
+			edit:     func(tags map[string]any) { delete(tags, focus.TagRepo) },
+			workload: func(span int) string { return agents[span] },
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			spans := spansOf(t, editedRows(t, test.edit))
+			if len(spans) != len(agents) {
+				t.Fatalf("%d spans, want %d", len(spans), len(agents))
+			}
+			for i, attributes := range jsonSpanAttributes(t, bodies(t, spans)[otlp.JSON]) {
+				if got, want := attributes[keyWorkload].text, `"`+test.workload(i)+`"`; got != want {
+					t.Errorf("span %d carries %s as %s, want %s", i+1, keyWorkload, got, want)
+				}
+				task, found := attributes[keyTask]
+				switch {
+				case test.task == "" && found:
+					t.Errorf("span %d carries %s as %s, and its rows name no pull request in a kept repository", i+1, keyTask, task.text)
+				case test.task != "" && task.text != `"`+test.task+`"`:
+					t.Errorf("span %d carries %s as %q, want %q", i+1, keyTask, task.text, test.task)
+				}
+				for key, value := range attributes {
+					if strings.Contains(value.text, "UNLINKED") {
+						t.Errorf("span %d carries %s as %s", i+1, key, value.text)
+					}
+				}
+			}
+		})
+	}
+}

@@ -73,6 +73,10 @@ type Usage struct {
 	PullRequest string
 	CommitSHA   string
 	RunID       string
+	// Workload and Task are the sender's focus.workload.id and focus.task.id,
+	// join keys of the FOCUS semantic conventions, as stated.
+	Workload string
+	Task     string
 	// Email is held in memory only, to be replaced before anything is stored.
 	Email string
 	// RequestID is the provider's id alone, empty when ID is a stand-in.
