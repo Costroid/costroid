@@ -28,8 +28,10 @@ import (
 const (
 	shapeProducts = 122_218
 	// buildBound is the most live heap a build may hold for it: the peak
-	// measured on 2026-12-15, 553 MiB on linux/amd64 and 558 MiB on
-	// linux/arm64, and a fifth more.
+	// measured on 2026-12-15, 558 MiB on linux/amd64 and on linux/arm64,
+	// and a fifth more. With livePeak's collector at a tenth of the heap,
+	// eight runs inside go test ./... on amd64 read 551 to 562 MiB, and a
+	// build that kept each text's whole CSV line read 699 to 707 MiB.
 	buildBound = 670 << 20
 )
 
