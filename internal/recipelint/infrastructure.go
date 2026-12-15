@@ -10,10 +10,11 @@ import (
 
 // RuleInfrastructureFile names a step of Costroid's action whose estimate
 // inputs do nothing or cannot work: another estimate input without
-// infrastructure-file, infrastructure-file on a stage that keeps no rows, a
-// source name the command refuses, an optional setting that is neither true
-// nor false, a format the action does not read, or a currency where the
-// format states its own or none where it states none.
+// infrastructure-file or infrastructure-plan, both of them, either on a stage
+// that keeps no rows, a source name the command refuses, an optional setting
+// that is neither true nor false, a format the action does not read, a
+// currency where the format states its own or none where it states none, a
+// format or currency beside a plan, or prices without one.
 const RuleInfrastructureFile = "infrastructure-file"
 
 const (
@@ -22,6 +23,8 @@ const (
 	infrastructureOptionalInput = "infrastructure-optional"
 	infrastructureFormatInput   = "infrastructure-format"
 	infrastructureCurrencyInput = "infrastructure-currency"
+	infrastructurePlanInput     = "infrastructure-plan"
+	infrastructurePricesInput   = "infrastructure-prices"
 )
 
 // The formats infrastructure-format names.
@@ -50,26 +53,58 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 		return nil
 	}
 	with := field(step, "with")
-	file := field(with, infrastructureFileInput)
+	file, plan := set(field(with, infrastructureFileInput)), set(field(with, infrastructurePlanInput))
 	var gaps []estimateGap
-	if file == nil || strings.TrimSpace(file.Value) == "" {
-		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput} {
+	switch {
+	case file == nil && plan == nil:
+		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput, infrastructurePricesInput} {
 			if input := field(with, name); input != nil {
-				gaps = append(gaps, estimateGap{input, name + " is set and infrastructure-file is not, so no estimate is read: set infrastructure-file to the file your estimator step writes"})
+				gaps = append(gaps, estimateGap{input, name + " is set and neither infrastructure-file nor infrastructure-plan is, so no estimate is read: set infrastructure-plan to the plan your plan step saves"})
 			}
 		}
 		return gaps
+	case file != nil && plan != nil:
+		return append(gaps, estimateGap{plan, "infrastructure-file and infrastructure-plan are both set, so the step fails: each is an estimate of the same change, so keep one"})
+	case plan != nil:
+		if !rowStages[stage] {
+			gaps = append(gaps, estimateGap{plan, "infrastructure-plan is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run or read"})
+		}
+		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput} {
+			if input := field(with, name); input != nil {
+				gaps = append(gaps, estimateGap{input, name + " is for infrastructure-file, and a plan's rows state the price list's own currency, so it does nothing: remove it"})
+			}
+		}
+		return append(gaps, sourceGaps(with)...)
 	}
 	if !rowStages[stage] {
 		gaps = append(gaps, estimateGap{file, "infrastructure-file is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run or read"})
 	}
+	if prices := field(with, infrastructurePricesInput); prices != nil {
+		gaps = append(gaps, estimateGap{prices, "infrastructure-prices is for infrastructure-plan, so it does nothing beside infrastructure-file: remove it"})
+	}
+	gaps = append(gaps, sourceGaps(with)...)
+	return append(gaps, formatGaps(with, file)...)
+}
+
+// set is an input that is there and not empty, or nil.
+func set(input *yaml.Node) *yaml.Node {
+	if input == nil || strings.TrimSpace(input.Value) == "" {
+		return nil
+	}
+	return input
+}
+
+// sourceGaps lists what is wrong with a step's infrastructure-source and
+// infrastructure-optional. A value that is one expression is not read.
+func sourceGaps(with *yaml.Node) []estimateGap {
+	var gaps []estimateGap
 	if source := field(with, infrastructureSourceInput); source != nil && !wholeExpression.MatchString(source.Value) && (len(source.Value) > 64 || !sourceName.MatchString(source.Value)) {
 		gaps = append(gaps, estimateGap{source, "infrastructure-source takes 1 to 64 lower-case letters, digits and single hyphens, so the step fails: name the estimator, such as hcp-terraform"})
 	}
 	if optional := field(with, infrastructureOptionalInput); optional != nil && !wholeExpression.MatchString(optional.Value) && optional.Value != "true" && optional.Value != "false" {
 		gaps = append(gaps, estimateGap{optional, "infrastructure-optional is neither true nor false, so the step fails: write true to let a fork's pull request run without the file"})
 	}
-	return append(gaps, formatGaps(with, file)...)
+	return gaps
 }
 
 // formatGaps lists what is wrong with a step's infrastructure-format and

@@ -182,6 +182,7 @@ func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
 	source := read(t, filepath.Join(recipesDir, estimateRecipe))
 	const file = "          infrastructure-file: ${{ runner.temp }}/infrastructure.csv\n"
 	const optional = "          infrastructure-optional: \"true\"\n"
+	const plan = "          infrastructure-plan: plan.tfplan\n"
 	edits := []struct {
 		recipe string
 		edit
@@ -195,6 +196,12 @@ func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
 		{estimateRecipe, edit{"a currency beside a FOCUS file", optional, optional + "          infrastructure-currency: USD\n", RuleInfrastructureFile}},
 		{estimateRecipe, edit{"an HCP Terraform estimate with no currency", optional, optional + "          infrastructure-format: hcp-terraform\n", RuleInfrastructureFile}},
 		{"github-claude-code-action.yml", edit{"a file on the report", "          stage: report\n", "          stage: report\n" + file, RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a plan beside a file", file, file + plan, RuleInfrastructureFile}},
+		{estimateRecipe, edit{"prices beside a file", file, file + "          infrastructure-prices: build\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"prices without a plan", file + optional, "          infrastructure-prices: build\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a currency beside a plan", file, plan + "          infrastructure-currency: USD\n", RuleInfrastructureFile}},
+		{estimateRecipe, edit{"a format beside a plan", file, plan + "          infrastructure-format: hcp-terraform\n", RuleInfrastructureFile}},
+		{"github-claude-code-action.yml", edit{"a plan on the report", "          stage: report\n", "          stage: report\n" + plan, RuleInfrastructureFile}},
 	}
 	for _, change := range edits {
 		t.Run(change.name, func(t *testing.T) {
@@ -210,6 +217,16 @@ func TestEstimateInputsAreHeldToWhatTheStepDoes(t *testing.T) {
 	stated := strings.Replace(source, optional, optional+"          infrastructure-format: hcp-terraform\n          infrastructure-currency: USD\n", 1)
 	if found := LintBytes("x.yml", []byte(stated)).Findings; slices.ContainsFunc(found, func(f Finding) bool { return f.Rule == RuleInfrastructureFile }) {
 		t.Errorf("an HCP Terraform estimate in USD: %v", found)
+	}
+	for name, edited := range map[string]string{
+		"a plan":                  strings.Replace(source, file, plan, 1),
+		"a plan and a bundle":     strings.Replace(source, file, plan+"          infrastructure-prices: prices\n", 1),
+		"a plan and a source":     strings.Replace(source, file, plan+"          infrastructure-source: terraform\n", 1),
+		"a plan from an artifact": strings.Replace(source, file, "          infrastructure-plan: ${{ runner.temp }}/plan.tfplan\n", 1),
+	} {
+		if found := LintBytes("x.yml", []byte(edited)).Findings; edited == source || slices.ContainsFunc(found, func(f Finding) bool { return f.Rule == RuleInfrastructureFile }) {
+			t.Errorf("%s: %v", name, found)
+		}
 	}
 	for _, kept := range []string{"${{ inputs.source }}", "hcp-terraform"} {
 		edited := strings.Replace(source, optional, optional+"          infrastructure-source: "+kept+"\n", 1)

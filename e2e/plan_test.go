@@ -1,0 +1,123 @@
+//go:build e2e
+
+package e2e
+
+import (
+	"encoding/json"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/policy"
+)
+
+// TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget carries a
+// Terraform plan through the action's own steps, as infrastructure-plan
+// names it: the plan step reads it and names the prices it needs, the
+// estimate step builds them from a mirror of AWS's price list and prices the
+// plan into the agent's rows. The report states the estimate apart from the
+// agent's figure, and infrastructure_budget judges it, failing a limit it
+// passes and never satisfying one, as rows the job wrote are unproven.
+func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
+	job := newWorkspace(t)
+	runAgent(t, job)
+	server := httptest.NewServer(estimatetest.PriceList(t))
+	t.Cleanup(server.Close)
+
+	plan, err := filepath.Abs(filepath.Join("..", "internal", "infra", "estimate", "testdata", "plans", "update", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs(filepath.Join("..", "action", "add-infrastructure.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	temp := filepath.Join(job.directory, "runner-temp")
+	workspace := filepath.Join(job.directory, "repository")
+	job.write(filepath.Join(workspace, "costroid-usage.yaml"), "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: 100\n", 0o644)
+	rows := filepath.Join(temp, "costroid-rows.jsonl")
+	job.copy(job.rows, rows)
+	job.copy(strings.TrimSuffix(job.rows, ".jsonl")+".run.json", strings.TrimSuffix(rows, ".jsonl")+".run.json")
+
+	step := func(name string, env ...string) (string, map[string]string) {
+		t.Helper()
+		outputs := filepath.Join(temp, name+".output")
+		job.write(outputs, "", 0o644)
+		command := exec.Command("bash", script)
+		command.Dir = workspace
+		command.Env = append(slices.Clone(job.env), append(env,
+			"PATH="+filepath.Dir(job.binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
+			"GITHUB_OUTPUT="+outputs, "COSTROID_PLAN_JSON="+filepath.Join(temp, "costroid-plan.json"),
+			"COSTROID_INFRASTRUCTURE_PRICES=build", "COSTROID_INFRASTRUCTURE_OPTIONAL=true",
+		)...)
+		output, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, output)
+		}
+		written := map[string]string{}
+		for line := range strings.Lines(string(job.read(outputs))) {
+			if key, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+				written[key] = value
+			}
+		}
+		return string(output), written
+	}
+	_, read := step("plan", "COSTROID_INFRASTRUCTURE_STEP=plan", "COSTROID_INFRASTRUCTURE_PLAN="+plan, "COSTROID_INFRASTRUCTURE_FILE=")
+	if read["cache-key"] == "" {
+		t.Fatalf("the plan step named no cache key: %v", read)
+	}
+	output, estimated := step("estimate", "COSTROID_INFRASTRUCTURE_STEP=estimate", "COSTROID_INFRASTRUCTURE_SOURCE=",
+		"COSTROID_PRICES_DIR="+filepath.Join(temp, "costroid-prices"), "COSTROID_PRICES_KEY="+read["cache-key"],
+		"COSTROID_PRICES_HIT=", "COSTROID_PRICES_RESTORED=", "COSTROID_PRICE_LIST="+server.URL, "COSTROID_ROWS="+rows)
+	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonEC2 eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 5 rows") {
+		t.Fatalf("the estimate step: outputs %v:\n%s", estimated, output)
+	}
+	if _, err := os.Stat(filepath.Join(temp, "costroid-plan.json")); !os.IsNotExist(err) {
+		t.Errorf("the plan's JSON is still in the runner's temp directory: %v", err)
+	}
+
+	report := job.report(t, rows)
+	for _, want := range []string{
+		"USD " + recordedTotal,
+		"Infrastructure, estimated: USD ",
+		"from `infrastructure`.",
+		"Rows by quality: complete 3, assumed_usage 2.",
+		"The agent figure and these infrastructure figures are not added together",
+	} {
+		if !strings.Contains(report.comment, want) {
+			t.Errorf("comment: want %q in:\n%s", want, report.comment)
+		}
+	}
+	var block struct {
+		Schema    string          `json:"schema"`
+		Estimates []estimateEntry `json:"estimates"`
+	}
+	if err := json.Unmarshal([]byte(report.check), &block); err != nil {
+		t.Fatal(err)
+	}
+	if block.Schema != "costroid.result/0.17" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
+		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 5 {
+		t.Errorf("the check run's result object reads %s", report.check)
+	}
+
+	for budget, want := range map[string]string{"\"100000\"": policy.Unproven, "\"1\"": policy.Fail} {
+		config := filepath.Join(job.directory, "costroid.yml")
+		job.write(config, "policy:\n  infrastructure_budget:\n    amount: "+budget+"\n    currency: USD\n  enforce: true\n", 0o644)
+		_, stdout, stderr := job.costroid(job.env, "policy", "--rows", rows, "--config", config, "--json")
+		var verdict policy.Verdict
+		if err := json.Unmarshal([]byte(stdout), &verdict); err != nil {
+			t.Fatalf("policy: %v: %s", err, stderr)
+		}
+		found := slices.ContainsFunc(verdict.Results, func(r policy.Result) bool {
+			return r.Rule == policy.RuleInfrastructureBudget && r.Outcome == want
+		})
+		if !found {
+			t.Errorf("a budget of USD %s: want %s in %s", budget, want, stdout)
+		}
+	}
+}

@@ -160,15 +160,30 @@ inputs:
   infrastructure-source:
     description: >-
       What the estimate came from, as costroid/cost_source and in the comment: lower-case letters,
-      digits and single hyphens. Empty names it after the format: infrastructure for focus,
-      hcp-terraform for hcp-terraform.
+      digits and single hyphens. Empty names it after the format: infrastructure for focus and
+      for infrastructure-plan, hcp-terraform for hcp-terraform.
     default: ""
   infrastructure-optional:
     description: >-
-      true lets infrastructure-file be absent, as on a fork's pull request whose estimator step
-      did not run: no rows are added, the step does not fail, and the comment says the estimate is
-      not available and why.
+      true lets infrastructure-file or infrastructure-plan be absent, as on a fork's pull request
+      whose plan step did not run, and lets a plan that cannot be read or priced pass: no rows are
+      added, the step does not fail, and the comment says the estimate is not available and why.
     default: "false"
+  infrastructure-plan:
+    description: >-
+      For stages run, read and all, the change's Terraform or OpenTofu plan: a saved plan file, as
+      terraform plan -out writes it, or its terraform show -json output. The action prices the
+      plan's resources from AWS's public price list, and their rows join the agent's as
+      infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show -json,
+      in its own directory, where init ran. Name infrastructure-file or this, not both. Empty reads
+      none. docs/infrastructure.md describes it.
+    default: ""
+  infrastructure-prices:
+    description: >-
+      With infrastructure-plan, where its prices come from: build, which builds only the prices the
+      plan needs from AWS's price list and keeps them in the Actions cache for the day, or the path
+      of a bundle costroid prices build wrote, for a runner that does not reach AWS.
+    default: build
 
 outputs:
   cost:
@@ -310,6 +325,7 @@ runs:
       if: always() && inputs.infrastructure-file != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'all')
       shell: bash
       env:
+        COSTROID_INFRASTRUCTURE_STEP: file
         COSTROID_INFRASTRUCTURE_FILE: ${{ inputs.infrastructure-file }}
         COSTROID_INFRASTRUCTURE_FORMAT: ${{ inputs.infrastructure-format }}
         COSTROID_INFRASTRUCTURE_CURRENCY: ${{ inputs.infrastructure-currency }}
@@ -317,6 +333,60 @@ runs:
         COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    # A plan's resources are priced here, on the runner, from prices built
+    # from AWS's public price list or from a bundle the workflow names. The
+    # plan's JSON stays in the runner's temp directory, is never kept, and is
+    # removed when the estimate ends: a plan can hold secrets.
+    - name: Read the infrastructure plan
+      id: infrastructure-plan
+      if: always() && inputs.infrastructure-plan != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'all')
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: plan
+        COSTROID_INFRASTRUCTURE_PLAN: ${{ inputs.infrastructure-plan }}
+        COSTROID_INFRASTRUCTURE_FILE: ${{ inputs.infrastructure-file }}
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    # The key names the release, the prices the plan needs and the day, so a
+    # bundle is built once a day for each set of prices. The restore key
+    # drops the day: an older bundle stands in when AWS does not answer.
+    - name: Restore the prices
+      id: infrastructure-prices
+      if: always() && steps.infrastructure-plan.outputs.cache-key != ''
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-prices
+        key: ${{ steps.infrastructure-plan.outputs.cache-key }}
+        restore-keys: ${{ steps.infrastructure-plan.outputs.cache-restore }}
+
+    - name: Estimate the infrastructure
+      id: infrastructure-estimate
+      if: always() && steps.infrastructure-plan.outcome == 'success'
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: estimate
+        COSTROID_INFRASTRUCTURE_PRICES: ${{ inputs.infrastructure-prices }}
+        COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
+        COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+        COSTROID_PRICES_DIR: ${{ runner.temp }}/costroid-prices
+        COSTROID_PRICES_KEY: ${{ steps.infrastructure-plan.outputs.cache-key }}
+        COSTROID_PRICES_HIT: ${{ steps.infrastructure-prices.outputs.cache-hit }}
+        COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
+        COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
+    - name: Keep the prices
+      if: always() && steps.infrastructure-estimate.outputs.built == 'true'
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/costroid-prices
+        key: ${{ steps.infrastructure-plan.outputs.cache-key }}
 
     - name: Keep the rows
       if: always() && (inputs.stage == 'run' || inputs.stage == 'read')

@@ -648,6 +648,30 @@ func subnetZone(r Resource) (string, bool) {
 	return zone, ok && zone != ""
 }
 
+// Zones answers the zones of every subnet the plan makes, changes, keeps or
+// reads from its prior state, sorted, each once.
+func (p *Plan) Zones() []string {
+	found := map[string]bool{}
+	for _, r := range p.Resources {
+		if r.Type != "aws_subnet" {
+			continue
+		}
+		for _, side := range []Object{r.Before, r.After} {
+			if value, err := side.Get("availability_zone"); err == nil && value.State == Known {
+				if zone, ok := value.Raw.(string); ok && zone != "" {
+					found[zone] = true
+				}
+			}
+		}
+	}
+	for _, read := range p.read {
+		if zone, ok := read.values["availability_zone"].(string); read.kind == "aws_subnet" && ok && zone != "" {
+			found[zone] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(found))
+}
+
 // subnetByID answers the zone of a subnet the plan or its prior state holds,
 // found by its id.
 func (p *Plan) subnetByID(id string) (string, bool) {

@@ -8,11 +8,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/docstest"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
 	"github.com/Costroid/costroid/internal/prices/azure/azuretest"
@@ -306,5 +308,82 @@ func TestAnAmbiguousLookupPrintsADashForAnAttributeAMatchDoesNotState(t *testing
 	}})
 	if want := "  License  Operating System\n  -        Linux\n  SQL Std  Windows\n"; out.String() != want {
 		t.Errorf("printed:\n%s\nwant:\n%s", out.String(), want)
+	}
+}
+
+// TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds builds the prices of the
+// lb-typical golden from the fixture price list: Elastic Load Balancing in
+// Frankfurt and Istanbul, and no EC2 or EKS file. The estimate from it
+// prices the plan as the estimate from the whole fixture bundle does. The
+// cache key is the same for the same needs and another for another plan's,
+// and a plan no mapping prices builds nothing and says so.
+func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
+	server := httptest.NewServer(estimatetest.PriceList(t))
+	t.Cleanup(server.Close)
+	whole, lb, minimal, typical := estimatetest.Bundle(t), goldenPlan(t, "lb-typical"), goldenPlan(t, "lb-minimal"), goldenPlan(t, "typical")
+	usage := filepath.Join(filepath.Dir(lb), "usage.yaml")
+	t.Chdir(t.TempDir())
+	code, stdout, stderr := execute(t, "prices", "build", "--for-plan", lb, "--usage", usage, "--out", "prices", "--price-list", server.URL)
+	if code != 0 {
+		t.Fatalf("build: exit %d, stderr:\n%s", code, stderr)
+	}
+	read := regexp.MustCompile(`costroid: reading (\S+ \S+), `).FindAllStringSubmatch(stderr, -1)
+	var files []string
+	for _, match := range read {
+		files = append(files, match[1])
+	}
+	if want := []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1"}; !slices.Equal(files, want) {
+		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
+	}
+	estimates := map[string]string{}
+	for name, bundle := range map[string]string{"plan": "prices", "whole": whole} {
+		code, table, stderr := execute(t, "infra", "estimate", "--plan", lb, "--usage", usage, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+		if code != 0 {
+			t.Fatalf("estimate from %s: exit %d: %s", name, code, stderr)
+		}
+		_, figure, _ := strings.Cut(table, "\n\n")
+		figure, _, _ = strings.Cut(figure, ", from price bundle")
+		estimates[name] = strings.Split(table, "\n\n")[0] + "\n" + figure
+	}
+	if estimates["plan"] != estimates["whole"] || !strings.Contains(estimates["plan"], "aws_lb.api ") || !strings.Contains(estimates["plan"], " a month for 2026-12") {
+		t.Errorf("from the plan's prices:\n%s\nfrom every price:\n%s", estimates["plan"], estimates["whole"])
+	}
+
+	key := func(plan string) string {
+		t.Helper()
+		code, stdout, stderr := execute(t, "prices", "build", "--for-plan", plan, "--cache-key", "--usage", usage)
+		if code != 0 {
+			t.Fatalf("cache key of %s: exit %d: %s", plan, code, stderr)
+		}
+		return strings.TrimSuffix(stdout, "\n")
+	}
+	first := key(lb)
+	if !regexp.MustCompile(`^costroid-prices-v1-[^ ]+-[0-9a-f]{16}$`).MatchString(first) || key(lb) != first || key(minimal) == first || key(typical) == first {
+		t.Errorf("cache keys %q, %q, %q", first, key(minimal), key(typical))
+	}
+
+	unmapped := filepath.Join(t.TempDir(), "plan.json")
+	if err := os.WriteFile(unmapped, []byte(`{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := key(unmapped); got != "" {
+		t.Errorf("a plan no mapping prices has the cache key %q", got)
+	}
+	code, stdout, stderr = execute(t, "prices", "build", "--for-plan", unmapped, "--out", "none", "--price-list", server.URL)
+	if _, err := os.Stat("none"); code != 0 || stdout != "" || !os.IsNotExist(err) ||
+		!strings.Contains(stderr, "costroid: aws_s3_bucket.logs is not priced: no mapping prices aws_s3_bucket of hashicorp/aws yet\n") ||
+		!strings.Contains(stderr, "costroid: no resource of plan "+unmapped+" is one a mapping prices, so no prices were built\n") {
+		t.Errorf("a plan no mapping prices: exit %d, %v:\n%s\n%s", code, err, stdout, stderr)
+	}
+
+	for _, args := range [][]string{
+		{"--for-plan", lb, "--out", "x", "--region", "eu-central-1"},
+		{"--for-plan", lb, "--out", "x", "--provider", "aws"},
+		{"--for-plan", lb},
+		{"--region", "eu-central-1", "--out", "x", "--cache-key"},
+	} {
+		if code, _, stderr := execute(t, append([]string{"prices", "build"}, args...)...); code != exitUsage {
+			t.Errorf("%q: exit %d: %s", args, code, stderr)
+		}
 	}
 }

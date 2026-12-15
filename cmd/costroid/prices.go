@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/ecdsa"
+	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,6 +18,10 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/infra/estimate"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws"
 	"github.com/Costroid/costroid/internal/prices/azure"
@@ -42,10 +47,11 @@ var pricesUsage = cli.Page{
 	Command: "prices",
 	Summary: pricesGroup.Summary,
 	Usage: []string{
-		"costroid prices build --region REGION[,REGION] --out DIR",
+		"costroid prices build --out DIR [--region REGION[,REGION]]",
 		"                      [--service NAME[,NAME]] [--class CLASS[,CLASS]]",
 		"                      [--sign-key FILE] [--price-list URL]",
-		"                      [--provider aws|azure]",
+		"                      [--provider aws|azure] [--for-plan FILE]",
+		"                      [--usage FILE] [--at TIME] [--cache-key]",
 		"costroid prices verify [--trust-key FILE] DIR",
 		"costroid prices lookup --service NAME --region REGION [--class CLASS]",
 		"                       [--provider aws|azure]",
@@ -56,6 +62,7 @@ var pricesUsage = cli.Page{
 	Examples: []string{
 		"costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices",
 		"costroid prices build --provider azure --region westeurope --out azure-prices",
+		"costroid prices build --for-plan plan.json --out prices",
 		"costroid prices key --out costroid-prices",
 		"costroid prices build --region eu-central-1 --out prices \\",
 		"    --sign-key costroid-prices.key",
@@ -67,13 +74,17 @@ var pricesUsage = cli.Page{
 		"    --where 'License Model=No License required' prices",
 	},
 	Flags: []cli.Row{
-		{"--region REGION", "with build, the provider's region codes to read, comma-separated"},
+		{"--region REGION", "with build, the provider's region codes to read, comma-separated; needed unless --for-plan names a plan"},
 		{"--out DIR", "with build, the directory the bundle goes to"},
 		{"--service NAME", "with build, the services to read, comma-separated, such as AmazonEC2, or Virtual Machines with azure; the first families the estimator prices unless given, which the page below lists"},
 		{"--class CLASS", "with build, ondemand, commitment and savingsplan, comma-separated; all three unless given, and --class ondemand,commitment leaves out the savings plan files"},
 		{"--sign-key FILE", "with build, a cosign private key that signs the manifest"},
 		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", or with azure of " + azure.RetailPrices},
 		{"--provider NAME", "with build and lookup, the provider: aws unless given, or azure"},
+		{"--for-plan FILE", "with build, a plan as terraform show -json writes it: build only the services and places its resources are priced in, in place of --region, --service, --class and --provider"},
+		{"--usage FILE", "with --for-plan, the usage file the estimate will read; " + defaultUsageFile + " in the working directory when it is there"},
+		{"--at TIME", "with --for-plan, the moment the estimate will price, as 2006-01-02T15:04:05Z; now unless given"},
+		{"--cache-key", "with --for-plan, print a key that names this release and the prices the plan needs, and build nothing: the same key means the same bundle on the same day"},
 		{"--trust-key FILE", "with verify and lookup, the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--service NAME", "with lookup, the service code of the price"},
 		{"--region REGION", "with lookup, the region code of the price"},
@@ -92,7 +103,14 @@ savings plan files and Azure's Retail Prices API need no account and no key.
 The bundle goes to a directory of its own under DIR, and DIR/CURRENT names it
 only once every file is written, so a build that stops leaves the bundle in use
 as it was. A service with no prices for a region is named, never priced at
-zero. Prices stay on your machine: Costroid publishes none.`)}},
+zero. Prices stay on your machine: Costroid publishes none.
+
+With --for-plan, build reads the plan through the mappings infra estimate
+prices it with, and builds only the services and places they need, on-demand:
+for a plan of instances and a NAT gateway in eu-central-1, one price list. A
+subnet of the plan in a Local Zone adds the Local Zone's prices of the same
+services. A plan with no resource a mapping prices builds nothing, names each
+resource, and exits 0.`)}},
 		{Heading: "verify", Body: []cli.Block{cli.Text(`verify checks each shard's size, SHA-256 and row count against the manifest,
 with no network. With --trust-key it also checks the manifest's signature, and
 refuses an unsigned bundle or one another key signed. The signature is
@@ -185,11 +203,61 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	signKey := set.String("sign-key", "", "")
 	priceList := set.String("price-list", "", "")
 	provider := set.String("provider", aws.Provider, "")
+	forPlan := set.String("for-plan", "", "")
+	usagePath := set.String("usage", "", "")
+	at := set.String("at", "", "")
+	cacheKey := set.Bool("cache-key", false, "")
 	if err := parseFlags(set, args, pricesUsage, stdout, stderr); err != nil {
 		return err
 	}
 	if err := cli.NoArgument(set); err != nil {
 		return err
+	}
+	var only map[[2]string]bool
+	if *forPlan != "" {
+		named := map[string]bool{}
+		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
+		for _, name := range []string{"region", "service", "class", "provider"} {
+			if named[name] {
+				return cli.Mistaken("prices", fmt.Errorf("--for-plan picks the services and places from the plan, so it takes no --%s", name))
+			}
+		}
+		if !*cacheKey && *out == "" {
+			return cli.Mistaken("prices", errors.New("prices build --for-plan needs --out, the directory the bundle goes to, or --cache-key"))
+		}
+		needs, err := planNeeds(*forPlan, *usagePath, *at, now, stderr)
+		if err != nil {
+			return err
+		}
+		if *cacheKey {
+			if len(needs) > 0 {
+				fmt.Fprintln(stdout, needsKey(needs))
+			}
+			return nil
+		}
+		if len(needs) == 0 {
+			return nil
+		}
+		only = map[[2]string]bool{}
+		var serviceNames, regionNames, classNames []string
+		for _, need := range needs {
+			if need.Provider != aws.Provider {
+				return fmt.Errorf("plan %s needs the prices of %s, and a plan's prices are built from aws's price list only in this release", *forPlan, need.Provider)
+			}
+			only[[2]string{need.Service, need.Location}] = true
+			serviceNames, regionNames, classNames = append(serviceNames, need.Service), append(regionNames, need.Location), append(classNames, need.Class)
+		}
+		*regions = strings.Join(slices.Compact(slices.Sorted(slices.Values(regionNames))), ",")
+		*services = strings.Join(slices.Compact(slices.Sorted(slices.Values(serviceNames))), ",")
+		*classes = strings.Join(slices.Compact(slices.Sorted(slices.Values(classNames))), ",")
+	} else {
+		named := map[string]bool{}
+		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
+		for _, name := range []string{"usage", "at", "cache-key"} {
+			if named[name] {
+				return cli.Mistaken("prices", fmt.Errorf("--%s is for --for-plan, which names the plan", name))
+			}
+		}
 	}
 	switch {
 	case *regions == "":
@@ -249,7 +317,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	if *provider == aws.Provider {
 		var result aws.Result
 		result, err = aws.Build(ctx, aws.Options{
-			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList,
+			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList, Only: only,
 			Reading: func(service, region string, bytes int64) {
 				cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
 			},
@@ -666,4 +734,53 @@ func writePrivate(name string, data []byte) error {
 		err = closeErr
 	}
 	return err
+}
+
+// planNeeds answers the groups of prices an estimate of the plan reads. A
+// plan that needs none is said so, with each resource no mapping prices.
+func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.Writer) ([]estimate.Need, error) {
+	moment := now().UTC()
+	if at != "" {
+		var err error
+		if moment, err = prices.ParseTime(at); err != nil {
+			return nil, cli.Mistaken("prices", fmt.Errorf("--at %q: %w", at, err))
+		}
+	}
+	data, err := os.ReadFile(planPath)
+	if err != nil {
+		return nil, fmt.Errorf("--for-plan: %w", err)
+	}
+	p, err := plan.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("plan %s: %w", planPath, err)
+	}
+	set, err := mapping.Load(mappings.Files)
+	if err != nil {
+		return nil, err
+	}
+	file, err := readUsage(usagePath, set)
+	if err != nil {
+		return nil, err
+	}
+	needs, unmapped, err := estimate.Needs(p, set, file, moment)
+	if err != nil {
+		return nil, err
+	}
+	if len(needs) == 0 {
+		for _, resource := range unmapped {
+			cli.Say(stderr, "costroid: %s is not priced: no mapping prices %s of %s yet\n", resource.Address, resource.Type, resource.Provider)
+		}
+		cli.Say(stderr, "costroid: no resource of plan %s is one a mapping prices, so no prices were built\n", planPath)
+	}
+	return needs, nil
+}
+
+// needsKey names this release and the prices a plan needs, for a cache: the
+// same key on the same day is the same bundle.
+func needsKey(needs []estimate.Need) string {
+	sum := sha256.New()
+	for _, need := range needs {
+		fmt.Fprintf(sum, "%s\t%s\t%s\t%s\n", need.Provider, need.Service, need.Location, need.Class)
+	}
+	return fmt.Sprintf("costroid-prices-v1-%s-%x", version, sum.Sum(nil)[:8])
 }

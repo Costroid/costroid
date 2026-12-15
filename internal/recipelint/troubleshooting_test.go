@@ -19,7 +19,7 @@ const (
 
 var (
 	goLine      = regexp.MustCompile(`"costroid: ((?:[^"\\\n]|\\.)*)"`)
-	shellLine   = regexp.MustCompile(`(?m)(?:echo "(?:::warning::)?costroid: |\b(?:fail|warn) ")((?:[^"\\\n]|\\.)*)"`)
+	shellLine   = regexp.MustCompile(`(?m)(?:echo "(?:::warning::)?costroid: |\b(?:fail|warn|refuse) ")((?:[^"\\\n]|\\.)*)"`)
 	goVerb      = regexp.MustCompile(`%[-+# 0-9.]*[a-zA-Z]`)
 	shellValue  = regexp.MustCompile(`\$(?:\{[^}]*\}|\([^)]*\)|[A-Za-z_][A-Za-z0-9_]*|[0-9])`)
 	pageLine    = regexp.MustCompile("`costroid: ([^`]+)`")

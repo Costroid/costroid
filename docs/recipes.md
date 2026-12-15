@@ -264,7 +264,7 @@ The guard lives in the workflow file, and `pull_request` reads that file from th
 
 ## Pins
 
-Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on November 1, 2026.
+Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on November 1, 2026. The two `actions/cache` pins are the release the repository's fuzz workflow pins, and they restore and keep the prices `infrastructure-plan` builds.
 
 | Action                      | Release | SHA                                        |
 | --------------------------- | ------- | ------------------------------------------ |
@@ -276,5 +276,7 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | `actions/upload-artifact`   | v7.0.2  | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/download-artifact` | v8.0.2  | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
 | `sigstore/cosign-installer` | v4.1.2  | `6f9f17788090df1f26f669e9d70d6ae9567deba6` |
+| `actions/cache/restore`     | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
+| `actions/cache/save`        | v6.1.0  | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 
 The image in the GitLab template is `node:24-slim`, pinned by digest to the base image Costroid Platform's engine builds on.
