@@ -1121,9 +1121,9 @@ type pullRequest struct {
 var unsentTags = []string{focus.TagWorkload}
 
 // stampRows sets costroid/run_identity on each row: token_verified on a row
-// the claim names, unverified on every other. It leaves out the unsentTags. An unverified row's
-// attribution_grade reads unattributed, as tags/v0.2 requires. A row already
-// stamped so keeps its bytes. A line that is not a row is left as it is, so
+// the claim names, unverified on every other. It leaves out the unsentTags.
+// An unverified row's attribution_grade reads unattributed, as tags/v0.2
+// requires. A row already stamped so keeps its bytes. A line that is not a row is left as it is, so
 // the CSV writer refuses it with its line number. It returns the rows, how
 // many went as token_verified, the pull requests they name and, by key, how
 // many rows lost an unsent tag.
@@ -1215,8 +1215,6 @@ func (t tagList) values() map[string]string {
 	return values
 }
 
-// set gives key the value, in its place or at the end, and reports whether
-// anything changed.
 // drop removes key, and reports whether the list held it.
 func (t *tagList) drop(key string) bool {
 	for i, tag := range *t {
@@ -1228,6 +1226,8 @@ func (t *tagList) drop(key string) bool {
 	return false
 }
 
+// set gives key the value, in its place or at the end, and reports whether
+// anything changed.
 func (t *tagList) set(key, value string) bool {
 	for i, tag := range *t {
 		if tag.key == key {
