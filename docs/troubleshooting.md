@@ -735,6 +735,7 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: <url>: reading <url> stopped at byte <offset>: <error>` | The connection dropped, and three tries to read the rest from that byte failed | Run `build` again |
 | `costroid: <url>: reading <url> stopped at byte <offset>: the file changed while it was read` | AWS published a new version of the file while `build` read it | Run `build` again |
 | `costroid: <url>: the header has a term column <name> this build does not read, so it cannot say what the file's prices mean; a newer release of Costroid may` | AWS added a column among the term columns, which can change what a price means | Install the latest release of Costroid |
+| `costroid: <url>: price <id> is stated twice, on lines <line> and <line>, with different values` | The price list states one rate code twice with different values, so no one of them is the price. A rate code stated twice the same is kept once, and `build` counts it in a line that ends `kept once` | Run `build` again later, once AWS has published the file again |
 | `costroid: <url>: price <id> has the purchase option <option>, which this build does not read` | A reservation's payment option, term type, lease length or currency that this release does not read | Install the latest release of Costroid |
 | `costroid: --sign-key <file>: the password does not open the private key` | `COSIGN_PASSWORD` does not hold the key's password | Set `COSIGN_PASSWORD` to the password the key was written with |
 | `costroid: the private half has no password: set COSIGN_PASSWORD before key to give it one` | `key` wrote a private key anyone who can read the file can sign with | Delete both files, set `COSIGN_PASSWORD`, and run `key` again |
@@ -748,9 +749,10 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `fail  <path>: sha256 <hash>, and the manifest states <hash>` | A byte of the shard changed after the build | Build the bundle again, or copy it again from where it was built |
 | `fail  <path>: <bytes> bytes, and the manifest states <bytes>` | The shard was cut short or added to | The same |
 | `fail  <path>: the file is not there` | The shard was deleted or not copied | The same |
-| `fail  bundle <id> is unsigned, and a trust key was named` | `--trust-key` refuses an unsigned bundle | Build with `--sign-key`, or verify without `--trust-key` |
+| `fail  bundle <id> has no manifest.sig: it is unsigned, and a trust key was named` | `--trust-key` refuses a bundle with no signature | Build with `--sign-key`, or verify without `--trust-key` |
 | `fail  bundle <id> was signed by key sha256:<id>, not by the trust key sha256:<id>` | Another key signed the bundle | Use the public half of the key that signed it |
 | `fail  bundle <id>: manifest.sig does not hold the trust key's signature of manifest.json` | The manifest or its signature changed after the build | Build the bundle again |
+| `fail  bundle <id>: the trust key signed a manifest that does not name it` | The signature holds, and the manifest names another signer or none | Build the bundle again with `--sign-key` |
 
 `lookup` prints `no price:` and the reason on standard output, and exits 1, when no one price matches: the bundle holds no shard for the service, region and class, no price states an attribute asked for, several prices match, none holds at `--at`, or the one price's unit is not mapped.
 

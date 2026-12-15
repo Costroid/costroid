@@ -81,7 +81,7 @@ func twoRegions() *awstest.PriceList {
 // The same hashes hold on linux/amd64 and linux/arm64, which CI runs this
 // test on: a release of a dependency that changes a byte turns it red.
 var keptHashes = map[string]string{
-	"manifest.json": "0767997a17f8ac80f5922c56b41ee8211d196e32d46357d941ca955394b75b19",
+	"manifest.json": "ee5a7eae8890b68ce9bd0f527f995319abd2fe54e1d5797ae0c7e7909e29d0da",
 	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "00124e23ad267154a7996f3a5df1e15777125a3044290036ea3aa72d993a7fea",
 	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "4cf25cd80da0a07dd52cb2967f6a69194b7bae87d47dcc8d014a82a0d4dbea9c",
 	"aws/AmazonEC2/eu-central-1-ist-1/commitment.parquet": "e65ee31e8a5729d0286b474be05bbd1e4040c58e5bf514de132b8af0c66a2ed7",
@@ -315,6 +315,15 @@ func TestACutConnectionResumesFromTheByteItStoppedAt(t *testing.T) {
 	}
 }
 
+// describedAtLength lengthens each price's description so a row is about as
+// long as a row of AWS's EC2 file in Frankfurt on 2026-12-15: 280,450,324
+// bytes over 364,083 rows, 770 bytes a row. The build holds a little for each
+// price it has read, so the rows per megabyte are what the test bounds.
+var describedAtLength = strings.Repeat(", an invented price", 26)
+
+// rowBytes is the length of a row of streamed.
+const rowBytes = 770
+
 // streamed serves a price list file of on-demand prices that it writes as it
 // goes, so the test holds no copy of it either.
 type streamed struct {
@@ -327,7 +336,9 @@ func (s *streamed) write(w io.Writer) {
 	records := csv.NewWriter(out)
 	records.WriteAll([][]string{{"FormatVersion", "v1.0"}, {"Disclaimer", "Invented for a test."}, {"Publication Date", "2026-12-01T00:00:00Z"}, {"Version", awstest.Version}, {"OfferCode", "AmazonEC2"}, awstest.Header})
 	for n := range s.rows {
-		records.Write(awstest.Record("eu-central-1", n*4))
+		record := awstest.Record("eu-central-1", n*4)
+		record[4] += describedAtLength
+		records.Write(record)
 	}
 	records.Flush()
 	out.Flush()
@@ -363,7 +374,7 @@ const (
 // heap the build held above where it began.
 func buildPeak(t *testing.T, size int64) int64 {
 	t.Helper()
-	file := &streamed{rows: int(size / 265)}
+	file := &streamed{rows: int(size / rowBytes)}
 	var length counter
 	file.write(&length)
 	file.length = length.n
@@ -490,5 +501,41 @@ func TestATermOrCurrencyThisBuildDoesNotReadRefusesTheFile(t *testing.T) {
 				t.Errorf("got %v, want a refusal that says %s", err, name)
 			}
 		})
+	}
+}
+
+func TestAPriceStatedTwiceIsKeptOnceWhenTheSameAndRefusedWhenNot(t *testing.T) {
+	// The fifth record repeats the first, byte for byte or with another price.
+	repeating := func(change func([]string)) func(string, int) []string {
+		return func(region string, n int) []string {
+			if n == 4 {
+				r := awstest.Record(region, 0)
+				change(r)
+				return r
+			}
+			return awstest.Record(region, n)
+		}
+	}
+	build := func(record func(string, int) []string) (*prices.Manifest, error) {
+		list := awstest.NewPriceList(map[[2]string][]byte{{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 8, awstest.Header, record)})
+		return runBuild(t, testOptions(awstest.Client(list), awstest.Base, "eu-central-1"), t.TempDir())
+	}
+
+	m, err := build(repeating(func([]string) {}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows int64
+	for _, shard := range m.Shards {
+		rows += shard.Rows
+	}
+	if rows != 7 || m.Sources[0].DuplicateRows != 1 {
+		t.Errorf("a row stated twice the same gave %d rows and %d duplicates, want 7 and 1", rows, m.Sources[0].DuplicateRows)
+	}
+
+	_, err = build(repeating(func(r []string) { r[9] = "0.2000000000" }))
+	want := "price TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7 is stated twice, on lines 7 and 11, with different values"
+	if err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), awstest.Base+"/offers/") {
+		t.Errorf("a price stated twice with two prices gave %v, want the file and %q", err, want)
 	}
 }

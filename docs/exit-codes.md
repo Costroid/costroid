@@ -55,7 +55,7 @@ On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `s
 | `costroid merged` | yes | the platform refused a fact | yes |  |  |  | yes |
 | `costroid connect` | yes | the platform refused | yes |  |  |  | yes |
 | `costroid emit-otlp` | yes | the endpoint refused spans | yes |  |  |  | yes |
-| `costroid prices` | yes | `verify`: a shard or the signature does not match | yes |  |  |  | yes |
+| `costroid prices` | yes | `verify`: a shard or the signature does not match; `lookup`: no one price matches | yes |  |  |  | yes |
 | `costroid reconcile` | yes | a token miss or a price miss | yes |  |  |  | yes |
 | `costroid serve` | yes |  | yes |  |  |  | yes |
 | `costroid keys` | yes |  | yes |  |  |  | yes |

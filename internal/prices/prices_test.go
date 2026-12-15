@@ -243,3 +243,56 @@ func TestAnAttributeObjectLeavesOutEmptyValuesAndRefusesTextThatIsNotUTF8(t *tes
 		}
 	}
 }
+
+func TestABuildRemovesOnlyTheFilesOfItsOwnOlderBundles(t *testing.T) {
+	out := t.TempDir()
+	mine := map[string]string{
+		"my-web-app/manifest.json":          `{"name":"an app of mine"}`,
+		"my-web-app/index.html":             "<p>mine</p>",
+		"notes/plan.txt":                    "mine",
+		"README.txt":                        "mine",
+		"0123456789abcdef/manifest.json":    `{"schema":"costroid.price-bundle/v1"}`,
+		"0123456789abcdef/aws/kept.parquet": "mine",
+	}
+	for name, text := range mine {
+		path := filepath.Join(out, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldest := writeBundle(t, out, invented[:1], nil)
+	// A file of mine inside a bundle's directory keeps the directory.
+	if err := os.WriteFile(filepath.Join(out, oldest.BundleID, "aws", "note.txt"), []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := writeBundle(t, out, invented[:2], nil)
+	current := writeBundle(t, out, invented, nil)
+
+	for name, text := range mine {
+		if got, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(name))); err != nil || string(got) != text {
+			t.Errorf("%s reads %q, %v after the builds", name, got, err)
+		}
+	}
+	if got, err := os.ReadFile(filepath.Join(out, oldest.BundleID, "aws", "note.txt")); err != nil || string(got) != "mine" {
+		t.Errorf("a file of mine in an old bundle's directory reads %q, %v", got, err)
+	}
+	for _, name := range []string{ManifestFile, filepath.FromSlash(oldest.Shards[0].Path)} {
+		if _, err := os.Stat(filepath.Join(out, oldest.BundleID, name)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("the oldest bundle's %s is still there: %v", name, err)
+		}
+	}
+	for _, m := range []*Manifest{before, current} {
+		if _, err := os.Stat(filepath.Join(out, m.BundleID, ManifestFile)); err != nil {
+			t.Errorf("bundle %s, in use or in use before, is gone: %v", m.BundleID, err)
+		}
+	}
+	entries, _ := os.ReadDir(out)
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), stagingPrefix) {
+			t.Errorf("%s was left behind", entry.Name())
+		}
+	}
+}

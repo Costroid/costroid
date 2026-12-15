@@ -3,10 +3,12 @@ package main
 import (
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
 )
 
@@ -115,5 +117,87 @@ func TestPricesKeySignsABundleThatVerifiesOnlyWithItsPublicHalf(t *testing.T) {
 	t.Setenv(passwordVariable, "another password")
 	if code, _, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 16), "--sign-key", "ours.key"); code != exitFailure || !strings.Contains(stderr, "--sign-key ours.key: the password does not open the private key") {
 		t.Errorf("a build with the wrong password: exit %d, stderr:\n%s", code, stderr)
+	}
+
+	// A manifest that is no longer JSON, and a signature removed, are a
+	// signature that does not hold: exit 1, never a bundle that could not be
+	// read.
+	current, err := os.ReadFile(filepath.Join("prices", "CURRENT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := filepath.Join("prices", strings.TrimSpace(string(current)))
+	manifest, err := os.ReadFile(filepath.Join(bundle, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(bundle, "manifest.json"), append([]byte("["), manifest[1:]...), 0o644)
+	if code, stdout, stderr := execute(t, "prices", "verify", "--trust-key", "ours.pub", "prices"); code != exitRejected || !strings.Contains(stdout, "does not hold the trust key's signature") {
+		t.Errorf("verify of a manifest that is no longer JSON: exit %d:\n%s%s", code, stdout, stderr)
+	}
+	os.WriteFile(filepath.Join(bundle, "manifest.json"), manifest, 0o644)
+	os.Remove(filepath.Join(bundle, "manifest.sig"))
+	if code, stdout, stderr := execute(t, "prices", "verify", "--trust-key", "ours.pub", "prices"); code != exitRejected || !strings.Contains(stdout, "has no manifest.sig") {
+		t.Errorf("verify of a bundle whose signature was removed: exit %d:\n%s%s", code, stdout, stderr)
+	}
+	if code, stdout, _ := execute(t, "prices", "lookup", "--trust-key", "ours.pub", "--service", "AmazonEC2", "--region", "eu-central-1", "prices"); code != exitRejected || !strings.HasPrefix(stdout, "no price: bundle ") {
+		t.Errorf("lookup in a bundle whose signature was removed: exit %d:\n%s", code, stdout)
+	}
+}
+
+// TestThePricesPageChecksASignatureAsItSays runs the page's lines that check a
+// signed bundle with no Costroid: openssl's always, and cosign's where cosign
+// is installed. Where it is not, the line must still tell cosign that the
+// signature is in no transparency log.
+func TestThePricesPageChecksASignatureAsItSays(t *testing.T) {
+	var lines []string
+	for _, body := range docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/prices.md", Heading: "Sign a bundle", Language: "sh"}) {
+		if strings.Contains(body, "verify-blob") {
+			lines = strings.Split(body, "\n")
+		}
+	}
+	if len(lines) != 3 || !strings.HasPrefix(lines[0], "cosign verify-blob --insecure-ignore-tlog=true ") {
+		t.Fatalf("the page's lines that check a signature read:\n%s", strings.Join(lines, "\n"))
+	}
+	if _, err := exec.LookPath("openssl"); err != nil {
+		t.Skip("openssl is not on PATH")
+	}
+	dir := t.TempDir()
+	t.Chdir(dir)
+	t.Setenv(passwordVariable, "an invented password")
+	if code, _, stderr := execute(t, "prices", "key", "--out", "costroid-prices"); code != 0 {
+		t.Fatalf("key: exit %d, stderr:\n%s", code, stderr)
+	}
+	if code, _, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 16), "--sign-key", "costroid-prices.key"); code != 0 {
+		t.Fatalf("build: exit %d, stderr:\n%s", code, stderr)
+	}
+	current, err := os.ReadFile(filepath.Join("prices", "CURRENT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range lines {
+		if strings.HasPrefix(line, "cosign ") {
+			if _, err := exec.LookPath("cosign"); err != nil {
+				t.Log("cosign is not on PATH, so its line is not run")
+				continue
+			}
+		}
+		command := exec.Command("sh", "-c", strings.ReplaceAll(line, "<bundle id>", strings.TrimSpace(string(current))))
+		if out, err := command.CombinedOutput(); err != nil || (strings.Contains(line, "verify") && !strings.Contains(string(out), "Verified OK")) {
+			t.Errorf("%s: %v\n%s", line, err, out)
+		}
+	}
+}
+
+func TestPricesBuildSaysHowManyRowsItKeptOnce(t *testing.T) {
+	t.Chdir(t.TempDir())
+	repeating := func(region string, n int) []string { return awstest.Record(region, n%8) }
+	server := httptest.NewServer(awstest.NewPriceList(map[[2]string][]byte{
+		{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 10, awstest.Header, repeating),
+	}))
+	defer server.Close()
+	code, stdout, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", server.URL)
+	if code != 0 || !strings.Contains(stdout, "2 rows the price list states twice, kept once") || !strings.Contains(stdout, "8 rows") {
+		t.Errorf("build of a list that repeats two rows: exit %d:\n%s%s", code, stdout, stderr)
 	}
 }

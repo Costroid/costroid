@@ -111,6 +111,20 @@ func TestASignedBundleVerifiesOnlyWithItsKey(t *testing.T) {
 	if _, err := Open(out, key.public); !errors.As(err, &mismatch) {
 		t.Errorf("a changed manifest gave %v", err)
 	}
+	// A byte that leaves the manifest no JSON at all is the signature's
+	// failure too, never a manifest that could not be read.
+	os.WriteFile(manifest, []byte("["+string(text[1:])), 0o644)
+	if _, err := Open(out, key.public); !errors.As(err, &mismatch) {
+		t.Errorf("a manifest that is no longer JSON gave %v", err)
+	}
+	os.WriteFile(manifest, text, 0o644)
+	if _, err := Open(out, key.public); err != nil {
+		t.Fatalf("the manifest put back gave %v", err)
+	}
+	os.Remove(filepath.Join(out, m.BundleID, SignatureFile))
+	if _, err := Open(out, key.public); !errors.As(err, &mismatch) || !strings.Contains(err.Error(), "has no manifest.sig") {
+		t.Errorf("a signed bundle with its signature removed gave %v", err)
+	}
 	unsigned := t.TempDir()
 	writeBundle(t, unsigned, invented, nil)
 	if _, err := Open(unsigned, key.public); !errors.As(err, &mismatch) || !strings.Contains(err.Error(), "unsigned") {
