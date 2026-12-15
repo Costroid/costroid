@@ -569,7 +569,7 @@ var definedTags = columnSet(
 	"costroid/repo", "costroid/pr", "costroid/commit_sha", "costroid/workflow_run_id", focus.TagSessionID,
 	focus.TagAgent, focus.TagAgentVersion, focus.TagModel, focus.TagCostSource, focus.TagCostBasis,
 	focus.TagAttributionGrade, focus.TagEnforcementGrade, focus.TagRunIdentity, focus.TagAssumedTTL,
-	focus.TagWorkItem, focus.TagArm, focus.TagTeam, focus.TagRepoVisibility,
+	focus.TagWorkItem, focus.TagArm, focus.TagTeam, focus.TagWorkload, focus.TagRepoVisibility,
 )
 
 func (f rowFields) readOvershoot(c *charge) error {

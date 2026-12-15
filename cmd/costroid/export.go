@@ -685,6 +685,11 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if err != nil {
 		return sentBatch{}, err
 	}
+	for _, key := range unsentTags {
+		if count := stamped.unsent[key]; count > 0 {
+			cli.Say(stderr, "costroid: the batch leaves %s out of %d %s: integration %s does not define it\n", key, count, plural("row", count), target.version.Version)
+		}
+	}
 	sent := sentBatch{batch: batch, rows: stamped.rows, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls}
 	request, err := target.request(ctx, http.MethodPut, "/exports/"+batch, bytes.NewReader(stamped.body))
 	if err != nil {
@@ -718,6 +723,8 @@ type stampedRows struct {
 	rows     int
 	verified int
 	pulls    []pullRequest
+	// unsent counts, by key, the rows that lost one of the unsentTags.
+	unsent map[string]int
 }
 
 func readStamped(from rowsFile, claim runClaim) (stampedRows, error) {
@@ -728,13 +735,13 @@ func readStamped(from rowsFile, claim runClaim) (stampedRows, error) {
 	if err != nil {
 		return stampedRows{}, err
 	}
-	lines, verified, pulls := stampRows(data, claim)
+	lines, verified, pulls, unsent := stampRows(data, claim)
 	var body bytes.Buffer
 	rows, err := focus.WriteCSV(&body, bytes.NewReader(lines))
 	if err != nil {
 		return stampedRows{}, fmt.Errorf("%s: %w", from, err)
 	}
-	return stampedRows{body: body.Bytes(), file: data, rows: rows, verified: verified, pulls: pulls}, nil
+	return stampedRows{body: body.Bytes(), file: data, rows: rows, verified: verified, pulls: pulls, unsent: unsent}, nil
 }
 
 // batchID is the flag's, or on GitHub Actions the repository id, the run id
@@ -1107,15 +1114,22 @@ type pullRequest struct {
 	repository, number string
 }
 
+// unsentTags are the keys of the tag set the rows follow that no integration
+// version export speaks defines: each names tags/v0.5 or an earlier set, and
+// those reject a key under costroid/ they do not define. A batch leaves them
+// out, and export says how many rows lost one.
+var unsentTags = []string{focus.TagWorkload}
+
 // stampRows sets costroid/run_identity on each row: token_verified on a row
-// the claim names, unverified on every other. An unverified row's
+// the claim names, unverified on every other. It leaves out the unsentTags. An unverified row's
 // attribution_grade reads unattributed, as tags/v0.2 requires. A row already
 // stamped so keeps its bytes. A line that is not a row is left as it is, so
 // the CSV writer refuses it with its line number. It returns the rows, how
-// many went as token_verified, and the pull requests they name.
-func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest) {
+// many went as token_verified, the pull requests they name and, by key, how
+// many rows lost an unsent tag.
+func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[string]int) {
 	lines := bytes.Split(data, []byte("\n"))
-	verified := 0
+	verified, unsent := 0, map[string]int{}
 	var pulls []pullRequest
 	for i, line := range lines {
 		var fields map[string]json.RawMessage
@@ -1138,6 +1152,12 @@ func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest) {
 		if identity == unverified && values[focus.TagAttributionGrade] != "" {
 			changed = tags.set(focus.TagAttributionGrade, unattributed) || changed
 		}
+		for _, key := range unsentTags {
+			if tags.drop(key) {
+				unsent[key]++
+				changed = true
+			}
+		}
 		if !changed {
 			continue
 		}
@@ -1146,7 +1166,7 @@ func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest) {
 			lines[i] = stamped
 		}
 	}
-	return bytes.Join(lines, []byte("\n")), verified, pulls
+	return bytes.Join(lines, []byte("\n")), verified, pulls, unsent
 }
 
 func (p pullRequest) linked() bool {
@@ -1197,6 +1217,17 @@ func (t tagList) values() map[string]string {
 
 // set gives key the value, in its place or at the end, and reports whether
 // anything changed.
+// drop removes key, and reports whether the list held it.
+func (t *tagList) drop(key string) bool {
+	for i, tag := range *t {
+		if tag.key == key {
+			*t = slices.Delete(*t, i, i+1)
+			return true
+		}
+	}
+	return false
+}
+
 func (t *tagList) set(key, value string) bool {
 	for i, tag := range *t {
 		if tag.key == key {

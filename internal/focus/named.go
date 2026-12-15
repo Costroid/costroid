@@ -15,6 +15,12 @@ const (
 	TagTeam     = "costroid/team"
 )
 
+// TagWorkload is the key version 0.7 of the convention adds: the workload a
+// run is counted to, when the repository's costroid.yml or the caller names
+// one. A row without it is counted to its agent, so a writer never writes the
+// agent's own name here.
+const TagWorkload = "costroid/workload"
+
 // keyPrefix opens every provider key this product reads. A key pasted where a
 // label or an id belongs would otherwise reach every row and every ledger.
 const keyPrefix = "sk-"
@@ -38,6 +44,7 @@ var NamedTags = map[string]string{
 	"work_item": TagWorkItem,
 	"arm":       TagArm,
 	"team":      TagTeam,
+	"workload":  TagWorkload,
 }
 
 // workItemPattern is the one form costroid/work_item takes: an issue key, an

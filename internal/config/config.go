@@ -74,6 +74,9 @@ func Validate(data []byte) ([]Problem, error) {
 		return nil, err
 	}
 	forms = append(forms, prices...)
+	if _, workload, err := Workload(data); err == nil && workload != nil {
+		forms = append(forms, *workload)
+	}
 	instance, err := jsonValue(document)
 	switch {
 	case err != nil && len(forms) > 0:

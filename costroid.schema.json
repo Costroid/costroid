@@ -176,6 +176,14 @@
         }
       }
     },
+    "workload": {
+      "description": "The workload this repository's runs are counted to, such as payments-assist. costroid run and costroid ingest-run write it on every row as costroid/workload, and costroid emit-otlp sends it as focus.workload.id. Unset, a run is counted to its agent. A run's --tag workload= takes its place.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/+_-]*$",
+      "not": { "pattern": "^sk-" }
+    },
     "budget_owner": {
       "description": "Who answers for this repository's budget, as an SCM login or team. Reserved: this release reads no owner.",
       "type": "string",
