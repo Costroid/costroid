@@ -253,4 +253,14 @@ func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *test
 	if code != 0 || !strings.Contains(stdout, "UnitPrice                   0.05") || !strings.Contains(stdout, "CommitmentDiscountCategory  Spend") {
 		t.Errorf("a savings plan lookup: exit %d:\n%s", code, stdout)
 	}
+	// A reservation is paid at once or monthly: the payment model picks one.
+	reserved := []string{"prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--class", "commitment", "--where", "armSkuName=Standard_D1", "--where", "skuId=TESTPRODUCT/0001"}
+	code, stdout, _ = execute(t, append(reserved, "prices")...)
+	if code != exitRejected || !strings.Contains(stdout, "name one of term PurchasePaymentModel to pick one") {
+		t.Errorf("a reservation with no payment model: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, append(reserved, "--term", "PurchasePaymentModel=No Upfront", "prices")...)
+	if code != 0 || !strings.Contains(stdout, "PurchasePaymentModel        No Upfront") {
+		t.Errorf("a reservation paid monthly: exit %d:\n%s", code, stdout)
+	}
 }

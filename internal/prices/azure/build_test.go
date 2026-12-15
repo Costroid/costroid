@@ -86,16 +86,20 @@ func TestAPartIsReadPageByPageAndEveryPriceReachesItsShard(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// Of 2,500: 250 Dev/Test left out, 500 reservations, 1,750 consumption
-	// prices, of which 583 state two savings plan terms.
-	if len(rows[prices.ClassOnDemand]) != 1750 || len(rows[prices.ClassCommitment]) != 500 || len(rows[prices.ClassSavingsPlan]) != 1166 {
+	// Of 2,500: 250 Dev/Test left out, 500 reservations, each paid at once
+	// or monthly, 1,750 consumption prices, of which 583 state two savings
+	// plan terms.
+	if len(rows[prices.ClassOnDemand]) != 1750 || len(rows[prices.ClassCommitment]) != 1000 || len(rows[prices.ClassSavingsPlan]) != 1166 {
 		t.Errorf("the shards hold %d, %d and %d rows", len(rows[prices.ClassOnDemand]), len(rows[prices.ClassCommitment]), len(rows[prices.ClassSavingsPlan]))
 	}
-	reservation := rows[prices.ClassCommitment][slices.IndexFunc(rows[prices.ClassCommitment], func(r prices.Row) bool {
-		return r.SkuPriceId == "00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years"
-	})]
-	if reservation.UnitPrice != "503" || reservation.PriceBasis != prices.BasisTermTotal || reservation.PricingUnit != "Units" || reservation.ProviderUnit != "1 Hour" || *reservation.PurchaseDurationType != "3 Years" {
-		t.Errorf("a reservation reads %+v", reservation)
+	for _, model := range []string{"All Upfront", "No Upfront"} {
+		reservation := rows[prices.ClassCommitment][slices.IndexFunc(rows[prices.ClassCommitment], func(r prices.Row) bool {
+			return r.SkuPriceId == "00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years/"+strings.ReplaceAll(model, " ", "")
+		})]
+		if reservation.UnitPrice != "503" || reservation.PriceBasis != prices.BasisTermTotal || reservation.PricingUnit != "Units" || reservation.ProviderUnit != "1 Hour" ||
+			*reservation.PurchaseDurationType != "3 Years" || *reservation.PurchasePaymentModel != model || reservation.TermAttributes != `{"reservationTerm":"3 Years","type":"Reservation"}` {
+			t.Errorf("a reservation paid %s reads %+v", model, reservation)
+		}
 	}
 	rate := rows[prices.ClassSavingsPlan][slices.IndexFunc(rows[prices.ClassSavingsPlan], func(r prices.Row) bool {
 		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/SavingsPlan/0/3Years"
@@ -206,6 +210,32 @@ func TestAPriceStatedTwiceIsKeptOnceAndOneStatedTwiceWithTwoValuesRefused(t *tes
 	}
 }
 
+func TestASUSEReservationIsPaidAtOnceAndOthersAtOnceOrMonthly(t *testing.T) {
+	suse := items("Virtual Machines", "westeurope", 8)
+	suse[3]["productName"] = "Invented Series SUSE Linux Enterprise Server"
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: suse}}, []string{"Virtual Machines"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Virtual Machines/westeurope/commitment.parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, row := range rows {
+		ids = append(ids, row.SkuPriceId)
+	}
+	slices.Sort(ids)
+	want := []string{
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/Reservation/0/3Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/Reservation/0/3Years/NoUpfront",
+	}
+	if !slices.Equal(ids, want) {
+		t.Errorf("the reservations are %v, want %v", ids, want)
+	}
+}
+
 func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testing.T) {
 	for number, want := range map[string]string{"6E-05": "0.00006", "1.5e2": "150", "0.10": "0.10", "12": "12"} {
 		got, err := plain(json.Number(number))
@@ -223,7 +253,7 @@ func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testi
 // names the test server's address, which changes from run to run.
 var keptHashes = map[string]string{
 	"azure/Virtual Machines/westeurope/attributes.parquet":  "5a890f986c62a2a9aa2025af2e7679b2c3e04ac13bb47a1a45ae5d6432976dc7",
-	"azure/Virtual Machines/westeurope/commitment.parquet":  "90719242bd3de21506e287057e3010b153beb46b34edbf1f05d0e8c474b5868d",
+	"azure/Virtual Machines/westeurope/commitment.parquet":  "4a1c87339093c0171f2f9cf4c1cfca48e485a32b3e08cd138d636fd145285b9e",
 	"azure/Virtual Machines/westeurope/ondemand.parquet":    "e80248d3705266913c4dbfe937905cee92e72980d9afa1534c930a9f6502a9c6",
 	"azure/Virtual Machines/westeurope/savingsplan.parquet": "2b5a949ca71691ed992435a8135c0a4e2fb7b71c557d04c060d5b832705b12e9",
 }

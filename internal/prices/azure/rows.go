@@ -150,7 +150,6 @@ func add(group *prices.Group, raw []json.RawMessage, p part, version string) (in
 		if row.UnitPrice, err = plain(it.RetailPrice); err != nil {
 			return 0, 0, fmt.Errorf("meter %s has retailPrice %q: %w", it.MeterID, it.RetailPrice, err)
 		}
-		object.Add("type", it.Type)
 		if it.Type == "Reservation" {
 			duration, ok := durations[it.ReservationTerm]
 			if !ok {
@@ -159,14 +158,26 @@ func add(group *prices.Group, raw []json.RawMessage, p part, version string) (in
 			// Azure states a reservation's price for its whole term, though
 			// its unit reads per hour: one reservation, bought for the term.
 			row.CommitmentDiscountCategory = prices.Text(prices.CommitmentUsage)
-			row.PurchaseDurationType, row.PurchasePaymentModel = prices.Text(duration), prices.Text("All Upfront")
+			row.PurchaseDurationType = prices.Text(duration)
 			row.PricingUnit, row.UnitRefusal, row.PriceBasis = "Units", nil, prices.BasisTermTotal
 			object.Add("reservationTerm", it.ReservationTerm)
 		}
+		// By sorted key, after reservationTerm.
+		object.Add("type", it.Type)
 		row.TermAttributes, _ = object.Close()
 		row.SkuPriceId = priceID(it, tier, it.Type, it.ReservationTerm)
-		if err := keep(row); err != nil {
-			return 0, 0, err
+		if it.Type != "Reservation" {
+			if err := keep(row); err != nil {
+				return 0, 0, err
+			}
+		}
+		for _, model := range paymentModels(it) {
+			bought := row
+			bought.PurchasePaymentModel = prices.Text(model)
+			bought.SkuPriceId = row.SkuPriceId + "/" + strings.ReplaceAll(model, " ", "")
+			if err := keep(bought); err != nil {
+				return 0, 0, err
+			}
 		}
 
 		// Only the pinned version states savings plan rates; what another
@@ -204,6 +215,23 @@ func add(group *prices.Group, raw []json.RawMessage, p part, version string) (in
 		}
 	}
 	return leftOut, duplicates, nil
+}
+
+// paymentModels are the ways a reservation can be paid for, as FOCUS's
+// PurchasePaymentModel names them. The API states neither. Microsoft sells
+// each reservation paid at once or monthly, at the same total, except SUSE
+// Linux and Red Hat reservations, which are paid at once
+// (https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/prepare-buy-reservation,
+// read on 2026-12-15). FOCUS 1.5 writes each way a purchase can be paid as
+// its own price, at the same price when the total is the same.
+func paymentModels(it item) []string {
+	if it.Type != "Reservation" {
+		return nil
+	}
+	if strings.Contains(it.ProductName, "SUSE") || strings.Contains(it.ProductName, "Red Hat") {
+		return []string{"All Upfront"}
+	}
+	return []string{"All Upfront", "No Upfront"}
 }
 
 // priceID names one price: the meter, the SKU it is sold under, the price

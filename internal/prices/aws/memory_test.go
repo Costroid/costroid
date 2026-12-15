@@ -26,8 +26,10 @@ import (
 // holds every row until it sorts them, so this is the most it holds today.
 const (
 	shapeProducts = 122_218
-	// buildBound is the most live heap a build may hold for it.
-	buildBound = 1 << 30
+	// buildBound is the most live heap a build may hold for it: the peak
+	// measured on 2026-12-15, 553 MiB on linux/amd64 and 558 MiB on
+	// linux/arm64, and a fifth more.
+	buildBound = 670 << 20
 )
 
 // productText lengthens a product's attributes to the measured 1.2 kB.
@@ -137,13 +139,13 @@ func livePeak(do func()) int64 {
 	return int64(peak.Load()) - int64(base)
 }
 
-// TestTheBuildHoldsEC2sLargestRegionAndItsSavingsPlansWithinOneGiB builds a
+// TestTheBuildHoldsEC2sLargestRegionAndItsSavingsPlansWithinItsBound builds a
 // price list and a savings plan file of the shape of EC2's largest region,
-// about 900 MB of CSV and 1.17 million prices, and holds the live heap the
+// about 720 MB of CSV and 1.17 million prices, and holds the live heap the
 // build kept under buildBound.
-func TestTheBuildHoldsEC2sLargestRegionAndItsSavingsPlansWithinOneGiB(t *testing.T) {
+func TestTheBuildHoldsEC2sLargestRegionAndItsSavingsPlansWithinItsBound(t *testing.T) {
 	if testing.Short() {
-		t.Skip("reads about 900 MB of generated CSV")
+		t.Skip("reads about 720 MB of generated CSV")
 	}
 	file := &shaped{lengths: map[string]int64{}}
 	for path, body := range map[string]func(io.Writer){
