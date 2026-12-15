@@ -38,7 +38,7 @@ func testRow(id, instance, system, price string) Row {
 	return row
 }
 
-// writeBundle builds a bundle of one on-demand shard into out.
+// writeBundle builds a bundle of one group into out.
 func writeBundle(t *testing.T, out string, rows []Row, key *testKey) *Manifest {
 	t.Helper()
 	builder, err := NewBuilder(out)
@@ -46,16 +46,13 @@ func writeBundle(t *testing.T, out string, rows []Row, key *testKey) *Manifest {
 		t.Fatal(err)
 	}
 	defer builder.Abort()
-	shard, err := builder.Create(Shard{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand, Source: "https://pricing.example/index.csv"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	group := builder.Group("aws", "AmazonEC2", "eu-central-1", "https://pricing.example/index.csv", Classes)
 	for _, row := range rows {
-		if err := shard.Write(row); err != nil {
+		if err := group.Add(row); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := shard.Close(); err != nil {
+	if err := group.Close(); err != nil {
 		t.Fatal(err)
 	}
 	m := Manifest{Generator: Generator{Name: "costroid", Version: "test"}, BuiltAt: "2026-12-15T12:00:00Z", Request: Request{Provider: "aws"}}
@@ -176,16 +173,23 @@ func TestAChangedShardByteFailsOfflineVerificationNamingTheShard(t *testing.T) {
 func TestEveryColumnOfAShardIsPlainEncoded(t *testing.T) {
 	out := t.TempDir()
 	m := writeBundle(t, out, invented, nil)
-	file, err := os.Open(filepath.Join(out, m.BundleID, "aws/AmazonEC2/eu-central-1/ondemand.parquet"))
-	if err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"ondemand.parquet", AttributesFile} {
+		file, err := os.Open(filepath.Join(out, m.BundleID, "aws/AmazonEC2/eu-central-1", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer file.Close()
+		info, _ := file.Stat()
+		opened, err := parquet.OpenFile(file, info.Size())
+		if err != nil {
+			t.Fatal(err)
+		}
+		plainAndZstd(t, opened)
 	}
-	defer file.Close()
-	info, _ := file.Stat()
-	opened, err := parquet.OpenFile(file, info.Size())
-	if err != nil {
-		t.Fatal(err)
-	}
+}
+
+func plainAndZstd(t *testing.T, opened *parquet.File) {
+	t.Helper()
 	for _, group := range opened.Metadata().RowGroups {
 		for _, column := range group.Columns {
 			for _, encoding := range column.MetaData.Encoding {
@@ -198,7 +202,7 @@ func TestEveryColumnOfAShardIsPlainEncoded(t *testing.T) {
 			}
 		}
 	}
-	if got := opened.Metadata().CreatedBy; got != "costroid price-bundle version 1" {
+	if got := opened.Metadata().CreatedBy; got != "costroid price-bundle version 2" {
 		t.Errorf("created_by is %q", got)
 	}
 }

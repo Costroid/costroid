@@ -1,0 +1,259 @@
+package azure
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/azure/azuretest"
+)
+
+// items is n invented prices of one service in one region.
+func items(service, region string, n int) []map[string]any {
+	items := make([]map[string]any, n)
+	for i := range items {
+		items[i] = azuretest.Item(service, region, i)
+	}
+	return items
+}
+
+// run builds from server into a new directory, recording each pause.
+func run(t *testing.T, server *azuretest.Server, services, regions []string) (*prices.Manifest, string, []time.Duration, error) {
+	t.Helper()
+	listening := httptest.NewServer(server)
+	t.Cleanup(listening.Close)
+	out := t.TempDir()
+	builder, err := prices.NewBuilder(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer builder.Abort()
+	var pauses []time.Duration
+	result, err := Build(context.Background(), Options{
+		Endpoint: listening.URL + "/api/retail/prices", Services: services, Regions: regions, Classes: prices.Classes,
+		Client: listening.Client(), Now: func() time.Time { return time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC) },
+		Sleep: func(_ context.Context, d time.Duration) error { pauses = append(pauses, d); return nil },
+	}, builder)
+	if err != nil {
+		return nil, out, pauses, err
+	}
+	m, err := builder.Finish(prices.Manifest{
+		Generator: prices.Generator{Name: "costroid", Version: "test", Commit: "0000000"}, BuiltAt: "2026-12-15T12:00:00Z",
+		Request: prices.Request{Provider: Provider, Services: services, Regions: regions, Classes: prices.Classes}, Sources: result.Sources,
+	}, nil)
+	return m, out, pauses, err
+}
+
+// waits leaves out the one-second pauses between requests.
+func waits(pauses []time.Duration) []time.Duration {
+	return slices.DeleteFunc(slices.Clone(pauses), func(d time.Duration) bool { return d == time.Second })
+}
+
+func TestAPartIsReadPageByPageAndEveryPriceReachesItsShard(t *testing.T) {
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items("Virtual Machines", "westeurope", 2500)}}
+	m, out, pauses, err := run(t, server, []string{"Virtual Machines"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Three pages, then the request past the last that finds none.
+	var skips []string
+	for _, request := range server.Requests {
+		_, skip, _ := strings.Cut(request, "$skip=")
+		skips = append(skips, skip)
+	}
+	if !slices.Equal(skips, []string{"", "1000", "2000", "2500"}) || len(waits(pauses)) != 0 {
+		t.Errorf("the build asked for the pages that skip %q, with the waits %v", skips, waits(pauses))
+	}
+	if !strings.Contains(server.Requests[0], "api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27") {
+		t.Errorf("the first request was %s", server.Requests[0])
+	}
+	source := m.Sources[0]
+	if source.Rows != 2500 || source.Pages != 3 || source.LeftOut != 250 || source.Mirror == "" || !strings.HasPrefix(source.URL, RetailPrices+"?api-version=") || source.Version != APIVersion {
+		t.Errorf("the manifest states the part as %+v", source)
+	}
+	rows := map[string][]prices.Row{}
+	for _, class := range prices.Classes {
+		if rows[class], err = prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Virtual Machines/westeurope", class+".parquet")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Of 2,500: 250 Dev/Test left out, 500 reservations, 1,750 consumption
+	// prices, of which 583 state two savings plan terms.
+	if len(rows[prices.ClassOnDemand]) != 1750 || len(rows[prices.ClassCommitment]) != 500 || len(rows[prices.ClassSavingsPlan]) != 1166 {
+		t.Errorf("the shards hold %d, %d and %d rows", len(rows[prices.ClassOnDemand]), len(rows[prices.ClassCommitment]), len(rows[prices.ClassSavingsPlan]))
+	}
+	reservation := rows[prices.ClassCommitment][slices.IndexFunc(rows[prices.ClassCommitment], func(r prices.Row) bool {
+		return r.SkuPriceId == "00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years"
+	})]
+	if reservation.UnitPrice != "503" || reservation.PriceBasis != prices.BasisTermTotal || reservation.PricingUnit != "Units" || reservation.ProviderUnit != "1 Hour" || *reservation.PurchaseDurationType != "3 Years" {
+		t.Errorf("a reservation reads %+v", reservation)
+	}
+	rate := rows[prices.ClassSavingsPlan][slices.IndexFunc(rows[prices.ClassSavingsPlan], func(r prices.Row) bool {
+		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/SavingsPlan/0/3Years"
+	})]
+	consumption := rows[prices.ClassOnDemand][slices.IndexFunc(rows[prices.ClassOnDemand], func(r prices.Row) bool {
+		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/Consumption/0"
+	})]
+	if rate.UnitPrice != "0.05" || *rate.CommitmentDiscountCategory != prices.CommitmentSpend || rate.SkuAttributes != consumption.SkuAttributes || rate.SkuId != consumption.SkuId {
+		t.Errorf("a savings plan rate reads %+v, and its consumption price %+v", rate, consumption)
+	}
+	if consumption.UnitPrice != "0.1000" || consumption.PricingUnit != "Hours" || !*consumption.IsPrimaryMeterRegion ||
+		consumption.SkuAttributes != `{"armRegionName":"westeurope","armSkuName":"Standard_D0","location":"Test Location","meterId":"00000000-0000-4000-8000-000000000000","meterName":"D0 invented","productId":"TESTPRODUCT","productName":"Invented Series","serviceFamily":"Compute","serviceId":"TESTSERVICE","serviceName":"Virtual Machines","skuId":"TESTPRODUCT/0000","skuName":"D0","unitOfMeasure":"1 Hour"}` {
+		t.Errorf("a consumption price reads %+v", consumption)
+	}
+}
+
+func TestAPageThatFailsIsAskedAgainAndOneThatKeepsFailingStopsTheBuild(t *testing.T) {
+	parts := map[[2]string][]map[string]any{{"Storage", "northeurope"}: items("Storage", "northeurope", 1500)}
+	server := &azuretest.Server{Parts: parts, Fail: map[int]int{1000: 2}, RetryAfter: "7"}
+	m, _, pauses, err := run(t, server, []string{"Storage"}, []string{"northeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := waits(pauses); !slices.Equal(got, []time.Duration{7 * time.Second, 7 * time.Second}) || m.Sources[0].Rows != 1500 {
+		t.Errorf("a page that failed twice gave the waits %v and %d prices", got, m.Sources[0].Rows)
+	}
+	server = &azuretest.Server{Parts: parts, Fail: map[int]int{1000: -1}}
+	_, out, pauses, err := run(t, server, []string{"Storage"}, []string{"northeurope"})
+	if err == nil || !strings.Contains(err.Error(), "503") || !strings.Contains(err.Error(), "$skip=1000") {
+		t.Errorf("a page that kept failing gave %v", err)
+	}
+	if got := waits(pauses); !slices.Equal(got, []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute}) {
+		t.Errorf("a page that kept failing was asked again after %v", got)
+	}
+	if entries, _ := os.ReadDir(out); len(entries) != 0 {
+		t.Errorf("a build that stopped left %d entries in its directory", len(entries))
+	}
+}
+
+func TestAPageThatRepeatsOrALastPageThatIsShortStopsTheBuild(t *testing.T) {
+	parts := map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 3200)}
+	_, _, _, err := run(t, &azuretest.Server{Parts: parts, Repeat: 2000}, []string{"Storage"}, []string{"westeurope"})
+	if err == nil || !strings.Contains(err.Error(), "a page repeats or is missed") {
+		t.Errorf("a page served twice gave %v", err)
+	}
+	_, _, _, err = run(t, &azuretest.Server{Parts: parts, Short: 50}, []string{"Storage"}, []string{"westeurope"})
+	if err == nil || !strings.Contains(err.Error(), "50 more prices after the page that named no next one") {
+		t.Errorf("a last page 50 prices short gave %v", err)
+	}
+}
+
+func TestAFilterThatMatchesNothingIsAPartWithNoPrices(t *testing.T) {
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 10)}}
+	m, _, pauses, err := run(t, server, []string{"Storage"}, []string{"Global", "westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The empty first page is asked once more, a minute later, since a
+	// throttled request has come back empty.
+	if got := waits(pauses); !slices.Equal(got, []time.Duration{time.Minute}) || len(server.Requests) != 4 {
+		t.Errorf("an empty part was asked %d times, with the waits %v", len(server.Requests), got)
+	}
+	global := m.Sources[slices.IndexFunc(m.Sources, func(s prices.Source) bool { return s.Region == "Global" })]
+	if global.Rows != 0 || global.Pages != 1 || slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Region == "Global" }) {
+		t.Errorf("the empty part reads %+v, and the shards %+v", global, m.Shards)
+	}
+	// An empty page once in the middle is asked again; the build goes on.
+	server = &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: items("Storage", "westeurope", 2100)}, Empty: map[int]bool{1000: true}}
+	if m, _, _, err = run(t, server, []string{"Storage"}, []string{"westeurope"}); err != nil || m.Sources[0].Rows != 2100 {
+		t.Errorf("a page empty once gave %v", err)
+	}
+}
+
+func TestARefusedPreviewVersionFallsBackAndSaysSo(t *testing.T) {
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items("Virtual Machines", "westeurope", 30)}, RefuseVersion: APIVersion}
+	m, _, _, err := run(t, server, []string{"Virtual Machines"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := m.Sources[0]
+	if source.Version != FallbackVersion || !strings.Contains(source.Note, "no savings plan rates") || !strings.Contains(source.URL, "api-version="+FallbackVersion) {
+		t.Errorf("the manifest states the part as %+v", source)
+	}
+	// The invented server states savings plan rates under any version; the
+	// build keeps none from an answer of a version that does not promise them.
+	if slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Class == prices.ClassSavingsPlan }) {
+		t.Errorf("savings plan rates were kept from a %s answer", FallbackVersion)
+	}
+}
+
+func TestAPriceStatedTwiceIsKeptOnceAndOneStatedTwiceWithTwoValuesRefused(t *testing.T) {
+	same := items("Storage", "westeurope", 1200)
+	same = append(same, same[4])
+	m, _, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: same}}, []string{"Storage"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Sources[0].Rows != 1201 || m.Sources[0].DuplicateRows != 1 {
+		t.Errorf("a price stated twice the same gave %d prices read and %d repeated, want 1201 and 1", m.Sources[0].Rows, m.Sources[0].DuplicateRows)
+	}
+	differ := items("Storage", "westeurope", 1200)
+	again := maps.Clone(differ[4])
+	again["retailPrice"] = json.Number("0.2")
+	differ = append(differ, again)
+	_, _, _, err = run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: differ}}, []string{"Storage"}, []string{"westeurope"})
+	if err == nil || !strings.Contains(err.Error(), "is stated twice, as prices 5 and 1201, with different values") {
+		t.Errorf("a price stated twice with two values gave %v", err)
+	}
+}
+
+func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testing.T) {
+	for number, want := range map[string]string{"6E-05": "0.00006", "1.5e2": "150", "0.10": "0.10", "12": "12"} {
+		got, err := plain(json.Number(number))
+		if err != nil || got != want {
+			t.Errorf("%s reads %q, %v; want %s", number, got, err, want)
+		}
+	}
+	if _, err := plain("-0.1"); err == nil {
+		t.Error("a negative price was read")
+	}
+}
+
+// keptHashes are the bytes the invented prices of one part build into. CI
+// runs this test on linux/amd64 and linux/arm64. The manifest is left out: it
+// names the test server's address, which changes from run to run.
+var keptHashes = map[string]string{
+	"azure/Virtual Machines/westeurope/attributes.parquet":  "5a890f986c62a2a9aa2025af2e7679b2c3e04ac13bb47a1a45ae5d6432976dc7",
+	"azure/Virtual Machines/westeurope/commitment.parquet":  "90719242bd3de21506e287057e3010b153beb46b34edbf1f05d0e8c474b5868d",
+	"azure/Virtual Machines/westeurope/ondemand.parquet":    "e80248d3705266913c4dbfe937905cee92e72980d9afa1534c930a9f6502a9c6",
+	"azure/Virtual Machines/westeurope/savingsplan.parquet": "2b5a949ca71691ed992435a8135c0a4e2fb7b71c557d04c060d5b832705b12e9",
+}
+
+func TestThePricesOfAPartGiveTheSameShardsOnEveryRunAndMachine(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(0))
+	var first map[string]string
+	for i, procs := range []int{1, 8} {
+		runtime.GOMAXPROCS(procs)
+		server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items("Virtual Machines", "westeurope", 2500)}}
+		m, _, _, err := run(t, server, []string{"Virtual Machines"}, []string{"westeurope"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		hashes := map[string]string{}
+		for _, shard := range m.Shards {
+			hashes[shard.Path] = shard.SHA256
+		}
+		if i == 0 {
+			first = hashes
+		} else if !maps.Equal(first, hashes) {
+			t.Fatalf("the second build differs from the first:\n%v\n%v", first, hashes)
+		}
+	}
+	for _, path := range slices.Sorted(maps.Keys(first)) {
+		if keptHashes[path] != first[path] {
+			t.Errorf("%s has sha256 %s on %s/%s, and the kept hash is %s", path, first[path], runtime.GOOS, runtime.GOARCH, keptHashes[path])
+		}
+	}
+	if len(first) != len(keptHashes) {
+		t.Errorf("the bundle holds %d shards, and %d hashes are kept", len(first), len(keptHashes))
+	}
+}

@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/docstest"
+	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
+	"github.com/Costroid/costroid/internal/prices/azure/azuretest"
 )
 
 // servePriceList serves an invented EC2 price list of rows records for
@@ -35,12 +37,12 @@ func TestPricesBuildsVerifiesAndLooksUpAnUnsignedBundle(t *testing.T) {
 	if last := lines[len(lines)-1]; !strings.HasPrefix(last, "unsigned: ") {
 		t.Errorf("an unsigned build's last line is %q", last)
 	}
-	if !strings.Contains(stdout, "wrote 2 shards, 16 rows") || !strings.Contains(stderr, "costroid: reading AmazonEC2 eu-central-1, ") {
+	if !strings.Contains(stdout, "wrote 2 shards and 1 attribute table, 16 rows") || !strings.Contains(stderr, "costroid: reading AmazonEC2 eu-central-1, ") {
 		t.Errorf("build printed:\n%s\nand on stderr:\n%s", stdout, stderr)
 	}
 
 	code, stdout, _ = execute(t, "prices", "verify", "prices")
-	if code != 0 || !strings.Contains(stdout, "2 shards match the manifest; the bundle is unsigned, so no signature was checked") {
+	if code != 0 || !strings.Contains(stdout, "3 shards match the manifest; the bundle is unsigned, so no signature was checked") {
 		t.Errorf("verify: exit %d:\n%s", code, stdout)
 	}
 
@@ -104,7 +106,7 @@ func TestPricesKeySignsABundleThatVerifiesOnlyWithItsPublicHalf(t *testing.T) {
 	if code != 0 || !strings.Contains(stdout, "check it offline with: costroid prices verify --trust-key ours.pub prices") {
 		t.Fatalf("a signed build: exit %d:\n%s\nstderr:\n%s", code, stdout, stderr)
 	}
-	if code, stdout, _ := execute(t, "prices", "verify", "--trust-key", "ours.pub", "prices"); code != 0 || !strings.Contains(stdout, "2 shards match the manifest, signed with key sha256:") {
+	if code, stdout, _ := execute(t, "prices", "verify", "--trust-key", "ours.pub", "prices"); code != 0 || !strings.Contains(stdout, "3 shards match the manifest, signed with key sha256:") {
 		t.Errorf("verify with the signing key: exit %d:\n%s", code, stdout)
 	}
 	if code, stdout, _ := execute(t, "prices", "verify", "--trust-key", "theirs.pub", "prices"); code != exitRejected || !strings.Contains(stdout, "not by the trust key") {
@@ -199,5 +201,56 @@ func TestPricesBuildSaysHowManyRowsItKeptOnce(t *testing.T) {
 	code, stdout, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", server.URL)
 	if code != 0 || !strings.Contains(stdout, "2 rows the price list states twice, kept once") || !strings.Contains(stdout, "8 rows") {
 		t.Errorf("build of a list that repeats two rows: exit %d:\n%s%s", code, stdout, stderr)
+	}
+}
+
+func TestPricesVerifyAndLookupRefuseABundleOfTheFirstLayoutNamingIt(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv(passwordVariable, "")
+	if code, _, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 8)); code != 0 {
+		t.Fatalf("build: exit %d:\n%s", code, stderr)
+	}
+	current, err := os.ReadFile(filepath.Join("prices", "CURRENT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := filepath.Join("prices", strings.TrimSpace(string(current)), "manifest.json")
+	text, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(manifest, []byte(strings.Replace(string(text), prices.Schema, "costroid.price-bundle/v1", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	want := "the bundle has layout costroid.price-bundle/v1, and this costroid reads costroid.price-bundle/v2: build it again with costroid prices build"
+	if code, stdout, _ := execute(t, "prices", "verify", "prices"); code != exitRejected || stdout != "fail  "+want+"\n" {
+		t.Errorf("verify of a first-layout bundle: exit %d:\n%s", code, stdout)
+	}
+	if code, stdout, _ := execute(t, "prices", "lookup", "--service", "AmazonEC2", "--region", "eu-central-1", "prices"); code != exitRejected || stdout != "no price: "+want+"\n" {
+		t.Errorf("lookup in a first-layout bundle: exit %d:\n%s", code, stdout)
+	}
+}
+
+func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv(passwordVariable, "")
+	items := make([]map[string]any, 12)
+	for i := range items {
+		items[i] = azuretest.Item("Virtual Machines", "westeurope", i)
+	}
+	server := httptest.NewServer(&azuretest.Server{Parts: map[[2]string][]map[string]any{{"Virtual Machines", "westeurope"}: items}})
+	t.Cleanup(server.Close)
+	code, stdout, stderr := execute(t, "prices", "build", "--provider", "azure", "--region", "westeurope", "--service", "Virtual Machines", "--out", "prices", "--price-list", server.URL+"/api/retail/prices")
+	if code != 0 || !strings.Contains(stdout, "azure  Virtual Machines  westeurope  savingsplan") || !strings.Contains(stdout, "1 Dev/Test price left out") {
+		t.Fatalf("an Azure build: exit %d:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
+	where := []string{"prices", "lookup", "--provider", "azure", "--service", "Virtual Machines", "--region", "westeurope", "--where", "armSkuName=Standard_D0", "--where", "skuId=TESTPRODUCT/0000"}
+	code, stdout, _ = execute(t, append(where, "prices")...)
+	if code != 0 || !strings.Contains(stdout, "UnitPrice                 0.1000") {
+		t.Errorf("an on-demand lookup: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, append(where, "--class", "savingsplan", "--term", "term=3 Years", "prices")...)
+	if code != 0 || !strings.Contains(stdout, "UnitPrice                   0.05") || !strings.Contains(stdout, "CommitmentDiscountCategory  Spend") {
+		t.Errorf("a savings plan lookup: exit %d:\n%s", code, stdout)
 	}
 }

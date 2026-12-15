@@ -23,10 +23,24 @@ const (
 	ChargeUsage    = "Usage"
 	ChargePurchase = "Purchase"
 
-	// ClassOnDemand and ClassCommitment name a shard's charge class and a
-	// row's x_CostroidChargeClass.
-	ClassOnDemand   = "ondemand"
-	ClassCommitment = "commitment"
+	// ClassOnDemand, ClassCommitment and ClassSavingsPlan name a shard's
+	// charge class and a row's x_CostroidChargeClass. A savings plan's rate is
+	// a price a lookup gives only when asked for that class by name.
+	ClassOnDemand    = "ondemand"
+	ClassCommitment  = "commitment"
+	ClassSavingsPlan = "savingsplan"
+
+	// CommitmentSpend is FOCUS's commitment category of a plan that commits
+	// to an amount an hour, as a savings plan does; CommitmentUsage of one
+	// that commits to a resource, as a reservation does.
+	CommitmentSpend = "Spend"
+	CommitmentUsage = "Usage"
+
+	// BasisPerUnit and BasisTermTotal say what UnitPrice is a price of: one
+	// PricingUnit, or the whole term of a purchase, as Azure states a
+	// reservation's price even where its unit reads "1 Hour".
+	BasisPerUnit   = "per-unit"
+	BasisTermTotal = "term-total"
 
 	currencyUSD = "USD"
 	payable     = "Payable"
@@ -37,7 +51,7 @@ const (
 
 // Classes are the charge classes a build writes, in the order a bundle lists
 // them.
-var Classes = []string{ClassCommitment, ClassOnDemand}
+var Classes = []string{ClassCommitment, ClassOnDemand, ClassSavingsPlan}
 
 // Row is one price: a FOCUS 1.5 SkuPrice row and the columns that say where
 // it came from. Every amount is a decimal string as the provider wrote it, and
@@ -74,9 +88,18 @@ type Row struct {
 	// UnitRefusal, when set, says why PricingUnit is the provider's text and
 	// not a FOCUS unit. A lookup that reaches such a row is refused.
 	UnitRefusal *string `parquet:"x_CostroidUnitRefusal,optional"`
+	// PriceBasis says whether UnitPrice prices one PricingUnit or the whole
+	// term: BasisPerUnit or BasisTermTotal.
+	PriceBasis string `parquet:"x_CostroidPriceBasis"`
+	// IsPrimaryMeterRegion is Azure's flag of a meter the bill charges in
+	// this region; null where the provider states none.
+	IsPrimaryMeterRegion *bool `parquet:"x_CostroidIsPrimaryMeterRegion,optional"`
 	// SkuAttributes is every product attribute the provider states, as a JSON
-	// object with sorted keys.
-	SkuAttributes string `parquet:"x_CostroidSkuAttributes"`
+	// object with sorted keys. A shard holds it once for each distinct object,
+	// in the attribute table beside it, and a row holds the object's place in
+	// that table, AttrSetId.
+	SkuAttributes string `parquet:"-"`
+	AttrSetId     int64  `parquet:"x_CostroidAttrSetId"`
 	// TermAttributes is every term attribute the FOCUS columns do not hold,
 	// as a JSON object with sorted keys.
 	TermAttributes string `parquet:"x_CostroidTermAttributes"`
@@ -94,6 +117,7 @@ func NewListRow() Row {
 		PricingCurrency:         currencyUSD,
 		PricingCurrencyCategory: payable,
 		UnitPriceType:           listPrice,
+		PriceBasis:              BasisPerUnit,
 		SkuPriceEligibility:     publicEligibility,
 	}
 }
@@ -109,7 +133,7 @@ func (r *Row) Check() error {
 		{"ServiceProviderName", r.ServiceProviderName}, {"SkuId", r.SkuId}, {"SkuPriceCreated", r.SkuPriceCreated},
 		{"SkuPriceDescription", r.SkuPriceDescription}, {"SkuPriceEligibility", r.SkuPriceEligibility},
 		{"SkuPriceId", r.SkuPriceId}, {"SkuPriceLastUpdated", r.SkuPriceLastUpdated}, {"UnitPrice", r.UnitPrice},
-		{"UnitPriceType", r.UnitPriceType}, {"x_CostroidChargeClass", r.ChargeClass},
+		{"UnitPriceType", r.UnitPriceType}, {"x_CostroidChargeClass", r.ChargeClass}, {"x_CostroidPriceBasis", r.PriceBasis},
 		{"x_CostroidSourceUrl", r.SourceUrl}, {"x_CostroidSourceVersion", r.SourceVersion},
 	} {
 		if column.value == "" {
@@ -138,6 +162,9 @@ func (r *Row) Check() error {
 	}
 	if r.ChargeCategory == ChargeUsage && (r.PurchaseDurationType != nil || r.PurchasePaymentModel != nil) {
 		return fmt.Errorf("price %s is a usage price with a purchase term", r.SkuPriceId)
+	}
+	if r.PriceBasis != BasisPerUnit && r.PriceBasis != BasisTermTotal {
+		return fmt.Errorf("price %s has x_CostroidPriceBasis %q, not %s or %s", r.SkuPriceId, r.PriceBasis, BasisPerUnit, BasisTermTotal)
 	}
 	if r.ChargeCategory == ChargePurchase && r.PurchasePaymentModel == nil {
 		return fmt.Errorf("price %s is a purchase with no PurchasePaymentModel", r.SkuPriceId)

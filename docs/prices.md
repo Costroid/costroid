@@ -1,8 +1,8 @@
 # Build cloud price shards on your own machine
 
-`costroid prices build` reads a cloud provider's public price list and writes it as Parquet shards, one for each service, region and class, with a manifest that states each shard's SHA-256 and where every price came from. `costroid prices verify` checks a bundle against its manifest with no network, and `costroid prices lookup` answers the one price a description matches. Costroid publishes no prices: you build the shards from the provider's own list, and they stay where you build them.
+`costroid prices build` reads a cloud provider's public price list and writes it as Parquet shards, one for each service, region and class, beside one table of product attributes for each service and region, with a manifest that states each shard's SHA-256 and where every price came from. `costroid prices verify` checks a bundle against its manifest with no network, and `costroid prices lookup` answers the one price a description matches. Costroid publishes no prices: you build the shards from the provider's own list, and they stay where you build them.
 
-This release builds the list prices of AWS. AWS's price list needs no account and no key.
+This release builds the list prices of AWS and of Azure. Neither provider's price list needs an account or a key.
 
 ## Build a bundle
 
@@ -15,10 +15,10 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 | `--region REGION` | The region codes to read, comma-separated. Required: every region of AWS together is several gigabytes |
 | `--out DIR` | The directory the bundle goes to |
 | `--service NAME` | AWS's service codes to read, comma-separated. Unless given: `AWSDataTransfer`, `AWSELB`, `AWSLambda`, `AmazonCloudWatch`, `AmazonEC2`, `AmazonEKS`, `AmazonRDS`, `AmazonS3` and `AmazonVPC` |
-| `--class CLASS` | `ondemand`, `commitment` or both, comma-separated. Both unless given. `commitment` holds Reserved Instance prices |
+| `--class CLASS` | `ondemand`, `commitment` and `savingsplan`, comma-separated. All three unless given. `commitment` holds Reserved Instance prices, `savingsplan` the rates of Savings Plans. `--class ondemand,commitment` leaves the Savings Plans files out |
 | `--sign-key FILE` | A cosign private key that signs the manifest, as [Sign a bundle](#sign-a-bundle) describes |
 | `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out |
-| `--provider NAME` | The provider: `aws` |
+| `--provider NAME` | `aws` unless given, or `azure`, as [Build Azure's prices](#build-azures-prices) describes |
 
 `build` reads AWS's offer index, then each service's region index, then one CSV file for each service and region. It reads each file once, as a stream, and writes each row as it reads it, so a file of 280 MB never sits in memory whole. It reads four files at a time.
 
@@ -26,26 +26,58 @@ A service that publishes no price list for a region is named, in the table `buil
 
 The bundle goes to a directory of its own, `DIR/<bundle id>`, whose name is the first 16 hexadecimal digits of a SHA-256 over its shards. `DIR/CURRENT` names it once every file is written. A build that stops, for any reason, leaves no shard and no manifest behind, and `CURRENT` names the bundle it named before. `build` keeps the bundle in use and the one before it. Of an older bundle it removes only the files that bundle's own manifest names, then each of its directories left empty, so a file of yours in `DIR` is never removed.
 
+For `savingsplan`, `build` reads the Savings Plans file of each region from the index each service's offer names: the Compute Savings Plans file for `AmazonEC2`, which also covers Lambda and Fargate, and the Database Savings Plans file for `AmazonRDS`. Each rate goes to the shard of the service and region it discounts, and takes the product attributes of the SKU it discounts, so a rate and the on-demand price it discounts share a `SkuId` and an attribute set. A rate whose SKU the service's own price list does not state is kept with the attributes the rate names, and `build` counts it. A rate for a service or region the build was not asked for is left out and counted. On 2026-12-15, in `eu-central-1`, the Compute Savings Plans file was 280 MB with 775,739 rates, of which 98.2% joined an EC2 SKU. A build of `AmazonEC2` and `AmazonRDS` there took 11 s and wrote 12.4 MB without Savings Plans, and 29 s and 19.6 MB with them.
+
+A build runs under a soft memory limit of 768 MiB, unless `GOMEMLIMIT` names another. The build above peaked at 817 MB of resident memory.
+
 When the connection drops, `build` asks for the rest of the file from the byte it stopped at, up to three times, after 1 s, 4 s and 16 s. It asks with the file's ETag, so a file that changed in between ends the build, and its two halves are never joined.
+
+Each price names the file at AWS it was read from, even when `--price-list` names a mirror. The manifest names the mirror beside each file. The same files give the same shards from AWS or from a mirror, in any row order.
+
+## Build Azure's prices
+
+```sh
+costroid prices build --provider azure --region westeurope --out azure-prices
+```
+
+`build --provider azure` reads the [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) at `https://prices.azure.com/api/retail/prices`, one service and region at a time, filtered by `serviceName` and `armRegionName`. Unless `--service` is given, it reads `Application Gateway`, `Azure App Service`, `Azure Database for MySQL`, `Azure Database for PostgreSQL`, `Azure Kubernetes Service`, `Bandwidth`, `Load Balancer`, `SQL Database`, `Storage`, `Virtual Machines` and `Virtual Network`. Service names are case-sensitive. `--price-list` names a mirror of the API's URL.
+
+The API answers up to 1,000 prices a page. `build` asks for one page a second and proves it read every page: each next-page link must skip exactly the prices read so far, under the same filter and version, and a request past the last page must answer none. A page that fails, with 429, a 5xx status or a dropped connection, is asked again after 1, 2 and 4 minutes, or after the wait the API states in `Retry-After`. A page that comes back empty after a full one is asked again the same way, as the API has answered a throttled request with an empty page. A first page that is empty twice is a service and region with no prices, which `build` names.
+
+`build` reads with API version `2023-01-01-preview`, the one version that states Savings Plans rates. When the API refuses that version, `build` reads with `2021-10-01`, writes no `savingsplan` shard, and says so in its table and in the manifest's `note`.
+
+A `Consumption` price goes to `ondemand`. A `Reservation` price goes to `commitment` with `x_CostroidPriceBasis` `term-total`, because Azure states a reservation's price for its whole term. Each Savings Plans term of a consumption price goes to `savingsplan`. `DevTestConsumption` prices, which only Dev/Test subscriptions pay, go to no shard, and `build` counts them. A price stated twice the same is kept once and counted; one stated twice with different values stops the build. `SkuId` is the meter id, and `SkuPriceId` joins the meter, the SKU, the price type, the tier and the term.
 
 ## What a shard holds
 
-Each shard is a Parquet file of the rows of FOCUS 1.5's SkuPrice dataset, which FOCUS 1.5 publishes as a preview, with Costroid's own columns beside them. Every amount is a decimal string as AWS wrote it, never a float, and every time is UTC, as `2006-01-02T15:04:05Z`.
+Each shard is a Parquet file of the rows of FOCUS 1.5's SkuPrice dataset, which FOCUS 1.5 publishes as a preview, with Costroid's own columns beside them. Every amount is a decimal string as the provider wrote it, never a float, and every time is UTC, as `2006-01-02T15:04:05Z`. Azure's amounts written with an exponent, such as `6E-05`, are written out, as `0.00006`.
 
 | Column | What it holds |
 | ------ | ------------- |
 | `SkuPriceId` | AWS's rate code, one per price |
-| `SkuId` | AWS's SKU |
+| `SkuId` | AWS's SKU, or Azure's meter id. A Savings Plans rate names the SKU it discounts |
 | `UnitPrice`, `PricingCurrency` | The price per unit, in USD |
 | `PricingUnit` | The unit in FOCUS's form, such as `Hours` or `GB-Months` |
 | `QuantityTierMinimum`, `QuantityTierMaximum` | The tier the price applies to. An upfront fee's tier starts at 0. A tier with no top has no maximum |
-| `ChargeCategory` | `Usage` for an on-demand price, `Purchase` for a reservation's fee |
-| `CommitmentDiscountCategory`, `PurchaseDurationType`, `PurchasePaymentModel` | A reservation's kind, length and payment option |
+| `ChargeCategory` | `Usage` for an on-demand price or a Savings Plans rate, `Purchase` for a reservation's fee |
+| `CommitmentDiscountCategory`, `PurchaseDurationType`, `PurchasePaymentModel` | A reservation's kind, length and payment option. A Savings Plans rate is `Spend` |
 | `SkuPriceEffectiveStart`, `SkuPriceCreated`, `SkuPriceLastUpdated` | The price's effective day, and the publication time of the file it came from |
-| `x_CostroidProviderUnit` | The unit as AWS wrote it |
+| `x_CostroidPriceBasis` | `per-unit` for a price per `PricingUnit`, or `term-total` for a price that buys the whole term, as an AWS reservation's upfront fee or an Azure reservation |
+| `x_CostroidProviderUnit` | The unit as the provider wrote it |
+| `x_CostroidIsPrimaryMeterRegion` | Azure's `isPrimaryMeterRegion`, empty for AWS |
 | `x_CostroidUnitRefusal` | Why `PricingUnit` holds AWS's unit as written, when Costroid does not map it. A lookup that reaches such a price refuses it |
-| `x_CostroidSkuAttributes`, `x_CostroidTermAttributes` | Every product attribute, and every term attribute FOCUS's columns do not hold, as a JSON object with sorted keys |
+| `x_CostroidAttrSetId` | The product attributes, by their row in `attributes.parquet` |
+| `x_CostroidTermAttributes` | Every term attribute FOCUS's columns do not hold, as a JSON object with sorted keys |
 | `x_CostroidSourceUrl`, `x_CostroidSourceVersion` | The file the price was read from and the version it states |
+
+Most SKUs share their product attributes with other prices: in `eu-central-1`, 364,083 EC2 prices named 105,557 sets of them on 2026-12-15. Each service and region's `attributes.parquet` holds each set once, as `x_CostroidSkuAttributes`, a JSON object with sorted keys, beside its `x_CostroidAttrSetId`. A shard's rows are sorted by attribute set, so a lookup reads only the row groups of the sets that match: a lookup in EC2's shards of `eu-central-1` peaked at 115 MB of resident memory on 2026-12-15. To read prices with their attributes, join the two files on `x_CostroidAttrSetId`. With DuckDB 2.0.1, on 2026-12-15:
+
+```sql
+SELECT p.SkuPriceId, p.UnitPrice, p.PricingUnit, a.x_CostroidSkuAttributes
+FROM 'ondemand.parquet' AS p
+JOIN 'attributes.parquet' AS a USING (x_CostroidAttrSetId)
+WHERE json_extract_string(a.x_CostroidSkuAttributes, '$."Instance Type"') = 'm7i.large';
+```
 
 A column AWS adds to its product attributes is carried into `x_CostroidSkuAttributes` by its name. A column AWS adds among the term columns, before `Product Family`, refuses the file and names the column, because a term column can change what a price means.
 
@@ -76,7 +108,7 @@ A build with no `--sign-key` writes an unsigned bundle and says so on its last l
 costroid prices verify --trust-key costroid-prices.pub prices
 ```
 
-`verify` checks each shard's size, SHA-256 and row count against the manifest, and prints `ok` or `fail` for each. It exits 1 when one does not match, and names the shard. With `--trust-key FILE`, it checks the signature over the manifest's bytes before it reads them, and refuses, with exit code 1, a bundle that is unsigned, that another key signed, or whose manifest or signature changed. Without it, `verify` checks the hashes and says whether the bundle names a key that was not checked.
+`verify` checks each shard's size, SHA-256 and row count against the manifest, and that each shard's rows are in order and name an attribute set its table holds, and prints `ok` or `fail` for each. It exits 1 when one does not match, and names the shard. A bundle an earlier release built, in an older layout, is refused with a line that names its layout, and exits 1: build it again. With `--trust-key FILE`, it checks the signature over the manifest's bytes before it reads them, and refuses, with exit code 1, a bundle that is unsigned, that another key signed, or whose manifest or signature changed. Without it, `verify` checks the hashes and says whether the bundle names a key that was not checked.
 
 
 ## Look up a price
@@ -94,8 +126,9 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
 | Flag | What it does |
 | ---- | ------------ |
 | `--service NAME`, `--region REGION` | The shard to read. Both are required |
-| `--class CLASS` | `ondemand` or `commitment`. `ondemand` unless given |
-| `--where KEY=VALUE` | A product attribute the price must state, by the name in `x_CostroidSkuAttributes`, which is the name of AWS's column. Repeat it for each attribute |
+| `--provider NAME` | `aws` unless given, or `azure` |
+| `--class CLASS` | `ondemand`, `commitment` or `savingsplan`. `ondemand` unless given, so a Savings Plans rate is never the answer unless asked for |
+| `--where KEY=VALUE` | A product attribute the price must state, by the name in `x_CostroidSkuAttributes`: AWS's column name, or Azure's field name, such as `armSkuName=Standard_D2s_v5`. Repeat it for each attribute |
 | `--term KEY=VALUE` | A term attribute the price must state, by the name in `x_CostroidTermAttributes`, such as `PurchaseOption=No Upfront` |
 | `--tier-minimum N` | The `QuantityTierMinimum` of the tier, for a price with tiers |
 | `--at TIME` | The moment the price must hold at, as `2026-12-15T00:00:00Z` |
@@ -105,6 +138,6 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
 
 ## The manifest
 
-`manifest.json` holds, in this order: the format, `costroid.price-bundle/v1`; the bundle id; the FOCUS version and dataset; the Costroid build that wrote it; the build time; the currency, USD; what was asked for; each file read, with its URL, version, publication date, ETag, size, SHA-256, the time it was read and AWS's disclaimer; each service and region with no price list; each shard, with its path, rows, size and SHA-256; and the signing key's SHA-256 and algorithm, or `null`.
+`manifest.json` holds, in this order: the format, `costroid.price-bundle/v2`; the bundle id; the FOCUS version and dataset; the Costroid build that wrote it; the build time; the currency, USD; what was asked for; each file read, with the provider's URL, the mirror it was read from, version, publication date, ETag, size, SHA-256, the time it was read, the provider's disclaimer, the prices it states and the pages it was read in, the prices kept once, left out or unjoined, and a note when it was read in another way; each service and region with no price list; each shard and attribute table, with its path, rows, size and SHA-256; and the signing key's SHA-256 and algorithm, or `null`.
 
 The same price lists, read with the same release of Costroid, give the same shards, byte for byte. Only the build time and the times each file was read change the manifest.

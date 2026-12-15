@@ -66,6 +66,38 @@ func File(service, region string, rows int, header []string, record func(region 
 	return out.Bytes()
 }
 
+// PlanHeader is the header row of an invented savings plan file.
+var PlanHeader = []string{
+	"SKU", "RateCode", "Unit", "EffectiveDate", "DiscountedRate", "Currency",
+	"DiscountedSKU", "DiscountedServiceCode", "DiscountedUsageType", "DiscountedOperation",
+	"PurchaseOption", "LeaseContractLength", "LeaseContractLengthUnit",
+	"ServiceCode", "UsageType", "Operation", "Description", "Instance Family",
+	"Location", "Location Type", "Granularity", "Product Family",
+	"DiscountedRegionCode", "DiscountedInstanceType",
+}
+
+// PlanRecord is one invented rate of a savings plan: it discounts the
+// on-demand price of Record's SKU n/6 under one of six plans.
+func PlanRecord(region string, n int) []string {
+	discounted := fmt.Sprintf("TESTSKU%09d", n/6)
+	instance := []string{"m7i.large", "m7i.xlarge", "c7i.large", "r7i.large"}[(n/6)%4]
+	kind := []string{"ComputeSavingsPlans", "EC2InstanceSavingsPlans"}[n%2]
+	option := []string{"No Upfront", "Partial Upfront", "All Upfront"}[(n/2)%3]
+	plan := fmt.Sprintf("TESTPLAN%08d", n%6)
+	return []string{plan, plan + "." + discounted, "Hrs", "2026-11-01T00:00:00Z", fmt.Sprintf("0.0%04d", 500+n%499), "USD",
+		discounted, "AmazonEC2", "TST-BoxUsage:" + instance, "RunInstances", option, "1", "year",
+		"ComputeSavingsPlans", "TST-SP:1yr" + strings.ReplaceAll(option, " ", ""), "", "1 year " + option + " plan, invented", "",
+		"Test Region", "AWS Region", "hourly", kind, region, instance}
+}
+
+// Plan is a savings plan offer: the services it discounts and its file of
+// each region.
+type Plan struct {
+	Offer    string
+	Services []string
+	Files    map[string][]byte
+}
+
 // PriceList serves an offer index, one region index per service and the
 // Files, as AWS lays them out.
 type PriceList struct {
@@ -73,8 +105,9 @@ type PriceList struct {
 	Files map[string][]byte
 }
 
-// NewPriceList serves files, by service and region.
-func NewPriceList(Files map[[2]string][]byte) *PriceList {
+// NewPriceList serves files, by service and region, and the savings plan
+// offers plans.
+func NewPriceList(Files map[[2]string][]byte, plans ...Plan) *PriceList {
 	p := &PriceList{Files: map[string][]byte{}}
 	services := map[string][]string{}
 	for key, body := range Files {
@@ -82,9 +115,26 @@ func NewPriceList(Files map[[2]string][]byte) *PriceList {
 		services[service] = append(services[service], region)
 		p.Files[fmt.Sprintf("/offers/v1.0/aws/%s/%s/%s/index.csv", service, Version, region)] = body
 	}
+	planOf := map[string]string{}
+	for _, plan := range plans {
+		var entries []string
+		for region, body := range plan.Files {
+			entries = append(entries, fmt.Sprintf(`{"regionCode": %q, "versionUrl": "/savingsPlan/v1.0/aws/%s/%s/%s/index.json"}`, region, plan.Offer, Version, region))
+			p.Files[fmt.Sprintf("/savingsPlan/v1.0/aws/%s/%s/%s/index.csv", plan.Offer, Version, region)] = body
+		}
+		index := "/savingsPlan/v1.0/aws/" + plan.Offer + "/current/region_index.json"
+		p.Files[index] = []byte(`{"regions": [` + strings.Join(entries, ", ") + `]}`)
+		for _, service := range plan.Services {
+			planOf[service] = index
+		}
+	}
 	var offers []string
 	for service, regions := range services {
-		offers = append(offers, fmt.Sprintf(`%q: {"offerCode": %q, "currentRegionIndexUrl": "/offers/v1.0/aws/%s/current/region_index.json"}`, service, service, service))
+		planIndex := ""
+		if index, ok := planOf[service]; ok {
+			planIndex = fmt.Sprintf(`, "currentSavingsPlanIndexUrl": %q`, index)
+		}
+		offers = append(offers, fmt.Sprintf(`%q: {"offerCode": %q, "currentRegionIndexUrl": "/offers/v1.0/aws/%s/current/region_index.json"%s}`, service, service, service, planIndex))
 		var entries []string
 		for _, region := range regions {
 			entries = append(entries, fmt.Sprintf(`%q: {"regionCode": %q, "currentVersionUrl": "/offers/v1.0/aws/%s/%s/%s/index.json"}`, region, region, service, Version, region))

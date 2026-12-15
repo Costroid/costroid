@@ -11,8 +11,10 @@ import (
 	"strings"
 )
 
-// Schema names the bundle format a manifest describes.
-const Schema = "costroid.price-bundle/v1"
+// Schema names the bundle layout a manifest describes. Layout 2 holds each
+// group's product attributes once, in an attribute table beside its shards,
+// and sorts the rows; a bundle of layout 1 is built again, not read.
+const Schema = "costroid.price-bundle/v2"
 
 // Manifest says what a bundle holds and where each price came from. Its
 // fields keep the order below, so the same bundle gives the same bytes.
@@ -59,9 +61,13 @@ type Request struct {
 	Classes  []string `json:"classes"`
 }
 
-// Source is one price list file the build read.
+// Source is one price list file the build read, or for Azure one part of
+// the price list, read page by page.
 type Source struct {
+	// URL is where the provider publishes the file. Mirror, when set, is the
+	// base URL it was read from instead.
 	URL             string `json:"url"`
+	Mirror          string `json:"mirror"`
 	Service         string `json:"service"`
 	Region          string `json:"region"`
 	Version         string `json:"version"`
@@ -76,6 +82,24 @@ type Source struct {
 	// DuplicateRows counts the rows that repeat an earlier row of the file
 	// byte for byte, which the build kept once.
 	DuplicateRows int64 `json:"duplicate_rows"`
+	// Rows counts the prices the file states, and Pages the pages it was
+	// read in, where the provider pages its answer.
+	Rows  int64 `json:"rows"`
+	Pages int64 `json:"pages"`
+	// Unjoined counts the savings plan rates whose SKU the service's own price
+	// list does not state, kept with the attributes the rate states.
+	Unjoined int64 `json:"unjoined_rates"`
+	// LeftOut counts the prices of a kind no shard holds, such as Azure's
+	// Dev/Test prices, which only Dev/Test subscriptions pay.
+	LeftOut int64 `json:"left_out"`
+	// SavingsPlans says the file states savings plan rates, which sit in the
+	// shards of the services they discount; NotAsked counts its rates for a
+	// service or region the build was not asked for, which no shard holds.
+	SavingsPlans bool  `json:"savings_plans"`
+	NotAsked     int64 `json:"not_asked"`
+	// Note says how the file was read when that differs from the usual
+	// way, such as an older API version after the pinned one failed.
+	Note string `json:"note"`
 }
 
 // Absent is a service and region the provider has no price list for, and the
@@ -132,17 +156,35 @@ func (m *Manifest) Marshal() ([]byte, error) {
 	return append(text, '\n'), nil
 }
 
+// LayoutMismatch is a bundle of another layout than this build reads.
+type LayoutMismatch struct {
+	Schema string
+}
+
+func (e *LayoutMismatch) Error() string {
+	return fmt.Sprintf("the bundle has layout %s, and this costroid reads %s: build it again with costroid prices build", e.Schema, Schema)
+}
+
 // parseManifest reads a manifest and refuses one this build cannot trust the
 // shape of.
 func parseManifest(text []byte) (*Manifest, error) {
+	var layout struct {
+		Schema string `json:"schema"`
+	}
+	if err := json.Unmarshal(text, &layout); err != nil {
+		return nil, fmt.Errorf("not a price bundle manifest: %w", err)
+	}
+	if layout.Schema != Schema {
+		if strings.HasPrefix(layout.Schema, "costroid.price-bundle/") {
+			return nil, &LayoutMismatch{Schema: layout.Schema}
+		}
+		return nil, fmt.Errorf("not a price bundle manifest: its schema is %q", layout.Schema)
+	}
 	decoder := json.NewDecoder(bytes.NewReader(text))
 	decoder.DisallowUnknownFields()
 	var m Manifest
 	if err := decoder.Decode(&m); err != nil {
 		return nil, fmt.Errorf("not a price bundle manifest: %w", err)
-	}
-	if m.Schema != Schema {
-		return nil, fmt.Errorf("a manifest of %q, and this build reads %s", m.Schema, Schema)
 	}
 	if m.PricingCurrency != currencyUSD {
 		return nil, fmt.Errorf("a manifest in %q, and bundles hold USD list prices", m.PricingCurrency)
@@ -157,6 +199,11 @@ func parseManifest(text []byte) (*Manifest, error) {
 			return nil, fmt.Errorf("the manifest names the shard %q under another provider, service, region or class", shard.Path)
 		}
 		seen[clean] = true
+	}
+	for _, shard := range m.Shards {
+		if shard.Class != AttributesClass && !seen[ShardPath(shard.Provider, shard.Service, shard.Region, AttributesClass)] {
+			return nil, fmt.Errorf("the manifest names the shard %q and no attribute table beside it", shard.Path)
+		}
 	}
 	if !slices.IsSortedFunc(m.Shards, func(a, b Shard) int { return strings.Compare(a.Path, b.Path) }) {
 		return nil, fmt.Errorf("the manifest lists its shards out of order")
