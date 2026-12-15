@@ -307,7 +307,7 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 
 // stated remembers each price a file states, by the first half of its rate
 // code's SHA-256, with the first half of its record's SHA-256 and its line: 36
-// bytes a price, so EC2's 364,083 prices in Frankfurt need about 13 MB with
+// bytes a price, so EC2's 364,083 prices in Frankfurt need about 13 MB before
 // the map's own room.
 type stated map[[16]byte]statedPrice
 
