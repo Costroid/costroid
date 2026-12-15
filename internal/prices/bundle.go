@@ -1,0 +1,321 @@
+package prices
+
+import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+)
+
+// The files of a bundle directory, and the file beside the bundles that names
+// the one in use.
+const (
+	ManifestFile  = "manifest.json"
+	SignatureFile = "manifest.sig"
+	CurrentFile   = "CURRENT"
+	stagingPrefix = ".build-"
+)
+
+// Builder writes a bundle into a directory of its own beside the bundles of
+// out, and puts it in use only when Finish has written every file. A build
+// that stops leaves no file of its own behind once Abort runs.
+type Builder struct {
+	out     string
+	staging string
+
+	mu     sync.Mutex
+	shards []Shard
+}
+
+// NewBuilder starts a bundle under out, which it creates when it is not there.
+func NewBuilder(out string) (*Builder, error) {
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return nil, err
+	}
+	staging, err := os.MkdirTemp(out, stagingPrefix)
+	if err != nil {
+		return nil, err
+	}
+	return &Builder{out: out, staging: staging}, nil
+}
+
+// ShardFile is one shard being written to the bundle.
+type ShardFile struct {
+	*ShardWriter
+	file    *os.File
+	entry   Shard
+	builder *Builder
+}
+
+// Create starts the shard that entry names. Close adds it to the bundle.
+func (b *Builder) Create(entry Shard) (*ShardFile, error) {
+	entry.Path = ShardPath(entry.Provider, entry.Service, entry.Region, entry.Class)
+	entry.MediaType = MediaType
+	name := filepath.Join(b.staging, filepath.FromSlash(entry.Path))
+	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		return nil, err
+	}
+	file, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	return &ShardFile{ShardWriter: NewShardWriter(file), file: file, entry: entry, builder: b}, nil
+}
+
+// Close ends the shard and records it for the manifest. A shard with no rows
+// is removed and left out.
+func (s *ShardFile) Close() error {
+	written, err := s.ShardWriter.Close()
+	if closeErr := s.file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if written.Rows == 0 {
+		return os.Remove(s.file.Name())
+	}
+	s.entry.Bytes, s.entry.Rows, s.entry.SHA256 = written.Bytes, written.Rows, written.SHA256
+	s.builder.mu.Lock()
+	s.builder.shards = append(s.builder.shards, s.entry)
+	s.builder.mu.Unlock()
+	return nil
+}
+
+// Discard closes a shard that will not be finished. The builder's Abort
+// removes its file.
+func (s *ShardFile) Discard() {
+	s.file.Close()
+}
+
+// Finish writes the manifest, signs it when key is not nil, and puts the
+// bundle in use. m gives every field but the shards, the bundle id and the
+// signer, which Finish sets. It answers the manifest as written.
+func (b *Builder) Finish(m Manifest, key *ecdsa.PrivateKey) (*Manifest, error) {
+	m.Schema, m.Focus, m.PricingCurrency = Schema, TheFocus, currencyUSD
+	// An empty list is written as [], never as null.
+	if m.Sources == nil {
+		m.Sources = []Source{}
+	}
+	if m.Absent == nil {
+		m.Absent = []Absent{}
+	}
+	m.Shards = slices.SortedFunc(slices.Values(b.shards), func(a, b Shard) int { return strings.Compare(a.Path, b.Path) })
+	m.BundleID = bundleID(m.Shards)
+	if key != nil {
+		m.Signer = &Signer{Algorithm: SignatureAlgorithm, KeySHA256: KeyID(&key.PublicKey)}
+	}
+	text, err := m.Marshal()
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(b.staging, ManifestFile), text, 0o644); err != nil {
+		return nil, err
+	}
+	if key != nil {
+		signature, err := Sign(key, text)
+		if err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(filepath.Join(b.staging, SignatureFile), append(signature, '\n'), 0o644); err != nil {
+			return nil, err
+		}
+	}
+	if err := b.use(m.BundleID); err != nil {
+		return nil, err
+	}
+	return &m, nil
+}
+
+// use moves the staged bundle to its id, names it in CURRENT and removes every
+// bundle but it and the one in use before.
+func (b *Builder) use(id string) error {
+	before, _ := readCurrent(b.out)
+	final := filepath.Join(b.out, id)
+	if _, err := os.Stat(final); err == nil {
+		// The same prices again: the new manifest says when they were read.
+		old := b.staging + ".old"
+		if err := os.Rename(final, old); err != nil {
+			return err
+		}
+		defer os.RemoveAll(old)
+	}
+	// MkdirTemp made the directory for its owner alone; a bundle is read by
+	// whoever reads the prices.
+	if err := os.Chmod(b.staging, 0o755); err != nil {
+		return err
+	}
+	if err := os.Rename(b.staging, final); err != nil {
+		return err
+	}
+	b.staging = ""
+	current := filepath.Join(b.out, CurrentFile)
+	if err := os.WriteFile(current+".new", []byte(id+"\n"), 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(current+".new", current); err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(b.out)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() && name != id && name != before && !strings.HasPrefix(name, ".") {
+			if _, err := os.Stat(filepath.Join(b.out, name, ManifestFile)); err == nil {
+				if err := os.RemoveAll(filepath.Join(b.out, name)); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// Abort removes everything the build wrote. After Finish it does nothing.
+func (b *Builder) Abort() {
+	if b.staging != "" {
+		os.RemoveAll(b.staging)
+		b.staging = ""
+	}
+}
+
+func readCurrent(out string) (string, error) {
+	text, err := os.ReadFile(filepath.Join(out, CurrentFile))
+	if err != nil {
+		return "", err
+	}
+	id := strings.TrimSpace(string(text))
+	if id == "" || strings.ContainsAny(id, `/\.`) {
+		return "", fmt.Errorf("%s names no bundle", filepath.Join(out, CurrentFile))
+	}
+	return id, nil
+}
+
+// Bundle is a bundle opened for reading. Its manifest is checked, and its
+// signature when a trust key was named; each shard is checked against the
+// manifest before a row of it is read.
+type Bundle struct {
+	Dir      string
+	Manifest *Manifest
+	// Checked says the signature was checked against a trust key. A bundle
+	// opened with no trust key is read on its hashes alone.
+	Checked bool
+	// ManifestSHA256 names the exact manifest the prices came from.
+	ManifestSHA256 string
+
+	mu     sync.Mutex
+	loaded map[string]*shardIndex
+}
+
+// SignatureMismatch is a bundle the trust key does not vouch for: unsigned,
+// signed by another key, or holding a signature that does not match.
+type SignatureMismatch struct {
+	Reason string
+}
+
+func (e *SignatureMismatch) Error() string { return e.Reason }
+
+// Open reads the bundle at dir: a bundle's own directory, or the directory a
+// build wrote to, whose CURRENT names the bundle in use. With a trust key it
+// refuses a bundle that key did not sign.
+func Open(dir string, trust *ecdsa.PublicKey) (*Bundle, error) {
+	if _, err := os.Stat(filepath.Join(dir, ManifestFile)); errors.Is(err, fs.ErrNotExist) {
+		id, err := readCurrent(dir)
+		if err != nil {
+			return nil, err
+		}
+		dir = filepath.Join(dir, id)
+	}
+	text, err := os.ReadFile(filepath.Join(dir, ManifestFile))
+	if err != nil {
+		return nil, err
+	}
+	m, err := parseManifest(text)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(text)
+	bundle := &Bundle{Dir: dir, Manifest: m, ManifestSHA256: hex.EncodeToString(sum[:]), loaded: map[string]*shardIndex{}}
+	if trust == nil {
+		return bundle, nil
+	}
+	if m.Signer == nil {
+		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s is unsigned, and a trust key was named", m.BundleID)}
+	}
+	if m.Signer.Algorithm != SignatureAlgorithm || m.Signer.KeySHA256 != KeyID(trust) {
+		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s was signed by key sha256:%s, not by the trust key sha256:%s", m.BundleID, short(m.Signer.KeySHA256), short(KeyID(trust)))}
+	}
+	signature, err := os.ReadFile(filepath.Join(dir, SignatureFile))
+	if err != nil {
+		return nil, err
+	}
+	if !Verify(trust, text, signature) {
+		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: %s does not hold the trust key's signature of %s", m.BundleID, SignatureFile, ManifestFile)}
+	}
+	bundle.Checked = true
+	return bundle, nil
+}
+
+func short(id string) string { return id[:min(len(id), 8)] }
+
+// Signed says the manifest names a signer, whether or not it was checked.
+func (b *Bundle) Signed() bool { return b.Manifest.Signer != nil }
+
+// ShardMismatch is a shard whose bytes are not the ones the manifest states.
+type ShardMismatch struct {
+	Path   string
+	Reason string
+}
+
+func (e *ShardMismatch) Error() string {
+	return fmt.Sprintf("shard %s does not match the manifest: %s", e.Path, e.Reason)
+}
+
+// readChecked reads a shard's rows after checking its bytes, its SHA-256 and
+// its row count against the manifest.
+func (b *Bundle) readChecked(shard Shard) ([]Row, error) {
+	data, err := os.ReadFile(filepath.Join(b.Dir, filepath.FromSlash(shard.Path)))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: "the file is not there"}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) != shard.Bytes {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("%d bytes, and the manifest states %d", len(data), shard.Bytes)}
+	}
+	sum := sha256.Sum256(data)
+	if got := hex.EncodeToString(sum[:]); got != shard.SHA256 {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("sha256 %s, and the manifest states %s", got, shard.SHA256)}
+	}
+	rows, err := readShard(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: err.Error()}
+	}
+	if int64(len(rows)) != shard.Rows {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("%d rows, and the manifest states %d", len(rows), shard.Rows)}
+	}
+	return rows, nil
+}
+
+// Verify checks every shard against the manifest, offline, and gives one
+// error for each shard that does not match, in the manifest's order.
+func (b *Bundle) Verify() []error {
+	var problems []error
+	for _, shard := range b.Manifest.Shards {
+		if _, err := b.readChecked(shard); err != nil {
+			problems = append(problems, err)
+		}
+	}
+	return problems
+}

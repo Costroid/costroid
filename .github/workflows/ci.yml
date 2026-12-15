@@ -55,6 +55,24 @@ jobs:
         # 10-minute default; it reads every recording line by line.
         run: go test -short -race -count=1 -timeout 25m ./...
 
+  # A price shard must be the same bytes on every architecture. The check job
+  # runs this test on amd64 inside make test; this job runs it on arm64. Both
+  # hold the shards to the same kept hashes.
+  price-shards-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Build the same shards on arm64
+        run: go test -count=1 -run '^TestTheSameRowsGiveTheSameShardsAndManifestTwiceAndAtAnyGOMAXPROCS$' ./internal/prices/aws
+
   # The per-PR view's timing gate has a job of its own, so a slow runner reads
   # as a bench failure and never as a failed check.
   bench:

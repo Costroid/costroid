@@ -1,0 +1,119 @@
+package main
+
+import (
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/prices/aws/awstest"
+)
+
+// servePriceList serves an invented EC2 price list of rows records for
+// eu-central-1 over HTTP, for --price-list.
+func servePriceList(t *testing.T, rows int) string {
+	t.Helper()
+	server := httptest.NewServer(awstest.NewPriceList(map[[2]string][]byte{
+		{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", rows, awstest.Header, awstest.Record),
+	}))
+	t.Cleanup(server.Close)
+	return server.URL
+}
+
+func TestPricesBuildsVerifiesAndLooksUpAnUnsignedBundle(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv(passwordVariable, "")
+	list := servePriceList(t, 16)
+	code, stdout, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", list)
+	if code != 0 {
+		t.Fatalf("build: exit %d, stderr:\n%s", code, stderr)
+	}
+	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+	if last := lines[len(lines)-1]; !strings.HasPrefix(last, "unsigned: ") {
+		t.Errorf("an unsigned build's last line is %q", last)
+	}
+	if !strings.Contains(stdout, "wrote 2 shards, 16 rows") || !strings.Contains(stderr, "costroid: reading AmazonEC2 eu-central-1, ") {
+		t.Errorf("build printed:\n%s\nand on stderr:\n%s", stdout, stderr)
+	}
+
+	code, stdout, _ = execute(t, "prices", "verify", "prices")
+	if code != 0 || !strings.Contains(stdout, "2 shards match the manifest; the bundle is unsigned, so no signature was checked") {
+		t.Errorf("verify: exit %d:\n%s", code, stdout)
+	}
+
+	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonEC2", "--region", "eu-central-1", "--where", "Instance Type=m7i.large", "prices")
+	if code != 0 || !strings.Contains(stdout, "TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7") || !strings.Contains(stdout, "unsigned: the price comes from an unsigned bundle") {
+		t.Errorf("lookup: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonEC2", "--region", "eu-central-1", "--class", "commitment", "--where", "Instance Type=m7i.large", "prices")
+	if code != exitRejected || !strings.HasPrefix(stdout, "no price: 3 prices match: ") {
+		t.Errorf("a lookup three prices match: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonRDS", "--region", "eu-central-1", "prices")
+	if code != exitRejected || !strings.Contains(stdout, "holds no ondemand prices of aws AmazonRDS in eu-central-1") {
+		t.Errorf("a lookup of a service not built: exit %d:\n%s", code, stdout)
+	}
+}
+
+func TestPricesVerifyNamesTheShardWhoseByteChangedAndExitsOne(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if code, _, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 16)); code != 0 {
+		t.Fatalf("build: exit %d, stderr:\n%s", code, stderr)
+	}
+	current, err := os.ReadFile(filepath.Join("prices", "CURRENT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	shard := filepath.Join("prices", strings.TrimSpace(string(current)), "aws", "AmazonEC2", "eu-central-1", "ondemand.parquet")
+	data, err := os.ReadFile(shard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data[len(data)/2] ^= 1
+	if err := os.WriteFile(shard, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, _ := execute(t, "prices", "verify", "prices")
+	if code != exitRejected || !strings.Contains(stdout, "fail  aws/AmazonEC2/eu-central-1/ondemand.parquet: sha256 ") || !strings.Contains(stdout, "ok    aws/AmazonEC2/eu-central-1/commitment.parquet") {
+		t.Errorf("verify of a changed shard: exit %d:\n%s", code, stdout)
+	}
+	code, stdout, _ = execute(t, "prices", "lookup", "--service", "AmazonEC2", "--region", "eu-central-1", "--where", "Instance Type=m7i.large", "prices")
+	if code != exitFailure || stdout != "" {
+		t.Errorf("a lookup over a changed shard: exit %d:\n%s", code, stdout)
+	}
+}
+
+func TestPricesKeySignsABundleThatVerifiesOnlyWithItsPublicHalf(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv(passwordVariable, "an invented password")
+	for _, name := range []string{"ours", "theirs"} {
+		if code, _, stderr := execute(t, "prices", "key", "--out", name); code != 0 || stderr != "" {
+			t.Fatalf("key --out %s: exit %d, stderr:\n%s", name, code, stderr)
+		}
+	}
+	if info, err := os.Stat("ours.key"); err != nil || info.Mode().Perm() != 0o600 {
+		t.Fatalf("ours.key: %v, %v", info, err)
+	}
+	if code, _, stderr := execute(t, "prices", "key", "--out", "ours"); code != exitFailure || !strings.Contains(stderr, "exists") {
+		t.Errorf("key over a key: exit %d, stderr:\n%s", code, stderr)
+	}
+	code, stdout, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 16), "--sign-key", "ours.key")
+	if code != 0 || !strings.Contains(stdout, "check it offline with: costroid prices verify --trust-key ours.pub prices") {
+		t.Fatalf("a signed build: exit %d:\n%s\nstderr:\n%s", code, stdout, stderr)
+	}
+	if code, stdout, _ := execute(t, "prices", "verify", "--trust-key", "ours.pub", "prices"); code != 0 || !strings.Contains(stdout, "2 shards match the manifest, signed with key sha256:") {
+		t.Errorf("verify with the signing key: exit %d:\n%s", code, stdout)
+	}
+	if code, stdout, _ := execute(t, "prices", "verify", "--trust-key", "theirs.pub", "prices"); code != exitRejected || !strings.Contains(stdout, "not by the trust key") {
+		t.Errorf("verify with another key: exit %d:\n%s", code, stdout)
+	}
+	if code, stdout, _ := execute(t, "prices", "lookup", "--trust-key", "ours.pub", "--service", "AmazonEC2", "--region", "eu-central-1", "--where", "Instance Type=m7i.large", "prices"); code != 0 || strings.Contains(stdout, "unsigned") {
+		t.Errorf("a lookup over a checked signature: exit %d:\n%s", code, stdout)
+	}
+
+	t.Setenv(passwordVariable, "another password")
+	if code, _, stderr := execute(t, "prices", "build", "--region", "eu-central-1", "--service", "AmazonEC2", "--out", "prices", "--price-list", servePriceList(t, 16), "--sign-key", "ours.key"); code != exitFailure || !strings.Contains(stderr, "--sign-key ours.key: the password does not open the private key") {
+		t.Errorf("a build with the wrong password: exit %d, stderr:\n%s", code, stderr)
+	}
+}

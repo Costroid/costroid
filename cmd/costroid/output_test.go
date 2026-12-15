@@ -627,6 +627,7 @@ var quietForms = map[string][][]string{
 	"egress":  {{"egress", "report"}},
 	"gateway": {{"gateway", "keygen"}, {"gateway", "public-key"}, {"gateway", "request"}, {"gateway", "mint"}, {"gateway", "close"}},
 	"app":     {{"app", "manifest"}, {"app", "create"}},
+	"prices":  {{"prices", "build"}, {"prices", "verify"}, {"prices", "lookup"}, {"prices", "key"}},
 }
 
 // TestQuietNeverChangesStdoutOrTheExitCode runs command lines that print on
