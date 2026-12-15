@@ -65,6 +65,9 @@ type Options struct {
 type Result struct {
 	Sources []prices.Source
 	Absent  []prices.Absent
+	// Classes are the classes built, sorted; Added, those of them the
+	// build added to the classes asked for.
+	Classes, Added []string
 }
 
 type build struct {
@@ -95,8 +98,15 @@ type file struct {
 func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, error) {
 	b := &build{
 		base: strings.TrimSuffix(opts.PriceList, "/"), client: opts.Client, now: opts.Now, sleep: opts.Sleep,
-		backoff: opts.Backoff, classes: opts.Classes, reading: opts.Reading, into: into,
+		backoff: opts.Backoff, classes: slices.Sorted(slices.Values(opts.Classes)), reading: opts.Reading, into: into,
 		groups: map[[2]string]*prices.Group{},
+	}
+	// A savings plan rate takes the product attributes of the on-demand
+	// price it discounts, which only a build of that class holds.
+	var added []string
+	if slices.Contains(b.classes, prices.ClassSavingsPlan) && !slices.Contains(b.classes, prices.ClassOnDemand) {
+		added = []string{prices.ClassOnDemand}
+		b.classes = slices.Sorted(slices.Values(append(b.classes, prices.ClassOnDemand)))
 	}
 	if b.base == "" {
 		b.base = PriceList
@@ -120,28 +130,54 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	if err != nil {
 		return Result{}, err
 	}
-	for _, f := range files {
-		b.groups[[2]string{f.service, f.region}] = into.Group(Provider, f.service, f.region, f.canonical, b.classes)
-	}
-	sources, err := b.readAll(ctx, files)
-	if err != nil {
-		return Result{}, err
-	}
-	// The savings plan files come second: a rate takes the attributes of
-	// the SKU it discounts from that SKU's own price list.
-	planSources, err := b.readAll(ctx, plans)
-	if err != nil {
-		return Result{}, err
-	}
-	for _, key := range slices.SortedFunc(maps.Keys(b.groups), func(a, b [2]string) int {
-		return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
-	}) {
-		if err := b.groups[key].Close(); err != nil {
-			return Result{}, err
+	// One region at a time: a region's groups hold its rows until they
+	// close, and a savings plan file discounts only its own region, so the
+	// build holds no more than its largest region. The sources keep the
+	// order of the files, service by service.
+	sources := make([]prices.Source, len(files)+len(plans))
+	all := append(slices.Clone(files), plans...)
+	for _, region := range slices.Compact(slices.Sorted(slices.Values(opts.Regions))) {
+		var lists, rates []int
+		for i, f := range all {
+			switch {
+			case f.region != region:
+			case f.plan:
+				rates = append(rates, i)
+			default:
+				lists = append(lists, i)
+				b.groups[[2]string{f.service, f.region}] = into.Group(Provider, f.service, f.region, f.canonical, b.classes)
+			}
 		}
-		delete(b.groups, key)
+		// The savings plan files come second: a rate takes the attributes
+		// of the SKU it discounts from that SKU's own price list.
+		for _, at := range [][]int{lists, rates} {
+			read, err := b.readAll(ctx, pick(all, at))
+			if err != nil {
+				return Result{}, err
+			}
+			for n, i := range at {
+				sources[i] = read[n]
+			}
+		}
+		for _, key := range slices.SortedFunc(maps.Keys(b.groups), func(a, b [2]string) int {
+			return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
+		}) {
+			if err := b.groups[key].Close(); err != nil {
+				return Result{}, err
+			}
+			delete(b.groups, key)
+		}
 	}
-	return Result{Sources: append(sources, planSources...), Absent: absent}, nil
+	return Result{Sources: sources, Absent: absent, Classes: b.classes, Added: added}, nil
+}
+
+// pick answers the files at the places given.
+func pick(files []file, at []int) []file {
+	picked := make([]file, len(at))
+	for n, i := range at {
+		picked[n] = files[i]
+	}
+	return picked
 }
 
 // canonical is where AWS publishes the file at path. A row names it, and the

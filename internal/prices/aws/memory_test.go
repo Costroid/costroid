@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"runtime"
+	"runtime/debug"
 	"runtime/metrics"
 	"strconv"
 	"strings"
@@ -110,6 +111,12 @@ func (c *counter) Write(p []byte) (int, error) { c.n += int64(len(p)); return le
 // began. Live heap is what the last collection kept, so garbage not yet
 // collected does not count.
 func livePeak(do func()) int64 {
+	// The live heap is what the last collection marked. At the usual
+	// GOGC a build of this size collects a few times, so the figure moves
+	// by more than 100 MB with when those collections land and with the load
+	// on the machine; collecting at a tenth of the heap reads close to the
+	// true peak.
+	defer debug.SetGCPercent(debug.SetGCPercent(10))
 	// The second collection's figure leaves out what the first freed.
 	runtime.GC()
 	runtime.GC()

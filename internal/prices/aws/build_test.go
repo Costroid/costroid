@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -534,5 +535,55 @@ func TestAMirrorAndAnotherRowOrderGiveTheSameShards(t *testing.T) {
 	})
 	if _, got := build(PriceList, reversed); !maps.Equal(got, want) {
 		t.Errorf("the same prices in the reverse order built %v, and in their order %v", got, want)
+	}
+}
+
+// A build holds a region's rows until the region's groups close, so it reads
+// one region whole, its savings plan files included, before the next: it
+// holds no more than its largest region.
+func TestTheBuildReadsOneRegionWholeBeforeTheNext(t *testing.T) {
+	opts := testOptions(awstest.Client(twoRegions()), awstest.Base, "eu-central-1-ist-1", "eu-central-1")
+	var mu sync.Mutex
+	var order []string
+	opts.Reading = func(service, region string, _ int64) {
+		mu.Lock()
+		defer mu.Unlock()
+		order = append(order, service+" "+region)
+	}
+	if _, err := runBuild(t, opts, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"AmazonEC2 eu-central-1", "AWSComputeSavingsPlan eu-central-1", "AmazonEC2 eu-central-1-ist-1"}
+	if !slices.Equal(order, want) {
+		t.Errorf("the build read %v, want %v", order, want)
+	}
+}
+
+// A build asked only for savings plan rates builds the on-demand prices they
+// discount too, and says so: a rate takes its product attributes from them.
+func TestABuildOfSavingsPlansAloneAddsTheOnDemandPricesTheyDiscount(t *testing.T) {
+	list := awstest.NewPriceList(map[[2]string][]byte{
+		{"AmazonEC2", "eu-central-1-ist-1"}: awstest.File("AmazonEC2", "eu-central-1-ist-1", 500, awstest.Header, awstest.Record),
+	}, awstest.Plan{
+		Offer: "AWSComputeSavingsPlan", Services: []string{"AmazonEC2"},
+		Files: map[string][]byte{"eu-central-1-ist-1": awstest.File("AmazonComputeSavingsPlan", "eu-central-1-ist-1", 750, awstest.PlanHeader, awstest.PlanRecord)},
+	})
+	opts := testOptions(awstest.Client(list), awstest.Base, "eu-central-1-ist-1")
+	opts.Classes = []string{prices.ClassSavingsPlan}
+	builder, err := prices.NewBuilder(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer builder.Abort()
+	result, err := Build(context.Background(), opts, builder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(result.Added, []string{prices.ClassOnDemand}) || !slices.Equal(result.Classes, []string{prices.ClassOnDemand, prices.ClassSavingsPlan}) {
+		t.Errorf("the build added %v and built %v", result.Added, result.Classes)
+	}
+	plan := result.Sources[slices.IndexFunc(result.Sources, func(s prices.Source) bool { return s.SavingsPlans })]
+	if plan.Rows != 750 || plan.Unjoined != 0 {
+		t.Errorf("of the plan file's %d rates, %d did not join a SKU", plan.Rows, plan.Unjoined)
 	}
 }
