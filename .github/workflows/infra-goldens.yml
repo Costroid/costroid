@@ -1,0 +1,39 @@
+name: infra-goldens
+
+# The golden plans of costroid infra estimate are Terraform's. Once a week,
+# and by hand, OpenTofu plans each golden's main.tf again, and the job fails
+# when a resource change differs from the committed plan's, so a plan
+# OpenTofu writes is held to the same estimate. The binary is pinned by its
+# SHA-256, read from the release's SHA256SUMS on the day it was pinned.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  TOFU_VERSION: 1.13.2
+  TOFU_SHA256: 723bebb0df8411daff1e5fc3862e28ff5581fe5634087f4c29a9aa41d78208b5
+
+jobs:
+  opentofu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install OpenTofu
+        run: |
+          zip="tofu_${TOFU_VERSION}_linux_amd64.zip"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$zip" "https://github.com/opentofu/opentofu/releases/download/v${TOFU_VERSION}/$zip"
+          echo "$TOFU_SHA256  $RUNNER_TEMP/$zip" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/tofu"
+          unzip -q "$RUNNER_TEMP/$zip" tofu -d "$RUNNER_TEMP/tofu"
+          echo "$RUNNER_TEMP/tofu" >> "$GITHUB_PATH"
+      - name: Plan each golden with OpenTofu
+        run: scripts/infra-goldens.sh tofu check

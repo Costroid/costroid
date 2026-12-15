@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_nat_gateway:
+    data_processed_gb: 500
+  aws_nat_gateway.regional:
+    availability_zones: 2

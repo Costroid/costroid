@@ -1,0 +1,181 @@
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/policy"
+)
+
+// goldenPlan is a plan scripts/infra-goldens.sh wrote, by its directory's
+// name.
+func goldenPlan(t *testing.T, name string) string {
+	t.Helper()
+	path, err := filepath.Abs(filepath.Join("..", "..", "internal", "infra", "estimate", "testdata", "plans", name, "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "typical")
+	t.Chdir(t.TempDir())
+	code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{
+		"aws_ebs_volume.data   io2 iops     4000 IOPS-Months  USD 0.065   USD 260.00  complete",
+
+		"USD 379.06 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
+		"1 resource and 1 part are left out, and no figure here holds their cost: stderr names each.",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("no %q in:\n%s", want, stdout)
+		}
+	}
+	for _, want := range []string{
+		"costroid: aws_eip.nat is not priced: no mapping prices aws_eip of hashicorp/aws yet",
+		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is 0.04 USD per GB",
+		"costroid: note: the prices come from an unsigned bundle",
+	} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("no %q in:\n%s", want, stderr)
+		}
+	}
+}
+
+// TestAPlanReachesTheCommentAndTheInfrastructureBudget is the whole path: a
+// plan's rows join the agent's, the comment states their figure, the change
+// and what was left out, and infrastructure_budget judges them.
+func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
+	inPullRequest(t)
+	bundle := estimatetest.Bundle(t)
+	out := agentRows(t)
+	usage := writeTemp(t, "costroid-usage.yaml", "version: 1\nresources:\n  aws_nat_gateway.main:\n    data_processed_gb: 100\n")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "update"), "--prices", bundle, "--usage", usage, "--at", "2026-12-15T12:00:00Z", "--out", out)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if !strings.Contains(stderr, "USD 95.68 for 2026-12, estimated, from infrastructure, 5 rows") || !strings.Contains(stderr, "costroid: added 5 rows from ") {
+		t.Errorf("the summary reads:\n%s", stderr)
+	}
+	rows := readRows(t, out)
+	last := rows[len(rows)-1]
+	tags, _ := last["Tags"].(map[string]any)
+	if tags["costroid/cost_basis"] != "estimate" || tags["costroid/pr"] != "7" || last["PricingUnit"] != "GB" || last["PricingQuantity"] != "100" {
+		t.Errorf("the last row reads %v", last)
+	}
+	code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
+	if code != 0 {
+		t.Fatalf("report: exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{
+		"Infrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
+		"Before the change the estimate was USD 114.56 a month.",
+		"The change takes USD 18.88 a month off the estimate.",
+		"Rows by quality: complete 3, assumed_usage 2.",
+	} {
+		if !strings.Contains(comment, want) {
+			t.Errorf("no %q in the comment:\n%s", want, comment)
+		}
+	}
+	// Rows the job wrote fail a limit they pass and never satisfy one, until
+	// a ledger checks them.
+	for budget, want := range map[string]string{"\"100\"": policy.Unproven, "\"90\"": policy.Fail} {
+		config := writeTemp(t, "costroid.yml", "policy:\n  infrastructure_budget:\n    amount: "+budget+"\n    currency: USD\n  enforce: true\n")
+		code, stdout, stderr := execute(t, "policy", "--rows", out, "--config", config, "--at", "2026-12-15T12:00:00Z", "--json")
+		if code != 0 && code != exitRejected {
+			t.Fatalf("policy: exit %d: %s", code, stderr)
+		}
+		var verdict policy.Verdict
+		if err := json.Unmarshal([]byte(stdout), &verdict); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, result := range verdict.Results {
+			if result.Rule == policy.RuleInfrastructureBudget {
+				found = true
+				if result.Outcome != want {
+					t.Errorf("a budget of USD %s reads %+v, want %s", budget, result, want)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("a budget of USD %s: no infrastructure_budget result in %s", budget, stdout)
+		}
+	}
+}
+
+func TestInfraEstimateWithOptionalAndNoPlanAddsNoRowsAndLeavesTheNote(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	out := filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", filepath.Join(t.TempDir(), "plan.json"), "--prices", bundle, "--out", out, "--optional")
+	if code != 0 || !strings.Contains(stderr, "the infrastructure estimate is not available: there is no plan at ") {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	if _, err := os.Stat(out); !os.IsNotExist(err) {
+		t.Errorf("rows were written: %v", err)
+	}
+	if _, err := os.Stat(estimateNotePath(out)); err != nil {
+		t.Errorf("no note: %v", err)
+	}
+}
+
+func TestInfraEstimateRefusesAUsageKeyNoMappingReads(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	usage := writeTemp(t, "costroid-usage.yaml", "version: 1\nresources:\n  aws_instance:\n    monthly_hours: 100\n")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "minimal"), "--prices", bundle, "--usage", usage)
+	if code == 0 || !strings.Contains(stderr, "the usage file's aws_instance states monthly_hours, which the mapping of aws_instance does not read") {
+		t.Errorf("exit %d: %s", code, stderr)
+	}
+	missing := filepath.Join(t.TempDir(), "costroid-usage.yaml")
+	code, _, stderr = execute(t, "infra", "estimate", "--plan", goldenPlan(t, "minimal"), "--prices", bundle, "--usage", missing)
+	if code == 0 || !strings.Contains(stderr, "usage file: ") {
+		t.Errorf("a usage file --usage names and that is not there: exit %d: %s", code, stderr)
+	}
+}
+
+// TestTheInfrastructurePageUsageFileAndCommandsHold holds the page's usage file
+// to the reader and the mappings, and its infra estimate line to the flags, so
+// neither goes stale.
+func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
+	page := readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md"))
+	var usages, lines int
+	for _, block := range docsCodeBlock.FindAllStringSubmatch(page, -1) {
+		text := block[1]
+		if strings.HasPrefix(text, "version: 1\nresources:") {
+			usages++
+			path := writeTemp(t, "costroid-usage.yaml", text)
+			code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "minimal"), "--prices", estimatetest.Bundle(t), "--usage", path)
+			if code != 0 {
+				t.Errorf("the page's usage file: exit %d: %s", code, stderr)
+			}
+		}
+		for _, line := range strings.Split(text, "\n") {
+			if !strings.HasPrefix(line, "costroid infra estimate ") {
+				continue
+			}
+			lines++
+			set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
+			set.SetOutput(io.Discard)
+			for _, name := range []string{"plan", "prices", "out", "usage", "at", "trust-key", "source", "billing-account", "tag", "focus-profile"} {
+				set.String(name, "", "")
+			}
+			set.Bool("optional", false, "")
+			if err := set.Parse(strings.Fields(line)[3:]); err != nil || set.NArg() > 0 {
+				t.Errorf("%q: %v", line, err)
+			}
+		}
+	}
+	if usages != 1 || lines == 0 {
+		t.Errorf("docs/infrastructure.md shows %d usage files and %d infra estimate lines", usages, lines)
+	}
+}

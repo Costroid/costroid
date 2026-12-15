@@ -69,6 +69,7 @@ var commands = []command{
 	{name: "validate", where: onYourMachine, does: "check costroid.yml", help: validateHelp, run: validateCommand},
 	{name: "version", where: onYourMachine, does: "print the release", help: versionHelp, run: versionCommand},
 	{name: "report", where: inAWorkflowJob, does: "post the check and comment", help: reportHelp, run: reportCommand},
+	{name: "infra", where: inAWorkflowJob, does: "estimate a Terraform plan", help: infraUsage, run: withoutContext(infraCommand), subcommands: true},
 	{name: "ingest-run", where: inAWorkflowJob, does: "write rows after a run", help: ingestRunHelp, run: withoutContext(ingestRunCommand)},
 	{name: "follow-up", where: inAWorkflowJob, does: "post a fork's check", help: followUpHelp, run: followUpCommand},
 	{name: "approve", where: inAWorkflowJob, does: "post an approved check", help: approveHelp, run: withOutputs(approveCommand)},
@@ -109,6 +110,7 @@ var sections = map[string]string{
 	"emit-otlp":  "sending-spans-over-otlp",
 	"app":        "registering-the-github-app",
 	"prices":     "building-price-shards",
+	"infra":      "estimating-a-terraform-plan",
 }
 
 // otherCommands is the section for the lines of a command that has none of

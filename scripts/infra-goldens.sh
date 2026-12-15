@@ -1,0 +1,53 @@
+#!/bin/sh
+# Writes the plan of each golden under internal/infra/estimate/testdata/plans:
+# terraform init, plan and show -json, with invented keys and no account, and
+# with the plan's timestamp set to one instant so the file is the same on
+# every run. A directory with a terraform.tfstate plans from that state,
+# without a refresh. Run it from the repository's root:
+#
+#   scripts/infra-goldens.sh terraform
+#   scripts/infra-goldens.sh tofu check
+#
+# The first argument is the binary, terraform or tofu. With check, nothing is
+# written: each plan's resource changes are compared with the committed plan's,
+# and the script exits 1 when one differs. It needs jq for that.
+set -eu
+
+binary=${1:?name terraform or tofu}
+mode=${2:-write}
+root=internal/infra/estimate/testdata/plans
+fixed='"timestamp":"2026-12-15T12:00:00Z"'
+failed=0
+# changes are the resource changes, with the registry's host left out of each
+# provider's name: OpenTofu names its own registry, Terraform HashiCorp's.
+changes='.resource_changes | map(.provider_name |= sub("^[^/]+/"; ""))'
+
+for dir in "$root"/*/; do
+	dir=${dir%/}
+	name=$(basename "$dir")
+	work=$(mktemp -d)
+	cp "$dir/main.tf" "$work/"
+	if [ -f "$dir/terraform.tfstate" ]; then
+		cp "$dir/terraform.tfstate" "$work/"
+	fi
+	(
+		cd "$work"
+		"$binary" init -input=false -no-color >init.log
+		"$binary" plan -input=false -lock=false -refresh=false -no-color -out=plan.bin >plan.log
+		"$binary" show -json plan.bin >plan.raw
+	)
+	sed -e "s/\"timestamp\":\"[^\"]*\"/$fixed/" "$work/plan.raw" >"$work/plan.json"
+	if [ "$mode" = check ]; then
+		if ! jq -S "$changes" "$work/plan.json" >"$work/got" ||
+			! jq -S "$changes" "$dir/plan.json" >"$work/want" ||
+			! diff -u "$work/want" "$work/got"; then
+			echo "$name: $binary plans other resource changes than the committed plan" >&2
+			failed=1
+		fi
+	else
+		cp "$work/plan.json" "$dir/plan.json"
+		echo "$name: wrote $dir/plan.json"
+	fi
+	rm -rf "$work"
+done
+exit "$failed"

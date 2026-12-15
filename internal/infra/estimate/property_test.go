@@ -1,0 +1,274 @@
+package estimate
+
+import (
+	"bytes"
+	"encoding/json"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+)
+
+// document is a golden plan as JSON, to make other plans from.
+type document map[string]any
+
+func readDocument(t *testing.T, dir string) document {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var doc document
+	if err := decoder.Decode(&doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+func (d document) changes() []map[string]any {
+	var out []map[string]any
+	for _, change := range d["resource_changes"].([]any) {
+		out = append(out, change.(map[string]any))
+	}
+	return out
+}
+
+// with is the plan with the resource changes given in place of its own.
+func (d document) with(changes []map[string]any) []byte {
+	copied := document{}
+	for key, value := range d {
+		copied[key] = value
+	}
+	list := make([]any, len(changes))
+	for n, change := range changes {
+		list[n] = change
+	}
+	copied["resource_changes"] = list
+	data, err := json.Marshal(copied)
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+// known is a value with every part after_unknown marks left out.
+func known(value, unknown any) any {
+	if unknown == true {
+		return nil
+	}
+	switch v := value.(type) {
+	case map[string]any:
+		marks, _ := unknown.(map[string]any)
+		out := map[string]any{}
+		for key, item := range v {
+			if kept := known(item, marks[key]); kept != nil || marks[key] == nil {
+				out[key] = kept
+			}
+		}
+		return out
+	case []any:
+		marks, _ := unknown.([]any)
+		out := make([]any, len(v))
+		for n, item := range v {
+			var mark any
+			if n < len(marks) {
+				mark = marks[n]
+			}
+			out[n] = known(item, mark)
+		}
+		return out
+	}
+	return value
+}
+
+// as is the change of one resource remade with the actions given: created
+// from nothing, deleted from what it would be, or left as it would be.
+func as(change map[string]any, action string) map[string]any {
+	inner := change["change"].(map[string]any)
+	after := known(inner["after"], inner["after_unknown"])
+	remade := map[string]any{}
+	for key, value := range change {
+		remade[key] = value
+	}
+	side := map[string]any{"actions": []any{action}, "before": nil, "after": inner["after"], "after_unknown": inner["after_unknown"]}
+	switch action {
+	case "delete":
+		side = map[string]any{"actions": []any{action}, "before": after, "after": nil, "after_unknown": map[string]any{}}
+	case "no-op":
+		side = map[string]any{"actions": []any{action}, "before": after, "after": after, "after_unknown": map[string]any{}}
+	}
+	remade["change"] = side
+	return remade
+}
+
+func estimateOf(t *testing.T, f fixture, data []byte, file *usage.File) *Result {
+	t.Helper()
+	p, err := plan.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result
+}
+
+func usageOf(t *testing.T, dir string) *usage.File {
+	t.Helper()
+	text, err := os.ReadFile(filepath.Join(dir, "usage.yaml"))
+	if err != nil {
+		return &usage.File{}
+	}
+	file, err := usage.Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return file
+}
+
+// TestTheChangeHasTheSignOfTheAction holds every resource of every golden,
+// made with each action: created, it adds 0 or more and costs nothing
+// before; deleted, it takes off what it cost and costs nothing after; left
+// as it is, it changes nothing.
+func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
+	f := newFixture(t)
+	resources := 0
+	for _, dir := range goldens(t) {
+		doc, file := readDocument(t, dir), usageOf(t, dir)
+		for _, change := range doc.changes() {
+			if change["change"].(map[string]any)["after"] == nil {
+				continue
+			}
+			resources++
+			address := change["address"]
+			created := estimateOf(t, f, doc.with([]map[string]any{as(change, "create")}), file)
+			before, after := created.Totals()
+			if before.Sign() != 0 || after.Sign() < 0 {
+				t.Errorf("%s created: before %s, after %s", address, before, after)
+			}
+			deleted := estimateOf(t, f, doc.with([]map[string]any{as(change, "delete")}), file)
+			before, after = deleted.Totals()
+			if after.Sign() != 0 || before.Sign() < 0 {
+				t.Errorf("%s deleted: before %s, after %s", address, before, after)
+			}
+			unchanged := estimateOf(t, f, doc.with([]map[string]any{as(change, "no-op")}), file)
+			before, after = unchanged.Totals()
+			if before.Cmp(after) != 0 {
+				t.Errorf("%s left as it is: before %s, after %s", address, before, after)
+			}
+		}
+	}
+	if resources < 10 {
+		t.Errorf("only %d resources were held", resources)
+	}
+}
+
+// TestTheOrderOfThePlanChangesNoRow shuffles each golden's resources: the
+// rows are the same, byte for byte.
+func TestTheOrderOfThePlanChangesNoRow(t *testing.T) {
+	f := newFixture(t)
+	shuffle := rand.New(rand.NewPCG(1, 2))
+	for _, dir := range goldens(t) {
+		doc, file := readDocument(t, dir), usageOf(t, dir)
+		original := doc.with(doc.changes())
+		want := rowsWith(t, estimateOf(t, f, original, file), original)
+		for range 8 {
+			changes := doc.changes()
+			shuffle.Shuffle(len(changes), func(i, j int) { changes[i], changes[j] = changes[j], changes[i] })
+			if got := rowsWith(t, estimateOf(t, f, doc.with(changes), file), original); !bytes.Equal(got, want) {
+				t.Errorf("%s: another order gave other rows", dir)
+			}
+		}
+	}
+}
+
+// rowsWith writes the rows as though the plan's bytes were identity's, so
+// that only the estimate, not the bytes' order, makes them.
+func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
+	t.Helper()
+	return rowsOf(t, r, identity)
+}
+
+// TestTwoHalvesOfAPlanAddUpToTheWhole splits each golden's resources in two:
+// the halves' figures before and after the change add up to the whole's.
+func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
+	f := newFixture(t)
+	for _, dir := range goldens(t) {
+		doc, file := readDocument(t, dir), usageOf(t, dir)
+		changes := doc.changes()
+		for cut := 0; cut <= len(changes); cut++ {
+			wholeBefore, wholeAfter := estimateOf(t, f, doc.with(changes), file).Totals()
+			firstBefore, firstAfter := estimateOf(t, f, doc.with(changes[:cut]), file).Totals()
+			restBefore, restAfter := estimateOf(t, f, doc.with(changes[cut:]), file).Totals()
+			if firstBefore.Add(restBefore).Cmp(wholeBefore) != 0 || firstAfter.Add(restAfter).Cmp(wholeAfter) != 0 {
+				t.Errorf("%s cut at %d: %s + %s before and %s + %s after, the whole %s and %s", dir, cut, firstBefore, restBefore, firstAfter, restAfter, wholeBefore, wholeAfter)
+			}
+		}
+	}
+}
+
+// TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
+// row's cost is its unit price times its quantity, and a row of no cost
+// states a price of zero, as one for a removed resource does.
+func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
+	f := newFixture(t)
+	for _, dir := range goldens(t) {
+		result, data := f.run(t, dir)
+		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+			if product := row.ListUnitPrice.Mul(row.PricingQuantity); product.Cmp(row.ListCost) != 0 {
+				t.Errorf("%s: %s x %s is not %s", row.ChargeDescription, row.ListUnitPrice, row.PricingQuantity, row.ListCost)
+			}
+			if row.ListCost.Sign() == 0 && row.ListUnitPrice.Sign() != 0 {
+				t.Errorf("%s costs nothing at a price of %s", row.ChargeDescription, row.ListUnitPrice)
+			}
+			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" {
+				t.Errorf("%s costs nothing, and the bundle's prices of the goldens are none of them zero", row.ChargeDescription)
+			}
+		}
+	}
+}
+
+// TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
+// golden resource unknown until apply: each part is then priced on a default
+// or not priced, never complete and never on usage alone.
+func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
+	f := newFixture(t)
+	for _, dir := range goldens(t) {
+		doc, file := readDocument(t, dir), usageOf(t, dir)
+		var changes []map[string]any
+		for _, change := range doc.changes() {
+			inner := change["change"].(map[string]any)
+			after, ok := inner["after"].(map[string]any)
+			if !ok {
+				continue
+			}
+			unknown := map[string]any{}
+			for key := range after {
+				unknown[key] = true
+			}
+			marks, _ := inner["after_unknown"].(map[string]any)
+			for key := range marks {
+				unknown[key] = true
+			}
+			remade := as(change, "create")
+			remade["change"] = map[string]any{"actions": []any{"create"}, "before": nil, "after": map[string]any{}, "after_unknown": unknown}
+			changes = append(changes, remade)
+		}
+		result := estimateOf(t, f, doc.with(changes), file)
+		for _, resource := range result.Resources {
+			for _, part := range resource.After {
+				if part.Quality < mapping.DefaultedAttribute {
+					t.Errorf("%s %s, of attributes all unknown, is %s: %v", resource.Address, part.Component, part.Quality, part.Reasons)
+				}
+			}
+		}
+	}
+}

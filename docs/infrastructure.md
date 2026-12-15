@@ -2,7 +2,89 @@
 
 A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
 
-Costroid does not estimate infrastructure. It reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
+Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. It prices EC2 instances, EBS volumes and NAT gateways in AWS's eu-central-1 and its Istanbul Local Zone, eu-central-1-ist-1, and names every other resource as not priced. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
+
+## Estimate a Terraform plan
+
+```sh
+terraform plan -out=plan.bin
+terraform show -json plan.bin > plan.json
+costroid prices build --region eu-central-1,eu-central-1-ist-1 --class ondemand --out prices
+costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jsonl
+```
+
+`tofu show -json` writes the same plan. The command reads only the plan, the usage file and the bundle, and makes no network call. Without `--out`, it prints a table of each priced part and the month's figure before and after the change. With `--out`, it adds one row for each priced part to the end of the rows file, after the agent's rows, as `ingest-run --from focus` does.
+
+| Flag                       | What it does                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it                                               |
+| `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
+| `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
+| `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |
+| `--at TIME`                | A moment of the month to price, such as `2026-12-15T12:00:00Z`. Now unless given                                 |
+| `--trust-key FILE`         | The public key the bundle must be signed with. An unsigned bundle is then refused                                |
+| `--source NAME`            | `costroid/cost_source` of the rows. `infrastructure` unless given                                                |
+| `--optional`               | With `--out`, when the plan's file is not there, add no rows, say why and exit 0                                 |
+| `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
+| `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
+
+### What it prices
+
+Each resource type has a mapping: which prices it takes, picked by the price list's own attributes, and in what quantity. A part's monthly cost is its unit price times its quantity, in decimal, never rounded. The month is the calendar month in UTC that `--at` falls in, at its own hours: 744 in December, 720 in November, 672 in February 2027.
+
+| Resource           | Parts priced                                                                                                                     | Not priced                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `aws_instance`     | Instance hours by type, operating system and tenancy. The root volume's storage                                                  | Attached EBS block devices, data transfer, public IPv4 |
+| `aws_ebs_volume`   | Storage by type, gp2 when the type is not set. gp3 IOPS above 3,000 and throughput above 125 MiB/s. io1 IOPS. io2 IOPS in its three tiers | Snapshots                                              |
+| `aws_nat_gateway`  | Hours, zonal or regional. A regional gateway is billed for each Availability Zone it is in. Data processed, from the usage file | Data transfer                                          |
+
+A resource whose `availability_zone` names a Local Zone, such as `eu-central-1-ist-1a`, is priced in that zone. A part the zone's price list does not sell, such as gp3 IOPS in Istanbul, is left out and named. AWS's provider since version 6 states a `region` for each resource, and it wins over the provider configuration's.
+
+A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
+
+### Quality
+
+Every row states its quality, the worst of what its part rests on:
+
+| Quality               | What it means                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `complete`            | Every value came from the plan                                                                                                  |
+| `assumed_usage`       | A quantity or a choice came from the usage file, or from the mapping's stated fallback, such as Linux for an instance's operating system |
+| `defaulted_attribute` | The plan does not know a value until apply, and the mapping's default stood in for it. An unknown Availability Zone prices in the region |
+| `unsupported`         | The part is not priced. It is named on standard error and counted in the comment, never written as a row                       |
+
+The row's `ChargeDescription` states the price bundle, the quality and its reasons in one sentence, after the resource's address. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+
+```text
+resource name aws_instance.app; Estimated from price bundle 2345951f9f46abec (manifest sha256 4896cd17fff7fd4ce262e7bf27fc475a69e7bc9b8ef3562760cf36ff50061000), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
+```
+
+### The usage file
+
+A plan does not state how many gigabytes a NAT gateway processes or which operating system an AMI runs. The usage file does:
+
+```yaml
+version: 1
+resources:
+  aws_nat_gateway:
+    data_processed_gb: 500
+  aws_nat_gateway.egress:
+    availability_zones: 3
+  module.build.*:
+    operating_system: Windows
+```
+
+A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen.
+
+| Usage key            | Resource          | Value                                                                                                         |
+| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `operating_system`   | `aws_instance`    | `Linux`, the fallback, `Windows`, `RHEL`, `SUSE`, `Red Hat Enterprise Linux with HA` or `Ubuntu Pro`          |
+| `data_processed_gb`  | `aws_nat_gateway` | GB a month, such as `500` or `0.5`. No fallback: without it, data processed is left out                       |
+| `availability_zones` | `aws_nat_gateway` | The Availability Zones a regional gateway spans when the plan does not list them, a whole number. No fallback |
+
+### What changes
+
+A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource gets one row at zero that states both. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
 
 ## The command
 

@@ -94,6 +94,7 @@ var documentedBlocks = map[place]held{
 	{"docs/serve.md", "The verdict", "json"}:                                        {shows: "the body of a request to the service"},
 	{"docs/serve.md", "A repository's own pack", "json"}:                            {shows: "the body of a request to the service"},
 	{"docs/tags.md", "Tag a run with its work item, arm, team or workload", "json"}: {test: "TestTagsDocExampleRuns", in: thisPackage},
+	{"docs/infrastructure.md", "Quality", "text"}:                                   {test: "TestTheInfrastructurePageQuotesAGoldenRow", in: "internal/infra/estimate"},
 }
 
 // printedHere runs, for each block this test holds, the command that prints

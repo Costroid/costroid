@@ -2,14 +2,14 @@ Costroid is the cost check for pull requests.
 
 On your machine                       In a workflow job
   demo      print an example comment    report        post the check and comment
-  lint      judge agent workflows       ingest-run    write rows after a run
-  init      write the workflow          follow-up     post a fork's check
-  doctor    check a repository          approve       post an approved check
-  run       run an agent under a cap    review        post the agent's answer
-  policy    give the verdict offline    result        print a check's result
-  receipt   count your own sessions     mcp           answer an agent over MCP
-  validate  check costroid.yml          lint-recipes  check Costroid's recipes
-  version   print the release
+  lint      judge agent workflows       infra         estimate a Terraform plan
+  init      write the workflow          ingest-run    write rows after a run
+  doctor    check a repository          follow-up     post a fork's check
+  run       run an agent under a cap    approve       post an approved check
+  policy    give the verdict offline    review        post the agent's answer
+  receipt   count your own sessions     result        print a check's result
+  validate  check costroid.yml          mcp           answer an agent over MCP
+  version   print the release           lint-recipes  check Costroid's recipes
 
 To a platform or a provider           For a ledger of your own
   export     send or convert rows       serve    run the ingest service

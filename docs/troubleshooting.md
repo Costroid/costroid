@@ -785,6 +785,29 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 
 `lookup` prints `no price:` and the reason on standard output, and exits 1, when no one price matches: the bundle holds no shard for the service, region and class, no price states an attribute asked for, several prices match, none holds at `--at`, or the one price's unit is not mapped. An Azure lookup leaves out Spot and Low Priority prices unless `--where` names `meterName` or `skuName`, and the reason, or a `left out:` line under a price, counts them. When several match, a table under the reason gives each of up to ten of them with its value of the attributes that tell them apart: name one of those values with `--where`, or with `--term` for a column that opens `term`. When more than 1,000 prices match, the reason opens `more than 1000 prices match, and a lookup reads no more` and names attributes that would narrow the query: add `--where` or `--term` for them.
 
+## Estimating a Terraform plan
+
+`costroid infra estimate`, which prices a Terraform or OpenTofu plan from a price bundle, prints the lines below. [`docs/infrastructure.md`](infrastructure.md#estimate-a-terraform-plan) describes it. Each resource no price matched, and each part left out of the figure, gets a line of its own, and the command still exits 0.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: <address> is not priced: no mapping prices <type> of <provider> yet` | This release has no mapping of the resource type. The comment counts the resource as unmatched, and no figure holds its cost | None. The figure leaves the resource out |
+| `costroid: <address> is not priced: <reason>` | No part of the resource could be priced, and the reason, from the lines of this table, says why | As the reason says |
+| `costroid: <address>, <part>, is left out: <usage key> is not set in the usage file, so the quantity is not known; the price is <price> USD per <unit>` | The plan does not state the part's quantity, such as a NAT gateway's data processed, and the usage file does not either | State the key in the usage file, for the address or the resource type |
+| `costroid: <address>, <part>, is left out: <path> is not known until apply, and the mapping gives no default` | The plan does not know a value the price depends on, such as a root volume's type that comes from the AMI | Set the attribute in the configuration |
+| `costroid: <address>, <part>, is left out: the prices of <service> in <region> state <n> values of <attribute> that end in -<suffix>, and one is needed` | The price list of the region has no price of that kind, as Istanbul's Local Zone has no gp3 IOPS price | None. The region does not sell it, or AWS does not list it |
+| `costroid: <address>, <part>, is left out: bundle <id> holds no prices of <provider> <service> in <region>: build them with costroid prices build --provider <provider> --service <service> --region <region>` | The bundle was built without the service or the region | Run the `prices build` command the line names |
+| `costroid: <address>, <part>, is left out: no price states every attribute and term asked for: <attributes>` | No price of the bundle has every attribute the mapping asked for, such as an instance type the region does not sell | Check the instance type and region. If they are sold there, open an issue with the line |
+| `costroid: <address>, <part>, is left out: the usage file's <key> states <name> <value>, which is not one of <values>` | The usage file states a value the mapping does not know | Use one of the values the line lists |
+| `costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans` | Terraform did not finish the plan, or deferred some changes | Fix the plan's errors and plan again |
+| `costroid: note: the prices come from an unsigned bundle` | The bundle was built without `--sign-key` | Build with `--sign-key`, and estimate with `--trust-key` |
+| `costroid: infra estimate needs --plan and --prices, such as --plan plan.json --prices prices` | A required flag is missing. The command exits 2 | Name the plan and the bundle |
+| `costroid: plan <path> does not exist: write it with terraform show -json plan.bin > <path>, or pass --optional where that step can be skipped` | The step that saves the plan did not run | Save the plan as JSON first, or pass `--optional` |
+| `costroid: the infrastructure estimate is not available: there is no plan at <path>. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to <path>` | With `--optional`, no plan was there. The comment says the estimate is not available | None |
+| `costroid: plan <path>: <error>` | The file is not a plan this release reads. The error says why: it is not JSON, as the binary plan itself is not, it holds more than one JSON value, or its `format_version` is not 1.x | Write the plan with `terraform show -json plan.bin`. For a `format_version` this release does not read, install the latest release of Costroid |
+| `costroid: usage file <path>: the usage file's <key> states <name>, which the mapping of <type> does not read` | The usage file names a key the type's mapping does not read, often a typing mistake | Use a key [`docs/infrastructure.md`](infrastructure.md#the-usage-file) lists for the type |
+| `costroid: usage file <path>: the usage file states version <n>, and this release reads version <n>` | The file's `version` is not 1 | Set `version: 1` |
+
 ## Registering the GitHub App
 
 `costroid app create` registers the App that `costroid serve` posts the approve button's checks as. [`docs/github-app.md`](github-app.md) walks through it. The first five lines are what a run that worked prints. Each line after them ends `app create`, or stops `serve` from starting, with exit code 125.

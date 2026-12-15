@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_instance.web:
+    operating_system: Linux

@@ -1,0 +1,83 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_nat_gateway
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick a NAT gateway's hourly and per-GB prices
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateNatGateway.html
+    retrieved: 2026-12-15
+    for: availability_mode defaults to zonal; a regional gateway's zones are listed or expand on their own
+    quote: "Specifies whether to create a zonal (single-AZ) or regional (multi-AZ) NAT gateway. Defaults to zonal."
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-15
+    for: a regional NAT gateway is billed for each hour in each Availability Zone it is configured in
+    quote: "You are charged for each hour the regional NAT gateway is configured in each Availability Zone."
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the gateway processes in a month.
+  availability_zones:
+    kind: number
+    unit: zones
+    description: The Availability Zones a regional gateway that lists none will expand to.
+not_priced:
+  - name: data transfer
+    reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: hours
+    service: AmazonEC2
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("availability_mode", "zonal") == "zonal"
+    where:
+      Group: '"NGW:NatGateway"'
+      operation: '"NatGateway"'
+    where_ends:
+      usageType: '"NatGateway-Hours"'
+    quantity: month_hours()
+  - name: data processed
+    service: AmazonEC2
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: attr("availability_mode", "zonal") == "zonal"
+    where:
+      Group: '"NGW:NatGateway"'
+      operation: '"NatGateway"'
+    where_ends:
+      usageType: '"NatGateway-Bytes"'
+    quantity: usage("data_processed_gb")
+  - name: zone hours
+    service: AmazonEC2
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("availability_mode", "zonal") == "regional"
+    where:
+      Group: '"NGW:NatGateway"'
+      operation: '"RegionalNatGateway"'
+    where_ends:
+      usageType: '"RegionalNatGateway-Hours"'
+    quantity: 'attr("availability_zone_address", []).size() > 0 ? month_hours() * attr("availability_zone_address").size() : month_hours() * usage("availability_zones")'
+  - name: regional data processed
+    service: AmazonEC2
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: attr("availability_mode", "zonal") == "regional"
+    where:
+      Group: '"NGW:NatGateway"'
+      operation: '"RegionalNatGateway"'
+    where_ends:
+      usageType: '"RegionalNatGateway-Bytes"'
+    quantity: usage("data_processed_gb")

@@ -39,6 +39,8 @@ var licences = func() []licence {
 		{ids: []string{"MIT-0"}, pattern: patternWords(mitNoAttributionText)},
 		{ids: []string{"BSD-3-Clause"}, pattern: patternWords(bsd3Text)},
 		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(bsd2Text)},
+		// github.com/antlr4-go/antlr/v4 words its third clause without "the".
+		{ids: []string{"BSD-3-Clause"}, pattern: patternWords(strings.Replace(bsd3Text, "Neither the name of", "Neither name of", 1))},
 		{ids: []string{"BSD-2-Clause"}, pattern: patternWords(lz4LibraryTitle + "\n" + bsd2Text)},
 		{
 			ids:     []string{"Apache-2.0", "MIT"},
@@ -50,6 +52,7 @@ var licences = func() []licence {
 		},
 		{ids: []string{"Apache-2.0"}, pattern: patternWords(apacheText + "\n" + parquetGoText)},
 		{ids: []string{"MIT"}, pattern: patternWords(parquetGoXXHashText + "\n" + mitText)},
+		{ids: []string{"Apache-2.0", "BSD-3-Clause"}, pattern: patternWords(apacheText + "\n" + celGoEqualTitle + "\n" + bsd3Text)},
 		{
 			ids: []string{"Apache-2.0", "BSD-3-Clause", "MIT"},
 			pattern: patternWords(strings.Join([]string{
