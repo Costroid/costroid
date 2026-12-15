@@ -16,7 +16,8 @@ const NotStated = notStated
 
 // The notes an estimate that states more than its figure adds to
 // ChargeDescription, after the resource it is for. The comment reads them
-// back, so each has one fixed form.
+// back, so each has one fixed form. No name or id holds the separator
+// between notes, so none can add a note of its own.
 const (
 	priorNote          = "prior monthly cost "
 	changeNote         = "monthly change "
@@ -28,7 +29,6 @@ const (
 var (
 	unmatchedPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8}) of (0|[1-9][0-9]{0,8})$`)
 	countPattern     = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)
-	pricedPattern    = regexp.MustCompile(`^Estimated from price bundle ([0-9a-f]{16}) \(manifest sha256 ([0-9a-f]{64})\), quality (complete|assumed_usage|defaulted_attribute|unsupported)(?:: (.+))?$`)
 	signedAmount     = regexp.MustCompile(`^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 )
 
@@ -48,7 +48,8 @@ type Notes struct {
 	// stated it.
 	CurrencyStated bool
 	// Priced, when set, names the prices the figure came from and how much
-	// of it rests on what the plan states.
+	// of it rests on what the plan states, in a sentence for people. The
+	// row's tags state both for code, and ReadNotes does not read it back.
 	Priced *Priced
 }
 
@@ -74,27 +75,17 @@ func (p Priced) String() string {
 	return text
 }
 
-// ReadPriced reads the note's sentence back, nil when it does not read in
-// its one form.
-func ReadPriced(note string) *Priced {
-	parts := pricedPattern.FindStringSubmatch(note)
-	if parts == nil {
-		return nil
-	}
-	return &Priced{BundleID: parts[1], ManifestSHA256: parts[2], Quality: parts[3], Reasons: parts[4]}
-}
-
 // Describe writes ChargeDescription for an estimate of the resource id: the
 // id, then each note the estimate states.
 func (n Notes) Describe(id string) string {
-	return n.describe(resourceIDNote + id)
+	return n.describe(resourceIDNote + oneNote(id))
 }
 
 // DescribeName writes ChargeDescription for an estimate of the resource
 // named, as a plan addresses it: the name, then each note the estimate
 // states.
 func (n Notes) DescribeName(name string) string {
-	return n.describe(resourceNameNote + name)
+	return n.describe(resourceNameNote + oneNote(name))
 }
 
 func (n Notes) describe(resource string) string {
@@ -134,14 +125,18 @@ func ReadNotes(description string) Notes {
 			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
 		case strings.HasPrefix(note, leftOutNote) && countPattern.MatchString(strings.TrimPrefix(note, leftOutNote)):
 			notes.LeftOut, _ = strconv.Atoi(strings.TrimPrefix(note, leftOutNote))
-		case notes.Priced == nil:
-			notes.Priced = ReadPriced(note)
 		}
 	}
 	if prior != nil && change != nil {
 		notes.Prior, notes.Change = prior, change
 	}
 	return notes
+}
+
+// oneNote writes a name or an id as one note: a semicolon in it becomes a
+// comma, so the text after it cannot read as a note.
+func oneNote(text string) string {
+	return strings.ReplaceAll(text, ";", ",")
 }
 
 // readSigned reads an amount a note states, nil when it does not read. Only

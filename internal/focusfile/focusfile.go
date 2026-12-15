@@ -493,10 +493,10 @@ func readInstant(text string) (time.Time, error) {
 func describe(name, id, description, source string) string {
 	var notes []string
 	if name != "" {
-		notes = append(notes, resourceNameNote+name)
+		notes = append(notes, resourceNameNote+oneNote(name))
 	}
 	if id != "" {
-		notes = append(notes, resourceIDNote+id)
+		notes = append(notes, resourceIDNote+oneNote(id))
 	}
 	if description != "" {
 		notes = append(notes, description)

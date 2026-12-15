@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_instance.windows:
+    operating_system: Windows
+  aws_instance:
+    operating_system: Linux
+  aws_nat_gateway.regional:
+    data_processed_gb: 100

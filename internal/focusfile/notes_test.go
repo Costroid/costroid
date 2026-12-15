@@ -12,11 +12,12 @@ const (
 	testManifest = "4896cd17fff7fd4ce262e7bf27fc475a69e7bc9b8ef3562760cf36ff50061000"
 )
 
-// TestThePricedNoteReadsBackInItsOneShape pins the sentence a row Costroid
+// TestThePricedNoteIsASentenceForPeople pins the sentence a row Costroid
 // priced states: "Estimated from price bundle <id> (manifest sha256 <hex>),
-// quality <quality>", then ": " and the reasons when there are any. A note
-// in any other shape is left out as the estimate's own text.
-func TestThePricedNoteReadsBackInItsOneShape(t *testing.T) {
+// quality <quality>", then ": " and the reasons when there are any. The
+// row's tags state the bundle and the quality for code, so ReadNotes reads
+// the other notes and leaves the sentence alone.
+func TestThePricedNoteIsASentenceForPeople(t *testing.T) {
 	prior := decimal.MustParse("76.8")
 	change := decimal.Decimal{}.Sub(decimal.MustParse("14.88"))
 	notes := Notes{
@@ -30,27 +31,43 @@ func TestThePricedNoteReadsBackInItsOneShape(t *testing.T) {
 		t.Fatalf("described as\n%s\nwant\n%s", description, want)
 	}
 	read := ReadNotes(description)
-	if read.Priced == nil || *read.Priced != *notes.Priced || read.LeftOut != 2 || read.Unmatched != 1 || read.Resources != 3 || read.Change.String() != "-14.88" {
+	if read.Priced != nil || read.LeftOut != 2 || read.Unmatched != 1 || read.Resources != 3 || read.Change.String() != "-14.88" {
 		t.Errorf("read back as %+v, priced %+v", read, read.Priced)
 	}
 	if Resource(description) != "aws_instance.app" {
 		t.Errorf("the resource reads %q", Resource(description))
 	}
 	complete := Priced{BundleID: testBundle, ManifestSHA256: testManifest, Quality: "complete"}
-	if got := ReadPriced(complete.String()); got == nil || *got != complete || strings.Contains(complete.String(), ":") {
-		t.Errorf("a complete note %q reads back as %+v", complete.String(), got)
+	if strings.Contains(complete.String(), ":") {
+		t.Errorf("a complete note %q states reasons", complete.String())
 	}
-	for _, other := range []string{
-		"Estimated from price bundle 0123456789ABCDEF (manifest sha256 " + testManifest + "), quality complete",
-		"Estimated from price bundle " + testBundle + " (manifest sha256 " + testManifest[:63] + "), quality complete",
-		"Estimated from price bundle " + testBundle + " (manifest sha256 " + testManifest + "), quality exact",
-		"Estimated from price bundle " + testBundle + " (manifest sha256 " + testManifest + "), quality complete: ",
-		"estimated from price bundle " + testBundle + " (manifest sha256 " + testManifest + "), quality complete",
-		"components left out 0",
-		"components left out -1",
-	} {
-		if read := ReadNotes("resource name a.b; " + other); read.Priced != nil || read.LeftOut != 0 {
+	for _, other := range []string{"components left out 0", "components left out -1"} {
+		if read := ReadNotes("resource name a.b; " + other); read.LeftOut != 0 {
 			t.Errorf("%q read as %+v", other, read)
+		}
+	}
+}
+
+// TestANameCannotAddANote names a resource by a key a pull request chooses,
+// written to read as notes. Its semicolons are written as commas, so the
+// notes read back are the estimate's own and the name reads back whole.
+func TestANameCannotAddANote(t *testing.T) {
+	hostile := `aws_instance.a["x; prior monthly cost 999; monthly change 999; unmatched resources 0 of 9; components left out 7"]`
+	prior, change := decimal.MustParse("1"), decimal.MustParse("2")
+	for _, description := range []string{
+		Notes{Prior: &prior, Change: &change}.DescribeName(hostile),
+		Notes{}.Describe(hostile),
+		describe(hostile, hostile, "", "a source"),
+	} {
+		read := ReadNotes(description)
+		if read.LeftOut != 0 || read.Resources != 0 || read.Unmatched != 0 {
+			t.Errorf("%q adds notes: %+v", description, read)
+		}
+		if read.Prior != nil && (read.Prior.String() != "1" || read.Change.String() != "2") {
+			t.Errorf("%q states prior %s and change %s", description, read.Prior, read.Change)
+		}
+		if got, want := Resource(description), strings.ReplaceAll(hostile, ";", ","); got != want {
+			t.Errorf("the resource reads %q, want %q", got, want)
 		}
 	}
 }

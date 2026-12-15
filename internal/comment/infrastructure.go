@@ -51,8 +51,9 @@ type StatedNotes struct {
 	// LeftOut adds up the components of priced resources the rows state
 	// were left out of their figures.
 	LeftOut int
-	// Qualities counts the rows Costroid priced from a price bundle by their
-	// quality, nil when no row was.
+	// Qualities counts the rows Costroid priced from a price bundle by the
+	// quality their costroid/estimate_quality tag states, nil when no row
+	// states one.
 	Qualities map[string]int
 	// CurrencyStated says a row's estimate named no currency, and the
 	// workflow stated it.
@@ -61,16 +62,16 @@ type StatedNotes struct {
 	unstated bool
 }
 
-// add adds one row's notes.
-func (s *StatedNotes) add(notes focusfile.Notes) {
+// add adds one row's notes, and its quality when it states one.
+func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 	s.Resources += notes.Resources
 	s.Unmatched += notes.Unmatched
 	s.LeftOut += notes.LeftOut
-	if notes.Priced != nil {
+	if quality != "" {
 		if s.Qualities == nil {
 			s.Qualities = map[string]int{}
 		}
-		s.Qualities[notes.Priced.Quality]++
+		s.Qualities[quality]++
 	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
 	switch {
@@ -165,6 +166,12 @@ func (t *infrastructureTally) add(parsed row) error {
 	if err != nil {
 		return err
 	}
+	quality := ""
+	if _, stated := parsed.Tags[focus.TagEstimateQuality]; stated {
+		if quality, err = parsed.closedTag(focus.TagEstimateQuality, qualities); err != nil {
+			return err
+		}
+	}
 	key := infrastructureKey{parsed.BillingCurrency, basis, Clean(source), period}
 	figure, found := t.figures[key]
 	if !found {
@@ -173,7 +180,7 @@ func (t *infrastructureTally) add(parsed row) error {
 	}
 	figure.Cost = figure.Cost.Add(cost)
 	figure.Rows++
-	figure.Stated.add(focusfile.ReadNotes(parsed.ChargeDescription))
+	figure.Stated.add(focusfile.ReadNotes(parsed.ChargeDescription), quality)
 	t.count++
 	if len(t.rows) < maxInfrastructureRows {
 		t.rows = append(t.rows, InfrastructureRow{
@@ -372,9 +379,9 @@ func (f InfrastructureFigure) statedLine(shown bool) string {
 	return strings.Join(sentences, " ")
 }
 
-// qualities are the qualities of a priced row, in the order the comment
-// counts them.
-var qualities = []string{"complete", "assumed_usage", "defaulted_attribute", "unsupported"}
+// qualities are the values of costroid/estimate_quality, in the order the
+// comment counts them.
+var qualities = []string{"complete", "assumed_usage", "defaulted_attribute"}
 
 // qualityCounts counts the priced rows by quality, as "complete 3,
 // assumed_usage 1", empty when no row was priced.

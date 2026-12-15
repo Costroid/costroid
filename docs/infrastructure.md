@@ -32,31 +32,36 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 
 Each resource type has a mapping: which prices it takes, picked by the price list's own attributes, and in what quantity. A part's monthly cost is its unit price times its quantity, in decimal, never rounded. The month is the calendar month in UTC that `--at` falls in, at its own hours: 744 in December, 720 in November, 672 in February 2027.
 
-| Resource           | Parts priced                                                                                                                     | Not priced                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `aws_instance`     | Instance hours by type, operating system and tenancy. The root volume's storage                                                  | Attached EBS block devices, data transfer, public IPv4 |
-| `aws_ebs_volume`   | Storage by type, gp2 when the type is not set. gp3 IOPS above 3,000 and throughput above 125 MiB/s. io1 IOPS. io2 IOPS in its three tiers | Snapshots                                              |
-| `aws_nat_gateway`  | Hours, zonal or regional. A regional gateway is billed for each Availability Zone it is in. Data processed, from the usage file | Data transfer                                          |
+| Resource          | Parts priced                                                                                                                                                                                     | Named and not priced                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `aws_instance`    | Instance hours by type, operating system and tenancy. The root volume's storage, IOPS and throughput, priced as a volume of its type                                                             | Data transfer. Volumes in `ebs_block_device`. A public IPv4 address. A Dedicated Host, and the Region fee of Dedicated Instances. CPU credits of a burstable instance in unlimited mode. Detailed monitoring |
+| `aws_ebs_volume`  | Storage by type, gp2 when the type is not set. gp3 IOPS above 3,000 and throughput above 125 MiB/s. io1 IOPS. io2 IOPS in its three tiers. A standard volume's I/O requests, from the usage file | Nothing                                                                                                                                                                                                      |
+| `aws_nat_gateway` | Hours, zonal or regional. A regional gateway is billed for each Availability Zone it is in. Data processed, from the usage file                                                                  | Data transfer                                                                                                                                                                                                |
 
-A resource whose `availability_zone` names a Local Zone, such as `eu-central-1-ist-1a`, is priced in that zone. A part the zone's price list does not sell, such as gp3 IOPS in Istanbul, is left out and named. AWS's provider since version 6 states a `region` for each resource, and it wins over the provider configuration's.
+A part in the right-hand column is named on standard error, in the table and in the rows' count of parts left out, only when the resource has it: an instance with no `ebs_block_device` names no such volumes. When the plan does not know until apply whether the resource has it, the part is named.
+
+A mapping reads the plan through `attr()`, the usage file through `usage()`, and the resource's place through `location()` and `region()`. `region()` is the resource's region: the `region` AWS's provider states for each resource since its version 6, else the provider configuration's. `location("availability_zone")` is the zone the resource names. A resource whose zone is a Local Zone, such as `eu-central-1-ist-1a`, is priced in that zone. A part the zone's price list does not sell, such as gp3 IOPS in Istanbul, is left out and named. When the zone is not known until apply and the bundle holds a Local Zone of the region, the part is priced in the region at `defaulted_attribute`.
+
+Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
 
 ### Quality
 
-Every row states its quality, the worst of what its part rests on:
+Every row states its quality, the worst of what its part rests on, in the tag `costroid/estimate_quality`:
 
-| Quality               | What it means                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `complete`            | Every value came from the plan                                                                                                  |
+| Quality               | What it means                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `complete`            | Every value came from the plan                                                                                                           |
 | `assumed_usage`       | A quantity or a choice came from the usage file, or from the mapping's stated fallback, such as Linux for an instance's operating system |
 | `defaulted_attribute` | The plan does not know a value until apply, and the mapping's default stood in for it. An unknown Availability Zone prices in the region |
-| `unsupported`         | The part is not priced. It is named on standard error and counted in the comment, never written as a row                       |
 
-The row's `ChargeDescription` states the price bundle, the quality and its reasons in one sentence, after the resource's address. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment.
+
+The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9). The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
-resource name aws_instance.app; Estimated from price bundle 2345951f9f46abec (manifest sha256 4896cd17fff7fd4ce262e7bf27fc475a69e7bc9b8ef3562760cf36ff50061000), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
+resource name aws_instance.app; Estimated from price bundle 02e497d4182b652f (manifest sha256 df9fc62e56ce4d9289926a0d1f799478b36c5b4c6d149b03eec036c3dca4dff0), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
 ```
 
 ### The usage file
@@ -76,11 +81,12 @@ resources:
 
 A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen.
 
-| Usage key            | Resource          | Value                                                                                                         |
-| -------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
-| `operating_system`   | `aws_instance`    | `Linux`, the fallback, `Windows`, `RHEL`, `SUSE`, `Red Hat Enterprise Linux with HA` or `Ubuntu Pro`          |
-| `data_processed_gb`  | `aws_nat_gateway` | GB a month, such as `500` or `0.5`. No fallback: without it, data processed is left out                       |
-| `availability_zones` | `aws_nat_gateway` | The Availability Zones a regional gateway spans when the plan does not list them, a whole number. No fallback |
+| Usage key              | Resource          | Value                                                                                                                             |
+| ---------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `operating_system`     | `aws_instance`    | `Linux`, the fallback, `Windows`, `RHEL`, `SUSE`, `Red Hat Enterprise Linux with HA` or `Ubuntu Pro`                              |
+| `data_processed_gb`    | `aws_nat_gateway` | GB a month, such as `500` or `0.5`. No fallback: without it, data processed is left out                                           |
+| `availability_zones`   | `aws_nat_gateway` | The Availability Zones a regional gateway spans when the plan does not list them, a whole number. No fallback                     |
+| `io_requests_millions` | `aws_ebs_volume`  | Millions of I/O requests a month to a `standard` volume, such as `2` or `0.5`. No fallback: without it, the requests are left out |
 
 ### What changes
 

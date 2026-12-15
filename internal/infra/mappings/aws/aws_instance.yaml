@@ -16,6 +16,18 @@ sources:
     retrieved: 2026-12-15
     for: tenancy defaults to shared hardware
     quote: "default: An instance launched into the VPC runs on shared hardware by default, unless you explicitly specify a different tenancy during instance launch."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/RootDeviceStorage.html
+    retrieved: 2026-12-15
+    for: a root volume is an EBS volume, so its storage, IOPS and throughput are priced as aws_ebs_volume's are
+    quote: "Instances that use Amazon EBS for the root volume automatically have an Amazon EBS volume attached."
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: gp3 includes 3,000 IOPS and 125 MB/s
+    quote: "All gp3 volumes include a free baseline performance of 3,000 provisioned IOPS"
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: io2 IOPS are priced in three tiers, the third above 64,000
+    quote: "per provisioned IOPS-month for the first 32,000 IOPS and ... per provisioned IOPS from 32,001 to 64,000 IOPS"
   - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_Placement.html
     retrieved: 2026-12-15
     for: the tenancy values
@@ -25,13 +37,28 @@ usage:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
     description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+location: location("availability_zone")
 not_priced:
   - name: ebs block devices
+    when: attr("ebs_block_device", []).size() > 0
     reason: Volumes declared in ebs_block_device are not priced yet. Declare them as aws_ebs_volume to price them.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
   - name: public ipv4 address
-    reason: A public IPv4 address is priced on its own and is not priced yet.
+    when: attr("associate_public_ip_address")
+    reason: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+  - name: dedicated host
+    when: attr("tenancy", "default") == "host"
+    reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
+  - name: dedicated region fee
+    when: attr("tenancy", "default") == "dedicated"
+    reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+  - name: unlimited cpu credits
+    when: attr("instance_type").startsWith("t") && attr("credit_specification[0].cpu_credits", "unlimited") == "unlimited"
+    reason: A burstable instance in unlimited mode is billed for CPU credits past its baseline, which depend on load the plan does not state.
+  - name: detailed monitoring
+    when: attr("monitoring", false)
+    reason: Detailed monitoring is billed as CloudWatch metrics, which are not priced yet.
 components:
   - name: compute
     service: AmazonEC2
@@ -58,3 +85,70 @@ components:
     where_ends:
       usageType: 'attr("root_block_device[0].volume_type") == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (attr("root_block_device[0].volume_type") == "io1" ? "piops" : attr("root_block_device[0].volume_type"))'
     quantity: attr("root_block_device[0].volume_size")
+  - name: root volume gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "gp3" && attr("root_block_device[0].iops", 3000) > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: attr("root_block_device[0].iops") - 3000
+  - name: root volume gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "gp3" && attr("root_block_device[0].throughput", 125) > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: attr("root_block_device[0].throughput") - 125
+    times: "0.0009765625"
+  - name: root volume io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: attr("root_block_device[0].iops")
+  - name: root volume io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: math.least(attr("root_block_device[0].iops"), 32000)
+  - name: root volume io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2" && attr("root_block_device[0].iops") > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: math.least(attr("root_block_device[0].iops") - 32000, 32000)
+  - name: root volume io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'attr("root_block_device[0].volume_type", "") == "io2" && attr("root_block_device[0].iops") > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: attr("root_block_device[0].iops") - 64000

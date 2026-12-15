@@ -188,12 +188,13 @@ func TestARowOutsideAnAgentsIsCheckedAsEveryRowIs(t *testing.T) {
 	good := strings.TrimSuffix(estimateLines(t, twoCurrencies), "\n")
 	first, _, _ := strings.Cut(good, "\n")
 	for name, edit := range map[string][2]string{
-		"an open basis":       {`"costroid/cost_basis":"estimate"`, `"costroid/cost_basis":"guess"`},
-		"a period backwards":  {`"ChargePeriodEnd":"2027-01-01T00:00:00Z"`, `"ChargePeriodEnd":"2026-11-01T00:00:00Z"`},
-		"a period in a day":   {`"ChargePeriodStart":"2026-12-01T00:00:00Z"`, `"ChargePeriodStart":"2026-12-01"`},
-		"a negative amount":   {`"ListCost":"25.488"`, `"ListCost":"-25.488"`},
-		"a lower-case code":   {`"BillingCurrency":"EUR"`, `"BillingCurrency":"eur"`},
-		"a source not a text": {`"costroid/cost_source":"infrastructure"`, `"costroid/cost_source":7`},
+		"an open basis":          {`"costroid/cost_basis":"estimate"`, `"costroid/cost_basis":"guess"`},
+		"a period backwards":     {`"ChargePeriodEnd":"2027-01-01T00:00:00Z"`, `"ChargePeriodEnd":"2026-11-01T00:00:00Z"`},
+		"a period in a day":      {`"ChargePeriodStart":"2026-12-01T00:00:00Z"`, `"ChargePeriodStart":"2026-12-01"`},
+		"a negative amount":      {`"ListCost":"25.488"`, `"ListCost":"-25.488"`},
+		"a lower-case code":      {`"BillingCurrency":"EUR"`, `"BillingCurrency":"eur"`},
+		"a source not a text":    {`"costroid/cost_source":"infrastructure"`, `"costroid/cost_source":7`},
+		"a quality off its list": {`"costroid/cost_source":"infrastructure"`, `"costroid/cost_source":"infrastructure","costroid/estimate_quality":"unsupported"`},
 	} {
 		line := strings.Replace(first, edit[0], edit[1], 1)
 		if line == first {

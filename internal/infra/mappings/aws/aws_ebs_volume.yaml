@@ -10,7 +10,7 @@ sources:
     sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
   - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
     retrieved: 2026-12-15
-    for: the attribute names and values that pick a volume's storage, IOPS and throughput prices
+    for: the attribute names and values that pick a volume's storage, IOPS, throughput and I/O request prices; a standard volume's I/O price is stated per request, in the unit IOs
     sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
   - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVolume.html
     retrieved: 2026-12-15
@@ -18,11 +18,18 @@ sources:
     quote: "Default: gp2"
   - url: https://aws.amazon.com/ebs/pricing/
     retrieved: 2026-12-15
-    for: gp3 includes 3,000 IOPS and 125 MB/s, and AWS's price list prices throughput per GiBps, 1,024 MiBps; io2 IOPS are priced in three tiers
-    quote: "3,000 IOPS and 125 MB/s at no charge ... for the first 32,000 IOPS, ... from 32,001 to 64,000 IOPS, and ... for IOPS greater than 64,000"
-not_priced:
-  - name: snapshots
-    reason: Snapshots are their own resources and are not priced yet.
+    for: gp3 includes 3,000 IOPS and 125 MB/s, and AWS's price list prices throughput per GiBps, 1,024 MiBps
+    quote: "All gp3 volumes include a free baseline performance of 3,000 provisioned IOPS"
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: io2 IOPS are priced in three tiers, the third above 64,000
+    quote: "per provisioned IOPS-month for the first 32,000 IOPS and ... per provisioned IOPS from 32,001 to 64,000 IOPS"
+location: location("availability_zone")
+usage:
+  io_requests_millions:
+    kind: number
+    unit: million I/O requests
+    description: The millions of I/O requests a magnetic (standard) volume serves in a month.
 components:
   - name: storage
     service: AmazonEC2
@@ -102,3 +109,15 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: attr("iops") - 64000
+  - name: standard io requests
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: attr("type", "gp2") == "standard"
+    where:
+      Volume API Name: '"standard"'
+    where_ends:
+      usageType: '"EBS:VolumeIOUsage"'
+    quantity: usage("io_requests_millions")
+    times: "1000000"

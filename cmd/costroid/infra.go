@@ -64,39 +64,44 @@ var infraUsage = cli.Page{
 		{"--billing-account ID", "the account the resources are billed to"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
-		{Heading: "estimate", Body: []cli.Block{cli.Text(`estimate prices each resource of the plan for one calendar month in UTC, the
+		{Heading: "estimate", Body: []cli.Block{
+			cli.Text(`estimate prices each resource of the plan for one calendar month in UTC, the
 month --at falls in, at that month's own hours: 744 in December. A mapping
 says which prices a resource type takes and in what quantity, from the plan's
 values and the usage file's. Each priced part is one row with the basis
-estimate, its unit price, quantity and unit, and a note that names the price
-bundle and the part's quality:
-
-  complete             every value came from the plan
-  assumed_usage        a quantity or choice came from the usage file or a
-                       stated fallback, such as Linux for an instance's
-                       operating system
-  defaulted_attribute  the plan does not know a value until apply, and the
-                       mapping's default stood in for it
-  unsupported          the part is not priced, and the reason is named
-
-A resource type no mapping prices, and a part whose quantity no one gave, is
-named and left out of the figure, never priced at zero. A resource the plan
-changes states its monthly cost before the change and the change. With
---out, the comment states the figure, the change, what was left out and the
-rows' qualities. The prices come only from the bundle: estimate makes no
-network call.`)}},
-		{Heading: "The usage file", Body: []cli.Block{cli.Text(`The usage file states what a plan cannot: hours a month, data processed, an
-instance's operating system. Each key under resources is an address such as
-aws_nat_gateway.main, a pattern such as module.edge.*, or a resource type, and
-the most exact one that states a key wins. A key no mapping reads is refused.
-
-  version: 1
-  resources:
-    aws_nat_gateway:
-      data_processed_gb: 500
-    aws_instance.build:
-      operating_system: Windows`)}},
-		{Heading: "The rows", Body: []cli.Block{accountHelp, rowFlagsHelp, ciHelp}},
+estimate, its unit price, quantity and unit, and two tags: the price bundle,
+and the part's quality, one of these.`),
+			cli.Rows{
+				{"complete", "every value came from the plan"},
+				{"assumed_usage", "a quantity or choice came from the usage file or a stated fallback, such as Linux for an instance's operating system"},
+				{"defaulted_attribute", "the plan does not know a value until apply, and the mapping's default stood in for it"},
+			},
+			cli.Text(`A resource type no mapping prices, a part whose quantity no one gave, and a
+part its mapping does not price yet, such as data transfer, are named and left
+out of the figure, never priced at zero. A resource the plan changes states its
+monthly cost before the change and the change. With --out, the comment states
+the figure, the change, what was left out and the rows' qualities. The prices
+come only from the bundle: estimate makes no network call.`),
+		}},
+		{Heading: "The usage file", Body: []cli.Block{
+			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
+instance's operating system, a volume's I/O requests. Each key under resources
+is an address such as aws_nat_gateway.main, a pattern such as module.edge.*, or
+a resource type, and the most exact one that states a key wins. A key no
+mapping reads is refused.`),
+			cli.Lines{
+				"  version: 1",
+				"  resources:",
+				"    aws_nat_gateway:",
+				"      data_processed_gb: 500",
+				"    aws_instance.build:",
+				"      operating_system: Windows",
+			},
+		}},
+		{Heading: "The rows", Body: []cli.Block{billingAccountHelp, rowFlagsHelp, cli.Text(`Inside GitHub Actions or GitLab CI, estimate states the repository, the pull
+request, the head commit and the CI run on every row. These are claims. Rows
+stay unverified and unattributed until a ledger checks them against the job's
+OIDC token.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment}},
 	Exits: []cli.Row{
@@ -283,15 +288,22 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 	}
 }
 
-// printEstimate writes the estimate as a table: each priced part after the
-// change, then the month's figure before and after it.
+// printEstimate writes the estimate as a table: each part after the change,
+// priced or left out, then the month's figure before and after it.
 func printEstimate(stdout io.Writer, r *estimate.Result) {
 	w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "RESOURCE\tPART\tQUANTITY\tUNIT PRICE\tMONTHLY\tQUALITY")
 	for _, resource := range r.Sorted() {
+		if resource.Unsupported != "" {
+			fmt.Fprintf(w, "%s\t\t\t\tnot priced\n", resource.Address)
+			continue
+		}
 		for _, part := range resource.After {
 			fmt.Fprintf(w, "%s\t%s\t%s %s\t%s\t%s\t%s\n", resource.Address, part.Component, part.Quantity, part.Unit,
 				comment.Money("USD", part.UnitPrice.String()), comment.Money("USD", part.Cost.String()), part.Quality)
+		}
+		for _, left := range resource.LeftOut {
+			fmt.Fprintf(w, "%s\t%s\t\t\tleft out\n", resource.Address, left.Component)
 		}
 		if resource.Deleted && len(resource.Before) > 0 {
 			fmt.Fprintf(w, "%s\tremoved\t\t\t%s\t%s\n", resource.Address, comment.Money("USD", "0"), resource.Before[0].Quality)

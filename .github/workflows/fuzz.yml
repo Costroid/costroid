@@ -12,6 +12,9 @@ permissions: {}
 env:
   GO_VERSION: 1.27.5
   FUZZTIME: 3m
+  # A new input is minimized for at most this long, so a target whose inputs
+  # are large plans keeps fuzzing instead of minimizing.
+  FUZZMINIMIZETIME: 10s
 
 jobs:
   targets:
@@ -75,7 +78,7 @@ jobs:
         env:
           PACKAGE: ${{ matrix.package }}
           TARGET: ${{ matrix.target }}
-        run: go test -short -run '^$' -fuzz "^$TARGET\$" -fuzztime "$FUZZTIME" "$PACKAGE"
+        run: go test -short -run '^$' -fuzz "^$TARGET\$" -fuzztime "$FUZZTIME" -fuzzminimizetime "$FUZZMINIMIZETIME" "$PACKAGE"
       - name: Keep the failing input
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

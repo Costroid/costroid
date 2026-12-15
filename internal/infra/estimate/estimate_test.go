@@ -23,7 +23,7 @@ var update = flag.Bool("update", false, "rewrite each golden's want files")
 
 // goldens are the plans under testdata/plans, which scripts/infra-goldens.sh
 // writes from each directory's main.tf.
-func goldens(t *testing.T) []string {
+func goldens(t testing.TB) []string {
 	t.Helper()
 	dirs, err := filepath.Glob("testdata/plans/*")
 	if err != nil || len(dirs) == 0 {
@@ -150,8 +150,7 @@ func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
 }
 
 // TestTheInfrastructurePageQuotesAGoldenRow holds the ChargeDescription the
-// page shows to the row the update golden writes, and the sentence in it to
-// the shape focusfile reads back.
+// page shows to the row the update golden writes.
 func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
 	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "infrastructure.md"))
 	if err != nil {
@@ -170,8 +169,7 @@ func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
 	if !bytes.Contains(rows, []byte(`"ChargeDescription":"`+shown+`"`)) {
 		t.Errorf("the page shows %q, and the update golden writes no such row", shown)
 	}
-	notes := focusfile.ReadNotes(shown)
-	if notes.Priced == nil || notes.Priced.Quality != "assumed_usage" || notes.Priced.Reasons != "operating_system defaulted to Linux" || notes.Change == nil {
+	if notes := focusfile.ReadNotes(shown); !strings.Contains(shown, "quality assumed_usage: operating_system defaulted to Linux; ") || notes.Change == nil {
 		t.Errorf("the page's row reads back as %+v", notes)
 	}
 }

@@ -9,11 +9,18 @@
 // program runs under a cost limit, sees no clock and never sees a price: it
 // answers text and quantities, and the estimate multiplies in decimal.
 //
+// attr, usage and location take a literal path or key, and each becomes a
+// function of the kind the provider's schema or the file declares: text, a
+// whole number, true or false, or a list. A mapping that uses a value as
+// another kind fails the load, before any plan is read.
+//
 // Two helpers lower a priced part's quality, and nothing else does. attr(path,
 // default) that falls back to its default because the plan does not know the
-// value gives defaulted_attribute, and usage(key) gives assumed_usage. The
-// tags are ordered: complete, assumed_usage, defaulted_attribute, then
-// unsupported, and a resource takes the worst of its parts.
+// value gives defaulted_attribute, and usage(key) gives assumed_usage. region()
+// is the resource's region, and location(path) the place a zone attribute is
+// priced in, which reads the zone through attr. The tags are ordered:
+// complete, assumed_usage, defaulted_attribute, then unsupported, and a
+// resource takes the worst of its parts.
 package mapping
 
 import (
@@ -21,6 +28,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -30,10 +38,13 @@ import (
 	"github.com/Costroid/costroid/internal/focusfile"
 
 	"cel.dev/cel-go/cel"
+	"cel.dev/cel-go/common"
 	"cel.dev/cel-go/common/ast"
+	"cel.dev/cel-go/common/operators"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
 	"cel.dev/cel-go/ext"
+	"cel.dev/cel-go/parser"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -44,8 +55,12 @@ import (
 const Schema = "costroid.mapping/v1"
 
 // CostLimit bounds what one program may compute. The costliest program of the
-// mappings shipped costs under a tenth of it.
-const CostLimit = 10_000
+// mappings shipped costs under a tenth of it on every golden plan.
+const CostLimit = 1_000
+
+// costLimit is the bound the programs are made with, lowered by the test that
+// holds the shipped programs under a tenth of CostLimit.
+var costLimit uint64 = CostLimit
 
 // Quality says how much of a priced part the plan stated.
 type Quality int
@@ -75,11 +90,15 @@ type Mapping struct {
 	Sources []Source `yaml:"sources"`
 	// Usage declares the usage keys the file reads.
 	Usage map[string]UsageKey `yaml:"usage"`
+	// Location, a CEL text, is where the resource's prices are: region(),
+	// the default, or location(path) of its zone.
+	Location string `yaml:"location"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
 
-	file string
+	file     string
+	location cel.Program
 }
 
 // Source is a page or file a rule of the file comes from: its URL, the day
@@ -103,10 +122,15 @@ type UsageKey struct {
 	Description string   `yaml:"description"`
 }
 
-// NotPriced is a part of the type's cost the file does not price.
+// NotPriced is a part of the type's cost the file does not price. When, a
+// CEL bool, says whether a resource has the part; without it, every
+// resource of the type does.
 type NotPriced struct {
 	Name   string `yaml:"name"`
 	Reason string `yaml:"reason"`
+	When   string `yaml:"when"`
+
+	when cel.Program
 }
 
 // Component is one part of a resource's cost: one price, picked by its
@@ -275,6 +299,25 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 	if err != nil {
 		return nil, fail("%v", err)
 	}
+	if m.Location == "" {
+		m.Location = regionFunction + "()"
+	}
+	if m.location, err = compile(env, m.Location, cel.StringType); err != nil {
+		return nil, fail("location: %v", err)
+	}
+	notPriced := map[string]bool{}
+	for n := range m.NotPriced {
+		entry := &m.NotPriced[n]
+		if !nameText.MatchString(entry.Name) || notPriced[entry.Name] || entry.Reason == "" {
+			return nil, fail("not_priced %q needs a name of its own, in lower-case words, and a reason", entry.Name)
+		}
+		notPriced[entry.Name] = true
+		if entry.When != "" {
+			if entry.when, err = compile(env, entry.When, cel.BoolType); err != nil {
+				return nil, fail("not_priced %s, when: %v", entry.Name, err)
+			}
+		}
+	}
 	names := map[string]bool{}
 	for n := range m.Components {
 		c := &m.Components[n]
@@ -328,32 +371,157 @@ func sha256Hex(text string) bool {
 	return regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(text)
 }
 
-// The helpers' names.
+// The helpers' names. attr, usage and location are macros: each checks its
+// literal path or key against the schema or the file when the mapping loads,
+// and becomes the function of that attribute's or key's kind, so the type
+// checker sees a text where the plan holds a text and an int where it holds
+// a number.
 const (
 	attrFunction       = "attr"
 	usageFunction      = "usage"
+	locationFunction   = "location"
+	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	usageNumber        = "usage_number"
+	usageText          = "usage_text"
+	// location's own steps: whether the plan knows the zone, whether the
+	// prices hold a Local Zone of the region, and the place a zone is
+	// priced in.
+	zoneKnown    = "location_zone_known"
+	localZones   = "location_local_zones"
+	zoneLocation = "location_of_zone"
 )
 
-// environment declares the helpers. attr and usage are bound late, for each
-// resource, and month_hours with them; a literal path or key is checked here.
+// attrKinds are the function attr becomes for each kind of attribute the
+// provider's schema states, and the CEL type it answers.
+var attrKinds = map[string]struct {
+	function string
+	answers  *cel.Type
+}{
+	"string": {"attr_string", cel.StringType},
+	"number": {"attr_number", cel.IntType},
+	"bool":   {"attr_bool", cel.BoolType},
+	"list":   {"attr_list", cel.ListType(cel.DynType)},
+}
+
+// environment declares the helpers. attr, usage, region and location are
+// bound late, for each resource, and month_hours with them.
 func environment(paths map[string]string, usage map[string]UsageKey) (*cel.Env, error) {
-	env, err := cel.NewEnv(
+	options := []cel.EnvOption{
 		ext.Strings(ext.StringsVersion(4)),
 		ext.Math(),
-		cel.Function(attrFunction,
-			cel.Overload("attr_path", []*cel.Type{cel.StringType}, cel.DynType, cel.LateFunctionBinding()),
-			cel.Overload("attr_path_default", []*cel.Type{cel.StringType, cel.DynType}, cel.DynType, cel.LateFunctionBinding())),
-		cel.Function(usageFunction,
-			cel.Overload("usage_key", []*cel.Type{cel.StringType}, cel.DynType, cel.LateFunctionBinding()),
-			cel.Overload("usage_key_fallback", []*cel.Type{cel.StringType, cel.DynType}, cel.DynType, cel.LateFunctionBinding())),
+		cel.Macros(
+			cel.GlobalMacro(attrFunction, 1, attrMacro(paths)),
+			cel.GlobalMacro(attrFunction, 2, attrMacro(paths)),
+			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
+			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
+			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
+		),
+		cel.Function(usageNumber,
+			cel.Overload("usage_number_key", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
+			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(usageText,
+			cel.Overload("usage_text_key", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
+			cel.Overload("usage_text_key_fallback", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(zoneKnown,
+			cel.Overload("location_zone_known_path", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(localZones,
+			cel.Overload("location_local_zones", nil, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(zoneLocation,
+			cel.Overload("location_of_zone_zone", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(regionFunction,
+			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
-	)
-	if err != nil {
-		return nil, err
 	}
-	return env.Extend(cel.ASTValidators(literalArguments{paths: paths, usage: usage}))
+	for _, kind := range slices.Sorted(maps.Keys(attrKinds)) {
+		f := attrKinds[kind]
+		options = append(options, cel.Function(f.function,
+			cel.Overload(f.function+"_path", []*cel.Type{cel.StringType}, f.answers, cel.LateFunctionBinding()),
+			cel.Overload(f.function+"_path_default", []*cel.Type{cel.StringType, f.answers}, f.answers, cel.LateFunctionBinding())))
+	}
+	return cel.NewEnv(options...)
+}
+
+// literal answers a macro's first argument, which must be a literal text.
+func literal(eh parser.ExprHelper, name string, args []ast.Expr) (string, *common.Error) {
+	if args[0].Kind() != ast.LiteralKind {
+		return "", eh.NewError(args[0].ID(), name+" takes a literal as its first argument")
+	}
+	text, ok := args[0].AsLiteral().(types.String)
+	if !ok {
+		return "", eh.NewError(args[0].ID(), name+" takes a text as its first argument")
+	}
+	return string(text), nil
+}
+
+// attrMacro turns attr(path) into the function of the path's kind.
+func attrMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, attrFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		kind, ok := paths[indexes.ReplaceAllString(path, "[]")]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no attribute "+path)
+		}
+		f, readable := attrKinds[kind]
+		if !readable {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("%s is a %s: read one of its attributes", path, kind))
+		}
+		return eh.NewCall(f.function, args...), nil
+	}
+}
+
+// usageMacro turns usage(key) into the function of the key's kind.
+func usageMacro(usage map[string]UsageKey) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		key, err := literal(eh, usageFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		declared, ok := usage[key]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), "the file declares no usage key "+key)
+		}
+		if declared.Kind == "number" {
+			return eh.NewCall(usageNumber, args...), nil
+		}
+		return eh.NewCall(usageText, args...), nil
+	}
+}
+
+// locationMacro turns location(path) into reads of the zone through attr,
+// so only attr lowers the quality:
+//
+//	location_zone_known(path) ? location_of_zone(attr(path))
+//	: location_local_zones() ? location_of_zone(attr(path, region()))
+//	: region()
+//
+// A zone the plan knows is priced where it is: its Local Zone, or else its
+// region. A zone the plan does not know until apply is priced in the region.
+// That lowers the quality only when the prices hold a Local Zone of the
+// region, where the zone could change the price.
+func locationMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, locationFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind := paths[indexes.ReplaceAllString(path, "[]")]; kind != "string" {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("location reads a zone, a text attribute, and the schema states %s as %q", path, kind))
+		}
+		attr := attrKinds["string"].function
+		at := func() ast.Expr { return eh.NewLiteral(types.String(path)) }
+		return eh.NewCall(operators.Conditional,
+			eh.NewCall(zoneKnown, at()),
+			eh.NewCall(zoneLocation, eh.NewCall(attr, at())),
+			eh.NewCall(operators.Conditional,
+				eh.NewCall(localZones),
+				eh.NewCall(zoneLocation, eh.NewCall(attr, at(), eh.NewCall(regionFunction))),
+				eh.NewCall(regionFunction))), nil
+	}
 }
 
 // compile checks an expression and makes its program. Its type must be want,
@@ -363,7 +531,7 @@ func compile(env *cel.Env, expression string, want *cel.Type) (cel.Program, erro
 	if err != nil {
 		return nil, err
 	}
-	return env.Program(checked, cel.CostLimit(CostLimit), cel.InterruptCheckFrequency(100))
+	return env.Program(checked, cel.CostLimit(costLimit), cel.InterruptCheckFrequency(100))
 }
 
 func check(env *cel.Env, expression string, want *cel.Type) (*cel.Ast, error) {
@@ -371,8 +539,8 @@ func check(env *cel.Env, expression string, want *cel.Type) (*cel.Ast, error) {
 	if issues.Err() != nil {
 		return nil, issues.Err()
 	}
-	if got := checked.OutputType(); !got.IsExactType(cel.DynType) && !got.IsExactType(want) {
-		return nil, fmt.Errorf("%q is a %s", expression, got)
+	if got := checked.OutputType(); !got.IsExactType(want) {
+		return nil, fmt.Errorf("%q is a %s, and it must be a %s", expression, got, want)
 	}
 	return checked, nil
 }
@@ -385,53 +553,12 @@ func compileQuantity(env *cel.Env, expression string) (cel.Program, string, erro
 		return nil, "", err
 	}
 	alone := ""
-	if e := checked.NativeRep().Expr(); e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageFunction {
+	if e := checked.NativeRep().Expr(); e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber {
 		key, _ := e.AsCall().Args()[0].AsLiteral().(types.String)
 		alone = string(key)
 	}
-	program, err := env.Program(checked, cel.CostLimit(CostLimit), cel.InterruptCheckFrequency(100))
+	program, err := env.Program(checked, cel.CostLimit(costLimit), cel.InterruptCheckFrequency(100))
 	return program, alone, err
-}
-
-// literalArguments holds attr's path and usage's key to literals the schema
-// and the file declare.
-type literalArguments struct {
-	paths map[string]string
-	usage map[string]UsageKey
-}
-
-func (literalArguments) Name() string { return "costroid.literal_arguments" }
-
-func (v literalArguments) Validate(_ *cel.Env, _ cel.ValidatorConfig, checked *ast.AST, issues *cel.Issues) {
-	ast.PostOrderVisit(checked.Expr(), ast.NewExprVisitor(func(e ast.Expr) {
-		if e.Kind() != ast.CallKind {
-			return
-		}
-		call := e.AsCall()
-		name := call.FunctionName()
-		if name != attrFunction && name != usageFunction || len(call.Args()) == 0 {
-			return
-		}
-		first := call.Args()[0]
-		if first.Kind() != ast.LiteralKind {
-			issues.ReportErrorAtID(e.ID(), "%s takes a literal as its first argument", name)
-			return
-		}
-		literal, _ := first.AsLiteral().(types.String)
-		switch {
-		case name == attrFunction:
-			kind, ok := v.paths[indexes.ReplaceAllString(string(literal), "[]")]
-			if !ok {
-				issues.ReportErrorAtID(e.ID(), "the provider's schema defines no attribute %s", literal)
-			} else if kind == "object" || kind == "map" {
-				issues.ReportErrorAtID(e.ID(), "%s is a %s: read one of its attributes", literal, kind)
-			}
-		case name == usageFunction:
-			if _, ok := v.usage[string(literal)]; !ok {
-				issues.ReportErrorAtID(e.ID(), "the file declares no usage key %s", literal)
-			}
-		}
-	}))
 }
 
 // Input is what one resource's evaluation reads.
@@ -442,6 +569,11 @@ type Input struct {
 	Usage func(key string) (Value, bool)
 	// MonthHours is the hours of the month priced.
 	MonthHours int
+	// Region is the resource's region, which region() answers.
+	Region string
+	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
+	// the plan does not know could change the price.
+	HasLocalZone func(region string) bool
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -453,7 +585,10 @@ type Value struct {
 
 // Part is one component, evaluated for one resource.
 type Part struct {
-	Component            string
+	Component string
+	// Location is where the part's price is: the resource's region, or the
+	// Local Zone its zone names.
+	Location             string
 	Service, Class, Unit string
 	Category             string
 	Where, WhereEnds     map[string]string
@@ -498,62 +633,97 @@ func (e *evaluation) degrade(q Quality, reason string) {
 var errStop = types.NewErr("stop")
 
 func (e *evaluation) functions() map[string]cel.LateBoundFunction {
-	return map[string]cel.LateBoundFunction{
-		attrFunction: func(_ string, args ...ref.Val) ref.Val {
-			path := string(args[0].(types.String))
-			value, err := e.in.After.Get(path)
-			if err != nil {
-				e.failed = err.Error()
-				return errStop
-			}
-			e.sensitive = e.sensitive || value.Sensitive
-			if value.State == plan.Known {
-				return native(value.Raw)
-			}
-			if len(args) == 1 {
-				if value.State == plan.Unknown {
-					e.failed = path + " is not known until apply, and the mapping gives no default"
-					return errStop
-				}
-				return types.NullValue
-			}
-			if value.State == plan.Unknown {
-				e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s", path, written(args[1])))
-			}
-			return args[1]
+	functions := map[string]cel.LateBoundFunction{
+		usageNumber: e.usage,
+		usageText:   e.usage,
+		regionFunction: func(string, ...ref.Val) ref.Val {
+			return types.String(e.in.Region)
 		},
-		usageFunction: func(_ string, args ...ref.Val) ref.Val {
-			key := string(args[0].(types.String))
-			if value, ok := e.in.Usage(key); ok {
-				if reason := e.m.Usage[key].refuses(key, value); reason != "" {
-					e.failed = reason
-					return errStop
-				}
-				e.degrade(AssumedUsage, fmt.Sprintf("%s is %s, from the usage file's %s", key, usageText(value), value.From))
-				if value.Number != nil {
-					if n, whole := wholeNumber(*value.Number); whole {
-						return n
-					}
-					if key == e.alone {
-						e.exact = value.Number
-						return types.Int(0)
-					}
-					e.failed = fmt.Sprintf("the usage file's %s states %s as %s, and the mapping counts it in whole %s", value.From, key, value.Number, e.m.Usage[key].Unit)
-					return errStop
-				}
-				return types.String(value.Text)
+		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
+			value, err := e.in.After.Get(string(args[0].(types.String)))
+			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
+		},
+		localZones: func(string, ...ref.Val) ref.Val {
+			return types.Bool(e.in.HasLocalZone != nil && e.in.HasLocalZone(e.in.Region))
+		},
+		zoneLocation: func(_ string, args ...ref.Val) ref.Val {
+			zone := string(args[0].(types.String))
+			if match := localZone.FindStringSubmatch(zone); match != nil && match[1] == e.in.Region {
+				return types.String(e.in.Region + "-" + match[2])
 			}
-			if len(args) == 1 {
-				e.notSet = key
-				return errStop
-			}
-			e.degrade(AssumedUsage, fmt.Sprintf("%s defaulted to %s", key, written(args[1])))
-			return args[1]
+			return types.String(e.in.Region)
 		},
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
 		},
 	}
+	for _, f := range attrKinds {
+		functions[f.function] = e.attr
+	}
+	return functions
+}
+
+// attr answers an attribute of the plan, or its default when the plan does
+// not know it, which lowers the quality to defaulted_attribute. An attribute
+// the plan does not know, or does not set, with no default leaves the part
+// unpriced, and the reason names it.
+func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
+	path := string(args[0].(types.String))
+	value, err := e.in.After.Get(path)
+	if err != nil {
+		e.failed = err.Error()
+		return errStop
+	}
+	e.sensitive = e.sensitive || value.Sensitive
+	switch {
+	case value.State == plan.Known:
+		return native(value.Raw)
+	case len(args) == 1 && value.State == plan.Unknown:
+		e.failed = path + " is not known until apply, and the mapping gives no default"
+		return errStop
+	case len(args) == 1:
+		e.failed = path + " is not set in the plan, and the mapping gives no default"
+		return errStop
+	case value.State == plan.Unknown:
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s", path, written(args[1])))
+	}
+	return args[1]
+}
+
+// localZone matches an Availability Zone of a Local Zone, as
+// eu-central-1-ist-1a, whose prices AWS states as a location of their own.
+var localZone = regexp.MustCompile(`^([a-z]+-[a-z]+-[0-9]+)-([a-z]+-[0-9]+)[a-z]$`)
+
+// usage answers a usage key's value, or the mapping's fallback, either of
+// which lowers the quality to assumed_usage. A key with neither leaves the
+// part's quantity unknown.
+func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
+	key := string(args[0].(types.String))
+	if value, ok := e.in.Usage(key); ok {
+		if reason := e.m.Usage[key].refuses(key, value); reason != "" {
+			e.failed = reason
+			return errStop
+		}
+		e.degrade(AssumedUsage, fmt.Sprintf("%s is %s, from the usage file's %s", key, statedValue(value), value.From))
+		if value.Number != nil {
+			if n, whole := wholeNumber(*value.Number); whole {
+				return n
+			}
+			if key == e.alone {
+				e.exact = value.Number
+				return types.Int(0)
+			}
+			e.failed = fmt.Sprintf("the usage file's %s states %s as %s, and the mapping counts it in whole %s", value.From, key, value.Number, e.m.Usage[key].Unit)
+			return errStop
+		}
+		return types.String(value.Text)
+	}
+	if len(args) == 1 {
+		e.notSet = key
+		return errStop
+	}
+	e.degrade(AssumedUsage, fmt.Sprintf("%s defaulted to %s", key, written(args[1])))
+	return args[1]
 }
 
 // refuses says why a value the usage file states cannot be the key's, empty
@@ -570,7 +740,7 @@ func (k UsageKey) refuses(name string, v Value) string {
 	return ""
 }
 
-func usageText(v Value) string {
+func statedValue(v Value) string {
 	if v.Number != nil {
 		return v.Number.String()
 	}
@@ -592,7 +762,7 @@ func written(v ref.Val) string {
 func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 	var parts []Part
 	for _, c := range m.Components {
-		e := &evaluation{in: in, m: m, alone: c.alone}
+		e := &evaluation{in: in, m: m}
 		vars, err := cel.FunctionVars(map[string]any{}, e.functions())
 		if err != nil {
 			return nil, err
@@ -635,6 +805,15 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 				continue
 			}
 		}
+		out, ok, err := run(m.location)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			finish()
+			continue
+		}
+		part.Location = string(out.(types.String))
 		stopped := false
 		for _, field := range []struct {
 			programs map[string]cel.Program
@@ -662,6 +841,9 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 		}
 		if !stopped {
+			// Only the quantity reads a usage number with a fraction, and
+			// only when it is that number alone.
+			e.alone = c.alone
 			out, ok, err := run(c.quantity)
 			if err != nil {
 				return nil, err
@@ -683,6 +865,34 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 	return parts, nil
 }
 
+// Unpriced is a part of a resource's cost the mapping names and does not
+// price.
+type Unpriced struct {
+	Name, Reason string
+}
+
+// Unpriced answers the parts the mapping does not price that the resource
+// has: each not_priced entry whose when holds, or that has no when. An
+// entry whose when cannot be told, because the plan does not know a value
+// it reads, is named too: the part may be there.
+func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
+	var out []Unpriced
+	for _, entry := range m.NotPriced {
+		if entry.when != nil {
+			e := &evaluation{in: in, m: m}
+			vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+			if err != nil {
+				return nil, err
+			}
+			if holds, _, err := entry.when.Eval(vars); err == nil && e.failed == "" && e.notSet == "" && holds != types.True {
+				continue
+			}
+		}
+		out = append(out, Unpriced{Name: entry.Name, Reason: entry.Reason})
+	}
+	return out, nil
+}
+
 func keysOf(m map[string]cel.Program) func(func(string) bool) {
 	return func(yield func(string) bool) {
 		for key := range m {
@@ -702,10 +912,15 @@ func native(raw any) ref.Val {
 		if n, err := strconv.ParseInt(string(v), 10, 64); err == nil {
 			return types.Int(n)
 		}
-		if d, err := decimal.ParseNumber(string(v)); err == nil {
-			if n, whole := wholeNumber(d); whole {
-				return n
-			}
+		d, err := decimal.ParseNumber(string(v))
+		if err != nil {
+			return types.NewErr("the plan's number %s does not read", v)
+		}
+		if n, whole := wholeNumber(d); whole {
+			return n
+		}
+		if !strings.Contains(d.String(), ".") {
+			return types.NewErr("the plan's number %s is too large to count", v)
 		}
 		return types.NewErr("the plan's number %s is not a whole number, and a mapping counts whole units", v)
 	case []any:

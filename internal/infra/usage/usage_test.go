@@ -1,6 +1,8 @@
 package usage
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -92,4 +94,36 @@ func stated(v Value) string {
 		return v.Number.String()
 	}
 	return v.Text
+}
+
+// FuzzUsage reads any bytes as a usage file, from the golden plans' files
+// on, and looks up a key of each kind of address in it: neither may panic,
+// and a value that reads is never both a number and a text.
+func FuzzUsage(f *testing.F) {
+	paths, err := filepath.Glob(filepath.Join("..", "estimate", "testdata", "plans", "*", "usage.yaml"))
+	if err != nil || len(paths) == 0 {
+		f.Fatalf("no golden usage files: %v", err)
+	}
+	for _, path := range paths {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(data)
+	}
+	f.Add([]byte("version: 1\nresources:\n  module.edge.*:\n    operating_system: Windows\n  aws_nat_gateway:\n    data_processed_gb: 0.5\n"))
+	f.Fuzz(func(t *testing.T, data []byte) {
+		file, err := Parse(data)
+		if err != nil {
+			return
+		}
+		for _, address := range []string{"aws_instance.web", "module.edge.aws_instance.a[0]", `aws_nat_gateway.main["x"]`} {
+			for _, key := range []string{"operating_system", "data_processed_gb", "availability_zones"} {
+				value, ok := file.Lookup(address, strings.SplitN(strings.TrimPrefix(address, "module.edge."), ".", 2)[0], key)
+				if ok && value.Number != nil && value.Text != "" {
+					t.Errorf("%s %s reads as %+v", address, key, value)
+				}
+			}
+		}
+	})
 }

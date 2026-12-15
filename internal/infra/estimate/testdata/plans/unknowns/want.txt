@@ -2,12 +2,16 @@ month 2026-12, 744 hours; before 0, after 360.4428125
 aws_ebs_volume.logs
   after storage: 1000 GB-Months x 0.1 USD = 100 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: type defaulted to gp2
 aws_ebs_volume.scratch
-  after storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone is not known until apply, so the prices are eu-central-1's
-  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone is not known until apply, so the prices are eu-central-1's
-  after gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone is not known until apply, so the prices are eu-central-1's
+  after storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  after gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  after gp3 throughput: 0.1220703125 GiBps-Months x 40 USD = 4.8828125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
 aws_instance.worker
-  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, availability_zone is not known until apply, so the prices are eu-central-1's
-  after root volume: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone is not known until apply, so the prices are eu-central-1's
+  after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux
+  after root volume: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+  left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
 aws_nat_gateway.regional
   after zone hours: 1488 Hours x 0.045 USD = 66.96 USD, EUC1SKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: availability_zones is 2, from the usage file's aws_nat_gateway.regional
   after regional data processed: 500 GB x 0.04 USD = 20 USD, EUC1SKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 500, from the usage file's aws_nat_gateway
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.

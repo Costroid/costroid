@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_ebs_volume.standard:
+    io_requests_millions: 2

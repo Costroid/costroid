@@ -3,11 +3,17 @@ package estimate
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"io"
+	"maps"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
@@ -215,6 +221,10 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	}
 }
 
+// hostPrice is the one price of zero the invented bundle states: an
+// instance's on a Dedicated Host, which AWS bills through the host.
+const hostPrice = "EUC1SKU0004."
+
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
 // states a price of zero, as one for a removed resource does.
@@ -229,8 +239,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 			if row.ListCost.Sign() == 0 && row.ListUnitPrice.Sign() != 0 {
 				t.Errorf("%s costs nothing at a price of %s", row.ChargeDescription, row.ListUnitPrice)
 			}
-			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" {
-				t.Errorf("%s costs nothing, and the bundle's prices of the goldens are none of them zero", row.ChargeDescription)
+			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" && !strings.HasPrefix(row.SkuPriceID, hostPrice) {
+				t.Errorf("%s costs nothing, and of the bundle's prices of the goldens only %s is zero", row.ChargeDescription, hostPrice)
 			}
 		}
 	}
@@ -270,5 +280,65 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// FuzzEstimate prices any bytes as a plan, from the golden plans on, with the
+// shipped mappings and the invented bundle. It may refuse the plan, and must
+// not panic; every row of a plan it prices holds to the row contract the
+// writer checks.
+func FuzzEstimate(f *testing.F) {
+	for _, dir := range goldens(f) {
+		data, err := os.ReadFile(filepath.Join(dir, "plan.json"))
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(data)
+	}
+	fx := newFixture(f)
+	f.Fuzz(func(t *testing.T, data []byte) {
+		p, err := plan.Parse(data)
+		if err != nil {
+			return
+		}
+		result, err := Run(Options{Plan: p, Mappings: fx.mappings, Usage: &usage.File{}, Bundle: fx.bundle, At: estimatetest.At})
+		if err != nil {
+			return
+		}
+		w := focus.NewWriter(io.Discard)
+		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+			if err := w.Write(row); err != nil {
+				t.Errorf("%v: %s", err, row.ChargeDescription)
+			}
+		}
+	})
+}
+
+// TestAPlanOfThousandsOfResourcesIsPricedInSeconds prices a plan of 4,800
+// resources, the typical golden's repeated, and bounds the time. Each part a
+// resource asks for is looked up once, however many resources ask for it.
+func TestAPlanOfThousandsOfResourcesIsPricedInSeconds(t *testing.T) {
+	const resources, bound = 4800, 10 * time.Second
+	f := newFixture(t)
+	doc := readDocument(t, "testdata/plans/typical")
+	var changes []map[string]any
+	for n := 0; len(changes) < resources; n++ {
+		for _, change := range doc.changes() {
+			if len(changes) == resources {
+				break
+			}
+			copied := maps.Clone(change)
+			copied["address"], copied["name"] = fmt.Sprintf("%s_%d", change["address"], n), fmt.Sprintf("%s_%d", change["name"], n)
+			changes = append(changes, copied)
+		}
+	}
+	data := doc.with(changes)
+	start := time.Now()
+	result := estimateOf(t, f, data, &usage.File{})
+	if took := time.Since(start); took > bound {
+		t.Errorf("%d resources took %s, past %s", len(result.Resources), took, bound)
+	}
+	if len(result.Resources) != resources {
+		t.Errorf("%d resources priced", len(result.Resources))
 	}
 }
