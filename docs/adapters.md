@@ -15,7 +15,7 @@ What each agent's stream carries, as recorded on November 1, 2026. The fixtures 
 | Copilot CLI | `none`             | The session file did not appear during the run, a line of it could not be read, or Copilot CLI ran another session than the one named. Nothing stops the run. A request on a model no sheet prices also reads `none`: the watch could not count it. |
 | OpenCode    | `wrapper-watchdog` | Costroid reads each `step_finish` line OpenCode prints, prices the run after each step and stops the process at the cap, between steps. The step that crosses the cap is paid in full. A run that called OpenCode's `task` tool reads `none`. [OpenCode](#opencode) has the recorded stop. |
 
-A recorded run with a 0.001 USD cap stopped mid-turn at 0.0283136 USD, 65 milliseconds after its first request settled. The tool the agent had started kept running, because Codex gives tools their own process group. A `none` run says why on every row. The recorded runs behind this table are below.
+A recorded run with a 0.001 USD cap stopped mid-turn at 0.0283136 USD, 65 milliseconds after its first request settled. The tool the agent had started kept running, because Codex gives tools their own process group. A `none` run says why on every row. It has no circuit breaker, which is the Big-T paper's unbounded case ([`docs/terms.md`](terms.md#no-growth-class-on-a-run)). The recorded runs behind this table are below.
 
 ## Recorded runs
 

@@ -141,7 +141,7 @@ Repository, run, attempt, actor and event come from the CI token, never from the
 
 A row whose `Tags` names one `costroid/` key twice rejects the whole request with `ROW_INVALID`, under any bearer. JSON reads such an object as the last of the two values, and neither statement says it is the true one.
 
-The pull request comes from the token's ref, `refs/pull/<n>/merge`, on GitHub. A token that names none, such as one from a `push` run, cannot prove a stated pull request, so the statement is discarded. No GitLab token names a merge request: `ref_path` is the source branch there. A GitLab row therefore has no pull request and stays out of the per-PR view.
+The pull request comes from the token's ref, `refs/pull/<n>/merge`, on GitHub. A token that names none, such as one from a `push` run, cannot prove a stated pull request, so the statement is discarded. No GitLab token names a merge request: `ref_path` is the source branch there. A GitLab row therefore has no pull request and stays out of the per-PR view. A row on no pull request is unlinked, in the VEST Schema's word ([`docs/terms.md`](terms.md#unlinked)).
 
 `costroid/commit_sha` means the head commit, the value of `vcs.ref.head.revision`. A token proves it only on a `push`, where the token's `sha` is the tip of the ref. On every other event the token's `sha` may be another commit, so the two are kept apart:
 

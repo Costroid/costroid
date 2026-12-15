@@ -174,7 +174,7 @@ In the `ingest` stage, each warning becomes a warning annotation, and any failur
 
 ### Merge facts
 
-Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#the-merge-fact), or of `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.7` first, then `v0.6`, then `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each:
+Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. In the Tokenomics Foundation's VEST terms, a merge fact records a pull request's pass of Gate 1 ([`docs/terms.md`](terms.md#gate-1-and-gate-2)). `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#the-merge-fact), or of `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.7` first, then `v0.6`, then `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each:
 
 ```json
 {"repo":"github.com/example/widgets","pull_request":1482,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
@@ -477,6 +477,18 @@ A file of default rows departs from FOCUS 1.5 in four places, and a file of stri
 - An estimate row, which `costroid ingest-run --from focus` reads from a FOCUS cost file, keeps the `SkuPriceId` the file states, or `unknown`, with the estimate's figure as its unit price, so rows of one id can carry two `SkuId`s or two figures. FOCUS 1.5 says a `SkuPriceId` "MUST have one and only one parent SkuId" and one `ListUnitPrice` at a `ChargePeriodStart` (`skupriceid.md`, lines 22 and 31).
 
 FOCUS 1.5 states that `CredentialId` "MUST NOT contain a *credential* value that authenticates a request (e.g., an API key string, an access token, a password)". A `SubAccountId` or a `SubAccountName` that opens with `sk-`, as provider keys do, refuses the file, and the line names the row and never the value. `--credential` refuses the same shape.
+
+#### What FOCUS 1.5 leaves to the tags
+
+FOCUS 1.5 has no column for the pull request, the CI run or the agent's session. The rows carry them as tags: `costroid/pr`, `costroid/workflow_run_id` and `costroid/session_id`. The Tokenomics Foundation's FOCUS working group lists what 1.5 left out, in three groups:
+
+- Postponed: region scope on prices, and scoped detail for the requester columns.
+- Filed and not taken up: reasoning tokens, the standing charge for keeping a context cache, input modality, prices that change with the context window, inference tiers such as priority and batch, provisioned throughput as a commitment, and AI subcategories such as Agentic AI.
+- Set aside as observability, not billing: tool or harness identity, application session and event ids, and per-request token limits.
+
+The last group is why the tags stay. The list calls session and event ids join signals for observability, with no home in FOCUS, and a pull request and a CI run are join keys of the same kind. Reasoning tokens show the second group in this file: they are counted in the `output` row, and the `reasoning_output` row is left out, as above.
+
+List adapted from "What FOCUS 1.5 does for AI cost, and what it does not", Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/what-1-5-does-for-ai-cost-and-what-it-does-not/, updated 2026-11-13 and read 2026-12-15. Changed: shortened to the items, and the reason for the tags added. [`docs/terms.md`](terms.md) gives the Foundation's other terms Costroid uses.
 
 #### Strict rows
 
