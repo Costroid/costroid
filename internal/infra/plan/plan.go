@@ -9,7 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,6 +42,22 @@ type Plan struct {
 	// configured maps a resource's configuration address to the key of the
 	// provider configuration it uses.
 	configured map[string]string
+	// references maps a resource's configuration address to what each of
+	// its attributes refers to, by the attribute's name, or a block's name
+	// and the attribute's, as subnet_mapping.subnet_id.
+	references map[string]map[string][]string
+	// inputs maps a module call's prefix, as module.net., to what each of
+	// its input variables refers to, in the calling module.
+	inputs map[string]map[string][]string
+	// read are the data resources the plan's prior state holds.
+	read []readResource
+}
+
+// readResource is a data resource of the prior state: its address and
+// values, all known.
+type readResource struct {
+	address, kind string
+	values        map[string]any
 }
 
 // Resource is one managed resource instance and the change the plan makes to
@@ -104,16 +122,35 @@ type document struct {
 		} `json:"provider_config"`
 		RootModule module `json:"root_module"`
 	} `json:"configuration"`
+	PriorState struct {
+		Values struct {
+			RootModule stateModule `json:"root_module"`
+		} `json:"values"`
+	} `json:"prior_state"`
 }
 
 type module struct {
 	Resources []struct {
-		Address           string `json:"address"`
-		ProviderConfigKey string `json:"provider_config_key"`
+		Address           string                     `json:"address"`
+		ProviderConfigKey string                     `json:"provider_config_key"`
+		Expressions       map[string]json.RawMessage `json:"expressions"`
 	} `json:"resources"`
 	ModuleCalls map[string]struct {
-		Module module `json:"module"`
+		Expressions map[string]json.RawMessage `json:"expressions"`
+		Module      module                     `json:"module"`
 	} `json:"module_calls"`
+}
+
+// stateModule is a module of the prior state, which holds the data
+// resources the plan read.
+type stateModule struct {
+	Resources []struct {
+		Address string         `json:"address"`
+		Mode    string         `json:"mode"`
+		Type    string         `json:"type"`
+		Values  map[string]any `json:"values"`
+	} `json:"resources"`
+	ChildModules []stateModule `json:"child_modules"`
 }
 
 type resourceChange struct {
@@ -160,6 +197,8 @@ func Parse(data []byte) (*Plan, error) {
 		providers:     map[string]provider{},
 		variables:     map[string]any{},
 		configured:    map[string]string{},
+		references:    map[string]map[string][]string{},
+		inputs:        map[string]map[string][]string{},
 	}
 	for key, config := range doc.Configuration.ProviderConfig {
 		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
@@ -171,6 +210,7 @@ func Parse(data []byte) (*Plan, error) {
 		p.Timestamp = stamp.UTC()
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
+	p.state(doc.PriorState.Values.RootModule, 0)
 	for _, change := range doc.ResourceChanges {
 		if change.Mode != "managed" {
 			continue
@@ -199,10 +239,55 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	}
 	for _, r := range m.Resources {
 		p.configured[prefix+r.Address] = r.ProviderConfigKey
+		p.references[prefix+r.Address] = referencesOf(r.Expressions)
 	}
 	for name, call := range m.ModuleCalls {
-		p.configure(prefix+"module."+name+".", call.Module, depth+1)
+		inner := prefix + "module." + name + "."
+		p.inputs[inner] = referencesOf(call.Expressions)
+		p.configure(inner, call.Module, depth+1)
 	}
+}
+
+// state records the data resources of the prior state.
+func (p *Plan) state(m stateModule, depth int) {
+	if depth > maxModuleDepth {
+		return
+	}
+	for _, r := range m.Resources {
+		if r.Mode == "data" {
+			p.read = append(p.read, readResource{address: r.Address, kind: r.Type, values: r.Values})
+		}
+	}
+	for _, child := range m.ChildModules {
+		p.state(child, depth+1)
+	}
+}
+
+// referencesOf reads what each expression refers to: an attribute's, by
+// its name, and each attribute of a block's, by the block's name and its
+// own, from every instance of the block.
+func referencesOf(expressions map[string]json.RawMessage) map[string][]string {
+	out := map[string][]string{}
+	for name, raw := range expressions {
+		var single expression
+		if json.Unmarshal(raw, &single) == nil && len(single.References) > 0 {
+			out[name] = single.References
+			continue
+		}
+		var blocks []map[string]json.RawMessage
+		if json.Unmarshal(raw, &blocks) != nil {
+			continue
+		}
+		for _, block := range blocks {
+			for inner, rawInner := range block {
+				var e expression
+				if json.Unmarshal(rawInner, &e) == nil {
+					out[name+"."+inner] = append(out[name+"."+inner], e.References...)
+				}
+			}
+		}
+	}
+	return out
 }
 
 // instanceKey matches the instance key of each step of an address, as [0] or
@@ -374,6 +459,259 @@ func descend(value any, s step) any {
 	list, _ := value.([]any)
 	if s.index < len(list) {
 		return list[s.index]
+	}
+	return nil
+}
+
+// maxInputDepth bounds the module inputs SubnetZones follows a reference
+// through.
+const maxInputDepth = 8
+
+// reference matches what an expression refers to that names a resource, as
+// aws_subnet.a, aws_subnet.a[0].id or data.aws_subnet.b.id: the resource,
+// and its instance key when it names one.
+var reference = regexp.MustCompile(`^((?:data\.)?[a-z][a-z0-9_]*\.[A-Za-z_][A-Za-z0-9_-]*)(\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\])?(?:\.|$)`)
+
+// neutral are references that name no resource and pick an instance of one
+// another reference names, as count.index does.
+var neutral = []string{"count.", "each.", "path.", "terraform."}
+
+// SubnetZones answers the zones of the subnets that attributes of r name,
+// each path an attribute, as subnet_id, or a block's attribute, as
+// subnet_mapping[].subnet_id. It follows the configuration's references to
+// subnets the plan makes, through the inputs of module calls, and reads
+// subnets the prior state holds; a subnet named by its id is found by it.
+// known is false when a subnet is not found, or its zone is not known until
+// apply.
+func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []string, known bool) {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	found := map[string]bool{}
+	named := false
+	for _, path := range paths {
+		refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
+		targets, ok := p.follow(prefix, refs, 0)
+		if !ok {
+			return nil, false
+		}
+		ids, idsKnown := subnetIDs(object, path)
+		if len(targets) == 0 && !idsKnown {
+			return nil, false
+		}
+		for _, target := range targets {
+			named = true
+			zone, ok := p.targetZones(target)
+			if !ok {
+				return nil, false
+			}
+			for _, z := range zone {
+				found[z] = true
+			}
+		}
+		if len(targets) == 0 {
+			for _, id := range ids {
+				named = true
+				zone, ok := p.subnetByID(id)
+				if !ok {
+					return nil, false
+				}
+				found[zone] = true
+			}
+		}
+	}
+	if !named {
+		return nil, false
+	}
+	return slices.Sorted(maps.Keys(found)), true
+}
+
+// configName is the last step of a configuration address, as aws_lb.web of
+// module.edge.aws_lb.web.
+func configName(address string) string {
+	parts := strings.Split(address, ".")
+	if len(parts) < 2 {
+		return address
+	}
+	if len(parts) >= 3 && parts[len(parts)-3] == "data" {
+		return strings.Join(parts[len(parts)-3:], ".")
+	}
+	return strings.Join(parts[len(parts)-2:], ".")
+}
+
+// target is a resource a reference names: its address in the module, and
+// the instance key when the reference picks one.
+type target struct {
+	address, key string
+}
+
+// follow answers the resources refs name, in the module at prefix, through
+// the module's input variables. ok is false when a reference names
+// something it cannot follow, such as a local value or a module's output.
+func (p *Plan) follow(prefix string, refs []string, depth int) ([]target, bool) {
+	if depth > maxInputDepth {
+		return nil, false
+	}
+	keyed := map[string][]string{}
+	var bases []string
+	for _, ref := range refs {
+		if slices.ContainsFunc(neutral, func(n string) bool { return strings.HasPrefix(ref, n) }) {
+			continue
+		}
+		if name, isVar := strings.CutPrefix(ref, "var."); isVar {
+			inputs, called := p.inputs[prefix]
+			if !called {
+				return nil, false
+			}
+			name, _, _ = strings.Cut(name, ".")
+			name, _, _ = strings.Cut(name, "[")
+			trimmed := strings.TrimSuffix(prefix, ".")
+			outer := trimmed[:strings.LastIndex(trimmed, "module.")]
+			more, ok := p.follow(outer, inputs[name], depth+1)
+			if !ok {
+				return nil, false
+			}
+			for _, t := range more {
+				if !slices.Contains(bases, t.address) {
+					bases = append(bases, t.address)
+				}
+				if t.key != "" {
+					keyed[t.address] = append(keyed[t.address], t.key)
+				}
+			}
+			continue
+		}
+		match := reference.FindStringSubmatch(ref)
+		if match == nil || strings.HasPrefix(ref, "module.") || strings.HasPrefix(ref, "local.") {
+			return nil, false
+		}
+		base := prefix + match[1]
+		if !slices.Contains(bases, base) {
+			bases = append(bases, base)
+		}
+		if match[2] != "" {
+			keyed[base] = append(keyed[base], match[2])
+		}
+	}
+	var out []target
+	for _, base := range bases {
+		if keys := keyed[base]; len(keys) > 0 {
+			for _, key := range keys {
+				out = append(out, target{address: base, key: key})
+			}
+			continue
+		}
+		out = append(out, target{address: base})
+	}
+	return out, true
+}
+
+// targetZones answers the zones of the subnets a target names: every
+// instance, or the one its key picks. ok is false when it names no subnet
+// the plan holds, or a zone is not known until apply.
+func (p *Plan) targetZones(t target) ([]string, bool) {
+	var zones []string
+	if strings.Contains(t.address, "data.") {
+		for _, read := range p.read {
+			if read.kind != "aws_subnet" || configAddress(read.address) != t.address || t.key != "" && read.address != t.address+t.key {
+				continue
+			}
+			zone, ok := read.values["availability_zone"].(string)
+			if !ok || zone == "" {
+				return nil, false
+			}
+			zones = append(zones, zone)
+		}
+		return zones, len(zones) > 0
+	}
+	for _, r := range p.Resources {
+		if r.Type != "aws_subnet" || r.configAddress != t.address || t.key != "" && r.Address != t.address+t.key {
+			continue
+		}
+		zone, ok := subnetZone(r)
+		if !ok {
+			return nil, false
+		}
+		zones = append(zones, zone)
+	}
+	return zones, len(zones) > 0
+}
+
+// subnetZone answers the zone of a subnet the plan makes, changes or keeps.
+func subnetZone(r Resource) (string, bool) {
+	side := r.After
+	if r.Deletes() {
+		side = r.Before
+	}
+	value, err := side.Get("availability_zone")
+	if err != nil || value.State != Known {
+		return "", false
+	}
+	zone, ok := value.Raw.(string)
+	return zone, ok && zone != ""
+}
+
+// subnetByID answers the zone of a subnet the plan or its prior state holds,
+// found by its id.
+func (p *Plan) subnetByID(id string) (string, bool) {
+	for _, r := range p.Resources {
+		if r.Type != "aws_subnet" {
+			continue
+		}
+		for _, side := range []Object{r.Before, r.After} {
+			if value, err := side.Get("id"); err == nil && value.State == Known && value.Raw == id {
+				return subnetZone(r)
+			}
+		}
+	}
+	for _, read := range p.read {
+		if read.kind == "aws_subnet" && read.values["id"] == id {
+			zone, ok := read.values["availability_zone"].(string)
+			return zone, ok && zone != ""
+		}
+	}
+	return "", false
+}
+
+// subnetIDs answers the subnet ids an attribute or a block's attribute
+// states. known is false when any is not known until apply.
+func subnetIDs(object Object, path string) (ids []string, known bool) {
+	block, inner, isBlock := strings.Cut(path, "[].")
+	if !isBlock {
+		value, err := object.Get(path)
+		if err != nil || value.State == Unknown {
+			return nil, false
+		}
+		return texts(value.Raw), true
+	}
+	value, err := object.Get(block)
+	if err != nil || value.State == Unknown {
+		return nil, false
+	}
+	list, _ := value.Raw.([]any)
+	for n := range list {
+		item, err := object.Get(fmt.Sprintf("%s[%d].%s", block, n, inner))
+		if err != nil || item.State == Unknown {
+			return nil, false
+		}
+		ids = append(ids, texts(item.Raw)...)
+	}
+	return ids, true
+}
+
+// texts answers a value's texts: the text itself, or each text of a list.
+func texts(raw any) []string {
+	switch v := raw.(type) {
+	case string:
+		if v != "" {
+			return []string{v}
+		}
+	case []any:
+		var out []string
+		for _, item := range v {
+			if text, ok := item.(string); ok && text != "" {
+				out = append(out, text)
+			}
+		}
+		return out
 	}
 	return nil
 }

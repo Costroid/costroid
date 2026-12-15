@@ -4,13 +4,14 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/plan"
 )
 
 const testSchema = `{"provider": "registry.terraform.io/example/cloud", "version": "1.0.0", "types": {"example_disk": {"schema_version": 0, "paths": {
-"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "zone": "string"}}}}`
+"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "block[].subnet": "string", "zone": "string"}}}}`
 
 // testMapping is a mapping of example_disk whose one component takes the
 // fields given, each a YAML line under the component.
@@ -307,6 +308,90 @@ components:
 	} {
 		if _, err := load(t, strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "components:\n", refused, 1)); err == nil {
 			t.Errorf("a mapping with\n%s\nloads", refused)
+		}
+	}
+}
+
+// TestLocationOfSubnetsReadsTheirZoneAsLocationDoes prices subnets in one
+// Local Zone there, subnets in the region's zones in the region, and
+// subnets the plan does not tell, or tells in both at once, in the region,
+// at defaulted_attribute when the prices hold a Local Zone of the region.
+func TestLocationOfSubnetsReadsTheirZoneAsLocationDoes(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'location_of_subnets("zone", "block[].subnet")'}`, `quantity: "1"`)
+	for _, tc := range []struct {
+		zones      []string
+		known      bool
+		localZones bool
+		want       string
+		quality    Quality
+		reasons    string
+	}{
+		{[]string{"eu-central-1-ist-1a"}, true, true, "eu-central-1-ist-1", Complete, ""},
+		{[]string{"eu-central-1-ist-1a", "eu-central-1-ist-1b"}, true, true, "eu-central-1-ist-1", Complete, ""},
+		{[]string{"eu-central-1a", "eu-central-1b"}, true, true, "eu-central-1", Complete, ""},
+		{[]string{"eu-central-1a", "eu-central-1-ist-1a"}, true, true, "eu-central-1", DefaultedAttribute, "the zone of zone and block[].subnet defaulted to eu-central-1"},
+		{nil, false, true, "eu-central-1", DefaultedAttribute, "the zone of zone and block[].subnet defaulted to eu-central-1"},
+		{nil, false, false, "eu-central-1", Complete, ""},
+	} {
+		var asked []string
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "eu-central-1",
+			HasLocalZone: func(region string) bool { return tc.localZones && region == "eu-central-1" },
+			Subnets: func(paths ...string) ([]string, bool) {
+				asked = paths
+				return tc.zones, tc.known
+			},
+			Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil || len(parts) != 1 {
+			t.Fatalf("%v: %v %+v", tc.zones, err, parts)
+		}
+		part := parts[0]
+		if part.Where["Kind"] != tc.want || part.Quality != tc.quality || strings.Join(part.Reasons, "|") != tc.reasons {
+			t.Errorf("%v: %q %s %q, want %q %s %q", tc.zones, part.Where["Kind"], part.Quality, part.Reasons, tc.want, tc.quality, tc.reasons)
+		}
+		if strings.Join(asked, " ") != "zone block[].subnet" {
+			t.Errorf("the paths asked are %q", asked)
+		}
+	}
+	for _, field := range []string{`location_of_subnets("nope")`, `location_of_subnets("size")`, `location_of_subnets("zo" + "ne")`} {
+		if _, err := load(t, testMapping(`where: {Kind: '`+field+`'}`, `quantity: "1"`)); err == nil {
+			t.Errorf("%s loads", field)
+		}
+	}
+}
+
+// TestATableAndAtReadAsTextsAndATimestamp holds table(name) to the map the
+// file states and at() to the moment priced, and refuses a table the file
+// does not state.
+func TestATableAndAtReadAsTextsAndATimestamp(t *testing.T) {
+	text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `when: 'attr("kind") in table("ends") && at() >= timestamp(table("ends")[attr("kind")])'`, `quantity: "1"`), "components:\n", `tables:
+  ends:
+    description: The day each kind ends.
+    values:
+      "old": "2026-12-01T00:00:00Z"
+      "new": "2027-06-01T00:00:00Z"
+components:
+`, 1)
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	at := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	for kind, want := range map[string]int{"old": 1, "new": 0, "unlisted": 0} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{"kind": "`+kind+`"}`, `{}`), MonthHours: 744, At: at,
+			Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil || len(parts) != want {
+			t.Errorf("kind %s: %v, %d parts, want %d", kind, err, len(parts), want)
+		}
+	}
+	for _, bad := range []string{
+		strings.Replace(text, `table("ends")[attr`, `table("nope")[attr`, 1),
+		strings.Replace(text, "description: The day each kind ends.\n", "", 1),
+		strings.Replace(text, `"new": "2027-06-01T00:00:00Z"`, `"new": ""`, 1),
+		strings.Replace(text, `at() >= timestamp`, `at() >= `, 1),
+	} {
+		if _, err := load(t, bad); err == nil {
+			t.Errorf("loads:\n%s", bad)
 		}
 	}
 }

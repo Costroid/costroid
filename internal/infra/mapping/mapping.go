@@ -5,8 +5,8 @@
 //
 // A file is strict YAML, and every expression is compiled and type-checked
 // when the files load: an attribute path the provider's schema does not
-// define, or a usage key the file does not declare, fails the load. A
-// program runs under a cost limit, sees no clock and never sees a price: it
+// define, or a usage key or table the file does not declare, fails the load.
+// A program runs under a cost limit, sees no clock and never sees a price: it
 // answers text and quantities, and the estimate multiplies in decimal.
 //
 // attr, usage and location take a literal path or key, and each becomes a
@@ -14,13 +14,17 @@
 // whole number, true or false, or a list. A mapping that uses a value as
 // another kind fails the load, before any plan is read.
 //
-// Two helpers lower a priced part's quality, and nothing else does. attr(path,
-// default) that falls back to its default because the plan does not know the
-// value gives defaulted_attribute, and usage(key) gives assumed_usage. region()
-// is the resource's region, and location(path) the place a zone attribute is
-// priced in, which reads the zone through attr. The tags are ordered:
-// complete, assumed_usage, defaulted_attribute, then unsupported, and a
-// resource takes the worst of its parts.
+// Three helpers lower a priced part's quality, and nothing else does.
+// attr(path, default) that falls back to its default because the plan does
+// not know the value gives defaulted_attribute, as location_of_subnets does
+// when the plan does not tell the subnets' zone, and usage(key) gives
+// assumed_usage. region() is the resource's region, location(path) the place
+// a zone attribute is priced in, which reads the zone through attr, and
+// location_of_subnets(path, ...) the place of the subnets the paths name.
+// table(name) is a map of texts the file states, and at() the moment the
+// estimate prices, which the person names: no program reads the clock. The
+// tags are ordered: complete, assumed_usage, defaulted_attribute, then
+// unsupported, and a resource takes the worst of its parts.
 package mapping
 
 import (
@@ -30,10 +34,12 @@ import (
 	"io/fs"
 	"maps"
 	"path"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/focusfile"
 
@@ -93,6 +99,9 @@ type Mapping struct {
 	// Location, a CEL text, is where the resource's prices are: region(),
 	// the default, or location(path) of its zone.
 	Location string `yaml:"location"`
+	// Tables are named maps of texts the file's expressions read through
+	// table(name), such as the day each version's standard support ends.
+	Tables map[string]Table `yaml:"tables"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
@@ -120,6 +129,14 @@ type UsageKey struct {
 	Unit        string   `yaml:"unit"`
 	Values      []string `yaml:"values"`
 	Description string   `yaml:"description"`
+}
+
+// Table is a map of texts a file states, as a provider's page lists them:
+// what it holds, and its values by key. A source of the file says where the
+// values come from.
+type Table struct {
+	Description string            `yaml:"description"`
+	Values      map[string]string `yaml:"values"`
 }
 
 // NotPriced is a part of the type's cost the file does not price. When, a
@@ -297,7 +314,12 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 			return nil, fail("usage key %s needs a kind, number with a unit or text, and a description", name)
 		}
 	}
-	env, err := environment(resource.Paths, m.Usage)
+	for name, table := range m.Tables {
+		if !usageName.MatchString(name) || table.Description == "" || len(table.Values) == 0 || slices.Contains(slices.Collect(maps.Values(table.Values)), "") {
+			return nil, fail("table %s needs a name in lower-case words joined by _, a description, and values that are not empty", name)
+		}
+	}
+	env, err := environment(resource.Paths, m.Usage, m.Tables)
 	if err != nil {
 		return nil, fail("%v", err)
 	}
@@ -384,14 +406,23 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
-	usageNumber        = "usage_number"
-	usageText          = "usage_text"
+	// table(name) is a table the file states, as a map of texts, and at()
+	// the moment the estimate prices, as a timestamp.
+	tableFunction = "table"
+	atFunction    = "at"
+	usageNumber   = "usage_number"
+	usageText     = "usage_text"
 	// location's own steps: whether the plan knows the zone, whether the
 	// prices hold a Local Zone of the region, and the place a zone is
 	// priced in.
 	zoneKnown    = "location_zone_known"
 	localZones   = "location_local_zones"
 	zoneLocation = "location_of_zone"
+	// location_of_subnets and its steps: whether the plan knows the zone of
+	// the subnets, and that zone.
+	subnetsFunction = "location_of_subnets"
+	subnetsKnown    = "location_subnets_known"
+	subnetsZone     = "location_subnets_zone"
 )
 
 // attrKinds are the function attr becomes for each kind of attribute the
@@ -408,7 +439,7 @@ var attrKinds = map[string]struct {
 
 // environment declares the helpers. attr, usage, region and location are
 // bound late, for each resource, and month_hours with them.
-func environment(paths map[string]string, usage map[string]UsageKey) (*cel.Env, error) {
+func environment(paths map[string]string, usage map[string]UsageKey, tables map[string]Table) (*cel.Env, error) {
 	options := []cel.EnvOption{
 		ext.Strings(ext.StringsVersion(4)),
 		ext.Math(),
@@ -418,7 +449,16 @@ func environment(paths map[string]string, usage map[string]UsageKey) (*cel.Env, 
 			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
 			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
+			cel.GlobalVarArgMacro(subnetsFunction, subnetsMacro(paths)),
+			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
+		cel.Function(atFunction,
+			cel.Overload("at", nil, cel.TimestampType, cel.LateFunctionBinding())),
+		cel.Function(subnetsKnown,
+			cel.Overload("location_subnets_known_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(subnetsZone,
+			cel.Overload("location_subnets_zone_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.StringType, cel.LateFunctionBinding()),
+			cel.Overload("location_subnets_zone_paths_default", []*cel.Type{cel.ListType(cel.StringType), cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(usageNumber,
 			cel.Overload("usage_number_key", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
 			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
@@ -526,6 +566,72 @@ func locationMacro(paths map[string]string) cel.MacroFactory {
 	}
 }
 
+// tableMacro turns table(name) into the map of texts the file states under
+// that name, so the type checker sees its keys and values as texts.
+func tableMacro(tables map[string]Table) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		name, err := literal(eh, tableFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		table, ok := tables[name]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), "the file states no table "+name)
+		}
+		var entries []ast.EntryExpr
+		for _, key := range slices.Sorted(maps.Keys(table.Values)) {
+			entries = append(entries, eh.NewMapEntry(eh.NewLiteral(types.String(key)), eh.NewLiteral(types.String(table.Values[key])), false))
+		}
+		return eh.NewMap(entries...), nil
+	}
+}
+
+// subnetsMacro turns location_of_subnets(path, ...) into reads of the zone
+// of the subnets the paths name, each an attribute or a block's attribute,
+// as subnet_mapping[].subnet_id:
+//
+//	location_subnets_known(paths) ? location_of_zone(location_subnets_zone(paths))
+//	: location_local_zones() ? location_of_zone(location_subnets_zone(paths, region()))
+//	: region()
+//
+// It reads as location does: subnets in one Local Zone are priced there, and
+// subnets in the region's zones in the region. A zone the plan does not tell
+// is priced in the region, at defaulted_attribute when the prices hold a
+// Local Zone of the region.
+func subnetsMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		if len(args) == 0 {
+			return nil, eh.NewError(0, subnetsFunction+" takes the paths that name subnets")
+		}
+		var list []ast.Expr
+		for n := range args {
+			path, err := literal(eh, subnetsFunction, args[n:])
+			if err != nil {
+				return nil, err
+			}
+			kind, ok := paths[path]
+			if !ok || kind != "string" && kind != "list" {
+				return nil, eh.NewError(args[n].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that names subnets", path))
+			}
+			list = append(list, eh.NewLiteral(types.String(path)))
+		}
+		all := func() ast.Expr {
+			copied := make([]ast.Expr, len(list))
+			for n, item := range list {
+				copied[n] = eh.Copy(item)
+			}
+			return eh.NewList(copied...)
+		}
+		return eh.NewCall(operators.Conditional,
+			eh.NewCall(subnetsKnown, all()),
+			eh.NewCall(zoneLocation, eh.NewCall(subnetsZone, all())),
+			eh.NewCall(operators.Conditional,
+				eh.NewCall(localZones),
+				eh.NewCall(zoneLocation, eh.NewCall(subnetsZone, all(), eh.NewCall(regionFunction))),
+				eh.NewCall(regionFunction))), nil
+	}
+}
+
 // compile checks an expression and makes its program. Its type must be want,
 // or dyn.
 func compile(env *cel.Env, expression string, want *cel.Type) (cel.Program, error) {
@@ -576,6 +682,11 @@ type Input struct {
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
+	// Subnets answers the zones of the subnets the paths name, and whether
+	// the plan tells every one.
+	Subnets func(paths ...string) ([]string, bool)
+	// At is the moment the estimate prices, which at() answers.
+	At time.Time
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -658,6 +769,24 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
 		},
+		atFunction: func(string, ...ref.Val) ref.Val {
+			return types.Timestamp{Time: e.in.At}
+		},
+		subnetsKnown: func(_ string, args ...ref.Val) ref.Val {
+			_, ok := e.subnetZone(args[0])
+			return types.Bool(ok)
+		},
+		subnetsZone: func(_ string, args ...ref.Val) ref.Val {
+			if zone, ok := e.subnetZone(args[0]); ok {
+				return types.String(zone)
+			}
+			if len(args) == 1 {
+				e.failed = "the plan does not tell the zone of the subnets, and the mapping gives no default"
+				return errStop
+			}
+			e.degrade(DefaultedAttribute, fmt.Sprintf("the zone of %s defaulted to %s", strings.Join(listTexts(args[0]), " and "), written(args[1])))
+			return args[1]
+		},
 	}
 	for _, f := range attrKinds {
 		functions[f.function] = e.attr
@@ -690,6 +819,41 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s", path, written(args[1])))
 	}
 	return args[1]
+}
+
+// subnetZone answers one zone of the subnets the paths name, when the plan
+// tells each and they are all in one Local Zone or all in zones of the
+// region: subnets in a Local Zone and in the region at once are not told.
+func (e *evaluation) subnetZone(paths ref.Val) (string, bool) {
+	if e.in.Subnets == nil {
+		return "", false
+	}
+	zones, known := e.in.Subnets(listTexts(paths)...)
+	if !known || len(zones) == 0 {
+		return "", false
+	}
+	group := func(zone string) string {
+		if match := localZone.FindStringSubmatch(zone); match != nil {
+			return match[1] + "-" + match[2]
+		}
+		return ""
+	}
+	first := group(zones[0])
+	for _, zone := range zones[1:] {
+		if group(zone) != first {
+			return "", false
+		}
+	}
+	return zones[0], true
+}
+
+// listTexts answers the texts of a CEL list of texts.
+func listTexts(v ref.Val) []string {
+	native, err := v.ConvertToNative(reflect.TypeFor[[]string]())
+	if err != nil {
+		return nil
+	}
+	return native.([]string)
 }
 
 // localZone matches an Availability Zone of a Local Zone, as
