@@ -42,7 +42,7 @@ Each price names the file at AWS it was read from, even when `--price-list` name
 costroid prices build --provider azure --region westeurope --out azure-prices
 ```
 
-On 2026-12-15 a build read `Virtual Machines` from the live API in `westeurope`: 18,743 rows in 26 seconds, with 158 MB of resident memory at its peak, and 4,346 Dev/Test prices left out. The same build of `northeurope` stopped on a reservation term of 10 years, which this release reads; it has not yet been run again. The tests run the build against a local server that answers pages as Microsoft's page on the API describes them, with pages that fail, repeat or come back empty.
+On 2026-12-15 a build read `Virtual Machines` from the live API in two regions. In `westeurope` it wrote 18,743 rows in 23 seconds, with 155 MB of resident memory at its peak, and left out 4,346 Dev/Test prices. In `northeurope` it wrote 17,566 rows in 26 seconds, with 152 MB at its peak, and left out 4,107 Dev/Test prices. Both bundles verify. The tests run the build against a local server that answers pages as Microsoft's page on the API describes them, with pages that fail, repeat or come back empty.
 
 `build --provider azure` reads the [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices) at `https://prices.azure.com/api/retail/prices`, one service and region at a time, filtered by `serviceName` and `armRegionName`. Unless `--service` is given, it reads `Virtual Machines`, the one service name Microsoft's page on the API states. `--service` names any other, as the API's `serviceName` writes it. Service names are case-sensitive. A service and region with no price is named in the table `build` prints; a build in which no service and region holds a price is refused, as a mistyped name most often is. `--price-list` names a mirror of the API's URL.
 
@@ -140,7 +140,7 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
 
 `lookup` checks the shard's SHA-256 against the manifest before it reads a row. A price from a bundle whose signature was not checked ends on a line that opens `unsigned:`, and says why. An Azure price, or refusal, that left out Spot or Low Priority prices says how many, on a line that opens `left out:` or in the reason. A price whose unit Costroid does not map is refused, with the unit's reason.
 
-Azure states one size of virtual machine under several meters, each a price of its own: in December 2026, `armSkuName` `Standard_D2s_v5` in `westeurope` had six consumption prices, Linux and Windows, each also as Spot and as Low Priority. An Azure lookup leaves out Spot and Low Priority prices, whose `meterName` ends in ` Spot` or ` Low Priority`, unless it names `meterName` or `skuName`, and says how many it left out. So a lookup by that `armSkuName` matches 2 prices, Linux and Windows, and `productName` picks one:
+Azure states one size of virtual machine under several meters, each a price of its own: in December 2026, `armSkuName` `Standard_D2s_v5` in `westeurope` had six consumption prices, Linux and Windows, each also as Spot and as Low Priority. An Azure lookup leaves out Spot and Low Priority prices, whose `meterName` ends in ` Spot` or ` Low Priority`, unless it names `meterName` or `skuName`, and says how many it left out. So a lookup by that `armSkuName` matches 2 prices, Linux and Windows, and says it left out 4 Spot or Low Priority prices. `productName` picks one:
 
 ```sh
 costroid prices lookup --provider azure --service 'Virtual Machines' --region westeurope \
