@@ -80,6 +80,7 @@ var commands = []command{
 	{name: "merged", where: toAPlatform, does: "send merge facts", help: mergedHelp, run: mergedCommand},
 	{name: "connect", where: toAPlatform, does: "bind an owner", help: connectHelp, run: connectCommand},
 	{name: "emit-otlp", where: toAPlatform, does: "send rows as OTLP spans", help: emitOTLPHelp, run: emitOTLPCommand},
+	{name: "prices", where: toAPlatform, does: "build price shards", help: pricesUsage, run: withOutputs(pricesCommand), subcommands: true},
 	{name: "reconcile", where: toAPlatform, does: "compare with a provider", help: reconcileHelp, run: reconcileWithProvider},
 	{name: "serve", where: forALedger, does: "run the ingest service", help: server.ServeUsage, run: withOutputs(server.Main)},
 	{name: "keys", where: forALedger, does: "issue and revoke keys", help: server.KeysUsage, run: withOutputs(server.KeysMain), subcommands: true},
@@ -107,6 +108,7 @@ var sections = map[string]string{
 	"connect":    "connecting-to-costroid-platform",
 	"emit-otlp":  "sending-spans-over-otlp",
 	"app":        "registering-the-github-app",
+	"prices":     "building-price-shards",
 }
 
 // otherCommands is the section for the lines of a command that has none of

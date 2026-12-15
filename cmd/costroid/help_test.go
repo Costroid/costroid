@@ -43,7 +43,7 @@ var computedFlags = map[string]func() []string{
 }
 
 // subcommandHelp are the commands that also answer help as a subcommand.
-var subcommandHelp = []string{"gateway", "keys", "egress", "app"}
+var subcommandHelp = []string{"gateway", "keys", "egress", "app", "prices"}
 
 // helpAfterFlags gives each command whose flag set lives in this package a
 // command line that sets one flag before help is asked for.
@@ -76,6 +76,12 @@ var helpAfterFlags = map[string][][]string{
 	"mcp":          {{"mcp", "--repo", "owner/name"}},
 	"emit-otlp":    {{"emit-otlp", "--rows", "rows.jsonl"}},
 	"app":          {{"app", "manifest", "--name", "Costroid"}, {"app", "create", "--name", "Costroid"}},
+	"prices": {
+		{"prices", "build", "--region", "eu-central-1"},
+		{"prices", "verify", "--trust-key", "prices.pub"},
+		{"prices", "lookup", "--service", "AmazonEC2"},
+		{"prices", "key", "--out", "prices"},
+	},
 }
 
 // serverFlagSets are the commands whose flag sets live in internal/server.
@@ -568,6 +574,7 @@ var flagMistakes = []struct {
 	{[]string{"serve", "--adr", ":1"}, []string{"costroid: --adr is not a flag of costroid serve", "The nearest flag is --addr.", "Run costroid help serve to list its flags."}},
 	{[]string{"keys", "create", "--ownr", "github.com:example"}, []string{"costroid: --ownr is not a flag of costroid keys create", "The nearest flag is --owner.", "Run costroid help keys to list its flags."}},
 	{[]string{"egress", "report", "--jsn"}, []string{"costroid: --jsn is not a flag of costroid egress report", "The nearest flag is --json.", "Run costroid help egress to list its flags."}},
+	{[]string{"prices", "build", "--regoin", "eu-central-1"}, []string{"costroid: --regoin is not a flag of costroid prices build", "The nearest flag is --region.", "Run costroid help prices to list its flags."}},
 }
 
 // TestAFlagMistakeNamesTheFlagAsTypedAndNeverPrintsTheHelp holds what a wrong
@@ -639,6 +646,7 @@ func TestAFlagInTheWrongPlaceIsCalledWhatItIsAndNothingRuns(t *testing.T) {
 		{[]string{"--rows", "rows.jsonl", "policy"}, "costroid: --rows" + alone},
 		{[]string{"keys", "--quiet", "create"}, "costroid: --quiet stands before the keys command, and flags come after it\nRun costroid help keys to list its commands.\n"},
 		{[]string{"gateway", "-q", "mint"}, "costroid: -q stands before the gateway command, and flags come after it\nRun costroid help gateway to list its commands.\n"},
+		{[]string{"prices", "--out", "prices", "build"}, "costroid: --out stands before the prices command, and flags come after it\nRun costroid help prices to list its commands.\n"},
 	} {
 		if code, stdout, stderr := execute(t, c.args...); code != exitUsage || stdout != "" || stderr != c.want {
 			t.Errorf("%v: exit %d, stdout %q, stderr:\n%swant:\n%s", c.args, code, stdout, stderr, c.want)
@@ -724,6 +732,7 @@ func TestAGroupCommandAloneListsItsSubcommands(t *testing.T) {
 		"app":     {"frob", "No command is near it."},
 		"keys":    {"crate", "The nearest command is create."},
 		"egress":  {"reprot", "The nearest command is report."},
+		"prices":  {"biuld", "The nearest command is build."},
 	} {
 		entry, _ := lookup(name)
 		code, stdout, stderr := execute(t, name)
@@ -1265,6 +1274,7 @@ var twoMeanings = map[string]map[string]string{
 		"reconcile":  "the file reconciliation rows are kept in",
 		"init":       "the file to write the recipe to",
 		"gateway":    "the directory the key and the sealed request go to",
+		"prices":     "the directory the bundle goes to",
 		"demo":       "the file the recorded run's rows go to",
 	},
 	"--installation-id": {

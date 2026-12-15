@@ -217,6 +217,13 @@ var wrongLines = map[string]map[string]any{
 		leftOut:     []string{"gateway", "keygen"},
 		oneTooMany:  []string{"gateway", "public-key", "extra"},
 	},
+	"prices": {
+		unknownFlag: []string{"prices", "build", "--regions", "eu-central-1"},
+		flagAlone:   []string{"prices", "build", "--out"},
+		wrongForm:   []string{"prices", "build", "--region", "eu-central-1", "--out", "prices", "--class", "spot"},
+		leftOut:     []string{"prices", "build", "--out", "prices"},
+		oneTooMany:  []string{"prices", "verify", "prices", "extra"},
+	},
 	"app": {
 		unknownFlag: []string{"app", "manifest", "--org", "example"},
 		flagAlone:   []string{"app", "manifest", "--name"},
@@ -459,6 +466,7 @@ func TestAnErrorsAddressNamesTheSectionThatListsItsLine(t *testing.T) {
 		{[]string{"serve"}, otherCommands},
 		{[]string{"keys", "create", "--owner", "github.com:example"}, otherCommands},
 		{[]string{"egress", "report"}, otherCommands},
+		{[]string{"prices", "build", "--region", "eu-central-1", "--out", "prices", "--price-list", refusing.URL}, "building-price-shards"},
 	} {
 		code, _, stderr := execute(t, c.args...)
 		lines := strings.Split(strings.TrimSuffix(stderr, "\n"), "\n")

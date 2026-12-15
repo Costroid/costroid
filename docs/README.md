@@ -38,6 +38,7 @@ One page per task, in the order a team meets them.
 
 - [`bases.md`](bases.md): what Measured, List-equivalent and Billed promise.
 - [`catalog.md`](catalog.md): where each price comes from, and the day it was read.
+- [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine.
 - [`accuracy.md`](accuracy.md): Costroid's figures beside the provider's reports, one UTC day at a time.
 - [`agents.md`](agents.md): read a run's result object from an agent or a script.
 

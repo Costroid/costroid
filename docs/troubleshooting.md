@@ -720,6 +720,40 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 | `costroid: warning: OTEL_EXPORTER_OTLP_<name> holds an entry that is not key=value, so emit-otlp leaves the entry out` | An entry of `OTEL_EXPORTER_OTLP_HEADERS` or `OTEL_EXPORTER_OTLP_TRACES_HEADERS` has no `=`, an empty key, a key HTTP cannot carry, a control character or a bad percent escape. The value is never printed, because headers hold credentials | Write each header as `key=value`, with commas between them and a space in a value as `%20` |
 | `costroid: OTEL_EXPORTER_OTLP_<name> is grpc, and emit-otlp sends OTLP over HTTP: set it to http/protobuf or http/json` | `OTEL_EXPORTER_OTLP_PROTOCOL` or `OTEL_EXPORTER_OTLP_TRACES_PROTOCOL` names gRPC, which `emit-otlp` does not send. The command exits 125 | Set the protocol to `http/protobuf`, and point the endpoint at the collector's HTTP port, 4318 by default |
 
+## Building price shards
+
+`costroid prices`, which builds a cloud provider's list prices into a bundle of shards, checks one and looks up a price in it. [`docs/prices.md`](prices.md) describes it. A build that ends on any line below leaves no shard and no manifest, and `CURRENT` names the bundle it named before.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: reading <service> <region>, <size>` | `build` started to read the price list of one service in one region | None |
+| `costroid: prices build needs --region, the regions to read, such as --region eu-central-1: every region of AWS is several gigabytes` | No region was named. The command exits 2 | Name the regions you price |
+| `costroid: AWS publishes no price list for a service named <service>: the offer index <url> does not list it` | `--service` names a code AWS does not publish. Codes are case-sensitive, such as `AmazonEC2` | Use a code from the offer index the line names |
+| `costroid: no service asked for has a price list for a region named <region>` | No service lists the region, which is most often a typing mistake | Use a region code, such as `eu-central-1` |
+| `costroid: GET <url> answered <status>` | The price list or the mirror answered with an error | Run `build` again. For 403 or 404 on a mirror, check `--price-list` |
+| `costroid: GET <url>: <host> did not answer: <error>` | The host could not be reached | Check the network, or the proxy in `HTTPS_PROXY` |
+| `costroid: <url>: reading <url> stopped at byte <offset>: <error>` | The connection dropped, and three tries to read the rest from that byte failed | Run `build` again |
+| `costroid: <url>: reading <url> stopped at byte <offset>: the file changed while it was read` | AWS published a new version of the file while `build` read it | Run `build` again |
+| `costroid: <url>: the header has a term column <name> this build does not read, so it cannot say what the file's prices mean; a newer release of Costroid may` | AWS added a column among the term columns, which can change what a price means | Install the latest release of Costroid |
+| `costroid: <url>: price <id> has the purchase option <option>, which this build does not read` | A reservation's payment option, term type, lease length or currency that this release does not read | Install the latest release of Costroid |
+| `costroid: --sign-key <file>: the password does not open the private key` | `COSIGN_PASSWORD` does not hold the key's password | Set `COSIGN_PASSWORD` to the password the key was written with |
+| `costroid: the private half has no password: set COSIGN_PASSWORD before key to give it one` | `key` wrote a private key anyone who can read the file can sign with | Delete both files, set `COSIGN_PASSWORD`, and run `key` again |
+| `costroid: prices verify takes one directory: a bundle, or the --out of a build` | No directory, or more than one, was named. The command exits 2 | Name the directory `build` wrote to |
+| `costroid: <path> names no bundle` | The bundle's `CURRENT` file is empty | Run `build` again |
+
+`verify` prints one line for each shard, `ok` or `fail` and the reason, then a line for the bundle, on standard output. A `fail` line exits 1:
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `fail  <path>: sha256 <hash>, and the manifest states <hash>` | A byte of the shard changed after the build | Build the bundle again, or copy it again from where it was built |
+| `fail  <path>: <bytes> bytes, and the manifest states <bytes>` | The shard was cut short or added to | The same |
+| `fail  <path>: the file is not there` | The shard was deleted or not copied | The same |
+| `fail  bundle <id> is unsigned, and a trust key was named` | `--trust-key` refuses an unsigned bundle | Build with `--sign-key`, or verify without `--trust-key` |
+| `fail  bundle <id> was signed by key sha256:<id>, not by the trust key sha256:<id>` | Another key signed the bundle | Use the public half of the key that signed it |
+| `fail  bundle <id>: manifest.sig does not hold the trust key's signature of manifest.json` | The manifest or its signature changed after the build | Build the bundle again |
+
+`lookup` prints `no price:` and the reason on standard output, and exits 1, when no one price matches: the bundle holds no shard for the service, region and class, no price states an attribute asked for, several prices match, none holds at `--at`, or the one price's unit is not mapped.
+
 ## Registering the GitHub App
 
 `costroid app create` registers the App that `costroid serve` posts the approve button's checks as. [`docs/github-app.md`](github-app.md) walks through it. The first five lines are what a run that worked prints. Each line after them ends `app create`, or stops `serve` from starting, with exit code 125.
