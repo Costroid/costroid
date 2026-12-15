@@ -47,7 +47,7 @@ The [FOCUS semantic conventions for OpenTelemetry](https://www.tokeneconomics.co
 
 Costroid's own tags stay the record. The `focus.*` keys are made from them each time a span is sent, and no tag holds a task id.
 
-Definitions quoted from "FOCUS Semantic Conventions for OpenTelemetry", Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/focus-otel-semconv/. The attribute registry is [FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv](https://github.com/FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv), under the Community Specification License 1.0.
+Definitions quoted from "FOCUS Semantic Conventions for OpenTelemetry", Tokenomics Foundation, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), https://www.tokeneconomics.com/projects/focus-otel-semconv/. The attribute registry is [FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv](https://github.com/FinOps-Open-Cost-and-Usage-Spec/focus-otel-semconv), under the Community Specification License 1.0.
 
 ### Where Costroid departs from the draft
 

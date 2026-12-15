@@ -39,6 +39,10 @@ const (
 	CacheNoPrices CacheState = "no_cache_prices"
 	// CacheNoInput states neither: the rows hold no input tokens.
 	CacheNoInput CacheState = "no_input"
+	// CacheReleaseUnread states neither: nothing was cached, and this binary
+	// does not carry the catalog release the rows name, so it cannot tell a
+	// cache that read nothing from a model with no cache prices.
+	CacheReleaseUnread CacheState = "release_unread"
 )
 
 const (
@@ -190,38 +194,67 @@ func (r row) cacheProbe() *cacheProbe {
 	return &cacheProbe{provider: parts[0], model: model, release: *r.CatalogVersion, day: day}
 }
 
-// pricesNoCache reports a probe whose release the binary carries and whose
-// sheet prices no cache for the model. A release the binary does not carry
-// says nothing, and the figure is stated from the rows.
-func (p *cacheProbe) pricesNoCache() bool {
+// cachePrices is what a probe's release says about the model's cache.
+type cachePrices int
+
+const (
+	// cachePriced: the release prices a cache read or write for the model.
+	cachePriced cachePrices = iota
+	// cacheUnpriced: the release prices no cache for the model.
+	cacheUnpriced
+	// cacheReleaseUnread: the binary does not carry the release, or no row
+	// names one, so nothing is known.
+	cacheReleaseUnread
+)
+
+// cachePrices reads the probe's release, when the binary carries it.
+func (p *cacheProbe) cachePrices() cachePrices {
 	if p == nil {
-		return false
+		return cacheReleaseUnread
 	}
 	release, err := catalog.Release(p.release)
 	if err != nil {
-		return false
+		return cacheReleaseUnread
 	}
-	return !release.PricesCache(p.provider, p.model, p.day)
+	if release.PricesCache(p.provider, p.model, p.day) {
+		return cachePriced
+	}
+	return cacheUnpriced
 }
 
-// cacheFigures states each figure, sorted by currency, then basis, then the
-// input's cost from the most, and caps them.
-func (t *tally) cacheFigures() ([]CacheFigure, int) {
+// cacheFigures states every figure. Where the comment shows amounts it
+// sorts and caps them by cost; a copy that withholds them sorts them by
+// name (cacheInOrder).
+func (t *tally) cacheFigures() []CacheFigure {
 	figures := make([]CacheFigure, 0, len(t.cache))
 	for _, entry := range t.cache {
 		figures = append(figures, entry.state())
 	}
-	slices.SortFunc(figures, func(a, b CacheFigure) int {
+	return figures
+}
+
+// cacheInOrder sorts and caps the figures a comment or a result object
+// states. With amounts shown they run by currency, then basis, then the
+// input's cost from the most. A copy that withholds amounts sorts by currency,
+// basis, agent and model alone, and caps that order, so neither the order nor
+// which figures are left out tells which model cost more.
+func cacheInOrder(figures []CacheFigure, shown bool) ([]CacheFigure, int) {
+	ordered := slices.Clone(figures)
+	slices.SortFunc(ordered, func(a, b CacheFigure) int {
+		byCost := 0
+		if shown {
+			byCost = b.PromptCost.Cmp(a.PromptCost)
+		}
 		return cmp.Or(
 			cmp.Compare(a.Currency, b.Currency),
 			cmp.Compare(a.Basis, b.Basis),
-			b.PromptCost.Cmp(a.PromptCost),
+			byCost,
 			cmp.Compare(a.Agent, b.Agent),
 			cmp.Compare(a.Model, b.Model),
 		)
 	})
-	shown := min(len(figures), maxCacheFigures)
-	return figures[:shown], len(figures) - shown
+	kept := min(len(ordered), maxCacheFigures)
+	return ordered[:kept], len(ordered) - kept
 }
 
 func (c *cacheTally) state() CacheFigure {
@@ -239,11 +272,17 @@ func (c *cacheTally) state() CacheFigure {
 		}
 	}
 	cached := input.Sub(figure.Tokens[focus.InputUncached])
+	prices := cachePriced
+	if cached.Sign() == 0 {
+		prices = c.probe.cachePrices()
+	}
 	switch {
 	case input.Sign() == 0:
 		figure.State = CacheNoInput
-	case cached.Sign() == 0 && c.probe.pricesNoCache():
+	case prices == cacheUnpriced:
 		figure.State = CacheNoPrices
+	case prices == cacheReleaseUnread:
+		figure.State = CacheReleaseUnread
 	default:
 		hit := read.Quo(input, ratioPlaces)
 		figure.HitRate = &hit
@@ -260,10 +299,21 @@ func (c *cacheTally) state() CacheFigure {
 	return figure
 }
 
-// cacheLines picks the figures that get a line under the figures table: each
-// whose input cost is at least cacheLineShare percent of its currency and
-// basis's, at most maxCacheLines, in the figures' order.
-func cacheLines(figures []CacheFigure) []CacheFigure {
+// cacheLines picks the figures that get a line under the figures table, at
+// most maxCacheLines, in the figures' order. With amounts shown, a figure
+// gets one when its input cost is at least cacheLineShare percent of its
+// currency and basis's. A copy that withholds amounts gives one to each
+// figure with input, so the choice says nothing about cost.
+func cacheLines(figures []CacheFigure, shown bool) []CacheFigure {
+	if !shown {
+		var lines []CacheFigure
+		for _, figure := range figures {
+			if figure.State != CacheNoInput && len(lines) < maxCacheLines {
+				lines = append(lines, figure)
+			}
+		}
+		return lines
+	}
 	totals := map[spendKey]decimal.Decimal{}
 	for _, figure := range figures {
 		key := spendKey{figure.Currency, figure.Basis}
@@ -287,16 +337,37 @@ func cacheLines(figures []CacheFigure) []CacheFigure {
 	return lines
 }
 
-// Percent draws a figure as a person reads it: one decimal place, then %,
-// and a minus sign when it is below zero. The figure is already rounded to
-// four places, so this rounds once more, half to even.
-func Percent(ratio decimal.Decimal) string {
-	percent := ratio.Mul(decimal.FromInt(100)).Quo(decimal.FromInt(1), 1)
-	text := percent.Fixed(1)
+// Percent draws numerator ÷ denominator as a person reads it: one decimal
+// place, then %, and a minus sign when the drawn figure is below zero. It is
+// rounded once, half to even, from the exact operands, never from the
+// four-place figure the result object stores, so a reader who divides the
+// token counts in the folded table gets the same digit.
+func Percent(numerator, denominator decimal.Decimal) string {
+	text := numerator.Mul(decimal.FromInt(100)).Quo(denominator, 1).Fixed(1)
 	if minus, found := strings.CutPrefix(text, "-"); found {
 		return "−" + minus + "%"
 	}
 	return text + "%"
+}
+
+// hitOperands are a figure's cache reads and its whole input, in tokens.
+func (f CacheFigure) hitOperands() (decimal.Decimal, decimal.Decimal) {
+	var input decimal.Decimal
+	for _, tokens := range f.Tokens {
+		input = input.Add(tokens)
+	}
+	return f.Tokens[focus.CacheRead], input
+}
+
+// hitPercent draws the hit rate from its token counts.
+func (f CacheFigure) hitPercent() string {
+	return Percent(f.hitOperands())
+}
+
+// efficiencyPercent draws the cost efficiency from its amounts: what the
+// cache saved over the uncached equivalent.
+func (f CacheFigure) efficiencyPercent() string {
+	return Percent(f.UncachedEquivalent.Sub(f.PromptCost), f.UncachedEquivalent)
 }
 
 // lifetimeWords names an assumed lifetime as a sentence does.
@@ -330,19 +401,23 @@ func cacheLine(figure CacheFigure, agents bool, amounts bool) string {
 		return fmt.Sprintf("%s: none. Catalog %s prices no prompt cache for this model.", head, catalogs)
 	case CacheNoInput:
 		return fmt.Sprintf("%s: no input tokens.", head)
+	case CacheReleaseUnread:
+		return fmt.Sprintf("%s: not figured. %s", head, releaseUnreadWords(figure))
 	}
-	line := fmt.Sprintf("%s: hit rate %s", head, Percent(*figure.HitRate))
+	line := fmt.Sprintf("%s: hit rate %s", head, figure.hitPercent())
 	switch {
 	case !amounts:
 	case figure.State == CacheUnpriced:
 		line += ". No cost efficiency: " + unpricedWords(figure)
 		return line + fmt.Sprintf(" (%s, catalog %s).", basis, catalogs)
 	default:
-		line += ", cost efficiency " + Percent(*figure.Efficiency) + " at list prices"
+		efficiency := figure.efficiencyPercent()
+		line += ", cost efficiency " + efficiency + " at list prices"
 		if words := assumedWords(figure.AssumedTTL); words != "" {
 			line += ", if its cache writes lasted " + words + ", which the agent did not state"
 		}
-		if figure.Efficiency.Sign() < 0 {
+		// The drawn figure decides, so "0.0%" never stands beside it.
+		if strings.HasPrefix(efficiency, "−") {
 			line += ". The cache writes cost more than the cache reads saved"
 		}
 	}
@@ -351,6 +426,15 @@ func cacheLine(figure CacheFigure, agents bool, amounts bool) string {
 		fallback = ", some at the catalog's fallback price"
 	}
 	return line + fmt.Sprintf(" (%s%s, catalog %s).", basis, fallback, catalogs)
+}
+
+// releaseUnreadWords says why a figure states neither ratio when the binary
+// cannot read the catalog release the rows name.
+func releaseUnreadWords(figure CacheFigure) string {
+	if len(figure.Catalogs) == 0 {
+		return "No cache was read or written, and the rows name no catalog release that says whether the model has a prompt cache."
+	}
+	return fmt.Sprintf("No cache was read or written, and this release of Costroid does not carry catalog %s, which says whether the model has a prompt cache.", codes(figure.Catalogs))
 }
 
 // unpricedWords says why a figure states no efficiency.
@@ -371,10 +455,12 @@ func codes(names []Data) string {
 	return strings.Join(spans, ", ")
 }
 
-// blockCache writes the figures as result/0.17 holds them. Withheld, an
-// entry keeps its hit rate and drops every amount, token count and the
-// efficiency, which is a ratio of amounts.
-func blockCache(figures []CacheFigure, shown bool) []BlockCache {
+// blockCache writes the figures as result/0.17 holds them, in
+// cacheInOrder's order and cap. Withheld, an entry keeps its hit rate and
+// drops every amount, token count and the efficiency, which is a ratio of
+// amounts.
+func blockCache(all []CacheFigure, shown bool) ([]BlockCache, int) {
+	figures, omitted := cacheInOrder(all, shown)
 	entries := make([]BlockCache, 0, len(figures))
 	for _, figure := range figures {
 		entry := BlockCache{
@@ -401,7 +487,7 @@ func blockCache(figures []CacheFigure, shown bool) []BlockCache {
 		}
 		entries = append(entries, entry)
 	}
-	return entries
+	return entries, omitted
 }
 
 // cacheView is the folded table of every figure.
@@ -438,12 +524,13 @@ func cacheOf(ledger Ledger, shown bool) ([]string, *cacheView) {
 	for _, figure := range ledger.Cache {
 		agents[figure.Agent] = struct{}{}
 	}
+	figures, omitted := cacheInOrder(ledger.Cache, shown)
 	var lines []string
-	for _, figure := range cacheLines(ledger.Cache) {
+	for _, figure := range cacheLines(figures, shown) {
 		lines = append(lines, cacheLine(figure, len(agents) > 1, shown))
 	}
-	table := &cacheView{Shown: shown, Omitted: ledger.CacheOmitted, Credit: cacheCredit + "."}
-	for _, figure := range ledger.Cache {
+	table := &cacheView{Shown: shown, Omitted: omitted, Credit: cacheCredit + "."}
+	for _, figure := range figures {
 		table.Rows = append(table.Rows, cacheRowOf(figure, shown))
 	}
 	return lines, table
@@ -456,8 +543,10 @@ func cacheRowOf(figure CacheFigure, shown bool) cacheRow {
 		row.HitRate, row.Equivalent, row.Efficiency = "No prompt cache in the catalog", "Not figured", "Not figured"
 	case CacheNoInput:
 		row.HitRate, row.Equivalent, row.Efficiency = "No input", "Not figured", "Not figured"
+	case CacheReleaseUnread:
+		row.HitRate, row.Equivalent, row.Efficiency = "Catalog not carried", "Not figured", "Not figured"
 	default:
-		row.HitRate = Percent(*figure.HitRate)
+		row.HitRate = figure.hitPercent()
 	}
 	if !shown {
 		return row
@@ -473,7 +562,7 @@ func cacheRowOf(figure CacheFigure, shown bool) cacheRow {
 	switch figure.State {
 	case CacheFigured:
 		row.Equivalent = Money(figure.Currency, figure.UncachedEquivalent.String())
-		row.Efficiency = Percent(*figure.Efficiency)
+		row.Efficiency = figure.efficiencyPercent()
 		if len(figure.AssumedTTL) > 0 {
 			row.Efficiency += ", if writes lasted " + assumedWords(figure.AssumedTTL)
 		}

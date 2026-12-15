@@ -11,9 +11,9 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- |
 | Measured | no cap held the run |
 
-Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.6` prices no prompt cache for this model.
-
 Prompt cache, `claude-opus-5-5`: hit rate 8.7% (Measured, catalog `0.4.6`).
+
+Prompt cache, `gpt-5.5-pro`: none. Catalog `0.4.6` prices no prompt cache for this model.
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 
@@ -33,8 +33,8 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
 
 | Agent | Model | Basis | Hit rate |
 | --- | --- | --- | --- |
-| `claude-code` | `gpt-5.5-pro` | Measured | No prompt cache in the catalog |
 | `claude-code` | `claude-opus-5-5` | Measured | 8.7% |
+| `claude-code` | `gpt-5.5-pro` | Measured | No prompt cache in the catalog |
 
 Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Explainer" (CC BY 4.0). [How Costroid works them out](https://docs.costroid.com/prompt-cache).
 
@@ -110,19 +110,6 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "cache": [
     {
       "agent": "claude-code",
-      "model": "gpt-5.5-pro",
-      "currency": "USD",
-      "cost_basis": "measured",
-      "state": "no_cache_prices",
-      "catalog_versions": [
-        "0.4.6"
-      ],
-      "assumed_ttl": [],
-      "fallback_rows": 0,
-      "unpriced_rows": 0
-    },
-    {
-      "agent": "claude-code",
       "model": "claude-opus-5-5",
       "currency": "USD",
       "cost_basis": "measured",
@@ -131,6 +118,19 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
         "0.4.6"
       ],
       "hit_rate": "0.0870",
+      "assumed_ttl": [],
+      "fallback_rows": 0,
+      "unpriced_rows": 0
+    },
+    {
+      "agent": "claude-code",
+      "model": "gpt-5.5-pro",
+      "currency": "USD",
+      "cost_basis": "measured",
+      "state": "no_cache_prices",
+      "catalog_versions": [
+        "0.4.6"
+      ],
       "assumed_ttl": [],
       "fallback_rows": 0,
       "unpriced_rows": 0

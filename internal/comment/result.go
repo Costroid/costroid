@@ -317,8 +317,8 @@ func (i Input) fields() Block {
 		block.Figures = append(block.Figures, line)
 	}
 	if len(i.Ledger.Cache) > 0 && i.State == Reported {
-		omitted := i.Ledger.CacheOmitted
-		block.Cache, block.CacheOmitted = blockCache(i.Ledger.Cache, shown), &omitted
+		cache, omitted := blockCache(i.Ledger.Cache, shown)
+		block.Cache, block.CacheOmitted = cache, &omitted
 	}
 	if shown {
 		block.Amounts = amountsShown
