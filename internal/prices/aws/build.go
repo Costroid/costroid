@@ -264,6 +264,8 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 	records.FieldsPerRecord = len(header)
 	shards := newShards(b.into, f, b.classes)
 	defer shards.discard()
+	seen := stated{}
+	var duplicates int64
 	for {
 		record, err := records.Read()
 		if errors.Is(err, io.EOF) {
@@ -271,6 +273,15 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 		}
 		if err != nil {
 			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
+		}
+		line, _ := records.FieldPos(0)
+		again, err := seen.add(columns.get(record, "RateCode"), record, line)
+		if err != nil {
+			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
+		}
+		if again {
+			duplicates++
+			continue
 		}
 		row, class, err := columns.row(record, f, meta)
 		if err != nil {
@@ -290,9 +301,43 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 		URL: f.url, Service: f.service, Region: f.region, Version: meta.version, PublicationDate: meta.published,
 		ETag: info.etag, LastModified: info.lastModified, Bytes: stream.bytes,
 		SHA256: hex.EncodeToString(stream.digest.Sum(nil)), RetrievedAt: info.at.Format(prices.TimeLayout),
-		Disclaimer: meta.disclaimer,
+		Disclaimer: meta.disclaimer, DuplicateRows: duplicates,
 	}, nil
 }
+
+// stated remembers each price a file states, by the first half of its rate
+// code's SHA-256, with the first half of its record's SHA-256 and its line: 36
+// bytes a price, so EC2's 364,083 prices in Frankfurt need about 13 MB with
+// the map's own room.
+type stated map[[16]byte]statedPrice
+
+type statedPrice struct {
+	sum  [16]byte
+	line int32
+}
+
+// add records a price. It answers true for a record that repeats an earlier
+// one byte for byte, which the build keeps once, and refuses a rate code the
+// file states twice with different values, naming both lines.
+func (s stated) add(id string, record []string, line int) (bool, error) {
+	key := half(sha256.Sum256([]byte(id)))
+	digest := sha256.New()
+	for _, field := range record {
+		digest.Write([]byte(field))
+		digest.Write([]byte{0})
+	}
+	sum := half([sha256.Size]byte(digest.Sum(nil)))
+	if earlier, ok := s[key]; ok {
+		if earlier.sum == sum {
+			return true, nil
+		}
+		return false, fmt.Errorf("price %s is stated twice, on lines %d and %d, with different values", id, earlier.line, line)
+	}
+	s[key] = statedPrice{sum, int32(line)}
+	return false, nil
+}
+
+func half(sum [sha256.Size]byte) [16]byte { return [16]byte(sum[:16]) }
 
 // meta is what the five lines above a file's header state.
 type meta struct {

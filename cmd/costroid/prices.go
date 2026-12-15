@@ -89,7 +89,8 @@ publishes none.`)}},
 		{Heading: "verify", Body: []cli.Block{cli.Text(`verify checks each shard's size, SHA-256 and row count against the manifest,
 with no network. With --trust-key it also checks the manifest's signature, and
 refuses an unsigned bundle or one another key signed. The signature is
-cosign's, so cosign verify-blob --key checks it too.`)}},
+cosign's, in no transparency log, so cosign verify-blob --key checks it too
+with --insecure-ignore-tlog=true.`)}},
 		{Heading: "lookup", Body: []cli.Block{cli.Text(`lookup prints the one price that states every attribute given and holds at
 --at, with the bundle it came from. When several prices match, it prints none:
 it names them and the attributes that tell them apart, and exits 1. It checks
@@ -239,9 +240,10 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	return nil
 }
 
-// printBuilt says what the build wrote: a line for each shard, for each class
-// a price list held no price of, and for each service and region with no
-// price list, then the total and the signature.
+// printBuilt says what the build wrote: a line for each shard, for rows a
+// price list states twice, for each class a price list held no price of, and
+// for each service and region with no price list, then the total and the
+// signature.
 func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string, took time.Duration) {
 	versions := map[string]string{}
 	for _, source := range m.Sources {
@@ -255,6 +257,9 @@ func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string
 		bytes += shard.Bytes
 	}
 	for _, source := range m.Sources {
+		if source.DuplicateRows > 0 {
+			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d %s the price list states twice, kept once", source.DuplicateRows, plural("row", int(source.DuplicateRows)))})
+		}
 		for _, class := range m.Request.Classes {
 			at := prices.ShardPath(m.Request.Provider, source.Service, source.Region, class)
 			if !slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Path == at }) {
@@ -414,6 +419,11 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 		return false, err
 	}
 	bundle, err := prices.Open(set.Arg(0), trust)
+	var mismatch *prices.SignatureMismatch
+	if errors.As(err, &mismatch) {
+		fmt.Fprintf(stdout, "no price: %s\n", mismatch.Reason)
+		return true, nil
+	}
 	if err != nil {
 		return false, err
 	}

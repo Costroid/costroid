@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -135,18 +136,20 @@ func (b *Builder) Finish(m Manifest, key *ecdsa.PrivateKey) (*Manifest, error) {
 	return &m, nil
 }
 
-// use moves the staged bundle to its id, names it in CURRENT and removes every
-// bundle but it and the one in use before.
+// use moves the staged bundle to its id, names it in CURRENT and removes the
+// bundles of out a build wrote before, but for the one in use before. It
+// removes only the files a bundle's own manifest names, and a directory only
+// once it is empty, so a file it did not write is never removed.
 func (b *Builder) use(id string) error {
 	before, _ := readCurrent(b.out)
 	final := filepath.Join(b.out, id)
+	var replaced string
 	if _, err := os.Stat(final); err == nil {
 		// The same prices again: the new manifest says when they were read.
-		old := b.staging + ".old"
-		if err := os.Rename(final, old); err != nil {
+		replaced = b.staging + ".old"
+		if err := os.Rename(final, replaced); err != nil {
 			return err
 		}
-		defer os.RemoveAll(old)
 	}
 	// MkdirTemp made the directory for its owner alone; a bundle is read by
 	// whoever reads the prices.
@@ -164,20 +167,64 @@ func (b *Builder) use(id string) error {
 	if err := os.Rename(current+".new", current); err != nil {
 		return err
 	}
+	if replaced != "" {
+		if err := removeBundle(replaced, id); err != nil {
+			return err
+		}
+	}
 	entries, err := os.ReadDir(b.out)
 	if err != nil {
 		return err
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if entry.IsDir() && name != id && name != before && !strings.HasPrefix(name, ".") {
-			if _, err := os.Stat(filepath.Join(b.out, name, ManifestFile)); err == nil {
-				if err := os.RemoveAll(filepath.Join(b.out, name)); err != nil {
-					return err
-				}
+		if entry.IsDir() && name != id && name != before && isBundleID(name) {
+			if err := removeBundle(filepath.Join(b.out, name), name); err != nil {
+				return err
 			}
 		}
 	}
+	return nil
+}
+
+// isBundleID says a name has the form of a bundle id: 16 lower-case
+// hexadecimal digits.
+func isBundleID(name string) bool {
+	return len(name) == 16 && strings.Trim(name, "0123456789abcdef") == ""
+}
+
+// removeBundle removes a bundle a build wrote: the files its manifest names,
+// the manifest and its signature, then each of its directories that is left
+// empty. A directory whose manifest is not a bundle's of that id is left as it
+// is, and so is any file the manifest does not name.
+func removeBundle(dir, id string) error {
+	text, err := os.ReadFile(filepath.Join(dir, ManifestFile))
+	if err != nil {
+		return nil
+	}
+	m, err := parseManifest(text)
+	if err != nil || m.BundleID != id {
+		return nil
+	}
+	files := []string{ManifestFile, SignatureFile}
+	for _, shard := range m.Shards {
+		files = append(files, filepath.FromSlash(shard.Path))
+	}
+	parents := map[string]bool{}
+	for _, name := range files {
+		if err := os.Remove(filepath.Join(dir, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		for parent := filepath.Dir(name); parent != "."; parent = filepath.Dir(parent) {
+			parents[parent] = true
+		}
+	}
+	// The deepest first, so each is empty when its turn comes. A directory
+	// that still holds a file stays.
+	for _, parent := range slices.SortedFunc(maps.Keys(parents), func(a, b string) int { return len(b) - len(a) }) {
+		os.Remove(filepath.Join(dir, parent))
+	}
+	os.Remove(dir)
 	return nil
 }
 
@@ -227,7 +274,8 @@ func (e *SignatureMismatch) Error() string { return e.Reason }
 
 // Open reads the bundle at dir: a bundle's own directory, or the directory a
 // build wrote to, whose CURRENT names the bundle in use. With a trust key it
-// refuses a bundle that key did not sign.
+// checks the signature over the manifest's bytes before it parses them, and
+// refuses a bundle that key did not sign with a *SignatureMismatch.
 func Open(dir string, trust *ecdsa.PublicKey) (*Bundle, error) {
 	if _, err := os.Stat(filepath.Join(dir, ManifestFile)); errors.Is(err, fs.ErrNotExist) {
 		id, err := readCurrent(dir)
@@ -240,30 +288,40 @@ func Open(dir string, trust *ecdsa.PublicKey) (*Bundle, error) {
 	if err != nil {
 		return nil, err
 	}
+	if trust != nil {
+		if err := checkSignature(dir, text, trust); err != nil {
+			return nil, err
+		}
+	}
 	m, err := parseManifest(text)
 	if err != nil {
 		return nil, err
 	}
+	if trust != nil && (m.Signer == nil || m.Signer.KeySHA256 != KeyID(trust)) {
+		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: the trust key signed a manifest that does not name it", m.BundleID)}
+	}
 	sum := sha256.Sum256(text)
-	bundle := &Bundle{Dir: dir, Manifest: m, ManifestSHA256: hex.EncodeToString(sum[:]), loaded: map[string]*shardIndex{}}
-	if trust == nil {
-		return bundle, nil
-	}
-	if m.Signer == nil {
-		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s is unsigned, and a trust key was named", m.BundleID)}
-	}
-	if m.Signer.Algorithm != SignatureAlgorithm || m.Signer.KeySHA256 != KeyID(trust) {
-		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s was signed by key sha256:%s, not by the trust key sha256:%s", m.BundleID, short(m.Signer.KeySHA256), short(KeyID(trust)))}
-	}
+	return &Bundle{Dir: dir, Manifest: m, Checked: trust != nil, ManifestSHA256: hex.EncodeToString(sum[:]), loaded: map[string]*shardIndex{}}, nil
+}
+
+// checkSignature checks the signature beside a manifest's bytes with the trust
+// key. When it does not hold, the manifest is read only to say why: unsigned,
+// or signed by another key. Nothing it says is trusted.
+func checkSignature(dir string, text []byte, trust *ecdsa.PublicKey) error {
+	name := filepath.Base(dir)
 	signature, err := os.ReadFile(filepath.Join(dir, SignatureFile))
-	if err != nil {
-		return nil, err
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return &SignatureMismatch{Reason: fmt.Sprintf("bundle %s has no %s: it is unsigned, and a trust key was named", name, SignatureFile)}
+	case err != nil:
+		return err
+	case Verify(trust, text, signature):
+		return nil
 	}
-	if !Verify(trust, text, signature) {
-		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: %s does not hold the trust key's signature of %s", m.BundleID, SignatureFile, ManifestFile)}
+	if m, err := parseManifest(text); err == nil && m.Signer != nil && m.Signer.KeySHA256 != KeyID(trust) {
+		return &SignatureMismatch{Reason: fmt.Sprintf("bundle %s was signed by key sha256:%s, not by the trust key sha256:%s", name, short(m.Signer.KeySHA256), short(KeyID(trust)))}
 	}
-	bundle.Checked = true
-	return bundle, nil
+	return &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: %s does not hold the trust key's signature of %s", name, SignatureFile, ManifestFile)}
 }
 
 func short(id string) string { return id[:min(len(id), 8)] }

@@ -22,7 +22,8 @@ import (
 // half in the file cosign generate-key-pair writes, encrypted with a password,
 // and its public half as a PEM public key. The signature is cosign's for a
 // blob: the base64 of an ASN.1 DER ECDSA signature over the SHA-256 of the
-// manifest's bytes. So cosign verify-blob --key, and openssl dgst -sha256
+// manifest's bytes. So cosign verify-blob --key with --insecure-ignore-tlog,
+// as the signature is in no transparency log, and openssl dgst -sha256
 // -verify, check a bundle without Costroid, and a key cosign made signs one.
 const (
 	// SignatureAlgorithm names the signature in the manifest.

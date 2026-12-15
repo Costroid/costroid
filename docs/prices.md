@@ -22,9 +22,9 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 
 `build` reads AWS's offer index, then each service's region index, then one CSV file for each service and region. It reads each file once, as a stream, and writes each row as it reads it, so a file of 280 MB never sits in memory whole. It reads four files at a time.
 
-A service that publishes no price list for a region is named, in the table `build` prints and under `absent` in the manifest, and is never priced at zero. On 2026-12-15, AWS's region indexes of `AmazonRDS`, `AmazonEKS`, `AWSLambda` and `AmazonCloudWatch` did not list `eu-central-1-ist-1`, the Local Zone in Istanbul, and `AmazonEC2`'s did. A class that a price list holds no price of is named the same way: on 2026-12-15, the EC2 price list of `eu-central-1-ist-1` held no Reserved Instance price. A region that none of the services asked for lists is refused, so a mistyped region stops the build.
+A service that publishes no price list for a region is named, in the table `build` prints and under `absent` in the manifest, and is never priced at zero. On 2026-12-15, AWS's region indexes of `AmazonRDS`, `AmazonEKS`, `AWSLambda` and `AmazonCloudWatch` did not list `eu-central-1-ist-1`, the Local Zone in Istanbul, and `AmazonEC2`'s did. A class that a price list holds no price of is named the same way: on 2026-12-15, the EC2 price list of `eu-central-1-ist-1` held no Reserved Instance price. A price list that states one rate code twice the same is read with the price once, and `build` says how many it kept once; one that states it twice with different values is refused, naming both lines. A region that none of the services asked for lists is refused, so a mistyped region stops the build.
 
-The bundle goes to a directory of its own, `DIR/<bundle id>`, whose name is the first 16 hexadecimal digits of a SHA-256 over its shards. `DIR/CURRENT` names it once every file is written. A build that stops, for any reason, leaves no shard and no manifest behind, and `CURRENT` names the bundle it named before. `build` keeps the bundle in use and the one before it, and removes older ones.
+The bundle goes to a directory of its own, `DIR/<bundle id>`, whose name is the first 16 hexadecimal digits of a SHA-256 over its shards. `DIR/CURRENT` names it once every file is written. A build that stops, for any reason, leaves no shard and no manifest behind, and `CURRENT` names the bundle it named before. `build` keeps the bundle in use and the one before it. Of an older bundle it removes only the files that bundle's own manifest names, then each of its directories left empty, so a file of yours in `DIR` is never removed.
 
 When the connection drops, `build` asks for the rest of the file from the byte it stopped at, up to three times, after 1 s, 4 s and 16 s. It asks with the file's ETag, so a file that changed in between ends the build, and its two halves are never joined.
 
@@ -60,10 +60,10 @@ costroid prices build --region eu-central-1 --out prices --sign-key costroid-pri
 
 `key` writes a key pair in cosign's format: `costroid-prices.key`, an ECDSA P-256 private key sealed with the password in `COSIGN_PASSWORD`, readable by you alone, and `costroid-prices.pub`, its public half. A key that `cosign generate-key-pair` wrote works as well. `build --sign-key` reads the password from `COSIGN_PASSWORD` too.
 
-The signature is `manifest.sig`, an ECDSA signature over the SHA-256 of `manifest.json`, as `cosign sign-blob --key` writes it. Either tool below checks it, with no Costroid installed:
+The signature is `manifest.sig`, an ECDSA signature over the SHA-256 of `manifest.json`, as `cosign sign-blob --key` writes it. Either tool below checks it, with no Costroid installed. A signature made with a key of your own is in no transparency log, so cosign is told not to look for one with `--insecure-ignore-tlog=true`: the key alone vouches for the bundle.
 
 ```sh
-cosign verify-blob --key costroid-prices.pub --signature prices/<bundle id>/manifest.sig prices/<bundle id>/manifest.json
+cosign verify-blob --insecure-ignore-tlog=true --key costroid-prices.pub --signature prices/<bundle id>/manifest.sig prices/<bundle id>/manifest.json
 base64 -d prices/<bundle id>/manifest.sig > manifest.sig.der
 openssl dgst -sha256 -verify costroid-prices.pub -signature manifest.sig.der prices/<bundle id>/manifest.json
 ```
@@ -76,7 +76,7 @@ A build with no `--sign-key` writes an unsigned bundle and says so on its last l
 costroid prices verify --trust-key costroid-prices.pub prices
 ```
 
-`verify` checks each shard's size, SHA-256 and row count against the manifest, and prints `ok` or `fail` for each. It exits 1 when one does not match, and names the shard. With `--trust-key FILE`, it checks the manifest's signature first, and refuses a bundle that is unsigned or that another key signed. Without it, `verify` checks the hashes and says whether the bundle names a key that was not checked.
+`verify` checks each shard's size, SHA-256 and row count against the manifest, and prints `ok` or `fail` for each. It exits 1 when one does not match, and names the shard. With `--trust-key FILE`, it checks the signature over the manifest's bytes before it reads them, and refuses, with exit code 1, a bundle that is unsigned, that another key signed, or whose manifest or signature changed. Without it, `verify` checks the hashes and says whether the bundle names a key that was not checked.
 
 
 ## Look up a price
@@ -89,7 +89,7 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
     prices
 ```
 
-`lookup` prints the one price that states every attribute asked for and holds at the moment `--at` names, now unless given, with the bundle it came from. It prints none when no price or more than one matches: it says why, names up to ten of the prices that match and the attributes that tell them apart, and exits 1. Costroid never picks one of several prices.
+`lookup` prints the one price that states every attribute asked for and holds at the moment `--at` names, now unless given, with the bundle it came from. It prints none when no price or more than one matches, or when `--trust-key` refuses the bundle: it says why, names up to ten of the prices that match and the attributes that tell them apart, and exits 1. Costroid never picks one of several prices.
 
 | Flag | What it does |
 | ---- | ------------ |

@@ -73,6 +73,9 @@ type Source struct {
 	RetrievedAt     string `json:"retrieved_at"`
 	// Disclaimer is the provider's text that the file carries.
 	Disclaimer string `json:"disclaimer"`
+	// DuplicateRows counts the rows that repeat an earlier row of the file
+	// byte for byte, which the build kept once.
+	DuplicateRows int64 `json:"duplicate_rows"`
 }
 
 // Absent is a service and region the provider has no price list for, and the
