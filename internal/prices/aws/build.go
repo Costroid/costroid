@@ -4,6 +4,7 @@
 package aws
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/csv"
@@ -75,11 +76,18 @@ type build struct {
 	classes []string
 	reading func(string, string, int64)
 	into    *prices.Builder
+
+	// groups are the groups the price list files fill, by service and
+	// region, which the savings plan files then add their rates to.
+	groups map[[2]string]*prices.Group
 }
 
-// file is one price list file to read: one service in one region.
+// file is one price list file to read: one service in one region, or one
+// savings plan offer in one region. url is where it is read from, canonical
+// where AWS publishes it, which is what rows and the manifest name.
 type file struct {
-	service, region, url string
+	service, region, url, canonical string
+	plan                            bool
 }
 
 // Build reads every file the options name into shards of into. On an error
@@ -88,6 +96,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	b := &build{
 		base: strings.TrimSuffix(opts.PriceList, "/"), client: opts.Client, now: opts.Now, sleep: opts.Sleep,
 		backoff: opts.Backoff, classes: opts.Classes, reading: opts.Reading, into: into,
+		groups: map[[2]string]*prices.Group{},
 	}
 	if b.base == "" {
 		b.base = PriceList
@@ -107,35 +116,61 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	if b.reading == nil {
 		b.reading = func(string, string, int64) {}
 	}
-	files, absent, err := b.plan(ctx, opts.Services, opts.Regions)
+	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions)
 	if err != nil {
 		return Result{}, err
+	}
+	for _, f := range files {
+		b.groups[[2]string{f.service, f.region}] = into.Group(Provider, f.service, f.region, f.canonical, b.classes)
 	}
 	sources, err := b.readAll(ctx, files)
 	if err != nil {
 		return Result{}, err
 	}
-	return Result{Sources: sources, Absent: absent}, nil
+	// The savings plan files come second: a rate takes the attributes of
+	// the SKU it discounts from that SKU's own price list.
+	planSources, err := b.readAll(ctx, plans)
+	if err != nil {
+		return Result{}, err
+	}
+	for _, key := range slices.SortedFunc(maps.Keys(b.groups), func(a, b [2]string) int {
+		return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
+	}) {
+		if err := b.groups[key].Close(); err != nil {
+			return Result{}, err
+		}
+		delete(b.groups, key)
+	}
+	return Result{Sources: append(sources, planSources...), Absent: absent}, nil
 }
+
+// canonical is where AWS publishes the file at path. A row names it, and the
+// manifest the mirror it was read from, so a mirror builds the same shards.
+func canonical(path string) string { return PriceList + path }
 
 // plan finds the file of each service and region asked for, through the offer
 // index and each service's region index.
-func (b *build) plan(ctx context.Context, services, regions []string) ([]file, []prices.Absent, error) {
+func (b *build) plan(ctx context.Context, services, regions []string) ([]file, []file, []prices.Absent, error) {
 	var offers struct {
 		Offers map[string]struct {
 			RegionIndex string `json:"currentRegionIndexUrl"`
+			PlanIndex   string `json:"currentSavingsPlanIndexUrl"`
 		} `json:"offers"`
 	}
 	if err := b.getJSON(ctx, b.base+offerIndex, &offers); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	planIndexes := map[string]bool{}
 	var files []file
 	var absent []prices.Absent
 	known := map[string]bool{}
 	for _, service := range slices.Sorted(slices.Values(services)) {
 		offer, ok := offers.Offers[service]
 		if !ok || offer.RegionIndex == "" {
-			return nil, nil, fmt.Errorf("AWS publishes no price list for a service named %s: the offer index %s does not list it", service, b.base+offerIndex)
+			return nil, nil, nil, fmt.Errorf("AWS publishes no price list for a service named %s: the offer index %s does not list it", service, b.base+offerIndex)
+		}
+		if offer.PlanIndex != "" && slices.Contains(b.classes, prices.ClassSavingsPlan) {
+			planIndexes[offer.PlanIndex] = true
 		}
 		var index struct {
 			Regions map[string]struct {
@@ -144,7 +179,7 @@ func (b *build) plan(ctx context.Context, services, regions []string) ([]file, [
 		}
 		indexURL := b.base + offer.RegionIndex
 		if err := b.getJSON(ctx, indexURL, &index); err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		for _, region := range slices.Sorted(slices.Values(regions)) {
 			entry, ok := index.Regions[region]
@@ -154,15 +189,61 @@ func (b *build) plan(ctx context.Context, services, regions []string) ([]file, [
 			}
 			csvPath, ok := strings.CutSuffix(entry.Version, "/index.json")
 			if !ok {
-				return nil, nil, fmt.Errorf("%s names %q for %s, not a price list's index.json", indexURL, entry.Version, region)
+				return nil, nil, nil, fmt.Errorf("%s names %q for %s, not a price list's index.json", indexURL, entry.Version, region)
 			}
 			known[region] = true
-			files = append(files, file{service: service, region: region, url: b.base + csvPath + "/index.csv"})
+			files = append(files, file{service: service, region: region, url: b.base + csvPath + "/index.csv", canonical: canonical(csvPath + "/index.csv")})
 		}
 	}
 	for _, region := range regions {
 		if !known[region] {
-			return nil, nil, fmt.Errorf("no service asked for has a price list for a region named %s", region)
+			return nil, nil, nil, fmt.Errorf("no service asked for has a price list for a region named %s", region)
+		}
+	}
+	plans, planAbsent, err := b.planFiles(ctx, slices.Sorted(maps.Keys(planIndexes)), regions)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return files, plans, append(absent, planAbsent...), nil
+}
+
+// planRegion is one region of a savings plan offer's region index, which
+// lists its regions where a price list's index maps them.
+type planRegion struct {
+	Code    string `json:"regionCode"`
+	Version string `json:"versionUrl"`
+}
+
+// planFiles finds the savings plan file of each region in each plan offer's
+// region index. An offer's name is the directory its index sits in, as in
+// /savingsPlan/v1.0/aws/AWSComputeSavingsPlan/current/region_index.json.
+func (b *build) planFiles(ctx context.Context, indexes, regions []string) ([]file, []prices.Absent, error) {
+	var files []file
+	var absent []prices.Absent
+	for _, indexPath := range indexes {
+		parts := strings.Split(indexPath, "/")
+		if len(parts) < 3 || parts[len(parts)-1] != "region_index.json" {
+			return nil, nil, fmt.Errorf("the offer index names %q as a savings plan index, which is not a region_index.json", indexPath)
+		}
+		offer := parts[len(parts)-3]
+		var index struct {
+			Regions []planRegion `json:"regions"`
+		}
+		indexURL := b.base + indexPath
+		if err := b.getJSON(ctx, indexURL, &index); err != nil {
+			return nil, nil, err
+		}
+		for _, region := range slices.Sorted(slices.Values(regions)) {
+			at := slices.IndexFunc(index.Regions, func(r planRegion) bool { return r.Code == region })
+			if at < 0 {
+				absent = append(absent, prices.Absent{Service: offer, Region: region, RegionIndex: indexURL})
+				continue
+			}
+			csvPath, ok := strings.CutSuffix(index.Regions[at].Version, "/index.json")
+			if !ok {
+				return nil, nil, fmt.Errorf("%s names %q for %s, not a savings plan file's index.json", indexURL, index.Regions[at].Version, region)
+			}
+			files = append(files, file{service: offer, region: region, url: b.base + csvPath + "/index.csv", canonical: canonical(csvPath + "/index.csv"), plan: true})
 		}
 	}
 	return files, absent, nil
@@ -236,8 +317,9 @@ func (c *counting) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// read streams one file into its shards: one row at a time, in the file's
-// own order, never holding the file.
+// read streams one file into its groups: one row at a time, in the file's
+// own order, never holding the file. The groups hold the rows, packed, until
+// the build closes them.
 func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 	body, info, err := b.open(ctx, f.url)
 	if err != nil {
@@ -257,15 +339,48 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 	if err != nil {
 		return prices.Source{}, fmt.Errorf("%s: read the header: %w", f.url, err)
 	}
-	columns, err := newColumns(header)
-	if err != nil {
-		return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
+	var add func(record []string) error
+	var unjoined, notAsked int64
+	if f.plan {
+		rates, err := newRateColumns(header)
+		if err != nil {
+			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
+		}
+		add = func(record []string) error {
+			group, ok := b.groups[[2]string{rates.get(record, "DiscountedServiceCode"), rates.get(record, "DiscountedRegionCode")}]
+			if !ok {
+				notAsked++
+				return nil
+			}
+			row, joined, err := rates.row(record, f, meta, group)
+			if err != nil {
+				return err
+			}
+			if !joined {
+				unjoined++
+			}
+			return group.Add(row)
+		}
+	} else {
+		columns, err := newColumns(header)
+		if err != nil {
+			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
+		}
+		group := b.groups[[2]string{f.service, f.region}]
+		add = func(record []string) error {
+			row, err := columns.row(record, f, meta, b.classes)
+			if err != nil || row == nil {
+				return err
+			}
+			return group.Add(*row)
+		}
 	}
+	// Both kinds of file name each price by its RateCode, which the column
+	// rules above have found.
+	rateCode := slices.Index(header, "RateCode")
 	records.FieldsPerRecord = len(header)
-	shards := newShards(b.into, f, b.classes)
-	defer shards.discard()
 	seen := stated{}
-	var duplicates int64
+	var duplicates, rows int64
 	for {
 		record, err := records.Read()
 		if errors.Is(err, io.EOF) {
@@ -275,7 +390,7 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
 		}
 		line, _ := records.FieldPos(0)
-		again, err := seen.add(columns.get(record, "RateCode"), record, line)
+		again, err := seen.add(record[rateCode], record, line)
 		if err != nil {
 			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
 		}
@@ -283,26 +398,25 @@ func (b *build) read(ctx context.Context, f file) (prices.Source, error) {
 			duplicates++
 			continue
 		}
-		row, class, err := columns.row(record, f, meta)
-		if err != nil {
-			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
-		}
-		if err := shards.write(class, row); err != nil {
+		rows++
+		if err := add(record); err != nil {
 			return prices.Source{}, fmt.Errorf("%s: %w", f.url, err)
 		}
 	}
 	if info.size >= 0 && stream.bytes != info.size {
 		return prices.Source{}, fmt.Errorf("%s: read %d bytes of the %d it stated", f.url, stream.bytes, info.size)
 	}
-	if err := shards.close(); err != nil {
-		return prices.Source{}, err
-	}
-	return prices.Source{
-		URL: f.url, Service: f.service, Region: f.region, Version: meta.version, PublicationDate: meta.published,
+	source := prices.Source{
+		URL: f.canonical, Service: f.service, Region: f.region, Version: meta.version, PublicationDate: meta.published,
 		ETag: info.etag, LastModified: info.lastModified, Bytes: stream.bytes,
 		SHA256: hex.EncodeToString(stream.digest.Sum(nil)), RetrievedAt: info.at.Format(prices.TimeLayout),
-		Disclaimer: meta.disclaimer, DuplicateRows: duplicates,
-	}, nil
+		Disclaimer: meta.disclaimer, DuplicateRows: duplicates, Rows: rows, Unjoined: unjoined,
+		SavingsPlans: f.plan, NotAsked: notAsked,
+	}
+	if f.url != f.canonical {
+		source.Mirror = b.base
+	}
+	return source, nil
 }
 
 // stated remembers each price a file states, by the first half of its rate
@@ -360,7 +474,10 @@ func readMeta(records *csv.Reader, f file) (meta, error) {
 	if values[0] != "v1.0" {
 		return meta{}, fmt.Errorf("%s: a price list file of format %q, and this build reads v1.0", f.url, values[0])
 	}
-	if values[4] != f.service {
+	switch {
+	case f.plan && !strings.Contains(values[4], "SavingsPlan"):
+		return meta{}, fmt.Errorf("%s: the file is the price list of %s, not a savings plan's", f.url, values[4])
+	case !f.plan && values[4] != f.service:
 		return meta{}, fmt.Errorf("%s: the file is the price list of %s, not of %s", f.url, values[4], f.service)
 	}
 	published, err := time.Parse(time.RFC3339, values[2])
@@ -371,50 +488,4 @@ func readMeta(records *csv.Reader, f file) (meta, error) {
 		return meta{}, fmt.Errorf("%s: the file states no Version", f.url)
 	}
 	return meta{version: values[3], published: published.UTC().Format(prices.TimeLayout), disclaimer: values[1]}, nil
-}
-
-// shards holds the open shard of each class one file writes.
-type shards struct {
-	into    *prices.Builder
-	f       file
-	classes []string
-	open    map[string]*prices.ShardFile
-}
-
-func newShards(into *prices.Builder, f file, classes []string) *shards {
-	return &shards{into: into, f: f, classes: classes, open: map[string]*prices.ShardFile{}}
-}
-
-func (s *shards) write(class string, row prices.Row) error {
-	if !slices.Contains(s.classes, class) {
-		return nil
-	}
-	shard, ok := s.open[class]
-	if !ok {
-		var err error
-		shard, err = s.into.Create(prices.Shard{Provider: Provider, Service: s.f.service, Region: s.f.region, Class: class, Source: s.f.url})
-		if err != nil {
-			return err
-		}
-		s.open[class] = shard
-	}
-	return shard.Write(row)
-}
-
-func (s *shards) close() error {
-	for _, class := range slices.Sorted(maps.Keys(s.open)) {
-		shard := s.open[class]
-		delete(s.open, class)
-		if err := shard.Close(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// discard closes what close did not; the builder's abort removes the files.
-func (s *shards) discard() {
-	for _, shard := range s.open {
-		shard.Discard()
-	}
 }

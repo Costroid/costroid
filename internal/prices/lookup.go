@@ -5,10 +5,14 @@ import (
 	"encoding/json/jsontext"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
+
+	"github.com/parquet-go/parquet-go"
 )
 
 // Query asks for one price. Attributes are matched against the product
@@ -65,75 +69,6 @@ type Refusal struct {
 
 func (r *Refusal) Error() string { return r.Reason }
 
-type shardIndex struct {
-	rows []Row
-	// terms are each row's term attributes. Rows that state the same terms
-	// share one map.
-	terms []map[string]string
-	// postings lists, for each key=value of the product attributes, the rows
-	// that state it.
-	postings map[string][]int32
-}
-
-// newShardIndex indexes a shard's rows. A text that many rows repeat, such as
-// a product's attributes on each of its reservation terms or the source URL
-// on every row, is kept once, and a row's product attributes are parsed again
-// only when a refusal names what tells candidates apart.
-func newShardIndex(rows []Row) (*shardIndex, error) {
-	index := &shardIndex{rows: rows, terms: make([]map[string]string, len(rows)), postings: map[string][]int32{}}
-	kept := map[string]string{}
-	keep := func(text *string) {
-		if text == nil {
-			return
-		}
-		if once, ok := kept[*text]; ok {
-			*text = once
-			return
-		}
-		kept[*text] = *text
-	}
-	parsed := map[string]map[string]string{}
-	// postingsOf holds the posting keys of each product attributes text, while
-	// the index is built.
-	postingsOf := map[string][]string{}
-	for i := range rows {
-		r := &rows[i]
-		for _, text := range []*string{
-			&r.ChargeCategory, r.CommitmentDiscountCategory, &r.PricingCurrency, &r.PricingCurrencyCategory,
-			r.PricingRegionId, &r.PricingServiceName, &r.PricingUnit, r.PurchaseDurationType, r.PurchasePaymentModel,
-			r.QuantityTierMaximum, &r.QuantityTierMinimum, &r.ServiceProviderName, &r.SkuPriceCreated,
-			&r.SkuPriceDescription, r.SkuPriceEffectiveStart, r.SkuPriceEffectiveEnd, &r.SkuPriceEligibility,
-			&r.SkuPriceLastUpdated, &r.UnitPrice, &r.UnitPriceType, &r.ChargeClass, &r.ProviderUnit,
-			r.UnitRefusal, &r.SkuAttributes, &r.TermAttributes, &r.SourceUrl, &r.SourceVersion,
-		} {
-			keep(text)
-		}
-		terms, ok := parsed[r.TermAttributes]
-		if !ok {
-			if err := json.Unmarshal([]byte(r.TermAttributes), &terms); err != nil {
-				return nil, fmt.Errorf("price %s: %w", r.SkuPriceId, err)
-			}
-			parsed[r.TermAttributes] = terms
-		}
-		index.terms[i] = terms
-		keys, ok := postingsOf[r.SkuAttributes]
-		if !ok {
-			var err error
-			if keys, err = postingKeys(r.SkuAttributes); err != nil {
-				return nil, fmt.Errorf("price %s: %w", r.SkuPriceId, err)
-			}
-			for n := range keys {
-				keep(&keys[n])
-			}
-			postingsOf[r.SkuAttributes] = keys
-		}
-		for _, posting := range keys {
-			index.postings[posting] = append(index.postings[posting], int32(i))
-		}
-	}
-	return index, nil
-}
-
 // postingKeys reads a JSON object of strings into its key=value pairs,
 // without building a map.
 func postingKeys(text string) ([]string, error) {
@@ -160,43 +95,60 @@ func postingKeys(text string) ([]string, error) {
 	return keys, nil
 }
 
-// attributesOf parses a row's product attributes.
-func attributesOf(r *Row) (map[string]string, error) {
-	var attrs map[string]string
-	if err := json.Unmarshal([]byte(r.SkuAttributes), &attrs); err != nil {
-		return nil, fmt.Errorf("price %s: %w", r.SkuPriceId, err)
-	}
-	return attrs, nil
-}
-
 // Lookup answers exactly one price or a *Refusal. It never picks one of
 // several prices that match.
+//
+// It reads the group's attribute table into postings once, then only the row
+// groups of the class shard whose attribute set ids can hold a match: the
+// rows are sorted by that id, and each row group states its least and
+// greatest.
 func (b *Bundle) Lookup(q Query) (Answer, error) {
-	index, err := b.shard(q.Provider, q.Service, q.Region, q.Class)
+	want := ShardPath(q.Provider, q.Service, q.Region, q.Class)
+	at := slices.IndexFunc(b.Manifest.Shards, func(s Shard) bool { return s.Path == want })
+	if q.Class == AttributesClass || at < 0 {
+		return Answer{}, &Refusal{Kind: NoShard, Reason: fmt.Sprintf("bundle %s holds no %s prices of %s %s in %s", b.Manifest.BundleID, q.Class, q.Provider, q.Service, q.Region)}
+	}
+	group, err := b.group(q.Provider, q.Service, q.Region)
 	if err != nil {
 		return Answer{}, err
 	}
-	matched, refusal := index.match(q)
+	shard, err := b.classShard(b.Manifest.Shards[at])
+	if err != nil {
+		return Answer{}, err
+	}
+	sets, refusal := group.match(q.Attributes)
 	if refusal != nil {
 		return Answer{}, refusal
 	}
-	var holding []int32
-	for _, i := range matched {
-		if holdsAt(&index.rows[i], q.At) {
-			holding = append(holding, i)
+	matched, err := shard.rows(sets, q)
+	if err != nil {
+		return Answer{}, &ShardMismatch{Path: want, Reason: err.Error()}
+	}
+	if len(matched) == 0 {
+		return Answer{}, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states every attribute and term asked for: %s", describe(q))}
+	}
+	var holding []Row
+	for _, row := range matched {
+		if holdsAt(&row, q.At) {
+			holding = append(holding, row)
 		}
 	}
 	switch {
 	case len(holding) == 0:
-		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%d prices match, and none holds at %s", len(matched), q.At.UTC().Format(TimeLayout))}
+		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%s match, and none holds at %s", count(len(matched), "price", "prices"), q.At.UTC().Format(TimeLayout))}
 	case len(holding) > 1:
-		refusal, err := index.ambiguous(holding)
+		refusal, err := group.ambiguous(holding)
 		if err != nil {
 			return Answer{}, err
 		}
 		return Answer{}, refusal
 	}
-	row := index.rows[holding[0]]
+	row := holding[0]
+	attributes, err := group.attributes(row.AttrSetId)
+	if err != nil {
+		return Answer{}, &ShardMismatch{Path: want, Reason: err.Error()}
+	}
+	row.SkuAttributes = attributes
 	if row.UnitRefusal != nil {
 		return Answer{}, &Refusal{Kind: UnitNotUnderstood, Reason: fmt.Sprintf("price %s: %s", row.SkuPriceId, *row.UnitRefusal), Candidates: []string{row.SkuPriceId}}
 	}
@@ -210,63 +162,235 @@ func (b *Bundle) Lookup(q Query) (Answer, error) {
 	return answer, nil
 }
 
-// shard loads the shard a query names, checking it against the manifest the
-// first time.
-func (b *Bundle) shard(provider, service, region, class string) (*shardIndex, error) {
-	want := ShardPath(provider, service, region, class)
+// count writes n with the noun that agrees with it.
+func count(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+// groupIndex is a group's attribute table, read into postings: for each
+// key=value of the product attributes, the ids of the sets that state it.
+type groupIndex struct {
+	table    *parquet.File
+	sets     int64
+	postings map[string][]int32
+}
+
+// group loads the attribute table of a provider's service in a region,
+// checking it against the manifest the first time.
+func (b *Bundle) group(provider, service, region string) (*groupIndex, error) {
+	want := ShardPath(provider, service, region, AttributesClass)
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if index, ok := b.loaded[want]; ok {
+	if index, ok := b.groups[want]; ok {
 		return index, nil
 	}
 	at := slices.IndexFunc(b.Manifest.Shards, func(s Shard) bool { return s.Path == want })
 	if at < 0 {
-		return nil, &Refusal{Kind: NoShard, Reason: fmt.Sprintf("bundle %s holds no %s prices of %s %s in %s", b.Manifest.BundleID, class, provider, service, region)}
+		return nil, &ShardMismatch{Path: want, Reason: "the manifest names no attribute table"}
 	}
-	rows, err := b.readChecked(b.Manifest.Shards[at])
+	table, err := b.openChecked(b.Manifest.Shards[at], tableSchema)
 	if err != nil {
 		return nil, err
 	}
-	index, err := newShardIndex(rows)
+	index := &groupIndex{table: table, sets: table.NumRows(), postings: map[string][]int32{}}
+	kept := map[string]string{}
+	err = eachSet(table, func(set *AttributeSet) error {
+		keys, err := postingKeys(set.SkuAttributes)
+		if err != nil {
+			return fmt.Errorf("attribute set %d: %w", set.AttrSetId, err)
+		}
+		for _, key := range keys {
+			if once, ok := kept[key]; ok {
+				key = once
+			} else {
+				kept[key] = key
+			}
+			index.postings[key] = append(index.postings[key], int32(set.AttrSetId))
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, &ShardMismatch{Path: want, Reason: err.Error()}
 	}
-	b.loaded[want] = index
+	b.groups[want] = index
 	return index, nil
 }
 
-func (s *shardIndex) match(q Query) ([]int32, *Refusal) {
-	keys := slices.Sorted(maps.Keys(q.Attributes))
-	var candidates []int32
+// eachSet reads an attribute table a batch at a time and refuses one whose
+// ids are not its places or whose sets are not in order.
+func eachSet(table *parquet.File, do func(*AttributeSet) error) error {
+	reader := parquet.NewGenericReader[AttributeSet](table)
+	defer reader.Close()
+	batch := make([]AttributeSet, 512)
+	var place int64
+	var last string
+	for {
+		n, err := reader.Read(batch)
+		for i := range batch[:n] {
+			set := &batch[i]
+			if set.AttrSetId != place {
+				return fmt.Errorf("attribute set %d sits at place %d", set.AttrSetId, place)
+			}
+			if place > 0 && set.SkuAttributes <= last {
+				return fmt.Errorf("attribute set %d is not after the one before it", place)
+			}
+			if err := do(set); err != nil {
+				return err
+			}
+			last = set.SkuAttributes
+			place++
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
+
+// match gives the ids of the sets that state every attribute asked for, in
+// order; nil when none was asked for, which every set matches.
+func (g *groupIndex) match(attributes map[string]string) ([]int32, *Refusal) {
+	keys := slices.Sorted(maps.Keys(attributes))
+	var sets []int32
 	for n, key := range keys {
-		posting, ok := s.postings[key+"="+q.Attributes[key]]
+		posting, ok := g.postings[key+"="+attributes[key]]
 		if !ok {
-			return nil, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states %s=%s", key, q.Attributes[key])}
+			return nil, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states %s=%s", key, attributes[key])}
 		}
 		if n == 0 {
-			candidates = slices.Clone(posting)
+			sets = slices.Clone(posting)
 			continue
 		}
-		candidates = intersect(candidates, posting)
+		sets = intersect(sets, posting)
 	}
-	if len(keys) == 0 {
-		candidates = make([]int32, len(s.rows))
-		for i := range candidates {
-			candidates[i] = int32(i)
+	if len(keys) > 0 && len(sets) == 0 {
+		return nil, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states every attribute asked for: %s", describe(Query{Attributes: attributes}))}
+	}
+	return sets, nil
+}
+
+// attributes reads one set's attributes from the table.
+func (g *groupIndex) attributes(id int64) (string, error) {
+	if id < 0 || id >= g.sets {
+		return "", fmt.Errorf("a price names attribute set %d, and the table holds %d", id, g.sets)
+	}
+	reader := parquet.NewGenericReader[AttributeSet](g.table)
+	defer reader.Close()
+	if err := reader.SeekToRow(id); err != nil {
+		return "", err
+	}
+	set := make([]AttributeSet, 1)
+	if n, err := reader.Read(set); n != 1 {
+		return "", fmt.Errorf("read attribute set %d: %w", id, err)
+	}
+	return set[0].SkuAttributes, nil
+}
+
+// classShard is one class's shard of a group, opened after its bytes were
+// checked against the manifest.
+type classShard struct {
+	file *parquet.File
+	// set is the column of x_CostroidAttrSetId.
+	set int
+	// read counts the row groups lookups have read.
+	read atomic.Int64
+}
+
+func (b *Bundle) classShard(entry Shard) (*classShard, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if shard, ok := b.shards[entry.Path]; ok {
+		return shard, nil
+	}
+	file, err := b.openChecked(entry, rowSchema)
+	if err != nil {
+		return nil, err
+	}
+	column, ok := file.Schema().Lookup("x_CostroidAttrSetId")
+	if !ok {
+		return nil, &ShardMismatch{Path: entry.Path, Reason: "no x_CostroidAttrSetId column"}
+	}
+	shard := &classShard{file: file, set: column.ColumnIndex}
+	b.shards[entry.Path] = shard
+	return shard, nil
+}
+
+// rows reads the rows whose set is among sets, or every row when sets is nil,
+// and whose terms and tier are the query's. It reads only the row groups
+// whose least and greatest set id can hold one of sets.
+func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
+	var out []Row
+	terms := map[string]map[string]string{}
+	batch := make([]Row, 512)
+	for _, group := range s.file.RowGroups() {
+		if sets != nil && !holdsSet(group.ColumnChunks()[s.set], sets) {
+			continue
 		}
-	}
-	candidates = slices.DeleteFunc(candidates, func(i int32) bool {
-		for key, value := range q.Term {
-			if s.terms[i][key] != value {
-				return true
+		s.read.Add(1)
+		reader := parquet.NewGenericRowGroupReader[Row](group)
+		for {
+			n, err := reader.Read(batch)
+			for i := range batch[:n] {
+				row := &batch[i]
+				if sets != nil {
+					if _, ok := slices.BinarySearch(sets, int32(row.AttrSetId)); !ok {
+						continue
+					}
+				}
+				stated, ok := terms[row.TermAttributes]
+				if !ok {
+					if err := json.Unmarshal([]byte(row.TermAttributes), &stated); err != nil {
+						reader.Close()
+						return nil, fmt.Errorf("price %s: %w", row.SkuPriceId, err)
+					}
+					terms[row.TermAttributes] = stated
+				}
+				if !termsHold(stated, q) || q.TierMinimum != "" && row.QuantityTierMinimum != q.TierMinimum {
+					continue
+				}
+				out = append(out, *row)
+			}
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				reader.Close()
+				return nil, err
 			}
 		}
-		return q.TierMinimum != "" && s.rows[i].QuantityTierMinimum != q.TierMinimum
-	})
-	if len(candidates) == 0 {
-		return nil, &Refusal{Kind: NoMatch, Reason: fmt.Sprintf("no price states every attribute and term asked for: %s", describe(q))}
+		reader.Close()
 	}
-	return candidates, nil
+	return out, nil
+}
+
+func termsHold(stated map[string]string, q Query) bool {
+	for key, value := range q.Term {
+		if stated[key] != value {
+			return false
+		}
+	}
+	return true
+}
+
+// holdsSet says a row group's column of set ids can hold one of sets: its
+// least and greatest id, from the column index parquet-go writes, enclose one.
+// A row group with no index is read.
+func holdsSet(chunk parquet.ColumnChunk, sets []int32) bool {
+	index, err := chunk.ColumnIndex()
+	if err != nil || index.NumPages() == 0 {
+		return true
+	}
+	least, greatest := index.MinValue(0).Int64(), index.MaxValue(0).Int64()
+	for page := 1; page < index.NumPages(); page++ {
+		least, greatest = min(least, index.MinValue(page).Int64()), max(greatest, index.MaxValue(page).Int64())
+	}
+	from, _ := slices.BinarySearch(sets, int32(least))
+	return from < len(sets) && int64(sets[from]) <= greatest
 }
 
 func describe(q Query) string {
@@ -289,23 +413,48 @@ const namedCandidates = 10
 
 // ambiguous names the candidates and the attributes that tell them apart. A
 // term attribute is named with "term " before it, as describe writes it.
-func (s *shardIndex) ambiguous(rows []int32) (*Refusal, error) {
+func (g *groupIndex) ambiguous(rows []Row) (*Refusal, error) {
 	ids := make([]string, len(rows))
 	differ := map[string]bool{}
-	first := rows[0]
-	firstAttrs, err := attributesOf(&s.rows[first])
-	if err != nil {
-		return nil, err
-	}
-	for n, i := range rows {
-		ids[n] = s.rows[i].SkuPriceId
-		attrs, err := attributesOf(&s.rows[i])
+	parsed := map[int64]map[string]string{}
+	attributesOf := func(id int64) (map[string]string, error) {
+		if attrs, ok := parsed[id]; ok {
+			return attrs, nil
+		}
+		text, err := g.attributes(id)
 		if err != nil {
 			return nil, err
 		}
+		var attrs map[string]string
+		if err := json.Unmarshal([]byte(text), &attrs); err != nil {
+			return nil, fmt.Errorf("attribute set %d: %w", id, err)
+		}
+		parsed[id] = attrs
+		return attrs, nil
+	}
+	first := &rows[0]
+	firstAttrs, err := attributesOf(first.AttrSetId)
+	if err != nil {
+		return nil, err
+	}
+	var firstTerms map[string]string
+	if err := json.Unmarshal([]byte(first.TermAttributes), &firstTerms); err != nil {
+		return nil, err
+	}
+	for n := range rows {
+		row := &rows[n]
+		ids[n] = row.SkuPriceId
+		attrs, err := attributesOf(row.AttrSetId)
+		if err != nil {
+			return nil, err
+		}
+		var terms map[string]string
+		if err := json.Unmarshal([]byte(row.TermAttributes), &terms); err != nil {
+			return nil, err
+		}
 		differing(differ, "", firstAttrs, attrs)
-		differing(differ, "term ", s.terms[first], s.terms[i])
-		if s.rows[i].QuantityTierMinimum != s.rows[first].QuantityTierMinimum {
+		differing(differ, "term ", firstTerms, terms)
+		if row.QuantityTierMinimum != first.QuantityTierMinimum {
 			differ["QuantityTierMinimum"] = true
 		}
 	}

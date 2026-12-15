@@ -1,14 +1,17 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/ecdsa"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -16,6 +19,7 @@ import (
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws"
+	"github.com/Costroid/costroid/internal/prices/azure"
 )
 
 // passwordVariable holds the password of a signing key, under the name cosign
@@ -40,15 +44,18 @@ var pricesUsage = cli.Page{
 	Usage: []string{
 		"costroid prices build --region REGION[,REGION] --out DIR",
 		"                      [--service NAME[,NAME]] [--class CLASS[,CLASS]]",
-		"                      [--sign-key FILE] [--price-list URL] [--provider aws]",
+		"                      [--sign-key FILE] [--price-list URL]",
+		"                      [--provider aws|azure]",
 		"costroid prices verify [--trust-key FILE] DIR",
 		"costroid prices lookup --service NAME --region REGION [--class CLASS]",
+		"                       [--provider aws|azure]",
 		"                       [--where KEY=VALUE]... [--term KEY=VALUE]...",
 		"                       [--tier-minimum N] [--at TIME] [--trust-key FILE] DIR",
 		"costroid prices key --out NAME",
 	},
 	Examples: []string{
 		"costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices",
+		"costroid prices build --provider azure --region westeurope --out azure-prices",
 		"costroid prices key --out costroid-prices",
 		"costroid prices build --region eu-central-1 --out prices \\",
 		"    --sign-key costroid-prices.key",
@@ -62,15 +69,15 @@ var pricesUsage = cli.Page{
 	Flags: []cli.Row{
 		{"--region REGION", "with build, the provider's region codes to read, comma-separated"},
 		{"--out DIR", "with build, the directory the bundle goes to"},
-		{"--service NAME", "with build, the service codes to read, comma-separated, such as AmazonEC2; nine services unless given, which the page below lists"},
-		{"--class CLASS", "with build, ondemand, commitment or both, comma-separated; both unless given"},
+		{"--service NAME", "with build, the services to read, comma-separated, such as AmazonEC2, or Virtual Machines with azure; the first families the estimator prices unless given, which the page below lists"},
+		{"--class CLASS", "with build, ondemand, commitment and savingsplan, comma-separated; all three unless given, and --class ondemand,commitment leaves out the savings plan files"},
 		{"--sign-key FILE", "with build, a cosign private key that signs the manifest"},
-		{"--price-list URL", "with build, a mirror of " + aws.PriceList + " to read from"},
-		{"--provider NAME", "with build, the provider: aws"},
+		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", or with azure of " + azure.RetailPrices},
+		{"--provider NAME", "with build and lookup, the provider: aws unless given, or azure"},
 		{"--trust-key FILE", "with verify and lookup, the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--service NAME", "with lookup, the service code of the price"},
 		{"--region REGION", "with lookup, the region code of the price"},
-		{"--class CLASS", "with lookup, ondemand or commitment; ondemand unless given"},
+		{"--class CLASS", "with lookup, ondemand, commitment or savingsplan; ondemand unless given, so a savings plan's rate is never a price unless asked for"},
 		{"--where KEY=VALUE", "with lookup, a product attribute the price states, as x_CostroidSkuAttributes names it; repeat it for each"},
 		{"--term KEY=VALUE", "with lookup, a term attribute the price states, as x_CostroidTermAttributes names it; repeat it for each"},
 		{"--tier-minimum N", "with lookup, the QuantityTierMinimum of the tier"},
@@ -78,14 +85,14 @@ var pricesUsage = cli.Page{
 		{"--out NAME", "with key, writes NAME.key, the private half, and NAME.pub"},
 	},
 	Sections: []cli.Section{
-		{Heading: "build", Body: []cli.Block{cli.Text(`build reads the provider's public price list for each service and region
-asked for, one file at a time, as a stream, and writes one Parquet shard for
-each service, region and class, in the shape of FOCUS 1.5's SkuPrice dataset.
-AWS needs no account and no key. The bundle goes to a directory of its own
-under DIR, and DIR/CURRENT names it only once every file is written, so a build
-that stops leaves the bundle in use as it was. A service with no price list for
-a region is named, never priced at zero. Prices stay on your machine: Costroid
-publishes none.`)}},
+		{Heading: "build", Body: []cli.Block{cli.Text(`build reads the provider's public prices for each service and region asked
+for and writes, for each, an attribute table and one Parquet shard for each
+class, in the shape of FOCUS 1.5's SkuPrice dataset. AWS's price list and
+savings plan files and Azure's Retail Prices API need no account and no key.
+The bundle goes to a directory of its own under DIR, and DIR/CURRENT names it
+only once every file is written, so a build that stops leaves the bundle in use
+as it was. A service with no prices for a region is named, never priced at
+zero. Prices stay on your machine: Costroid publishes none.`)}},
 		{Heading: "verify", Body: []cli.Block{cli.Text(`verify checks each shard's size, SHA-256 and row count against the manifest,
 with no network. With --trust-key it also checks the manifest's signature, and
 refuses an unsigned bundle or one another key signed. The signature is
@@ -102,7 +109,7 @@ signature was not checked.`)}},
 	}},
 	Exits: []cli.Row{
 		{"0", "built, written, or every shard matches"},
-		{"1", "verify: a shard or the signature does not match; lookup: no one price matches; the lines say why"},
+		{"1", "verify: a shard or the signature does not match, or the bundle has an older layout; lookup: no one price matches; the lines say why"},
 		cli.UsageExit,
 		{"125", "not done, and the line on stderr says why"},
 	},
@@ -162,14 +169,18 @@ func list(flagName, value string) ([]string, error) {
 	return out, nil
 }
 
+// buildMemory is the soft memory limit a build runs under unless GOMEMLIMIT
+// names one.
+const buildMemory = 768 << 20
+
 func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("prices build", flag.ContinueOnError)
 	regions := set.String("region", "", "")
 	out := set.String("out", "", "")
-	services := set.String("service", strings.Join(aws.Services, ","), "")
+	services := set.String("service", "", "")
 	classes := set.String("class", strings.Join(prices.Classes, ","), "")
 	signKey := set.String("sign-key", "", "")
-	priceList := set.String("price-list", aws.PriceList, "")
+	priceList := set.String("price-list", "", "")
 	provider := set.String("provider", aws.Provider, "")
 	if err := parseFlags(set, args, pricesUsage, stdout, stderr); err != nil {
 		return err
@@ -182,25 +193,29 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		return cli.Mistaken("prices", errors.New("prices build needs --region, the regions to read, such as --region eu-central-1: every region of AWS is several gigabytes"))
 	case *out == "":
 		return cli.Mistaken("prices", errors.New("prices build needs --out, the directory the bundle goes to"))
-	case *provider != aws.Provider:
-		return cli.Mistaken("prices", fmt.Errorf("--provider %q: this release builds the prices of aws", *provider))
-	case !strings.HasPrefix(*priceList, "https://") && !strings.HasPrefix(*priceList, "http://"):
+	case *provider != aws.Provider && *provider != azure.Provider:
+		return cli.Mistaken("prices", fmt.Errorf("--provider %q: this release builds the prices of aws and azure", *provider))
+	case *priceList != "" && !strings.HasPrefix(*priceList, "https://") && !strings.HasPrefix(*priceList, "http://"):
 		return cli.Mistaken("prices", fmt.Errorf("--price-list %q: a mirror is an http or https URL", *priceList))
 	}
-	opts := aws.Options{PriceList: *priceList, Now: now}
+	defaults := aws.Services
+	if *provider == azure.Provider {
+		defaults = azure.Services
+	}
+	var regionList, serviceList, classList []string
 	var err error
-	if opts.Regions, err = list("--region", *regions); err != nil {
+	if regionList, err = list("--region", *regions); err != nil {
 		return cli.Mistaken("prices", err)
 	}
-	if opts.Services, err = list("--service", *services); err != nil {
+	if serviceList, err = list("--service", cmp.Or(*services, strings.Join(defaults, ","))); err != nil {
 		return cli.Mistaken("prices", err)
 	}
-	if opts.Classes, err = list("--class", *classes); err != nil {
+	if classList, err = list("--class", *classes); err != nil {
 		return cli.Mistaken("prices", err)
 	}
-	for _, class := range opts.Classes {
+	for _, class := range classList {
 		if !slices.Contains(prices.Classes, class) {
-			return cli.Mistaken("prices", fmt.Errorf("--class %q: a class is ondemand or commitment", class))
+			return cli.Mistaken("prices", fmt.Errorf("--class %q: a class is ondemand, commitment or savingsplan", class))
 		}
 	}
 	var key *ecdsa.PrivateKey
@@ -213,25 +228,49 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 			return fmt.Errorf("--sign-key %s: %w", *signKey, err)
 		}
 	}
+	if os.Getenv("GOMEMLIMIT") == "" {
+		// A build holds about 600 MB of rows for EC2 and its savings plans
+		// in one large region. Without a limit the collector lets the heap
+		// double before it runs, past 1 GiB; at this one it holds about
+		// 800 MB and takes about a tenth longer.
+		defer debug.SetMemoryLimit(debug.SetMemoryLimit(buildMemory))
+	}
 	builder, err := prices.NewBuilder(*out)
 	if err != nil {
 		return err
 	}
 	defer builder.Abort()
-	opts.Reading = func(service, region string, bytes int64) {
-		cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
-	}
 	started := now()
-	result, err := aws.Build(ctx, opts, builder)
+	var sources []prices.Source
+	var absent []prices.Absent
+	if *provider == aws.Provider {
+		var result aws.Result
+		result, err = aws.Build(ctx, aws.Options{
+			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList,
+			Reading: func(service, region string, bytes int64) {
+				cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
+			},
+		}, builder)
+		sources, absent = result.Sources, result.Absent
+	} else {
+		var result azure.Result
+		result, err = azure.Build(ctx, azure.Options{
+			Endpoint: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList,
+			Reading: func(service, region string) {
+				cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
+			},
+		}, builder)
+		sources = result.Sources
+	}
 	if err != nil {
 		return err
 	}
 	manifest, err := builder.Finish(prices.Manifest{
 		Generator: prices.Generator{Name: "costroid", Version: version, Commit: commit},
 		BuiltAt:   now().UTC().Format(prices.TimeLayout),
-		Request:   prices.Request{Provider: aws.Provider, Services: slices.Sorted(slices.Values(opts.Services)), Regions: slices.Sorted(slices.Values(opts.Regions)), Classes: slices.Sorted(slices.Values(opts.Classes))},
-		Sources:   result.Sources,
-		Absent:    result.Absent,
+		Request:   prices.Request{Provider: *provider, Services: slices.Sorted(slices.Values(serviceList)), Regions: slices.Sorted(slices.Values(regionList)), Classes: slices.Sorted(slices.Values(classList))},
+		Sources:   sources,
+		Absent:    absent,
 	}, key)
 	if err != nil {
 		return err
@@ -240,38 +279,68 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	return nil
 }
 
-// printBuilt says what the build wrote: a line for each shard, for rows a
-// price list states twice, for each class a price list held no price of, and
-// for each service and region with no price list, then the total and the
-// signature.
+// printBuilt says what the build wrote: a line for each shard and attribute
+// table; for each source, the rows it stated twice, the rates it could not
+// join to a SKU, the prices it left out and how it was read; for each class
+// asked for, the services and regions that hold none of it; for each service
+// and region with no price list, a line; then the total and the signature.
 func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string, took time.Duration) {
 	versions := map[string]string{}
 	for _, source := range m.Sources {
 		versions[source.URL] = source.Version
 	}
 	var rows, bytes int64
+	var shards, tables int
 	table := [][]string{}
 	for _, shard := range m.Shards {
-		table = append(table, []string{shard.Provider, shard.Service, shard.Region, shard.Class, fmt.Sprintf("%d rows", shard.Rows), size(shard.Bytes), "price list " + versions[shard.Source]})
-		rows += shard.Rows
+		if shard.Class == prices.AttributesClass {
+			table = append(table, []string{shard.Provider, shard.Service, shard.Region, shard.Class, fmt.Sprintf("%d sets", shard.Rows), size(shard.Bytes), "product attributes"})
+			tables++
+		} else {
+			table = append(table, []string{shard.Provider, shard.Service, shard.Region, shard.Class, fmt.Sprintf("%d rows", shard.Rows), size(shard.Bytes), "price list " + versions[shard.Source]})
+			rows += shard.Rows
+			shards++
+		}
 		bytes += shard.Bytes
 	}
+	lacking := map[[2]string][]string{}
 	for _, source := range m.Sources {
 		if source.DuplicateRows > 0 {
 			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d %s the price list states twice, kept once", source.DuplicateRows, plural("row", int(source.DuplicateRows)))})
 		}
+		if source.Unjoined > 0 {
+			table = append(table, []string{m.Request.Provider, source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a SKU the price list does not state, kept with the attributes the rate names", source.Unjoined, plural("rate", int(source.Unjoined)))})
+		}
+		if source.LeftOut > 0 {
+			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d Dev/Test %s left out", source.LeftOut, plural("price", int(source.LeftOut)))})
+		}
+		if source.Note != "" {
+			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", source.Note})
+		}
+		if source.SavingsPlans {
+			if source.NotAsked > 0 {
+				table = append(table, []string{m.Request.Provider, source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a service or region not asked for left out", source.NotAsked, plural("rate", int(source.NotAsked)))})
+			}
+			// Its rates sit in the shards of the services they discount.
+			continue
+		}
 		for _, class := range m.Request.Classes {
 			at := prices.ShardPath(m.Request.Provider, source.Service, source.Region, class)
 			if !slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Path == at }) {
-				table = append(table, []string{m.Request.Provider, source.Service, source.Region, class, "no " + class + " prices in the price list"})
+				lacking[[2]string{class, source.Region}] = append(lacking[[2]string{class, source.Region}], source.Service)
 			}
 		}
+	}
+	for _, key := range slices.SortedFunc(maps.Keys(lacking), func(a, b [2]string) int {
+		return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
+	}) {
+		table = append(table, []string{m.Request.Provider, "-", key[1], key[0], "no prices of this class for " + strings.Join(lacking[key], ", ")})
 	}
 	for _, absent := range m.Absent {
 		table = append(table, []string{m.Request.Provider, absent.Service, absent.Region, "-", "no price list for this region"})
 	}
 	printTable(stdout, table)
-	fmt.Fprintf(stdout, "wrote %d %s, %d rows, %s, to %s in %s\n", len(m.Shards), plural("shard", len(m.Shards)), rows, size(bytes), filepath.Join(out, m.BundleID), took.Round(time.Second))
+	fmt.Fprintf(stdout, "wrote %d %s and %d attribute %s, %d rows, %s, to %s in %s\n", shards, plural("shard", shards), tables, plural("table", tables), rows, size(bytes), filepath.Join(out, m.BundleID), took.Round(time.Second))
 	if m.Signer == nil {
 		fmt.Fprintln(stdout, "unsigned: no --sign-key was named, so a reader checks the shards' hashes and no signature")
 		return
@@ -327,8 +396,9 @@ func pricesVerify(args []string, stdout, stderr io.Writer) (bool, error) {
 	}
 	bundle, err := prices.Open(set.Arg(0), trust)
 	var mismatch *prices.SignatureMismatch
-	if errors.As(err, &mismatch) {
-		fmt.Fprintf(stdout, "fail  %s\n", mismatch.Error())
+	var layout *prices.LayoutMismatch
+	if errors.As(err, &mismatch) || errors.As(err, &layout) {
+		fmt.Fprintf(stdout, "fail  %s\n", err.Error())
 		return true, nil
 	}
 	if err != nil {
@@ -347,7 +417,11 @@ func pricesVerify(args []string, stdout, stderr io.Writer) (bool, error) {
 			fmt.Fprintf(stdout, "fail  %s: %s\n", shard.Path, reason)
 			continue
 		}
-		fmt.Fprintf(stdout, "ok    %s  %d rows\n", shard.Path, shard.Rows)
+		unit := "rows"
+		if shard.Class == prices.AttributesClass {
+			unit = "sets"
+		}
+		fmt.Fprintf(stdout, "ok    %s  %d %s\n", shard.Path, shard.Rows, unit)
 	}
 	m := bundle.Manifest
 	if len(failed) > 0 {
@@ -390,6 +464,7 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	set.StringVar(&q.Service, "service", "", "")
 	set.StringVar(&q.Region, "region", "", "")
 	set.StringVar(&q.Class, "class", prices.ClassOnDemand, "")
+	set.StringVar(&q.Provider, "provider", aws.Provider, "")
 	set.Func("where", "", pairInto("--where", q.Attributes))
 	set.Func("term", "", pairInto("--term", q.Term))
 	set.StringVar(&q.TierMinimum, "tier-minimum", "", "")
@@ -404,7 +479,7 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	case q.Service == "" || q.Region == "":
 		return false, cli.Mistaken("prices", errors.New("prices lookup needs --service and --region, such as --service AmazonEC2 --region eu-central-1"))
 	case !slices.Contains(prices.Classes, q.Class):
-		return false, cli.Mistaken("prices", fmt.Errorf("--class %q: a class is ondemand or commitment", q.Class))
+		return false, cli.Mistaken("prices", fmt.Errorf("--class %q: a class is ondemand, commitment or savingsplan", q.Class))
 	}
 	q.At = now().UTC()
 	if *at != "" {
@@ -420,8 +495,9 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	}
 	bundle, err := prices.Open(set.Arg(0), trust)
 	var mismatch *prices.SignatureMismatch
-	if errors.As(err, &mismatch) {
-		fmt.Fprintf(stdout, "no price: %s\n", mismatch.Reason)
+	var layout *prices.LayoutMismatch
+	if errors.As(err, &mismatch) || errors.As(err, &layout) {
+		fmt.Fprintf(stdout, "no price: %s\n", err.Error())
 		return true, nil
 	}
 	if err != nil {
@@ -483,7 +559,9 @@ func printRow(stdout io.Writer, r prices.Row) {
 	add("SkuPriceEffectiveStart", r.SkuPriceEffectiveStart)
 	add("SkuPriceEffectiveEnd", r.SkuPriceEffectiveEnd)
 	add("SkuPriceDescription", &r.SkuPriceDescription)
+	add("x_CostroidPriceBasis", &r.PriceBasis)
 	add("x_CostroidProviderUnit", &r.ProviderUnit)
+	add("x_CostroidTermAttributes", &r.TermAttributes)
 	add("x_CostroidSourceUrl", &r.SourceUrl)
 	add("x_CostroidSourceVersion", &r.SourceVersion)
 	printTable(stdout, table)

@@ -114,14 +114,18 @@ var units = map[string]string{
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
 }
 
-// row reads one record into a row, and the class of the shard it belongs to.
-func (c *columns) row(record []string, f file, m meta) (prices.Row, string, error) {
+// row reads one record into a row. A price of a class the build was not
+// asked for gives no row, and its term columns are not read.
+func (c *columns) row(record []string, f file, m meta, classes []string) (*prices.Row, error) {
 	term, ok := terms[c.get(record, "TermType")]
 	if !ok {
-		return prices.Row{}, "", fmt.Errorf("price %s has the term type %q, which this build does not read", c.get(record, "RateCode"), c.get(record, "TermType"))
+		return nil, fmt.Errorf("price %s has the term type %q, which this build does not read", c.get(record, "RateCode"), c.get(record, "TermType"))
+	}
+	if !slices.Contains(classes, term.class) {
+		return nil, nil
 	}
 	if currency := c.get(record, "Currency"); currency != "USD" {
-		return prices.Row{}, "", fmt.Errorf("price %s is in %q, and AWS's public price list is in USD", c.get(record, "RateCode"), currency)
+		return nil, fmt.Errorf("price %s is in %q, and AWS's public price list is in USD", c.get(record, "RateCode"), currency)
 	}
 	row := prices.NewListRow()
 	row.ServiceProviderName = providerName
@@ -141,7 +145,7 @@ func (c *columns) row(record []string, f file, m meta) (prices.Row, string, erro
 	}
 	effective, err := time.Parse(time.DateOnly, c.get(record, "EffectiveDate"))
 	if err != nil {
-		return prices.Row{}, "", fmt.Errorf("price %s has EffectiveDate %q, not a day as 2006-01-02", row.SkuPriceId, c.get(record, "EffectiveDate"))
+		return nil, fmt.Errorf("price %s has EffectiveDate %q, not a day as 2006-01-02", row.SkuPriceId, c.get(record, "EffectiveDate"))
 	}
 	row.SkuPriceEffectiveStart = prices.Text(effective.Format(prices.TimeLayout))
 	row.SkuPriceCreated, row.SkuPriceLastUpdated = m.published, m.published
@@ -154,29 +158,33 @@ func (c *columns) row(record []string, f file, m meta) (prices.Row, string, erro
 	}
 	if term.category == prices.ChargePurchase {
 		if err := c.purchase(record, &row); err != nil {
-			return prices.Row{}, "", err
+			return nil, err
 		}
 	}
 	for _, name := range termNames {
 		c.object.Add(name, c.get(record, name))
 	}
 	if row.TermAttributes, err = c.object.Close(); err != nil {
-		return prices.Row{}, "", fmt.Errorf("price %s has a term attribute that is not UTF-8", row.SkuPriceId)
+		return nil, fmt.Errorf("price %s has a term attribute that is not UTF-8", row.SkuPriceId)
 	}
 	for _, i := range c.product {
 		c.object.Add(c.header[i], record[i])
 	}
 	if row.SkuAttributes, err = c.object.Close(); err != nil {
-		return prices.Row{}, "", fmt.Errorf("price %s has a product attribute that is not UTF-8", row.SkuPriceId)
+		return nil, fmt.Errorf("price %s has a product attribute that is not UTF-8", row.SkuPriceId)
 	}
-	row.SourceUrl, row.SourceVersion = f.url, m.version
-	return row, term.class, nil
+	row.SourceUrl, row.SourceVersion = f.canonical, m.version
+	return &row, nil
 }
 
 // purchase fills the columns of a reservation's price: its duration and how
 // it is paid.
 func (c *columns) purchase(record []string, row *prices.Row) error {
-	row.CommitmentDiscountCategory = prices.Text("Usage")
+	row.CommitmentDiscountCategory = prices.Text(prices.CommitmentUsage)
+	// A reservation's upfront fee is one amount for the whole term.
+	if row.ProviderUnit == "Quantity" {
+		row.PriceBasis = prices.BasisTermTotal
+	}
 	duration, ok := durations[strings.ReplaceAll(c.get(record, "LeaseContractLength"), " ", "")]
 	if !ok {
 		return fmt.Errorf("price %s has the lease length %q, which this build does not read", row.SkuPriceId, c.get(record, "LeaseContractLength"))

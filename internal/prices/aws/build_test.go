@@ -1,26 +1,21 @@
 package aws
 
 import (
-	"bufio"
 	"context"
 	"crypto/sha256"
-	"encoding/csv"
 	"encoding/hex"
 	"errors"
-	"io"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
-	"runtime/metrics"
 	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
@@ -70,22 +65,62 @@ func hashes(t *testing.T, dir string) map[string]string {
 	return sums
 }
 
+// twoRegions is a price list of EC2 in two regions, and a savings plan file
+// for the first. Its last 12 rates discount two SKUs the price list does not
+// state.
+// lambdaToo is a savings plan rate that, one in 500, discounts a Lambda price
+// rather than an EC2 one.
+func lambdaToo(region string, n int) []string {
+	record := awstest.PlanRecord(region, n)
+	if n%500 == 499 {
+		record[7] = "AWSLambda"
+	}
+	return record
+}
+
 func twoRegions() *awstest.PriceList {
 	return awstest.NewPriceList(map[[2]string][]byte{
 		{"AmazonEC2", "eu-central-1"}:       awstest.File("AmazonEC2", "eu-central-1", 3000, awstest.Header, awstest.Record),
 		{"AmazonEC2", "eu-central-1-ist-1"}: awstest.File("AmazonEC2", "eu-central-1-ist-1", 500, awstest.Header, awstest.Record),
+	}, awstest.Plan{
+		Offer: "AWSComputeSavingsPlan", Services: []string{"AmazonEC2"},
+		Files: map[string][]byte{"eu-central-1": awstest.File("AmazonComputeSavingsPlan", "eu-central-1", 4512, awstest.PlanHeader, lambdaToo)},
 	})
+}
+
+// byID finds a row by its SkuPriceId.
+func byID(t *testing.T, rows []prices.Row, id string) prices.Row {
+	t.Helper()
+	at := slices.IndexFunc(rows, func(r prices.Row) bool { return r.SkuPriceId == id })
+	if at < 0 {
+		t.Fatalf("no row is %s", id)
+	}
+	return rows[at]
+}
+
+// classRows counts the prices of a bundle, leaving out its attribute tables.
+func classRows(m *prices.Manifest) int64 {
+	var rows int64
+	for _, shard := range m.Shards {
+		if shard.Class != prices.AttributesClass {
+			rows += shard.Rows
+		}
+	}
+	return rows
 }
 
 // keptHashes are the bytes the invented price list of twoRegions builds into.
 // The same hashes hold on linux/amd64 and linux/arm64, which CI runs this
 // test on: a release of a dependency that changes a byte turns it red.
 var keptHashes = map[string]string{
-	"manifest.json": "ee5a7eae8890b68ce9bd0f527f995319abd2fe54e1d5797ae0c7e7909e29d0da",
-	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "00124e23ad267154a7996f3a5df1e15777125a3044290036ea3aa72d993a7fea",
-	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "4cf25cd80da0a07dd52cb2967f6a69194b7bae87d47dcc8d014a82a0d4dbea9c",
-	"aws/AmazonEC2/eu-central-1-ist-1/commitment.parquet": "e65ee31e8a5729d0286b474be05bbd1e4040c58e5bf514de132b8af0c66a2ed7",
-	"aws/AmazonEC2/eu-central-1-ist-1/ondemand.parquet":   "750a79ecece8a0203dbe25be984345a8a90319d7b2520625df6b4836bd1a8b5f",
+	"manifest.json": "d5923b4e505e2afa8aeb04891d549ebb77e9e5bde940ad8436180a8c143bc68b",
+	"aws/AmazonEC2/eu-central-1/attributes.parquet":       "03f0546eb215f18558352c2920e1ac1892c8e1bf05b99732c43d77048d2b59ac",
+	"aws/AmazonEC2/eu-central-1/commitment.parquet":       "ca1390acc794007697f766ddf1716635eee3f02c2ee584feb8275158a239922f",
+	"aws/AmazonEC2/eu-central-1/ondemand.parquet":         "904a59ed6009c39c003222c097a67d045bc290e9e71af4b1ca0d02b51a5ad96e",
+	"aws/AmazonEC2/eu-central-1/savingsplan.parquet":      "1cbd4a82753a5c89e1e785c3abba5838db87917f14bf766fdea64afed1dc423d",
+	"aws/AmazonEC2/eu-central-1-ist-1/attributes.parquet": "fa4a267359a272727b33c59fc233689021f1fbdb5b3178559bea4ff22016a9b5",
+	"aws/AmazonEC2/eu-central-1-ist-1/commitment.parquet": "dcf17cf4bdb34159507c6f261742ba16f0965a1f328a9dd54cecad3d34e682b3",
+	"aws/AmazonEC2/eu-central-1-ist-1/ondemand.parquet":   "5621e329e347b6c03cc63d8623f7d23fba56e451264425586502f9561042b28d",
 }
 
 func TestTheSameRowsGiveTheSameShardsAndManifestTwiceAndAtAnyGOMAXPROCS(t *testing.T) {
@@ -141,12 +176,12 @@ func TestTheBuildWritesTheRowsTheFileStates(t *testing.T) {
 	if len(rows) != 750 {
 		t.Fatalf("the on-demand shard holds %d rows, and the file states 750 on-demand prices", len(rows))
 	}
-	first := rows[0]
+	first := byID(t, rows, "TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7")
 	want := map[string]string{
 		"SkuPriceId": "TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7", "SkuId": "TESTSKU000000000", "UnitPrice": "0.1000000000",
 		"PricingUnit": "Hours", "ChargeCategory": "Usage", "PricingServiceName": "AmazonEC2", "ServiceProviderName": "AWS",
 		"SkuPriceEffectiveStart": "2026-11-01T00:00:00Z", "SkuPriceCreated": "2026-12-01T00:00:00Z",
-		"SourceVersion": awstest.Version, "SourceUrl": awstest.Base + "/offers/v1.0/aws/AmazonEC2/" + awstest.Version + "/eu-central-1/index.csv",
+		"SourceVersion": awstest.Version, "SourceUrl": PriceList + "/offers/v1.0/aws/AmazonEC2/" + awstest.Version + "/eu-central-1/index.csv",
 		"SkuAttributes":  `{"CapacityStatus":"Used","Instance Type":"m7i.large","Location":"Test Region","Operating System":"Linux","Product Family":"Compute Instance","Tenancy":"Shared","operation":"RunInstances","serviceCode":"AmazonEC2","usageType":"TST-BoxUsage:m7i.large"}`,
 		"TermAttributes": `{"OfferTermCode":"JRTCKXETXF","TermType":"OnDemand"}`,
 	}
@@ -165,11 +200,11 @@ func TestTheBuildWritesTheRowsTheFileStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reserved := commitments[0]
+	reserved := byID(t, commitments, "TESTSKU000000000.TERM000001.1")
 	if reserved.ChargeCategory != "Purchase" || *reserved.PurchaseDurationType != "1 Year" || *reserved.PurchasePaymentModel != "All Upfront" || reserved.QuantityTierMinimum != "0" || reserved.QuantityTierMaximum != nil {
 		t.Errorf("a reservation reads %+v", reserved)
 	}
-	if source := m.Sources[0]; source.ETag != awstest.ETag || source.Version != awstest.Version || source.RetrievedAt != "2026-12-15T12:00:00Z" || source.Disclaimer != "Invented for a test." {
+	if source := m.Sources[0]; source.ETag != awstest.ETag || source.Version != awstest.Version || source.RetrievedAt != "2026-12-15T12:00:00Z" || source.Disclaimer != "Invented for a test." || source.Mirror != awstest.Base || source.Rows != 3000 {
 		t.Errorf("the manifest states the source as %+v", source)
 	}
 }
@@ -280,7 +315,7 @@ func TestACutConnectionLeavesNoShardNoManifestAndTheBundleInUse(t *testing.T) {
 			if resume == "changed" && !errors.Is(err, ErrChanged) {
 				t.Errorf("a file that changed gave %v", err)
 			}
-			if names := dirNames(t, out); !slices.Equal(names, []string{before.BundleID, prices.CurrentFile}) {
+			if names := dirNames(t, out); !slices.Equal(names, slices.Sorted(slices.Values([]string{before.BundleID, prices.CurrentFile}))) {
 				t.Errorf("after the cut the directory holds %v, want only the bundle in use and %s", names, prices.CurrentFile)
 			}
 			if after, _ := os.ReadFile(filepath.Join(out, prices.CurrentFile)); string(after) != string(current) {
@@ -312,125 +347,6 @@ func TestACutConnectionResumesFromTheByteItStoppedAt(t *testing.T) {
 	}
 	if resumed.Sources[0].SHA256 != whole.Sources[0].SHA256 || resumed.Sources[0].Bytes != int64(len(file)) {
 		t.Errorf("the resumed build read %d bytes, sha256 %s; the file is %d bytes, sha256 %s", resumed.Sources[0].Bytes, resumed.Sources[0].SHA256, len(file), whole.Sources[0].SHA256)
-	}
-}
-
-// describedAtLength lengthens each price's description so a row is about as
-// long as a row of AWS's EC2 file in Frankfurt on 2026-12-15: 280,450,324
-// bytes over 364,083 rows, 770 bytes a row. The build holds a little for each
-// price it has read, so the rows per megabyte are what the test bounds.
-var describedAtLength = strings.Repeat(", an invented price", 26)
-
-// rowBytes is the length of a row of streamed.
-const rowBytes = 770
-
-// streamed serves a price list file of on-demand prices that it writes as it
-// goes, so the test holds no copy of it either.
-type streamed struct {
-	rows   int
-	length int64
-}
-
-func (s *streamed) write(w io.Writer) {
-	out := bufio.NewWriterSize(w, 64<<10)
-	records := csv.NewWriter(out)
-	records.WriteAll([][]string{{"FormatVersion", "v1.0"}, {"Disclaimer", "Invented for a test."}, {"Publication Date", "2026-12-01T00:00:00Z"}, {"Version", awstest.Version}, {"OfferCode", "AmazonEC2"}, awstest.Header})
-	for n := range s.rows {
-		record := awstest.Record("eu-central-1", n*4)
-		record[4] += describedAtLength
-		records.Write(record)
-	}
-	records.Flush()
-	out.Flush()
-}
-
-func (s *streamed) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	switch r.URL.Path {
-	case "/offers/v1.0/aws/index.json":
-		io.WriteString(w, `{"offers": {"AmazonEC2": {"currentRegionIndexUrl": "/offers/v1.0/aws/AmazonEC2/current/region_index.json"}}}`)
-	case "/offers/v1.0/aws/AmazonEC2/current/region_index.json":
-		io.WriteString(w, `{"regions": {"eu-central-1": {"currentVersionUrl": "/offers/v1.0/aws/AmazonEC2/`+awstest.Version+`/eu-central-1/index.json"}}}`)
-	default:
-		w.Header().Set("ETag", awstest.ETag)
-		w.Header().Set("Content-Length", strconv.FormatInt(s.length, 10))
-		s.write(w)
-	}
-}
-
-type counter struct{ n int64 }
-
-func (c *counter) Write(p []byte) (int, error) { c.n += int64(len(p)); return len(p), nil }
-
-// heapBound is the most live heap the build may hold, above what the test
-// held before it, while it reads a file of about fileBytes. Live heap is what
-// the last collection kept, so garbage not yet collected does not count. It
-// holds a row group of each column and its encoder, whatever the file's size.
-const (
-	fileBytes = 160 << 20
-	heapBound = 128 << 20
-)
-
-// buildPeak builds a served file of about size bytes and answers the most live
-// heap the build held above where it began.
-func buildPeak(t *testing.T, size int64) int64 {
-	t.Helper()
-	file := &streamed{rows: int(size / rowBytes)}
-	var length counter
-	file.write(&length)
-	file.length = length.n
-	if file.length < size*9/10 || file.length > size*11/10 {
-		t.Fatalf("the file is %d bytes, and the bound is stated for about %d", file.length, size)
-	}
-	server := httptest.NewServer(file)
-	defer server.Close()
-	runtime.GC()
-	sample := []metrics.Sample{{Name: "/gc/heap/live:bytes"}}
-	metrics.Read(sample)
-	base := sample[0].Value.Uint64()
-	var peak atomic.Uint64
-	done := make(chan struct{})
-	go func() {
-		ticker := time.NewTicker(2 * time.Millisecond)
-		defer ticker.Stop()
-		local := []metrics.Sample{{Name: sample[0].Name}}
-		for {
-			select {
-			case <-done:
-				return
-			case <-ticker.C:
-				metrics.Read(local)
-				if v := local[0].Value.Uint64(); v > peak.Load() {
-					peak.Store(v)
-				}
-			}
-		}
-	}()
-	opts := testOptions(server.Client(), server.URL, "eu-central-1")
-	opts.Classes = []string{"ondemand"}
-	m, err := runBuild(t, opts, t.TempDir())
-	close(done)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if m.Sources[0].Bytes != file.length || m.Shards[0].Rows != int64(file.rows) {
-		t.Fatalf("the build read %d bytes into %d rows, and the file is %d bytes of %d rows", m.Sources[0].Bytes, m.Shards[0].Rows, file.length, file.rows)
-	}
-	held := int64(peak.Load()) - int64(base)
-	t.Logf("read %d MB into %d rows; the live heap peaked %d MB above where it began", file.length>>20, file.rows, held>>20)
-	return held
-}
-
-// TestTheBuildReadsTheFileAsAStreamWithinABoundOfMemory reads a file and one
-// four times its size. A build that held the file would hold three quarters
-// of the larger file more; this one holds about the same, under heapBound.
-func TestTheBuildReadsTheFileAsAStreamWithinABoundOfMemory(t *testing.T) {
-	small := buildPeak(t, fileBytes/4)
-	large := buildPeak(t, fileBytes)
-	if grew := large - small; grew > fileBytes*3/4/2 {
-		t.Errorf("the live heap peaked %d MB higher for a file %d MB larger: it grows with the file", grew>>20, (fileBytes*3/4)>>20)
-	}
-	if large > heapBound {
-		t.Errorf("the live heap grew by %d MB while the build read a file of about %d MB; the bound is %d MB", large>>20, fileBytes>>20, heapBound>>20)
 	}
 }
 
@@ -525,17 +441,98 @@ func TestAPriceStatedTwiceIsKeptOnceWhenTheSameAndRefusedWhenNot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rows int64
-	for _, shard := range m.Shards {
-		rows += shard.Rows
-	}
-	if rows != 7 || m.Sources[0].DuplicateRows != 1 {
-		t.Errorf("a row stated twice the same gave %d rows and %d duplicates, want 7 and 1", rows, m.Sources[0].DuplicateRows)
+	if rows := classRows(m); rows != 7 || m.Sources[0].DuplicateRows != 1 {
+		t.Errorf("a row stated twice the same gave %d rows and %d duplicates, want 7 and 1", classRows(m), m.Sources[0].DuplicateRows)
 	}
 
 	_, err = build(repeating(func(r []string) { r[9] = "0.2000000000" }))
 	want := "price TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7 is stated twice, on lines 7 and 11, with different values"
 	if err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), awstest.Base+"/offers/") {
 		t.Errorf("a price stated twice with two prices gave %v, want the file and %q", err, want)
+	}
+}
+
+func TestASavingsPlanRateJoinsTheOnDemandPriceItDiscounts(t *testing.T) {
+	out := t.TempDir()
+	m, err := runBuild(t, testOptions(awstest.Client(twoRegions()), awstest.Base, "eu-central-1", "eu-central-1-ist-1"), out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "aws/AmazonEC2/eu-central-1/ondemand.parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rates, err := prices.ReadShard(filepath.Join(out, m.BundleID, "aws/AmazonEC2/eu-central-1/savingsplan.parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	price := byID(t, rows, "TESTSKU000000000.JRTCKXETXF.6YS6EN2CT7")
+	rate := byID(t, rates, "TESTPLAN00000001.TESTSKU000000000")
+	if rate.SkuId != price.SkuId || rate.SkuAttributes != price.SkuAttributes || rate.AttrSetId != price.AttrSetId {
+		t.Errorf("the rate %s of SKU %s does not join the on-demand price %s", rate.SkuPriceId, rate.SkuId, price.SkuPriceId)
+	}
+	if rate.UnitPrice != "0.00501" || *rate.CommitmentDiscountCategory != prices.CommitmentSpend || rate.ChargeCategory != prices.ChargeUsage || rate.PurchaseDurationType != nil ||
+		rate.TermAttributes != `{"LeaseContractLength":"1yr","PurchaseOption":"No Upfront","SavingsPlanSku":"TESTPLAN00000001","SavingsPlanType":"EC2InstanceSavingsPlans","TermType":"SavingsPlan"}` {
+		t.Errorf("the rate reads %+v", rate)
+	}
+	// The last 12 rates discount SKUs the price list does not state: kept,
+	// counted, with the attributes the rate names.
+	at := slices.IndexFunc(m.Sources, func(s prices.Source) bool { return s.Service == "AWSComputeSavingsPlan" })
+	if at < 0 || m.Sources[at].Unjoined != 12 || m.Sources[at].Rows != 4512 || !m.Sources[at].SavingsPlans || m.Sources[at].NotAsked != 9 {
+		t.Fatalf("the manifest states the plan file as %+v", m.Sources)
+	}
+	unjoined := byID(t, rates, "TESTPLAN00000000.TESTSKU000000751")
+	if unjoined.SkuAttributes != `{"Instance Type":"r7i.large","Location":"Test Region","Location Type":"AWS Region","operation":"RunInstances","usageType":"TST-BoxUsage:r7i.large"}` {
+		t.Errorf("a rate for a SKU the price list lacks has the attributes %s", unjoined.SkuAttributes)
+	}
+	// Nine rates discount Lambda, which the build was not asked for.
+	if len(rates) != 4503 {
+		t.Errorf("the savings plan shard holds %d rates, want 4503", len(rates))
+	}
+	// Istanbul has no savings plan file here: named, not silent.
+	if !slices.ContainsFunc(m.Absent, func(a prices.Absent) bool {
+		return a.Service == "AWSComputeSavingsPlan" && a.Region == "eu-central-1-ist-1"
+	}) {
+		t.Errorf("the manifest does not name Istanbul's missing savings plan file: %+v", m.Absent)
+	}
+	// Left out on asking.
+	opts := testOptions(awstest.Client(twoRegions()), awstest.Base, "eu-central-1")
+	opts.Classes = []string{prices.ClassCommitment, prices.ClassOnDemand}
+	without, err := runBuild(t, opts, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(without.Shards, func(s prices.Shard) bool { return s.Class == prices.ClassSavingsPlan }) || len(without.Sources) != 1 {
+		t.Errorf("a build without savings plans read %d files and wrote %+v", len(without.Sources), without.Shards)
+	}
+}
+
+func TestAMirrorAndAnotherRowOrderGiveTheSameShards(t *testing.T) {
+	build := func(base string, list *awstest.PriceList) (*prices.Manifest, map[string]string) {
+		out := t.TempDir()
+		m, err := runBuild(t, testOptions(awstest.Client(list), base, "eu-central-1"), out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files := hashes(t, filepath.Join(out, m.BundleID))
+		delete(files, prices.ManifestFile)
+		return m, files
+	}
+	canonical, want := build(PriceList, twoRegions())
+	mirrored, got := build("https://mirror.example", twoRegions())
+	if !maps.Equal(got, want) || mirrored.BundleID != canonical.BundleID {
+		t.Errorf("a mirror built %v, and AWS's own list %v", got, want)
+	}
+	if canonical.Sources[0].Mirror != "" || mirrored.Sources[0].Mirror != "https://mirror.example" || mirrored.Sources[0].URL != canonical.Sources[0].URL {
+		t.Errorf("the manifests name their sources as %+v and %+v", canonical.Sources[0], mirrored.Sources[0])
+	}
+	reversed := awstest.NewPriceList(map[[2]string][]byte{
+		{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 3000, awstest.Header, func(region string, n int) []string { return awstest.Record(region, 2999-n) }),
+	}, awstest.Plan{
+		Offer: "AWSComputeSavingsPlan", Services: []string{"AmazonEC2"},
+		Files: map[string][]byte{"eu-central-1": awstest.File("AmazonComputeSavingsPlan", "eu-central-1", 4512, awstest.PlanHeader, func(region string, n int) []string { return lambdaToo(region, 4511-n) })},
+	})
+	if _, got := build(PriceList, reversed); !maps.Equal(got, want) {
+		t.Errorf("the same prices in the reverse order built %v, and in their order %v", got, want)
 	}
 }

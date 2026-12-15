@@ -1,19 +1,22 @@
 package prices
 
 import (
-	"bytes"
 	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"maps"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/parquet-go/parquet-go"
 )
 
 // The files of a bundle directory, and the file beside the bundles that names
@@ -46,55 +49,6 @@ func NewBuilder(out string) (*Builder, error) {
 		return nil, err
 	}
 	return &Builder{out: out, staging: staging}, nil
-}
-
-// ShardFile is one shard being written to the bundle.
-type ShardFile struct {
-	*ShardWriter
-	file    *os.File
-	entry   Shard
-	builder *Builder
-}
-
-// Create starts the shard that entry names. Close adds it to the bundle.
-func (b *Builder) Create(entry Shard) (*ShardFile, error) {
-	entry.Path = ShardPath(entry.Provider, entry.Service, entry.Region, entry.Class)
-	entry.MediaType = MediaType
-	name := filepath.Join(b.staging, filepath.FromSlash(entry.Path))
-	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
-		return nil, err
-	}
-	file, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return nil, err
-	}
-	return &ShardFile{ShardWriter: NewShardWriter(file), file: file, entry: entry, builder: b}, nil
-}
-
-// Close ends the shard and records it for the manifest. A shard with no rows
-// is removed and left out.
-func (s *ShardFile) Close() error {
-	written, err := s.ShardWriter.Close()
-	if closeErr := s.file.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	if written.Rows == 0 {
-		return os.Remove(s.file.Name())
-	}
-	s.entry.Bytes, s.entry.Rows, s.entry.SHA256 = written.Bytes, written.Rows, written.SHA256
-	s.builder.mu.Lock()
-	s.builder.shards = append(s.builder.shards, s.entry)
-	s.builder.mu.Unlock()
-	return nil
-}
-
-// Discard closes a shard that will not be finished. The builder's Abort
-// removes its file.
-func (s *ShardFile) Discard() {
-	s.file.Close()
 }
 
 // Finish writes the manifest, signs it when key is not nil, and puts the
@@ -261,7 +215,8 @@ type Bundle struct {
 	ManifestSHA256 string
 
 	mu     sync.Mutex
-	loaded map[string]*shardIndex
+	groups map[string]*groupIndex
+	shards map[string]*classShard
 }
 
 // SignatureMismatch is a bundle the trust key does not vouch for: unsigned,
@@ -301,7 +256,7 @@ func Open(dir string, trust *ecdsa.PublicKey) (*Bundle, error) {
 		return nil, &SignatureMismatch{Reason: fmt.Sprintf("bundle %s: the trust key signed a manifest that does not name it", m.BundleID)}
 	}
 	sum := sha256.Sum256(text)
-	return &Bundle{Dir: dir, Manifest: m, Checked: trust != nil, ManifestSHA256: hex.EncodeToString(sum[:]), loaded: map[string]*shardIndex{}}, nil
+	return &Bundle{Dir: dir, Manifest: m, Checked: trust != nil, ManifestSHA256: hex.EncodeToString(sum[:]), groups: map[string]*groupIndex{}, shards: map[string]*classShard{}}, nil
 }
 
 // checkSignature checks the signature beside a manifest's bytes with the trust
@@ -339,9 +294,10 @@ func (e *ShardMismatch) Error() string {
 	return fmt.Sprintf("shard %s does not match the manifest: %s", e.Path, e.Reason)
 }
 
-// readChecked reads a shard's rows after checking its bytes, its SHA-256 and
-// its row count against the manifest.
-func (b *Bundle) readChecked(shard Shard) ([]Row, error) {
+// openChecked opens a shard after checking its bytes, its SHA-256, its
+// columns and its row count against the manifest. The shard's bytes are held,
+// compressed, and its rows are read only as a reader asks for them.
+func (b *Bundle) openChecked(shard Shard, schema *parquet.Schema) (*parquet.File, error) {
 	data, err := os.ReadFile(filepath.Join(b.Dir, filepath.FromSlash(shard.Path)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, &ShardMismatch{Path: shard.Path, Reason: "the file is not there"}
@@ -356,24 +312,77 @@ func (b *Bundle) readChecked(shard Shard) ([]Row, error) {
 	if got := hex.EncodeToString(sum[:]); got != shard.SHA256 {
 		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("sha256 %s, and the manifest states %s", got, shard.SHA256)}
 	}
-	rows, err := readShard(bytes.NewReader(data), int64(len(data)))
+	file, err := openParquet(data, schema)
 	if err != nil {
 		return nil, &ShardMismatch{Path: shard.Path, Reason: err.Error()}
 	}
-	if int64(len(rows)) != shard.Rows {
-		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("%d rows, and the manifest states %d", len(rows), shard.Rows)}
+	if file.NumRows() != shard.Rows {
+		return nil, &ShardMismatch{Path: shard.Path, Reason: fmt.Sprintf("%d rows, and the manifest states %d", file.NumRows(), shard.Rows)}
 	}
-	return rows, nil
+	return file, nil
 }
 
 // Verify checks every shard against the manifest, offline, and gives one
-// error for each shard that does not match, in the manifest's order.
+// error for each shard that does not match, in the manifest's order. Beyond
+// the bytes it reads every row, a row group at a time: an attribute table's
+// ids are its places and its sets in order, and a class shard's rows name a
+// set the table holds, in order of that id.
 func (b *Bundle) Verify() []error {
 	var problems []error
+	sets := map[string]int64{}
 	for _, shard := range b.Manifest.Shards {
-		if _, err := b.readChecked(shard); err != nil {
+		if shard.Class == AttributesClass {
+			sets[path.Dir(shard.Path)] = shard.Rows
+		}
+	}
+	for _, shard := range b.Manifest.Shards {
+		var err error
+		if shard.Class == AttributesClass {
+			var table *parquet.File
+			if table, err = b.openChecked(shard, tableSchema); err == nil {
+				err = eachSet(table, func(*AttributeSet) error { return nil })
+			}
+		} else {
+			var file *parquet.File
+			if file, err = b.openChecked(shard, rowSchema); err == nil {
+				err = checkOrder(file, sets[path.Dir(shard.Path)])
+			}
+		}
+		var mismatch *ShardMismatch
+		if err != nil && !errors.As(err, &mismatch) {
+			err = &ShardMismatch{Path: shard.Path, Reason: err.Error()}
+		}
+		if err != nil {
 			problems = append(problems, err)
 		}
 	}
 	return problems
+}
+
+// checkOrder reads a class shard's rows a batch at a time and refuses a row
+// whose set the table does not hold or that comes before the row above it.
+func checkOrder(file *parquet.File, sets int64) error {
+	reader := parquet.NewGenericReader[Row](file)
+	defer reader.Close()
+	batch := make([]Row, 512)
+	last := int64(-1)
+	for {
+		n, err := reader.Read(batch)
+		for i := range batch[:n] {
+			row := &batch[i]
+			if row.AttrSetId < 0 || row.AttrSetId >= sets {
+				return fmt.Errorf("price %s names attribute set %d, and the table holds %d", row.SkuPriceId, row.AttrSetId, sets)
+			}
+			if row.AttrSetId < last {
+				return fmt.Errorf("price %s is out of order", row.SkuPriceId)
+			}
+			last = row.AttrSetId
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
 }
