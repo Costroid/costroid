@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elb
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261210175411/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: a Classic Load Balancer's hourly and per-GB prices, with the operation LoadBalancing
+    sha256: 92994093c7a511a8361c60f4a98b106af5356e2a09093166d109b64e6ae00e65
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261210175411/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-15
+    for: Istanbul sells no Classic Load Balancer
+    sha256: fa4736e63497ff34b12c554096f6c915f44d6cb509e010b6991109b259bf67ca
+  - url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    retrieved: 2026-12-15
+    for: a Classic Load Balancer is billed by the hour and by the gigabytes it processes
+    quote: "for each GB of data transferred through your load balancer"
+location: location_of_subnets("subnets")
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the load balancer processes in a month.
+not_priced:
+  - name: data transfer
+    reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: hours
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"LoadBalancing"'
+    where_ends:
+      usageType: '"LoadBalancerUsage"'
+    quantity: month_hours()
+  - name: data processed
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      operation: '"LoadBalancing"'
+    where_ends:
+      usageType: '"DataProcessing-Bytes"'
+    quantity: usage("data_processed_gb")

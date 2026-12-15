@@ -3,7 +3,8 @@
 //
 //	terraform providers schema -json | go run ./scripts/infra-schema \
 //	    -provider registry.terraform.io/hashicorp/aws -version 6.75.0 \
-//	    aws_instance aws_ebs_volume aws_nat_gateway > internal/infra/mappings/aws/schema.json
+//	    aws_alb aws_ebs_volume aws_eks_cluster aws_elb aws_instance aws_lb \
+//	    aws_nat_gateway > internal/infra/mappings/aws/schema.json
 //
 // A mapping's attr() paths are checked against this file when the mappings
 // load, so a path the provider does not define fails a test.

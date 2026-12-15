@@ -20,6 +20,7 @@ sources:
     retrieved: 2026-12-15
     for: a regional NAT gateway is billed for each hour in each Availability Zone it is configured in
     quote: "You are charged for each hour the regional NAT gateway is configured in each Availability Zone."
+location: 'attr("availability_mode", "zonal") == "regional" ? region() : location_of_subnets("subnet_id")'
 usage:
   data_processed_gb:
     kind: number

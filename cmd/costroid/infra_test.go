@@ -103,7 +103,7 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 		"Infrastructure, estimated: USD 95.68 for 2026-12, from `infrastructure`.",
 		"Before the change the estimate was USD 114.56 a month.",
 		"The change takes USD 18.88 a month off the estimate.",
-		"Rows by quality: complete 3, assumed_usage 2.",
+		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 	} {
 		if !strings.Contains(comment, want) {
 			t.Errorf("no %q in the comment:\n%s", want, comment)

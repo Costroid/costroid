@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/mappings"
@@ -55,6 +56,10 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 					in := mapping.Input{
 						Address: resource.Address, Type: resource.Type, After: resource.After, MonthHours: 744, Region: "eu-central-1",
 						HasLocalZone: func(string) bool { return localZones },
+						At:           time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC),
+						Subnets: func(paths ...string) ([]string, bool) {
+							return p.SubnetZones(resource, resource.After, paths...)
+						},
 						Usage: func(key string) (mapping.Value, bool) {
 							value, ok := file.Lookup(resource.Address, resource.Type, key)
 							return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
@@ -70,11 +75,30 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 							t.Errorf("%s %s: %s", resource.Address, part.Component, part.Unsupported)
 						}
 					}
+					if _, err := m.Unpriced(in); err != nil {
+						t.Fatal(err)
+					}
 				}
 			}
 		}
 	}
 	if ran == 0 {
 		t.Fatal("no program ran")
+	}
+}
+
+// TestAnALBIsAnLB holds aws_alb's mapping to aws_lb's: the provider names one
+// resource type twice, and the two files differ only in the type.
+func TestAnALBIsAnLB(t *testing.T) {
+	lb, err := mappings.Files.ReadFile("aws/aws_lb.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	alb, err := mappings.Files.ReadFile("aws/aws_alb.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Replace(string(alb), "\ntype: aws_alb\n", "\ntype: aws_lb\n", 1) != string(lb) {
+		t.Error("aws/aws_alb.yaml says more than aws/aws_lb.yaml with another type")
 	}
 }

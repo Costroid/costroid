@@ -37,3 +37,14 @@ resource "aws_ebs_volume" "edge_archive" {
   size              = 2000
   type              = "sc1"
 }
+
+resource "aws_subnet" "edge" {
+  vpc_id            = "vpc-00000000000000000"
+  cidr_block        = "10.0.64.0/24"
+  availability_zone = "eu-central-1-ist-1a"
+}
+
+resource "aws_nat_gateway" "edge" {
+  subnet_id     = aws_subnet.edge.id
+  allocation_id = "eipalloc-00000000000000000"
+}

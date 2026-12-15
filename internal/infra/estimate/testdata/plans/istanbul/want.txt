@@ -3,9 +3,16 @@ aws_ebs_volume.edge_archive
   after storage: 2000 GB-Months x 0.0195 USD = 39 USD, IST1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
 aws_ebs_volume.edge_data
   after storage: 200 GB-Months x 0.104 USD = 20.8 USD, IST1SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
-  left out gp3 iops: the prices of AmazonEC2 in eu-central-1-ist-1 state 0 values of usageType that end in -EBS:VolumeP-IOPS.gp3, and one is needed
+  left out gp3 iops: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType EBS:VolumeP-IOPS.gp3, so the price list sells no such part there
 aws_instance.edge
   after compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 40 GB-Months x 0.104 USD = 4.16 USD, IST1SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   left out data transfer: Data transfer depends on traffic the plan does not state.
   left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+aws_nat_gateway.edge
+  unsupported: hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there; data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there
+  left out data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_subnet.edge
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet

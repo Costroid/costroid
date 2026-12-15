@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lb
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261210175411/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the operation and usage type of each kind's hourly, capacity unit and reserved capacity unit prices; every capacity unit price states the unit LCU-Hrs, and a reserved one ReservedLCU-Hr
+    sha256: 92994093c7a511a8361c60f4a98b106af5356e2a09093166d109b64e6ae00e65
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSELB/20261210175411/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-15
+    for: Istanbul sells only the application load balancer's hours and capacity units
+    sha256: fa4736e63497ff34b12c554096f6c915f44d6cb509e010b6991109b259bf67ca
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-15
+    for: a load balancer's type defaults to application
+    quote: "The type of load balancer. The default is application."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html
+    retrieved: 2026-12-15
+    for: a load balancer's subnets are all in Availability Zones or all in Local Zones, so their zone is its place
+    quote: "If you enable multiple zones for your load balancer, the zones must be of the same type."
+  - url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    retrieved: 2026-12-15
+    for: a load balancer is billed for each hour or partial hour it runs, and capacity units for what it serves
+    quote: "Each partial Application Load Balancer hour used is billed as a full hour."
+location: location_of_subnets("subnets", "subnet_mapping[].subnet_id")
+usage:
+  capacity_unit_hours:
+    kind: number
+    unit: capacity unit-hours
+    description: The capacity unit-hours the load balancer uses in a month above any it reserves, LCUs for an application load balancer, NLCUs for a network one and GLCUs for a gateway one. An average of 2 for a 744-hour month is 1488.
+not_priced:
+  - name: data transfer
+    reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: hours
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"LoadBalancing:" + {"application": "Application", "network": "Network", "gateway": "Gateway"}[attr("load_balancer_type", "application")]'
+    where_ends:
+      usageType: '"LoadBalancerUsage"'
+    quantity: month_hours()
+  - name: capacity units
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: LCU-Hours
+    where:
+      operation: '"LoadBalancing:" + {"application": "Application", "network": "Network", "gateway": "Gateway"}[attr("load_balancer_type", "application")]'
+    where_ends:
+      usageType: '"LCUUsage"'
+    quantity: usage("capacity_unit_hours")
+  - name: reserved capacity units
+    service: AWSELB
+    class: ondemand
+    category: Networking
+    unit: LCU-Hours
+    when: attr("minimum_load_balancer_capacity", []).size() > 0
+    where:
+      operation: '"LoadBalancing:" + {"application": "Application", "network": "Network", "gateway": "Gateway"}[attr("load_balancer_type", "application")]'
+    where_ends:
+      usageType: '"ReservedLCUUsage"'
+    quantity: month_hours() * attr("minimum_load_balancer_capacity[0].capacity_units")

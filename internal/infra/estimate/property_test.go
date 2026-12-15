@@ -9,6 +9,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -205,15 +206,24 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 
 // TestTwoHalvesOfAPlanAddUpToTheWhole splits each golden's resources in two:
 // the halves' figures before and after the change add up to the whole's.
+// Subnets, which tell a resource's zone and cost nothing, are in both.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		changes := doc.changes()
+		var changes, subnets []map[string]any
+		for _, change := range doc.changes() {
+			if change["type"] == "aws_subnet" {
+				subnets = append(subnets, change)
+				continue
+			}
+			changes = append(changes, change)
+		}
+		half := func(part []map[string]any) []map[string]any { return slices.Concat(subnets, part) }
 		for cut := 0; cut <= len(changes); cut++ {
-			wholeBefore, wholeAfter := estimateOf(t, f, doc.with(changes), file).Totals()
-			firstBefore, firstAfter := estimateOf(t, f, doc.with(changes[:cut]), file).Totals()
-			restBefore, restAfter := estimateOf(t, f, doc.with(changes[cut:]), file).Totals()
+			wholeBefore, wholeAfter := estimateOf(t, f, doc.with(half(changes)), file).Totals()
+			firstBefore, firstAfter := estimateOf(t, f, doc.with(half(changes[:cut])), file).Totals()
+			restBefore, restAfter := estimateOf(t, f, doc.with(half(changes[cut:])), file).Totals()
 			if firstBefore.Add(restBefore).Cmp(wholeBefore) != 0 || firstAfter.Add(restAfter).Cmp(wholeAfter) != 0 {
 				t.Errorf("%s cut at %d: %s + %s before and %s + %s after, the whole %s and %s", dir, cut, firstBefore, restBefore, firstAfter, restAfter, wholeBefore, wholeAfter)
 			}
