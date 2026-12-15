@@ -3,6 +3,7 @@ package plan
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -141,4 +142,90 @@ func FuzzParsePlan(f *testing.F) {
 			}
 		}
 	})
+}
+
+// subnetPlan is a plan of subnets and the resources that name them, by
+// reference, through a module's input, by a block, and by id.
+const subnetPlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "aws_subnet.lz", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"availability_zone": "eu-central-1-ist-1a"}, "after_unknown": {"id": true}}},
+ {"address": "aws_subnet.az[0]", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"availability_zone": "eu-central-1a"}, "after_unknown": {"id": true}}},
+ {"address": "aws_subnet.az[1]", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["no-op"], "before": {"id": "subnet-az1", "availability_zone": "eu-central-1b"}, "after": {"id": "subnet-az1", "availability_zone": "eu-central-1b"}, "after_unknown": {}}},
+ {"address": "aws_subnet.new", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"id": true, "availability_zone": true}}},
+ {"address": "aws_nat_gateway.lz", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnet_id": true}}},
+ {"address": "aws_nat_gateway.second", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"subnet_id": "subnet-az1"}, "after_unknown": {}}},
+ {"address": "aws_nat_gateway.read", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"subnet_id": "subnet-read"}, "after_unknown": {}}},
+ {"address": "aws_nat_gateway.byid", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"subnet_id": "subnet-az1"}, "after_unknown": {}}},
+ {"address": "aws_nat_gateway.new", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnet_id": true}}},
+ {"address": "aws_nat_gateway.local", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnet_id": true}}},
+ {"address": "aws_nat_gateway.elsewhere", "mode": "managed", "type": "aws_nat_gateway", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"subnet_id": "subnet-elsewhere"}, "after_unknown": {}}},
+ {"address": "module.edge.aws_lb.web", "mode": "managed", "type": "aws_lb", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnets": true}}},
+ {"address": "aws_lb.mapped", "mode": "managed", "type": "aws_lb", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"subnet_mapping": [{}]}, "after_unknown": {"subnet_mapping": [{"subnet_id": true}]}}}
+],
+"prior_state": {"values": {"root_module": {"resources": [
+ {"address": "data.aws_subnet.read", "mode": "data", "type": "aws_subnet", "values": {"id": "subnet-read", "availability_zone": "eu-central-1c"}}
+]}}},
+"configuration": {"root_module": {
+ "resources": [
+  {"address": "aws_nat_gateway.lz", "expressions": {"subnet_id": {"references": ["aws_subnet.lz.id", "aws_subnet.lz"]}}},
+  {"address": "aws_nat_gateway.second", "expressions": {"subnet_id": {"references": ["aws_subnet.az[1].id", "aws_subnet.az[1]", "aws_subnet.az"]}}},
+  {"address": "aws_nat_gateway.read", "expressions": {"subnet_id": {"references": ["data.aws_subnet.read.id", "data.aws_subnet.read"]}}},
+  {"address": "aws_nat_gateway.byid", "expressions": {"subnet_id": {"constant_value": "subnet-az1"}}},
+  {"address": "aws_nat_gateway.new", "expressions": {"subnet_id": {"references": ["aws_subnet.new.id", "aws_subnet.new"]}}},
+  {"address": "aws_nat_gateway.local", "expressions": {"subnet_id": {"references": ["local.subnet"]}}},
+  {"address": "aws_nat_gateway.elsewhere", "expressions": {"subnet_id": {"constant_value": "subnet-elsewhere"}}},
+  {"address": "aws_lb.mapped", "expressions": {"subnet_mapping": [{"subnet_id": {"references": ["aws_subnet.lz.id", "aws_subnet.lz"]}}]}}
+ ],
+ "module_calls": {"edge": {
+  "expressions": {"subnets": {"references": ["aws_subnet.az"]}},
+  "module": {"resources": [{"address": "aws_lb.web", "expressions": {"subnets": {"references": ["var.subnets"]}}}]}
+ }}
+}}}`
+
+func TestSubnetZonesFollowTheReferencesToTheSubnets(t *testing.T) {
+	p, err := Parse([]byte(subnetPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for address, want := range map[string]string{
+		"aws_nat_gateway.lz":        "eu-central-1-ist-1a",
+		"aws_nat_gateway.second":    "eu-central-1b",
+		"aws_nat_gateway.read":      "eu-central-1c",
+		"aws_nat_gateway.byid":      "eu-central-1b",
+		"aws_nat_gateway.new":       "not told",
+		"aws_nat_gateway.local":     "not told",
+		"aws_nat_gateway.elsewhere": "not told",
+		"module.edge.aws_lb.web":    "eu-central-1a eu-central-1b",
+		"aws_lb.mapped":             "eu-central-1-ist-1a",
+	} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
+		path := "subnet_id"
+		switch address {
+		case "module.edge.aws_lb.web":
+			path = "subnets"
+		case "aws_lb.mapped":
+			path = "subnet_mapping[].subnet_id"
+		}
+		zones, known := p.SubnetZones(p.Resources[i], p.Resources[i].After, path)
+		got := strings.Join(zones, " ")
+		if !known {
+			got = "not told"
+		}
+		if got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+	}
 }
