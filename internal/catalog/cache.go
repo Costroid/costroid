@@ -45,8 +45,9 @@ func Release(version string) (*Catalog, error) {
 
 // PricesCache reports whether the sheet prices a cache read or a cache write
 // for the model on the day: a unit price of its own, or, for an empty model,
-// the one priced at the sheet's fallback, a fallback cache price. A model the sheet prices no cache for
-// has no prompt cache to measure, which is not a cache that read nothing.
+// the one priced at the sheet's fallback, a fallback cache price. A model the
+// sheet prices no cache for has no prompt cache to measure, which is not a
+// cache that read nothing.
 func (c *Catalog) PricesCache(provider, model string, at time.Time) bool {
 	s, ok := c.sheets[provider]
 	if !ok {
