@@ -1123,10 +1123,10 @@ var unsentTags = []string{focus.TagWorkload}
 // stampRows sets costroid/run_identity on each row: token_verified on a row
 // the claim names, unverified on every other. It leaves out the unsentTags.
 // An unverified row's attribution_grade reads unattributed, as tags/v0.2
-// requires. A row already stamped so keeps its bytes. A line that is not a row is left as it is, so
-// the CSV writer refuses it with its line number. It returns the rows, how
-// many went as token_verified, the pull requests they name and, by key, how
-// many rows lost an unsent tag.
+// requires. A row already stamped so keeps its bytes. A line that is not a
+// row is left as it is, so the CSV writer refuses it with its line number.
+// It returns the rows, how many went as token_verified, the pull requests
+// they name and, by key, how many rows lost an unsent tag.
 func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[string]int) {
 	lines := bytes.Split(data, []byte("\n"))
 	verified, unsent := 0, map[string]int{}
