@@ -12,13 +12,14 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 
 | Flag | What it does |
 | ---- | ------------ |
-| `--region REGION` | The region codes to read, comma-separated. Required: every region of AWS together is several gigabytes |
+| `--region REGION` | The region codes to read, comma-separated. Required unless `--for-plan` names a plan: every region of AWS together is several gigabytes |
 | `--out DIR` | The directory the bundle goes to |
 | `--service NAME` | AWS's service codes to read, comma-separated. Unless given: `AWSDataTransfer`, `AWSELB`, `AWSLambda`, `AmazonCloudWatch`, `AmazonEC2`, `AmazonEKS`, `AmazonRDS`, `AmazonS3` and `AmazonVPC` |
 | `--class CLASS` | `ondemand`, `commitment` and `savingsplan`, comma-separated. All three unless given. `commitment` holds Reserved Instance prices, `savingsplan` the rates of Savings Plans. `--class ondemand,commitment` leaves the Savings Plans files out |
 | `--sign-key FILE` | A cosign private key that signs the manifest, as [Sign a bundle](#sign-a-bundle) describes |
 | `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out |
 | `--provider NAME` | `aws` unless given, or `azure`, as [Build Azure's prices](#build-azures-prices) describes |
+| `--for-plan FILE` | A plan, as `terraform show -json` writes it. Build only the services and places its resources are priced in, as [Build a plan's prices](#build-a-plans-prices) describes |
 
 `build` reads AWS's offer index, then each service's region index, then one CSV file for each service and region. It reads each file once, as a stream, and packs each row as it reads it, so a file of 280 MB never sits in memory whole. A service and region's packed rows are held until its shards are written. `build` reads one region at a time, its Savings Plans files included, and writes that region's shards before it reads the next, so a build holds no more than its largest region. It reads up to four files of a region at a time.
 
@@ -35,6 +36,18 @@ A build runs under a soft memory limit of 768 MiB, so that the Go runtime collec
 When the connection drops, `build` asks for the rest of the file from the byte it stopped at, up to three times, after 1 s, 4 s and 16 s. It asks with the file's ETag, so a file that changed in between ends the build, and its two halves are never joined.
 
 Each price names the file at AWS it was read from, even when `--price-list` names a mirror. The manifest names the mirror beside each file. The same files give the same shards from AWS or from a mirror, in any row order.
+
+## Build a plan's prices
+
+```sh
+costroid prices build --for-plan plan.json --out prices
+```
+
+`--for-plan` reads the plan through the mappings `costroid infra estimate` prices it with, and builds the on-demand prices of each service in each place a resource is priced in. A subnet of the plan in a Local Zone adds the Local Zone's prices of the services its region needs. It takes no `--region`, `--service`, `--class` or `--provider`. `--usage FILE` and `--at TIME` are read as the estimate reads them. A plan with no resource a mapping prices builds nothing: each resource is named, and the command exits 0.
+
+`--cache-key` builds nothing and prints a key that names the release and the prices the plan needs, such as `costroid-prices-v1-1.0.0-alpha.48-3f6c0d1a2b9e8c47`. Two plans that need the same prices have the same key, so a cache that adds the day to it holds one bundle a day for them. A plan with nothing to price prints no key. [`docs/infrastructure.md`](infrastructure.md#price-a-plan-in-the-action) shows the action's cache.
+
+On 2026-12-15, a build of `AWSELB`, `AmazonEC2` and `AmazonEKS` in `eu-central-1` and `eu-central-1-ist-1`, on-demand, from AWS's price list, took 5.75 s, peaked at 446 MB of resident memory and wrote 8.9 MB.
 
 ## Build Azure's prices
 

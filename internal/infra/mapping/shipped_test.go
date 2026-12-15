@@ -1,6 +1,7 @@
 package mapping_test
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/Costroid/costroid/internal/infra/mappings"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
+	"go.yaml.in/yaml/v3"
 )
 
 // TestEveryShippedProgramCostsUnderATenthOfTheLimit makes the shipped
@@ -100,5 +102,70 @@ func TestAnALBIsAnLB(t *testing.T) {
 	}
 	if strings.Replace(string(alb), "\ntype: aws_alb\n", "\ntype: aws_lb\n", 1) != string(lb) {
 		t.Error("aws/aws_alb.yaml says more than aws/aws_lb.yaml with another type")
+	}
+}
+
+// eksTables reads the version tables of the EKS mapping.
+func eksTables(t *testing.T) (standard, extended map[string]time.Time) {
+	t.Helper()
+	text, err := fs.ReadFile(mappings.Files, "aws/aws_eks_cluster.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Tables map[string]mapping.Table `yaml:"tables"`
+	}
+	if err := yaml.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	read := func(name string) map[string]time.Time {
+		out := map[string]time.Time{}
+		for version, moment := range file.Tables[name].Values {
+			at, err := time.Parse(time.RFC3339, moment)
+			if err != nil {
+				t.Fatalf("%s %s: %v", name, version, err)
+			}
+			out[version] = at
+		}
+		return out
+	}
+	return read("standard_support_ends"), read("extended_support_ends")
+}
+
+// TestEKSExtendedSupportEndsAYearAfterStandardSupport holds the two tables
+// to AWS's rule: each version's extended support lasts 12 months after its
+// standard support ends.
+func TestEKSExtendedSupportEndsAYearAfterStandardSupport(t *testing.T) {
+	standard, extended := eksTables(t)
+	if len(standard) == 0 || len(standard) != len(extended) {
+		t.Fatalf("%d versions end standard support and %d extended support", len(standard), len(extended))
+	}
+	for version, ends := range standard {
+		if !extended[version].Equal(ends.AddDate(1, 0, 0)) {
+			t.Errorf("%s: standard support ends %s and extended support %s", version, ends, extended[version])
+		}
+	}
+}
+
+// TestTheEKSVersionTableIsCurrent runs in the weekly schema job, which sets
+// COSTROID_CHECK_TABLES. AWS adds a Kubernetes version about every four
+// months, and standard support lasts 14 months, so when the newest version
+// of the table leaves standard support within 10 months a newer one is out:
+// read the Kubernetes versions page again and add it. Until then, a cluster
+// of a version the table does not hold prices its cluster hours and leaves
+// extended support out by name.
+func TestTheEKSVersionTableIsCurrent(t *testing.T) {
+	if os.Getenv("COSTROID_CHECK_TABLES") == "" {
+		t.Skip("the weekly schema job sets COSTROID_CHECK_TABLES")
+	}
+	standard, _ := eksTables(t)
+	var newest string
+	for version, ends := range standard {
+		if newest == "" || ends.After(standard[newest]) {
+			newest = version
+		}
+	}
+	if due := standard[newest].AddDate(0, -10, 0); time.Now().After(due) {
+		t.Errorf("the newest version of the EKS table, %s, leaves standard support on %s: a newer version is likely out since %s, so add it from the Kubernetes versions page", newest, standard[newest].Format("2006-01-02"), due.Format("2006-01-02"))
 	}
 }

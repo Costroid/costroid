@@ -2,18 +2,18 @@
 
 A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
 
-Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. It prices EC2 instances, EBS volumes and NAT gateways in AWS's eu-central-1 and its Istanbul Local Zone, eu-central-1-ist-1, and names every other resource as not priced. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
+Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. On GitHub Actions, one input of the action does both, as [Price a plan in the action](#price-a-plan-in-the-action) shows. It prices EC2 instances, EBS volumes, NAT gateways, load balancers and EKS clusters on AWS, and names every other resource as not priced. Its tests price them in eu-central-1, its Istanbul Local Zone, eu-central-1-ist-1, and us-east-1. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
 
 ## Estimate a Terraform plan
 
 ```sh
 terraform plan -out=plan.bin
 terraform show -json plan.bin > plan.json
-costroid prices build --region eu-central-1,eu-central-1-ist-1 --class ondemand --out prices
+costroid prices build --for-plan plan.json --out prices
 costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jsonl
 ```
 
-`tofu show -json` writes the same plan. The command reads only the plan, the usage file and the bundle, and makes no network call. Without `--out`, it prints a table of each priced part and the month's figure before and after the change. With `--out`, it adds one row for each priced part to the end of the rows file, after the agent's rows, as `ingest-run --from focus` does.
+`tofu show -json` writes the same plan. `prices build --for-plan` reads the plan as the estimate will, and builds only the prices its resources need: for a plan of instances in eu-central-1, the one EC2 price list of that region. A plan with a subnet in a Local Zone of such a region also gets the Local Zone's prices of the same services, so a resource whose zone the plan does not know is priced as the next sections say. The same bundle serves later plans that need no other prices. The command reads only the plan, the usage file and the bundle, and makes no network call. Without `--out`, it prints a table of each priced part and the month's figure before and after the change. With `--out`, it adds one row for each priced part to the end of the rows file, after the agent's rows, as `ingest-run --from focus` does.
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -37,10 +37,17 @@ Each resource type has a mapping: which prices it takes, picked by the price lis
 | `aws_instance`    | Instance hours by type, operating system and tenancy. The root volume's storage, IOPS and throughput, priced as a volume of its type                                                             | Data transfer. Volumes in `ebs_block_device`. A public IPv4 address. A Dedicated Host, and the Region fee of Dedicated Instances. CPU credits of a burstable instance in unlimited mode. Detailed monitoring |
 | `aws_ebs_volume`  | Storage by type, gp2 when the type is not set. gp3 IOPS above 3,000 and throughput above 125 MiB/s. io1 IOPS. io2 IOPS in its three tiers. A standard volume's I/O requests, from the usage file | Nothing                                                                                                                                                                                                      |
 | `aws_nat_gateway` | Hours, zonal or regional. A regional gateway is billed for each Availability Zone it is in. Data processed, from the usage file                                                                  | Data transfer                                                                                                                                                                                                |
+| `aws_lb`, `aws_alb` | Hours by `load_balancer_type`, application when it is not set. Capacity units, from the usage file: LCUs, NLCUs or GLCUs by type. Capacity reserved with `minimum_load_balancer_capacity`, for every hour of the month | Data transfer |
+| `aws_elb`         | A Classic Load Balancer's hours. Data processed, from the usage file | Data transfer |
+| `aws_eks_cluster` | Cluster hours. Extended support, for a version whose standard support has ended by the month priced, unless `upgrade_policy` says `STANDARD`. The provisioned control plane tier, from `tier-xl` up. A local cluster on Outposts, at its own hourly price | Extended support for a version the release's table of dates does not hold. A version whose extended support has ended, which AWS upgrades. EKS Auto Mode. Hybrid nodes |
 
 A part in the right-hand column is named on standard error, in the table and in the rows' count of parts left out, only when the resource has it: an instance with no `ebs_block_device` names no such volumes. When the plan does not know until apply whether the resource has it, the part is named.
 
 A mapping reads the plan through `attr()`, the usage file through `usage()`, and the resource's place through `location()` and `region()`. `region()` is the resource's region: the `region` AWS's provider states for each resource since its version 6, else the provider configuration's. `location("availability_zone")` is the zone the resource names. A resource whose zone is a Local Zone, such as `eu-central-1-ist-1a`, is priced in that zone. A part the zone's price list does not sell, such as gp3 IOPS in Istanbul, is left out and named. When the zone is not known until apply and the bundle holds a Local Zone of the region, the part is priced in the region at `defaulted_attribute`.
+
+A NAT gateway and a load balancer name subnets, not a zone. `location_of_subnets("subnet_id")` finds each subnet: one the plan makes, one its prior state reads as `data "aws_subnet"`, one named by its id, and one passed to a module as an input. When every subnet is in one Local Zone, the resource is priced there; when every one is in a zone of the region, in the region. A NAT gateway on a subnet in Istanbul is left out and named, because Istanbul sells no NAT gateway: it is never priced in Frankfurt. A subnet the plan cannot place counts as a zone not known until apply.
+
+An EKS cluster's extended support depends on the month as well as the plan. The mapping holds a table of the day each Kubernetes version's standard and extended support ends, copied from AWS's Kubernetes versions page with the day it was read, and `at()` is the moment `--at` names. A weekly job of the repository fails when the newest version of the table leaves standard support within 10 months, as a newer one is then out.
 
 Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
 
@@ -87,10 +94,20 @@ A key is a resource address, an address with `*`, or a resource type. For each v
 | `data_processed_gb`    | `aws_nat_gateway` | GB a month, such as `500` or `0.5`. No fallback: without it, data processed is left out                                           |
 | `availability_zones`   | `aws_nat_gateway` | The Availability Zones a regional gateway spans when the plan does not list them, a whole number. No fallback                     |
 | `io_requests_millions` | `aws_ebs_volume`  | Millions of I/O requests a month to a `standard` volume, such as `2` or `0.5`. No fallback: without it, the requests are left out |
+| `capacity_unit_hours`  | `aws_lb`, `aws_alb` | Capacity unit-hours a month above any the load balancer reserves, such as `1488` for an average of 2 in December. No fallback |
+| `data_processed_gb`    | `aws_elb`         | GB a month the Classic Load Balancer processes. No fallback                                                                        |
 
 ### What changes
 
 A plan that changes or removes resources prices both sides. The first row of each resource states its monthly cost before the change and the change, and a removed resource gets one row at zero that states both. The comment adds them up: the figure before the change, the change, the parts left out and the rows by quality.
+
+An address longer than 256 characters, which a deep module or a long `for_each` key can make, is cut to 240 characters, then `...#` and the first 12 hexadecimal digits of the SHA-256 of the whole address. Two long addresses that start alike keep names of their own.
+
+### Old prices
+
+A bundle keeps the prices in force on the day of each price list it read. The estimate compares the oldest of those days with the plan's `timestamp`, or with `--at` when the plan states none. More than 35 days older, it prints a warning and the comment says how old the prices are. More than 90 days older, both call the prices stale. Build the bundle again for today's prices: in the action, `build` does that each day.
+
+A month before the prices start cannot be priced from the bundle: `--at 2026-10-15` with a bundle of price lists published in December leaves out each part whose price starts later, and says so once, with the count and the first day.
 
 ## The command
 
@@ -361,6 +378,32 @@ For an HCP Terraform estimate, the step that saves it comes before the action's 
 ```
 
 The step needs no permission the agent's job does not hold. [`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) runs an estimator before `claude-code-action` and gives the `read` step its file. The report job does not change. `costroid lint-recipes` and `costroid lint` name an estimate input that does nothing or fails its step under `infrastructure-file`.
+
+## Price a plan in the action
+
+On GitHub Actions, name the plan your job saved, and the action prices it:
+
+```yaml
+      - run: terraform plan -out=plan.tfplan
+        working-directory: infra
+      - uses: Costroid/costroid/action@<commit>
+        with:
+          stage: read
+          # The other inputs of the step, as before.
+          infrastructure-plan: infra/plan.tfplan
+          infrastructure-optional: "true"
+```
+
+| Input                   | What it does |
+| ----------------------- | ------------ |
+| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Empty reads none |
+| `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
+
+A saved plan is read with `terraform show -json`, or `tofu show -json` when only `tofu` is on `PATH`, in the plan's own directory, where `init` installed its providers. Run the action in the job that planned. The plan's JSON goes to the runner's temp directory, is never kept in an artifact, and is removed when the estimate ends, since a plan can hold secrets.
+
+With `build`, the action builds only the prices the plan needs from AWS's public price list, which needs no account and no key, and keeps them in the Actions cache. The cache key names the release, the prices and the day, so a repository builds each set of prices once a day; a build of EC2, Elastic Load Balancing and EKS for one region and its Local Zone took 6 seconds. When AWS's price list does not answer, the bundle the cache kept on an earlier day is used, and the step says which. Set `COSTROID_PRICE_LIST` on the job to read a mirror of the price list instead. A runner that reaches no price list names a bundle it keeps, with `infrastructure-prices`. The estimate checks every shard against its manifest's SHA-256 before it reads a price, so a damaged cache is refused, not read.
+
+`infrastructure-optional` and `infrastructure-source` work as they do for a file, and a `costroid-usage.yaml` in the workspace is read as the usage file. The step refuses, with exit code 125 and a line that names the input, a plan that is not there, a file that is neither JSON nor a saved plan, a saved plan with no `terraform` or `tofu` on `PATH`, a plan `show -json` cannot read, JSON that is not a plan, and a bundle path that holds no bundle. With `infrastructure-optional: "true"`, each of those lets the job go on, and the comment says the estimate is not available. Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds nothing and adds no rows. [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
 
 ## A fork's pull request
 

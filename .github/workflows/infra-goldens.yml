@@ -3,22 +3,37 @@ name: infra-goldens
 # The golden plans of costroid infra estimate are Terraform's. Once a week,
 # and by hand, OpenTofu plans each golden's main.tf again, and the job fails
 # when a resource change differs from the committed plan's, so a plan
-# OpenTofu writes is held to the same estimate. The binary is pinned by its
-# SHA-256, read from the release's SHA256SUMS on the day it was pinned.
+# OpenTofu writes is held to the same estimate. The same days, and on each
+# pull request that changes a mapping, the schema job reads the pinned aws
+# provider's schema and fails when the attribute paths the mappings are
+# checked against differ from it. Each binary is pinned by its SHA-256, read
+# from the release's SHA256SUMS on the day it was pinned.
 
 on:
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
+  pull_request:
+    paths:
+      - internal/infra/mappings/**
+      - scripts/infra-schema/**
+      - scripts/infra-schema.sh
+      - .github/workflows/infra-goldens.yml
 
 permissions: {}
 
 env:
+  GO_VERSION: 1.27.5
   TOFU_VERSION: 1.13.2
   TOFU_SHA256: 723bebb0df8411daff1e5fc3862e28ff5581fe5634087f4c29a9aa41d78208b5
+  TERRAFORM_VERSION: 1.17.3
+  TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+  AWS_PROVIDER_VERSION: 6.75.0
+  AWS_PROVIDER_SHA256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
 
 jobs:
   opentofu:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -37,3 +52,40 @@ jobs:
           echo "$RUNNER_TEMP/tofu" >> "$GITHUB_PATH"
       - name: Plan each golden with OpenTofu
         run: scripts/infra-goldens.sh tofu check
+
+  infra-schema:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      # Terraform reads the provider from a filesystem mirror, so the job
+      # reads the one zip whose SHA-256 is pinned and no other.
+      - name: Install Terraform and the aws provider
+        run: |
+          releases=https://releases.hashicorp.com
+          zip="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$zip" "$releases/terraform/$TERRAFORM_VERSION/$zip"
+          echo "$TERRAFORM_SHA256  $RUNNER_TEMP/$zip" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/terraform"
+          unzip -q "$RUNNER_TEMP/$zip" terraform -d "$RUNNER_TEMP/terraform"
+          echo "$RUNNER_TEMP/terraform" >> "$GITHUB_PATH"
+          mirror="$RUNNER_TEMP/mirror/registry.terraform.io/hashicorp/aws"
+          provider="terraform-provider-aws_${AWS_PROVIDER_VERSION}_linux_amd64.zip"
+          mkdir -p "$mirror"
+          curl -fsSL --retry 3 -o "$mirror/$provider" "$releases/terraform-provider-aws/$AWS_PROVIDER_VERSION/$provider"
+          echo "$AWS_PROVIDER_SHA256  $mirror/$provider" | sha256sum --check --strict
+          printf 'provider_installation {\n  filesystem_mirror {\n    path = "%s"\n  }\n}\ndisable_checkpoint = true\n' "$RUNNER_TEMP/mirror" > "$RUNNER_TEMP/terraformrc"
+          echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/terraformrc" >> "$GITHUB_ENV"
+      - name: Compare the mappings' schema with the provider's
+        run: scripts/infra-schema.sh check
+      - name: Check the mappings' dated tables
+        env:
+          COSTROID_CHECK_TABLES: "1"
+        run: go test ./internal/infra/mapping/ -run TestTheEKSVersionTableIsCurrent -v
