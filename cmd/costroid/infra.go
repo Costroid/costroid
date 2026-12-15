@@ -1,0 +1,325 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"slices"
+	"text/tabwriter"
+	"time"
+
+	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/estimate"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	usagefile "github.com/Costroid/costroid/internal/infra/usage"
+	"github.com/Costroid/costroid/internal/prices"
+)
+
+// defaultUsageFile is the usage file infra estimate reads from the working
+// directory when --usage names none.
+const defaultUsageFile = "costroid-usage.yaml"
+
+var infraGroup = cli.Group{
+	Command: "infra",
+	Summary: "infra estimates what a Terraform or OpenTofu plan costs a month, from price shards built on your own machine.",
+	Subcommands: []cli.Row{
+		{"estimate", "price a plan's resources and write them as rows"},
+	},
+	Example: []string{"costroid infra estimate --plan plan.json --prices prices"},
+}
+
+var infraUsage = cli.Page{
+	Command: "infra",
+	Summary: infraGroup.Summary,
+	Usage: []string{
+		"costroid infra estimate --plan FILE --prices DIR [--out rows.jsonl]",
+		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
+		"                        [--source NAME] [--optional]",
+		"                        [--billing-account ID]",
+		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
+	},
+	Examples: []string{
+		"costroid infra estimate --plan plan.json --prices prices",
+		"costroid infra estimate --plan plan.json --prices prices \\",
+		"    --usage costroid-usage.yaml --out rows.jsonl",
+	},
+	Flags: slices.Concat([]cli.Row{
+		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it"},
+		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build"},
+		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
+		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there"},
+		{"--at TIME", "a moment of the month to price, as 2006-01-02T15:04:05Z; now unless given"},
+		{"--trust-key FILE", "the public key the bundle must be signed with; an unsigned bundle is then refused"},
+		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
+		{"--optional", "with --out, add no rows and say why when the plan's file is not there"},
+		{"--billing-account ID", "the account the resources are billed to"},
+	}, rowFlagRows),
+	Sections: []cli.Section{
+		{Heading: "estimate", Body: []cli.Block{cli.Text(`estimate prices each resource of the plan for one calendar month in UTC, the
+month --at falls in, at that month's own hours: 744 in December. A mapping
+says which prices a resource type takes and in what quantity, from the plan's
+values and the usage file's. Each priced part is one row with the basis
+estimate, its unit price, quantity and unit, and a note that names the price
+bundle and the part's quality:
+
+  complete             every value came from the plan
+  assumed_usage        a quantity or choice came from the usage file or a
+                       stated fallback, such as Linux for an instance's
+                       operating system
+  defaulted_attribute  the plan does not know a value until apply, and the
+                       mapping's default stood in for it
+  unsupported          the part is not priced, and the reason is named
+
+A resource type no mapping prices, and a part whose quantity no one gave, is
+named and left out of the figure, never priced at zero. A resource the plan
+changes states its monthly cost before the change and the change. With
+--out, the comment states the figure, the change, what was left out and the
+rows' qualities. The prices come only from the bundle: estimate makes no
+network call.`)}},
+		{Heading: "The usage file", Body: []cli.Block{cli.Text(`The usage file states what a plan cannot: hours a month, data processed, an
+instance's operating system. Each key under resources is an address such as
+aws_nat_gateway.main, a pattern such as module.edge.*, or a resource type, and
+the most exact one that states a key wins. A key no mapping reads is refused.
+
+  version: 1
+  resources:
+    aws_nat_gateway:
+      data_processed_gb: 500
+    aws_instance.build:
+      operating_system: Windows`)}},
+		{Heading: "The rows", Body: []cli.Block{accountHelp, rowFlagsHelp, ciHelp}},
+	},
+	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment}},
+	Exits: []cli.Row{
+		{"0", "the rows are added or the table printed, or, with --optional, the plan's file was not there"},
+		cli.UsageExit,
+		{"125", "not done, and the line on stderr says why"},
+	},
+	Docs: "infrastructure",
+}.String()
+
+func infraCommand(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stdout, infraGroup)
+		return exitUsage
+	}
+	var err error
+	switch args[0] {
+	case "estimate":
+		err = infraEstimate(args[1:], time.Now, stdout, stderr)
+	case "help", "-h", "--help":
+		fmt.Fprint(stdout, infraUsage)
+		return 0
+	default:
+		err = infraGroup.Unknown(args[0])
+	}
+	switch {
+	case errors.Is(err, flag.ErrHelp):
+		return 0
+	case err != nil:
+		return cli.Fail(stderr, err)
+	}
+	return 0
+}
+
+func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer) error {
+	set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
+	planPath := set.String("plan", "", "")
+	pricesDir := set.String("prices", "", "")
+	out := set.String("out", "", "")
+	usagePath := set.String("usage", "", "")
+	at := set.String("at", "", "")
+	trustKey := set.String("trust-key", "", "")
+	source := set.String("source", focusfile.DefaultSource, "")
+	optional := set.Bool("optional", false, "")
+	billing := set.String("billing-account", os.Getenv(billingAccountVariable), "")
+	rowFlags := addRowFlags(set)
+	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
+		return err
+	}
+	mistaken := func(err error) error { return cli.Mistaken("infra", err) }
+	switch {
+	case set.NArg() > 0:
+		return mistaken(fmt.Errorf("infra estimate takes no arguments, and was given %q: name the plan with --plan", set.Arg(0)))
+	case *planPath == "" || *pricesDir == "":
+		return mistaken(errors.New("infra estimate needs --plan and --prices, such as --plan plan.json --prices prices"))
+	case *optional && *out == "":
+		return mistaken(errors.New("--optional says what to add to the rows file when the plan is not there, so it needs --out"))
+	case len(*billing) > maxAccount:
+		return mistaken(fmt.Errorf("--billing-account must be at most %d characters", maxAccount))
+	}
+	if err := focusfile.CheckSource(*source); err != nil {
+		return mistaken(fmt.Errorf("--source %w", err))
+	}
+	shape, err := rowFlags.shape()
+	if err != nil {
+		return mistaken(err)
+	}
+	moment := now().UTC()
+	if *at != "" {
+		if moment, err = prices.ParseTime(*at); err != nil {
+			return mistaken(fmt.Errorf("--at %q: %w", *at, err))
+		}
+	}
+	flags := ingestRunFlags{out: *out, estimate: estimateFlags{source: *source, optional: *optional}}
+	if *out != "" {
+		// A note an earlier command left would say an estimate this one
+		// writes is not available.
+		if err := os.Remove(estimateNotePath(*out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	data, err := os.ReadFile(*planPath)
+	switch {
+	case errors.Is(err, fs.ErrNotExist) && *optional:
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", *planPath, *out)
+		writeEstimateNote(flags, stderr)
+		return nil
+	case errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", *planPath, *planPath)
+	case err != nil:
+		return err
+	}
+	p, err := plan.Parse(data)
+	if err != nil {
+		return fmt.Errorf("plan %s: %w", *planPath, err)
+	}
+	mappingSet, err := mapping.Load(mappings.Files)
+	if err != nil {
+		return err
+	}
+	file, err := readUsage(*usagePath, mappingSet)
+	if err != nil {
+		return err
+	}
+	trust, err := readTrustKey(*trustKey)
+	if err != nil {
+		return err
+	}
+	bundle, err := prices.Open(*pricesDir, trust)
+	if err != nil {
+		return fmt.Errorf("prices %s: %w", *pricesDir, err)
+	}
+	result, err := estimate.Run(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment})
+	if err != nil {
+		return err
+	}
+	if p.Partial {
+		fmt.Fprintf(stderr, "costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans\n")
+	}
+	if result.Unsigned != "" {
+		cli.Say(stderr, "costroid: note: %s\n", result.Unsigned)
+	}
+	sayLeftOut(stderr, result)
+	if *out == "" {
+		printEstimate(stdout, result)
+		return nil
+	}
+	ci := readCI(stderr)
+	tags := ci.Tags()
+	if *billing == "" {
+		warnAccount(stderr, accountFlags{billing: billing, credential: new(string)})
+	}
+	var rows bytes.Buffer
+	writer := focus.NewWriter(focus.Shaped(&rows, shape))
+	written := result.Rows(estimate.RowOptions{Source: *source, Tags: tags, BillingAccount: *billing, Plan: data})
+	for _, row := range written {
+		if err := writer.Write(row); err != nil {
+			return fmt.Errorf("plan %s: %w", *planPath, err)
+		}
+	}
+	if err := appendRows(*out, rows.Bytes()); err != nil {
+		return err
+	}
+	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
+	return nil
+}
+
+// readUsage reads the usage file named, or the one in the working directory
+// when none is named and it is there. Without one, every quantity a plan
+// does not state is left out, or takes its mapping's fallback.
+func readUsage(name string, set *mapping.Set) (*usagefile.File, error) {
+	path := name
+	if path == "" {
+		path = defaultUsageFile
+	}
+	data, err := os.ReadFile(path)
+	switch {
+	case name == "" && errors.Is(err, fs.ErrNotExist):
+		return &usagefile.File{}, nil
+	case err != nil:
+		return nil, fmt.Errorf("usage file: %w", err)
+	}
+	file, err := usagefile.Parse(data)
+	if err == nil {
+		err = file.Check(set.Declared, set.Reads)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("usage file %s: %w", path, err)
+	}
+	return file, nil
+}
+
+// sayLeftOut names, on stderr, each resource no price matched and each
+// part left out of the figure, with the reason.
+func sayLeftOut(stderr io.Writer, r *estimate.Result) {
+	for _, resource := range r.Sorted() {
+		if resource.Unsupported != "" {
+			cli.Say(stderr, "costroid: %s is not priced: %s\n", resource.Address, resource.Unsupported)
+			continue
+		}
+		for _, left := range resource.LeftOut {
+			cli.Say(stderr, "costroid: %s, %s, is left out: %s\n", resource.Address, left.Component, left.Reason)
+		}
+	}
+}
+
+// printEstimate writes the estimate as a table: each priced part after the
+// change, then the month's figure before and after it.
+func printEstimate(stdout io.Writer, r *estimate.Result) {
+	w := tabwriter.NewWriter(stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "RESOURCE\tPART\tQUANTITY\tUNIT PRICE\tMONTHLY\tQUALITY")
+	for _, resource := range r.Sorted() {
+		for _, part := range resource.After {
+			fmt.Fprintf(w, "%s\t%s\t%s %s\t%s\t%s\t%s\n", resource.Address, part.Component, part.Quantity, part.Unit,
+				comment.Money("USD", part.UnitPrice.String()), comment.Money("USD", part.Cost.String()), part.Quality)
+		}
+		if resource.Deleted && len(resource.Before) > 0 {
+			fmt.Fprintf(w, "%s\tremoved\t\t\t%s\t%s\n", resource.Address, comment.Money("USD", "0"), resource.Before[0].Quality)
+		}
+	}
+	w.Flush()
+	before, after := r.Totals()
+	fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
+		comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
+	if unmatched, left := countLeftOut(r); unmatched+left > 0 {
+		fmt.Fprintf(stdout, "%s and %s are left out, and no figure here holds their cost: stderr names each.\n",
+			count(unmatched, "resource", "resources"), count(left, "part", "parts"))
+	}
+}
+
+func countLeftOut(r *estimate.Result) (unmatched, left int) {
+	for _, resource := range r.Resources {
+		if resource.Unsupported != "" {
+			unmatched++
+		}
+		left += len(resource.LeftOut)
+	}
+	return unmatched, left
+}
+
+func count(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}

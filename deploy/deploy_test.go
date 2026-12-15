@@ -133,7 +133,7 @@ func TestTheDocsCallTheFirewallTheStrongerControl(t *testing.T) {
 	}
 }
 
-// TestWorkflowsPassTheRecipeLinter puts the seven workflows under the pin rules.
+// TestWorkflowsPassTheRecipeLinter puts the eight workflows under the pin rules.
 // A release signs with its OIDC identity, and the build it calls and the dry
 // run attest with theirs, so id-token-scope, a rule about agents, does not
 // apply to them. No agent runs in any of them. build.yml, called by its path,
@@ -143,7 +143,7 @@ func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 7 {
+	if report.Files != 8 {
 		t.Fatalf("linted %d files", report.Files)
 	}
 	signing := []string{"release.yml", buildWorkflow, "release-dry-run.yml"}

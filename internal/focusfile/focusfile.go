@@ -522,6 +522,11 @@ func Resource(description string) string {
 	return id
 }
 
+// IsServiceCategory says FOCUS defines the ServiceCategory named.
+func IsServiceCategory(name string) bool {
+	return serviceCategories[name]
+}
+
 func serviceCategory(stated string) string {
 	if serviceCategories[stated] {
 		return stated

@@ -44,6 +44,7 @@ On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `s
 | `costroid validate` | yes | a file that breaks the schema | yes |  |  |  | yes |
 | `costroid version` | yes |  | yes |  |  |  | yes |
 | `costroid report` | yes | a `failure` verdict, under `--exit-on-verdict` on GitLab CI | yes | a `neutral` verdict, or GitLab not reached, under `--exit-on-verdict` |  |  | yes |
+| `costroid infra` | yes |  | yes |  |  |  | yes |
 | `costroid ingest-run` | yes |  | yes |  |  |  | yes |
 | `costroid follow-up` | yes |  | yes |  |  |  | yes |
 | `costroid approve` | yes |  | yes |  |  |  | yes |

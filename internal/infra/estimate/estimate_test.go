@@ -1,0 +1,177 @@
+package estimate
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/mapping"
+	"github.com/Costroid/costroid/internal/infra/mappings"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+	"github.com/Costroid/costroid/internal/prices"
+)
+
+var update = flag.Bool("update", false, "rewrite each golden's want files")
+
+// goldens are the plans under testdata/plans, which scripts/infra-goldens.sh
+// writes from each directory's main.tf.
+func goldens(t *testing.T) []string {
+	t.Helper()
+	dirs, err := filepath.Glob("testdata/plans/*")
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("no golden plans: %v", err)
+	}
+	return dirs
+}
+
+type fixture struct {
+	bundle   *prices.Bundle
+	mappings *mapping.Set
+}
+
+func newFixture(t testing.TB) fixture {
+	t.Helper()
+	bundle, err := prices.Open(estimatetest.Bundle(t), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := mapping.Load(mappings.Files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixture{bundle, set}
+}
+
+// run estimates a golden's plan, with its usage file when it has one.
+func (f fixture) run(t testing.TB, dir string) (*Result, []byte) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := plan.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := &usage.File{}
+	if text, err := os.ReadFile(filepath.Join(dir, "usage.yaml")); err == nil {
+		if file, err = usage.Parse(text); err != nil {
+			t.Fatal(err)
+		}
+	}
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return result, data
+}
+
+// summary is what a person checks a golden by: each resource's parts, their
+// quantity, unit price and cost, and what was left out.
+func summary(r *Result) string {
+	var b strings.Builder
+	before, after := r.Totals()
+	fmt.Fprintf(&b, "month %s, %d hours; before %s, after %s\n", r.Start.Format("2006-01"), r.Hours, before, after)
+	for _, resource := range r.Sorted() {
+		fmt.Fprintf(&b, "%s", resource.Address)
+		if resource.Deleted {
+			b.WriteString(" (deleted)")
+		}
+		b.WriteString("\n")
+		if resource.Unsupported != "" {
+			fmt.Fprintf(&b, "  unsupported: %s\n", resource.Unsupported)
+		}
+		for _, side := range []struct {
+			name  string
+			parts []Priced
+		}{{"before", resource.Before}, {"after", resource.After}} {
+			for _, p := range side.parts {
+				fmt.Fprintf(&b, "  %s %s: %s %s x %s USD = %s USD, %s in %s, %s", side.name, p.Component, p.Quantity, p.Unit, p.UnitPrice, p.Cost, p.SkuPriceID, p.Region, p.Quality)
+				if len(p.Reasons) > 0 {
+					fmt.Fprintf(&b, ": %s", strings.Join(p.Reasons, ", "))
+				}
+				b.WriteString("\n")
+			}
+		}
+		for _, left := range resource.LeftOut {
+			fmt.Fprintf(&b, "  left out %s: %s\n", left.Component, left.Reason)
+		}
+	}
+	return b.String()
+}
+
+func rowsOf(t testing.TB, r *Result, data []byte) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	w := focus.NewWriter(&out)
+	for _, row := range r.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+		if err := w.Write(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out.Bytes()
+}
+
+// TestTheGoldenPlansPriceAsTheirWantFilesSay prices each golden plan against
+// the invented bundle and compares the summary and the rows with the files
+// beside the plan. go test -run Golden -update rewrites them, and the diff is
+// then read by eye against the invented prices.
+func TestTheGoldenPlansPriceAsTheirWantFilesSay(t *testing.T) {
+	f := newFixture(t)
+	for _, dir := range goldens(t) {
+		t.Run(filepath.Base(dir), func(t *testing.T) {
+			result, data := f.run(t, dir)
+			for name, got := range map[string][]byte{"want.txt": []byte(summary(result)), "want.jsonl": rowsOf(t, result, data)} {
+				path := filepath.Join(dir, name)
+				if *update {
+					if err := os.WriteFile(path, got, 0o644); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				want, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !bytes.Equal(got, want) {
+					t.Errorf("%s differs:\n%s", path, got)
+				}
+			}
+		})
+	}
+}
+
+// TestTheInfrastructurePageQuotesAGoldenRow holds the ChargeDescription the
+// page shows to the row the update golden writes, and the sentence in it to
+// the shape focusfile reads back.
+func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
+	page, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "infrastructure.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, found := strings.Cut(string(page), "### Quality\n")
+	_, block, _ := strings.Cut(after, "```text\n")
+	shown, _, _ := strings.Cut(block, "\n```")
+	if !found || shown == "" {
+		t.Fatal("docs/infrastructure.md shows no row under Quality")
+	}
+	rows, err := os.ReadFile(filepath.Join("testdata", "plans", "update", "want.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(rows, []byte(`"ChargeDescription":"`+shown+`"`)) {
+		t.Errorf("the page shows %q, and the update golden writes no such row", shown)
+	}
+	notes := focusfile.ReadNotes(shown)
+	if notes.Priced == nil || notes.Priced.Quality != "assumed_usage" || notes.Priced.Reasons != "operating_system defaulted to Linux" || notes.Change == nil {
+		t.Errorf("the page's row reads back as %+v", notes)
+	}
+}

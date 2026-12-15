@@ -21,11 +21,14 @@ const (
 	priorNote          = "prior monthly cost "
 	changeNote         = "monthly change "
 	unmatchedNote      = "unmatched resources "
+	leftOutNote        = "components left out "
 	currencyStatedNote = "currency stated by the workflow"
 )
 
 var (
 	unmatchedPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8}) of (0|[1-9][0-9]{0,8})$`)
+	countPattern     = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)
+	pricedPattern    = regexp.MustCompile(`^Estimated from price bundle ([0-9a-f]{16}) \(manifest sha256 ([0-9a-f]{64})\), quality (complete|assumed_usage|defaulted_attribute|unsupported)(?:: (.+))?$`)
 	signedAmount     = regexp.MustCompile(`^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 )
 
@@ -38,20 +41,75 @@ type Notes struct {
 	// Resources counts the resources the estimate looked at, and Unmatched
 	// those it matched to no price. Both 0 when it states no count.
 	Resources, Unmatched int
+	// LeftOut counts the components of priced resources the estimate left
+	// out of its figure, 0 when it states no count.
+	LeftOut int
 	// CurrencyStated says the estimate names no currency, and the workflow
 	// stated it.
 	CurrencyStated bool
+	// Priced, when set, names the prices the figure came from and how much
+	// of it rests on what the plan states.
+	Priced *Priced
+}
+
+// Priced is the note of a figure Costroid priced from a price bundle: the
+// bundle, its manifest's SHA-256, the figure's quality, and the reasons for
+// it, as one sentence a person reads.
+type Priced struct {
+	BundleID, ManifestSHA256 string
+	// Quality is complete, assumed_usage, defaulted_attribute or unsupported.
+	Quality string
+	// Reasons say what the quality rests on, empty when it is complete.
+	Reasons string
+}
+
+// String is the note's sentence, as
+// "Estimated from price bundle 0123456789abcdef (manifest sha256 ...),
+// quality assumed_usage: operating_system defaulted to Linux".
+func (p Priced) String() string {
+	text := fmt.Sprintf("Estimated from price bundle %s (manifest sha256 %s), quality %s", p.BundleID, p.ManifestSHA256, p.Quality)
+	if p.Reasons != "" {
+		text += ": " + p.Reasons
+	}
+	return text
+}
+
+// ReadPriced reads the note's sentence back, nil when it does not read in
+// its one form.
+func ReadPriced(note string) *Priced {
+	parts := pricedPattern.FindStringSubmatch(note)
+	if parts == nil {
+		return nil
+	}
+	return &Priced{BundleID: parts[1], ManifestSHA256: parts[2], Quality: parts[3], Reasons: parts[4]}
 }
 
 // Describe writes ChargeDescription for an estimate of the resource id: the
 // id, then each note the estimate states.
 func (n Notes) Describe(id string) string {
-	notes := []string{resourceIDNote + id}
+	return n.describe(resourceIDNote + id)
+}
+
+// DescribeName writes ChargeDescription for an estimate of the resource
+// named, as a plan addresses it: the name, then each note the estimate
+// states.
+func (n Notes) DescribeName(name string) string {
+	return n.describe(resourceNameNote + name)
+}
+
+func (n Notes) describe(resource string) string {
+	notes := []string{resource}
+	if n.Priced != nil {
+		notes = append(notes, n.Priced.String())
+	}
 	if n.Prior != nil && n.Change != nil {
 		notes = append(notes, priorNote+n.Prior.String(), changeNote+n.Change.String())
 	}
 	if n.Resources > 0 {
 		notes = append(notes, fmt.Sprintf("%s%d of %d", unmatchedNote, n.Unmatched, n.Resources))
+	}
+	if n.LeftOut > 0 {
+		notes = append(notes, fmt.Sprintf("%s%d", leftOutNote, n.LeftOut))
 	}
 	if n.CurrencyStated {
 		notes = append(notes, currencyStatedNote)
@@ -74,6 +132,10 @@ func ReadNotes(description string) Notes {
 			change = readSigned(strings.TrimPrefix(note, changeNote), true)
 		case strings.HasPrefix(note, unmatchedNote):
 			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
+		case strings.HasPrefix(note, leftOutNote) && countPattern.MatchString(strings.TrimPrefix(note, leftOutNote)):
+			notes.LeftOut, _ = strconv.Atoi(strings.TrimPrefix(note, leftOutNote))
+		case notes.Priced == nil:
+			notes.Priced = ReadPriced(note)
 		}
 	}
 	if prior != nil && change != nil {

@@ -43,7 +43,7 @@ var computedFlags = map[string]func() []string{
 }
 
 // subcommandHelp are the commands that also answer help as a subcommand.
-var subcommandHelp = []string{"gateway", "keys", "egress", "app", "prices"}
+var subcommandHelp = []string{"gateway", "keys", "egress", "app", "prices", "infra"}
 
 // helpAfterFlags gives each command whose flag set lives in this package a
 // command line that sets one flag before help is asked for.
@@ -76,6 +76,7 @@ var helpAfterFlags = map[string][][]string{
 	"mcp":          {{"mcp", "--repo", "owner/name"}},
 	"emit-otlp":    {{"emit-otlp", "--rows", "rows.jsonl"}},
 	"app":          {{"app", "manifest", "--name", "Costroid"}, {"app", "create", "--name", "Costroid"}},
+	"infra":        {{"infra", "estimate", "--plan", "plan.json"}},
 	"prices": {
 		{"prices", "build", "--region", "eu-central-1"},
 		{"prices", "verify", "--trust-key", "prices.pub"},
@@ -1275,6 +1276,7 @@ var twoMeanings = map[string]map[string]string{
 		"init":       "the file to write the recipe to",
 		"gateway":    "the directory the key and the sealed request go to",
 		"prices":     "the directory the bundle goes to",
+		"infra":      "the rows file the estimate's rows are added to",
 		"demo":       "the file the recorded run's rows go to",
 	},
 	"--installation-id": {

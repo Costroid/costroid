@@ -1,0 +1,104 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ebs_volume
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick a volume's storage, IOPS and throughput prices
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVolume.html
+    retrieved: 2026-12-15
+    for: a volume's type defaults to gp2
+    quote: "Default: gp2"
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-15
+    for: gp3 includes 3,000 IOPS and 125 MB/s, and AWS's price list prices throughput per GiBps, 1,024 MiBps; io2 IOPS are priced in three tiers
+    quote: "3,000 IOPS and 125 MB/s at no charge ... for the first 32,000 IOPS, ... from 32,001 to 64,000 IOPS, and ... for IOPS greater than 64,000"
+not_priced:
+  - name: snapshots
+    reason: Snapshots are their own resources and are not priced yet.
+components:
+  - name: storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: attr("type", "gp2")
+    where_ends:
+      usageType: 'attr("type", "gp2") == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (attr("type", "gp2") == "io1" ? "piops" : attr("type", "gp2"))'
+    quantity: attr("size")
+  - name: gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: attr("type", "gp2") == "gp3" && attr("iops", 3000) > 3000
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: attr("iops") - 3000
+  - name: gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: attr("type", "gp2") == "gp3" && attr("throughput", 125) > 125
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: attr("throughput") - 125
+    times: "0.0009765625"
+  - name: io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: attr("type", "gp2") == "io1"
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: attr("iops")
+  - name: io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: attr("type", "gp2") == "io2"
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: math.least(attr("iops"), 32000)
+  - name: io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: attr("type", "gp2") == "io2" && attr("iops") > 32000
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: math.least(attr("iops") - 32000, 32000)
+  - name: io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: attr("type", "gp2") == "io2" && attr("iops") > 64000
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: attr("iops") - 64000

@@ -217,6 +217,13 @@ var wrongLines = map[string]map[string]any{
 		leftOut:     []string{"gateway", "keygen"},
 		oneTooMany:  []string{"gateway", "public-key", "extra"},
 	},
+	"infra": {
+		unknownFlag: []string{"infra", "estimate", "--plans", "plan.json"},
+		flagAlone:   []string{"infra", "estimate", "--plan"},
+		wrongForm:   []string{"infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--at", "tomorrow"},
+		leftOut:     []string{"infra", "estimate", "--plan", "plan.json"},
+		oneTooMany:  []string{"infra", "estimate", "--plan", "plan.json", "--prices", "prices", "extra"},
+	},
 	"prices": {
 		unknownFlag: []string{"prices", "build", "--regions", "eu-central-1"},
 		flagAlone:   []string{"prices", "build", "--out"},

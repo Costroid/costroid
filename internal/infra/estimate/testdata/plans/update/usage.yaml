@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_nat_gateway.main:
+    data_processed_gb: 100

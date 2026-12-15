@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_instance
+provider_version: 6.75.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick an instance's and a volume's price
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-ec2-vpc.html
+    retrieved: 2026-12-15
+    for: tenancy defaults to shared hardware
+    quote: "default: An instance launched into the VPC runs on shared hardware by default, unless you explicitly specify a different tenancy during instance launch."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_Placement.html
+    retrieved: 2026-12-15
+    for: the tenancy values
+    quote: "Valid Values: default | dedicated | host"
+usage:
+  operating_system:
+    kind: text
+    values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+not_priced:
+  - name: ebs block devices
+    reason: Volumes declared in ebs_block_device are not priced yet. Declare them as aws_ebs_volume to price them.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+  - name: public ipv4 address
+    reason: A public IPv4 address is priced on its own and is not priced yet.
+components:
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      Instance Type: attr("instance_type")
+      Operating System: usage("operating_system", "Linux")
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[attr("tenancy", "default")]'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: month_hours()
+  - name: root volume
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: attr("root_block_device[0].volume_type")
+    where_ends:
+      usageType: 'attr("root_block_device[0].volume_type") == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (attr("root_block_device[0].volume_type") == "io1" ? "piops" : attr("root_block_device[0].volume_type"))'
+    quantity: attr("root_block_device[0].volume_size")

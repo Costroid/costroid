@@ -357,6 +357,10 @@ License: http://www.apache.org/licenses/LICENSE-2.0`
 project at https://github.com/cespare/xxhash. A copy of the original
 license is provided below.`
 
+	// cel.dev/cel-go names, after the Apache License, the file it changed from
+	// Go's proto.Equal, under that code's BSD licence.
+	celGoEqualTitle = `The common/types/pb/equal.go modification of proto.Equal logic`
+
 	// github.com/pierrec/lz4 carries the LZ4 library's licence under the
 	// library's name.
 	lz4LibraryTitle = `LZ4 Library`

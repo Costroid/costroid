@@ -48,6 +48,12 @@ type StatedNotes struct {
 	Prior, Change *decimal.Decimal
 	// Resources and Unmatched add up the counts the rows state.
 	Resources, Unmatched int
+	// LeftOut adds up the components of priced resources the rows state
+	// were left out of their figures.
+	LeftOut int
+	// Qualities counts the rows Costroid priced from a price bundle by their
+	// quality, nil when no row was.
+	Qualities map[string]int
 	// CurrencyStated says a row's estimate named no currency, and the
 	// workflow stated it.
 	CurrencyStated bool
@@ -59,6 +65,13 @@ type StatedNotes struct {
 func (s *StatedNotes) add(notes focusfile.Notes) {
 	s.Resources += notes.Resources
 	s.Unmatched += notes.Unmatched
+	s.LeftOut += notes.LeftOut
+	if notes.Priced != nil {
+		if s.Qualities == nil {
+			s.Qualities = map[string]int{}
+		}
+		s.Qualities[notes.Priced.Quality]++
+	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
 	switch {
 	case notes.Prior == nil || notes.Change == nil:
@@ -347,7 +360,32 @@ func (f InfrastructureFigure) statedLine(shown bool) string {
 	case f.Stated.Unmatched > 1:
 		sentences = append(sentences, fmt.Sprintf("%d of %d resources are unmatched, and no figure here holds their cost.", f.Stated.Unmatched, f.Stated.Resources))
 	}
+	switch {
+	case f.Stated.LeftOut == 1:
+		sentences = append(sentences, "1 cost component of a priced resource is left out, and no figure here holds its cost.")
+	case f.Stated.LeftOut > 1:
+		sentences = append(sentences, fmt.Sprintf("%d cost components of priced resources are left out, and no figure here holds their cost.", f.Stated.LeftOut))
+	}
+	if counts := f.Stated.qualityCounts(); counts != "" {
+		sentences = append(sentences, "Rows by quality: "+counts+".")
+	}
 	return strings.Join(sentences, " ")
+}
+
+// qualities are the qualities of a priced row, in the order the comment
+// counts them.
+var qualities = []string{"complete", "assumed_usage", "defaulted_attribute", "unsupported"}
+
+// qualityCounts counts the priced rows by quality, as "complete 3,
+// assumed_usage 1", empty when no row was priced.
+func (s StatedNotes) qualityCounts() string {
+	var counts []string
+	for _, quality := range qualities {
+		if n := s.Qualities[quality]; n > 0 {
+			counts = append(counts, fmt.Sprintf("%s %d", quality, n))
+		}
+	}
+	return strings.Join(counts, ", ")
 }
 
 // estimateUnavailable is the line that says an estimate the workflow named was
