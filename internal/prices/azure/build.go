@@ -38,14 +38,11 @@ const (
 	providerName = "Microsoft"
 )
 
-// Services are the services a build reads when none is named: the first
-// families the estimator prices, by their serviceName, whose case the API
-// matches exactly.
-var Services = []string{
-	"Application Gateway", "Azure App Service", "Azure Database for MySQL", "Azure Database for PostgreSQL",
-	"Azure Kubernetes Service", "Bandwidth", "Load Balancer", "SQL Database", "Storage", "Virtual Machines",
-	"Virtual Network",
-}
+// Services are the services a build reads when none is named, by their
+// serviceName, whose case the API matches exactly. Only a name Microsoft's
+// own page on the API states is here: the page names Virtual Machines
+// alone. --service reads any other.
+var Services = []string{"Virtual Machines"}
 
 // Options say what to build.
 type Options struct {

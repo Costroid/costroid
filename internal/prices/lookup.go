@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -350,7 +351,7 @@ func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
 					}
 					terms[row.TermAttributes] = stated
 				}
-				if !termsHold(stated, q) || q.TierMinimum != "" && row.QuantityTierMinimum != q.TierMinimum {
+				if !termsHold(stated, row, q) || q.TierMinimum != "" && row.QuantityTierMinimum != q.TierMinimum {
 					continue
 				}
 				out = append(out, *row)
@@ -368,14 +369,24 @@ func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
 	return out, nil
 }
 
-func termsHold(stated map[string]string, q Query) bool {
+// termsHold says a row states every term asked for. PurchasePaymentModel is
+// matched against its own column where the row's term attributes do not
+// state it, as Azure's do not.
+func termsHold(stated map[string]string, row *Row, q Query) bool {
 	for key, value := range q.Term {
-		if stated[key] != value {
+		got, ok := stated[key]
+		if !ok && key == paymentModel && row.PurchasePaymentModel != nil {
+			got = *row.PurchasePaymentModel
+		}
+		if got != value {
 			return false
 		}
 	}
 	return true
 }
+
+// paymentModel is the FOCUS column a --term can name.
+const paymentModel = "PurchasePaymentModel"
 
 // holdsSet says a row group's column of set ids can hold one of sets: its
 // least and greatest id, from the column index parquet-go writes, enclose one.
@@ -454,6 +465,9 @@ func (g *groupIndex) ambiguous(rows []Row) (*Refusal, error) {
 		}
 		differing(differ, "", firstAttrs, attrs)
 		differing(differ, "term ", firstTerms, terms)
+		if _, stated := terms[paymentModel]; !stated && !reflect.DeepEqual(row.PurchasePaymentModel, first.PurchasePaymentModel) {
+			differ["term "+paymentModel] = true
+		}
 		if row.QuantityTierMinimum != first.QuantityTierMinimum {
 			differ["QuantityTierMinimum"] = true
 		}
