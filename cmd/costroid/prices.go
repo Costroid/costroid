@@ -321,6 +321,15 @@ func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string
 		if source.LeftOut > 0 {
 			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d Dev/Test %s left out", source.LeftOut, plural("price", int(source.LeftOut)))})
 		}
+		if source.Unread > 0 {
+			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d %s of a shape this build cannot read left out", source.Unread, plural("price", int(source.Unread)))})
+			for _, reason := range source.UnreadReasons {
+				table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", "left out: " + reason})
+			}
+			if more := source.Unread - int64(len(source.UnreadReasons)); more > 0 {
+				table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("left out: %d more, not named", more)})
+			}
+		}
 		if source.Note != "" {
 			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", source.Note})
 		}
@@ -358,6 +367,27 @@ func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string
 
 // printTable sets each column as wide as its widest cell. The last cell of a
 // row is never padded.
+// printMatches prints, under an ambiguous lookup's reason, each price named
+// with its value of the attributes that tell the prices apart, so that the
+// next --where or --term can name one. It prints up to ten attributes, and
+// "-" for one a price does not state.
+func printMatches(stdout io.Writer, refusal *prices.Refusal) {
+	columns := min(len(refusal.Deciding), 10)
+	if columns == 0 || len(refusal.Matches) == 0 {
+		return
+	}
+	// The empty first cell indents the table by two spaces.
+	table := [][]string{append([]string{""}, refusal.Deciding[:columns]...)}
+	for _, match := range refusal.Matches {
+		row := []string{""}
+		for _, value := range match.Values[:columns] {
+			row = append(row, cmp.Or(value, "-"))
+		}
+		table = append(table, row)
+	}
+	printTable(stdout, table)
+}
+
 func printTable(stdout io.Writer, table [][]string) {
 	widths := map[int]int{}
 	for _, row := range table {
@@ -521,6 +551,7 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	var refusal *prices.Refusal
 	if errors.As(err, &refusal) {
 		fmt.Fprintf(stdout, "no price: %s\n", refusal.Reason)
+		printMatches(stdout, refusal)
 		return true, nil
 	}
 	if err != nil {

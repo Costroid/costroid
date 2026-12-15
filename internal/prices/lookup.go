@@ -66,6 +66,16 @@ type Refusal struct {
 	// Deciding names the attributes whose values differ between the
 	// candidates, any of which would pick one.
 	Deciding []string
+	// Matches are up to ten of the prices that match, in SkuPriceId order,
+	// each with its value of every Deciding attribute.
+	Matches []Match
+}
+
+// Match is one price an ambiguous lookup matched: its id and its values of
+// the refusal's Deciding attributes, in their order, "" where it states none.
+type Match struct {
+	SkuPriceId string
+	Values     []string
 }
 
 func (r *Refusal) Error() string { return r.Reason }
@@ -473,6 +483,7 @@ func (g *groupIndex) ambiguous(rows []Row, more bool) (*Refusal, error) {
 	if err := json.Unmarshal([]byte(first.TermAttributes), &firstTerms); err != nil {
 		return nil, err
 	}
+	termsOf := make([]map[string]string, len(rows))
 	for n := range rows {
 		row := &rows[n]
 		ids[n] = row.SkuPriceId
@@ -484,6 +495,7 @@ func (g *groupIndex) ambiguous(rows []Row, more bool) (*Refusal, error) {
 		if err := json.Unmarshal([]byte(row.TermAttributes), &terms); err != nil {
 			return nil, err
 		}
+		termsOf[n] = terms
 		differing(differ, "", firstAttrs, attrs)
 		differing(differ, "term ", firstTerms, terms)
 		if _, stated := terms[paymentModel]; !stated && !reflect.DeepEqual(row.PurchasePaymentModel, first.PurchasePaymentModel) {
@@ -495,6 +507,29 @@ func (g *groupIndex) ambiguous(rows []Row, more bool) (*Refusal, error) {
 	}
 	slices.Sort(ids)
 	deciding := slices.Sorted(maps.Keys(differ))
+	order := make([]int, len(rows))
+	for n := range order {
+		order[n] = n
+	}
+	slices.SortFunc(order, func(a, b int) int { return strings.Compare(rows[a].SkuPriceId, rows[b].SkuPriceId) })
+	matches := make([]Match, 0, min(len(rows), namedCandidates))
+	for _, n := range order[:min(len(order), namedCandidates)] {
+		row := &rows[n]
+		match := Match{SkuPriceId: row.SkuPriceId, Values: make([]string, len(deciding))}
+		for i, key := range deciding {
+			switch term, isTerm := strings.CutPrefix(key, "term "); {
+			case key == "QuantityTierMinimum":
+				match.Values[i] = row.QuantityTierMinimum
+			case isTerm && term == paymentModel && termsOf[n][term] == "" && row.PurchasePaymentModel != nil:
+				match.Values[i] = *row.PurchasePaymentModel
+			case isTerm:
+				match.Values[i] = termsOf[n][term]
+			default:
+				match.Values[i] = parsed[row.AttrSetId][key]
+			}
+		}
+		matches = append(matches, match)
+	}
 	named := ids
 	if len(named) > namedCandidates {
 		named = append(slices.Clone(ids[:namedCandidates]), fmt.Sprintf("and %d more", len(ids)-namedCandidates))
@@ -510,7 +545,7 @@ func (g *groupIndex) ambiguous(rows []Row, more bool) (*Refusal, error) {
 		}
 		ids = nil
 	}
-	return &Refusal{Kind: Ambiguous, Reason: reason, Candidates: ids, Deciding: deciding}, nil
+	return &Refusal{Kind: Ambiguous, Reason: reason, Candidates: ids, Deciding: deciding, Matches: matches}, nil
 }
 
 // differing marks each key whose value differs between a and b.

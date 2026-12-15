@@ -122,7 +122,10 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 				return Result{}, err
 			}
 			group := into.Group(Provider, service, region, source.URL, b.classes)
-			if source.LeftOut, source.DuplicateRows, err = add(group, items, part, b.version); err != nil {
+			var c counts
+			c, err = add(group, items, part, b.version)
+			source.LeftOut, source.DuplicateRows, source.Unread, source.UnreadReasons = c.devTest, c.duplicates, c.unread, c.reasons
+			if err != nil {
 				return Result{}, fmt.Errorf("%s: %w", source.URL, err)
 			}
 			if err := group.Close(); err != nil {

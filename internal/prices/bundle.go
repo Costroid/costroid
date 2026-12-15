@@ -57,8 +57,14 @@ func NewBuilder(out string) (*Builder, error) {
 func (b *Builder) Finish(m Manifest, key *ecdsa.PrivateKey) (*Manifest, error) {
 	m.Schema, m.Focus, m.PricingCurrency = Schema, TheFocus, currencyUSD
 	// An empty list is written as [], never as null.
+	m.Sources = slices.Clone(m.Sources)
 	if m.Sources == nil {
 		m.Sources = []Source{}
+	}
+	for i := range m.Sources {
+		if m.Sources[i].UnreadReasons == nil {
+			m.Sources[i].UnreadReasons = []string{}
+		}
 	}
 	if m.Absent == nil {
 		m.Absent = []Absent{}
