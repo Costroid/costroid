@@ -28,6 +28,10 @@ Migrations run forward only. The service refuses a migration edited after it was
 
 At start the service waits for Postgres while it does not answer yet: its name does not resolve, it refuses the connection, or it says it is starting. It tries every 2 seconds for up to 110 seconds, and logs each try as `the database does not answer yet`, with the role, host and database it tried and what answered, never the password. Any other error, such as a password or a role Postgres refuses, or a migration that fails, stops it at once. At 110 seconds it stops on the last try's error. The chart's startup probe allows 120 seconds.
 
+### Upgrade
+
+Upgrade the service before the CLI or the Action that send it rows. A service refuses a `costroid/` tag that is newer than it is, and a later release may write one, as `costroid/uncached_unit_price` arrived with the prompt-cache figures. Such a row rejects the whole request with `422` `ROW_INVALID` and `a costroid/ tag this version does not define`, and nothing in it is stored. The `ingest` stage does not send refused rows again, so a run sent to an older service stays out of the ledger. Its rows are still in the run's `costroid-rows` artifact for the artifact's retention.
+
 ## Bind an owner by its id
 
 `--bind` names an SCM owner by the number its CI tokens state. A login can be given up, by a rename or a deleted account, and registered by someone else. The number stays with the account, so a binding by it follows the owner through a rename and never reaches whoever takes the login.
