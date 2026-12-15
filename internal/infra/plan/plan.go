@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // MaxBytes bounds the plan a reader takes: 256 MiB, far past the plan of any
@@ -28,6 +29,9 @@ type Plan struct {
 	// Partial says the plan is not the whole change: Terraform stated it
 	// incomplete or errored, or deferred some of its changes.
 	Partial bool
+	// Timestamp is when the plan was made, zero when it states none or a
+	// time that does not read.
+	Timestamp time.Time
 	// Resources are the managed resources the plan names, in its order.
 	Resources []Resource
 
@@ -83,6 +87,7 @@ type expression struct {
 type document struct {
 	FormatVersion    string           `json:"format_version"`
 	TerraformVersion string           `json:"terraform_version"`
+	Timestamp        string           `json:"timestamp"`
 	Complete         *bool            `json:"complete"`
 	Errored          bool             `json:"errored"`
 	ResourceChanges  []resourceChange `json:"resource_changes"`
@@ -161,6 +166,9 @@ func Parse(data []byte) (*Plan, error) {
 	}
 	for name, variable := range doc.Variables {
 		p.variables[name] = variable.Value
+	}
+	if stamp, err := time.Parse(time.RFC3339, doc.Timestamp); err == nil {
+		p.Timestamp = stamp.UTC()
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
 	for _, change := range doc.ResourceChanges {

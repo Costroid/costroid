@@ -80,6 +80,9 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 	}
 	if len(entries) > 0 {
 		entries[0].notes.Resources, entries[0].notes.Unmatched, entries[0].notes.LeftOut = len(r.Resources), unmatched, leftOut
+		if r.PricesAge > focusfile.StaleWarning {
+			entries[0].notes.PricesAge = r.PricesAge
+		}
 	}
 	rows := make([]focus.Row, 0, len(entries))
 	for _, e := range entries {
@@ -130,16 +133,29 @@ func (r *Result) tags(o RowOptions, part Priced) map[string]string {
 }
 
 // maxAddress bounds the resource address a row names, so the notes after
-// it fit in the row contract's 512 characters.
-const maxAddress = 256
+// it fit in the row contract's 512 characters. A longer address keeps its
+// first keptAddress characters, then "...#" and the first 12 hex digits of
+// the SHA-256 of the whole address, so two long addresses that share their
+// start still name two resources.
+const (
+	maxAddress  = 256
+	keptAddress = 240
+)
+
+// shortened is the address a row names.
+func shortened(address string) string {
+	if utf8.RuneCountInString(address) <= maxAddress {
+		return address
+	}
+	digest := sha256.Sum256([]byte(address))
+	return string([]rune(address)[:keptAddress]) + "...#" + hex.EncodeToString(digest[:])[:12]
+}
 
 // describe writes ChargeDescription. Past the row contract's 512
 // characters, it drops reasons from the end until it fits, and says how many
 // it dropped. No note holds the separator between notes.
 func describe(address string, notes focusfile.Notes, reasons []string) string {
-	if utf8.RuneCountInString(address) > maxAddress {
-		address = string([]rune(address)[:maxAddress-3]) + "..."
-	}
+	address = shortened(address)
 	clauses := make([]string, len(reasons))
 	for n, reason := range reasons {
 		clauses[n] = strings.ReplaceAll(reason, ";", ",")

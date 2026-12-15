@@ -74,6 +74,10 @@ type Refusal struct {
 	// Matches are up to ten of the prices that match, in SkuPriceId order,
 	// each with its value of every Deciding attribute.
 	Matches []Match
+	// Starts, for OutOfRange, is the earliest moment a matched price starts
+	// after the moment asked, when one does: the moment is before the
+	// prices the bundle holds.
+	Starts *time.Time
 }
 
 // SetAsideNote says how many Spot and Low Priority prices a lookup left out
@@ -243,7 +247,7 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 	}
 	switch {
 	case len(holding) == 0:
-		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%s match, and none holds at %s", count(len(matched), "price", "prices"), q.At.UTC().Format(TimeLayout))}
+		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%s match, and none holds at %s", count(len(matched), "price", "prices"), q.At.UTC().Format(TimeLayout)), Starts: firstStart(matched, q.At)}
 	case len(holding) > 1:
 		refusal, err := group.ambiguous(holding, false)
 		if err != nil {
@@ -736,6 +740,22 @@ func intersect(a, b []int32) []int32 {
 		}
 	}
 	return out
+}
+
+// firstStart answers the earliest start of the rows that start after at,
+// nil when none does.
+func firstStart(rows []Row, at time.Time) *time.Time {
+	var first *time.Time
+	for _, row := range rows {
+		if row.SkuPriceEffectiveStart == nil {
+			continue
+		}
+		start, err := ParseTime(*row.SkuPriceEffectiveStart)
+		if err == nil && at.Before(start) && (first == nil || start.Before(*first)) {
+			first = &start
+		}
+	}
+	return first
 }
 
 // holdsAt says the row's price is in effect at the moment: from its start,

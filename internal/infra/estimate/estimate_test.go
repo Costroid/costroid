@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -171,5 +172,19 @@ func TestTheInfrastructurePageQuotesAGoldenRow(t *testing.T) {
 	}
 	if notes := focusfile.ReadNotes(shown); !strings.Contains(shown, "quality assumed_usage: operating_system defaulted to Linux; ") || notes.Change == nil {
 		t.Errorf("the page's row reads back as %+v", notes)
+	}
+}
+
+func TestAValueEndsAfterTheLocationsPrefixAndNoOtherWord(t *testing.T) {
+	values := []string{"EUC1-LoadBalancerUsage", "EUC1-TS-LoadBalancerUsage", "EUC1-Outposts-LoadBalancerUsage", "EUC1-LCUUsage"}
+	if got := ending(slices.Clone(values), "LoadBalancerUsage"); !slices.Equal(got, []string{"EUC1-LoadBalancerUsage"}) {
+		t.Errorf("Frankfurt's values give %q", got)
+	}
+	virginia := []string{"LoadBalancerUsage", "TS-LoadBalancerUsage", "Outposts-LoadBalancerUsage"}
+	if got := ending(slices.Clone(virginia), "LoadBalancerUsage"); !slices.Equal(got, []string{"LoadBalancerUsage"}) {
+		t.Errorf("us-east-1's values, with no prefix, give %q", got)
+	}
+	if got := ending(slices.Clone(values), "TS-LoadBalancerUsage"); !slices.Equal(got, []string{"EUC1-TS-LoadBalancerUsage"}) {
+		t.Errorf("a suffix of two words gives %q", got)
 	}
 }

@@ -58,6 +58,9 @@ type StatedNotes struct {
 	// CurrencyStated says a row's estimate named no currency, and the
 	// workflow stated it.
 	CurrencyStated bool
+	// PricesAge is the most days by which a row's prices are older than its
+	// plan, when a row states it.
+	PricesAge int
 	// unstated says a row of the figure states no prior cost or no change.
 	unstated bool
 }
@@ -74,6 +77,7 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 		s.Qualities[quality]++
 	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
+	s.PricesAge = max(s.PricesAge, notes.PricesAge)
 	switch {
 	case notes.Prior == nil || notes.Change == nil:
 		s.unstated, s.Prior, s.Change = true, nil, nil
@@ -369,12 +373,18 @@ func (f InfrastructureFigure) statedLine(shown bool) string {
 	}
 	switch {
 	case f.Stated.LeftOut == 1:
-		sentences = append(sentences, "1 cost component of a priced resource is left out, and no figure here holds its cost.")
+		sentences = append(sentences, "1 cost component of a priced resource is left out, and no figure here holds its cost. The estimate's log names it, with its unit price when only its quantity is missing.")
 	case f.Stated.LeftOut > 1:
-		sentences = append(sentences, fmt.Sprintf("%d cost components of priced resources are left out, and no figure here holds their cost.", f.Stated.LeftOut))
+		sentences = append(sentences, fmt.Sprintf("%d cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each, with its unit price when only its quantity is missing.", f.Stated.LeftOut))
 	}
 	if counts := f.Stated.qualityCounts(); counts != "" {
 		sentences = append(sentences, "Rows by quality: "+counts+".")
+	}
+	switch {
+	case f.Stated.PricesAge > focusfile.Stale:
+		sentences = append(sentences, fmt.Sprintf("The prices are stale: they are from price lists published %d days before the plan.", f.Stated.PricesAge))
+	case f.Stated.PricesAge > focusfile.StaleWarning:
+		sentences = append(sentences, fmt.Sprintf("The prices are from price lists published %d days before the plan.", f.Stated.PricesAge))
 	}
 	return strings.Join(sentences, " ")
 }

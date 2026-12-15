@@ -40,6 +40,15 @@ type Result struct {
 	// says the bundle's signature was not checked, and why.
 	BundleID, ManifestSHA256, Unsigned string
 	Resources                          []Resource
+	// Early counts the parts left out because the moment priced is before
+	// their prices start, and FirstStart is the earliest of those starts.
+	Early      int
+	FirstStart time.Time
+	// PricesFrom is when the oldest price list the bundle read was
+	// published, and PricesAge the whole days by which it is older than the
+	// plan: the plan's timestamp, or the moment priced when it states none.
+	PricesFrom time.Time
+	PricesAge  int
 }
 
 // Resource is one resource of the plan.
@@ -74,6 +83,10 @@ type LeftOut struct {
 	// Reason says why. A part whose quantity no one gave states its unit
 	// price, as "USD 0.045 per unit GB", so the person can weigh it.
 	Reason string
+
+	// starts is when the part's price starts, when the moment priced is
+	// before it.
+	starts time.Time
 }
 
 // providers maps a plan's provider source to the price bundle's provider.
@@ -92,6 +105,11 @@ func Run(o Options) (*Result, error) {
 		r.Unsigned = "the prices come from an unsigned bundle"
 	case !o.Bundle.Checked:
 		r.Unsigned = "the prices come from a bundle whose signature was not checked: no trust key was named"
+	}
+	r.PricesFrom = published(o.Bundle.Manifest)
+	planned := cmp.Or(o.Plan.Timestamp, o.At)
+	if !r.PricesFrom.IsZero() && planned.After(r.PricesFrom) {
+		r.PricesAge = int(planned.Sub(r.PricesFrom) / (24 * time.Hour))
 	}
 	for _, resource := range o.Plan.Resources {
 		priced, err := r.price(o, resource)
@@ -143,6 +161,12 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			switch {
 			case left != nil && side.after:
 				out.LeftOut = append(out.LeftOut, *left)
+				if !left.starts.IsZero() {
+					r.Early++
+					if r.FirstStart.IsZero() || left.starts.Before(r.FirstStart) {
+						r.FirstStart = left.starts
+					}
+				}
 			case left != nil:
 			case priced.Quantity.Sign() == 0:
 				// A part of no quantity costs nothing and is no row; a
@@ -172,6 +196,20 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		out.Unsupported = strings.Join(reasons, "; ")
 	}
 	return out, nil
+}
+
+// published answers when the oldest price list a bundle read was
+// published, or retrieved when its provider states no publication: zero when
+// the manifest states neither.
+func published(m *prices.Manifest) time.Time {
+	var oldest time.Time
+	for _, source := range m.Sources {
+		stamp, err := prices.ParseTime(cmp.Or(source.PublicationDate, source.RetrievedAt))
+		if err == nil && (oldest.IsZero() || stamp.Before(oldest)) {
+			oldest = stamp
+		}
+	}
+	return oldest
 }
 
 // regionOf answers the region of one side of a resource: the region the
@@ -215,7 +253,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		if err != nil {
 			return leave(err.Error())
 		}
-		matches := slices.DeleteFunc(values, func(v string) bool { return !strings.HasSuffix(v, "-"+suffix) })
+		matches := ending(values, suffix)
 		if len(matches) != 1 {
 			return leave(fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix))
 		}
@@ -228,6 +266,10 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave("no one price matches, and the attributes that pick it are sensitive, so none is named")
 	case errors.As(err, &refusal) && refusal.Kind == prices.NoShard:
 		return leave(refusal.Reason + built(provider, part.Service, location))
+	case errors.As(err, &refusal) && refusal.Starts != nil:
+		priced, left := leave(refusal.Reason)
+		left.starts = *refusal.Starts
+		return priced, left
 	case errors.As(err, &refusal):
 		return leave(refusal.Reason)
 	case err != nil:
@@ -259,6 +301,20 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
 		Quality: part.Quality, Reasons: part.Reasons,
 	}, nil
+}
+
+// ending answers the values that are suffix after a location's prefix, as
+// EUC1-NatGateway-Hours is NatGateway-Hours in eu-central-1. AWS writes no
+// prefix in us-east-1, so a value that is suffix itself wins. A value with a
+// word between, as EUC1-TS-LoadBalancerUsage, is another price.
+func ending(values []string, suffix string) []string {
+	if slices.Contains(values, suffix) {
+		return []string{suffix}
+	}
+	return slices.DeleteFunc(values, func(v string) bool {
+		_, rest, cut := strings.Cut(v, "-")
+		return !cut || rest != suffix
+	})
 }
 
 // maxScale is the digits after the point an amount of the row contract holds.

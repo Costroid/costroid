@@ -147,9 +147,11 @@ type Component struct {
 	When string `yaml:"when"`
 	// Where maps a price list attribute to a CEL text its value must equal.
 	Where map[string]string `yaml:"where"`
-	// WhereEnds maps a price list attribute to a CEL text its value must end
-	// with, after a hyphen, as AWS's usageType ends after its location's
-	// prefix: the one value of the price list that does is asked for.
+	// WhereEnds maps a price list attribute to a CEL text its value must be
+	// after the location's prefix, as AWS writes EUC1-NatGateway-Hours in
+	// eu-central-1 and NatGateway-Hours, with no prefix, in us-east-1: the
+	// one value of the price list that is the text, after one word and a
+	// hyphen or with none, is asked for.
 	WhereEnds map[string]string `yaml:"where_ends"`
 	// Quantity is a CEL int: how many units a month. A usage number with a
 	// fraction can be a quantity only on its own, as usage("data_gb"): CEL

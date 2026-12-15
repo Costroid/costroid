@@ -32,6 +32,24 @@ func TestADescriptionPastTheContractDropsReasonsFromTheEnd(t *testing.T) {
 	}
 }
 
+func TestTwoLongAddressesThatShareTheirStartNameTwoResources(t *testing.T) {
+	notes := focusfile.Notes{Priced: &focusfile.Priced{BundleID: "0123456789abcdef", ManifestSHA256: strings.Repeat("a", 64), Quality: "complete"}}
+	start := "module.edge." + strings.Repeat("x", 280)
+	a := focusfile.Resource(describe(start+`["a"]`, notes, nil))
+	b := focusfile.Resource(describe(start+`["b"]`, notes, nil))
+	if a == b {
+		t.Fatalf("two addresses read back as one name: %s", a)
+	}
+	for _, name := range []string{a, b} {
+		if utf8.RuneCountInString(name) != keptAddress+16 || !strings.HasPrefix(name, start[:keptAddress]+"...#") {
+			t.Errorf("a long address reads back as %q", name)
+		}
+	}
+	if short := focusfile.Resource(describe("aws_instance.web", notes, nil)); short != "aws_instance.web" {
+		t.Errorf("a short address reads back as %q", short)
+	}
+}
+
 func TestAResourceInALocalZoneIsPricedThereAndAnUnknownZoneInItsRegion(t *testing.T) {
 	f := newFixture(t)
 	result, _ := f.run(t, "testdata/plans/istanbul")

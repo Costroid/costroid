@@ -48,6 +48,24 @@ func TestThePricedNoteIsASentenceForPeople(t *testing.T) {
 	}
 }
 
+// TestThePricesAgeIsANoteOnlyPastTheWarning holds the note of prices older
+// than their plan: written past StaleWarning days, read back only in its one
+// form and past the same bound.
+func TestThePricesAgeIsANoteOnlyPastTheWarning(t *testing.T) {
+	if text := (Notes{PricesAge: StaleWarning}).DescribeName("a.b"); strings.Contains(text, "older") {
+		t.Errorf("%d days gave a note: %s", StaleWarning, text)
+	}
+	text := Notes{PricesAge: 91}.DescribeName("a.b")
+	if text != "resource name a.b; prices 91 days older than the plan" || ReadNotes(text).PricesAge != 91 {
+		t.Errorf("91 days: %s reads back as %+v", text, ReadNotes(text))
+	}
+	for _, other := range []string{"prices 35 days older than the plan", "prices 036 days older than the plan", "prices -40 days older than the plan", "prices 40 days older than the plan!"} {
+		if read := ReadNotes("resource name a.b; " + other); read.PricesAge != 0 {
+			t.Errorf("%q read as %+v", other, read)
+		}
+	}
+}
+
 // TestANameCannotAddANote names a resource by a key a pull request chooses,
 // written to read as notes. Its semicolons are written as commas, so the
 // notes read back are the estimate's own and the name reads back whole.

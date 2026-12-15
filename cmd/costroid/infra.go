@@ -225,6 +225,20 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		cli.Say(stderr, "costroid: note: %s\n", result.Unsigned)
 	}
 	sayLeftOut(stderr, result)
+	if result.Early > 0 {
+		verb := "start"
+		if result.Early == 1 {
+			verb = "starts"
+		}
+		cli.Say(stderr, "costroid: --at %s is before %s of price bundle %s %s, the first on %s: those parts are left out. Build the bundle from an older price list, or move --at\n",
+			moment.Format(prices.TimeLayout), count(result.Early, "price", "prices"), result.BundleID, verb, result.FirstStart.Format("2006-01-02"))
+	}
+	switch {
+	case result.PricesAge > focusfile.Stale:
+		fmt.Fprintf(stderr, "costroid: warning: the prices are stale: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
+	case result.PricesAge > focusfile.StaleWarning:
+		fmt.Fprintf(stderr, "costroid: warning: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again for today's prices\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
+	}
 	if *out == "" {
 		printEstimate(stdout, result)
 		return nil

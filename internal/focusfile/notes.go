@@ -26,6 +26,18 @@ const (
 	currencyStatedNote = "currency stated by the workflow"
 )
 
+// pricesAge is the note of an estimate whose prices are older than its
+// plan by more than StaleWarning days.
+var pricesAge = regexp.MustCompile(`^prices ([1-9][0-9]{0,5}) days older than the plan$`)
+
+// StaleWarning and Stale are the days by which an estimate's prices may be
+// older than its plan before the comment says so, and before it says they
+// are stale.
+const (
+	StaleWarning = 35
+	Stale        = 90
+)
+
 var (
 	unmatchedPattern = regexp.MustCompile(`^(0|[1-9][0-9]{0,8}) of (0|[1-9][0-9]{0,8})$`)
 	countPattern     = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)
@@ -47,6 +59,9 @@ type Notes struct {
 	// CurrencyStated says the estimate names no currency, and the workflow
 	// stated it.
 	CurrencyStated bool
+	// PricesAge is the days by which the prices are older than the plan,
+	// when that is more than StaleWarning, and 0 otherwise.
+	PricesAge int
 	// Priced, when set, names the prices the figure came from and how much
 	// of it rests on what the plan states, in a sentence for people. The
 	// row's tags state both for code, and ReadNotes does not read it back.
@@ -105,6 +120,9 @@ func (n Notes) describe(resource string) string {
 	if n.CurrencyStated {
 		notes = append(notes, currencyStatedNote)
 	}
+	if n.PricesAge > StaleWarning {
+		notes = append(notes, fmt.Sprintf("prices %d days older than the plan", n.PricesAge))
+	}
 	return strings.Join(notes, noteSeparator)
 }
 
@@ -125,6 +143,10 @@ func ReadNotes(description string) Notes {
 			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
 		case strings.HasPrefix(note, leftOutNote) && countPattern.MatchString(strings.TrimPrefix(note, leftOutNote)):
 			notes.LeftOut, _ = strconv.Atoi(strings.TrimPrefix(note, leftOutNote))
+		case pricesAge.MatchString(note):
+			if days, _ := strconv.Atoi(pricesAge.FindStringSubmatch(note)[1]); days > StaleWarning {
+				notes.PricesAge = days
+			}
 		}
 	}
 	if prior != nil && change != nil {
