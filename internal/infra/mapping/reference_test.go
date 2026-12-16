@@ -425,3 +425,18 @@ func TestWhereEndingReachesThePart(t *testing.T) {
 		}
 	}
 }
+
+// TestATierMinimumGoesWithThePart carries the tier a component names to
+// the part, for the estimate's query; a component that names none asks for
+// no tier.
+func TestATierMinimumGoesWithThePart(t *testing.T) {
+	for fields, want := range map[[2]string]string{
+		{`quantity: "1"`, `tier_minimum: "3000"`}: "3000",
+		{`quantity: "1"`, `times: "1"`}:           "",
+	} {
+		m := mustLoad(t, `where: {Kind: '"x"'}`, fields[0], fields[1])
+		if part := evaluate(t, m, `{"size": 1}`, `{}`, nil); part.TierMinimum != want {
+			t.Errorf("%v: the part asks for tier %q, want %q", fields, part.TierMinimum, want)
+		}
+	}
+}

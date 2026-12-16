@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-16
     for: the throughput a Premium SSD v2 disk includes
     quote: "All Premium SSD v2 disks have a baseline throughput of 125 MB/s that is free of charge."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: a Premium SSD v2 disk's IOPS and throughput are each stated in two tiers, the first free, the second from the free baseline
+    quote: 'meterName "Premium LRS Provisioned IOPS", tierMinimumUnits 0 and 3000; meterName "Premium LRS Provisioned Throughput (MBps)", tierMinimumUnits 0 and 125'
   - url: https://azure.microsoft.com/en-us/pricing/details/managed-disks/
     retrieved: 2026-12-16
     for: the bursting enablement fee of a Premium SSD of P30 and larger
@@ -139,6 +143,7 @@ components:
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned IOPS"'
+    tier_minimum: "3000"
     quantity: (attr("disk_iops_read_write") - 3000) * month_hours()
   - name: premium ssd v2 throughput
     service: Storage
@@ -149,6 +154,7 @@ components:
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned Throughput (MBps)"'
+    tier_minimum: "125"
     quantity: (attr("disk_mbps_read_write") - 125) * month_hours()
   - name: ultra capacity
     service: Storage

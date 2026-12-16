@@ -106,6 +106,8 @@ func TestAMappingWithATypeErrorOrAnUnknownNameIsRefusedAtLoad(t *testing.T) {
 		{[]string{where, `quantity: undeclared_function(1)`}, `undeclared reference`},
 		{[]string{where, `quantity: 1.5`}, `is a double`},
 		{[]string{where, `quantity: "1"`, `times: "-2"`}, `is not a decimal above 0`},
+		{[]string{where, `quantity: "1"`, `tier_minimum: "-1"`}, `is not a decimal of 0 or above`},
+		{[]string{where, `quantity: "1"`, `tier_minimum: "3e3"`}, `is not a decimal of 0 or above`},
 		{[]string{where, `quantity: attr("kind")`}, `is a string, and it must be a int`},
 		{[]string{`where: {Kind: 'attr("size")'}`, `quantity: "1"`}, `is a int, and it must be a string`},
 		{[]string{where, `when: attr("size")`, `quantity: "1"`}, `is a int, and it must be a bool`},
