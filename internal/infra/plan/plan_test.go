@@ -406,3 +406,82 @@ func TestReferringCountsTheResourcesThatReferToOne(t *testing.T) {
 		t.Errorf("with an instance that refers to one of a list, the cluster counts %d instances", got)
 	}
 }
+
+// chainPlan chains a Gateway load balancer to two frontends of one load
+// balancer and to a network interface, and holds a load balancer whose
+// frontend names a gateway the plan passes in, which it cannot resolve.
+const chainPlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "azurerm_lb.gateway", "mode": "managed", "type": "azurerm_lb", "provider_name": "registry.terraform.io/hashicorp/azurerm",
+  "change": {"actions": ["create"], "after": {"sku": "Gateway"}, "after_unknown": {"id": true}}},
+ {"address": "azurerm_lb.web", "mode": "managed", "type": "azurerm_lb", "provider_name": "registry.terraform.io/hashicorp/azurerm",
+  "change": {"actions": ["create"], "after": {"sku": "Standard"}, "after_unknown": {"id": true}}},
+ {"address": "azurerm_network_interface.vm", "mode": "managed", "type": "azurerm_network_interface", "provider_name": "registry.terraform.io/hashicorp/azurerm",
+  "change": {"actions": ["create"], "after": {"name": "vm"}, "after_unknown": {"id": true}}},
+ {"address": "azurerm_lb.elsewhere", "mode": "managed", "type": "azurerm_lb", "provider_name": "registry.terraform.io/hashicorp/azurerm",
+  "change": {"actions": ["create"], "after": {"sku": "Standard"}, "after_unknown": {"id": true}}}
+],
+"configuration": {"root_module": {"resources": [
+ {"address": "azurerm_lb.gateway", "mode": "managed", "type": "azurerm_lb", "name": "gateway", "expressions": {"sku": {"constant_value": "Gateway"}}},
+ {"address": "azurerm_lb.web", "mode": "managed", "type": "azurerm_lb", "name": "web", "expressions": {"frontend_ip_configuration": [
+  {"gateway_load_balancer_frontend_ip_configuration_id": {"references": ["azurerm_lb.gateway.frontend_ip_configuration[0].id", "azurerm_lb.gateway.frontend_ip_configuration[0]", "azurerm_lb.gateway.frontend_ip_configuration", "azurerm_lb.gateway"]}},
+  {"name": {"constant_value": "plain"}},
+  {"gateway_load_balancer_frontend_ip_configuration_id": {"references": ["azurerm_lb.gateway.frontend_ip_configuration[0].id", "azurerm_lb.gateway"]}}]}},
+ {"address": "azurerm_network_interface.vm", "mode": "managed", "type": "azurerm_network_interface", "name": "vm", "expressions": {"ip_configuration": [
+  {"gateway_load_balancer_frontend_ip_configuration_id": {"references": ["azurerm_lb.gateway.frontend_ip_configuration[0].id", "azurerm_lb.gateway"]}}]}}
+]}}}`
+
+// name is the name attribute of an object, empty when it has none.
+func name(o Object) string {
+	v, err := o.Get("name")
+	if err != nil {
+		return ""
+	}
+	text, _ := v.Raw.(string)
+	return text
+}
+
+// TestReferringCountsEachBlockThatRefersToOne counts a Gateway load
+// balancer's chains: each frontend block that names it counts, a block that
+// names none does not, nor one that names a resource of another type, and a
+// block whose reference the plan does not resolve leaves the count not told.
+func TestReferringCountsEachBlockThatRefersToOne(t *testing.T) {
+	p, err := Parse([]byte(chainPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(address string) Resource {
+		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+	}
+	const frontends = "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id"
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_lb", frontends, true); got != 2 || !known {
+		t.Errorf("the gateway counts %d frontends, %v, want 2", got, known)
+	}
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); got != 1 || !known {
+		t.Errorf("the gateway counts %d network interfaces, %v, want 1", got, known)
+	}
+	if got, known := p.Referring(at("azurerm_lb.web"), "azurerm_lb", frontends, true); got != 0 || !known {
+		t.Errorf("the web load balancer counts %d frontends, %v, want 0", got, known)
+	}
+	if found, known := p.Referrers(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); len(found) != 1 || !known || name(found[0]) != "vm" {
+		t.Errorf("the gateway's network interfaces are %v, %v", found, known)
+	}
+	unresolved := strings.Replace(chainPlan, `"name": "vm", "expressions": {"ip_configuration": [`, `"name": "vm", "expressions": {"ip_configuration": [
+  {"gateway_load_balancer_frontend_ip_configuration_id": {"references": ["var.gateway"]}},`, 1)
+	if p, err = Parse([]byte(unresolved)); err != nil {
+		t.Fatal(err)
+	}
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); known {
+		t.Errorf("with a block that names a variable, the gateway counts %d network interfaces", got)
+	}
+	// A block that names a resource of the plan of another type refers to
+	// that resource, which the plan knows, and not to this one.
+	other := strings.Replace(chainPlan, `"name": "vm", "expressions": {"ip_configuration": [`, `"name": "vm", "expressions": {"ip_configuration": [
+  {"gateway_load_balancer_frontend_ip_configuration_id": {"references": ["azurerm_network_interface.vm.id", "azurerm_network_interface.vm"]}},`, 1)
+	if p, err = Parse([]byte(other)); err != nil {
+		t.Fatal(err)
+	}
+	if got, known := p.Referring(at("azurerm_lb.gateway"), "azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id", true); got != 1 || !known {
+		t.Errorf("with a block that names a network interface, the gateway counts %d network interfaces, %v, want 1", got, known)
+	}
+}

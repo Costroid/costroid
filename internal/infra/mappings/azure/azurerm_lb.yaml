@@ -30,11 +30,10 @@ usage:
     kind: number
     unit: GB
     description: The gigabytes the load balancer processes in a month, inbound and outbound.
-  chains:
-    kind: number
-    unit: chains
-    description: The load balancer frontends a Gateway load balancer is chained to.
 not_priced:
+  - name: chains outside the plan
+    when: attr("sku", "Basic") == "Gateway" && referred_by("azurerm_lb", "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id") + referred_by("azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id") == 0
+    reason: No load balancer frontend or network interface in the plan is chained to this Gateway load balancer. A chain from outside the plan is billed by the hour and is not priced.
   - name: basic load balancer
     when: attr("sku", "Basic") == "Basic"
     reason: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it.
@@ -90,4 +89,4 @@ components:
     where:
       productName: '"Load Balancer"'
       meterName: '"Gateway Chain"'
-    quantity: usage("chains") * month_hours()
+    quantity: (referred_by("azurerm_lb", "frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id") + referred_by("azurerm_network_interface", "ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id")) * month_hours()

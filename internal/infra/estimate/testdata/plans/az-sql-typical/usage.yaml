@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_mssql_database.orders:
+    backup_storage_gb: 40
+  azurerm_mssql_database.ledger:
+    backup_storage_gb: 120
+  azurerm_mssql_database.catalog:
+    backup_storage_gb: 10
+    ltr_backup_gb: 300
+  azurerm_mssql_database.events:
+    storage_gb: 750
+  azurerm_mssql_database.reports:
+    backup_storage_gb: 5

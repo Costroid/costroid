@@ -24,6 +24,18 @@ sources:
     retrieved: 2026-12-16
     for: a VM with Ultra Disk compatibility and no Ultra Disk pays a reservation charge
     quote: "The reservation charge is only imposed if you enabled Ultra Disk capability on the VM without an attached Ultra Disk."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/vm-naming-conventions
+    retrieved: 2026-12-16
+    for: a size's name states its vCPUs after the family letters, and a constrained size its active vCPUs after a hyphen
+    quote: "# of vCPUs | Denotes the number of vCPUs of the VM"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/constrained-vcpu
+    retrieved: 2026-12-16
+    for: a constrained size's name states its active vCPUs after a hyphen
+    quote: "These new VM sizes have a suffix that specifies the number of available vCPUs to make them easier for you to identify."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the reservation charge of Ultra Disk compatibility is stated for each vCPU, by the hour
+    quote: 'productName "Ultra Disks", skuName "Ultra LRS", meterName "Ultra LRS Reservation per vCPU Provisioned", unitOfMeasure "1/Hour"'
   - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hybrid-use-benefit-licensing
     retrieved: 2026-12-16
     for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
@@ -76,8 +88,8 @@ tables:
       S: Standard HDD Managed Disks
 not_priced:
   - name: ultra disk compatibility
-    when: attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false)
-    reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached. Whether one is attached is not priced yet.
+    when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
+    reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
   - name: unmanaged os disk
@@ -125,3 +137,14 @@ components:
       meterName: 'table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] == "S" ? 32 : 4, attr("storage_os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_os_disk[0].managed_disk_type", "").split("_")[1] + " Disk Operations"'
     quantity: usage("os_disk_transactions")
     times: "0.0001"
+  - name: ultra disk compatibility
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Hours
+    when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0'
+    where:
+      productName: '"Ultra Disks"'
+      skuName: '"Ultra LRS"'
+      meterName: '"Ultra LRS Reservation per vCPU Provisioned"'
+    quantity: '1 * cel.bind(n, attr("vm_size").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'

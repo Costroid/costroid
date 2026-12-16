@@ -1,0 +1,234 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_mssql_database
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27SQL%20Database%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a database's prices, read from the API; General Purpose and Business Critical state a price for each size, Hyperscale and serverless a price for one vCore, and a DTU objective a price a day
+    quote: 'productName "SQL Database Single/Elastic Pool General Purpose - Compute Gen5", skuName "2 vCore" and "2 vCore Zone Redundancy", meterName "vCore" and "Zone Redundancy vCore"; productName "SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5", skuName "1 vCore"; productName "SQL Database General Purpose - Serverless - Compute Gen5", skuName "1 vCore"; productName "SQL Database Single Standard", skuName "S0" and "S4", unitOfMeasure "1/Day"; productName "SQL Database Single/Elastic Pool General Purpose - Storage", meterName "General Purpose Data Stored"; productName "SQL Database Single/Elastic Pool PITR Backup Storage", skuName "Backup RA-GRS"; productName "SQL Database - LTR Backup Storage"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
+    retrieved: 2026-12-16
+    for: General Purpose zone redundancy costs more, and the API states no price without the SQL licence
+    quote: "Zone redundancy in General Purpose incurs an additional cost"
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale
+    retrieved: 2026-12-16
+    for: Hyperscale is billed for each vCore of each replica, and for storage as allocated
+    quote: "vCore for each replica, allocated data storage, and backup storage are charged. IOPS aren't charged."
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/serverless-tier-overview
+    retrieved: 2026-12-16
+    for: a serverless database is billed for the vCores it uses, never fewer than its minimum while it runs, and nothing while paused
+    quote: "The amount of compute billed is the maximum of CPU used and memory used each second."
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/automated-backups-overview
+    retrieved: 2026-12-16
+    for: backup storage up to the database's maximum size is free, and a DTU database's backups are in its price
+    quote: "For vCore databases in Azure SQL Database, the storage that each type of backup consumes is reported on separate metrics"
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/resource-limits-dtu-single-databases
+    retrieved: 2026-12-16
+    for: the storage each DTU objective includes in its price, past which extra storage is billed
+    quote: "Included storage (GB): Basic 2; S0 to S12 250; P1 to P6 500; P11 and P15 4096"
+location: ref_attr("server_id", "azurerm_mssql_server", "location").lowerAscii().replace(" ", "")
+usage:
+  vcore_hours:
+    kind: number
+    unit: vCore-hours
+    description: The vCore-hours a serverless database is billed for in a month, past its minimum while it runs and none while paused.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data a Hyperscale database allocates on average in a month.
+  backup_storage_gb:
+    kind: number
+    unit: GB
+    description: The point-in-time backup storage a vCore database keeps past the free amount, its maximum data size, in GB a month.
+  ltr_backup_gb:
+    kind: number
+    unit: GB
+    description: The long-term retention backups a database keeps, in GB a month.
+tables:
+  compute:
+    description: The compute product of each vCore service tier on standard-series (Gen5) hardware.
+    values:
+      GP: SQL Database Single/Elastic Pool General Purpose - Compute Gen5
+      BC: SQL Database Single/Elastic Pool Business Critical - Compute Gen5
+      HS: SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5
+  storage:
+    description: The storage product and skuName of each vCore service tier priced by its maximum size.
+    values:
+      GP: SQL Database Single/Elastic Pool General Purpose - Storage|General Purpose
+      GPZR: SQL Database Single/Elastic Pool General Purpose - Storage|General Purpose Zone Redundancy
+      BC: SQL Database Single/Elastic Pool Business Critical - Storage|Business Critical
+  dtu:
+    description: The product of each DTU service tier, by the objective's first letter, and the skuName of Basic.
+    values:
+      B: SQL Database Single Basic
+      S: SQL Database Single Standard
+      P: SQL Database Single Premium
+  dtu_included:
+    description: The storage in GB each DTU objective includes in its price.
+    values:
+      Basic: "2"
+      S0: "250"
+      S1: "250"
+      S2: "250"
+      S3: "250"
+      S4: "250"
+      S6: "250"
+      S7: "250"
+      S9: "250"
+      S12: "250"
+      P1: "500"
+      P2: "500"
+      P4: "500"
+      P6: "500"
+      P11: "4096"
+      P15: "4096"
+  backup:
+    description: The redundancy each storage_account_type of backups is named by in a price's skuName.
+    values:
+      Geo: RA-GRS
+      GeoZone: RA-GZRS
+      Local: LRS
+      Zone: ZRS
+not_priced:
+  - name: sku not known
+    when: '!configured("elastic_pool_id") && !known("sku_name")'
+    reason: The database's sku_name is not known until apply, or is left to Azure, and it decides every part of the price. It is not priced.
+  - name: hardware not priced
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() >= 3 && s[0] in ["GP", "BC", "HS"] && !(s[s.size() - 2] == "Gen5"))'
+    reason: Only standard-series (Gen5) hardware is priced yet. Other hardware, as premium-series or DC-series, has products of its own.
+  - name: hyperscale backup
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_")'
+    reason: Hyperscale backups are billed by a method of their own, which is not read yet.
+  - name: hyperscale serverless
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_S_")'
+    reason: A serverless Hyperscale database is billed for the vCores it uses on each replica, which is not priced yet.
+  - name: elastic pool objective
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name") == "ElasticPool"'
+    reason: The objective ElasticPool places the database in a pool, which elastic_pool_id names; the pool pays.
+components:
+  - name: compute
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    where:
+      productName: table("compute")[attr("sku_name").split("_")[0]]
+      skuName: attr("sku_name").split("_")[2] + " vCore"
+      meterName: '"vCore"'
+    quantity: month_hours()
+  - name: compute with hybrid benefit
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC", "HS"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") == "BasePrice"'
+    where:
+      productName: table("compute")[attr("sku_name").split("_")[0]]
+      skuName: 'attr("sku_name").startsWith("HS_") ? "1 vCore" : attr("sku_name").split("_")[2] + " vCore"'
+      meterName: '"vCore"'
+    left_out: With Azure Hybrid Benefit the database pays compute without the SQL Server licence, and the price list states no price without it; the price shown includes the licence
+  - name: zone redundancy
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("GP_Gen5_") && attr("zone_redundant", false)'
+    where:
+      productName: table("compute")["GP"]
+      skuName: attr("sku_name").split("_")[2] + " vCore Zone Redundancy"
+      meterName: '"Zone Redundancy vCore"'
+    left_out: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled
+  - name: hyperscale compute
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] == "HS" && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    where:
+      productName: table("compute")["HS"]
+      skuName: '"1 vCore"'
+      meterName: '"vCore"'
+    quantity: int(attr("sku_name").split("_")[2]) * (1 + attr("read_replica_count", 0)) * month_hours()
+  - name: serverless compute
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 4 && s[0] == "GP" && s[1] == "S" && s[2] == "Gen5")'
+    where:
+      productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
+      skuName: '"1 vCore"'
+      meterName: '"vCore"'
+    quantity: 'attr("auto_pause_delay_in_minutes", 60) == -1 ? usage("vcore_hours", attr("min_capacity") * month_hours(), "auto-pause is off, so the database runs all month at no fewer vCores than its minimum") : usage("vcore_hours")'
+  - name: storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && (attr("sku_name").startsWith("GP_Gen5_") || attr("sku_name").startsWith("GP_S_Gen5_") || attr("sku_name").startsWith("BC_Gen5_"))'
+    where:
+      productName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[0]'
+      skuName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1]'
+      meterName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1] + " Data Stored"'
+    quantity: attr("max_size_gb")
+  - name: hyperscale storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_Gen5_")'
+    where:
+      productName: '"SQL Database SingleDB Hyperscale - Storage"'
+      skuName: '"Hyperscale"'
+      meterName: '"Hyperscale Data Stored"'
+    quantity: usage("storage_gb")
+  - name: dtu
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Days
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name") in table("dtu_included")'
+    where:
+      productName: 'table("dtu")[attr("sku_name").substring(0, 1)]'
+      skuName: 'attr("sku_name") == "Basic" ? "B" : attr("sku_name")'
+    quantity: month_days()
+  - name: extra storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name") in table("dtu_included") && attr("sku_name") != "Basic" && attr("max_size_gb", 0) > int(table("dtu_included")[attr("sku_name")])'
+    where:
+      productName: 'attr("sku_name").startsWith("S") ? "SQL Database Standard - Storage" : "SQL Database Premium - Storage"'
+      skuName: 'attr("sku_name").startsWith("S") ? "Standard" : "Premium"'
+      meterName: '"Data Stored"'
+    quantity: attr("max_size_gb") - int(table("dtu_included")[attr("sku_name")])
+  - name: backup storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && (attr("sku_name").startsWith("GP_") || attr("sku_name").startsWith("BC_"))'
+    where:
+      productName: '"SQL Database Single/Elastic Pool PITR Backup Storage"'
+      skuName: '"Backup " + table("backup")[attr("storage_account_type", "Geo")]'
+      meterName: 'table("backup")[attr("storage_account_type", "Geo")] + " Data Stored"'
+    quantity: usage("backup_storage_gb")
+  - name: long term backup
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && !attr("sku_name").startsWith("HS_") && attr("long_term_retention_policy", []).size() > 0'
+    where:
+      productName: '"SQL Database - LTR Backup Storage"'
+      skuName: '"Backup " + table("backup")[attr("storage_account_type", "Geo")]'
+      meterName: '"Backup " + table("backup")[attr("storage_account_type", "Geo")] + " Data Stored"'
+    quantity: usage("ltr_backup_gb")

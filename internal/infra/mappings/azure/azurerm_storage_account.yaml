@@ -1,0 +1,409 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_account
+provider_version: 5.16.0
+schema_version: 4
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a storage account's prices, read from the API; each skuName states its own meters, and the meters table holds each one the API states under a sku
+    quote: 'productName "General Block Blob v2", "Azure Data Lake Storage Gen2 Hierarchical Namespace", "Blob Storage" and "Premium Block Blob"; skuName "Hot LRS", "Cool GRS", "Premium ZRS"; meterName "Hot LRS Data Stored" with tierMinimumUnits 0, 51200 and 512000, "Hot LRS Write Operations", "Hot Read Operations", "LRS List and Create Container Operations", "All Other Operations", "Cool Data Retrieval"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    retrieved: 2026-12-16
+    for: block blob capacity is billed by the volume stored a month, in bands
+    quote: "First 50 terabyte (TB) / month; Next 450 TB / month; Over 500 TB / month"
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    retrieved: 2026-12-16
+    for: operations are billed by the 10,000, and deletes are free
+    quote: "Write operations (per 10,000); List and Create Container Operations (per 10,000); Read operations (per 10,000); All other Operations (per 10,000), except Delete, which is free"
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    retrieved: 2026-12-16
+    for: reading data from the Cool and Cold tiers is billed by the GB
+    quote: "Data retrieval (per GB)"
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    retrieved: 2026-12-16
+    for: a blob moved or deleted before its tier's minimum period is billed an early deletion charge
+    quote: "Blob storage accounts and General-purpose v2 accounts may incur an early deletion charge"
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/blobs/
+    retrieved: 2026-12-16
+    for: geo-redundant accounts pay for the data replicated to the secondary region
+    quote: "Geo-replication data transfer (per GB)"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the account's blobs hold on average in a month, in its default access tier.
+  write_operations:
+    kind: number
+    unit: operations
+    description: The write operations on the account's blobs in a month.
+  read_operations:
+    kind: number
+    unit: operations
+    description: The read operations on the account's blobs in a month.
+  list_operations:
+    kind: number
+    unit: operations
+    description: The list and create container operations in a month.
+  other_operations:
+    kind: number
+    unit: operations
+    description: The operations in a month that are neither writes, reads, lists nor deletes, which are free.
+  data_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data read from a Cool or Cold account's blobs in a month.
+tables:
+  replication:
+    description: The redundancy each account_replication_type is named by in a price's skuName.
+    values:
+      LRS: LRS
+      ZRS: ZRS
+      GRS: GRS
+      RAGRS: RA-GRS
+      GZRS: GZRS
+      RAGZRS: RA-GZRS
+  meters:
+    description: The meterName the API states for each part of each product's skuName, as product|sku|part.
+    values:
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GRS|read": "Cold GRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GRS|retrieval": "Cold GRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GRS|stored": "Cold GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GRS|write": "Cold GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GZRS|read": "Cold GZRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GZRS|retrieval": "Cold GZRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GZRS|stored": "Cold GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold GZRS|write": "Cold GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold LRS|read": "Cold LRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold LRS|retrieval": "Cold LRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold LRS|stored": "Cold LRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold LRS|write": "Cold LRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GRS|read": "Cold RA-GRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GRS|retrieval": "Cold RA-GRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GRS|stored": "Cold RA-GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GRS|write": "Cold RA-GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GZRS|read": "Cold RA-GZRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GZRS|retrieval": "Cold RA-GZRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GZRS|stored": "Cold RA-GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold RA-GZRS|write": "Cold RA-GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold ZRS|read": "Cold ZRS Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold ZRS|retrieval": "Cold ZRS Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold ZRS|stored": "Cold ZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cold ZRS|write": "Cold ZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GRS|stored": "Cool GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GRS|write": "Cool GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GZRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GZRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GZRS|stored": "Cool GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool GZRS|write": "Cool GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool LRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool LRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool LRS|stored": "Cool LRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool LRS|write": "Cool Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GRS|stored": "Cool RA-GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GRS|write": "Cool GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GZRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GZRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GZRS|stored": "Cool RA-GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool RA-GZRS|write": "Cool GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool ZRS|read": "Cool Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool ZRS|retrieval": "Cool Data Retrieval"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool ZRS|stored": "Cool ZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Cool ZRS|write": "Cool ZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GRS|stored": "Hot GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GRS|write": "Hot GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GZRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GZRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GZRS|stored": "Hot GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot GZRS|write": "Hot GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot LRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot LRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot LRS|stored": "Hot LRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot LRS|write": "Hot Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GRS|stored": "Hot RA-GRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GRS|write": "Hot GRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GZRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GZRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GZRS|stored": "Hot RA-GZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot RA-GZRS|write": "Hot GZRS Write Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot ZRS|other": "Hot Other Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot ZRS|read": "Hot Read Operations"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot ZRS|stored": "Hot ZRS Data Stored"
+      "Azure Data Lake Storage Gen2 Hierarchical Namespace|Hot ZRS|write": "Hot ZRS Write Operations"
+      "Blob Storage|Cold GRS|read": "Cold GRS Read Operations"
+      "Blob Storage|Cold GRS|retrieval": "Cold GRS Data Retrieval"
+      "Blob Storage|Cold GRS|stored": "Cold GRS Data Stored"
+      "Blob Storage|Cold GRS|write": "Cold GRS Write Operations"
+      "Blob Storage|Cold LRS|read": "Cold LRS Read Operations"
+      "Blob Storage|Cold LRS|retrieval": "Cold LRS Data Retrieval"
+      "Blob Storage|Cold LRS|stored": "Cold LRS Data Stored"
+      "Blob Storage|Cold LRS|write": "Cold LRS Write Operations"
+      "Blob Storage|Cold RA-GRS|read": "Cold RA-GRS Read Operations"
+      "Blob Storage|Cold RA-GRS|retrieval": "Cold RA-GRS Data Retrieval"
+      "Blob Storage|Cold RA-GRS|stored": "Cold RA-GRS Data Stored"
+      "Blob Storage|Cold RA-GRS|write": "Cold RA-GRS Write Operations"
+      "Blob Storage|Cool GRS|read": "Cool Read Operations"
+      "Blob Storage|Cool GRS|retrieval": "Cool Data Retrieval"
+      "Blob Storage|Cool GRS|stored": "Cool GRS Data Stored"
+      "Blob Storage|Cool GRS|write": "Cool GRS Write Operations"
+      "Blob Storage|Cool LRS|read": "Cool Read Operations"
+      "Blob Storage|Cool LRS|retrieval": "Cool Data Retrieval"
+      "Blob Storage|Cool LRS|stored": "Cool LRS Data Stored"
+      "Blob Storage|Cool LRS|write": "Cool LRS Write Operations"
+      "Blob Storage|Cool RA-GRS|read": "Cool Read Operations"
+      "Blob Storage|Cool RA-GRS|retrieval": "Cool Data Retrieval"
+      "Blob Storage|Cool RA-GRS|stored": "Cool RA-GRS Data Stored"
+      "Blob Storage|Cool RA-GRS|write": "Cool GRS Write Operations"
+      "Blob Storage|Hot GRS|list": "GRS List and Create Container Operations"
+      "Blob Storage|Hot GRS|other": "All Other Operations"
+      "Blob Storage|Hot GRS|read": "Hot Read Operations"
+      "Blob Storage|Hot GRS|stored": "Hot GRS Data Stored"
+      "Blob Storage|Hot GRS|write": "Hot GRS Write Operations"
+      "Blob Storage|Hot LRS|list": "LRS List and Create Container Operations"
+      "Blob Storage|Hot LRS|other": "All Other Operations"
+      "Blob Storage|Hot LRS|read": "Hot Read Operations"
+      "Blob Storage|Hot LRS|stored": "Hot LRS Data Stored"
+      "Blob Storage|Hot LRS|write": "Hot LRS Write Operations"
+      "Blob Storage|Hot RA-GRS|list": "GRS List and Create Container Operations"
+      "Blob Storage|Hot RA-GRS|other": "All Other Operations"
+      "Blob Storage|Hot RA-GRS|read": "Hot Read Operations"
+      "Blob Storage|Hot RA-GRS|stored": "Hot RA-GRS Data Stored"
+      "Blob Storage|Hot RA-GRS|write": "Hot GRS Write Operations"
+      "General Block Blob v2|Cold GRS|read": "Cold GRS Read Operations"
+      "General Block Blob v2|Cold GRS|retrieval": "Cold GRS Data Retrieval"
+      "General Block Blob v2|Cold GRS|stored": "Cold GRS Data Stored"
+      "General Block Blob v2|Cold GRS|write": "Cold GRS Write Operations"
+      "General Block Blob v2|Cold GZRS|read": "Cold GZRS Read Operations"
+      "General Block Blob v2|Cold GZRS|retrieval": "Cold GZRS Data Retrieval"
+      "General Block Blob v2|Cold GZRS|stored": "Cold GZRS Data Stored"
+      "General Block Blob v2|Cold GZRS|write": "Cold GZRS Write Operations"
+      "General Block Blob v2|Cold LRS|read": "Cold LRS Read Operations"
+      "General Block Blob v2|Cold LRS|retrieval": "Cold LRS Data Retrieval"
+      "General Block Blob v2|Cold LRS|stored": "Cold LRS Data Stored"
+      "General Block Blob v2|Cold LRS|write": "Cold LRS Write Operations"
+      "General Block Blob v2|Cold RA-GRS|read": "Cold RA-GRS Read Operations"
+      "General Block Blob v2|Cold RA-GRS|retrieval": "Cold RA-GRS Data Retrieval"
+      "General Block Blob v2|Cold RA-GRS|stored": "Cold RA-GRS Data Stored"
+      "General Block Blob v2|Cold RA-GRS|write": "Cold RA-GRS Write Operations"
+      "General Block Blob v2|Cold RA-GZRS|read": "Cold RA-GZRS Read Operations"
+      "General Block Blob v2|Cold RA-GZRS|retrieval": "Cold RA-GZRS Data Retrieval"
+      "General Block Blob v2|Cold RA-GZRS|stored": "Cold RA-GZRS Data Stored"
+      "General Block Blob v2|Cold RA-GZRS|write": "Cold RA-GZRS Write Operations"
+      "General Block Blob v2|Cold ZRS|read": "Cold ZRS Read Operations"
+      "General Block Blob v2|Cold ZRS|retrieval": "Cold ZRS Data Retrieval"
+      "General Block Blob v2|Cold ZRS|stored": "Cold ZRS Data Stored"
+      "General Block Blob v2|Cold ZRS|write": "Cold ZRS Write Operations"
+      "General Block Blob v2|Cool GRS|read": "Cool Read Operations"
+      "General Block Blob v2|Cool GRS|retrieval": "Cool Data Retrieval"
+      "General Block Blob v2|Cool GRS|stored": "Cool GRS Data Stored"
+      "General Block Blob v2|Cool GRS|write": "Cool GRS Write Operations"
+      "General Block Blob v2|Cool GZRS|read": "Cool ZRS Read Operations"
+      "General Block Blob v2|Cool GZRS|retrieval": "Cool ZRS Data Retrieval"
+      "General Block Blob v2|Cool GZRS|stored": "Cool GZRS Data Stored"
+      "General Block Blob v2|Cool GZRS|write": "Cool GZRS Write Operations"
+      "General Block Blob v2|Cool LRS|read": "Cool Read Operations"
+      "General Block Blob v2|Cool LRS|retrieval": "Cool Data Retrieval"
+      "General Block Blob v2|Cool LRS|stored": "Cool LRS Data Stored"
+      "General Block Blob v2|Cool LRS|write": "Cool LRS Write Operations"
+      "General Block Blob v2|Cool RA-GRS|read": "Cool Read Operations"
+      "General Block Blob v2|Cool RA-GRS|retrieval": "Cool Data Retrieval"
+      "General Block Blob v2|Cool RA-GRS|stored": "Cool RA-GRS Data Stored"
+      "General Block Blob v2|Cool RA-GRS|write": "Cool GRS Write Operations"
+      "General Block Blob v2|Cool RA-GZRS|read": "Cool ZRS Read Operations"
+      "General Block Blob v2|Cool RA-GZRS|retrieval": "Cool ZRS Data Retrieval"
+      "General Block Blob v2|Cool RA-GZRS|stored": "Cool RA-GZRS Data Stored"
+      "General Block Blob v2|Cool ZRS|read": "Cool ZRS Read Operations"
+      "General Block Blob v2|Cool ZRS|retrieval": "Cool ZRS Data Retrieval"
+      "General Block Blob v2|Cool ZRS|stored": "Cool ZRS Data Stored"
+      "General Block Blob v2|Cool ZRS|write": "Cool ZRS Write Operations"
+      "General Block Blob v2|Hot GRS|list": "GRS List and Create Container Operations"
+      "General Block Blob v2|Hot GRS|other": "All Other Operations"
+      "General Block Blob v2|Hot GRS|read": "Hot Read Operations"
+      "General Block Blob v2|Hot GRS|stored": "Hot GRS Data Stored"
+      "General Block Blob v2|Hot GRS|write": "Hot GRS Write Operations"
+      "General Block Blob v2|Hot GZRS|list": "GZRS List and Create Container Operations"
+      "General Block Blob v2|Hot GZRS|other": "All Other Operations"
+      "General Block Blob v2|Hot GZRS|read": "Hot ZRS Read Operations"
+      "General Block Blob v2|Hot GZRS|stored": "Hot GZRS Data Stored"
+      "General Block Blob v2|Hot GZRS|write": "Hot GZRS Write Operations"
+      "General Block Blob v2|Hot LRS|list": "LRS List and Create Container Operations"
+      "General Block Blob v2|Hot LRS|other": "All Other Operations"
+      "General Block Blob v2|Hot LRS|read": "Hot Read Operations"
+      "General Block Blob v2|Hot LRS|stored": "Hot LRS Data Stored"
+      "General Block Blob v2|Hot LRS|write": "Hot LRS Write Operations"
+      "General Block Blob v2|Hot RA-GRS|list": "GRS List and Create Container Operations"
+      "General Block Blob v2|Hot RA-GRS|other": "All Other Operations"
+      "General Block Blob v2|Hot RA-GRS|read": "Hot Read Operations"
+      "General Block Blob v2|Hot RA-GRS|stored": "Hot RA-GRS Data Stored"
+      "General Block Blob v2|Hot RA-GRS|write": "Hot GRS Write Operations"
+      "General Block Blob v2|Hot RA-GZRS|list": "GZRS List and Create Container Operations"
+      "General Block Blob v2|Hot RA-GZRS|other": "All Other Operations"
+      "General Block Blob v2|Hot RA-GZRS|read": "Hot ZRS Read Operations"
+      "General Block Blob v2|Hot RA-GZRS|stored": "Hot RA-GZRS Data Stored"
+      "General Block Blob v2|Hot ZRS|list": "ZRS List and Create Container Operations"
+      "General Block Blob v2|Hot ZRS|other": "All Other Operations"
+      "General Block Blob v2|Hot ZRS|read": "Hot ZRS Read Operations"
+      "General Block Blob v2|Hot ZRS|stored": "Hot ZRS Data Stored"
+      "General Block Blob v2|Hot ZRS|write": "Hot ZRS Write Operations"
+      "Premium Block Blob|Premium LRS|list": "Premium LRS List and Create Container Operations"
+      "Premium Block Blob|Premium LRS|other": "Premium LRS All Other Operations"
+      "Premium Block Blob|Premium LRS|read": "Premium LRS Read Operations"
+      "Premium Block Blob|Premium LRS|stored": "Premium LRS Data Stored"
+      "Premium Block Blob|Premium LRS|write": "Premium LRS Write Operations"
+      "Premium Block Blob|Premium ZRS|list": "Premium ZRS List and Create Container Operations"
+      "Premium Block Blob|Premium ZRS|other": "Premium ZRS All Other Operations"
+      "Premium Block Blob|Premium ZRS|read": "Premium ZRS Read Operations"
+      "Premium Block Blob|Premium ZRS|stored": "Premium ZRS Data Stored"
+      "Premium Block Blob|Premium ZRS|write": "Premium ZRS Write Operations"
+not_priced:
+  - name: account kind not priced
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") == "" && !(attr("account_tier") == "Premium" && attr("account_kind", "StorageV2") == "FileStorage")'
+    reason: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
+  - name: capacity not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters"))'
+    reason: The price list states no price of capacity under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: write operations not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|write") in table("meters"))'
+    reason: The price list states no price of write operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: read operations not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|read") in table("meters"))'
+    reason: The price list states no price of read operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: list operations not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|list") in table("meters"))'
+    reason: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: other operations not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|other") in table("meters"))'
+    reason: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: data retrieval not stated
+    when: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") != "" && known("account_replication_type") && attr("access_tier", "Hot") in ["Cool", "Cold"] && !(((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|retrieval") in table("meters"))'
+    reason: The price list states no price of data retrieval under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  - name: early deletion
+    when: attr("account_tier") == "Standard" && attr("access_tier", "Hot") in ["Cool", "Cold"]
+    reason: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+  - name: geo replication data transfer
+    when: attr("account_replication_type") in ["GRS", "RAGRS", "GZRS", "RAGZRS"]
+    reason: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+  - name: sftp
+    when: attr("sftp_enabled", false)
+    reason: SFTP is billed for each hour it is enabled, under prices the estimate does not read yet.
+components:
+  - name: capacity
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters") && !(attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && usage("storage_gb", 0) > 51200)'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
+    tier_minimum: "0"
+    quantity: 'usage("storage_gb")'
+  - name: capacity first 50 tb
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage("storage_gb", 0) > 51200 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
+    tier_minimum: "0"
+    quantity: '51200'
+  - name: capacity next 450 tb
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage("storage_gb", 0) > 51200 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
+    tier_minimum: "51200"
+    quantity: 'math.least(usage("storage_gb"), 512000) - 51200'
+  - name: capacity over 500 tb
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage("storage_gb", 0) > 512000 && attr("account_tier") == "Standard" && attr("access_tier", "Hot") == "Hot" && ((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|stored"]'
+    tier_minimum: "512000"
+    quantity: 'usage("storage_gb") - 512000'
+  - name: write operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|write") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|write"]'
+    quantity: 'usage("write_operations")'
+    times: "0.0001"
+  - name: read operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|read") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|read"]'
+    quantity: 'usage("read_operations")'
+    times: "0.0001"
+  - name: list operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|list") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|list"]'
+    quantity: 'usage("list_operations")'
+    times: "0.0001"
+  - name: other operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|other") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|other"]'
+    quantity: 'usage("other_operations")'
+    times: "0.0001"
+  - name: data retrieval
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: '((attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|retrieval") in table("meters")'
+    where:
+      productName: '(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "")'
+      skuName: '((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : ""))'
+      meterName: 'table("meters")[(attr("account_tier") == "Premium" ? (attr("account_kind", "StorageV2") == "BlockBlobStorage" && !attr("is_hns_enabled", false) ? "Premium Block Blob" : "") : attr("account_kind", "StorageV2") == "StorageV2" ? (attr("is_hns_enabled", false) ? "Azure Data Lake Storage Gen2 Hierarchical Namespace" : "General Block Blob v2") : attr("account_kind", "StorageV2") == "BlobStorage" ? "Blob Storage" : "") + "|" + ((attr("account_tier") == "Premium" ? "Premium" : attr("access_tier", "Hot")) + " " + (attr("account_replication_type") in table("replication") ? table("replication")[attr("account_replication_type")] : "")) + "|retrieval"]'
+    quantity: 'usage("data_retrieval_gb")'

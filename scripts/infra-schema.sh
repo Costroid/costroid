@@ -65,7 +65,9 @@ EOF
 }
 
 # An RDS instance reads the subnets of its aws_db_subnet_group. A load
-# balancer counts its rules, and a node pool reads its cluster's location.
+# balancer counts its rules and the network interfaces chained to it, a node
+# pool reads its cluster's location, a scale set its autoscale setting, and a
+# database its server's location.
 schema aws hashicorp/aws 6.75.0 aws_db_subnet_group
-schema azure hashicorp/azurerm 5.16.0 azurerm_lb_rule azurerm_lb_outbound_rule
+schema azure hashicorp/azurerm 5.16.0 azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
 exit $status

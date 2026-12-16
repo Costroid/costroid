@@ -39,7 +39,7 @@ var (
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Global", "northeurope", "westeurope"}
-	AzureServices = []string{"Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Load Balancer", "NAT Gateway", "Storage", "Virtual Machines", "Virtual Network"}
+	AzureServices = []string{"Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Load Balancer", "NAT Gateway", "SQL Database", "Storage", "Virtual Machines", "Virtual Network"}
 )
 
 // At is a moment the bundle's prices hold at, in December 2026.

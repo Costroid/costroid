@@ -1,0 +1,27 @@
+version: 1
+resources:
+  azurerm_storage_account.archive:
+    storage_gb: 20000
+    write_operations: 500000
+    read_operations: 200000
+    data_retrieval_gb: 300
+  azurerm_storage_account.lake:
+    storage_gb: 600000
+    write_operations: 40000000
+    read_operations: 90000000
+    other_operations: 1000000
+  azurerm_storage_account.media:
+    storage_gb: 80000
+    write_operations: 3000000
+    read_operations: 25000000
+    list_operations: 100000
+    other_operations: 400000
+  azurerm_storage_account.fast:
+    storage_gb: 2048
+    write_operations: 100000000
+    read_operations: 300000000
+  azurerm_storage_share.team:
+    storage_gb: 64
+    write_operations: 1500000
+    read_operations: 6000000
+    list_operations: 200000

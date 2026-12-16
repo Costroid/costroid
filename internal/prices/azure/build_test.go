@@ -338,7 +338,7 @@ func TestAPlansStorageIsReadOnlyForItsDisks(t *testing.T) {
 		slices.Sort(names)
 		return names
 	}
-	if got := products(ForPlan); !slices.Equal(got, []string{"Azure Premium SSD v2", "Standard SSD Managed Disks", "Ultra Disks"}) {
+	if got := products(ForPlan); !slices.Equal(got, []string{"Azure Premium SSD v2", "General Block Blob v2", "Standard SSD Managed Disks", "Ultra Disks"}) {
 		t.Errorf("a plan's read of Storage kept %q", got)
 	}
 	if last := server.Requests[len(server.Requests)-1]; !strings.Contains(last, "%20and%20%28contains%28productName") {
@@ -346,6 +346,34 @@ func TestAPlansStorageIsReadOnlyForItsDisks(t *testing.T) {
 	}
 	if got := products(nil); len(got) != 5 {
 		t.Errorf("a read of every price kept %q", got)
+	}
+}
+
+// TestARefusedNarrowedFilterReadsTheWholeServiceAndSaysSo refuses the clause
+// a plan's read of Storage adds, as the API might: the build reads every
+// Storage price instead, and the manifest says why.
+func TestARefusedNarrowedFilterReadsTheWholeServiceAndSaysSo(t *testing.T) {
+	stated := items("Storage", "westeurope", 4)
+	for i, product := range []string{"Standard SSD Managed Disks", "General Block Blob v2", "Tables", "Queues"} {
+		stated[i]["productName"] = product
+	}
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated}, RefuseOr: true}
+	m, _, _, err := runNarrowed(t, server, []string{"Storage"}, []string{"westeurope"}, ForPlan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := m.Sources[0]
+	if source.Rows != 4 || !strings.HasPrefix(source.Note, "the API answered 400 Bad Request to "+RetailPrices+"?api-version=") ||
+		!strings.HasSuffix(source.Note, "; read the whole service") || strings.Contains(source.URL, "productName") {
+		t.Errorf("the part reads %+v", source)
+	}
+	if first, last := server.Requests[0], server.Requests[len(server.Requests)-1]; !strings.Contains(first, "%20or%20") || strings.Contains(last, "productName") {
+		t.Errorf("the build asked %s first and %s last", first, last)
+	}
+	// A refusal of a filter that adds no clause still stops the build.
+	server = &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated}, FirstPage: http.StatusBadRequest}
+	if _, _, _, err := runNarrowed(t, server, []string{"Storage"}, []string{"westeurope"}, ForPlan); err == nil || len(server.Requests) != 2 {
+		t.Errorf("a refusal of the whole service's first page gave %v after %d requests", err, len(server.Requests))
 	}
 }
 

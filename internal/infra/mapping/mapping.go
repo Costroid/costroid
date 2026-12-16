@@ -21,7 +21,16 @@
 // assumed_usage. usage(key, default, reason) gives the default, at
 // defaulted_attribute with the reason, when the usage file states no value.
 // referred_by(type, path) counts the plan's resources of the type that refer
-// to this one, as a load balancer's rules. region() is the resource's region, location(path) the place
+// to this one, as a load balancer's rules, and referred_by(type, path,
+// default) gives the default, at defaulted_attribute, when the plan cannot
+// tell the count; a path inside a block, as
+// frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id,
+// counts each block that refers to it. referrer_attr(type, path, attribute,
+// default) reads an attribute of the one resource of the type that refers
+// to this one, as a scale set reads its autoscale setting's minimum: none,
+// several, or a reference the plan does not resolve gives the default, at
+// defaulted_attribute. month_days() is the days of the month priced, for a
+// price stated a day, as month_hours() is its hours. region() is the resource's region, location(path) the place
 // a zone attribute is priced in, which reads the zone through attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
 // location_of_subnets_via(path, type, subnet path, ...) reads the subnets
@@ -509,6 +518,9 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	// month_days() is the days of the month priced, for a price stated by
+	// the day.
+	monthDaysFunction = "month_days"
 	// month_hours_from(t) is the hours of the month priced at or after t:
 	// all of them for a t before the month, none for one after it, and a
 	// partial hour as a whole one, as AWS bills it.
@@ -555,6 +567,13 @@ const (
 	// attribute at path refers to this one, as a load balancer's rules.
 	referredByFunction = "referred_by"
 	referredByCount    = "referred_by_count"
+	// referrer_attr(type, path, attribute, default) reads an attribute of the
+	// one resource of the type whose attribute at path refers to this one,
+	// as a scale set reads the minimum count of the autoscale setting that
+	// targets it: a text or a whole number, by the attribute's kind.
+	referrerAttrFunction = "referrer_attr"
+	referrerText         = "referrer_attr_text"
+	referrerNumber       = "referrer_attr_number"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -622,6 +641,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
 			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema)),
+			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema)),
+			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
@@ -631,7 +652,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referredByCount,
-			cel.Overload("referred_by_count_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
+			cel.Overload("referred_by_count_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
+			cel.Overload("referred_by_count_type_path_default", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(refStateText,
 			cel.Overload("ref_state_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(skuNumber,
@@ -665,6 +687,12 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(monthDaysFunction,
+			cel.Overload("month_days", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(referrerText,
+			cel.Overload("referrer_attr_text_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(referrerNumber,
+			cel.Overload("referrer_attr_number_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFrom,
 			cel.Overload("month_hours_from_timestamp", []*cel.Type{cel.TimestampType}, cel.IntType, cel.LateFunctionBinding())),
 	}
@@ -973,6 +1001,41 @@ func referredByMacro(schema schemaFile) cel.MacroFactory {
 	}
 }
 
+// referrerAttrMacro turns referrer_attr(type, path, attribute, default) into
+// referrer_attr_text or referrer_attr_number, by the kind the other type's
+// schema gives the attribute, checking that the path is a text attribute
+// of that type that refers to a resource.
+func referrerAttrMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, err := literal(eh, referrerAttrFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		resource, ok := schema.Types[other]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+		}
+		path, err := literal(eh, referrerAttrFunction, args[1:])
+		if err != nil {
+			return nil, err
+		}
+		if resource.Paths[path] != "string" {
+			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
+		}
+		attribute, err := literal(eh, referrerAttrFunction, args[2:])
+		if err != nil {
+			return nil, err
+		}
+		switch resource.Paths[indexes.ReplaceAllString(attribute, "[]")] {
+		case "string":
+			return eh.NewCall(referrerText, args...), nil
+		case "number":
+			return eh.NewCall(referrerNumber, args...), nil
+		}
+		return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text or number attribute %s of %s", attribute, other))
+	}
+}
+
 // refStateMacro turns ref_state(path, type, attribute) into what the plan
 // tells of the attribute of the resource the path refers to: "unresolved"
 // when the plan does not resolve the reference to one resource, "known"
@@ -1121,6 +1184,10 @@ type Input struct {
 	// refers to this one, on the side priced, and says whether the plan
 	// tells each reference.
 	Referring func(resourceType, path string) (int, bool)
+	// Referrers answers the resources of a type whose attribute at path
+	// refers to this one, on the side priced, and whether the plan tells
+	// each reference.
+	Referrers func(resourceType, path string) ([]plan.Object, bool)
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -1219,6 +1286,11 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		monthHoursFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours)
 		},
+		monthDaysFunction: func(string, ...ref.Val) ref.Val {
+			return types.Int(e.in.MonthHours / 24)
+		},
+		referrerText:   e.referrerAttr,
+		referrerNumber: e.referrerAttr,
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -1244,16 +1316,25 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		referredByCount: func(_ string, args ...ref.Val) ref.Val {
 			other, path := string(args[0].(types.String)), string(args[1].(types.String))
+			var why string
+			count, known := 0, false
 			if e.in.Referring == nil {
-				e.failed = fmt.Sprintf("the plan does not tell which resources of %s refer to it through %s", other, path)
-				return errStop
+				why = fmt.Sprintf("the plan does not tell which resources of %s refer to it through %s", other, path)
+			} else if count, known = e.in.Referring(other, path); !known {
+				why = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
 			}
-			count, known := e.in.Referring(other, path)
-			if !known {
-				e.failed = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
-				return errStop
+			switch {
+			case why == "":
+				return types.Int(count)
+			case len(args) == 3:
+				// The default stands in for the count, as a scale set's own
+				// count does for an autoscale setting the plan does not tie
+				// to it.
+				e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so the count defaulted to %s", why, written(args[2])))
+				return args[2]
 			}
-			return types.Int(count)
+			e.failed = why
+			return errStop
 		},
 		refStateText: func(_ string, args ...ref.Val) ref.Val {
 			path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
@@ -1385,6 +1466,44 @@ func (e *evaluation) refAttr(_ string, args ...ref.Val) ref.Val {
 	if len(args) == 3 {
 		e.failed = why + ", and the mapping gives no default"
 		return errStop
+	}
+	e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so %s defaulted to %s", why, attribute, written(args[3])))
+	return args[3]
+}
+
+// referrerAttr answers an attribute of the one resource of a type whose
+// attribute at path refers to this one, on the side priced. No such
+// resource, several, a reference the plan does not resolve, or an attribute
+// the resource does not know, gives the default at defaulted_attribute, and
+// the reason says which.
+func (e *evaluation) referrerAttr(_ string, args ...ref.Val) ref.Val {
+	other, path, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	var why string
+	if e.in.Referrers == nil {
+		why = fmt.Sprintf("the plan does not tell which %s refers to it through %s", other, path)
+	} else if found, known := e.in.Referrers(other, path); !known {
+		why = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
+	} else if len(found) != 1 {
+		why = fmt.Sprintf("%d resources of %s refer to it through %s", len(found), other, path)
+	} else {
+		value, err := found[0].Get(attribute)
+		switch {
+		case err != nil:
+			e.failed = err.Error()
+			return errStop
+		case value.State == plan.Known && value.Raw != nil:
+			e.sensitive = e.sensitive || value.Sensitive
+			got := native(value.Raw)
+			if got.Type() == args[3].Type() {
+				return got
+			}
+			e.failed = fmt.Sprintf("%s of the %s that refers to it is not a %s", attribute, other, map[bool]string{true: "text", false: "whole number"}[args[3].Type() == types.StringType])
+			return errStop
+		case value.State == plan.Unknown:
+			why = fmt.Sprintf("%s of the %s that refers to it is not known until apply", attribute, other)
+		default:
+			why = fmt.Sprintf("%s of the %s that refers to it is not set", attribute, other)
+		}
 	}
 	e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so %s defaulted to %s", why, attribute, written(args[3])))
 	return args[3]

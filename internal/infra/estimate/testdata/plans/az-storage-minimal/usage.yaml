@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_storage_account.data:
+    storage_gb: 1500
+    write_operations: 2000000
+    read_operations: 10000000
+    list_operations: 50000
+    other_operations: 100000

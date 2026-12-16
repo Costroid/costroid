@@ -2,6 +2,7 @@ package mapping
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -406,6 +407,29 @@ func TestReferredByCountsTheResourcesThatReferToIt(t *testing.T) {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}
+	// With a default, a count the plan cannot tell is the default, and says
+	// why.
+	m = mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'referred_by("example_pool", "network", 2)'`)
+	for _, tc := range []struct {
+		name      string
+		referring func(string, string) (int, bool)
+		want      string
+		quality   Quality
+	}{
+		{"three", func(string, string) (int, bool) { return 3, true }, "3", Complete},
+		{"none", func(string, string) (int, bool) { return 0, true }, "0", Complete},
+		{"not told", func(string, string) (int, bool) { return 0, false }, "2", DefaultedAttribute},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Referring: tc.referring})
+		if err != nil {
+			t.Fatal(err)
+		}
+		part := parts[0]
+		if part.Quantity.String() != tc.want || part.Quality != tc.quality || tc.quality == DefaultedAttribute &&
+			!slices.Contains(part.Reasons, "the plan does not tell whether each example_pool refers to it through network, so the count defaulted to 2") {
+			t.Errorf("%s with a default: %s at %s, %q", tc.name, part.Quantity, part.Quality, part.Reasons)
+		}
+	}
 	for quantity, want := range map[string]string{
 		`referred_by("example_pool", "width")`: "the provider's schema defines no text attribute width of example_pool that refers to a resource",
 		`referred_by("example_nope", "pool")`:  "schema.json holds no type example_nope",
@@ -439,6 +463,81 @@ func TestATierMinimumGoesWithThePart(t *testing.T) {
 		m := mustLoad(t, `where: {Kind: '"x"'}`, fields[0], fields[1])
 		if part := evaluate(t, m, `{"size": 1}`, `{}`, nil); part.TierMinimum != want {
 			t.Errorf("%v: the part asks for tier %q, want %q", fields, part.TierMinimum, want)
+		}
+	}
+}
+
+// TestReferrerAttrReadsTheOneResourceThatRefersToIt reads the width of the
+// pool that refers to a disk, as a scale set reads its autoscale setting's
+// minimum: one pool that states it gives its width, at full quality; no
+// pool, two pools, a plan that cannot tell, or a width it does not know
+// gives the default at defaulted_attribute and says why.
+func TestReferrerAttrReadsTheOneResourceThatRefersToIt(t *testing.T) {
+	number := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'referrer_attr("example_pool", "network", "width", 2)'`)
+	text := mustLoad(t, `where: {Kind: 'referrer_attr("example_pool", "network", "tier", "standard")'}`, `quantity: "1"`)
+	referrers := func(objects ...plan.Object) func(string, string) ([]plan.Object, bool) {
+		return func(resourceType, path string) ([]plan.Object, bool) {
+			if resourceType != "example_pool" || path != "network" {
+				t.Errorf("Referrers(%q, %q)", resourceType, path)
+			}
+			return objects, true
+		}
+	}
+	wide := pool(t, `{"width": 5, "tier": "fast"}`, `{}`)
+	for _, tc := range []struct {
+		name      string
+		referrers func(string, string) ([]plan.Object, bool)
+		width     string
+		kind      string
+		quality   Quality
+		reason    string
+	}{
+		{"one", referrers(wide), "5", "fast", Complete, ""},
+		{"none", referrers(), "2", "standard", DefaultedAttribute, "0 resources of example_pool refer to it through network, so width defaulted to 2"},
+		{"two", referrers(wide, wide), "2", "standard", DefaultedAttribute, "2 resources of example_pool refer to it through network"},
+		{"not told", func(string, string) ([]plan.Object, bool) { return nil, false }, "2", "standard", DefaultedAttribute,
+			"the plan does not tell whether each example_pool refers to it through network"},
+		{"no plan", nil, "2", "standard", DefaultedAttribute, "the plan does not tell which example_pool refers to it through network"},
+		{"not known", referrers(pool(t, `{}`, `{"width": true, "tier": true}`)), "2", "standard", DefaultedAttribute,
+			"width of the example_pool that refers to it is not known until apply, so width defaulted to 2"},
+		{"not set", referrers(pool(t, `{}`, `{}`)), "2", "standard", DefaultedAttribute, "width of the example_pool that refers to it is not set"},
+	} {
+		in := Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Referrers: tc.referrers}
+		for _, m := range []*Mapping{number, text} {
+			parts, err := m.Evaluate(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			part := parts[0]
+			reasons := strings.Join(append(part.Reasons, part.Unsupported), "; ")
+			reason := tc.reason
+			if m == text {
+				reason = strings.NewReplacer("width defaulted to 2", "tier defaulted to standard", "width of", "tier of").Replace(reason)
+			}
+			if part.Quality != tc.quality || !strings.Contains(reasons, reason) {
+				t.Errorf("%s: quality %s, reasons %q, want %s, %q", tc.name, part.Quality, reasons, tc.quality, reason)
+			}
+			if m == number && part.Quantity.String() != tc.width || m == text && part.Where["Kind"] != tc.kind {
+				t.Errorf("%s: quantity %s, Kind %q, want %s, %q", tc.name, part.Quantity, part.Where["Kind"], tc.width, tc.kind)
+			}
+		}
+	}
+	// A width stated as text where the mapping reads a number is not priced.
+	parts, err := number.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+		Referrers: referrers(pool(t, `{"width": "five"}`, `{}`))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := parts[0].Unsupported; got != "width of the example_pool that refers to it is not a whole number" {
+		t.Errorf("a width stated as text: %q", got)
+	}
+	for quantity, want := range map[string]string{
+		`referrer_attr("example_pool", "width", "width", 1)`:   "the provider's schema defines no text attribute width of example_pool that refers to a resource",
+		`referrer_attr("example_nope", "network", "width", 1)`: "schema.json holds no type example_nope",
+		`referrer_attr("example_pool", "network", "nope", 1)`:  "the provider's schema defines no text or number attribute nope of example_pool",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
 		}
 	}
 }

@@ -1,0 +1,124 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_mssql_elasticpool
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27SQL%20Database%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a pool's prices, read from the API; a vCore pool reads the same sizes as a single database, and an eDTU pool a price a day for each size
+    quote: 'productName "SQL Database Single/Elastic Pool General Purpose - Compute Gen5", skuName "4 vCore"; productName "SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5", skuName "1 vCore"; productName "SQL Database - shared resource management", skuName "1 vCore"; productName "SQL Database Elastic Pool - Standard", skuName "100 DTU Pack", meterName "eDTUs", unitOfMeasure "1/Day"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/elastic/
+    retrieved: 2026-12-16
+    for: a Hyperscale pool pays each high availability replica and a management charge for each vCore
+    quote: "shared resource management charge per vCore-hour"
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
+    retrieved: 2026-12-16
+    for: General Purpose zone redundancy costs more
+    quote: "Zone redundancy in General Purpose incurs an additional cost"
+location: attr("location").lowerAscii().replace(" ", "")
+tables:
+  compute:
+    description: The compute product of each vCore pool on standard-series (Gen5) hardware.
+    values:
+      GP_Gen5: SQL Database Single/Elastic Pool General Purpose - Compute Gen5
+      BC_Gen5: SQL Database Single/Elastic Pool Business Critical - Compute Gen5
+  storage:
+    description: The storage skuName of each vCore pool priced by its maximum size.
+    values:
+      GP_Gen5: General Purpose
+      BC_Gen5: Business Critical
+  edtu:
+    description: The product of each eDTU pool.
+    values:
+      BasicPool: SQL Database Elastic Pool - Basic
+      StandardPool: SQL Database Elastic Pool - Standard
+      PremiumPool: SQL Database Elastic Pool - Premium
+not_priced:
+  - name: hardware not priced
+    when: '!(attr("sku[0].name") in table("compute") || attr("sku[0].name") in table("edtu") || attr("sku[0].name") == "HS_Gen5")'
+    reason: Only standard-series (Gen5) vCore pools and eDTU pools are priced yet. Other hardware, as premium-series or DC-series, has products of its own.
+  - name: extra storage
+    when: attr("sku[0].name") in table("edtu") && configured("max_size_gb")
+    reason: An eDTU pool pays for storage past what its size includes, and the storage each size includes is not read yet. It is not priced.
+components:
+  - name: compute
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("sku[0].name") in table("compute") && attr("license_type", "LicenseIncluded") != "BasePrice"
+    where:
+      productName: table("compute")[attr("sku[0].name")]
+      skuName: string(attr("sku[0].capacity")) + " vCore"
+      meterName: '"vCore"'
+    quantity: month_hours()
+  - name: compute with hybrid benefit
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("sku[0].name") in table("compute") && attr("license_type", "LicenseIncluded") == "BasePrice"
+    where:
+      productName: table("compute")[attr("sku[0].name")]
+      skuName: string(attr("sku[0].capacity")) + " vCore"
+      meterName: '"vCore"'
+    left_out: With Azure Hybrid Benefit the pool pays compute without the SQL Server licence, and the price list states no price without it; the price shown includes the licence
+  - name: zone redundancy
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("sku[0].name") == "GP_Gen5" && attr("zone_redundant", false)
+    where:
+      productName: table("compute")["GP_Gen5"]
+      skuName: string(attr("sku[0].capacity")) + " vCore Zone Redundancy"
+      meterName: '"Zone Redundancy vCore"'
+    left_out: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled
+  - name: storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("sku[0].name") in table("storage")
+    where:
+      productName: '"SQL Database Single/Elastic Pool " + table("storage")[attr("sku[0].name")] + " - Storage"'
+      skuName: table("storage")[attr("sku[0].name")]
+      meterName: table("storage")[attr("sku[0].name")] + " Data Stored"
+    quantity: attr("max_size_gb")
+  - name: hyperscale compute
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("sku[0].name") == "HS_Gen5" && attr("license_type", "LicenseIncluded") != "BasePrice"
+    where:
+      productName: '"SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5"'
+      skuName: '"1 vCore"'
+      meterName: '"vCore"'
+    quantity: attr("sku[0].capacity") * (1 + attr("high_availability_replica_count", 0)) * month_hours()
+  - name: shared resource management
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("sku[0].name") == "HS_Gen5"
+    where:
+      productName: '"SQL Database - shared resource management"'
+      skuName: '"1 vCore"'
+    quantity: attr("sku[0].capacity") * month_hours()
+  - name: edtu
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Days
+    when: attr("sku[0].name") in table("edtu")
+    where:
+      productName: table("edtu")[attr("sku[0].name")]
+      skuName: string(attr("sku[0].capacity")) + " DTU Pack"
+      meterName: '"eDTUs"'
+    quantity: month_days()
