@@ -1909,8 +1909,8 @@
         "pull-requests": {
           "level": "read",
           "calls": [
-            "list-commit-pulls",
-            "list-pull-requests"
+            "list-pull-requests",
+            "list-commit-pulls"
           ],
           "steps": []
         },
