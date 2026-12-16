@@ -5,6 +5,7 @@ package plan
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -521,6 +522,65 @@ func (p *Plan) SubnetZones(r Resource, object Object, paths ...string) (zones []
 		return nil, false
 	}
 	return slices.Sorted(maps.Keys(found)), true
+}
+
+// Referenced answers the resource of resourceType that the attribute at
+// path of r refers to in the configuration, through the inputs of module
+// calls: its attributes after the change, or before one that deletes it. ok
+// is false unless the reference names exactly one resource instance of the
+// type that the plan holds: a literal identifier, a data source, a module's
+// output or a list of several is not resolved, so the caller never guesses
+// which one is meant.
+func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) {
+	other, ok := p.referenced(r, path, resourceType)
+	if !ok {
+		return Object{}, false
+	}
+	return other.side(), true
+}
+
+// SubnetZonesVia answers SubnetZones of the resource of resourceType that the
+// attribute at path of r refers to, as an RDS instance's subnet group names
+// its subnets: known is false when the reference is not resolved.
+func (p *Plan) SubnetZonesVia(r Resource, path, resourceType string, paths ...string) (zones []string, known bool) {
+	other, ok := p.referenced(r, path, resourceType)
+	if !ok {
+		return nil, false
+	}
+	return p.SubnetZones(other, other.side(), paths...)
+}
+
+func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool) {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
+	targets, ok := p.follow(prefix, refs, 0)
+	// Terraform lists a reference with and without its attribute, as
+	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
+	slices.SortFunc(targets, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
+	targets = slices.Compact(targets)
+	if !ok || len(targets) != 1 {
+		return Resource{}, false
+	}
+	t := targets[0]
+	var found []Resource
+	for _, other := range p.Resources {
+		if other.Type == resourceType && other.configAddress == t.address && (t.key == "" || other.Address == t.address+t.key) {
+			found = append(found, other)
+		}
+	}
+	if len(found) != 1 {
+		return Resource{}, false
+	}
+	return found[0], true
+}
+
+// side is a resource's attributes after the change, or before one that
+// deletes it.
+func (r Resource) side() Object {
+	if r.Deletes() {
+		return r.Before
+	}
+	return r.After
 }
 
 // configName is the last step of a configuration address, as aws_lb.web of

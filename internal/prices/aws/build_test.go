@@ -376,6 +376,17 @@ func TestARegionNoServiceKnowsIsRefusedAndOneServiceLacksIsNamed(t *testing.T) {
 	}
 }
 
+// TestRDSUnitsMapToFOCUSUnits holds the units of RDS prices: gp3
+// throughput in MBPS-Mo is a MiBps a month, as its description says, and
+// Extended Support and I/O requests are spelled as FOCUS writes them.
+func TestRDSUnitsMapToFOCUSUnits(t *testing.T) {
+	for aws, want := range map[string]string{"MBPS-Mo": "MiBps-Months", "vCPU-hour": "vCPU-Hours", "IOs": "Requests", "ACU-Hr": "ACU-Hours", "IOPS-Mo": "IOPS-Months"} {
+		if got := units[aws]; got != want {
+			t.Errorf("%s maps to %q, want %q", aws, got, want)
+		}
+	}
+}
+
 func TestAUnitCostroidDoesNotMapIsCarriedAndSaidSo(t *testing.T) {
 	record := func(region string, n int) []string {
 		r := awstest.Record(region, n)
