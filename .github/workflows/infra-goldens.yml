@@ -3,10 +3,12 @@ name: infra-goldens
 # The golden plans of costroid infra estimate are Terraform's. Once a week,
 # and by hand, OpenTofu plans each golden's main.tf again, and the job fails
 # when a resource change differs from the committed plan's, so a plan
-# OpenTofu writes is held to the same estimate. The same days, and on each
-# pull request that changes a mapping, the schema job reads the pinned aws
-# provider's schema and fails when the attribute paths the mappings are
-# checked against differ from it. Only the weekly and manual runs check that
+# OpenTofu writes is held to the same estimate. An Azure golden's provider
+# takes an unsigned token from scripts/infra-token, which the script builds
+# with Go, so no plan reads an Azure account. The same days, and on each pull
+# request that changes a mapping, the schema job reads the schemas of the
+# pinned aws and azurerm providers and fails when the attribute paths the
+# mappings are checked against differ from them. Only the weekly and manual runs check that
 # the dated tables are current, so a pull request never fails on the date. The
 # wrappers job runs the action's plan and estimate steps after
 # hashicorp/setup-terraform and opentofu/setup-opentofu, each with its wrapper,
@@ -22,6 +24,7 @@ on:
       - internal/infra/mappings/**
       - scripts/infra-schema/**
       - scripts/infra-schema.sh
+      - scripts/infra-token/**
       - action/add-infrastructure.sh
       - .github/workflows/infra-goldens.yml
 
@@ -35,6 +38,8 @@ env:
   TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
   AWS_PROVIDER_VERSION: 6.75.0
   AWS_PROVIDER_SHA256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  AZURERM_PROVIDER_VERSION: 5.16.0
+  AZURERM_PROVIDER_SHA256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
 
 jobs:
   opentofu:
@@ -47,6 +52,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
       - name: Install OpenTofu
         run: |
           zip="tofu_${TOFU_VERSION}_linux_amd64.zip"
@@ -70,9 +78,9 @@ jobs:
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version: ${{ env.GO_VERSION }}
-      # Terraform reads the provider from a filesystem mirror, so the job
-      # reads the one zip whose SHA-256 is pinned and no other.
-      - name: Install Terraform and the aws provider
+      # Terraform reads the providers from a filesystem mirror, so the job
+      # reads the zips whose SHA-256 is pinned and no other.
+      - name: Install Terraform and the providers
         run: |
           releases=https://releases.hashicorp.com
           zip="terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
@@ -81,11 +89,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/terraform"
           unzip -q "$RUNNER_TEMP/$zip" terraform -d "$RUNNER_TEMP/terraform"
           echo "$RUNNER_TEMP/terraform" >> "$GITHUB_PATH"
-          mirror="$RUNNER_TEMP/mirror/registry.terraform.io/hashicorp/aws"
-          provider="terraform-provider-aws_${AWS_PROVIDER_VERSION}_linux_amd64.zip"
-          mkdir -p "$mirror"
-          curl -fsSL --retry 3 -o "$mirror/$provider" "$releases/terraform-provider-aws/$AWS_PROVIDER_VERSION/$provider"
-          echo "$AWS_PROVIDER_SHA256  $mirror/$provider" | sha256sum --check --strict
+          # mirror NAME VERSION SHA256 puts the provider's zip in the mirror.
+          mirror() {
+            directory="$RUNNER_TEMP/mirror/registry.terraform.io/hashicorp/$1"
+            provider="terraform-provider-$1_$2_linux_amd64.zip"
+            mkdir -p "$directory"
+            curl -fsSL --retry 3 -o "$directory/$provider" "$releases/terraform-provider-$1/$2/$provider"
+            echo "$3  $directory/$provider" | sha256sum --check --strict
+          }
+          mirror aws "$AWS_PROVIDER_VERSION" "$AWS_PROVIDER_SHA256"
+          mirror azurerm "$AZURERM_PROVIDER_VERSION" "$AZURERM_PROVIDER_SHA256"
           printf 'provider_installation {\n  filesystem_mirror {\n    path = "%s"\n  }\n}\ndisable_checkpoint = true\n' "$RUNNER_TEMP/mirror" > "$RUNNER_TEMP/terraformrc"
           echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/terraformrc" >> "$GITHUB_ENV"
       - name: Compare the mappings' schema with the provider's

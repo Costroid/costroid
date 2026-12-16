@@ -43,7 +43,7 @@ components:
       armSkuName: &size 'attr("sku_name").substring(attr("sku_name").indexOf("_") + 1).replace("Standard_", "").upperAscii()'
     where_ending:
       productName: '" Burstable BS Series Compute"'
-    unsold: '"per-server price of MySQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": Azure states the series only per vCore, which is not priced yet"'
+    unsold: '"per-server price of MySQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": only Burstable sizes are priced yet, as Azure states most other series only per vCore"'
     quantity: 'month_hours() * (attr("high_availability", []).size() > 0 ? 2 : 1)'
   - name: storage
     service: Azure Database for MySQL
