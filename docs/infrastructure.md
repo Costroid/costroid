@@ -87,6 +87,8 @@ A Windows VM and a Linux VM of one size share Azure's `armSkuName`, and Azure te
 
 A load balancer's rules are resources of their own that refer to it. `referred_by("azurerm_lb_rule", "loadbalancer_id")` counts the plan's rules that refer to the load balancer, on the side of the change being priced. When a rule refers to a load balancer in a way the plan does not resolve, such as through a variable, the count is not known and the rules are not priced.
 
+Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers.
+
 `usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
 Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
@@ -108,7 +110,7 @@ A part that is not priced is no row. It is named on standard error and in the ta
 The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9). The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
-resource name aws_instance.app; Estimated from price bundle ed2a927e77902381 (manifest sha256 b20f6a73c08a8203abd39f58a4aeed272e5de8b81131c341c0be231d4cd933ff), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
+resource name aws_instance.app; Estimated from price bundle 43a25e4ea1ceb0d7 (manifest sha256 900a6139f3e3eddefa79680eabeaba5973bc0475c4a28e7c3b210b586c549442), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
 ```
 
 ### The usage file

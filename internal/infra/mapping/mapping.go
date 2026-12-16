@@ -32,7 +32,9 @@
 // defaulted_attribute. sku_attr(component, column) is a number the price an
 // earlier component picked states, as the vCPUs of an instance class.
 // table(name) is a map of texts the file states, and at() the moment the
-// estimate prices, which the person names: no program reads the clock. The
+// estimate prices, which the person names: no program reads the clock.
+// tier_minimum, a decimal and no program, picks the price of a part the
+// price list states in quantity tiers. The
 // tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 package mapping
@@ -213,6 +215,13 @@ type Component struct {
 	// Times, a decimal, multiplies the quantity, as 0.0009765625 turns MiBps
 	// into the 1,024ths of a GiBps a price states.
 	Times string `yaml:"times"`
+	// TierMinimum, a decimal, picks the price whose quantity tier starts
+	// there, when the price list states the part in tiers: Azure states a
+	// Premium SSD v2 disk's IOPS free from 0 and priced from 3,000, and the
+	// quantity already leaves out the free 3,000. Unset, a part whose
+	// price list states two tiers is not priced, and the reason names the
+	// tiers.
+	TierMinimum string `yaml:"tier_minimum"`
 	// LeftOut, when set, says why the part is left out of the total even
 	// though its price is known: the estimate states the price and this
 	// reason, and no quantity.
@@ -432,6 +441,11 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 				return nil, fail("%s: %q is not a decimal above 0", what("times"), c.Times)
 			}
 			c.times = &times
+		}
+		if c.TierMinimum != "" {
+			if _, err := decimal.Parse(c.TierMinimum); err != nil {
+				return nil, fail("%s: %q is not a decimal of 0 or above", what("tier_minimum"), c.TierMinimum)
+			}
 		}
 		if c.When != "" {
 			if c.when, err = compile(env, c.When, cel.BoolType); err != nil {
@@ -1130,7 +1144,10 @@ type Part struct {
 	// with, or must not; an empty text asks nothing.
 	WhereEnding, WhereNotEnding map[string]string
 	Quantity                    decimal.Decimal
-	Quality                     Quality
+	// TierMinimum, when set, is where the quantity tier of the part's price
+	// starts.
+	TierMinimum string
+	Quality     Quality
 	// Reasons say why the quality is not complete, each as one clause.
 	Reasons []string
 	// Sensitive says a value the plan marks sensitive picked the price, so
@@ -1559,7 +1576,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			return out, true, nil
 		}
 		e.done = parts
-		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
+		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
 		finish := func() {
 			part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
 			switch {

@@ -14,12 +14,16 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Costroid/costroid/internal/decimal"
+
 	"github.com/parquet-go/parquet-go"
 )
 
 // Query asks for one price. Attributes are matched against the product
 // attributes a row states, and Term against its term attributes, each value
-// exactly. TierMinimum, when set, picks the quantity tier that starts there.
+// exactly. TierMinimum, when set, picks the quantity tier that starts there:
+// the amounts are compared as numbers, since a price list may write 3000 as
+// 3000.0.
 type Query struct {
 	Provider, Service, Region, Class string
 	Attributes                       map[string]string
@@ -561,7 +565,7 @@ func (s *classShard) rows(sets []int32, q Query) ([]Row, error) {
 					}
 					terms[row.TermAttributes] = stated
 				}
-				if !termsHold(stated, row, q) || q.TierMinimum != "" && row.QuantityTierMinimum != q.TierMinimum {
+				if !termsHold(stated, row, q) || !tierHolds(row.QuantityTierMinimum, q.TierMinimum) {
 					continue
 				}
 				out = append(out, *row)
@@ -616,6 +620,21 @@ func holdsSet(chunk parquet.ColumnChunk, sets []int32) bool {
 	}
 	from, _ := slices.BinarySearch(sets, int32(least))
 	return from < len(sets) && int64(sets[from]) <= greatest
+}
+
+// tierHolds says whether a row's tier starts at the amount a query asks
+// for, as numbers: Azure writes a tier's start as the API states it, which
+// may be 3000.0. An empty ask holds for every tier.
+func tierHolds(stated, asked string) bool {
+	if asked == "" {
+		return true
+	}
+	a, errA := decimal.Parse(stated)
+	b, errB := decimal.Parse(asked)
+	if errA != nil || errB != nil {
+		return stated == asked
+	}
+	return a.Cmp(b) == 0
 }
 
 func describe(q Query) string {

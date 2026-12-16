@@ -346,7 +346,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 // queryOf is the query that asks for a part's price, or why none can be
 // asked: a where_ends value the prices state none or several of.
 func queryOf(o Options, provider, location string, part mapping.Part) (prices.Query, string) {
-	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, Attributes: map[string]string{}, At: o.At}
+	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, TierMinimum: part.TierMinimum, Attributes: map[string]string{}, At: o.At}
 	for key, value := range part.Where {
 		query.Attributes[key] = value
 	}
