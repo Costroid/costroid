@@ -79,7 +79,7 @@ var pricesUsage = cli.Page{
 		{"--service NAME", "with build, the services to read, comma-separated, such as AmazonEC2, or Virtual Machines with azure; the first families the estimator prices unless given, which the page below lists"},
 		{"--class CLASS", "with build, ondemand, commitment and savingsplan, comma-separated; all three unless given, and --class ondemand,commitment leaves out the savings plan files"},
 		{"--sign-key FILE", "with build, a cosign private key that signs the manifest"},
-		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", or with azure of " + azure.RetailPrices},
+		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", or with azure of " + azure.RetailPrices + "; for a plan of both, aws=URL,azure=URL"},
 		{"--provider NAME", "with build and lookup, the provider: aws unless given, or azure"},
 		{"--for-plan FILE", "with build, a plan as terraform show -json writes it: build only the services and places its resources are priced in, in place of --region, --service, --class and --provider"},
 		{"--usage FILE", "with --for-plan, the usage file the estimate will read; " + defaultUsageFile + " in the working directory when it is there"},
@@ -213,7 +213,8 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	if err := cli.NoArgument(set); err != nil {
 		return err
 	}
-	var only, localZonesOf map[[2]string]bool
+	// plans holds, for a plan, what each provider's build reads.
+	var plans []*providerBuild
 	if *forPlan != "" {
 		named := map[string]bool{}
 		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
@@ -238,17 +239,26 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		if len(needs) == 0 {
 			return nil
 		}
-		only, localZonesOf = map[[2]string]bool{}, map[[2]string]bool{}
 		var serviceNames, regionNames, classNames []string
 		for _, need := range needs {
-			if need.Provider != aws.Provider {
-				return fmt.Errorf("plan %s needs the prices of %s, and a plan's prices are built from aws's price list only in this release", *forPlan, need.Provider)
+			i := slices.IndexFunc(plans, func(b *providerBuild) bool { return b.provider == need.Provider })
+			if i < 0 {
+				plans = append(plans, &providerBuild{provider: need.Provider, only: map[[2]string]bool{}, localZonesOf: map[[2]string]bool{}})
+				i = len(plans) - 1
 			}
-			only[[2]string{need.Service, need.Location}] = true
+			b := plans[i]
+			b.only[[2]string{need.Service, need.Location}] = true
 			if need.LocalZones {
-				localZonesOf[[2]string{need.Service, need.Location}] = true
+				b.localZonesOf[[2]string{need.Service, need.Location}] = true
 			}
+			b.services, b.regions, b.classes = append(b.services, need.Service), append(b.regions, need.Location), append(b.classes, need.Class)
 			serviceNames, regionNames, classNames = append(serviceNames, need.Service), append(regionNames, need.Location), append(classNames, need.Class)
+		}
+		slices.SortFunc(plans, func(a, b *providerBuild) int { return strings.Compare(a.provider, b.provider) })
+		for _, b := range plans {
+			b.services = slices.Compact(slices.Sorted(slices.Values(b.services)))
+			b.regions = slices.Compact(slices.Sorted(slices.Values(b.regions)))
+			b.classes = slices.Compact(slices.Sorted(slices.Values(b.classes)))
 		}
 		*regions = strings.Join(slices.Compact(slices.Sorted(slices.Values(regionNames))), ",")
 		*services = strings.Join(slices.Compact(slices.Sorted(slices.Values(serviceNames))), ",")
@@ -269,15 +279,16 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		return cli.Mistaken("prices", errors.New("prices build needs --out, the directory the bundle goes to"))
 	case *provider != aws.Provider && *provider != azure.Provider:
 		return cli.Mistaken("prices", fmt.Errorf("--provider %q: this release builds the prices of aws and azure", *provider))
-	case *priceList != "" && !strings.HasPrefix(*priceList, "https://") && !strings.HasPrefix(*priceList, "http://"):
-		return cli.Mistaken("prices", fmt.Errorf("--price-list %q: a mirror is an http or https URL", *priceList))
+	}
+	mirrors, err := mirrorsOf(*priceList, *provider)
+	if err != nil {
+		return cli.Mistaken("prices", err)
 	}
 	defaults := aws.Services
 	if *provider == azure.Provider {
 		defaults = azure.Services
 	}
 	var regionList, serviceList, classList []string
-	var err error
 	if regionList, err = list("--region", *regions); err != nil {
 		return cli.Mistaken("prices", err)
 	}
@@ -315,38 +326,56 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	}
 	defer builder.Abort()
 	started := now()
+	if plans == nil {
+		plans = []*providerBuild{{provider: *provider, services: serviceList, regions: regionList, classes: classList}}
+	}
 	var sources []prices.Source
 	var absent []prices.Absent
-	if *provider == aws.Provider {
-		var result aws.Result
-		result, err = aws.Build(ctx, aws.Options{
-			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList, Only: only, LocalZonesOf: localZonesOf,
-			Reading: func(service, region string, bytes int64) {
-				cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
-			},
-		}, builder)
-		sources, absent = result.Sources, result.Absent
-		if len(result.Added) > 0 {
-			classList = result.Classes
-			cli.Say(stderr, "costroid: --class savingsplan builds the %s prices too: a Savings Plans rate takes the product attributes of the on-demand price it discounts\n", strings.Join(result.Added, ", "))
+	var providers []string
+	for _, b := range plans {
+		providers = append(providers, b.provider)
+		var built []prices.Source
+		var missing []prices.Absent
+		if b.provider == aws.Provider {
+			var result aws.Result
+			result, err = aws.Build(ctx, aws.Options{
+				PriceList: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only, LocalZonesOf: b.localZonesOf,
+				Reading: func(service, region string, bytes int64) {
+					cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
+				},
+			}, builder)
+			built, missing = result.Sources, result.Absent
+			if len(result.Added) > 0 {
+				classList = result.Classes
+				cli.Say(stderr, "costroid: --class savingsplan builds the %s prices too: a Savings Plans rate takes the product attributes of the on-demand price it discounts\n", strings.Join(result.Added, ", "))
+			}
+		} else {
+			var result azure.Result
+			result, err = azure.Build(ctx, azure.Options{
+				Endpoint: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only,
+				Reading: func(service, region string) {
+					cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
+				},
+			}, builder)
+			built = result.Sources
 		}
-	} else {
-		var result azure.Result
-		result, err = azure.Build(ctx, azure.Options{
-			Endpoint: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList,
-			Reading: func(service, region string) {
-				cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
-			},
-		}, builder)
-		sources = result.Sources
-	}
-	if err != nil {
-		return err
+		if err != nil {
+			return err
+		}
+		if len(plans) > 1 {
+			for i := range built {
+				built[i].Provider = b.provider
+			}
+			for i := range missing {
+				missing[i].Provider = b.provider
+			}
+		}
+		sources, absent = append(sources, built...), append(absent, missing...)
 	}
 	manifest, err := builder.Finish(prices.Manifest{
 		Generator: prices.Generator{Name: "costroid", Version: version, Commit: commit},
 		BuiltAt:   now().UTC().Format(prices.TimeLayout),
-		Request:   prices.Request{Provider: *provider, Services: slices.Sorted(slices.Values(serviceList)), Regions: slices.Sorted(slices.Values(regionList)), Classes: slices.Sorted(slices.Values(classList))},
+		Request:   prices.Request{Provider: strings.Join(providers, ","), Services: slices.Sorted(slices.Values(serviceList)), Regions: slices.Sorted(slices.Values(regionList)), Classes: slices.Sorted(slices.Values(classList))},
 		Sources:   sources,
 		Absent:    absent,
 	}, key)
@@ -381,50 +410,50 @@ func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string
 		}
 		bytes += shard.Bytes
 	}
-	lacking := map[[2]string][]string{}
+	lacking := map[[3]string][]string{}
 	for _, source := range m.Sources {
 		if source.DuplicateRows > 0 {
-			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d %s the price list states twice, kept once", source.DuplicateRows, plural("row", int(source.DuplicateRows)))})
+			table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", fmt.Sprintf("%d %s the price list states twice, kept once", source.DuplicateRows, plural("row", int(source.DuplicateRows)))})
 		}
 		if source.Unjoined > 0 {
-			table = append(table, []string{m.Request.Provider, source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a SKU the price list does not state, kept with the attributes the rate names", source.Unjoined, plural("rate", int(source.Unjoined)))})
+			table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a SKU the price list does not state, kept with the attributes the rate names", source.Unjoined, plural("rate", int(source.Unjoined)))})
 		}
 		if source.LeftOut > 0 {
-			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d Dev/Test %s left out", source.LeftOut, plural("price", int(source.LeftOut)))})
+			table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", fmt.Sprintf("%d Dev/Test %s left out", source.LeftOut, plural("price", int(source.LeftOut)))})
 		}
 		if source.Unread > 0 {
-			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("%d %s of a shape this build cannot read left out", source.Unread, plural("price", int(source.Unread)))})
+			table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", fmt.Sprintf("%d %s of a shape this build cannot read left out", source.Unread, plural("price", int(source.Unread)))})
 			for _, reason := range source.UnreadReasons {
-				table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", "left out: " + reason})
+				table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", "left out: " + reason})
 			}
 			if more := source.Unread - int64(len(source.UnreadReasons)); more > 0 {
-				table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", fmt.Sprintf("left out: %d more, not named", more)})
+				table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", fmt.Sprintf("left out: %d more, not named", more)})
 			}
 		}
 		if source.Note != "" {
-			table = append(table, []string{m.Request.Provider, source.Service, source.Region, "-", source.Note})
+			table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, "-", source.Note})
 		}
 		if source.SavingsPlans {
 			if source.NotAsked > 0 {
-				table = append(table, []string{m.Request.Provider, source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a service or region not asked for left out", source.NotAsked, plural("rate", int(source.NotAsked)))})
+				table = append(table, []string{m.ProviderOf(source.Provider), source.Service, source.Region, prices.ClassSavingsPlan, fmt.Sprintf("%d %s for a service or region not asked for left out", source.NotAsked, plural("rate", int(source.NotAsked)))})
 			}
 			// Its rates sit in the shards of the services they discount.
 			continue
 		}
 		for _, class := range m.Request.Classes {
-			at := prices.ShardPath(m.Request.Provider, source.Service, source.Region, class)
+			at := prices.ShardPath(m.ProviderOf(source.Provider), source.Service, source.Region, class)
 			if !slices.ContainsFunc(m.Shards, func(s prices.Shard) bool { return s.Path == at }) {
-				lacking[[2]string{class, source.Region}] = append(lacking[[2]string{class, source.Region}], source.Service)
+				lacking[[3]string{m.ProviderOf(source.Provider), class, source.Region}] = append(lacking[[3]string{m.ProviderOf(source.Provider), class, source.Region}], source.Service)
 			}
 		}
 	}
-	for _, key := range slices.SortedFunc(maps.Keys(lacking), func(a, b [2]string) int {
-		return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
+	for _, key := range slices.SortedFunc(maps.Keys(lacking), func(a, b [3]string) int {
+		return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]), strings.Compare(a[2], b[2]))
 	}) {
-		table = append(table, []string{m.Request.Provider, "-", key[1], key[0], "no prices of this class for " + strings.Join(lacking[key], ", ")})
+		table = append(table, []string{key[0], "-", key[2], key[1], "no prices of this class for " + strings.Join(lacking[key], ", ")})
 	}
 	for _, absent := range m.Absent {
-		table = append(table, []string{m.Request.Provider, absent.Service, absent.Region, "-", "no price list for this region"})
+		table = append(table, []string{m.ProviderOf(absent.Provider), absent.Service, absent.Region, "-", "no price list for this region"})
 	}
 	printTable(stdout, table)
 	fmt.Fprintf(stdout, "wrote %d %s and %d attribute %s, %d rows, %s, to %s in %s\n", shards, plural("shard", shards), tables, plural("table", tables), rows, size(bytes), filepath.Join(out, m.BundleID), took.Round(time.Second))
@@ -786,4 +815,38 @@ func needsKey(needs []estimate.Need) string {
 		fmt.Fprintf(sum, "%s\t%s\t%s\t%s\t%t\n", need.Provider, need.Service, need.Location, need.Class, need.LocalZones)
 	}
 	return fmt.Sprintf("costroid-prices-v1-%s-%x", version, sum.Sum(nil)[:8])
+}
+
+// providerBuild is what one provider's build reads: its services, regions
+// and classes, and for a plan only the pairs it names.
+type providerBuild struct {
+	provider                   string
+	services, regions, classes []string
+	only, localZonesOf         map[[2]string]bool
+}
+
+// mirrorsOf reads --price-list: a mirror's URL, for the build's provider or,
+// with --for-plan, for aws; or provider=URL items, comma-separated, as
+// aws=http://127.0.0.1:8080,azure=http://127.0.0.1:8081.
+func mirrorsOf(text, provider string) (map[string]string, error) {
+	mirrors := map[string]string{}
+	if text == "" {
+		return mirrors, nil
+	}
+	for _, item := range strings.Split(text, ",") {
+		name, address, named := strings.Cut(item, "=")
+		if !named {
+			name, address = provider, item
+		}
+		switch {
+		case name != aws.Provider && name != azure.Provider:
+			return nil, fmt.Errorf("--price-list %q: %s is not a provider this release builds, aws or azure", text, name)
+		case !strings.HasPrefix(address, "https://") && !strings.HasPrefix(address, "http://"):
+			return nil, fmt.Errorf("--price-list %q: a mirror is an http or https URL", text)
+		case mirrors[name] != "":
+			return nil, fmt.Errorf("--price-list %q names two mirrors of %s", text, name)
+		}
+		mirrors[name] = address
+	}
+	return mirrors, nil
 }

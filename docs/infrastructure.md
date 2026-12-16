@@ -85,7 +85,7 @@ A part that is not priced is no row. It is named on standard error and in the ta
 The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9). The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
-resource name aws_instance.app; Estimated from price bundle b2d53f545b42d112 (manifest sha256 d1c0e860b574edf9013bd644cc952b98c0f86ae73b0e1a92f19f8d6085243432), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
+resource name aws_instance.app; Estimated from price bundle dbdd5f182916a68c (manifest sha256 ce44abec9ec7e08f4434ac56db4f575cd6f674842486590bf24fe9708f71b60f), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
 ```
 
 ### The usage file

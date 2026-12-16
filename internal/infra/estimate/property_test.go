@@ -47,6 +47,29 @@ func (d document) changes() []map[string]any {
 	return out
 }
 
+// replicated answers the addresses of the root module's read replicas and
+// the sources they refer to.
+func (d document) replicated() map[string]bool {
+	out := map[string]bool{}
+	configuration, _ := d["configuration"].(map[string]any)
+	root, _ := configuration["root_module"].(map[string]any)
+	resources, _ := root["resources"].([]any)
+	for _, resource := range resources {
+		r := resource.(map[string]any)
+		expressions, _ := r["expressions"].(map[string]any)
+		source, _ := expressions["replicate_source_db"].(map[string]any)
+		references, _ := source["references"].([]any)
+		for _, reference := range references {
+			out[r["address"].(string)] = true
+			parts := strings.Split(reference.(string), ".")
+			if len(parts) >= 2 {
+				out[parts[0]+"."+parts[1]] = true
+			}
+		}
+	}
+	return out
+}
+
 // with is the plan with the resource changes given in place of its own.
 func (d document) with(changes []map[string]any) []byte {
 	copied := document{}
@@ -208,18 +231,20 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // the halves' figures before and after the change add up to the whole's.
 // Subnets and subnet groups, which tell a resource's zone and cost nothing,
 // are in both. A cluster and its instances, whose price reads the cluster's
-// storage, stay in one half together.
+// storage, stay in one half together, as do a read replica and its source,
+// whose engine it reads.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
+		replicated := doc.replicated()
 		var changes [][]map[string]any
 		var context, clusters []map[string]any
 		for _, change := range doc.changes() {
-			switch change["type"] {
-			case "aws_subnet", "aws_db_subnet_group":
+			switch {
+			case change["type"] == "aws_subnet" || change["type"] == "aws_db_subnet_group":
 				context = append(context, change)
-			case "aws_rds_cluster", "aws_rds_cluster_instance":
+			case change["type"] == "aws_rds_cluster" || change["type"] == "aws_rds_cluster_instance" || replicated[change["address"].(string)]:
 				clusters = append(clusters, change)
 			default:
 				changes = append(changes, []map[string]any{change})

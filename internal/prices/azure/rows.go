@@ -72,12 +72,15 @@ func years(term string) (string, bool) {
 
 // units maps Azure's unitOfMeasure to FOCUS's unit format. A unit not here is
 // carried as Azure wrote it and the row says it is not understood: among them
-// counts of many units, such as "100 Hours" or "10K", which a price per one
-// unit would misread.
+// counts of many units, such as "100 Hours", which a price per one unit would
+// misread, until a mapping needs one.
 var units = map[string]string{
 	"1 Hour": "Hours", "1/Hour": "Hours", "1 Day": "Days", "1/Day": "Days", "1/Month": "Months", "1 Month": "Months",
 	"1 GB": "GB", "1 GB/Month": "GB-Months", "1 GB/Hour": "GB-Hours", "1 GiB": "GiB", "1 GiB/Month": "GiB-Months",
 	"1 GiB/Hour": "GiB-Hours", "1 TB/Month": "TB-Months",
+	// A count of units keeps its count, so the price stays as Azure wrote
+	// it: a mapping divides its quantity by the count.
+	"10K": "10000 Units",
 }
 
 // counts are what add left out or kept once of a part's prices.

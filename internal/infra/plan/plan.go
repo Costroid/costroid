@@ -567,6 +567,35 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 	return p.SubnetZones(r, r.side(), paths...)
 }
 
+// Referring counts the resources of resourceType whose attribute at path
+// refers to r, on one side of the change: after it, those it does not
+// delete; before it, those it does not create. It is false when the plan
+// does not resolve the reference of one of them that names a resource of
+// r's type, so the count is not known.
+func (p *Plan) Referring(r Resource, resourceType, path string, after bool) (int, bool) {
+	count := 0
+	for _, other := range p.Resources {
+		if other.Type != resourceType || after && other.Deletes() || !after && other.Creates() {
+			continue
+		}
+		target, ok := p.referenced(other, path, r.Type)
+		switch {
+		case ok && target.Address == r.Address:
+			count++
+		case !ok && p.names(other, path):
+			return 0, false
+		}
+	}
+	return count, true
+}
+
+// names says the attribute at path of r refers, in its configuration, to
+// another resource or to a value the plan passes in: a literal, such as an
+// id written out, names none of the plan's resources.
+func (p *Plan) names(r Resource, path string) bool {
+	return len(p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]) > 0
+}
+
 // Hop is one step of a reference: the attribute that refers to a resource,
 // and that resource's type.
 type Hop struct {

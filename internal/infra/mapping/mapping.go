@@ -109,6 +109,10 @@ type Mapping struct {
 	// Tables are named maps of texts the file's expressions read through
 	// table(name), such as the day each version's standard support ends.
 	Tables map[string]Table `yaml:"tables"`
+	// Inherits names top-level attributes the resource takes from another
+	// resource of the plan when its own value is not known until apply, as
+	// a read replica runs its source's engine.
+	Inherits map[string]Inherit `yaml:"inherits"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
@@ -116,6 +120,13 @@ type Mapping struct {
 	file     string
 	location cel.Program
 	tables   map[string]ref.Val
+}
+
+// Inherit names the resource an attribute comes from: the one of Type that
+// the text attribute From refers to.
+type Inherit struct {
+	From string `yaml:"from"`
+	Type string `yaml:"type"`
 }
 
 // Source is a page or file a rule of the file comes from: its URL, the day
@@ -185,6 +196,13 @@ type Component struct {
 	// for db.m7i.12xlarge, so the class is asked for by its Instance Type and
 	// the usage type only by its start. One value must be left.
 	WhereStarts map[string]string `yaml:"where_starts"`
+	// WhereEnding and WhereNotEnding map a price list attribute to a CEL
+	// text its value must end with, or must not, among the prices that state
+	// every where: Azure names a Windows VM's product as the Linux one's
+	// with " Windows" after it, as "Virtual Machines Dsv5 Series Windows".
+	// An empty text asks nothing. One value must be left.
+	WhereEnding    map[string]string `yaml:"where_ending"`
+	WhereNotEnding map[string]string `yaml:"where_not_ending"`
 	// Quantity is a CEL int: how many units a month. A usage number with a
 	// fraction can be a quantity only on its own, as usage("data_gb"): CEL
 	// has no decimal, so the engine reads that one value exactly itself.
@@ -203,6 +221,7 @@ type Component struct {
 
 	when, quantity, unsold        cel.Program
 	where, whereEnds, whereStarts map[string]cel.Program
+	whereEnding, whereNotEnding   map[string]cel.Program
 	// alone is the usage key the quantity is on its own, empty when the
 	// quantity is any other expression.
 	alone string
@@ -342,6 +361,19 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 			return nil, fail("table %s needs a name in lower-case words joined by _, a description, and values that are not empty", name)
 		}
 	}
+	for name, inherit := range m.Inherits {
+		other, ok := schema.Types[inherit.Type]
+		switch {
+		case resource.Paths[name] == "" || strings.ContainsAny(name, ".["):
+			return nil, fail("inherits %s, which is no top-level attribute of %s", name, m.Type)
+		case resource.Paths[inherit.From] != "string":
+			return nil, fail("inherits %s from %s, which is no text attribute of %s that refers to a resource", name, inherit.From, m.Type)
+		case !ok:
+			return nil, fail("inherits %s from %s: schema.json holds no type %s: add it to scripts/infra-schema.sh", name, inherit.Type, inherit.Type)
+		case other.Paths[name] != resource.Paths[name]:
+			return nil, fail("inherits %s from %s, which has no attribute %s of the same kind", name, inherit.Type, name)
+		}
+	}
 	m.tables = map[string]ref.Val{}
 	for name, table := range m.Tables {
 		m.tables[name] = types.NewStringStringMap(types.DefaultTypeAdapter, table.Values)
@@ -376,7 +408,7 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 		switch {
 		case !nameText.MatchString(c.Name) || names[c.Name]:
 			return nil, fail("component %q needs a name of its own, in lower-case words", c.Name)
-		case c.Service == "" || c.Unit == "" || (c.Quantity == "") == (c.LeftOut == "") || len(c.Where)+len(c.WhereEnds)+len(c.WhereStarts) == 0:
+		case c.Service == "" || c.Unit == "" || (c.Quantity == "") == (c.LeftOut == "") || len(c.Where)+len(c.WhereEnds)+len(c.WhereStarts)+len(c.WhereEnding)+len(c.WhereNotEnding) == 0:
 			return nil, fail("component %s needs a service, a unit, where, and either a quantity or the reason it is left out", c.Name)
 		case !slices.Contains(classNames, c.Class):
 			return nil, fail("component %s: class %q is not one of %s", c.Name, c.Class, strings.Join(classNames, ", "))
@@ -417,6 +449,17 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 		for attribute, expression := range c.WhereStarts {
 			if c.whereStarts[attribute], err = compile(env, expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_starts "+attribute), err)
+			}
+		}
+		c.whereEnding, c.whereNotEnding = map[string]cel.Program{}, map[string]cel.Program{}
+		for attribute, expression := range c.WhereEnding {
+			if c.whereEnding[attribute], err = compile(env, expression, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("where_ending "+attribute), err)
+			}
+		}
+		for attribute, expression := range c.WhereNotEnding {
+			if c.whereNotEnding[attribute], err = compile(env, expression, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("where_not_ending "+attribute), err)
 			}
 		}
 		if c.Unsold != "" {
@@ -491,6 +534,10 @@ const (
 	// attribute of the resource the path refers to.
 	refStateFunction = "ref_state"
 	refStateText     = "ref_state_text"
+	// referred_by(type, path) counts the plan's resources of the type whose
+	// attribute at path refers to this one, as a load balancer's rules.
+	referredByFunction = "referred_by"
+	referredByCount    = "referred_by_count"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -556,6 +603,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
+			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
@@ -564,6 +612,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("ref_attr_text_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(referredByCount,
+			cel.Overload("referred_by_count_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(refStateText,
 			cel.Overload("ref_state_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(skuNumber,
@@ -879,6 +929,30 @@ func configuredMacro(paths map[string]string) cel.MacroFactory {
 	}
 }
 
+// referredByMacro turns referred_by(type, path) into the count of the
+// plan's resources of the type that refer to this one, checking that the
+// type's schema holds a text attribute at the path.
+func referredByMacro(schema schemaFile) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		other, err := literal(eh, referredByFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		resource, ok := schema.Types[other]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+		}
+		path, err := literal(eh, referredByFunction, args[1:])
+		if err != nil {
+			return nil, err
+		}
+		if resource.Paths[path] != "string" {
+			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
+		}
+		return eh.NewCall(referredByCount, args...), nil
+	}
+}
+
 // refStateMacro turns ref_state(path, type, attribute) into what the plan
 // tells of the attribute of the resource the path refers to: "unresolved"
 // when the plan does not resolve the reference to one resource, "known"
@@ -1023,6 +1097,10 @@ type Input struct {
 	// RefConfigured says whether the configuration of the resource of the
 	// type that the attribute at path refers to sets a top-level attribute.
 	RefConfigured func(path, resourceType, name string) bool
+	// Referring counts the resources of a type whose attribute at path
+	// refers to this one, on the side priced, and says whether the plan
+	// tells each reference.
+	Referring func(resourceType, path string) (int, bool)
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -1042,8 +1120,11 @@ type Part struct {
 	Category             string
 	Where, WhereEnds     map[string]string
 	WhereStarts          map[string]string
-	Quantity             decimal.Decimal
-	Quality              Quality
+	// WhereEnding and WhereNotEnding are texts an attribute's value must end
+	// with, or must not; an empty text asks nothing.
+	WhereEnding, WhereNotEnding map[string]string
+	Quantity                    decimal.Decimal
+	Quality                     Quality
 	// Reasons say why the quality is not complete, each as one clause.
 	Reasons []string
 	// Sensitive says a value the plan marks sensitive picked the price, so
@@ -1099,7 +1180,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.String(e.in.Region)
 		},
 		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
-			value, err := e.in.After.Get(string(args[0].(types.String)))
+			value, err := e.get(string(args[0].(types.String)))
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		localZones: func(string, ...ref.Val) ref.Val {
@@ -1137,6 +1218,19 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		refText: e.refAttr,
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+		},
+		referredByCount: func(_ string, args ...ref.Val) ref.Val {
+			other, path := string(args[0].(types.String)), string(args[1].(types.String))
+			if e.in.Referring == nil {
+				e.failed = fmt.Sprintf("the plan does not tell which resources of %s refer to it through %s", other, path)
+				return errStop
+			}
+			count, known := e.in.Referring(other, path)
+			if !known {
+				e.failed = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
+				return errStop
+			}
+			return types.Int(count)
 		},
 		refStateText: func(_ string, args ...ref.Val) ref.Val {
 			path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
@@ -1185,9 +1279,30 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 // not know it, which lowers the quality to defaulted_attribute. An attribute
 // the plan does not know, or does not set, with no default leaves the part
 // unpriced, and the reason names it.
+// get reads an attribute of the resource. One not known until apply that
+// the mapping inherits is read from the resource the reference names, when
+// the plan resolves it to one that knows the value.
+func (e *evaluation) get(path string) (plan.Value, error) {
+	value, err := e.in.After.Get(path)
+	if err != nil || value.State != plan.Unknown || e.in.Referenced == nil {
+		return value, err
+	}
+	top, _, _ := strings.Cut(path, ".")
+	inherit, ok := e.m.Inherits[top]
+	if !ok {
+		return value, nil
+	}
+	if object, resolved := e.in.Referenced(inherit.From, inherit.Type); resolved {
+		if from, err := object.Get(path); err == nil && from.State == plan.Known && from.Raw != nil {
+			return from, nil
+		}
+	}
+	return value, nil
+}
+
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	path := string(args[0].(types.String))
-	value, err := e.in.After.Get(path)
+	value, err := e.get(path)
 	if err != nil {
 		e.failed = err.Error()
 		return errStop
@@ -1432,7 +1547,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			return out, true, nil
 		}
 		e.done = parts
-		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, Withheld: c.LeftOut}
+		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
 		finish := func() {
 			part.Quality, part.Reasons, part.Sensitive = e.quality, e.reasons, e.sensitive
 			switch {
@@ -1469,7 +1584,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 		for _, field := range []struct {
 			programs map[string]cel.Program
 			into     map[string]string
-		}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}} {
+		}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}} {
 			for _, attribute := range slices.Sorted(keysOf(field.programs)) {
 				out, ok, err := run(field.programs[attribute])
 				if err != nil {

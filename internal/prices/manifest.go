@@ -53,7 +53,9 @@ type Generator struct {
 	Commit  string `json:"commit"`
 }
 
-// Request is what the build was asked for.
+// Request is what the build was asked for. A bundle built for a plan with
+// resources of more than one provider names them all, joined by commas, as
+// "aws,azure".
 type Request struct {
 	Provider string   `json:"provider"`
 	Services []string `json:"services"`
@@ -66,8 +68,11 @@ type Request struct {
 type Source struct {
 	// URL is where the provider publishes the file. Mirror, when set, is the
 	// base URL it was read from instead.
-	URL             string `json:"url"`
-	Mirror          string `json:"mirror"`
+	URL    string `json:"url"`
+	Mirror string `json:"mirror"`
+	// Provider is the source's provider, in a bundle of more than one;
+	// empty, it is the request's.
+	Provider        string `json:"provider,omitempty"`
 	Service         string `json:"service"`
 	Region          string `json:"region"`
 	Version         string `json:"version"`
@@ -109,6 +114,8 @@ type Source struct {
 // Absent is a service and region the provider has no price list for, and the
 // index that said so.
 type Absent struct {
+	// Provider is as a source's.
+	Provider    string `json:"provider,omitempty"`
 	Service     string `json:"service"`
 	Region      string `json:"region"`
 	RegionIndex string `json:"region_index"`
@@ -216,4 +223,13 @@ func parseManifest(text []byte) (*Manifest, error) {
 		return nil, fmt.Errorf("the manifest's bundle_id is %s, and its shards make it %s", m.BundleID, want)
 	}
 	return &m, nil
+}
+
+// ProviderOf answers the provider a source or an absent price list is of:
+// its own, in a bundle of more than one provider, else the request's.
+func (m *Manifest) ProviderOf(own string) string {
+	if own != "" {
+		return own
+	}
+	return m.Request.Provider
 }

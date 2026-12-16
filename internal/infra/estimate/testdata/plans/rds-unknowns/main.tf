@@ -47,7 +47,27 @@ resource "aws_db_instance" "ancient" {
   skip_final_snapshot = true
 }
 
-# A read replica: its engine comes from the source at apply.
+# A read replica of a source the plan makes: it runs the source's engine,
+# version and licence, which the plan does not know for the replica itself.
+resource "aws_db_instance" "primary" {
+  engine              = "postgres"
+  engine_version      = "13.20"
+  instance_class      = "db.m7g.large"
+  allocated_storage   = 100
+  storage_type        = "gp3"
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
+
+resource "aws_db_instance" "follower_replica" {
+  replicate_source_db = aws_db_instance.primary.identifier
+  instance_class      = "db.m7g.large"
+  skip_final_snapshot = true
+}
+
+# A read replica of a source the plan does not make, named by its ARN: its
+# engine comes from the source at apply.
 resource "aws_db_instance" "replica" {
   replicate_source_db = "arn:aws:rds:eu-central-1:000000000000:db:source"
   instance_class      = "db.m7g.large"
