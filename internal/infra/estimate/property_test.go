@@ -386,8 +386,10 @@ func FuzzEstimate(f *testing.F) {
 // TestAPlanOfThousandsOfResourcesIsPricedInSeconds prices a plan of 4,800
 // resources, the typical golden's repeated, and bounds the time. Each part a
 // resource asks for is looked up once, however many resources ask for it.
+// Under the race detector the bound is three times as long, since the
+// detector, not the estimate, takes most of the time there.
 func TestAPlanOfThousandsOfResourcesIsPricedInSeconds(t *testing.T) {
-	const resources, bound = 4800, 10 * time.Second
+	const resources, bound = 4800, raceSlowdown * 10 * time.Second
 	f := newFixture(t)
 	doc := readDocument(t, "testdata/plans/typical")
 	var changes []map[string]any
