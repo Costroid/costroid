@@ -96,11 +96,15 @@ type Stub struct {
 	App string
 	// Commits maps a path to the dates of the commits that touched it,
 	// newest first, as the commits API lists them.
-	Commits  map[string][]time.Time
-	Private  *bool
-	Requests []string
-	Head     string
-	Author   string
+	Commits map[string][]time.Time
+	// PullsDate, when set, is the Date header of each answer of the list of
+	// pull requests, GitHub's clock as that answer states it. Unset, the
+	// test server's own clock writes it.
+	PullsDate time.Time
+	Private   *bool
+	Requests  []string
+	Head      string
+	Author    string
 	// HeadBranch and HeadRepository are the pull request's head branch and
 	// the owner/name it is in, which its answer names when set.
 	HeadBranch     string
@@ -306,6 +310,9 @@ func (s *Stub) listPulls(w http.ResponseWriter, r *http.Request) {
 	listed := []map[string]any{}
 	for index := (page - 1) * size; index >= 0 && index < len(matched) && index < page*size; index++ {
 		listed = append(listed, listedPull(matched[index]))
+	}
+	if !s.PullsDate.IsZero() {
+		w.Header().Set("Date", s.PullsDate.UTC().Format(http.TimeFormat))
 	}
 	s.answer(w, listed)
 }

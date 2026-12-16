@@ -488,3 +488,25 @@ func TestMergedClosureRefusalsAreTheContracts(t *testing.T) {
 		}
 	}
 }
+
+// TestMergedSweepsToTheInstantGitHubAnswered ends the sweep at the Date of
+// GitHub's first answer to the closed list when the runner's clock runs ahead
+// of it, and at the runner's now when GitHub's clock runs ahead.
+func TestMergedSweepsToTheInstantGitHubAnswered(t *testing.T) {
+	atSweepNow(t)
+	for _, test := range []struct {
+		date time.Time
+		to   string
+	}{
+		{sweepNow.Add(-3 * time.Second), "2026-12-06T03:17:01Z"},
+		{sweepNow.Add(5 * time.Second), sweepTo},
+	} {
+		host := sweepHost(t)
+		host.PullsDate = test.date
+		stub := newV09MergeStub(t)
+		code, _, stderr := stub.merged(t, stub.pushEnv(t, host, tipCommit))
+		if got := stub.closures.sweeps[sweepID]; code != 0 || got.From != sweepFrom || got.To != test.to {
+			t.Errorf("GitHub at %s: exit %d, sweep %+v, want to %s:\n%s", test.date.Format(mergedInstant), code, got, test.to, stderr)
+		}
+	}
+}

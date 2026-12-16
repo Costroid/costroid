@@ -104,13 +104,20 @@ type sweepPlan struct {
 // readSweep lists the repository's closed and open pull requests that GitHub
 // updated at or after since. A close and a reopening update a pull request,
 // so the lists hold each one of the span. When a list stops at its bound, the
-// span starts a second after the oldest update it read.
+// span starts a second after the oldest update it read. The span ends at the
+// instant GitHub's first answer to the closed list states, when that is
+// before now, so a runner's clock ahead of GitHub's claims no second the list
+// could not have held.
 func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now time.Time, stderr io.Writer) (sweepPlan, error) {
 	plan := sweepPlan{from: since.UTC().Truncate(time.Second), to: now.UTC().Truncate(time.Second)}
 	for _, state := range []string{"closed", "open"} {
-		pulls, reached, err := host.PullsChangedSince(ctx, state, plan.from)
+		list, err := host.PullsChangedSince(ctx, state, plan.from)
 		if err != nil {
 			return sweepPlan{}, fmt.Errorf("ask GitHub for the %s pull requests: %w", state, err)
+		}
+		pulls, reached := list.Pulls, list.Reached
+		if state == "closed" && !list.AsOf.IsZero() && list.AsOf.Before(plan.to) {
+			plan.to = list.AsOf.Truncate(time.Second)
 		}
 		if !reached.IsZero() {
 			start := reached.Truncate(time.Second).Add(time.Second)

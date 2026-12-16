@@ -68,12 +68,12 @@ The VEST Schema names three figures for tasks that end. Task Technical Yield is 
 
 Costroid Platform reads them per agent, repository and currency, over a window of days, from [merge facts and closures](export.md#closures-and-sweeps):
 
-- The **merged share** is the pull requests that merged in the window, out of those that merged or closed without a merge in it. A pull request still open is pending and counts in neither part. The share is shown only for days that a sweep covers, because without one a pull request closed without a merge cannot be told from one whose closure never arrived.
+- The **merged share** is the pull requests that merged in the window, out of those that merged or closed without a merge in it. A pull request still open is pending and counts in neither part. The share is shown only up to the instant the sweeps cover without a gap, because without a sweep a pull request closed without a merge cannot be told from one whose closure never arrived. A pull request that ended after that instant counts as pending.
 - The **unmerged cost** is what the agent's runs cost on the pull requests that closed without a merge in the window. Every run of such a pull request counts, also one before the window.
-- The **cost per merged pull request** is the merged and unmerged cost together, divided by the pull requests that merged. Its label says the unmerged cost is in it.
+- The **cost per merged pull request** is the merged and unmerged cost together, divided by the pull requests that merged. Its label says the unmerged cost is in it. It is withheld whenever the share is.
 - The **unlinked cost**, of rows that name no pull request, is a line of its own and is in none of the three.
 
-Definitions adapted from "Value Evidence for Spend and Telemetry (VEST) Schema", version 0.3, Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/vest/schema/. Changed: the task is the pull request and Gate 1 its merge; the yield is named merged share; the scrap is split into unmerged and unlinked cost, and neither is called scrap; cost per merged pull request divides the cost of the pull requests that ended in the window, not the workload's whole cost, so unlinked and pending cost stay out of it.
+Definitions adapted from "Value Evidence for Spend and Telemetry (VEST) Schema", version 0.3, Tokenomics Foundation, CC BY 4.0, https://www.tokeneconomics.com/projects/vest/schema/. Changed: the task is the pull request and Gate 1 its merge; Task Technical Yield is named merged share; the cost Scrap Rate counts is split into unmerged and unlinked cost; cost per merged pull request divides the cost of the pull requests that ended in the window, not the workload's whole cost, so unlinked and pending cost stay out of it.
 
 ## Early and late binding
 

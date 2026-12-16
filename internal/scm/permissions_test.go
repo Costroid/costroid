@@ -164,7 +164,7 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.HeadCheckRuns": gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
 		"scm.GitHub.MergedInto":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
 		"scm.GitHub.PullsChangedSince": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
-			_, _, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
+			_, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
 		}),
 		"scm.GitHub.Reviews": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Reviews(ctx, 3) }),
 

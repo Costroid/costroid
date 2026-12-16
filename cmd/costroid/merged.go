@@ -101,8 +101,10 @@ closed without a merge, and withdraws the closure of each that is
 open again. The closure id is the repository id and the pull request's
 number. A closure the platform already holds as token_verified is not sent
 again. Once each is stored, it sends a sweep, whose id is the repository id,
-the run id and the attempt, with the span the lists covered. A platform shows
-the merged share of a span only when sweeps cover it. When a closure or a
+the run id and the attempt, with the span the lists covered; the span ends
+at the Date of GitHub's first answer when that is before the runner's clock.
+A platform shows the merged share and the cost per merged pull request only
+up to the instant its sweeps cover without a gap. When a closure or a
 withdrawal is refused, merged sends no sweep and says so. The token needs
 merges:write for these too, and pull-requests: read is all GitHub is asked
 with.`)}},

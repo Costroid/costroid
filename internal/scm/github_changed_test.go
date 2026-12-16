@@ -33,10 +33,11 @@ func TestPullsChangedSinceStopsAtTheFirstOlderUpdate(t *testing.T) {
 		{Number: 6, State: "closed", UpdatedAt: minute(30), ClosedAt: minute(5)},
 	}
 	host := adapter(t, stub)
-	closed, reached, err := host.PullsChangedSince(context.Background(), "closed", minute(30))
-	if err != nil || !reached.IsZero() {
-		t.Fatalf("closed: reached %v, %v", reached, err)
+	list, err := host.PullsChangedSince(context.Background(), "closed", minute(30))
+	if err != nil || !list.Reached.IsZero() {
+		t.Fatalf("closed: reached %v, %v", list.Reached, err)
 	}
+	closed := list.Pulls
 	want := []scm.ChangedPull{
 		{Number: 1, ClosedAt: minute(80), UpdatedAt: minute(90)},
 		{Number: 2, Merged: true, ClosedAt: minute(70), UpdatedAt: minute(70)},
@@ -48,11 +49,11 @@ func TestPullsChangedSinceStopsAtTheFirstOlderUpdate(t *testing.T) {
 	if want := "GET /repos/example/widgets/pulls?direction=desc&page=1&per_page=100&sort=updated&state=closed"; len(stub.Requests) != 1 || stub.Requests[0] != want {
 		t.Errorf("requests = %v", stub.Requests)
 	}
-	open, _, err := host.PullsChangedSince(context.Background(), "open", minute(30))
-	if err != nil || !slices.Equal(changedNumbers(open), []int{4}) {
-		t.Errorf("open %v, %v", changedNumbers(open), err)
+	open, err := host.PullsChangedSince(context.Background(), "open", minute(30))
+	if err != nil || !slices.Equal(changedNumbers(open.Pulls), []int{4}) {
+		t.Errorf("open %v, %v", changedNumbers(open.Pulls), err)
 	}
-	if _, _, err := host.PullsChangedSince(context.Background(), "all", minute(30)); err == nil {
+	if _, err := host.PullsChangedSince(context.Background(), "all", minute(30)); err == nil {
 		t.Error("a list in state all was asked for")
 	}
 }
@@ -65,19 +66,19 @@ func TestPullsChangedSinceSaysWhereTheBoundStoppedIt(t *testing.T) {
 		stub.Pulls = append(stub.Pulls, scmtest.Pull{Number: number, State: "closed", UpdatedAt: minute(2000 - number), ClosedAt: minute(1)})
 	}
 	host := adapter(t, stub)
-	closed, reached, err := host.PullsChangedSince(context.Background(), "closed", minute(0))
+	list, err := host.PullsChangedSince(context.Background(), "closed", minute(0))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(closed) != 1000 || !reached.Equal(minute(1000)) {
-		t.Errorf("%d listed, reached %v, want 1000 and %v", len(closed), reached, minute(1000))
+	if len(list.Pulls) != 1000 || !list.Reached.Equal(minute(1000)) {
+		t.Errorf("%d listed, reached %v, want 1000 and %v", len(list.Pulls), list.Reached, minute(1000))
 	}
 	if len(stub.Requests) != 10 {
 		t.Errorf("%d pages asked, want 10", len(stub.Requests))
 	}
 	stub.Pulls = stub.Pulls[:999]
-	if _, reached, err := host.PullsChangedSince(context.Background(), "closed", minute(0)); err != nil || !reached.IsZero() {
-		t.Errorf("a list of 999, which a short tenth page ends, reached %v, %v", reached, err)
+	if list, err := host.PullsChangedSince(context.Background(), "closed", minute(0)); err != nil || !list.Reached.IsZero() {
+		t.Errorf("a list of 999, which a short tenth page ends, reached %v, %v", list.Reached, err)
 	}
 }
 
@@ -86,7 +87,22 @@ func TestPullsChangedSinceSaysWhereTheBoundStoppedIt(t *testing.T) {
 func TestPullsChangedSinceRefusesAClosedPullRequestWithoutItsClose(t *testing.T) {
 	stub := scmtest.New(t)
 	stub.Pulls = []scmtest.Pull{{Number: 7, State: "closed", UpdatedAt: minute(40)}}
-	if _, _, err := adapter(t, stub).PullsChangedSince(context.Background(), "closed", time.Time{}); err == nil {
+	if _, err := adapter(t, stub).PullsChangedSince(context.Background(), "closed", time.Time{}); err == nil {
 		t.Error("a closed pull request with no closed_at was listed")
+	}
+}
+
+// TestPullsChangedSinceKeepsTheInstantGitHubAnswered keeps the Date header
+// of the list's first answer, on GitHub's clock and to the second.
+func TestPullsChangedSinceKeepsTheInstantGitHubAnswered(t *testing.T) {
+	stub := scmtest.New(t)
+	stub.Pulls = []scmtest.Pull{{Number: 1, State: "closed", UpdatedAt: minute(90), ClosedAt: minute(80)}}
+	stub.PullsDate = minute(95).Add(7 * time.Second)
+	list, err := adapter(t, stub).PullsChangedSince(context.Background(), "closed", minute(30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !list.AsOf.Equal(stub.PullsDate) || list.AsOf.Location() != time.UTC {
+		t.Errorf("as of %v, want %v in UTC", list.AsOf, stub.PullsDate)
 	}
 }

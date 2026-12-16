@@ -194,7 +194,9 @@ on:
 
 jobs:
   merged:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: >-
+      (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: read
@@ -286,14 +288,14 @@ A pull request can open again after its close. Its cost is then pending again, s
 {"repo":"github.com/example/widgets","from":"2026-11-22T03:17:04Z","to":"2026-12-06T03:17:04Z"}
 ```
 
-The sweep id is the repository id, the run id and the run's attempt: `903114-16990415532-1`. The platform shows a merged share only for days its sweeps cover. When a closure or a withdrawal is refused, the command sends no sweep, says so, and the next run sends it.
+The sweep id is the repository id, the run id and the run's attempt: `903114-16990415532-1`. The platform shows the merged share and the cost per merged pull request only up to the instant its sweeps cover without a gap, and a pull request that ended after that instant counts as pending. When a closure or a withdrawal is refused, the command sends no sweep, says so, and the next run sends it.
 
 How the command finds them:
 
 1. It lists the repository's closed pull requests, then its open ones, by `GET /repos/{owner}/{repo}/pulls` sorted by the time GitHub last updated them, back to the sweep's first instant. A close and a reopening both update a pull request, so the lists hold every one of the span. Each list is read to 1,000 pull requests at most. Past that, the sweep starts a second after the oldest one read, with a warning.
 2. It asks the platform which of those pull requests hold a closure, by `GET /closures?repo=&pull_requests=`, 100 at a time.
 3. It withdraws the closure of each open pull request that holds one, and sends a closure for each closed pull request that did not merge, unless the platform holds the same `closed_at` as `token_verified` already.
-4. It sends the sweep.
+4. It sends the sweep. The sweep ends at the instant in the `Date` header of GitHub's first answer to the closed list, or at the runner's clock when that is earlier, so a runner's clock ahead of GitHub's claims no second the list could not hold.
 
 The span starts 14 days before the run, which covers a daily job that missed a few days. Pass `--since` with a day once to send the closures of a longer past, up to 400 days back:
 
@@ -301,7 +303,7 @@ The span starts 14 days before the run, which covers a daily job that missed a f
 costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "github-owner:$GITHUB_REPOSITORY_OWNER_ID" --since 2026-09-07
 ```
 
-A closure and a sweep go with the run token, as a merge fact does, and are graded the same way: `token_verified` when the token verifies, names this repository, and its `ref_protected` is `"true"`. A closure does not need the token to name a commit, so a schedule's run grades its closures too. Nothing more of the job is needed: GitHub is asked with `pull-requests: read`, and the platform token's `merges:write` covers the three paths. A platform that states a version before `integration/v0.9` gets the merge facts alone, and the command says it sent no closure.
+A closure and a sweep go with the run token, as a merge fact does, and are graded the same way: `token_verified` when the token verifies, names this repository, and its `ref_protected` is `"true"`. A closure does not need the token to name a commit, so a run on a schedule sends closures too, and they carry the grade its token earns. No recorded schedule run is cited here yet to show which grade that is on a protected default branch. Nothing more of the job is needed: GitHub is asked with `pull-requests: read`, and the platform token's `merges:write` covers the three paths. A platform that states a version before `integration/v0.9` gets the merge facts alone, and the command says it sent no closure.
 
 `--dry-run` prints each closure after the facts, as one object, `costroid.merged-closure/0.1` with its `closure_id` and `document`. Which closures a reopened pull request would withdraw needs the platform's answer, so none is printed.
 
