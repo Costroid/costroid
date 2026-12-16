@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 149.8058
+azurerm_lb.inspect
+  after data processed: 500 GB x 0.0041 USD = 2.05 USD, a0f7c719-ecdc-4311-8fe9-44eb5031289a/DZHFA0A9B088/19DF/Gateway Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 500, from the usage file's azurerm_lb.inspect
+  after gateway hours: 744 Hours x 0.0137 USD = 10.1928 USD, 96fe5034-2380-420a-8fab-33706a7bdf3f/DZHCD0FF0189/03E6/Gateway/Consumption/0 in Global, complete
+  after gateway chains: 1488 Hours x 0.0109 USD = 16.2192 USD, 8ccd1c07-ed97-4707-8d69-f13b7dac35cc/DZHD8D4576F8/FDA7/Gateway Chain/Consumption/0 in Global, assumed_usage: chains is 2, from the usage file's azurerm_lb.inspect
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_lb.web
+  after rules: 744 Hours x 0.0263 USD = 19.5672 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  after rules past five: 1488 Hours x 0.0107 USD = 15.9216 USD, b027c6a5-3837-481a-8761-f18598c9d6f3/DZH4FF0C84A4/AE90/Standard Overage LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  after data processed: 2000 GB x 0.0053 USD = 10.6 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 2000, from the usage file's azurerm_lb.web
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_lb_backend_address_pool.web
+  unsupported: no mapping prices azurerm_lb_backend_address_pool of hashicorp/azurerm yet
+azurerm_lb_outbound_rule.web
+  unsupported: no mapping prices azurerm_lb_outbound_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[0]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[1]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[2]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[3]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[4]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_lb_rule.web[5]
+  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+azurerm_nat_gateway.egress
+  after hours: 744 Hours x 0.0431 USD = 32.0664 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
+  after data processed: 750 GB x 0.0433 USD = 32.475 USD, 51c79e8f-faea-45e9-8896-ca241e2a905d/DZH2FE0E7931/978D/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 750, from the usage file's azurerm_nat_gateway.egress
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_public_ip.anycast
+  after address: 744 Hours x 0.0097 USD = 7.2168 USD, 35245858-156b-4e95-89ba-a38cf0ee0969/DZHAEFE34E42/4745/Global IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.frontend
+  after address: 744 Hours x 0.0047 USD = 3.4968 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

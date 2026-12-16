@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 1475.6496
+azurerm_kubernetes_cluster.lts
+  after default pool nodes: 1488 Hours x 0.0853 USD = 126.9264 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, complete
+  left out premium tier: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted; the price is USD 0.5617 per unit Hours
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_kubernetes_cluster.prod
+  after standard tier: 744 Hours x 0.0987 USD = 73.4328 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
+  after default pool nodes: 2976 Hours x 0.1834 USD = 545.7984 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: nodes is 4, from the usage file's azurerm_kubernetes_cluster.prod
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_kubernetes_cluster_node_pool.memory
+  after nodes: 744 Hours x 0.2471 USD = 183.8424 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+azurerm_kubernetes_cluster_node_pool.windows
+  after nodes: 1488 Hours x 0.3667 USD = 545.6496 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

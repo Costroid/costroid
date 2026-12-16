@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_kubernetes_cluster
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a node's hourly price, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5 Spot"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Kubernetes%20Service%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a cluster's tier price, read from the API
+    quote: 'productName "Azure Kubernetes Service", skuName "Standard"; meterName "Standard Uptime SLA" and "Standard Long Term Support"'
+  - url: https://learn.microsoft.com/en-us/azure/aks/free-standard-pricing-tiers
+    retrieved: 2026-12-16
+    for: a Premium cluster runs Long Term Support; the page states no price that tells how it is billed
+    quote: "When you create a cluster in the Premium tier, you must also enable the LTS plan by setting the --k8s-support-plan parameter to AKSLongTermSupport."
+  - url: https://azure.microsoft.com/en-us/pricing/details/kubernetes-service/
+    retrieved: 2026-12-16
+    for: a Free cluster pays only for the resources it runs
+    quote: "No SLA (Free tier): Free (only pay for underlying resources)"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes an autoscaled default node pool runs on average in a month.
+not_priced:
+  - name: node os disks
+    reason: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: standard tier
+    service: Azure Kubernetes Service
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: attr("sku_tier", "Free") == "Standard"
+    where:
+      productName: '"Azure Kubernetes Service"'
+      meterName: '"Standard Uptime SLA"'
+    quantity: month_hours()
+  - name: premium tier
+    service: Azure Kubernetes Service
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: attr("sku_tier", "Free") == "Premium"
+    where:
+      productName: '"Azure Kubernetes Service"'
+      meterName: '"Standard Long Term Support"'
+    left_out: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted
+  - name: default pool nodes
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      armSkuName: attr("default_node_pool[0].vm_size")
+    where_not_ending:
+      productName: '" Windows"'
+    unsold: '"VM of size " + attr("default_node_pool[0].vm_size")'
+    quantity: 'month_hours() * (attr("default_node_pool[0].auto_scaling_enabled", false) ? usage("nodes", attr("default_node_pool[0].min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("default_node_pool[0].node_count"))'

@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 204.6744
+azurerm_kubernetes_cluster.dev
+  after default pool nodes: 2232 Hours x 0.0917 USD = 204.6744 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

@@ -1,0 +1,76 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_mysql_flexible_server
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Database%20for%20MySQL%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a flexible server's prices, read from the API; Burstable sizes state a price each, and the other series only a price per vCore
+    quote: 'productName "Azure Database for MySQL Flexible Server Burstable BS Series Compute", armSkuName "B1MS", "B2S", "B2MS" and "B4MS"; productName "Azure Database for MySQL Flexible Server Storage", meterName "Storage Data Stored" and "Paid IO LRS IO Rate Operations", unitOfMeasure "1M"; productName "Azure Database for MySQL Flexible Server Backup Storage", meterName "Backup Storage LRS Data Stored"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/mysql/flexible-server/
+    retrieved: 2026-12-16
+    for: a server with high availability pays compute and storage twice
+    quote: "You are billed for the provisioned compute and storage for both the primary and secondary replica"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB
+    description: The backup storage the server keeps past the free amount, in GB a month.
+  io_requests:
+    kind: number
+    unit: requests
+    description: The IO requests of a server with autoscale IOPS in a month.
+not_priced:
+  - name: provisioned iops
+    when: attr("storage", []).size() > 0 && attr("storage[0].iops", 0) > 0 && !attr("storage[0].io_scaling_enabled", false)
+    reason: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
+  - name: geo redundant backup
+    when: attr("geo_redundant_backup_enabled", false)
+    reason: Geo-redundant backup storage is not priced yet. Backup storage is priced as locally redundant.
+components:
+  - name: compute
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      armSkuName: &size 'attr("sku_name").substring(attr("sku_name").indexOf("_") + 1).replace("Standard_", "").upperAscii()'
+    where_ending:
+      productName: '" Burstable BS Series Compute"'
+    unsold: '"per-server price of MySQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": Azure states the series only per vCore, which is not priced yet"'
+    quantity: 'month_hours() * (attr("high_availability", []).size() > 0 ? 2 : 1)'
+  - name: storage
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    where:
+      productName: '"Azure Database for MySQL Flexible Server Storage"'
+      meterName: '"Storage Data Stored"'
+    quantity: 'attr("storage[0].size_gb") * (attr("high_availability", []).size() > 0 ? 2 : 1)'
+  - name: autoscale io
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: 1000000 Units
+    when: attr("storage", []).size() > 0 && attr("storage[0].io_scaling_enabled", false)
+    where:
+      productName: '"Azure Database for MySQL Flexible Server Storage"'
+      meterName: '"Paid IO LRS IO Rate Operations"'
+    quantity: usage("io_requests")
+    times: "0.000001"
+  - name: backup storage
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    where:
+      productName: '"Azure Database for MySQL Flexible Server Backup Storage"'
+      meterName: '"Backup Storage LRS Data Stored"'
+    quantity: usage("backup_storage_gb")

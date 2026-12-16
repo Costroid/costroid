@@ -244,6 +244,9 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 			i := slices.IndexFunc(plans, func(b *providerBuild) bool { return b.provider == need.Provider })
 			if i < 0 {
 				plans = append(plans, &providerBuild{provider: need.Provider, only: map[[2]string]bool{}, localZonesOf: map[[2]string]bool{}})
+				if need.Provider == azure.Provider {
+					plans[len(plans)-1].narrow = azure.ForPlan
+				}
 				i = len(plans) - 1
 			}
 			b := plans[i]
@@ -352,7 +355,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		} else {
 			var result azure.Result
 			result, err = azure.Build(ctx, azure.Options{
-				Endpoint: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only,
+				Endpoint: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only, Narrow: b.narrow,
 				Reading: func(service, region string) {
 					cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
 				},
@@ -818,11 +821,13 @@ func needsKey(needs []estimate.Need) string {
 }
 
 // providerBuild is what one provider's build reads: its services, regions
-// and classes, and for a plan only the pairs it names.
+// and classes, and for a plan only the pairs it names and, of Azure, only
+// the products its resources are priced from.
 type providerBuild struct {
 	provider                   string
 	services, regions, classes []string
 	only, localZonesOf         map[[2]string]bool
+	narrow                     map[string]string
 }
 
 // mirrorsOf reads --price-list: a mirror's URL, for the build's provider or,

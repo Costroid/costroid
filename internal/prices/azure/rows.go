@@ -80,7 +80,7 @@ var units = map[string]string{
 	"1 GiB/Hour": "GiB-Hours", "1 TB/Month": "TB-Months",
 	// A count of units keeps its count, so the price stays as Azure wrote
 	// it: a mapping divides its quantity by the count.
-	"10K": "10000 Units",
+	"10K": "10000 Units", "1M": "1000000 Units",
 }
 
 // counts are what add left out or kept once of a part's prices.
@@ -277,7 +277,9 @@ func paymentModels(it item) []string {
 // priceID names one price: the meter, the SKU it is sold under, the price
 // type, the tier it starts at and, for a term, the term without its space.
 func priceID(it item, tier, kind, term string) string {
-	id := it.MeterID + "/" + it.SkuID + "/" + kind + "/" + tier
+	// Azure states one meter under two meterNames at times, as a storage
+	// meter for Read Operations and All Other Operations: two prices.
+	id := it.MeterID + "/" + it.SkuID + "/" + it.MeterName + "/" + kind + "/" + tier
 	if term != "" {
 		id += "/" + strings.ReplaceAll(term, " ", "")
 	}

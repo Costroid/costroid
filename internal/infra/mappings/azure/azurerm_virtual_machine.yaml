@@ -1,0 +1,119 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_virtual_machine
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a VM's hourly price, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5", "D2s v5 Spot" and "D2s v5 Low Priority"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick an OS disk's price, read from the API
+    quote: 'productName "Premium SSD Managed Disks", "Standard SSD Managed Disks" and "Standard HDD Managed Disks"; meterName "P10 LRS Disk" and "E10 LRS Disk Operations"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: an OS disk is priced at the tier its size rounds up to, and the size of each tier
+    quote: "Azure maps the provisioned size (rounded up) to the nearest offered disk size."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: a VM with Ultra Disk compatibility and no Ultra Disk pays a reservation charge
+    quote: "The reservation charge is only imposed if you enabled Ultra Disk capability on the VM without an attached Ultra Disk."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hybrid-use-benefit-licensing
+    retrieved: 2026-12-16
+    for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
+    quote: "Azure covers the cost of the OS, while you pay for just the VM compute costs"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  os_disk_transactions:
+    kind: number
+    unit: transactions
+    description: The billable transactions of a Standard SSD or HDD OS disk in a month. Azure stops billing them past an hourly limit, so a busy disk may pay for fewer.
+tables:
+  tiers:
+    description: The number of the tier each offered size in GiB is, as P10 is the Premium SSD of 128 GiB; Standard HDD starts at S4, 32 GiB.
+    values:
+      "4": "1"
+      "8": "2"
+      "16": "3"
+      "32": "4"
+      "64": "6"
+      "128": "10"
+      "256": "15"
+      "512": "20"
+      "1024": "30"
+      "2048": "40"
+      "4096": "50"
+      "8192": "60"
+      "16384": "70"
+      "32767": "80"
+  kinds:
+    description: The tier letter of each storage account type priced by tier.
+    values:
+      Premium_LRS: P
+      Premium_ZRS: P
+      StandardSSD_LRS: E
+      StandardSSD_ZRS: E
+      Standard_LRS: S
+  products:
+    description: The product of each tier letter.
+    values:
+      P: Premium SSD Managed Disks
+      E: Standard SSD Managed Disks
+      S: Standard HDD Managed Disks
+not_priced:
+  - name: ultra disk compatibility
+    when: attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false)
+    reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached. Whether one is attached is not priced yet.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+  - name: unmanaged os disk
+    when: attr("storage_os_disk[0].vhd_uri", "") != ""
+    reason: An unmanaged OS disk is a page blob in a storage account, which is not priced yet.
+  - name: data disks
+    when: attr("storage_data_disk", []).size() > 0
+    reason: Disks declared in storage_data_disk are not priced yet. Declare them as azurerm_managed_disk to price them.
+  - name: windows client licence
+    when: attr("license_type", "None") == "Windows_Client"
+    reason: Windows_Client is for multi-tenant hosting rights, and no Microsoft page read for this estimate prices it. The Windows price is used.
+components:
+  - name: compute
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'true'
+    where:
+      armSkuName: attr("vm_size")
+    where_ending:
+      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? " Windows" : ""'
+    where_not_ending:
+      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? "" : " Windows"'
+    unsold: '"VM of size " + attr("vm_size") + ((known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? " with Windows" : "")'
+    quantity: month_hours()
+  - name: os disk
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("storage_os_disk[0].managed_disk_type", "") in table("kinds") && attr("storage_os_disk[0].vhd_uri", "") == ""'
+    where:
+      productName: table("products")[table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")]]
+      meterName: 'table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] == "S" ? 32 : 4, attr("storage_os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_os_disk[0].managed_disk_type", "").split("_")[1] + " Disk"'
+    quantity: "1"
+  - name: os disk transactions
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'attr("storage_os_disk[0].managed_disk_type", "") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("storage_os_disk[0].vhd_uri", "") == ""'
+    where:
+      productName: table("products")[table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")]]
+      meterName: 'table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("storage_os_disk[0].managed_disk_type", "")] == "S" ? 32 : 4, attr("storage_os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("storage_os_disk[0].managed_disk_type", "").split("_")[1] + " Disk Operations"'
+    quantity: usage("os_disk_transactions")
+    times: "0.0001"

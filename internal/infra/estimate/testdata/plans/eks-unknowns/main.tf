@@ -33,9 +33,9 @@ resource "aws_eks_cluster" "ancient" {
 }
 
 resource "aws_eks_cluster" "auto" {
-  name     = "auto"
-  role_arn = "arn:aws:iam::000000000000:role/eks"
-  version  = "1.37"
+  name                          = "auto"
+  role_arn                      = "arn:aws:iam::000000000000:role/eks"
+  version                       = "1.37"
   bootstrap_self_managed_addons = false
   compute_config {
     enabled       = true

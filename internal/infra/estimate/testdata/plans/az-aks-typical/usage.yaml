@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_kubernetes_cluster.prod:
+    nodes: 4

@@ -229,10 +229,12 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 
 // TestTwoHalvesOfAPlanAddUpToTheWhole splits each golden's resources in two:
 // the halves' figures before and after the change add up to the whole's.
-// Subnets and subnet groups, which tell a resource's zone and cost nothing,
-// are in both. A cluster and its instances, whose price reads the cluster's
-// storage, stay in one half together, as do a read replica and its source,
-// whose engine it reads.
+// Subnets, subnet groups and resource groups, which tell a resource's zone or
+// region and cost nothing, are in both. A cluster and its instances, whose
+// price reads the cluster's storage, stay in one half together, as do a read
+// replica and its source, whose engine it reads, an Azure cluster and its node
+// pools, whose region they read, and a load balancer and its rules, which it
+// counts.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -242,9 +244,9 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 		var context, clusters []map[string]any
 		for _, change := range doc.changes() {
 			switch {
-			case change["type"] == "aws_subnet" || change["type"] == "aws_db_subnet_group":
+			case slices.Contains([]any{"aws_subnet", "aws_db_subnet_group", "azurerm_resource_group"}, change["type"]):
 				context = append(context, change)
-			case change["type"] == "aws_rds_cluster" || change["type"] == "aws_rds_cluster_instance" || replicated[change["address"].(string)]:
+			case together(change["type"].(string)) || replicated[change["address"].(string)]:
 				clusters = append(clusters, change)
 			default:
 				changes = append(changes, []map[string]any{change})
@@ -263,6 +265,18 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 			}
 		}
 	}
+}
+
+// together says whether a resource of the type is priced from another's
+// attributes, or another's price is counted from it, so that a half holds
+// them all or none.
+func together(kind string) bool {
+	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb"} {
+		if strings.HasPrefix(kind, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // hostPrice is the one price of zero the invented bundle states: an
@@ -290,9 +304,17 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 	}
 }
 
+// chosenByNothing names the types whose prices no attribute of the plan
+// chooses, so that a part of one is complete, or on usage alone, though the
+// plan knows none of its values. Microsoft states a NAT gateway's prices once,
+// under Global, charges the hour whatever the gateway is attached to, and
+// prices its two SKUs alike.
+var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true}
+
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default
-// or not priced, never complete and never on usage alone.
+// or not priced, never complete and never on usage alone, unless no attribute
+// chooses the resource's prices.
 func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -318,6 +340,9 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 		}
 		result := estimateOf(t, f, doc.with(changes), file)
 		for _, resource := range result.Resources {
+			if chosenByNothing[resource.Type] {
+				continue
+			}
 			for _, part := range resource.After {
 				if part.Quality < mapping.DefaultedAttribute {
 					t.Errorf("%s %s, of attributes all unknown, is %s: %v", resource.Address, part.Component, part.Quality, part.Reasons)

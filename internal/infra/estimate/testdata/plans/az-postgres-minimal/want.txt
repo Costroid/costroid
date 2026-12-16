@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 22.764
+azurerm_postgresql_flexible_server.app
+  after compute: 744 Hours x 0.0247 USD = 18.3768 USD, 30828762-c3c5-4287-8d34-0ab8dad292c9/DZH4726F8BEF/02E9/B1MS/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.1371 USD = 4.3872 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0953 per unit GB-Months
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

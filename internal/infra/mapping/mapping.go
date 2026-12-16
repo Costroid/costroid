@@ -594,6 +594,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(attrFunction, 3, attrMacro(paths)),
 			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
+			cel.GlobalMacro(usageFunction, 3, usageMacro(usage)),
 			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
 			cel.GlobalVarArgMacro(subnetsFunction, subnetsMacro(paths)),
 			cel.GlobalVarArgMacro(zonesFunction, zonesMacro(paths)),
@@ -631,10 +632,12 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("location_subnets_zone_paths_default", []*cel.Type{cel.ListType(cel.StringType), cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(usageNumber,
 			cel.Overload("usage_number_key", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
-			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
+			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding()),
+			cel.Overload("usage_number_key_fallback_reason", []*cel.Type{cel.StringType, cel.IntType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(usageText,
 			cel.Overload("usage_text_key", []*cel.Type{cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
-			cel.Overload("usage_text_key_fallback", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+			cel.Overload("usage_text_key_fallback", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
+			cel.Overload("usage_text_key_fallback_reason", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(zoneKnown,
 			cel.Overload("location_zone_known_path", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(localZones,
@@ -1483,9 +1486,15 @@ func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 		}
 		return types.String(value.Text)
 	}
-	if len(args) == 1 {
+	switch len(args) {
+	case 1:
 		e.notSet = key
 		return errStop
+	case 3:
+		// The default is a value the plan states, as an autoscaled pool's
+		// min_count, and the reason says why it stands in for the usage.
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s: %s", key, written(args[1]), args[2].(types.String)))
+		return args[1]
 	}
 	e.degrade(AssumedUsage, fmt.Sprintf("%s defaulted to %s", key, written(args[1])))
 	return args[1]

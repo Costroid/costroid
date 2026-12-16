@@ -1,0 +1,8 @@
+month 2026-12, 744 hours; before 0, after 153.8014
+azurerm_mysql_flexible_server.shop
+  after compute: 1488 Hours x 0.0877 USD = 130.4976 USD, fcbd361e-80c9-46c9-8ef0-796495feee8d/DZH9F4425603/8AD0/B2MS/Consumption/0 in westeurope, complete
+  after storage: 128 GB-Months x 0.1301 USD = 16.6528 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  after autoscale io: 25 1000000 Units x 0.23 USD = 5.75 USD, 64d71a48-7203-410c-86eb-10f7ac7b8a46/DZH02B7E5A1D/7A7F/Paid IO LRS IO Rate Operations/Consumption/0 in westeurope, assumed_usage: io_requests is 25000000, from the usage file's azurerm_mysql_flexible_server.shop
+  after backup storage: 10 GB-Months x 0.0901 USD = 0.901 USD, ce6a4234-db99-41a5-8771-a2f694a008b9/DZH996EA60C0/195E/Backup Storage LRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 10, from the usage file's azurerm_mysql_flexible_server.shop
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

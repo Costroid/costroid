@@ -1,0 +1,93 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_lb
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Load%20Balancer%27%20and%20armRegionName%20eq%20%27Global%27
+    retrieved: 2026-12-16
+    for: the names that pick a load balancer's prices, read from the API, which states them under armRegionName Global and in no region
+    quote: 'skuName "Standard", "Gateway" and "Global"; meterName "Standard Included LB Rules and Outbound Rules", "Standard Overage LB Rules and Outbound Rules", "Standard Data Processed", "Gateway", "Gateway Chain", "Gateway Data Processed", "Global Included LB Rules and Outbound Rules", "Global Overage LB Rules and Outbound Rules", "Global Data Processed"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/load-balancer/
+    retrieved: 2026-12-16
+    for: a Standard load balancer pays one hourly price for its first 5 rules and one for each rule past them; inbound NAT rules are free
+    quote: "First 5 rules | $-/hour | $-/hour; Additional rules | $-/rule/hour | $-/rule/hour; Inbound NAT rules | Free | Free"
+  - url: https://azure.microsoft.com/en-us/pricing/details/load-balancer/
+    retrieved: 2026-12-16
+    for: a Standard load balancer with no rules pays no hourly price
+    quote: "No, there is no hourly charge for the Standard Load Balancer when no rules are configured."
+  - url: https://learn.microsoft.com/en-us/azure/load-balancer/skus
+    retrieved: 2026-12-16
+    for: the Basic load balancer is retired
+    quote: "On September 30, 2025, Basic Load Balancer was retired"
+location: '"Global"'
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the load balancer processes in a month, inbound and outbound.
+  chains:
+    kind: number
+    unit: chains
+    description: The load balancer frontends a Gateway load balancer is chained to.
+not_priced:
+  - name: basic load balancer
+    when: attr("sku", "Basic") == "Basic"
+    reason: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: rules
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("sku", "Basic") == "Standard" && referred_by("azurerm_lb_rule", "loadbalancer_id") + referred_by("azurerm_lb_outbound_rule", "loadbalancer_id") > 0
+    where:
+      productName: '"Load Balancer"'
+      meterName: '(attr("sku_tier", "Regional") == "Global" ? "Global" : "Standard") + " Included LB Rules and Outbound Rules"'
+    quantity: month_hours()
+  - name: rules past five
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("sku", "Basic") == "Standard" && referred_by("azurerm_lb_rule", "loadbalancer_id") + referred_by("azurerm_lb_outbound_rule", "loadbalancer_id") > 5
+    where:
+      productName: '"Load Balancer"'
+      meterName: '(attr("sku_tier", "Regional") == "Global" ? "Global" : "Standard") + " Overage LB Rules and Outbound Rules"'
+    quantity: (referred_by("azurerm_lb_rule", "loadbalancer_id") + referred_by("azurerm_lb_outbound_rule", "loadbalancer_id") - 5) * month_hours()
+  - name: data processed
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: attr("sku", "Basic") in ["Standard", "Gateway"]
+    where:
+      productName: '"Load Balancer"'
+      meterName: '(attr("sku", "Basic") == "Gateway" ? "Gateway" : attr("sku_tier", "Regional") == "Global" ? "Global" : "Standard") + " Data Processed"'
+    quantity: usage("data_processed_gb")
+  - name: gateway hours
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("sku", "Basic") == "Gateway"
+    where:
+      productName: '"Load Balancer"'
+      meterName: '"Gateway"'
+    quantity: month_hours()
+  - name: gateway chains
+    service: Load Balancer
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("sku", "Basic") == "Gateway"
+    where:
+      productName: '"Load Balancer"'
+      meterName: '"Gateway Chain"'
+    quantity: usage("chains") * month_hours()

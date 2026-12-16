@@ -38,7 +38,7 @@ var (
 	Services = []string{"AWSELB", "AmazonEC2", "AmazonEKS", "AmazonRDS"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
-	AzureRegions  = []string{"northeurope", "westeurope"}
+	AzureRegions  = []string{"Global", "northeurope", "westeurope"}
 	AzureServices = []string{"Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Load Balancer", "NAT Gateway", "Storage", "Virtual Machines", "Virtual Network"}
 )
 
@@ -149,10 +149,16 @@ func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[
 		providers, sources, absent = append(providers, aws.Provider), result.Sources, result.Absent
 	}
 	if azureServices, azureRegions := ofAzure(services, AzureServices, true), ofAzure(regions, AzureRegions, true); len(azureServices) > 0 && len(azureRegions) > 0 {
+		// A bundle of only some pairs is one for a plan, which reads only
+		// the products a plan is priced from, as prices build does.
+		var narrow map[string]string
+		if only != nil {
+			narrow = azure.ForPlan
+		}
 		// The API's own URL, answered in memory, so the manifest names no
 		// mirror and is the same on every run.
 		result, err := azure.Build(context.Background(), azure.Options{
-			Services: azureServices, Regions: azureRegions, Classes: classes, Only: only,
+			Services: azureServices, Regions: azureRegions, Classes: classes, Only: only, Narrow: narrow,
 			Client: awstest.Client(RetailPrices(t)), Interval: time.Nanosecond, Waits: []time.Duration{0, 0, 0}, Now: func() time.Time { return At },
 			Sleep: func(context.Context, time.Duration) error { return nil },
 		}, builder)

@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 341.124
+azurerm_kubernetes_cluster.shared
+  after default pool nodes: 744 Hours x 0.0917 USD = 68.2248 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_kubernetes_cluster_node_pool.burst
+  after nodes: 1488 Hours x 0.1834 USD = 272.8992 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+azurerm_kubernetes_cluster_node_pool.orphan
+  unsupported: nodes: the plan does not tell the azurerm_kubernetes_cluster that kubernetes_cluster_id refers to, and the mapping gives no default; node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet
+  left out nodes: the plan does not tell the azurerm_kubernetes_cluster that kubernetes_cluster_id refers to, and the mapping gives no default
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+azurerm_kubernetes_cluster_node_pool.spot
+  unsupported: spot nodes: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.0211 per unit Hours; node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet
+  left out spot nodes: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.0211 per unit Hours
+  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
