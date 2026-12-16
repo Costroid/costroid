@@ -1,7 +1,7 @@
-month 2026-12, 744 hours; before 0, after 18.8956
+month 2026-12, 744 hours; before 0, after 30.23296
 azurerm_mysql_flexible_server.app
-  after compute: 744 Hours x 0.0219 USD = 16.2936 USD, b8ebdb13-37ab-4b45-84d5-33817a82312e/DZHD3A3B7C19/3E59/B1MS/Consumption/0 in westeurope, complete
-  after storage: 20 GB-Months x 0.1301 USD = 2.602 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
-  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0901 per unit GB-Months
+  after compute: 744 Hours x 0.03504 USD = 26.06976 USD, b8ebdb13-37ab-4b45-84d5-33817a82312e/DZHD3A3B7C19/3E59/B1MS/Consumption/0 in westeurope, complete
+  after storage: 20 GB-Months x 0.20816 USD = 4.1632 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

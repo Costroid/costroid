@@ -65,6 +65,9 @@ resource "azurerm_lb_rule" "web" {
   backend_port                   = 8080 + count.index
   frontend_ip_configuration_name = "frontend"
   backend_address_pool_ids       = [azurerm_lb_backend_address_pool.web.id]
+  # The outbound rule uses the same frontend, so the rules leave outbound
+  # traffic to it.
+  disable_outbound_snat = true
 }
 
 resource "azurerm_lb_outbound_rule" "web" {

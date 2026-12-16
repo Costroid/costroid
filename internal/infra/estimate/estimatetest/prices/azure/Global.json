@@ -10,7 +10,7 @@
   "meterName": "Standard Included LB Rules and Outbound Rules",
   "productId": "DZH050728719",
   "productName": "Load Balancer",
-  "retailPrice": 0.0263,
+  "retailPrice": 0.04208,
   "serviceFamily": "Networking",
   "serviceId": "DZH20B5DA23C",
   "serviceName": "Load Balancer",
@@ -19,7 +19,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0263
+  "unitPrice": 0.04208
  },
  {
   "armRegionName": "Global",
@@ -32,7 +32,7 @@
   "meterName": "Standard Overage LB Rules and Outbound Rules",
   "productId": "DZH4FF0C84A4",
   "productName": "Load Balancer",
-  "retailPrice": 0.0107,
+  "retailPrice": 0.01712,
   "serviceFamily": "Networking",
   "serviceId": "DZHF6F3B3760",
   "serviceName": "Load Balancer",
@@ -41,7 +41,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 0.0107
+  "unitPrice": 0.01712
  },
  {
   "armRegionName": "Global",
@@ -54,7 +54,7 @@
   "meterName": "Standard Data Processed",
   "productId": "DZH8D6445513",
   "productName": "Load Balancer",
-  "retailPrice": 0.0053,
+  "retailPrice": 0.00848,
   "serviceFamily": "Networking",
   "serviceId": "DZH612267A78",
   "serviceName": "Load Balancer",
@@ -63,7 +63,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB",
-  "unitPrice": 0.0053
+  "unitPrice": 0.00848
  },
  {
   "armRegionName": "Global",
@@ -120,7 +120,7 @@
   "meterName": "Gateway",
   "productId": "DZHCD0FF0189",
   "productName": "Load Balancer",
-  "retailPrice": 0.0137,
+  "retailPrice": 0.02192,
   "serviceFamily": "Networking",
   "serviceId": "DZHF4C7BE171",
   "serviceName": "Load Balancer",
@@ -129,7 +129,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0137
+  "unitPrice": 0.02192
  },
  {
   "armRegionName": "Global",
@@ -142,7 +142,7 @@
   "meterName": "Gateway Chain",
   "productId": "DZHD8D4576F8",
   "productName": "Load Balancer",
-  "retailPrice": 0.0109,
+  "retailPrice": 0.01744,
   "serviceFamily": "Networking",
   "serviceId": "DZH42FD1026D",
   "serviceName": "Load Balancer",
@@ -151,7 +151,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0109
+  "unitPrice": 0.01744
  },
  {
   "armRegionName": "Global",
@@ -164,7 +164,7 @@
   "meterName": "Gateway Data Processed",
   "productId": "DZHFA0A9B088",
   "productName": "Load Balancer",
-  "retailPrice": 0.0041,
+  "retailPrice": 0.00656,
   "serviceFamily": "Networking",
   "serviceId": "DZH7F261CAC9",
   "serviceName": "Load Balancer",
@@ -173,7 +173,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB",
-  "unitPrice": 0.0041
+  "unitPrice": 0.00656
  },
  {
   "armRegionName": "Global",
@@ -186,7 +186,7 @@
   "meterName": "Global Included LB Rules and Outbound Rules",
   "productId": "DZH60E4ED814",
   "productName": "Load Balancer",
-  "retailPrice": 0.0271,
+  "retailPrice": 0.04336,
   "serviceFamily": "Networking",
   "serviceId": "DZHD781288FB",
   "serviceName": "Load Balancer",
@@ -195,7 +195,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0271
+  "unitPrice": 0.04336
  },
  {
   "armRegionName": "Global",
@@ -208,7 +208,7 @@
   "meterName": "Global Overage LB Rules and Outbound Rules",
   "productId": "DZH5DFF3BEA6",
   "productName": "Load Balancer",
-  "retailPrice": 0.0113,
+  "retailPrice": 0.01808,
   "serviceFamily": "Networking",
   "serviceId": "DZH98786FA8F",
   "serviceName": "Load Balancer",
@@ -217,7 +217,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 0.0113
+  "unitPrice": 0.01808
  },
  {
   "armRegionName": "Global",
@@ -252,7 +252,7 @@
   "meterName": "Standard Gateway",
   "productId": "DZHAF33A1F79",
   "productName": "NAT Gateway",
-  "retailPrice": 0.0431,
+  "retailPrice": 0.06896,
   "serviceFamily": "Networking",
   "serviceId": "DZHF4FC71FFD",
   "serviceName": "NAT Gateway",
@@ -261,7 +261,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0431
+  "unitPrice": 0.06896
  },
  {
   "armRegionName": "Global",
@@ -274,7 +274,7 @@
   "meterName": "Standard Data Processed",
   "productId": "DZH2FE0E7931",
   "productName": "NAT Gateway",
-  "retailPrice": 0.0433,
+  "retailPrice": 0.06928,
   "serviceFamily": "Networking",
   "serviceId": "DZHC26DCC379",
   "serviceName": "NAT Gateway",
@@ -283,7 +283,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB",
-  "unitPrice": 0.0433
+  "unitPrice": 0.06928
  },
  {
   "armRegionName": "Global",
@@ -296,7 +296,7 @@
   "meterName": "StandardV2 Log Enabled",
   "productId": "DZHF2989FDA7",
   "productName": "NAT Gateway",
-  "retailPrice": 0.47,
+  "retailPrice": 0.752,
   "serviceFamily": "Networking",
   "serviceId": "DZHD3D98ECFE",
   "serviceName": "NAT Gateway",
@@ -305,6 +305,6 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.47
+  "unitPrice": 0.752
  }
 ]

@@ -10,12 +10,12 @@
   "meterName": "D2s v5",
   "productId": "DZH2C653A586",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.0917,
+  "retailPrice": 0.14672,
   "savingsPlan": [
    {
-    "retailPrice": 0.0651,
+    "retailPrice": 0.10416,
     "term": "1 Year",
-    "unitPrice": 0.0651
+    "unitPrice": 0.10416
    }
   ],
   "serviceFamily": "Compute",
@@ -26,7 +26,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0917
+  "unitPrice": 0.14672
  },
  {
   "armRegionName": "westeurope",
@@ -39,7 +39,7 @@
   "meterName": "D2s v5",
   "productId": "DZH127A88577",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.1833,
+  "retailPrice": 0.29328,
   "serviceFamily": "Compute",
   "serviceId": "DZH5185C216E",
   "serviceName": "Virtual Machines",
@@ -48,7 +48,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1833
+  "unitPrice": 0.29328
  },
  {
   "armRegionName": "westeurope",
@@ -61,7 +61,7 @@
   "meterName": "D2s v5 Spot",
   "productId": "DZHBEE3BE6DD",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.0211,
+  "retailPrice": 0.03376,
   "serviceFamily": "Compute",
   "serviceId": "DZH8EA019007",
   "serviceName": "Virtual Machines",
@@ -70,7 +70,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0211
+  "unitPrice": 0.03376
  },
  {
   "armRegionName": "westeurope",
@@ -83,7 +83,7 @@
   "meterName": "D2s v5 Low Priority",
   "productId": "DZH88767B46D",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.0193,
+  "retailPrice": 0.03088,
   "serviceFamily": "Compute",
   "serviceId": "DZH2919EAC54",
   "serviceName": "Virtual Machines",
@@ -92,7 +92,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0193
+  "unitPrice": 0.03088
  },
  {
   "armRegionName": "westeurope",
@@ -105,7 +105,7 @@
   "meterName": "D2s v5 Spot",
   "productId": "DZH1121F0863",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.0752,
+  "retailPrice": 0.12032,
   "serviceFamily": "Compute",
   "serviceId": "DZHA62DDFC3E",
   "serviceName": "Virtual Machines",
@@ -114,7 +114,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0752
+  "unitPrice": 0.12032
  },
  {
   "armRegionName": "westeurope",
@@ -128,7 +128,7 @@
   "productId": "DZHD1C144C31",
   "productName": "Virtual Machines Dsv5 Series",
   "reservationTerm": "1 Year",
-  "retailPrice": 502.52,
+  "retailPrice": 804.032,
   "serviceFamily": "Compute",
   "serviceId": "DZH92CA99F59",
   "serviceName": "Virtual Machines",
@@ -137,7 +137,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 502.52
+  "unitPrice": 804.032
  },
  {
   "armRegionName": "westeurope",
@@ -150,7 +150,7 @@
   "meterName": "D2s v5",
   "productId": "DZH3300600FD",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.165,
+  "retailPrice": 0.264,
   "serviceFamily": "Compute",
   "serviceId": "DZH01122A0CB",
   "serviceName": "Virtual Machines",
@@ -159,7 +159,7 @@
   "tierMinimumUnits": 0,
   "type": "DevTestConsumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.165
+  "unitPrice": 0.264
  },
  {
   "armRegionName": "westeurope",
@@ -172,12 +172,12 @@
   "meterName": "D4s v5",
   "productId": "DZH5EE40196F",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.1834,
+  "retailPrice": 0.29344,
   "savingsPlan": [
    {
-    "retailPrice": 0.1302,
+    "retailPrice": 0.20832,
     "term": "1 Year",
-    "unitPrice": 0.1302
+    "unitPrice": 0.20832
    }
   ],
   "serviceFamily": "Compute",
@@ -188,7 +188,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1834
+  "unitPrice": 0.29344
  },
  {
   "armRegionName": "westeurope",
@@ -201,7 +201,7 @@
   "meterName": "D4s v5",
   "productId": "DZH3D1BB327C",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.3667,
+  "retailPrice": 0.58672,
   "serviceFamily": "Compute",
   "serviceId": "DZH99528C682",
   "serviceName": "Virtual Machines",
@@ -210,7 +210,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.3667
+  "unitPrice": 0.58672
  },
  {
   "armRegionName": "westeurope",
@@ -223,7 +223,7 @@
   "meterName": "D4s v5 Spot",
   "productId": "DZH55AA6F50D",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.0422,
+  "retailPrice": 0.06752,
   "serviceFamily": "Compute",
   "serviceId": "DZH0C6DA2BE8",
   "serviceName": "Virtual Machines",
@@ -232,7 +232,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0422
+  "unitPrice": 0.06752
  },
  {
   "armRegionName": "westeurope",
@@ -245,7 +245,7 @@
   "meterName": "D4s v5 Low Priority",
   "productId": "DZH3D076C746",
   "productName": "Virtual Machines Dsv5 Series",
-  "retailPrice": 0.0385,
+  "retailPrice": 0.0616,
   "serviceFamily": "Compute",
   "serviceId": "DZHE2BCB1F16",
   "serviceName": "Virtual Machines",
@@ -254,7 +254,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0385
+  "unitPrice": 0.0616
  },
  {
   "armRegionName": "westeurope",
@@ -267,7 +267,7 @@
   "meterName": "D4s v5 Spot",
   "productId": "DZH9635437B6",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.1503,
+  "retailPrice": 0.24048,
   "serviceFamily": "Compute",
   "serviceId": "DZHFE8FFE859",
   "serviceName": "Virtual Machines",
@@ -276,7 +276,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1503
+  "unitPrice": 0.24048
  },
  {
   "armRegionName": "westeurope",
@@ -290,7 +290,7 @@
   "productId": "DZHDE7F559B3",
   "productName": "Virtual Machines Dsv5 Series",
   "reservationTerm": "1 Year",
-  "retailPrice": 1005.03,
+  "retailPrice": 1608.048,
   "serviceFamily": "Compute",
   "serviceId": "DZH9886A157F",
   "serviceName": "Virtual Machines",
@@ -299,7 +299,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 1005.03
+  "unitPrice": 1608.048
  },
  {
   "armRegionName": "westeurope",
@@ -312,7 +312,7 @@
   "meterName": "D4s v5",
   "productId": "DZH7E35A88BD",
   "productName": "Virtual Machines Dsv5 Series Windows",
-  "retailPrice": 0.33,
+  "retailPrice": 0.528,
   "serviceFamily": "Compute",
   "serviceId": "DZH461BAE69B",
   "serviceName": "Virtual Machines",
@@ -321,7 +321,7 @@
   "tierMinimumUnits": 0,
   "type": "DevTestConsumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.33
+  "unitPrice": 0.528
  },
  {
   "armRegionName": "westeurope",
@@ -334,12 +334,12 @@
   "meterName": "B2s",
   "productId": "DZH195084AA5",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.0447,
+  "retailPrice": 0.07152,
   "savingsPlan": [
    {
-    "retailPrice": 0.0317,
+    "retailPrice": 0.05072,
     "term": "1 Year",
-    "unitPrice": 0.0317
+    "unitPrice": 0.05072
    }
   ],
   "serviceFamily": "Compute",
@@ -350,7 +350,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0447
+  "unitPrice": 0.07152
  },
  {
   "armRegionName": "westeurope",
@@ -363,7 +363,7 @@
   "meterName": "B2s",
   "productId": "DZH8DD6E7190",
   "productName": "Virtual Machines BS Series Windows",
-  "retailPrice": 0.0503,
+  "retailPrice": 0.08048,
   "serviceFamily": "Compute",
   "serviceId": "DZHDD94AF76A",
   "serviceName": "Virtual Machines",
@@ -372,7 +372,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0503
+  "unitPrice": 0.08048
  },
  {
   "armRegionName": "westeurope",
@@ -385,7 +385,7 @@
   "meterName": "B2s Spot",
   "productId": "DZHF04006913",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.0103,
+  "retailPrice": 0.01648,
   "serviceFamily": "Compute",
   "serviceId": "DZHEE886F106",
   "serviceName": "Virtual Machines",
@@ -394,7 +394,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0103
+  "unitPrice": 0.01648
  },
  {
   "armRegionName": "westeurope",
@@ -407,7 +407,7 @@
   "meterName": "B2s Low Priority",
   "productId": "DZHFE55BE051",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.0094,
+  "retailPrice": 0.01504,
   "serviceFamily": "Compute",
   "serviceId": "DZH8DE62C66E",
   "serviceName": "Virtual Machines",
@@ -416,7 +416,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0094
+  "unitPrice": 0.01504
  },
  {
   "armRegionName": "westeurope",
@@ -429,7 +429,7 @@
   "meterName": "B2s Spot",
   "productId": "DZH3A636A963",
   "productName": "Virtual Machines BS Series Windows",
-  "retailPrice": 0.0206,
+  "retailPrice": 0.03296,
   "serviceFamily": "Compute",
   "serviceId": "DZHA29BA4E60",
   "serviceName": "Virtual Machines",
@@ -438,7 +438,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0206
+  "unitPrice": 0.03296
  },
  {
   "armRegionName": "westeurope",
@@ -452,7 +452,7 @@
   "productId": "DZHEDC68393C",
   "productName": "Virtual Machines BS Series",
   "reservationTerm": "1 Year",
-  "retailPrice": 244.96,
+  "retailPrice": 391.936,
   "serviceFamily": "Compute",
   "serviceId": "DZHE008604F7",
   "serviceName": "Virtual Machines",
@@ -461,7 +461,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 244.96
+  "unitPrice": 391.936
  },
  {
   "armRegionName": "westeurope",
@@ -474,7 +474,7 @@
   "meterName": "B2s",
   "productId": "DZHCFDEB908C",
   "productName": "Virtual Machines BS Series Windows",
-  "retailPrice": 0.0453,
+  "retailPrice": 0.07248,
   "serviceFamily": "Compute",
   "serviceId": "DZHAF7405884",
   "serviceName": "Virtual Machines",
@@ -483,7 +483,7 @@
   "tierMinimumUnits": 0,
   "type": "DevTestConsumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0453
+  "unitPrice": 0.07248
  },
  {
   "armRegionName": "westeurope",
@@ -496,12 +496,12 @@
   "meterName": "E4s v5",
   "productId": "DZHCBD8CC3F7",
   "productName": "Virtual Machines Esv5 Series",
-  "retailPrice": 0.2471,
+  "retailPrice": 0.39536,
   "savingsPlan": [
    {
-    "retailPrice": 0.1754,
+    "retailPrice": 0.28064,
     "term": "1 Year",
-    "unitPrice": 0.1754
+    "unitPrice": 0.28064
    }
   ],
   "serviceFamily": "Compute",
@@ -512,7 +512,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.2471
+  "unitPrice": 0.39536
  },
  {
   "armRegionName": "westeurope",
@@ -525,7 +525,7 @@
   "meterName": "E4s v5",
   "productId": "DZH21584B998",
   "productName": "Virtual Machines Esv5 Series Windows",
-  "retailPrice": 0.4311,
+  "retailPrice": 0.68976,
   "serviceFamily": "Compute",
   "serviceId": "DZH289AFB62E",
   "serviceName": "Virtual Machines",
@@ -534,7 +534,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.4311
+  "unitPrice": 0.68976
  },
  {
   "armRegionName": "westeurope",
@@ -547,7 +547,7 @@
   "meterName": "E4s v5 Spot",
   "productId": "DZH4FEE5D325",
   "productName": "Virtual Machines Esv5 Series",
-  "retailPrice": 0.0568,
+  "retailPrice": 0.09088,
   "serviceFamily": "Compute",
   "serviceId": "DZH62B8621EE",
   "serviceName": "Virtual Machines",
@@ -556,7 +556,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0568
+  "unitPrice": 0.09088
  },
  {
   "armRegionName": "westeurope",
@@ -569,7 +569,7 @@
   "meterName": "E4s v5 Low Priority",
   "productId": "DZH1677AF9CC",
   "productName": "Virtual Machines Esv5 Series",
-  "retailPrice": 0.0519,
+  "retailPrice": 0.08304,
   "serviceFamily": "Compute",
   "serviceId": "DZHE7CAB7F66",
   "serviceName": "Virtual Machines",
@@ -578,7 +578,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0519
+  "unitPrice": 0.08304
  },
  {
   "armRegionName": "westeurope",
@@ -591,7 +591,7 @@
   "meterName": "E4s v5 Spot",
   "productId": "DZH4E8565590",
   "productName": "Virtual Machines Esv5 Series Windows",
-  "retailPrice": 0.1768,
+  "retailPrice": 0.28288,
   "serviceFamily": "Compute",
   "serviceId": "DZH9B5F50B88",
   "serviceName": "Virtual Machines",
@@ -600,7 +600,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1768
+  "unitPrice": 0.28288
  },
  {
   "armRegionName": "westeurope",
@@ -614,7 +614,7 @@
   "productId": "DZHB1AEA337A",
   "productName": "Virtual Machines Esv5 Series",
   "reservationTerm": "1 Year",
-  "retailPrice": 1354.11,
+  "retailPrice": 2166.576,
   "serviceFamily": "Compute",
   "serviceId": "DZHB88B45FAD",
   "serviceName": "Virtual Machines",
@@ -623,7 +623,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 1354.11
+  "unitPrice": 2166.576
  },
  {
   "armRegionName": "westeurope",
@@ -636,7 +636,7 @@
   "meterName": "E4s v5",
   "productId": "DZH83E7AB6BA",
   "productName": "Virtual Machines Esv5 Series Windows",
-  "retailPrice": 0.388,
+  "retailPrice": 0.6208,
   "serviceFamily": "Compute",
   "serviceId": "DZHF09AB4FD6",
   "serviceName": "Virtual Machines",
@@ -645,7 +645,493 @@
   "tierMinimumUnits": 0,
   "type": "DevTestConsumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.388
+  "unitPrice": 0.6208
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "c6cd1f35-3574-4603-8df9-6036402a8a09",
+  "meterName": "D2ds v5",
+  "productId": "DZH9E683C39A",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.17648,
+  "savingsPlan": [
+   {
+    "retailPrice": 0.12528,
+    "term": "1 Year",
+    "unitPrice": 0.12528
+   }
+  ],
+  "serviceFamily": "Compute",
+  "serviceId": "DZHCAE648B09",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH9E683C39A/92E6",
+  "skuName": "D2ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.17648
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "3cf5c975-1c61-42f4-860a-b34f23125d5f",
+  "meterName": "D2ds v5",
+  "productId": "DZHCFA19E863",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.32304,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHE2301E99B",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHCFA19E863/0F91",
+  "skuName": "D2ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.32304
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "bfc03b6d-d5fa-452c-8d21-2f5920c0e8e9",
+  "meterName": "D2ds v5 Spot",
+  "productId": "DZH6624323F7",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.04064,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH6A4705831",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH6624323F7/4760",
+  "skuName": "D2ds v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.04064
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "7e1c8091-4c67-495d-80e5-749cf6756b95",
+  "meterName": "D2ds v5 Low Priority",
+  "productId": "DZHD5E8AF7F1",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.03712,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHB88CF3367",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHD5E8AF7F1/3B53",
+  "skuName": "D2ds v5 Low Priority",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.03712
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "7699bfba-0793-4a46-85d8-ca7728349601",
+  "meterName": "D2ds v5 Spot",
+  "productId": "DZHA3F7DC002",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.13248,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHB669BA7F0",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHA3F7DC002/E1A2",
+  "skuName": "D2ds v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.13248
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "8be53595-2e3a-46a1-8f3d-82f141f63390",
+  "meterName": "D2ds v5",
+  "productId": "DZH02B4FDCBC",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "reservationTerm": "1 Year",
+  "retailPrice": 967.104,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHB86CB2A13",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH02B4FDCBC/4DB9",
+  "skuName": "D2ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Reservation",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 967.104
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D2ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "5b3a7d11-c0b8-417f-84ae-e30ddb77d40a",
+  "meterName": "D2ds v5",
+  "productId": "DZH247DE0FCE",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.29072,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH7734B9258",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH247DE0FCE/F275",
+  "skuName": "D2ds v5",
+  "tierMinimumUnits": 0,
+  "type": "DevTestConsumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.29072
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "da21186f-6b71-455c-8b86-f5f549f547a9",
+  "meterName": "D4ds v5",
+  "productId": "DZH05BFC1D21",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.35296,
+  "savingsPlan": [
+   {
+    "retailPrice": 0.25056,
+    "term": "1 Year",
+    "unitPrice": 0.25056
+   }
+  ],
+  "serviceFamily": "Compute",
+  "serviceId": "DZH026997CFB",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH05BFC1D21/6327",
+  "skuName": "D4ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.35296
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "dce5b067-f6a6-44f3-8983-ee4f47dda1e8",
+  "meterName": "D4ds v5",
+  "productId": "DZH9B358F885",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.64608,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHA5632F94A",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH9B358F885/697A",
+  "skuName": "D4ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.64608
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "eb10104e-853d-407a-896a-ffc80a89233a",
+  "meterName": "D4ds v5 Spot",
+  "productId": "DZH0AC9EC99F",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.08112,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH83214A33F",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH0AC9EC99F/2055",
+  "skuName": "D4ds v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.08112
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "dc3e4701-f6f2-40f8-84b4-355042d760ab",
+  "meterName": "D4ds v5 Low Priority",
+  "productId": "DZHC1332017F",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "retailPrice": 0.07408,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH1BC40865B",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHC1332017F/F137",
+  "skuName": "D4ds v5 Low Priority",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.07408
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "590639f8-b3d5-45ec-8fdf-3392852dd817",
+  "meterName": "D4ds v5 Spot",
+  "productId": "DZH4C29AA3BB",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.26496,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHA0DEE07C2",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH4C29AA3BB/5FB2",
+  "skuName": "D4ds v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.26496
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "a0676748-f315-4288-8ed5-f409bb7bf652",
+  "meterName": "D4ds v5",
+  "productId": "DZHB334D3425",
+  "productName": "Virtual Machines Ddsv5 Series",
+  "reservationTerm": "1 Year",
+  "retailPrice": 1934.224,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH64D2E2A77",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHB334D3425/9030",
+  "skuName": "D4ds v5",
+  "tierMinimumUnits": 0,
+  "type": "Reservation",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 1934.224
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4ds_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "c48a06d0-4282-42e3-8a3f-96cd1112115e",
+  "meterName": "D4ds v5",
+  "productId": "DZH6319F9345",
+  "productName": "Virtual Machines Ddsv5 Series Windows",
+  "retailPrice": 0.58144,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH144C2C352",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH6319F9345/7EBF",
+  "skuName": "D4ds v5",
+  "tierMinimumUnits": 0,
+  "type": "DevTestConsumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.58144
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "bbb210fb-155b-4557-872e-73b760d1c66b",
+  "meterName": "D4 v5",
+  "productId": "DZHF5CA6D255",
+  "productName": "Virtual Machines Dv5 Series",
+  "retailPrice": 0.28496,
+  "savingsPlan": [
+   {
+    "retailPrice": 0.2024,
+    "term": "1 Year",
+    "unitPrice": 0.2024
+   }
+  ],
+  "serviceFamily": "Compute",
+  "serviceId": "DZHAC1F0D8A7",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHF5CA6D255/970A",
+  "skuName": "D4 v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.28496
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "4f7bed7f-fd69-49bd-8624-c739a0f0e39b",
+  "meterName": "D4 v5",
+  "productId": "DZH1E3D91169",
+  "productName": "Virtual Machines Dv5 Series Windows",
+  "retailPrice": 0.57824,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH9552094D9",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH1E3D91169/0831",
+  "skuName": "D4 v5",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.57824
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "5dc3cb72-9308-467c-818b-cfeca9c90a8d",
+  "meterName": "D4 v5 Spot",
+  "productId": "DZH1D24D0AB2",
+  "productName": "Virtual Machines Dv5 Series",
+  "retailPrice": 0.0656,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH1CFB13555",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH1D24D0AB2/9245",
+  "skuName": "D4 v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.0656
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "310cec6a-d963-4bbc-8cac-2bc3db730365",
+  "meterName": "D4 v5 Low Priority",
+  "productId": "DZHB9016AD82",
+  "productName": "Virtual Machines Dv5 Series",
+  "retailPrice": 0.05984,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH43E97E35D",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHB9016AD82/2083",
+  "skuName": "D4 v5 Low Priority",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.05984
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "8deefa03-2f47-40fe-8b36-276e960e1b78",
+  "meterName": "D4 v5 Spot",
+  "productId": "DZH45A3DAB43",
+  "productName": "Virtual Machines Dv5 Series Windows",
+  "retailPrice": 0.23712,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH24D9E1CD6",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZH45A3DAB43/2EE9",
+  "skuName": "D4 v5 Spot",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.23712
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "dab3b1e5-da16-4aa6-8f76-0ae56d6a2065",
+  "meterName": "D4 v5",
+  "productId": "DZHFC3EEF5BE",
+  "productName": "Virtual Machines Dv5 Series",
+  "reservationTerm": "1 Year",
+  "retailPrice": 1561.584,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHE98B43A94",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHFC3EEF5BE/46E6",
+  "skuName": "D4 v5",
+  "tierMinimumUnits": 0,
+  "type": "Reservation",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 1561.584
+ },
+ {
+  "armRegionName": "westeurope",
+  "armSkuName": "Standard_D4_v5",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU West",
+  "meterId": "4e587c2c-9c69-4b05-8aec-ef817059f3f7",
+  "meterName": "D4 v5",
+  "productId": "DZHBC809415E",
+  "productName": "Virtual Machines Dv5 Series Windows",
+  "retailPrice": 0.52048,
+  "serviceFamily": "Compute",
+  "serviceId": "DZHF2914BF54",
+  "serviceName": "Virtual Machines",
+  "skuId": "DZHBC809415E/22C4",
+  "skuName": "D4 v5",
+  "tierMinimumUnits": 0,
+  "type": "DevTestConsumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.52048
  },
  {
   "armRegionName": "westeurope",
@@ -658,7 +1144,7 @@
   "meterName": "P1 LRS Disk",
   "productId": "DZH0A0BFB539",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.71,
+  "retailPrice": 1.136,
   "serviceFamily": "Storage",
   "serviceId": "DZHA6AF6A351",
   "serviceName": "Storage",
@@ -667,7 +1153,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.71
+  "unitPrice": 1.136
  },
  {
   "armRegionName": "westeurope",
@@ -680,7 +1166,7 @@
   "meterName": "P1 LRS Disk Mount",
   "productId": "DZHE5E2F5578",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.12,
+  "retailPrice": 0.192,
   "serviceFamily": "Storage",
   "serviceId": "DZHD84027209",
   "serviceName": "Storage",
@@ -689,7 +1175,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.12
+  "unitPrice": 0.192
  },
  {
   "armRegionName": "westeurope",
@@ -702,7 +1188,7 @@
   "meterName": "P1 ZRS Disk",
   "productId": "DZHF0930C065",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 1.06,
+  "retailPrice": 1.696,
   "serviceFamily": "Storage",
   "serviceId": "DZHCF065E40C",
   "serviceName": "Storage",
@@ -711,7 +1197,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.06
+  "unitPrice": 1.696
  },
  {
   "armRegionName": "westeurope",
@@ -724,7 +1210,7 @@
   "meterName": "P1 ZRS Disk Mount",
   "productId": "DZH7999E7EE4",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.12,
+  "retailPrice": 0.192,
   "serviceFamily": "Storage",
   "serviceId": "DZHC651FAF28",
   "serviceName": "Storage",
@@ -733,7 +1219,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.12
+  "unitPrice": 0.192
  },
  {
   "armRegionName": "westeurope",
@@ -746,7 +1232,7 @@
   "meterName": "P2 LRS Disk",
   "productId": "DZHED61A2262",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 1.43,
+  "retailPrice": 2.288,
   "serviceFamily": "Storage",
   "serviceId": "DZH0FE57A1BA",
   "serviceName": "Storage",
@@ -755,7 +1241,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.43
+  "unitPrice": 2.288
  },
  {
   "armRegionName": "westeurope",
@@ -768,7 +1254,7 @@
   "meterName": "P2 LRS Disk Mount",
   "productId": "DZH322CA209E",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.24,
+  "retailPrice": 0.384,
   "serviceFamily": "Storage",
   "serviceId": "DZH20402BE46",
   "serviceName": "Storage",
@@ -777,7 +1263,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.24
+  "unitPrice": 0.384
  },
  {
   "armRegionName": "westeurope",
@@ -790,7 +1276,7 @@
   "meterName": "P2 ZRS Disk",
   "productId": "DZH569ADD64A",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 2.13,
+  "retailPrice": 3.408,
   "serviceFamily": "Storage",
   "serviceId": "DZH19A3A700E",
   "serviceName": "Storage",
@@ -799,7 +1285,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2.13
+  "unitPrice": 3.408
  },
  {
   "armRegionName": "westeurope",
@@ -812,7 +1298,7 @@
   "meterName": "P2 ZRS Disk Mount",
   "productId": "DZH09885C715",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.24,
+  "retailPrice": 0.384,
   "serviceFamily": "Storage",
   "serviceId": "DZH61DBC3338",
   "serviceName": "Storage",
@@ -821,7 +1307,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.24
+  "unitPrice": 0.384
  },
  {
   "armRegionName": "westeurope",
@@ -834,7 +1320,7 @@
   "meterName": "P3 LRS Disk",
   "productId": "DZHF8F1CDC51",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 2.86,
+  "retailPrice": 4.576,
   "serviceFamily": "Storage",
   "serviceId": "DZH3522A46AE",
   "serviceName": "Storage",
@@ -843,7 +1329,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2.86
+  "unitPrice": 4.576
  },
  {
   "armRegionName": "westeurope",
@@ -856,7 +1342,7 @@
   "meterName": "P3 LRS Disk Mount",
   "productId": "DZHFCBEED130",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.49,
+  "retailPrice": 0.784,
   "serviceFamily": "Storage",
   "serviceId": "DZH92F7806DB",
   "serviceName": "Storage",
@@ -865,7 +1351,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.49
+  "unitPrice": 0.784
  },
  {
   "armRegionName": "westeurope",
@@ -878,7 +1364,7 @@
   "meterName": "P3 ZRS Disk",
   "productId": "DZHF1FD3D98B",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 4.26,
+  "retailPrice": 6.816,
   "serviceFamily": "Storage",
   "serviceId": "DZHF3A3DADC9",
   "serviceName": "Storage",
@@ -887,7 +1373,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 4.26
+  "unitPrice": 6.816
  },
  {
   "armRegionName": "westeurope",
@@ -900,7 +1386,7 @@
   "meterName": "P3 ZRS Disk Mount",
   "productId": "DZHD9A9C9070",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.49,
+  "retailPrice": 0.784,
   "serviceFamily": "Storage",
   "serviceId": "DZHC70643B1A",
   "serviceName": "Storage",
@@ -909,7 +1395,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.49
+  "unitPrice": 0.784
  },
  {
   "armRegionName": "westeurope",
@@ -922,7 +1408,7 @@
   "meterName": "P4 LRS Disk",
   "productId": "DZHC704EE268",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 5.11,
+  "retailPrice": 8.176,
   "serviceFamily": "Storage",
   "serviceId": "DZHA71E17A81",
   "serviceName": "Storage",
@@ -931,7 +1417,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 5.11
+  "unitPrice": 8.176
  },
  {
   "armRegionName": "westeurope",
@@ -944,7 +1430,7 @@
   "meterName": "P4 LRS Disk Mount",
   "productId": "DZH7BF7B7A3F",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.87,
+  "retailPrice": 1.392,
   "serviceFamily": "Storage",
   "serviceId": "DZH64DE5414F",
   "serviceName": "Storage",
@@ -953,7 +1439,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.87
+  "unitPrice": 1.392
  },
  {
   "armRegionName": "westeurope",
@@ -966,7 +1452,7 @@
   "meterName": "P4 ZRS Disk",
   "productId": "DZH89D1DA559",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 7.61,
+  "retailPrice": 12.176,
   "serviceFamily": "Storage",
   "serviceId": "DZH562FD8B6F",
   "serviceName": "Storage",
@@ -975,7 +1461,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 7.61
+  "unitPrice": 12.176
  },
  {
   "armRegionName": "westeurope",
@@ -988,7 +1474,7 @@
   "meterName": "P4 ZRS Disk Mount",
   "productId": "DZH6E1BFD073",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.87,
+  "retailPrice": 1.392,
   "serviceFamily": "Storage",
   "serviceId": "DZH2208F922E",
   "serviceName": "Storage",
@@ -997,7 +1483,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.87
+  "unitPrice": 1.392
  },
  {
   "armRegionName": "westeurope",
@@ -1010,7 +1496,7 @@
   "meterName": "P6 LRS Disk",
   "productId": "DZH4A0C557A6",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 9.86,
+  "retailPrice": 15.776,
   "serviceFamily": "Storage",
   "serviceId": "DZHBD08EF68D",
   "serviceName": "Storage",
@@ -1019,7 +1505,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 9.86
+  "unitPrice": 15.776
  },
  {
   "armRegionName": "westeurope",
@@ -1032,7 +1518,7 @@
   "meterName": "P6 LRS Disk Mount",
   "productId": "DZHCC25F1EEB",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 1.68,
+  "retailPrice": 2.688,
   "serviceFamily": "Storage",
   "serviceId": "DZH0D8E7E400",
   "serviceName": "Storage",
@@ -1041,7 +1527,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.68
+  "unitPrice": 2.688
  },
  {
   "armRegionName": "westeurope",
@@ -1054,7 +1540,7 @@
   "meterName": "P6 ZRS Disk",
   "productId": "DZHCE7A2E9B3",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 14.69,
+  "retailPrice": 23.504,
   "serviceFamily": "Storage",
   "serviceId": "DZH0B676130E",
   "serviceName": "Storage",
@@ -1063,7 +1549,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 14.69
+  "unitPrice": 23.504
  },
  {
   "armRegionName": "westeurope",
@@ -1076,7 +1562,7 @@
   "meterName": "P6 ZRS Disk Mount",
   "productId": "DZHFC764831E",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 1.68,
+  "retailPrice": 2.688,
   "serviceFamily": "Storage",
   "serviceId": "DZH1B982EF05",
   "serviceName": "Storage",
@@ -1085,7 +1571,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.68
+  "unitPrice": 2.688
  },
  {
   "armRegionName": "westeurope",
@@ -1098,7 +1584,7 @@
   "meterName": "P10 LRS Disk",
   "productId": "DZHDEDF57A9D",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 19.01,
+  "retailPrice": 30.416,
   "serviceFamily": "Storage",
   "serviceId": "DZH992D08550",
   "serviceName": "Storage",
@@ -1107,7 +1593,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 19.01
+  "unitPrice": 30.416
  },
  {
   "armRegionName": "westeurope",
@@ -1120,7 +1606,7 @@
   "meterName": "P10 LRS Disk Mount",
   "productId": "DZH72CA83892",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 3.23,
+  "retailPrice": 5.168,
   "serviceFamily": "Storage",
   "serviceId": "DZH7B265F58A",
   "serviceName": "Storage",
@@ -1129,7 +1615,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 3.23
+  "unitPrice": 5.168
  },
  {
   "armRegionName": "westeurope",
@@ -1142,7 +1628,7 @@
   "meterName": "P10 ZRS Disk",
   "productId": "DZH6CE9DAD6E",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 28.32,
+  "retailPrice": 45.312,
   "serviceFamily": "Storage",
   "serviceId": "DZH34C9F44B8",
   "serviceName": "Storage",
@@ -1151,7 +1637,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 28.32
+  "unitPrice": 45.312
  },
  {
   "armRegionName": "westeurope",
@@ -1164,7 +1650,7 @@
   "meterName": "P10 ZRS Disk Mount",
   "productId": "DZH46D1ED1E7",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 3.23,
+  "retailPrice": 5.168,
   "serviceFamily": "Storage",
   "serviceId": "DZH7BB059635",
   "serviceName": "Storage",
@@ -1173,7 +1659,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 3.23
+  "unitPrice": 5.168
  },
  {
   "armRegionName": "westeurope",
@@ -1186,7 +1672,7 @@
   "meterName": "P15 LRS Disk",
   "productId": "DZH9146BAC62",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 36.67,
+  "retailPrice": 58.672,
   "serviceFamily": "Storage",
   "serviceId": "DZHE58C026F2",
   "serviceName": "Storage",
@@ -1195,7 +1681,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 36.67
+  "unitPrice": 58.672
  },
  {
   "armRegionName": "westeurope",
@@ -1208,7 +1694,7 @@
   "meterName": "P15 LRS Disk Mount",
   "productId": "DZH61A158C3A",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 6.23,
+  "retailPrice": 9.968,
   "serviceFamily": "Storage",
   "serviceId": "DZH925B8EF7E",
   "serviceName": "Storage",
@@ -1217,7 +1703,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 6.23
+  "unitPrice": 9.968
  },
  {
   "armRegionName": "westeurope",
@@ -1230,7 +1716,7 @@
   "meterName": "P15 ZRS Disk",
   "productId": "DZH99070E166",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 54.64,
+  "retailPrice": 87.424,
   "serviceFamily": "Storage",
   "serviceId": "DZH9A4C5517D",
   "serviceName": "Storage",
@@ -1239,7 +1725,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 54.64
+  "unitPrice": 87.424
  },
  {
   "armRegionName": "westeurope",
@@ -1252,7 +1738,7 @@
   "meterName": "P15 ZRS Disk Mount",
   "productId": "DZH3C9435DFD",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 6.23,
+  "retailPrice": 9.968,
   "serviceFamily": "Storage",
   "serviceId": "DZH3D3D0E632",
   "serviceName": "Storage",
@@ -1261,7 +1747,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 6.23
+  "unitPrice": 9.968
  },
  {
   "armRegionName": "westeurope",
@@ -1274,7 +1760,7 @@
   "meterName": "P20 LRS Disk",
   "productId": "DZHF695778DC",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 70.57,
+  "retailPrice": 112.912,
   "serviceFamily": "Storage",
   "serviceId": "DZH1C16F7C22",
   "serviceName": "Storage",
@@ -1283,7 +1769,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 70.57
+  "unitPrice": 112.912
  },
  {
   "armRegionName": "westeurope",
@@ -1296,7 +1782,7 @@
   "meterName": "P20 LRS Disk Mount",
   "productId": "DZH6DF6EC109",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 12.0,
+  "retailPrice": 19.2,
   "serviceFamily": "Storage",
   "serviceId": "DZH0A77E3FA5",
   "serviceName": "Storage",
@@ -1305,7 +1791,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 12.0
+  "unitPrice": 19.2
  },
  {
   "armRegionName": "westeurope",
@@ -1318,7 +1804,7 @@
   "meterName": "P20 ZRS Disk",
   "productId": "DZH6A230344B",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 105.15,
+  "retailPrice": 168.24,
   "serviceFamily": "Storage",
   "serviceId": "DZHE679B6EBA",
   "serviceName": "Storage",
@@ -1327,7 +1813,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 105.15
+  "unitPrice": 168.24
  },
  {
   "armRegionName": "westeurope",
@@ -1340,7 +1826,7 @@
   "meterName": "P20 ZRS Disk Mount",
   "productId": "DZH19EB26AE0",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 12.0,
+  "retailPrice": 19.2,
   "serviceFamily": "Storage",
   "serviceId": "DZH5884F7BF1",
   "serviceName": "Storage",
@@ -1349,7 +1835,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 12.0
+  "unitPrice": 19.2
  },
  {
   "armRegionName": "westeurope",
@@ -1362,7 +1848,7 @@
   "meterName": "P30 LRS Disk",
   "productId": "DZHC8E2B9C80",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 130.13,
+  "retailPrice": 208.208,
   "serviceFamily": "Storage",
   "serviceId": "DZHCFBD8E521",
   "serviceName": "Storage",
@@ -1371,7 +1857,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 130.13
+  "unitPrice": 208.208
  },
  {
   "armRegionName": "westeurope",
@@ -1384,7 +1870,7 @@
   "meterName": "P30 LRS Disk Mount",
   "productId": "DZH3B8EB9F4A",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 22.12,
+  "retailPrice": 35.392,
   "serviceFamily": "Storage",
   "serviceId": "DZHDE47CDD76",
   "serviceName": "Storage",
@@ -1393,7 +1879,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 22.12
+  "unitPrice": 35.392
  },
  {
   "armRegionName": "westeurope",
@@ -1406,7 +1892,7 @@
   "meterName": "P30 ZRS Disk",
   "productId": "DZH72A4EF868",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 193.89,
+  "retailPrice": 310.224,
   "serviceFamily": "Storage",
   "serviceId": "DZHEFC20CA67",
   "serviceName": "Storage",
@@ -1415,7 +1901,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 193.89
+  "unitPrice": 310.224
  },
  {
   "armRegionName": "westeurope",
@@ -1428,7 +1914,7 @@
   "meterName": "P30 ZRS Disk Mount",
   "productId": "DZH198C7EFEB",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 22.12,
+  "retailPrice": 35.392,
   "serviceFamily": "Storage",
   "serviceId": "DZH1A6E09C82",
   "serviceName": "Storage",
@@ -1437,7 +1923,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 22.12
+  "unitPrice": 35.392
  },
  {
   "armRegionName": "westeurope",
@@ -1451,7 +1937,7 @@
   "productId": "DZH209AC2D69",
   "productName": "Premium SSD Managed Disks",
   "reservationTerm": "1 Year",
-  "retailPrice": 1132.13,
+  "retailPrice": 1811.408,
   "serviceFamily": "Storage",
   "serviceId": "DZH4AC03CFE5",
   "serviceName": "Storage",
@@ -1460,7 +1946,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1132.13
+  "unitPrice": 1811.408
  },
  {
   "armRegionName": "westeurope",
@@ -1473,7 +1959,7 @@
   "meterName": "P40 LRS Disk",
   "productId": "DZH88A6294B0",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 248.83,
+  "retailPrice": 398.128,
   "serviceFamily": "Storage",
   "serviceId": "DZH36633374B",
   "serviceName": "Storage",
@@ -1482,7 +1968,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 248.83
+  "unitPrice": 398.128
  },
  {
   "armRegionName": "westeurope",
@@ -1495,7 +1981,7 @@
   "meterName": "P40 LRS Disk Mount",
   "productId": "DZH8B21CDE76",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 42.3,
+  "retailPrice": 67.68,
   "serviceFamily": "Storage",
   "serviceId": "DZH1DC8F2BC3",
   "serviceName": "Storage",
@@ -1504,7 +1990,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 42.3
+  "unitPrice": 67.68
  },
  {
   "armRegionName": "westeurope",
@@ -1517,7 +2003,7 @@
   "meterName": "P40 ZRS Disk",
   "productId": "DZH31DCCE8E9",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 370.76,
+  "retailPrice": 593.216,
   "serviceFamily": "Storage",
   "serviceId": "DZHB6628B861",
   "serviceName": "Storage",
@@ -1526,7 +2012,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 370.76
+  "unitPrice": 593.216
  },
  {
   "armRegionName": "westeurope",
@@ -1539,7 +2025,7 @@
   "meterName": "P40 ZRS Disk Mount",
   "productId": "DZH05F4F3FCC",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 42.3,
+  "retailPrice": 67.68,
   "serviceFamily": "Storage",
   "serviceId": "DZH23D9A89B6",
   "serviceName": "Storage",
@@ -1548,7 +2034,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 42.3
+  "unitPrice": 67.68
  },
  {
   "armRegionName": "westeurope",
@@ -1562,7 +2048,7 @@
   "productId": "DZH090DD1D06",
   "productName": "Premium SSD Managed Disks",
   "reservationTerm": "1 Year",
-  "retailPrice": 2164.82,
+  "retailPrice": 3463.712,
   "serviceFamily": "Storage",
   "serviceId": "DZH0EAFBD676",
   "serviceName": "Storage",
@@ -1571,7 +2057,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2164.82
+  "unitPrice": 3463.712
  },
  {
   "armRegionName": "westeurope",
@@ -1584,7 +2070,7 @@
   "meterName": "P50 LRS Disk",
   "productId": "DZHC04B13581",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 479.21,
+  "retailPrice": 766.736,
   "serviceFamily": "Storage",
   "serviceId": "DZH5DF818B6E",
   "serviceName": "Storage",
@@ -1593,7 +2079,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 479.21
+  "unitPrice": 766.736
  },
  {
   "armRegionName": "westeurope",
@@ -1606,7 +2092,7 @@
   "meterName": "P50 LRS Disk Mount",
   "productId": "DZH826A9F166",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 81.47,
+  "retailPrice": 130.352,
   "serviceFamily": "Storage",
   "serviceId": "DZH7E3E5CE0D",
   "serviceName": "Storage",
@@ -1615,7 +2101,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 81.47
+  "unitPrice": 130.352
  },
  {
   "armRegionName": "westeurope",
@@ -1628,7 +2114,7 @@
   "meterName": "P50 ZRS Disk",
   "productId": "DZH9E7F3127F",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 714.02,
+  "retailPrice": 1142.432,
   "serviceFamily": "Storage",
   "serviceId": "DZHCC37011F0",
   "serviceName": "Storage",
@@ -1637,7 +2123,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 714.02
+  "unitPrice": 1142.432
  },
  {
   "armRegionName": "westeurope",
@@ -1650,7 +2136,7 @@
   "meterName": "P50 ZRS Disk Mount",
   "productId": "DZH3AEBD6610",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 81.47,
+  "retailPrice": 130.352,
   "serviceFamily": "Storage",
   "serviceId": "DZH036AFDE5D",
   "serviceName": "Storage",
@@ -1659,7 +2145,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 81.47
+  "unitPrice": 130.352
  },
  {
   "armRegionName": "westeurope",
@@ -1673,7 +2159,7 @@
   "productId": "DZH14D898A1E",
   "productName": "Premium SSD Managed Disks",
   "reservationTerm": "1 Year",
-  "retailPrice": 4169.13,
+  "retailPrice": 6670.608,
   "serviceFamily": "Storage",
   "serviceId": "DZHDF395F2C3",
   "serviceName": "Storage",
@@ -1682,7 +2168,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 4169.13
+  "unitPrice": 6670.608
  },
  {
   "armRegionName": "westeurope",
@@ -1695,7 +2181,7 @@
   "meterName": "E1 LRS Disk",
   "productId": "DZH821EEE9BF",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.31,
+  "retailPrice": 0.496,
   "serviceFamily": "Storage",
   "serviceId": "DZHD9ECFDA29",
   "serviceName": "Storage",
@@ -1704,7 +2190,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.31
+  "unitPrice": 0.496
  },
  {
   "armRegionName": "westeurope",
@@ -1717,7 +2203,7 @@
   "meterName": "E1 ZRS Disk",
   "productId": "DZH968598746",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.46,
+  "retailPrice": 0.736,
   "serviceFamily": "Storage",
   "serviceId": "DZHA16E970DB",
   "serviceName": "Storage",
@@ -1726,7 +2212,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.46
+  "unitPrice": 0.736
  },
  {
   "armRegionName": "westeurope",
@@ -1739,7 +2225,7 @@
   "meterName": "E2 LRS Disk",
   "productId": "DZH85E1D3AF0",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.61,
+  "retailPrice": 0.976,
   "serviceFamily": "Storage",
   "serviceId": "DZH9C23A79DB",
   "serviceName": "Storage",
@@ -1748,7 +2234,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.61
+  "unitPrice": 0.976
  },
  {
   "armRegionName": "westeurope",
@@ -1761,7 +2247,7 @@
   "meterName": "E2 ZRS Disk",
   "productId": "DZH5768D22E3",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.91,
+  "retailPrice": 1.456,
   "serviceFamily": "Storage",
   "serviceId": "DZH7462FC9F4",
   "serviceName": "Storage",
@@ -1770,7 +2256,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 0.91
+  "unitPrice": 1.456
  },
  {
   "armRegionName": "westeurope",
@@ -1783,7 +2269,7 @@
   "meterName": "E3 LRS Disk",
   "productId": "DZH2A2E09A66",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 1.21,
+  "retailPrice": 1.936,
   "serviceFamily": "Storage",
   "serviceId": "DZH10BBF7648",
   "serviceName": "Storage",
@@ -1792,7 +2278,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.21
+  "unitPrice": 1.936
  },
  {
   "armRegionName": "westeurope",
@@ -1805,7 +2291,7 @@
   "meterName": "E3 ZRS Disk",
   "productId": "DZH37EFEEEC2",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 1.8,
+  "retailPrice": 2.88,
   "serviceFamily": "Storage",
   "serviceId": "DZHF3DC9A737",
   "serviceName": "Storage",
@@ -1814,7 +2300,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.8
+  "unitPrice": 2.88
  },
  {
   "armRegionName": "westeurope",
@@ -1827,7 +2313,7 @@
   "meterName": "E4 LRS Disk",
   "productId": "DZH9C33120CE",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 2.38,
+  "retailPrice": 3.808,
   "serviceFamily": "Storage",
   "serviceId": "DZHFD0400C35",
   "serviceName": "Storage",
@@ -1836,7 +2322,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2.38
+  "unitPrice": 3.808
  },
  {
   "armRegionName": "westeurope",
@@ -1849,7 +2335,7 @@
   "meterName": "E4 LRS Disk Operations",
   "productId": "DZH8C65B9A64",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH62DE710FD",
   "serviceName": "Storage",
@@ -1858,7 +2344,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -1871,7 +2357,7 @@
   "meterName": "E4 ZRS Disk",
   "productId": "DZH01804921B",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 3.55,
+  "retailPrice": 5.68,
   "serviceFamily": "Storage",
   "serviceId": "DZHB409E8886",
   "serviceName": "Storage",
@@ -1880,7 +2366,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 3.55
+  "unitPrice": 5.68
  },
  {
   "armRegionName": "westeurope",
@@ -1893,7 +2379,7 @@
   "meterName": "E4 ZRS Disk Operations",
   "productId": "DZH96F9C339D",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHC12059F22",
   "serviceName": "Storage",
@@ -1902,7 +2388,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -1915,7 +2401,7 @@
   "meterName": "E6 LRS Disk",
   "productId": "DZH0ACE29033",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 4.79,
+  "retailPrice": 7.664,
   "serviceFamily": "Storage",
   "serviceId": "DZH2ECE97B87",
   "serviceName": "Storage",
@@ -1924,7 +2410,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 4.79
+  "unitPrice": 7.664
  },
  {
   "armRegionName": "westeurope",
@@ -1937,7 +2423,7 @@
   "meterName": "E6 LRS Disk Operations",
   "productId": "DZHA7DB0D3B1",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHF1BA57DC7",
   "serviceName": "Storage",
@@ -1946,7 +2432,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -1959,7 +2445,7 @@
   "meterName": "E6 ZRS Disk",
   "productId": "DZHF14097530",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 7.14,
+  "retailPrice": 11.424,
   "serviceFamily": "Storage",
   "serviceId": "DZH8FBF7016B",
   "serviceName": "Storage",
@@ -1968,7 +2454,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 7.14
+  "unitPrice": 11.424
  },
  {
   "armRegionName": "westeurope",
@@ -1981,7 +2467,7 @@
   "meterName": "E6 ZRS Disk Operations",
   "productId": "DZH4F3CCA38E",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH50CF1B314",
   "serviceName": "Storage",
@@ -1990,7 +2476,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2003,7 +2489,7 @@
   "meterName": "E10 LRS Disk",
   "productId": "DZH47F9094B6",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 9.53,
+  "retailPrice": 15.248,
   "serviceFamily": "Storage",
   "serviceId": "DZH2C64D3779",
   "serviceName": "Storage",
@@ -2012,7 +2498,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 9.53
+  "unitPrice": 15.248
  },
  {
   "armRegionName": "westeurope",
@@ -2025,7 +2511,7 @@
   "meterName": "E10 LRS Disk Operations",
   "productId": "DZHB698DA449",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHBC032644E",
   "serviceName": "Storage",
@@ -2034,7 +2520,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2047,7 +2533,7 @@
   "meterName": "E10 ZRS Disk",
   "productId": "DZH6446C4E28",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 14.2,
+  "retailPrice": 22.72,
   "serviceFamily": "Storage",
   "serviceId": "DZHD0BE9ACFB",
   "serviceName": "Storage",
@@ -2056,7 +2542,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 14.2
+  "unitPrice": 22.72
  },
  {
   "armRegionName": "westeurope",
@@ -2069,7 +2555,7 @@
   "meterName": "E10 ZRS Disk Operations",
   "productId": "DZH39021982F",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH835272C51",
   "serviceName": "Storage",
@@ -2078,7 +2564,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2091,7 +2577,7 @@
   "meterName": "E15 LRS Disk",
   "productId": "DZHBC9FA7D40",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 19.05,
+  "retailPrice": 30.48,
   "serviceFamily": "Storage",
   "serviceId": "DZHC9E2B642D",
   "serviceName": "Storage",
@@ -2100,7 +2586,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 19.05
+  "unitPrice": 30.48
  },
  {
   "armRegionName": "westeurope",
@@ -2113,7 +2599,7 @@
   "meterName": "E15 LRS Disk Operations",
   "productId": "DZH3683EF522",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHDD8ED1DA8",
   "serviceName": "Storage",
@@ -2122,7 +2608,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2135,7 +2621,7 @@
   "meterName": "E15 ZRS Disk",
   "productId": "DZHD16364C1D",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 28.38,
+  "retailPrice": 45.408,
   "serviceFamily": "Storage",
   "serviceId": "DZH6BA9168CD",
   "serviceName": "Storage",
@@ -2144,7 +2630,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 28.38
+  "unitPrice": 45.408
  },
  {
   "armRegionName": "westeurope",
@@ -2157,7 +2643,7 @@
   "meterName": "E15 ZRS Disk Operations",
   "productId": "DZHDF818347A",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHA81B51F09",
   "serviceName": "Storage",
@@ -2166,7 +2652,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2179,7 +2665,7 @@
   "meterName": "E20 LRS Disk",
   "productId": "DZHEE756B2DB",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 38.11,
+  "retailPrice": 60.976,
   "serviceFamily": "Storage",
   "serviceId": "DZH1E5959119",
   "serviceName": "Storage",
@@ -2188,7 +2674,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 38.11
+  "unitPrice": 60.976
  },
  {
   "armRegionName": "westeurope",
@@ -2201,7 +2687,7 @@
   "meterName": "E20 LRS Disk Operations",
   "productId": "DZH605643EC7",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH4E744C2EF",
   "serviceName": "Storage",
@@ -2210,7 +2696,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2223,7 +2709,7 @@
   "meterName": "E20 ZRS Disk",
   "productId": "DZH16EED2174",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 56.78,
+  "retailPrice": 90.848,
   "serviceFamily": "Storage",
   "serviceId": "DZH70B37C4CB",
   "serviceName": "Storage",
@@ -2232,7 +2718,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 56.78
+  "unitPrice": 90.848
  },
  {
   "armRegionName": "westeurope",
@@ -2245,7 +2731,7 @@
   "meterName": "E20 ZRS Disk Operations",
   "productId": "DZHDB85E8949",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH30AEBC19A",
   "serviceName": "Storage",
@@ -2254,7 +2740,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2267,7 +2753,7 @@
   "meterName": "E30 LRS Disk",
   "productId": "DZH86E7E8F19",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 76.21,
+  "retailPrice": 121.936,
   "serviceFamily": "Storage",
   "serviceId": "DZHEAF831E7D",
   "serviceName": "Storage",
@@ -2276,7 +2762,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 76.21
+  "unitPrice": 121.936
  },
  {
   "armRegionName": "westeurope",
@@ -2289,7 +2775,7 @@
   "meterName": "E30 LRS Disk Operations",
   "productId": "DZH9ED420780",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHE25F89806",
   "serviceName": "Storage",
@@ -2298,7 +2784,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2311,7 +2797,7 @@
   "meterName": "E30 ZRS Disk",
   "productId": "DZH6E300A74A",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 113.55,
+  "retailPrice": 181.68,
   "serviceFamily": "Storage",
   "serviceId": "DZH5115949BF",
   "serviceName": "Storage",
@@ -2320,7 +2806,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 113.55
+  "unitPrice": 181.68
  },
  {
   "armRegionName": "westeurope",
@@ -2333,7 +2819,7 @@
   "meterName": "E30 ZRS Disk Operations",
   "productId": "DZH313CD8C20",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH154E8BBC5",
   "serviceName": "Storage",
@@ -2342,7 +2828,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2355,7 +2841,7 @@
   "meterName": "E40 LRS Disk",
   "productId": "DZH551B8B1CD",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 152.43,
+  "retailPrice": 243.888,
   "serviceFamily": "Storage",
   "serviceId": "DZH3BEEBF2B5",
   "serviceName": "Storage",
@@ -2364,7 +2850,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 152.43
+  "unitPrice": 243.888
  },
  {
   "armRegionName": "westeurope",
@@ -2377,7 +2863,7 @@
   "meterName": "E40 LRS Disk Operations",
   "productId": "DZH21764E22D",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZHEBB45C35B",
   "serviceName": "Storage",
@@ -2386,7 +2872,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2399,7 +2885,7 @@
   "meterName": "E40 ZRS Disk",
   "productId": "DZH9AB67F892",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 227.12,
+  "retailPrice": 363.392,
   "serviceFamily": "Storage",
   "serviceId": "DZH735DB06F5",
   "serviceName": "Storage",
@@ -2408,7 +2894,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 227.12
+  "unitPrice": 363.392
  },
  {
   "armRegionName": "westeurope",
@@ -2421,7 +2907,7 @@
   "meterName": "E40 ZRS Disk Operations",
   "productId": "DZH1477AAE43",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0019,
+  "retailPrice": 0.00304,
   "serviceFamily": "Storage",
   "serviceId": "DZH62625FD22",
   "serviceName": "Storage",
@@ -2430,7 +2916,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0019
+  "unitPrice": 0.00304
  },
  {
   "armRegionName": "westeurope",
@@ -2443,7 +2929,7 @@
   "meterName": "Disk Transactions LRS Disk Operations",
   "productId": "DZH38681C6FC",
   "productName": "Standard SSD Managed Disks",
-  "retailPrice": 0.0009,
+  "retailPrice": 0.00144,
   "serviceFamily": "Storage",
   "serviceId": "DZH63F3B8D1B",
   "serviceName": "Storage",
@@ -2452,7 +2938,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0009
+  "unitPrice": 0.00144
  },
  {
   "armRegionName": "westeurope",
@@ -2465,7 +2951,7 @@
   "meterName": "S4 LRS Disk",
   "productId": "DZHF7231A816",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 1.53,
+  "retailPrice": 2.448,
   "serviceFamily": "Storage",
   "serviceId": "DZH9BEA43805",
   "serviceName": "Storage",
@@ -2474,7 +2960,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 1.53
+  "unitPrice": 2.448
  },
  {
   "armRegionName": "westeurope",
@@ -2487,7 +2973,7 @@
   "meterName": "S4 LRS Disk Operations",
   "productId": "DZH1D57C7E6D",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZHCAB6784C6",
   "serviceName": "Storage",
@@ -2496,7 +2982,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2509,7 +2995,7 @@
   "meterName": "S6 LRS Disk",
   "productId": "DZH015938584",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 2.99,
+  "retailPrice": 4.784,
   "serviceFamily": "Storage",
   "serviceId": "DZH9D8273D9A",
   "serviceName": "Storage",
@@ -2518,7 +3004,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2.99
+  "unitPrice": 4.784
  },
  {
   "armRegionName": "westeurope",
@@ -2531,7 +3017,7 @@
   "meterName": "S6 LRS Disk Operations",
   "productId": "DZH1D7A0E905",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZH14D5F7EE4",
   "serviceName": "Storage",
@@ -2540,7 +3026,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2553,7 +3039,7 @@
   "meterName": "S10 LRS Disk",
   "productId": "DZH6773E2FD3",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 5.89,
+  "retailPrice": 9.424,
   "serviceFamily": "Storage",
   "serviceId": "DZH3341BD6E0",
   "serviceName": "Storage",
@@ -2562,7 +3048,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 5.89
+  "unitPrice": 9.424
  },
  {
   "armRegionName": "westeurope",
@@ -2575,7 +3061,7 @@
   "meterName": "S10 LRS Disk Operations",
   "productId": "DZHA5B096531",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZH7A52C8CBB",
   "serviceName": "Storage",
@@ -2584,7 +3070,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2597,7 +3083,7 @@
   "meterName": "S15 LRS Disk",
   "productId": "DZH43364259B",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 11.33,
+  "retailPrice": 18.128,
   "serviceFamily": "Storage",
   "serviceId": "DZHBE1C16353",
   "serviceName": "Storage",
@@ -2606,7 +3092,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 11.33
+  "unitPrice": 18.128
  },
  {
   "armRegionName": "westeurope",
@@ -2619,7 +3105,7 @@
   "meterName": "S15 LRS Disk Operations",
   "productId": "DZH6A69274BD",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZH8BA0226CE",
   "serviceName": "Storage",
@@ -2628,7 +3114,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2641,7 +3127,7 @@
   "meterName": "S20 LRS Disk",
   "productId": "DZH2860FF7F6",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 21.77,
+  "retailPrice": 34.832,
   "serviceFamily": "Storage",
   "serviceId": "DZH5ECA5291E",
   "serviceName": "Storage",
@@ -2650,7 +3136,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 21.77
+  "unitPrice": 34.832
  },
  {
   "armRegionName": "westeurope",
@@ -2663,7 +3149,7 @@
   "meterName": "S20 LRS Disk Operations",
   "productId": "DZH9A813D5BB",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZH0E7D2A15F",
   "serviceName": "Storage",
@@ -2672,7 +3158,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2685,7 +3171,7 @@
   "meterName": "S30 LRS Disk",
   "productId": "DZHD5715B7F4",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 40.97,
+  "retailPrice": 65.552,
   "serviceFamily": "Storage",
   "serviceId": "DZH01E3ECC56",
   "serviceName": "Storage",
@@ -2694,7 +3180,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 40.97
+  "unitPrice": 65.552
  },
  {
   "armRegionName": "westeurope",
@@ -2707,7 +3193,7 @@
   "meterName": "S30 LRS Disk Operations",
   "productId": "DZHEBE61BECA",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZHD3D0E942F",
   "serviceName": "Storage",
@@ -2716,7 +3202,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2729,7 +3215,7 @@
   "meterName": "S40 LRS Disk",
   "productId": "DZHFED10BD8D",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 77.83,
+  "retailPrice": 124.528,
   "serviceFamily": "Storage",
   "serviceId": "DZHE09A5A850",
   "serviceName": "Storage",
@@ -2738,7 +3224,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 77.83
+  "unitPrice": 124.528
  },
  {
   "armRegionName": "westeurope",
@@ -2751,7 +3237,7 @@
   "meterName": "S40 LRS Disk Operations",
   "productId": "DZH1143A9E50",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0006,
+  "retailPrice": 0.00096,
   "serviceFamily": "Storage",
   "serviceId": "DZHEEAA61D53",
   "serviceName": "Storage",
@@ -2760,7 +3246,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0006
+  "unitPrice": 0.00096
  },
  {
   "armRegionName": "westeurope",
@@ -2773,7 +3259,7 @@
   "meterName": "Disk Transactions LRS Disk Operations",
   "productId": "DZH2D17A21F7",
   "productName": "Standard HDD Managed Disks",
-  "retailPrice": 0.0009,
+  "retailPrice": 0.00144,
   "serviceFamily": "Storage",
   "serviceId": "DZHE383521F7",
   "serviceName": "Storage",
@@ -2782,7 +3268,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.0009
+  "unitPrice": 0.00144
  },
  {
   "armRegionName": "westeurope",
@@ -2795,7 +3281,7 @@
   "meterName": "LRS Burst Enablement",
   "productId": "DZHF7AC4F118",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 2.73,
+  "retailPrice": 4.368,
   "serviceFamily": "Storage",
   "serviceId": "DZH370306F32",
   "serviceName": "Storage",
@@ -2804,7 +3290,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2.73
+  "unitPrice": 4.368
  },
  {
   "armRegionName": "westeurope",
@@ -2817,7 +3303,7 @@
   "meterName": "ZRS Burst Enablement",
   "productId": "DZH0FE86650D",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 4.07,
+  "retailPrice": 6.512,
   "serviceFamily": "Storage",
   "serviceId": "DZH42CE6181F",
   "serviceName": "Storage",
@@ -2826,7 +3312,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 4.07
+  "unitPrice": 6.512
  },
  {
   "armRegionName": "westeurope",
@@ -2839,7 +3325,7 @@
   "meterName": "LRS Burst Transactions",
   "productId": "DZHA46B478FB",
   "productName": "Premium SSD Managed Disks",
-  "retailPrice": 0.0049,
+  "retailPrice": 0.00784,
   "serviceFamily": "Storage",
   "serviceId": "DZH33CF19080",
   "serviceName": "Storage",
@@ -2848,7 +3334,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K/Month",
-  "unitPrice": 0.0049
+  "unitPrice": 0.00784
  },
  {
   "armRegionName": "westeurope",
@@ -2862,7 +3348,7 @@
   "productId": "DZH8E5C6D338",
   "productName": "Premium SSD Managed Disks_v8",
   "reservationTerm": "1 Year",
-  "retailPrice": 2011.0,
+  "retailPrice": 3217.6,
   "serviceFamily": "Storage",
   "serviceId": "DZH0A2EF39C0",
   "serviceName": "Storage",
@@ -2871,7 +3357,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1/Month",
-  "unitPrice": 2011.0
+  "unitPrice": 3217.6
  },
  {
   "armRegionName": "westeurope",
@@ -2884,7 +3370,7 @@
   "meterName": "Premium LRS Provisioned Capacity",
   "productId": "DZH9A1F395A7",
   "productName": "Azure Premium SSD v2",
-  "retailPrice": 0.000113,
+  "retailPrice": 0.0001808,
   "serviceFamily": "Storage",
   "serviceId": "DZH368CC8313",
   "serviceName": "Storage",
@@ -2893,7 +3379,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Hour",
-  "unitPrice": 0.000113
+  "unitPrice": 0.0001808
  },
  {
   "armRegionName": "westeurope",
@@ -2928,7 +3414,7 @@
   "meterName": "Premium LRS Provisioned IOPS",
   "productId": "DZH5F9937279",
   "productName": "Azure Premium SSD v2",
-  "retailPrice": 7.1e-06,
+  "retailPrice": 1.136e-05,
   "serviceFamily": "Storage",
   "serviceId": "DZH37EE6ECA3",
   "serviceName": "Storage",
@@ -2937,7 +3423,7 @@
   "tierMinimumUnits": 3000.0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 7.1e-06
+  "unitPrice": 1.136e-05
  },
  {
   "armRegionName": "westeurope",
@@ -2972,7 +3458,7 @@
   "meterName": "Premium LRS Provisioned Throughput (MBps)",
   "productId": "DZH27E498FB4",
   "productName": "Azure Premium SSD v2",
-  "retailPrice": 5.73e-05,
+  "retailPrice": 9.168e-05,
   "serviceFamily": "Storage",
   "serviceId": "DZH93210DCBA",
   "serviceName": "Storage",
@@ -2981,7 +3467,7 @@
   "tierMinimumUnits": 125,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 5.73e-05
+  "unitPrice": 9.168e-05
  },
  {
   "armRegionName": "westeurope",
@@ -2994,7 +3480,7 @@
   "meterName": "Ultra LRS Provisioned Capacity",
   "productId": "DZHFD62BA5F6",
   "productName": "Ultra Disks",
-  "retailPrice": 0.000163,
+  "retailPrice": 0.0002608,
   "serviceFamily": "Storage",
   "serviceId": "DZHC1A86872B",
   "serviceName": "Storage",
@@ -3003,7 +3489,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Hour",
-  "unitPrice": 0.000163
+  "unitPrice": 0.0002608
  },
  {
   "armRegionName": "westeurope",
@@ -3016,7 +3502,7 @@
   "meterName": "Ultra LRS Provisioned IOPS",
   "productId": "DZH794F39E33",
   "productName": "Ultra Disks",
-  "retailPrice": 6.77e-05,
+  "retailPrice": 0.00010832,
   "serviceFamily": "Storage",
   "serviceId": "DZH01921714E",
   "serviceName": "Storage",
@@ -3025,7 +3511,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 6.77e-05
+  "unitPrice": 0.00010832
  },
  {
   "armRegionName": "westeurope",
@@ -3038,7 +3524,7 @@
   "meterName": "Ultra LRS Provisioned Throughput (MBps)",
   "productId": "DZHB9F268624",
   "productName": "Ultra Disks",
-  "retailPrice": 0.000471,
+  "retailPrice": 0.0007536,
   "serviceFamily": "Storage",
   "serviceId": "DZHB4B91A92D",
   "serviceName": "Storage",
@@ -3047,7 +3533,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 0.000471
+  "unitPrice": 0.0007536
  },
  {
   "armRegionName": "westeurope",
@@ -3060,7 +3546,7 @@
   "meterName": "Ultra LRS Reservation per vCPU Provisioned",
   "productId": "DZH99D180F96",
   "productName": "Ultra Disks",
-  "retailPrice": 0.00403,
+  "retailPrice": 0.006448,
   "serviceFamily": "Storage",
   "serviceId": "DZHFD4FC91AF",
   "serviceName": "Storage",
@@ -3069,7 +3555,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Hour",
-  "unitPrice": 0.00403
+  "unitPrice": 0.006448
  },
  {
   "armRegionName": "westeurope",
@@ -3082,7 +3568,7 @@
   "meterName": "Read Operations",
   "productId": "DZHF2A3A0BBC",
   "productName": "General Block Blob v2",
-  "retailPrice": 0.00041,
+  "retailPrice": 0.000656,
   "serviceFamily": "Storage",
   "serviceId": "DZH2B0946A48",
   "serviceName": "Storage",
@@ -3091,7 +3577,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.00041
+  "unitPrice": 0.000656
  },
  {
   "armRegionName": "westeurope",
@@ -3104,7 +3590,7 @@
   "meterName": "All Other Operations",
   "productId": "DZHF2A3A0BBC",
   "productName": "General Block Blob v2",
-  "retailPrice": 0.00041,
+  "retailPrice": 0.000656,
   "serviceFamily": "Storage",
   "serviceId": "DZH2B0946A48",
   "serviceName": "Storage",
@@ -3113,7 +3599,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "10K",
-  "unitPrice": 0.00041
+  "unitPrice": 0.000656
  },
  {
   "armRegionName": "westeurope",
@@ -3126,7 +3612,7 @@
   "meterName": "Hot LRS Data Stored",
   "productId": "DZH9BDDC498B",
   "productName": "General Block Blob v2",
-  "retailPrice": 0.0193,
+  "retailPrice": 0.03088,
   "serviceFamily": "Storage",
   "serviceId": "DZHD4980717A",
   "serviceName": "Storage",
@@ -3135,7 +3621,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.0193
+  "unitPrice": 0.03088
  },
  {
   "armRegionName": "westeurope",
@@ -3148,7 +3634,7 @@
   "meterName": "Standard IPv4 Static Public IP",
   "productId": "DZH2BCD6ED44",
   "productName": "IP Addresses",
-  "retailPrice": 0.0047,
+  "retailPrice": 0.00752,
   "serviceFamily": "Networking",
   "serviceId": "DZH131C26A0C",
   "serviceName": "Virtual Network",
@@ -3157,7 +3643,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0047
+  "unitPrice": 0.00752
  },
  {
   "armRegionName": "westeurope",
@@ -3170,7 +3656,7 @@
   "meterName": "Global IPv4 Static Public IP",
   "productId": "DZHAEFE34E42",
   "productName": "IP Addresses",
-  "retailPrice": 0.0097,
+  "retailPrice": 0.01552,
   "serviceFamily": "Networking",
   "serviceId": "DZH81FF95917",
   "serviceName": "Virtual Network",
@@ -3179,7 +3665,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0097
+  "unitPrice": 0.01552
  },
  {
   "armRegionName": "westeurope",
@@ -3192,7 +3678,7 @@
   "meterName": "Basic IPv4 Static Public IP",
   "productId": "DZH8D257C5F4",
   "productName": "IP Addresses",
-  "retailPrice": 0.0033,
+  "retailPrice": 0.00528,
   "serviceFamily": "Networking",
   "serviceId": "DZH5AE2EA47C",
   "serviceName": "Virtual Network",
@@ -3201,7 +3687,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0033
+  "unitPrice": 0.00528
  },
  {
   "armRegionName": "westeurope",
@@ -3214,7 +3700,7 @@
   "meterName": "Basic IPv4 Dynamic Public IP",
   "productId": "DZHAEA7BFAF7",
   "productName": "IP Addresses",
-  "retailPrice": 0.0031,
+  "retailPrice": 0.00496,
   "serviceFamily": "Networking",
   "serviceId": "DZH5A975434D",
   "serviceName": "Virtual Network",
@@ -3223,7 +3709,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0031
+  "unitPrice": 0.00496
  },
  {
   "armRegionName": "westeurope",
@@ -3236,7 +3722,7 @@
   "meterName": "Standard IPv4 Static Public IP",
   "productId": "DZH2A41572E3",
   "productName": "IP Addresses",
-  "retailPrice": 0.0041,
+  "retailPrice": 0.00656,
   "serviceFamily": "Networking",
   "serviceId": "DZH3501D0A77",
   "serviceName": "Virtual Network",
@@ -3245,7 +3731,7 @@
   "tierMinimumUnits": 0,
   "type": "DevTestConsumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0041
+  "unitPrice": 0.00656
  },
  {
   "armRegionName": "westeurope",
@@ -3258,7 +3744,7 @@
   "meterName": "Standard Uptime SLA",
   "productId": "DZH4FAD6CAF5",
   "productName": "Azure Kubernetes Service",
-  "retailPrice": 0.0987,
+  "retailPrice": 0.15792,
   "serviceFamily": "Compute",
   "serviceId": "DZH47D884394",
   "serviceName": "Azure Kubernetes Service",
@@ -3267,7 +3753,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0987
+  "unitPrice": 0.15792
  },
  {
   "armRegionName": "westeurope",
@@ -3280,7 +3766,7 @@
   "meterName": "Standard Long Term Support",
   "productId": "DZH2B9D72ADC",
   "productName": "Azure Kubernetes Service",
-  "retailPrice": 0.5913,
+  "retailPrice": 0.94608,
   "serviceFamily": "Compute",
   "serviceId": "DZHAD15E7A8F",
   "serviceName": "Azure Kubernetes Service",
@@ -3289,7 +3775,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.5913
+  "unitPrice": 0.94608
  },
  {
   "armRegionName": "westeurope",
@@ -3324,7 +3810,7 @@
   "meterName": "Automatic Hosted Control Plane",
   "productId": "DZH0143DE6FA",
   "productName": "Azure Kubernetes Service - Automatic",
-  "retailPrice": 0.1611,
+  "retailPrice": 0.25776,
   "serviceFamily": "Compute",
   "serviceId": "DZH3EF3B4C8F",
   "serviceName": "Azure Kubernetes Service",
@@ -3333,7 +3819,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1611
+  "unitPrice": 0.25776
  },
  {
   "armRegionName": "westeurope",
@@ -3346,7 +3832,7 @@
   "meterName": "B1MS",
   "productId": "DZH4726F8BEF",
   "productName": "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0247,
+  "retailPrice": 0.03952,
   "serviceFamily": "Databases",
   "serviceId": "DZH3C278CDE6",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3355,7 +3841,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0247
+  "unitPrice": 0.03952
  },
  {
   "armRegionName": "westeurope",
@@ -3368,7 +3854,7 @@
   "meterName": "B2S",
   "productId": "DZH809B45FD6",
   "productName": "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0711,
+  "retailPrice": 0.11376,
   "serviceFamily": "Databases",
   "serviceId": "DZHBBCEA11FD",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3377,7 +3863,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0711
+  "unitPrice": 0.11376
  },
  {
   "armRegionName": "westeurope",
@@ -3390,7 +3876,7 @@
   "meterName": "B2ms vCore",
   "productId": "DZH65A8345C6",
   "productName": "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0989,
+  "retailPrice": 0.15824,
   "serviceFamily": "Databases",
   "serviceId": "DZH0641637D1",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3399,7 +3885,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0989
+  "unitPrice": 0.15824
  },
  {
   "armRegionName": "westeurope",
@@ -3412,7 +3898,7 @@
   "meterName": "vCore",
   "productId": "DZH6D805823B",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.2113,
+  "retailPrice": 0.33808,
   "serviceFamily": "Databases",
   "serviceId": "DZH6155391DA",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3421,7 +3907,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.2113
+  "unitPrice": 0.33808
  },
  {
   "armRegionName": "westeurope",
@@ -3434,7 +3920,7 @@
   "meterName": "vCore",
   "productId": "DZHC7669744C",
   "productName": "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute",
-  "retailPrice": 0.2895,
+  "retailPrice": 0.4632,
   "serviceFamily": "Databases",
   "serviceId": "DZHFF375F910",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3443,7 +3929,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.2895
+  "unitPrice": 0.4632
  },
  {
   "armRegionName": "westeurope",
@@ -3456,7 +3942,7 @@
   "meterName": "vCore",
   "productId": "DZH3EF310562",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.4227,
+  "retailPrice": 0.67632,
   "serviceFamily": "Databases",
   "serviceId": "DZH1F11FD7A3",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3465,7 +3951,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.4227
+  "unitPrice": 0.67632
  },
  {
   "armRegionName": "westeurope",
@@ -3478,7 +3964,7 @@
   "meterName": "vCore",
   "productId": "DZH6F2260A2F",
   "productName": "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute",
-  "retailPrice": 0.5791,
+  "retailPrice": 0.92656,
   "serviceFamily": "Databases",
   "serviceId": "DZHDF11DA253",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3487,7 +3973,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.5791
+  "unitPrice": 0.92656
  },
  {
   "armRegionName": "westeurope",
@@ -3500,7 +3986,7 @@
   "meterName": "vCore",
   "productId": "DZHBA4F93560",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.8453,
+  "retailPrice": 1.35248,
   "serviceFamily": "Databases",
   "serviceId": "DZHFB1A6D987",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3509,7 +3995,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.8453
+  "unitPrice": 1.35248
  },
  {
   "armRegionName": "westeurope",
@@ -3522,7 +4008,7 @@
   "meterName": "vCore",
   "productId": "DZHB65764EEA",
   "productName": "Azure Database for PostgreSQL Flexible Server Memory Optimized Edsv5 Series Compute",
-  "retailPrice": 1.1581,
+  "retailPrice": 1.85296,
   "serviceFamily": "Databases",
   "serviceId": "DZH50C3884DD",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3531,7 +4017,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 1.1581
+  "unitPrice": 1.85296
  },
  {
   "armRegionName": "westeurope",
@@ -3545,7 +4031,7 @@
   "productId": "DZHDCE0143E9",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
   "reservationTerm": "1 Year",
-  "retailPrice": 2019.0,
+  "retailPrice": 3230.4,
   "serviceFamily": "Databases",
   "serviceId": "DZH6B110A554",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3554,7 +4040,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 2019.0
+  "unitPrice": 3230.4
  },
  {
   "armRegionName": "westeurope",
@@ -3567,7 +4053,7 @@
   "meterName": "vCore",
   "productId": "DZHF3615DA6C",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.1057,
+  "retailPrice": 0.16912,
   "serviceFamily": "Databases",
   "serviceId": "DZH1D8EB36B4",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3576,7 +4062,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1057
+  "unitPrice": 0.16912
  },
  {
   "armRegionName": "westeurope",
@@ -3589,7 +4075,7 @@
   "meterName": "vCore",
   "productId": "DZH2A2992E55",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.1057,
+  "retailPrice": 0.16912,
   "serviceFamily": "Databases",
   "serviceId": "DZH7FBC77926",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3598,7 +4084,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1057
+  "unitPrice": 0.16912
  },
  {
   "armRegionName": "westeurope",
@@ -3611,7 +4097,7 @@
   "meterName": "vCore",
   "productId": "DZH09F20DFCE",
   "productName": "Azure Database for PostgreSQL Flexible Server General Purpose Dsv6 Series Compute",
-  "retailPrice": 0.0993,
+  "retailPrice": 0.15888,
   "serviceFamily": "Databases",
   "serviceId": "DZHB061AAA7F",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3620,7 +4106,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0993
+  "unitPrice": 0.15888
  },
  {
   "armRegionName": "westeurope",
@@ -3633,7 +4119,7 @@
   "meterName": "1 vCore",
   "productId": "DZHA2B2A48C9",
   "productName": "Azure Database for PostgreSQL Flex Serv General Purpose Dsv7 Ser Comp",
-  "retailPrice": 0.1011,
+  "retailPrice": 0.16176,
   "serviceFamily": "Databases",
   "serviceId": "DZHCEBAD6045",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3642,7 +4128,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1011
+  "unitPrice": 0.16176
  },
  {
   "armRegionName": "westeurope",
@@ -3655,7 +4141,7 @@
   "meterName": "Storage Data Stored",
   "productId": "DZHDD03588F0",
   "productName": "Azure Database for PostgreSQL Flex Server Storage",
-  "retailPrice": 0.1371,
+  "retailPrice": 0.21936,
   "serviceFamily": "Databases",
   "serviceId": "DZH10EC39B30",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3664,7 +4150,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.1371
+  "unitPrice": 0.21936
  },
  {
   "armRegionName": "westeurope",
@@ -3677,7 +4163,7 @@
   "meterName": "Premium SSD v2 Storage Data Stored",
   "productId": "DZHE8DBE9E02",
   "productName": "Azure Database for PostgreSQL Flex Server Storage",
-  "retailPrice": 0.0951,
+  "retailPrice": 0.15216,
   "serviceFamily": "Databases",
   "serviceId": "DZHB30198910",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3686,7 +4172,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB/Month",
-  "unitPrice": 0.0951
+  "unitPrice": 0.15216
  },
  {
   "armRegionName": "westeurope",
@@ -3699,7 +4185,7 @@
   "meterName": "Backup Storage LRS Data Stored",
   "productId": "DZH4D74BE21B",
   "productName": "Azure Database for PostgreSQL Flexible Server Backup Storage",
-  "retailPrice": 0.0953,
+  "retailPrice": 0.15248,
   "serviceFamily": "Databases",
   "serviceId": "DZH55E29DB95",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3708,7 +4194,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.0953
+  "unitPrice": 0.15248
  },
  {
   "armRegionName": "westeurope",
@@ -3721,7 +4207,7 @@
   "meterName": "Storage Data Stored",
   "productId": "DZH807CDCEF7",
   "productName": "Azure Cosmos DB for PostgreSQL Storage",
-  "retailPrice": 0.1414,
+  "retailPrice": 0.22624,
   "serviceFamily": "Databases",
   "serviceId": "DZH31FBACAE0",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3730,7 +4216,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.1414
+  "unitPrice": 0.22624
  },
  {
   "armRegionName": "westeurope",
@@ -3743,7 +4229,7 @@
   "meterName": "B1MS",
   "productId": "DZHD3A3B7C19",
   "productName": "Azure Database for MySQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0219,
+  "retailPrice": 0.03504,
   "serviceFamily": "Databases",
   "serviceId": "DZH6C1869E2D",
   "serviceName": "Azure Database for MySQL",
@@ -3752,7 +4238,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0219
+  "unitPrice": 0.03504
  },
  {
   "armRegionName": "westeurope",
@@ -3765,7 +4251,7 @@
   "meterName": "B2S",
   "productId": "DZHA6B24CE37",
   "productName": "Azure Database for MySQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0437,
+  "retailPrice": 0.06992,
   "serviceFamily": "Databases",
   "serviceId": "DZH73D4DBFA5",
   "serviceName": "Azure Database for MySQL",
@@ -3774,7 +4260,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0437
+  "unitPrice": 0.06992
  },
  {
   "armRegionName": "westeurope",
@@ -3787,7 +4273,7 @@
   "meterName": "B2MS",
   "productId": "DZH9F4425603",
   "productName": "Azure Database for MySQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0877,
+  "retailPrice": 0.14032,
   "serviceFamily": "Databases",
   "serviceId": "DZH14A19179B",
   "serviceName": "Azure Database for MySQL",
@@ -3796,7 +4282,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0877
+  "unitPrice": 0.14032
  },
  {
   "armRegionName": "westeurope",
@@ -3809,7 +4295,7 @@
   "meterName": "B4MS",
   "productId": "DZH15D26EA08",
   "productName": "Azure Database for MySQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.1753,
+  "retailPrice": 0.28048,
   "serviceFamily": "Databases",
   "serviceId": "DZHB4B0BB1B6",
   "serviceName": "Azure Database for MySQL",
@@ -3818,7 +4304,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1753
+  "unitPrice": 0.28048
  },
  {
   "armRegionName": "westeurope",
@@ -3831,7 +4317,7 @@
   "meterName": "vCore",
   "productId": "DZHE4B515AD5",
   "productName": "Azure Database for MySQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.0937,
+  "retailPrice": 0.14992,
   "serviceFamily": "Databases",
   "serviceId": "DZHEE0B0D444",
   "serviceName": "Azure Database for MySQL",
@@ -3840,7 +4326,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0937
+  "unitPrice": 0.14992
  },
  {
   "armRegionName": "westeurope",
@@ -3853,7 +4339,7 @@
   "meterName": "1 vCore",
   "productId": "DZHCCCF0A93E",
   "productName": "Azure Database for MySQL Flexible Server General Purpose Ddsv5 Series Compute",
-  "retailPrice": 0.0937,
+  "retailPrice": 0.14992,
   "serviceFamily": "Databases",
   "serviceId": "DZH59229FE6D",
   "serviceName": "Azure Database for MySQL",
@@ -3862,7 +4348,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0937
+  "unitPrice": 0.14992
  },
  {
   "armRegionName": "westeurope",
@@ -3875,7 +4361,7 @@
   "meterName": "2 vCore",
   "productId": "DZHFD8E401FD",
   "productName": "Azure Database for MySQL Flexible Server Memory Optimized Edsv5 Series Compute",
-  "retailPrice": 0.2431,
+  "retailPrice": 0.38896,
   "serviceFamily": "Databases",
   "serviceId": "DZH2EF2A36A0",
   "serviceName": "Azure Database for MySQL",
@@ -3884,7 +4370,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.2431
+  "unitPrice": 0.38896
  },
  {
   "armRegionName": "westeurope",
@@ -3897,7 +4383,7 @@
   "meterName": "4 vCore",
   "productId": "DZH4BC8F96B7",
   "productName": "Azure Database for MySQL Flexible Server Memory Optimized Edsv5 Series Compute",
-  "retailPrice": 0.4861,
+  "retailPrice": 0.77776,
   "serviceFamily": "Databases",
   "serviceId": "DZH7E8336D8F",
   "serviceName": "Azure Database for MySQL",
@@ -3906,7 +4392,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.4861
+  "unitPrice": 0.77776
  },
  {
   "armRegionName": "westeurope",
@@ -3919,7 +4405,7 @@
   "meterName": "Storage Data Stored",
   "productId": "DZH6ADD10266",
   "productName": "Azure Database for MySQL Flexible Server Storage",
-  "retailPrice": 0.1301,
+  "retailPrice": 0.20816,
   "serviceFamily": "Databases",
   "serviceId": "DZH0553FE6A9",
   "serviceName": "Azure Database for MySQL",
@@ -3928,7 +4414,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.1301
+  "unitPrice": 0.20816
  },
  {
   "armRegionName": "westeurope",
@@ -3941,7 +4427,7 @@
   "meterName": "Storage ZRS Data Stored",
   "productId": "DZHD76D17C88",
   "productName": "Azure Database for MySQL Flexible Server Storage",
-  "retailPrice": 0.1627,
+  "retailPrice": 0.26032,
   "serviceFamily": "Databases",
   "serviceId": "DZH4603589D1",
   "serviceName": "Azure Database for MySQL",
@@ -3950,7 +4436,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.1627
+  "unitPrice": 0.26032
  },
  {
   "armRegionName": "westeurope",
@@ -3963,7 +4449,7 @@
   "meterName": "Additional IOPS",
   "productId": "DZHA1159CB87",
   "productName": "Azure Database for MySQL Flexible Server Storage",
-  "retailPrice": 0.0571,
+  "retailPrice": 0.09136,
   "serviceFamily": "Databases",
   "serviceId": "DZHDEF2EDA08",
   "serviceName": "Azure Database for MySQL",
@@ -3972,7 +4458,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 IOPS/Month",
-  "unitPrice": 0.0571
+  "unitPrice": 0.09136
  },
  {
   "armRegionName": "westeurope",
@@ -3985,7 +4471,7 @@
   "meterName": "Paid IO LRS IO Rate Operations",
   "productId": "DZH02B7E5A1D",
   "productName": "Azure Database for MySQL Flexible Server Storage",
-  "retailPrice": 0.23,
+  "retailPrice": 0.368,
   "serviceFamily": "Databases",
   "serviceId": "DZH98ECE603F",
   "serviceName": "Azure Database for MySQL",
@@ -3994,7 +4480,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1M",
-  "unitPrice": 0.23
+  "unitPrice": 0.368
  },
  {
   "armRegionName": "westeurope",
@@ -4007,7 +4493,7 @@
   "meterName": "Backup Storage LRS Data Stored",
   "productId": "DZH996EA60C0",
   "productName": "Azure Database for MySQL Flexible Server Backup Storage",
-  "retailPrice": 0.0901,
+  "retailPrice": 0.14416,
   "serviceFamily": "Databases",
   "serviceId": "DZHE6B7892F7",
   "serviceName": "Azure Database for MySQL",
@@ -4016,6 +4502,6 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.0901
+  "unitPrice": 0.14416
  }
 ]

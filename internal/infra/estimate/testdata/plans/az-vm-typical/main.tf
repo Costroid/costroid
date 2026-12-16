@@ -133,3 +133,81 @@ resource "azurerm_virtual_machine" "legacy" {
     disable_password_authentication = false
   }
 }
+
+# Red Hat's image may bill its software by the hour: named.
+resource "azurerm_linux_virtual_machine" "rhel" {
+  name                            = "rhel"
+  location                        = azurerm_resource_group.main.location
+  resource_group_name             = azurerm_resource_group.main.name
+  size                            = "Standard_D2s_v5"
+  admin_username                  = "ops"
+  admin_password                  = "Invented-Password-1"
+  disable_password_authentication = false
+  network_interface_ids           = ["${local.nic}/rhel"]
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "RedHat"
+    offer     = "RHEL"
+    sku       = "9-lvm-gen2"
+    version   = "latest"
+  }
+}
+
+# The same image with the customer's own Red Hat subscription: no charge
+# to name.
+resource "azurerm_linux_virtual_machine" "rhel_byos" {
+  name                            = "rhel-byos"
+  location                        = azurerm_resource_group.main.location
+  resource_group_name             = azurerm_resource_group.main.name
+  size                            = "Standard_D2s_v5"
+  admin_username                  = "ops"
+  admin_password                  = "Invented-Password-1"
+  disable_password_authentication = false
+  license_type                    = "RHEL_BYOS"
+  network_interface_ids           = ["${local.nic}/rhel-byos"]
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "RedHat"
+    offer     = "RHEL"
+    sku       = "9-lvm-gen2"
+    version   = "latest"
+  }
+}
+
+# Windows 11 with the customer's own licence: the price of the same size
+# without Windows.
+resource "azurerm_windows_virtual_machine" "desktop" {
+  name                  = "desktop"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  size                  = "Standard_D2s_v5"
+  admin_username        = "ops"
+  admin_password        = "Invented-Password-1"
+  license_type          = "Windows_Client"
+  network_interface_ids = ["${local.nic}/desktop"]
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 128
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsDesktop"
+    offer     = "windows-11"
+    sku       = "win11-24h2-ent"
+    version   = "latest"
+  }
+}

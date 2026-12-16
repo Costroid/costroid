@@ -1,5 +1,5 @@
 version: 1
 resources:
-  azurerm_mysql_flexible_server.shop:
+  azurerm_mysql_flexible_server.cache:
     io_requests: 25000000
     backup_storage_gb: 10

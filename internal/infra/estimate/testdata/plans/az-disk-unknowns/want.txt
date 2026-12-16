@@ -1,19 +1,18 @@
-month 2026-12, 744 hours; before 0, after 19.7972
+month 2026-12, 744 hours; before 0, after 31.67552
 azurerm_managed_disk.copy
   unsupported: disk: disk_size_gb is not known until apply, and the mapping gives no default
   left out disk: disk_size_gb is not known until apply, and the mapping gives no default
 azurerm_managed_disk.defaults
-  after premium ssd v2 capacity: 74400 GiB-Hours x 0.000113 USD = 8.4072 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, complete
-  left out premium ssd v2 performance not stated: Azure sets the IOPS or throughput the plan leaves out. The disk is priced at the free baseline of 3,000 IOPS and 125 MB/s for what the plan does not state.
+  after premium ssd v2 capacity: 74400 GiB-Hours x 0.0001808 USD = 13.45152 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, defaulted_attribute: disk_iops_read_write defaulted to 3000: Azure gives a disk the free 3,000 IOPS when the plan states none, disk_mbps_read_write defaulted to 125: Azure gives a disk the free 125 MB/s when the plan states none
 azurerm_managed_disk.elsewhere
   unsupported: disk: location is not known until apply, and the mapping gives no default; transactions: location is not known until apply, and the mapping gives no default
   left out disk: location is not known until apply, and the mapping gives no default
   left out transactions: location is not known until apply, and the mapping gives no default
 azurerm_managed_disk.scratch
-  after disk: 1 Months x 1.53 USD = 1.53 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, complete
-  left out transactions: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.0006 per unit 10000 Units
+  after disk: 1 Months x 2.448 USD = 2.448 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, complete
+  left out transactions: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00096 per unit 10000 Units
 azurerm_managed_disk.source
-  after disk: 1 Months x 9.86 USD = 9.86 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
+  after disk: 1 Months x 15.776 USD = 15.776 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
 azurerm_resource_group.later
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
 azurerm_resource_group.main

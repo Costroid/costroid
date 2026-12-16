@@ -1,19 +1,29 @@
-month 2026-12, 744 hours; before 0, after 1475.6496
+month 2026-12, 744 hours; before 0, after 3205.3984
 azurerm_kubernetes_cluster.lts
-  after default pool nodes: 1488 Hours x 0.0853 USD = 126.9264 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  left out premium tier: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted; the price is USD 0.5617 per unit Hours
-  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  after default pool nodes: 1488 Hours x 0.13648 USD = 203.08224 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after default pool os disks: 2 Months x 28.896 USD = 57.792 USD, aff2b75a-dc54-4507-8f1a-372f813f3df8/DZHB9A01F996/B04A/P10 LRS Disk/Consumption/0 in northeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size, nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after egress public ip: 744 Hours x 0.0072 USD = 5.3568 USD, fe8b760f-4748-4f08-8316-a45fff6be71c/DZH7D9BDEC36/9FF4/Standard IPv4 Static Public IP/Consumption/0 in northeurope, defaulted_attribute: network_profile[0].outbound_type defaulted to loadBalancer, network_profile[0].load_balancer_profile defaulted to [], egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
+  left out premium tier: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted; the price is USD 0.89872 per unit Hours
+  left out egress load balancer rules: AKS creates a Standard load balancer with an outbound rule for the cluster's egress, and adds a rule for each Kubernetes service of type LoadBalancer. It is billed by its rules, which the plan does not state, so it is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 azurerm_kubernetes_cluster.prod
-  after standard tier: 744 Hours x 0.0987 USD = 73.4328 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
-  after default pool nodes: 2976 Hours x 0.1834 USD = 545.7984 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: nodes is 4, from the usage file's azurerm_kubernetes_cluster.prod
-  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  after standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
+  after default pool nodes: 2976 Hours x 0.29344 USD = 873.27744 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: nodes is 4, from the usage file's azurerm_kubernetes_cluster.prod
+  after default pool os disks: 4 Months x 30.416 USD = 121.664 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size, nodes is 4, from the usage file's azurerm_kubernetes_cluster.prod
+  after egress public ip: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: egress_public_ips defaulted to 2: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
+  left out egress load balancer rules: AKS creates a Standard load balancer with an outbound rule for the cluster's egress, and adds a rule for each Kubernetes service of type LoadBalancer. It is billed by its rules, which the plan does not state, so it is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
+azurerm_kubernetes_cluster_node_pool.local
+  after nodes: 744 Hours x 0.35296 USD = 262.60224 USD, da21186f-6b71-455c-8b86-f5f549f547a9/DZH05BFC1D21/6327/D4ds v5/Consumption/0 in westeurope, complete
+  left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 azurerm_kubernetes_cluster_node_pool.memory
-  after nodes: 744 Hours x 0.2471 USD = 183.8424 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
-  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  after nodes: 744 Hours x 0.39536 USD = 294.14784 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
+  after os disks: 1 Months x 112.912 USD = 112.912 USD, ae28df93-1c6e-4fb8-88e2-7b021ce8ded6/DZHF695778DC/2EFD/P20 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
+azurerm_kubernetes_cluster_node_pool.plain
+  after nodes: 744 Hours x 0.28496 USD = 212.01024 USD, bbb210fb-155b-4557-872e-73b760d1c66b/DZHF5CA6D255/970A/D4 v5/Consumption/0 in westeurope, complete
+  left out os disks: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.
 azurerm_kubernetes_cluster_node_pool.windows
-  after nodes: 1488 Hours x 0.3667 USD = 545.6496 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
-  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  after nodes: 1488 Hours x 0.58672 USD = 873.03936 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
+  after os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

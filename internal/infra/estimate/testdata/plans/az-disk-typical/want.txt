@@ -1,25 +1,25 @@
-month 2026-12, 744 hours; before 0, after 846.519756
+month 2026-12, 744 hours; before 0, after 1354.4316096
 azurerm_managed_disk.archive
-  after disk: 1 Months x 2.99 USD = 2.99 USD, 24acd85f-3054-4be6-8d73-e4d53c633266/DZH015938584/FCB2/S6 LRS Disk/Consumption/0 in westeurope, complete
-  after transactions: 250 10000 Units x 0.0006 USD = 0.15 USD, d7ac27f7-8e4c-4cdd-857f-903e3742239e/DZH1D7A0E905/50CE/S6 LRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 2500000, from the usage file's azurerm_managed_disk.archive
+  after disk: 1 Months x 4.784 USD = 4.784 USD, 24acd85f-3054-4be6-8d73-e4d53c633266/DZH015938584/FCB2/S6 LRS Disk/Consumption/0 in westeurope, complete
+  after transactions: 250 10000 Units x 0.00096 USD = 0.24 USD, d7ac27f7-8e4c-4cdd-857f-903e3742239e/DZH1D7A0E905/50CE/S6 LRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 2500000, from the usage file's azurerm_managed_disk.archive
 azurerm_managed_disk.database
-  after disk: 1 Months x 130.13 USD = 130.13 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
-  after bursting enablement: 1 Months x 2.73 USD = 2.73 USD, abdcb003-a039-4c6a-8705-be02516942ea/DZHF7AC4F118/5965/LRS Burst Enablement/Consumption/0 in westeurope, complete
+  after disk: 1 Months x 208.208 USD = 208.208 USD, 2eb0f417-0fbf-4419-8dd7-1ce6da8492a1/DZHC8E2B9C80/A058/P30 LRS Disk/Consumption/0 in westeurope, complete
+  after bursting enablement: 1 Months x 4.368 USD = 4.368 USD, abdcb003-a039-4c6a-8705-be02516942ea/DZHF7AC4F118/5965/LRS Burst Enablement/Consumption/0 in westeurope, complete
   left out burst transactions: Bursting is billed for each 10,000 transactions past the disk's own IOPS, which depend on load the plan does not state.
 azurerm_managed_disk.fast
-  after disk: 1 Months x 248.83 USD = 248.83 USD, 8e749846-bed2-4dc4-89ad-c78a9de59ec8/DZH88A6294B0/4E04/P40 LRS Disk/Consumption/0 in westeurope, complete
+  after disk: 1 Months x 398.128 USD = 398.128 USD, 8e749846-bed2-4dc4-89ad-c78a9de59ec8/DZH88A6294B0/4E04/P40 LRS Disk/Consumption/0 in westeurope, complete
 azurerm_managed_disk.logs
-  after disk: 1 Months x 28.38 USD = 28.38 USD, 80c0abe5-9fc4-4883-8582-8da2586d4662/DZHD16364C1D/8D32/E15 ZRS Disk/Consumption/0 in westeurope, complete
-  after transactions: 12 10000 Units x 0.0019 USD = 0.0228 USD, f2ca3558-a558-4d65-88e7-c3a3ade484c4/DZHDF818347A/6593/E15 ZRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 120000, from the usage file's azurerm_managed_disk.logs
+  after disk: 1 Months x 45.408 USD = 45.408 USD, 80c0abe5-9fc4-4883-8582-8da2586d4662/DZHD16364C1D/8D32/E15 ZRS Disk/Consumption/0 in westeurope, complete
+  after transactions: 12 10000 Units x 0.00304 USD = 0.03648 USD, f2ca3558-a558-4d65-88e7-c3a3ade484c4/DZHDF818347A/6593/E15 ZRS Disk Operations/Consumption/0 in westeurope, assumed_usage: transactions is 120000, from the usage file's azurerm_managed_disk.logs
 azurerm_managed_disk.replica
-  after disk: 1 Months x 13.96 USD = 13.96 USD, 859eee5a-9687-4ab0-8c6a-8b23aaa77191/DZH10AAED6BE/45BD/P6 ZRS Disk/Consumption/0 in northeurope, complete
+  after disk: 1 Months x 22.336 USD = 22.336 USD, 859eee5a-9687-4ab0-8c6a-8b23aaa77191/DZH10AAED6BE/45BD/P6 ZRS Disk/Consumption/0 in northeurope, complete
 azurerm_managed_disk.ultra
-  after ultra capacity: 190464 GiB-Hours x 0.000163 USD = 31.045632 USD, 49612f6d-37c5-4fe5-8a82-a1f280f1e3fc/DZHFD62BA5F6/CF04/Ultra LRS Provisioned Capacity/Consumption/0 in westeurope, complete
-  after ultra iops: 3720000 Hours x 0.0000677 USD = 251.844 USD, b3475ce2-1cb8-4aa6-83fb-5ac12c934e3d/DZH794F39E33/A96B/Ultra LRS Provisioned IOPS/Consumption/0 in westeurope, complete
-  after ultra throughput: 148800 Hours x 0.000471 USD = 70.0848 USD, 8874655d-6e50-44b0-883e-d242f2a1a7a9/DZHB9F268624/E0C4/Ultra LRS Provisioned Throughput (MBps)/Consumption/0 in westeurope, complete
+  after ultra capacity: 190464 GiB-Hours x 0.0002608 USD = 49.6730112 USD, 49612f6d-37c5-4fe5-8a82-a1f280f1e3fc/DZHFD62BA5F6/CF04/Ultra LRS Provisioned Capacity/Consumption/0 in westeurope, complete
+  after ultra iops: 3720000 Hours x 0.00010832 USD = 402.9504 USD, b3475ce2-1cb8-4aa6-83fb-5ac12c934e3d/DZH794F39E33/A96B/Ultra LRS Provisioned IOPS/Consumption/0 in westeurope, complete
+  after ultra throughput: 148800 Hours x 0.0007536 USD = 112.13568 USD, 8874655d-6e50-44b0-883e-d242f2a1a7a9/DZHB9F268624/E0C4/Ultra LRS Provisioned Throughput (MBps)/Consumption/0 in westeurope, complete
 azurerm_managed_disk.v2
-  after premium ssd v2 capacity: 380928 GiB-Hours x 0.000113 USD = 43.044864 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, complete
-  after premium ssd v2 iops: 2232000 Hours x 0.0000071 USD = 15.8472 USD, da343828-648e-4ad3-89b6-77281c608a44/DZH5F9937279/A53A/Premium LRS Provisioned IOPS/Consumption/3000.0 in westeurope, complete
-  after premium ssd v2 throughput: 130200 Hours x 0.0000573 USD = 7.46046 USD, a0ea4f3c-6bc5-4f6f-8d59-f25592a660da/DZH27E498FB4/04A1/Premium LRS Provisioned Throughput (MBps)/Consumption/125 in westeurope, complete
+  after premium ssd v2 capacity: 380928 GiB-Hours x 0.0001808 USD = 68.8717824 USD, cd495fb2-0e28-4a74-8a02-8247e3bdb128/DZH9A1F395A7/A7B7/Premium LRS Provisioned Capacity/Consumption/0 in westeurope, complete
+  after premium ssd v2 iops: 2232000 Hours x 0.00001136 USD = 25.35552 USD, da343828-648e-4ad3-89b6-77281c608a44/DZH5F9937279/A53A/Premium LRS Provisioned IOPS/Consumption/3000.0 in westeurope, complete
+  after premium ssd v2 throughput: 130200 Hours x 0.00009168 USD = 11.936736 USD, a0ea4f3c-6bc5-4f6f-8d59-f25592a660da/DZH27E498FB4/04A1/Premium LRS Provisioned Throughput (MBps)/Consumption/125 in westeurope, complete
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

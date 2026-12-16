@@ -28,6 +28,10 @@ sources:
     retrieved: 2026-12-16
     for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
     quote: "Azure covers the cost of the OS, while you pay for just the VM compute costs"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment
+    retrieved: 2026-12-16
+    for: license_type Windows_Client brings the customer's own Windows 11 licence, so the VM pays the price of the same size without Windows
+    quote: "Multitenant Hosting Rights for Windows 11 allows you to bring your Windows 11 Licenses to the cloud and run Windows 11 Virtual Machines on Azure without paying for another license."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   os_disk_transactions:
@@ -75,9 +79,9 @@ not_priced:
   - name: ephemeral os disk
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
-  - name: windows client licence
-    when: attr("license_type", "None") == "Windows_Client"
-    reason: Windows_Client is for multi-tenant hosting rights, and no Microsoft page read for this estimate prices it. The Windows price is used.
+  - name: image software
+    when: attr("plan", []).size() > 0
+    reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the Windows VM's price. It is not priced.
 components:
   - name: compute
     service: Virtual Machines
@@ -88,10 +92,10 @@ components:
     where:
       armSkuName: attr("size")
     where_ending:
-      productName: 'true && !(attr("license_type", "None") == "Windows_Server") ? " Windows" : ""'
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
     where_not_ending:
-      productName: 'true && !(attr("license_type", "None") == "Windows_Server") ? "" : " Windows"'
-    unsold: '"VM of size " + attr("size") + (true && !(attr("license_type", "None") == "Windows_Server") ? " with Windows" : "")'
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    unsold: '"VM of size " + attr("size") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: month_hours()
   - name: spot compute
     service: Virtual Machines
@@ -102,10 +106,10 @@ components:
     where:
       armSkuName: attr("size")
     where_ending:
-      productName: 'true && !(attr("license_type", "None") == "Windows_Server") ? " Windows" : ""'
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
       meterName: '" Spot"'
     where_not_ending:
-      productName: 'true && !(attr("license_type", "None") == "Windows_Server") ? "" : " Windows"'
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
     left_out: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
     unsold: '"Spot VM of size " + attr("size")'
   - name: os disk

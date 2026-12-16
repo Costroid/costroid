@@ -28,6 +28,14 @@ sources:
     retrieved: 2026-12-16
     for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
     quote: "Azure covers the cost of the OS, while you pay for just the VM compute costs"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment
+    retrieved: 2026-12-16
+    for: license_type Windows_Client brings the customer's own Windows 11 licence, so the VM pays the price of the same size without Windows
+    quote: "Multitenant Hosting Rights for Windows 11 allows you to bring your Windows 11 Licenses to the cloud and run Windows 11 Virtual Machines on Azure without paying for another license."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/
+    retrieved: 2026-12-16
+    for: a Linux VM may pay its image publisher's support rate on top of the compute price, and Canonical's Ubuntu images are patched at no extra charge
+    quote: "The total charge for running a Linux virtual machine is the support rate (if applicable) plus the Linux compute rate."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   os_disk_transactions:
@@ -78,9 +86,9 @@ not_priced:
   - name: data disks
     when: attr("storage_data_disk", []).size() > 0
     reason: Disks declared in storage_data_disk are not priced yet. Declare them as azurerm_managed_disk to price them.
-  - name: windows client licence
-    when: attr("license_type", "None") == "Windows_Client"
-    reason: Windows_Client is for multi-tenant hosting rights, and no Microsoft page read for this estimate prices it. The Windows price is used.
+  - name: image software
+    when: attr("plan", []).size() > 0
+    reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the VM's price. It is not priced.
 components:
   - name: compute
     service: Virtual Machines
@@ -91,10 +99,10 @@ components:
     where:
       armSkuName: attr("vm_size")
     where_ending:
-      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? " Windows" : ""'
+      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
     where_not_ending:
-      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? "" : " Windows"'
-    unsold: '"VM of size " + attr("vm_size") + ((known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") == "Windows_Server") ? " with Windows" : "")'
+      productName: '(known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    unsold: '"VM of size " + attr("vm_size") + ((known("storage_os_disk[0].os_type") && attr("storage_os_disk[0].os_type") == "Windows" || attr("os_profile_windows_config", []).size() > 0) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
     quantity: month_hours()
   - name: os disk
     service: Storage

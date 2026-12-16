@@ -28,12 +28,14 @@ resource "azurerm_lb" "idle" {
   sku                 = "Standard"
 }
 
-# Retired: named, never priced at zero.
+# A Basic load balancer made before Azure retired the SKU, in the state:
+# the change only tags it. Named, never priced at zero.
 resource "azurerm_lb" "old" {
   name                = "old"
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
   sku                 = "Basic"
+  tags                = { retired = "true" }
 }
 
 resource "azurerm_public_ip" "v6" {

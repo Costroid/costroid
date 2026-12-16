@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-16
     for: a VM with Ultra Disk compatibility and no Ultra Disk pays a reservation charge
     quote: "The reservation charge is only imposed if you enabled Ultra Disk capability on the VM without an attached Ultra Disk."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/linux/
+    retrieved: 2026-12-16
+    for: a Linux VM may pay its image publisher's support rate on top of the compute price, and Canonical's Ubuntu images are patched at no extra charge
+    quote: "The total charge for running a Linux virtual machine is the support rate (if applicable) plus the Linux compute rate."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   os_disk_transactions:
@@ -71,6 +75,9 @@ not_priced:
   - name: ephemeral os disk
     when: attr("os_disk[0].diff_disk_settings", []).size() > 0
     reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
+  - name: image software
+    when: '!(attr("license_type", "") in ["RHEL_BYOS", "SLES_BYOS"]) && (attr("plan", []).size() > 0 || configured("source_image_id") || !(attr("source_image_reference", []).size() > 0 && attr("source_image_reference[0].publisher") in ["Canonical"]))'
+    reason: The image's publisher may bill a software or support charge by the hour on top of the VM's price, which is not priced. Microsoft states only Canonical's Ubuntu images as carrying no such charge.
 components:
   - name: compute
     service: Virtual Machines

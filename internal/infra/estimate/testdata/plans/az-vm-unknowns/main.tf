@@ -63,7 +63,7 @@ resource "azurerm_linux_virtual_machine" "sized_later" {
   name                  = "sized-later"
   location              = azurerm_resource_group.main.location
   resource_group_name   = azurerm_resource_group.main.name
-  size                  = "Standard_D2s_v5${substr(azurerm_resource_group.later.id, 0, 0)}"
+  size                  = "Standard_D2ds_v5${substr(azurerm_resource_group.later.id, 0, 0)}"
   zone                  = "1"
   admin_username        = "ops"
   network_interface_ids = ["${local.nic}/sized-later"]
@@ -75,7 +75,8 @@ resource "azurerm_linux_virtual_machine" "sized_later" {
   admin_password                  = "Invented-Password-1"
   disable_password_authentication = false
 
-  # An ephemeral OS disk is not a managed disk.
+  # An ephemeral OS disk is not a managed disk. It needs a size with a
+  # local disk, as D2ds v5 has.
   os_disk {
     caching              = "ReadOnly"
     storage_account_type = "Standard_LRS"

@@ -43,8 +43,12 @@ resource "azurerm_kubernetes_cluster" "prod" {
     mode = "Manual"
   }
 
+  # Two managed public IPs for egress, each billed by the hour.
   network_profile {
     network_plugin = "azure"
+    load_balancer_profile {
+      managed_outbound_ip_count = 2
+    }
   }
 }
 
@@ -63,6 +67,25 @@ resource "azurerm_kubernetes_cluster_node_pool" "memory" {
   auto_scaling_enabled  = true
   min_count             = 1
   max_count             = 10
+  # 300 GiB rounds up to a P20 of 512 GiB.
+  os_disk_size_gb = 300
+}
+
+# An ephemeral OS disk is on the node's own storage, which D4ds v5 has.
+resource "azurerm_kubernetes_cluster_node_pool" "local" {
+  name                  = "local"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.prod.id
+  vm_size               = "Standard_D4ds_v5"
+  node_count            = 1
+  os_disk_type          = "Ephemeral"
+}
+
+# D4 v5 cannot use Premium SSD, so its managed OS disk is named.
+resource "azurerm_kubernetes_cluster_node_pool" "plain" {
+  name                  = "plain"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.prod.id
+  vm_size               = "Standard_D4_v5"
+  node_count            = 1
 }
 
 # Premium runs Long Term Support; its price is named and not counted. Its
