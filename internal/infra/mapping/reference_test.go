@@ -1,0 +1,235 @@
+package mapping
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/plan"
+)
+
+// pool is an example_pool's attributes, as a plan holds them.
+func pool(t *testing.T, after, unknown string) plan.Object {
+	t.Helper()
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "example_pool.p", "mode": "managed", "type": "example_pool",
+"provider_name": "registry.terraform.io/example/cloud", "change": {"actions": ["create"], "after": ` + after + `, "after_unknown": ` + unknown + `}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p.Resources[0].After
+}
+
+// TestRefAttrReadsTheReferencedResourceAndNeverGuesses reads the tier of the
+// pool a disk refers to: a pool the plan resolves gives its tier, at full
+// quality; one it does not resolve, or whose tier it does not know, gives the
+// default at defaulted_attribute and says why; with no default the part is
+// not priced.
+func TestRefAttrReadsTheReferencedResourceAndNeverGuesses(t *testing.T) {
+	withDefault := mustLoad(t, `where: {Kind: 'ref_attr("pool", "example_pool", "tier", "standard")'}`, `quantity: "1"`)
+	without := mustLoad(t, `where: {Kind: 'ref_attr("pool", "example_pool", "tier")'}`, `quantity: "1"`)
+	resolved := func(object plan.Object) func(string, string) (plan.Object, bool) {
+		return func(path, resourceType string) (plan.Object, bool) {
+			if path != "pool" || resourceType != "example_pool" {
+				t.Errorf("Referenced(%q, %q)", path, resourceType)
+			}
+			return object, true
+		}
+	}
+	unresolved := func(string, string) (plan.Object, bool) { return plan.Object{}, false }
+	for _, tc := range []struct {
+		name       string
+		m          *Mapping
+		referenced func(string, string) (plan.Object, bool)
+		kind       string
+		quality    Quality
+		reason     string
+	}{
+		{"resolved", withDefault, resolved(pool(t, `{"tier": "fast"}`, `{}`)), "fast", Complete, ""},
+		{"resolved with no default", without, resolved(pool(t, `{"tier": "fast"}`, `{}`)), "fast", Complete, ""},
+		{"not resolved", withDefault, unresolved, "standard", DefaultedAttribute,
+			"the plan does not tell the example_pool that pool refers to, so tier defaulted to standard"},
+		{"no reader", withDefault, nil, "standard", DefaultedAttribute,
+			"the plan does not tell the example_pool that pool refers to, so tier defaulted to standard"},
+		{"not known", withDefault, resolved(pool(t, `{}`, `{"tier": true}`)), "standard", DefaultedAttribute,
+			"tier of the example_pool that pool refers to is not known until apply, so tier defaulted to standard"},
+		{"not set", withDefault, resolved(pool(t, `{}`, `{}`)), "standard", DefaultedAttribute,
+			"tier of the example_pool that pool refers to is not set, so tier defaulted to standard"},
+		{"not resolved, no default", without, unresolved, "", Unsupported,
+			"the plan does not tell the example_pool that pool refers to, and the mapping gives no default"},
+	} {
+		parts, err := tc.m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Referenced: tc.referenced})
+		if err != nil {
+			t.Fatal(err)
+		}
+		part := parts[0]
+		reasons := strings.Join(append(part.Reasons, part.Unsupported), "; ")
+		if part.Quality != tc.quality || part.Where["Kind"] != tc.kind || (tc.reason != "" && !strings.Contains(reasons, tc.reason)) {
+			t.Errorf("%s: quality %s, Kind %q, reasons %q; want %s, %q, %q", tc.name, part.Quality, part.Where["Kind"], reasons, tc.quality, tc.kind, tc.reason)
+		}
+	}
+	for fields, want := range map[string]string{
+		`where: {Kind: 'ref_attr("size", "example_pool", "tier", "x")'}`:  "no text attribute size that refers to a resource",
+		`where: {Kind: 'ref_attr("pool", "example_nope", "tier", "x")'}`:  "schema.json holds no type example_nope: add it to scripts/infra-schema.sh",
+		`where: {Kind: 'ref_attr("pool", "example_pool", "width", "x")'}`: "no text attribute width of example_pool",
+	} {
+		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", fields, err, want)
+		}
+	}
+}
+
+// skuMapping prices a disk and then its support, whose quantity reads the
+// vCPU column of the disk's price.
+const skuMapping = `schema: costroid.mapping/v1
+provider: example/cloud
+type: example_disk
+provider_version: 1.0.0
+schema_version: 0
+sources:
+  - url: https://example.com/disk
+    retrieved: 2026-12-15
+    for: the test
+    quote: "a disk"
+components:
+  - name: disk
+    service: ExampleDisk
+    class: ondemand
+    category: Storage
+    unit: Hours
+    where: {Kind: attr("kind")}
+    quantity: month_hours()
+  - name: support
+    service: ExampleDisk
+    class: ondemand
+    category: Storage
+    unit: vCPU-Hours
+    where: {Kind: '"support"'}
+    quantity: sku_attr("disk", "vCPU") * month_hours()
+`
+
+// TestSkuAttrReadsAColumnOfAnEarlierPartsPrice multiplies by the vCPUs the
+// disk's price states; a price that states no whole number, a disk that is
+// not priced, and a name no earlier component has each leave the part out
+// with the reason.
+func TestSkuAttrReadsAColumnOfAnEarlierPartsPrice(t *testing.T) {
+	set, err := load(t, skuMapping)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for _, tc := range []struct {
+		name, after, unknown string
+		column               func(Part, string) (string, error)
+		quantity, reason     string
+	}{
+		{"four vCPUs", `{"kind": "big"}`, `{}`, func(p Part, c string) (string, error) {
+			if p.Component != "disk" || p.Where["Kind"] != "big" || c != "vCPU" {
+				t.Errorf("SkuAttr(%+v, %q)", p, c)
+			}
+			return "4", nil
+		}, "2976", ""},
+		{"not a whole number", `{"kind": "big"}`, `{}`, func(Part, string) (string, error) { return "NA", nil }, "",
+			`the price of disk states vCPU "NA", which is not a whole number`},
+		{"no such column", `{"kind": "big"}`, `{}`, func(Part, string) (string, error) { return "", errors.New("price X states no vCPU") }, "",
+			"it reads the vCPU of the price of disk: price X states no vCPU"},
+		{"disk not priced", `{}`, `{"kind": true}`, func(Part, string) (string, error) { return "4", nil }, "",
+			"it reads the vCPU of the price of disk, which is not priced"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), MonthHours: 744, SkuAttr: tc.column})
+		if err != nil {
+			t.Fatal(err)
+		}
+		support := parts[1]
+		if tc.reason == "" && (support.Unsupported != "" || support.Quantity.String() != tc.quantity) {
+			t.Errorf("%s: %+v, want quantity %s", tc.name, support, tc.quantity)
+		}
+		if tc.reason != "" && !strings.Contains(support.Unsupported, tc.reason) {
+			t.Errorf("%s: %q, want %q", tc.name, support.Unsupported, tc.reason)
+		}
+	}
+	later := strings.Replace(skuMapping, `sku_attr("disk", "vCPU")`, `sku_attr("support", "vCPU")`, 1)
+	if _, err := load(t, later); err == nil || !strings.Contains(err.Error(), "sku_attr reads the price of support, and no component before it has that name") {
+		t.Errorf("a part reading its own or a later price: %v", err)
+	}
+}
+
+// TestALeftOutPartStatesItsPriceAndNoQuantity holds a component that names
+// why it is left out: it is looked up, never counted; and it may not have a
+// quantity as well.
+func TestALeftOutPartStatesItsPriceAndNoQuantity(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `left_out: AWS does not say how the hours are counted`)
+	part := evaluate(t, m, `{}`, `{}`, nil)
+	if part.Withheld != "AWS does not say how the hours are counted" || part.Quantity.Sign() != 0 || part.Unsupported != "" {
+		t.Errorf("a left-out part: %+v", part)
+	}
+	for _, fields := range [][]string{
+		{`where: {Kind: '"x"'}`, `quantity: "1"`, `left_out: both`},
+		{`where: {Kind: '"x"'}`},
+	} {
+		if _, err := load(t, testMapping(fields...)); err == nil || !strings.Contains(err.Error(), "either a quantity or the reason it is left out") {
+			t.Errorf("%v: %v", fields, err)
+		}
+	}
+}
+
+// TestWhereStartsAndKnownReachThePart writes where_starts into the part, and
+// known() tells a value from an unknown or unset one without lowering the
+// quality.
+func TestWhereStartsAndKnownReachThePart(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'known("zone") ? attr("zone") : "none"'}`, `where_starts: {usageType: '"InstanceUsage:"'}`, `quantity: "1"`)
+	for after, want := range map[[2]string]string{
+		{`{"zone": "a"}`, `{}`}:  "a",
+		{`{}`, `{"zone": true}`}: "none",
+		{`{"zone": null}`, `{}`}: "none",
+	} {
+		part := evaluate(t, m, after[0], after[1], nil)
+		if part.Where["Kind"] != want || part.WhereStarts["usageType"] != "InstanceUsage:" || part.Quality != Complete {
+			t.Errorf("%v: %+v, want Kind %s", after, part, want)
+		}
+	}
+}
+
+// TestLocationOfSubnetsViaAsksForTheOtherResourcesSubnets reads the zone
+// of the subnets of the pool the disk refers to: the reader is asked with
+// the reference first, and a pool it does not tell leaves the region.
+func TestLocationOfSubnetsViaAsksForTheOtherResourcesSubnets(t *testing.T) {
+	text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "usage:\n", `location: location_of_subnets_via("pool", "example_pool", "subnets")`+"\nusage:\n", 1)
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for zones, want := range map[string]string{
+		"eu-central-1-ist-1a": "eu-central-1-ist-1",
+		"eu-central-1b":       "eu-central-1",
+		"":                    "eu-central-1",
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "eu-central-1",
+			Subnets: func(paths ...string) ([]string, bool) {
+				path, resourceType, rest, ok := Via(paths)
+				if !ok || path != "pool" || resourceType != "example_pool" || strings.Join(rest, ",") != "subnets" {
+					t.Errorf("Subnets(%q)", paths)
+				}
+				if zones == "" {
+					return nil, false
+				}
+				return []string{zones}, true
+			}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if parts[0].Location != want {
+			t.Errorf("subnets in %q: %s, want %s", zones, parts[0].Location, want)
+		}
+	}
+	for fields, want := range map[string]string{
+		`location_of_subnets_via("pool", "example_pool", "width")`:   "no text or list attribute width that names subnets",
+		`location_of_subnets_via("pool", "example_pool")`:            "takes a path, the type it refers to, and the paths of that type that name subnets",
+		`location_of_subnets_via("size", "example_pool", "subnets")`: "no text attribute size that refers to a resource",
+	} {
+		bad := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "usage:\n", "location: '"+fields+"'\nusage:\n", 1)
+		if _, err := load(t, bad); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", fields, err, want)
+		}
+	}
+}

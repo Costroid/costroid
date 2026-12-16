@@ -229,3 +229,96 @@ func TestSubnetZonesFollowTheReferencesToTheSubnets(t *testing.T) {
 		}
 	}
 }
+
+const referencePlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "aws_subnet.az[0]", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"availability_zone": "eu-central-1a"}, "after_unknown": {"id": true}}},
+ {"address": "aws_subnet.az[1]", "mode": "managed", "type": "aws_subnet", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"availability_zone": "eu-central-1b"}, "after_unknown": {"id": true}}},
+ {"address": "aws_db_subnet_group.data", "mode": "managed", "type": "aws_db_subnet_group", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"name": "data"}, "after_unknown": {"subnet_ids": true}}},
+ {"address": "aws_rds_cluster.main", "mode": "managed", "type": "aws_rds_cluster", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"storage_type": "aurora-iopt1"}, "after_unknown": {"id": true}}},
+ {"address": "aws_rds_cluster.gone", "mode": "managed", "type": "aws_rds_cluster", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["delete"], "before": {"id": "gone", "storage_type": "aurora"}, "after": null, "after_unknown": {}}},
+ {"address": "aws_rds_cluster.many[0]", "mode": "managed", "type": "aws_rds_cluster", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"storage_type": "aurora"}, "after_unknown": {"id": true}}},
+ {"address": "aws_rds_cluster.many[1]", "mode": "managed", "type": "aws_rds_cluster", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"storage_type": "aurora-iopt1"}, "after_unknown": {"id": true}}},
+ {"address": "aws_rds_cluster_instance.main", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"cluster_identifier": true}}},
+ {"address": "aws_rds_cluster_instance.gone", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["delete"], "before": {"cluster_identifier": "gone"}, "after": null, "after_unknown": {}}},
+ {"address": "aws_rds_cluster_instance.second", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"cluster_identifier": true}}},
+ {"address": "aws_rds_cluster_instance.either", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"cluster_identifier": true}}},
+ {"address": "aws_rds_cluster_instance.literal", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"cluster_identifier": "made-elsewhere"}, "after_unknown": {}}},
+ {"address": "aws_rds_cluster_instance.wrongtype", "mode": "managed", "type": "aws_rds_cluster_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {}, "after_unknown": {"cluster_identifier": true}}},
+ {"address": "aws_db_instance.grouped", "mode": "managed", "type": "aws_db_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"db_subnet_group_name": "data"}, "after_unknown": {}}},
+ {"address": "aws_db_instance.ungrouped", "mode": "managed", "type": "aws_db_instance", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"db_subnet_group_name": "default"}, "after_unknown": {}}}
+],
+"configuration": {"root_module": {
+ "resources": [
+  {"address": "aws_db_subnet_group.data", "expressions": {"subnet_ids": {"references": ["aws_subnet.az"]}}},
+  {"address": "aws_rds_cluster_instance.main", "expressions": {"cluster_identifier": {"references": ["aws_rds_cluster.main.id", "aws_rds_cluster.main"]}}},
+  {"address": "aws_rds_cluster_instance.gone", "expressions": {"cluster_identifier": {"references": ["aws_rds_cluster.gone.id", "aws_rds_cluster.gone"]}}},
+  {"address": "aws_rds_cluster_instance.second", "expressions": {"cluster_identifier": {"references": ["aws_rds_cluster.many[1].id", "aws_rds_cluster.many[1]", "aws_rds_cluster.many"]}}},
+  {"address": "aws_rds_cluster_instance.either", "expressions": {"cluster_identifier": {"references": ["aws_rds_cluster.many"]}}},
+  {"address": "aws_rds_cluster_instance.literal", "expressions": {"cluster_identifier": {"constant_value": "made-elsewhere"}}},
+  {"address": "aws_rds_cluster_instance.wrongtype", "expressions": {"cluster_identifier": {"references": ["aws_db_subnet_group.data.name", "aws_db_subnet_group.data"]}}},
+  {"address": "aws_db_instance.grouped", "expressions": {"db_subnet_group_name": {"references": ["aws_db_subnet_group.data.name", "aws_db_subnet_group.data"]}}},
+  {"address": "aws_db_instance.ungrouped", "expressions": {"db_subnet_group_name": {"constant_value": "default"}}}
+ ]
+}}}`
+
+// TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses reads the
+// cluster an instance refers to: one resource of the type is resolved, its
+// side before a delete included; a literal, a list of several and another
+// type are not.
+func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
+	p, err := Parse([]byte(referencePlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for address, want := range map[string]string{
+		"aws_rds_cluster_instance.main":      "aurora-iopt1",
+		"aws_rds_cluster_instance.gone":      "aurora",
+		"aws_rds_cluster_instance.second":    "aurora-iopt1",
+		"aws_rds_cluster_instance.either":    "not told",
+		"aws_rds_cluster_instance.literal":   "not told",
+		"aws_rds_cluster_instance.wrongtype": "not told",
+	} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
+		got := "not told"
+		if other, ok := p.Referenced(p.Resources[i], "cluster_identifier", "aws_rds_cluster"); ok {
+			value, err := other.Get("storage_type")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = value.Raw.(string)
+		}
+		if got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+	}
+	for address, want := range map[string]string{
+		"aws_db_instance.grouped":   "eu-central-1a eu-central-1b",
+		"aws_db_instance.ungrouped": "not told",
+	} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
+		zones, known := p.SubnetZonesVia(p.Resources[i], "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")
+		got := strings.Join(zones, " ")
+		if !known {
+			got = "not told"
+		}
+		if got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+	}
+}

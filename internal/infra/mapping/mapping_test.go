@@ -11,7 +11,8 @@ import (
 )
 
 const testSchema = `{"provider": "registry.terraform.io/example/cloud", "version": "1.0.0", "types": {"example_disk": {"schema_version": 0, "paths": {
-"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "block[].subnet": "string", "zone": "string"}}}}`
+"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "block[].subnet": "string", "zone": "string", "pool": "string"}},
+"example_pool": {"schema_version": 0, "paths": {"tier": "string", "width": "number", "subnets": "list"}}}}`
 
 // testMapping is a mapping of example_disk whose one component takes the
 // fields given, each a YAML line under the component.

@@ -302,6 +302,28 @@ func (b *Bundle) Values(provider, service, region, key string) ([]string, error)
 	return slices.Clone(values), nil
 }
 
+// ValuesWhere answers the values the product attributes state for key, in
+// order, of the prices that state every attribute of where: Values narrowed
+// to what a lookup of where can still ask for. A where no price states is a
+// *Refusal of kind NoMatch.
+func (b *Bundle) ValuesWhere(provider, service, region, key string, where map[string]string) ([]string, error) {
+	values, err := b.Values(provider, service, region, key)
+	if err != nil || len(where) == 0 {
+		return values, err
+	}
+	group, err := b.group(provider, service, region)
+	if err != nil {
+		return nil, err
+	}
+	sets, refusal := group.match(where)
+	if refusal != nil {
+		return nil, refusal
+	}
+	return slices.DeleteFunc(values, func(value string) bool {
+		return len(intersect(sets, group.postings[key+"="+value])) == 0
+	}), nil
+}
+
 // count writes n with the noun that agrees with it.
 func count(n int, one, many string) string {
 	if n == 1 {

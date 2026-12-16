@@ -4,8 +4,10 @@ package estimate
 
 import (
 	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -155,6 +157,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, region, r.Hours, o.At)
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
+		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
+			return skuAttr(o, provider, part, column)
+		}
 		parts, err := m.Evaluate(in)
 		if err != nil {
 			return Resource{}, err
@@ -213,7 +218,13 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Region: region,
 		At:     at,
 		Subnets: func(paths ...string) ([]string, bool) {
+			if path, kind, rest, through := mapping.Via(paths); through {
+				return p.SubnetZonesVia(resource, path, kind, rest...)
+			}
 			return p.SubnetZones(resource, object, paths...)
+		},
+		Referenced: func(path, resourceType string) (plan.Object, bool) {
+			return p.Referenced(resource, path, resourceType)
 		},
 	}
 }
@@ -260,27 +271,9 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	if part.Unsupported != "" {
 		return leave(part.Unsupported)
 	}
-	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, Attributes: map[string]string{}, At: o.At}
-	for key, value := range part.Where {
-		query.Attributes[key] = value
-	}
-	for key, suffix := range part.WhereEnds {
-		values, err := o.Bundle.Values(provider, part.Service, location, key)
-		var refusal *prices.Refusal
-		if errors.As(err, &refusal) {
-			return leave(refusal.Reason + built(provider, part.Service, location))
-		}
-		if err != nil {
-			return leave(err.Error())
-		}
-		matches := ending(values, suffix)
-		if len(matches) == 0 {
-			return leave(fmt.Sprintf("the prices of %s in %s state no %s %s, so the price list sells no such part there", part.Service, location, key, suffix))
-		}
-		if len(matches) != 1 {
-			return leave(fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix))
-		}
-		query.Attributes[key] = matches[0]
+	query, why := queryOf(o, provider, location, part)
+	if why != "" {
+		return leave(why)
 	}
 	answer, err := o.Bundle.Lookup(query)
 	var refusal *prices.Refusal
@@ -313,6 +306,9 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	if err != nil {
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
 	}
+	if part.Withheld != "" {
+		return leave(fmt.Sprintf("%s; the price is %s %s per unit %s", part.Withheld, currency, unitPrice, row.PricingUnit))
+	}
 	if part.NotSet != "" {
 		_, left := leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
 		left.Missing = &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
@@ -330,6 +326,86 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	}, nil
 }
 
+// queryOf is the query that asks for a part's price, or why none can be
+// asked: a where_ends value the prices state none or several of.
+func queryOf(o Options, provider, location string, part mapping.Part) (prices.Query, string) {
+	query := prices.Query{Provider: provider, Service: part.Service, Region: location, Class: part.Class, Attributes: map[string]string{}, At: o.At}
+	for key, value := range part.Where {
+		query.Attributes[key] = value
+	}
+	for key, suffix := range part.WhereEnds {
+		values, err := o.Bundle.Values(provider, part.Service, location, key)
+		var refusal *prices.Refusal
+		if errors.As(err, &refusal) {
+			return query, refusal.Reason + built(provider, part.Service, location)
+		}
+		if err != nil {
+			return query, err.Error()
+		}
+		matches := ending(values, suffix)
+		if len(matches) == 0 {
+			return query, fmt.Sprintf("the prices of %s in %s state no %s %s, so the price list sells no such part there", part.Service, location, key, suffix)
+		}
+		if len(matches) != 1 {
+			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s that end in -%s, and one is needed", part.Service, location, len(matches), key, suffix)
+		}
+		query.Attributes[key] = matches[0]
+	}
+	for key, start := range part.WhereStarts {
+		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
+		var refusal *prices.Refusal
+		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
+			return query, refusal.Reason + built(provider, part.Service, location)
+		}
+		if errors.As(err, &refusal) {
+			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+		}
+		if err != nil {
+			return query, err.Error()
+		}
+		matches := starting(values, start)
+		if len(matches) == 0 {
+			return query, fmt.Sprintf("the prices of %s in %s state no %s that starts %s for %s, so the price list sells no such part there", part.Service, location, key, start, describeWhere(query.Attributes))
+		}
+		if len(matches) != 1 {
+			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s that start %s for %s, and one is needed", part.Service, location, len(matches), key, start, describeWhere(query.Attributes))
+		}
+		query.Attributes[key] = matches[0]
+	}
+	return query, ""
+}
+
+// describeWhere writes the attributes a query asks for, in key order.
+func describeWhere(attributes map[string]string) string {
+	parts := make([]string, 0, len(attributes))
+	for _, key := range slices.Sorted(maps.Keys(attributes)) {
+		parts = append(parts, key+"="+attributes[key])
+	}
+	return strings.Join(parts, ", ")
+}
+
+// skuAttr answers a product attribute of the price a part picks, as the
+// vCPU of an instance class's price.
+func skuAttr(o Options, provider string, part mapping.Part, column string) (string, error) {
+	query, why := queryOf(o, provider, part.Location, part)
+	if why != "" {
+		return "", errors.New(why)
+	}
+	answer, err := o.Bundle.Lookup(query)
+	if err != nil {
+		return "", err
+	}
+	var attributes map[string]string
+	if err := json.Unmarshal([]byte(answer.Row.SkuAttributes), &attributes); err != nil {
+		return "", fmt.Errorf("price %s: its attributes do not read: %w", answer.Row.SkuPriceId, err)
+	}
+	value, ok := attributes[column]
+	if !ok {
+		return "", fmt.Errorf("price %s states no %s", answer.Row.SkuPriceId, column)
+	}
+	return value, nil
+}
+
 // ending answers the values that are suffix after a location's prefix, as
 // EUC1-NatGateway-Hours is NatGateway-Hours in eu-central-1. AWS writes no
 // prefix in us-east-1, so a value that is suffix itself wins. A value with a
@@ -341,6 +417,18 @@ func ending(values []string, suffix string) []string {
 	return slices.DeleteFunc(values, func(v string) bool {
 		_, rest, cut := strings.Cut(v, "-")
 		return !cut || rest != suffix
+	})
+}
+
+// starting answers the values that are start, or start with it after one
+// word and a hyphen: the location's prefix, as EUC1- or IST1-.
+func starting(values []string, start string) []string {
+	return slices.DeleteFunc(values, func(v string) bool {
+		if strings.HasPrefix(v, start) {
+			return false
+		}
+		_, rest, cut := strings.Cut(v, "-")
+		return !cut || !strings.HasPrefix(rest, start)
 	})
 }
 

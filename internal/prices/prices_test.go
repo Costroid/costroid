@@ -362,6 +362,37 @@ func TestValuesAnswersWhatAnAttributeStatesInOrder(t *testing.T) {
 	}
 }
 
+// TestValuesWhereAnswersOnlyWhatThePricesOfAQueryState narrows an
+// attribute's values to the prices that state every attribute asked for.
+func TestValuesWhereAnswersOnlyWhatThePricesOfAQueryState(t *testing.T) {
+	out := t.TempDir()
+	writeBundle(t, out, invented, nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		where map[string]string
+		want  []string
+	}{
+		{map[string]string{"Operating System": "Windows"}, []string{"m7i.large"}},
+		{map[string]string{"Operating System": "Linux"}, []string{"c7i.large", "m7i.large"}},
+		{nil, []string{"c7i.large", "m7i.large"}},
+	} {
+		values, err := bundle.ValuesWhere("aws", "AmazonEC2", "eu-central-1", "Instance Type", tc.where)
+		if err != nil || !slices.Equal(values, tc.want) {
+			t.Errorf("where %v: %v, %v; want %v", tc.where, values, err, tc.want)
+		}
+	}
+	var refusal *Refusal
+	if _, err := bundle.ValuesWhere("aws", "AmazonEC2", "eu-central-1", "Instance Type", map[string]string{"Operating System": "Plan 9"}); !errors.As(err, &refusal) || refusal.Kind != NoMatch {
+		t.Errorf("a value no price states gave %v", err)
+	}
+	if _, err := bundle.ValuesWhere("aws", "AmazonEC2", "eu-west-1", "Instance Type", map[string]string{"Operating System": "Linux"}); !errors.As(err, &refusal) || refusal.Kind != NoShard {
+		t.Errorf("a region the bundle does not hold gave %v", err)
+	}
+}
+
 // TestTheSameQueryAskedAgainReadsNoRowAgain asks one query twice, as a plan of
 // many instances of one type does, and a query in another order of the same
 // attributes: only the first reads the shard. A refusal asked again is a copy
