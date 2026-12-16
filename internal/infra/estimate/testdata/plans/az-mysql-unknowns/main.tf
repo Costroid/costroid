@@ -25,7 +25,7 @@ resource "azurerm_mysql_flexible_server" "erp" {
   name                         = "erp-mysql"
   location                     = azurerm_resource_group.main.location
   resource_group_name          = azurerm_resource_group.main.name
-  sku_name                     = "GP_Standard_D2ds_v4"
+  sku_name                     = "GP_Standard_D4ads_v5"
   version                      = "8.0.21"
   geo_redundant_backup_enabled = true
   administrator_login          = "ops"

@@ -334,12 +334,12 @@
   "meterName": "B2s",
   "productId": "DZH7E35D1C57",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.06656,
+  "retailPrice": 0.12,
   "savingsPlan": [
    {
-    "retailPrice": 0.0472,
+    "retailPrice": 0.08512,
     "term": "1 Year",
-    "unitPrice": 0.0472
+    "unitPrice": 0.08512
    }
   ],
   "serviceFamily": "Compute",
@@ -350,7 +350,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.06656
+  "unitPrice": 0.12
  },
  {
   "armRegionName": "northeurope",
@@ -385,7 +385,7 @@
   "meterName": "B2s Spot",
   "productId": "DZHEDD7D9C80",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.01536,
+  "retailPrice": 0.02768,
   "serviceFamily": "Compute",
   "serviceId": "DZH8ACB21F57",
   "serviceName": "Virtual Machines",
@@ -394,7 +394,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.01536
+  "unitPrice": 0.02768
  },
  {
   "armRegionName": "northeurope",
@@ -407,7 +407,7 @@
   "meterName": "B2s Low Priority",
   "productId": "DZH26561320C",
   "productName": "Virtual Machines BS Series",
-  "retailPrice": 0.01392,
+  "retailPrice": 0.02528,
   "serviceFamily": "Compute",
   "serviceId": "DZH7882B434D",
   "serviceName": "Virtual Machines",
@@ -416,7 +416,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.01392
+  "unitPrice": 0.02528
  },
  {
   "armRegionName": "northeurope",
@@ -452,7 +452,7 @@
   "productId": "DZHD216083C3",
   "productName": "Virtual Machines BS Series",
   "reservationTerm": "1 Year",
-  "retailPrice": 364.752,
+  "retailPrice": 657.6,
   "serviceFamily": "Compute",
   "serviceId": "DZH2BD415DE9",
   "serviceName": "Virtual Machines",
@@ -461,7 +461,7 @@
   "tierMinimumUnits": 0,
   "type": "Reservation",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 364.752
+  "unitPrice": 657.6
  },
  {
   "armRegionName": "northeurope",
@@ -3832,7 +3832,7 @@
   "meterName": "B1MS",
   "productId": "DZH4D4B355DD",
   "productName": "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.0376,
+  "retailPrice": 0.0248,
   "serviceFamily": "Databases",
   "serviceId": "DZHB0C0FE211",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3841,7 +3841,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.0376
+  "unitPrice": 0.0248
  },
  {
   "armRegionName": "northeurope",
@@ -3876,7 +3876,7 @@
   "meterName": "B2ms vCore",
   "productId": "DZHA5E89ABA7",
   "productName": "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute",
-  "retailPrice": 0.1504,
+  "retailPrice": 0.19824,
   "serviceFamily": "Databases",
   "serviceId": "DZH8EA66AABA",
   "serviceName": "Azure Database for PostgreSQL",
@@ -3885,7 +3885,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.1504
+  "unitPrice": 0.19824
  },
  {
   "armRegionName": "northeurope",
@@ -4352,6 +4352,138 @@
  },
  {
   "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_General_Purpose_Ddsv4_Compute",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "d59efe46-8816-4e4b-8adf-92dde430baec",
+  "meterName": "vCore",
+  "productId": "DZH8C4EA6454",
+  "productName": "Azure Database for MySQL Flexible Server General Purpose Series Compute",
+  "retailPrice": 0.14912,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH76C8CC04A",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZH8C4EA6454/2603",
+  "skuName": "vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.14912
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_General_Purpose_Ddsv4_Compute",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "28be4d1d-e93e-47f0-862c-dfc2e319c3a0",
+  "meterName": "vCore",
+  "productId": "DZH735ADE86A",
+  "productName": "Azure Database for MySQL Flexible Server General Purpose Series Compute",
+  "retailPrice": 0.14912,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH81DE185BC",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZH735ADE86A/BAFE",
+  "skuName": "1 vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.14912
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_Memory_Optimized_Edsv4Series_Compute",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "b96592fc-50a5-4e76-8e3a-7b5814140b9d",
+  "meterName": "vCore",
+  "productId": "DZHE66CEDF4A",
+  "productName": "Azure Database for MySQL Flexible Server Memory Optimized Series Compute",
+  "retailPrice": 0.20384,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH71841DD68",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZHE66CEDF4A/6A79",
+  "skuName": "vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.20384
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_Memory_Optimized_Edsv4Series_Compute",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "beab1293-aea3-462c-88cc-92a409887fb2",
+  "meterName": "vCore",
+  "productId": "DZH8EB6E50DD",
+  "productName": "Azure Database for MySQL Flexible Server Memory Optimized Series Compute",
+  "retailPrice": 0.20384,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH87217A2DE",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZH8EB6E50DD/5E5A",
+  "skuName": "1 vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.20384
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_General_Purpose_Compute_Dadsv5_Series",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "129c9936-e6ed-4bb8-8b7b-c07b2d03f190",
+  "meterName": "vCore",
+  "productId": "DZH8F7199FE8",
+  "productName": "Azure Database for MySQL Flexible Server General Purpose Dadsv5 Series Compute",
+  "retailPrice": 0.14544,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH1BDECF901",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZH8F7199FE8/445A",
+  "skuName": "vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.14544
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "AzureDB_MySQL_Flexible_Server_General_Purpose_Compute_Dadsv5_Series",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "6879fad4-b935-4e74-88b2-1bb0704a0f63",
+  "meterName": "vCore",
+  "productId": "DZH453F6E778",
+  "productName": "Azure Database for MySQL Flexible Server General Purpose Dadsv5 Series Compute",
+  "retailPrice": 0.14544,
+  "serviceFamily": "Databases",
+  "serviceId": "DZH947162A5F",
+  "serviceName": "Azure Database for MySQL",
+  "skuId": "DZH453F6E778/72E6",
+  "skuName": "1 vCore",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.14544
+ },
+ {
+  "armRegionName": "northeurope",
   "armSkuName": "AzureDB_MySQL_Flexible_Server_Memory_Optimized_Edsv5Series_Compute_2vCore",
   "currencyCode": "USD",
   "effectiveStartDate": "2026-11-01T00:00:00Z",
@@ -4427,7 +4559,7 @@
   "meterName": "Storage ZRS Data Stored",
   "productId": "DZHCB076D6AC",
   "productName": "Azure Database for MySQL Flexible Server Storage",
-  "retailPrice": 0.24736,
+  "retailPrice": 0.39568,
   "serviceFamily": "Databases",
   "serviceId": "DZHCFF5FBC02",
   "serviceName": "Azure Database for MySQL",
@@ -4436,7 +4568,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB/Month",
-  "unitPrice": 0.24736
+  "unitPrice": 0.39568
  },
  {
   "armRegionName": "northeurope",

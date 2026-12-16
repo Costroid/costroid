@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 36.4224
+month 2026-12, 744 hours; before 0, after 26.42304
 azurerm_postgresql_flexible_server.app
-  after compute: 744 Hours x 0.03952 USD = 29.40288 USD, 30828762-c3c5-4287-8d34-0ab8dad292c9/DZH4726F8BEF/02E9/B1MS/Consumption/0 in westeurope, complete
+  after compute: 744 Hours x 0.02608 USD = 19.40352 USD, 30828762-c3c5-4287-8d34-0ab8dad292c9/DZH4726F8BEF/02E9/B1MS/Consumption/0 in westeurope, complete
   after storage: 32 GB-Months x 0.21936 USD = 7.01952 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
 azurerm_resource_group.main

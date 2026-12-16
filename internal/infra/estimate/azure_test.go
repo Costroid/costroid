@@ -13,6 +13,19 @@ import (
 // the parts left out, by address and component, as their reason.
 func azureParts(t *testing.T, golden string, edit func(change map[string]any)) (map[string]string, map[string]string) {
 	t.Helper()
+	parts, left := azurePriced(t, golden, edit)
+	priced := map[string]string{}
+	for key, part := range parts {
+		priced[key] = part.Quantity.String() + " " + part.Unit + " " + part.Quality.String()
+	}
+	return priced, left
+}
+
+// azurePriced answers the parts priced after the change of each resource of
+// a golden, by address and component, and the parts left out, by address
+// and component, as their reason.
+func azurePriced(t *testing.T, golden string, edit func(change map[string]any)) (map[string]Priced, map[string]string) {
+	t.Helper()
 	f := newFixture(t)
 	dir := filepath.Join("testdata", "plans", golden)
 	data := readPlan(t, dir)
@@ -29,10 +42,10 @@ func azureParts(t *testing.T, golden string, edit func(change map[string]any)) (
 		file = &usage.File{}
 	}
 	result := estimateOf(t, f, data, file)
-	priced, left := map[string]string{}, map[string]string{}
+	priced, left := map[string]Priced{}, map[string]string{}
 	for _, resource := range result.Resources {
 		for _, part := range resource.After {
-			priced[resource.Address+" "+part.Component] = part.Quantity.String() + " " + part.Unit + " " + part.Quality.String()
+			priced[resource.Address+" "+part.Component] = part
 		}
 		for _, part := range resource.LeftOut {
 			left[resource.Address+" "+part.Component] = part.Reason
@@ -177,6 +190,41 @@ func TestAPremiumSSDv2DiskThePlanLeavesToAzureSaysItIsAtTheBaseline(t *testing.T
 	for _, component := range []string{"premium ssd v2 iops", "premium ssd v2 throughput"} {
 		if priced["azurerm_managed_disk.defaults "+component] != "" || left["azurerm_managed_disk.defaults "+component] != "" {
 			t.Errorf("%s of a disk at the baseline is priced or named", component)
+		}
+	}
+}
+
+// TestAMySQLServerPaysEachVCoreOfItsSize prices a General Purpose or
+// Business Critical server as its size's vCores times its series' price per
+// vCore, twice with high availability, and names a series the price list
+// prices by size only.
+func TestAMySQLServerPaysEachVCoreOfItsSize(t *testing.T) {
+	const generalPurpose, memoryOptimized, dadsv5 = "0.15696", "0.21456", "0.15312"
+	for sku, want := range map[string]string{
+		"GP_Standard_D2ds_v4":  "2976 Hours complete at " + generalPurpose,
+		"GP_Standard_D16ds_v4": "23808 Hours complete at " + generalPurpose,
+		"MO_Standard_E4ds_v4":  "5952 Hours complete at " + memoryOptimized,
+		"GP_Standard_D4ads_v5": "5952 Hours complete at " + dadsv5,
+		"MO_Standard_E2ds_v5":  "",
+	} {
+		priced, left := azurePriced(t, "az-mysql-typical", func(change map[string]any) {
+			if change["address"] == "azurerm_mysql_flexible_server.shop" {
+				change["change"].(map[string]any)["after"].(map[string]any)["sku_name"] = sku
+			}
+		})
+		key := "azurerm_mysql_flexible_server.shop vcore compute"
+		got := ""
+		if part, ok := priced[key]; ok {
+			got = part.Quantity.String() + " " + part.Unit + " " + part.Quality.String() + " at " + part.UnitPrice.String()
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", sku, got, want)
+		}
+		if want == "" && !strings.Contains(left[key], "E2ds_v5 at a price per vCore") {
+			t.Errorf("%s: named %q", sku, left[key])
+		}
+		if _, ok := priced["azurerm_mysql_flexible_server.shop compute"]; ok || left["azurerm_mysql_flexible_server.shop compute"] != "" {
+			t.Errorf("%s: the Burstable part is priced or named: %q", sku, left["azurerm_mysql_flexible_server.shop compute"])
 		}
 	}
 }
