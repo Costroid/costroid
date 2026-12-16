@@ -56,6 +56,10 @@ const (
 	// defaultBranchTest holds a job to the default branch, in the form the
 	// connect recipe's job uses.
 	defaultBranchTest = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+	// scheduleOrDefaultBranchTest is the connect recipe's test: GitHub runs a
+	// schedule from the default branch's own workflow file alone, so a
+	// schedule passes it on any ref.
+	scheduleOrDefaultBranchTest = "(github.event_name == 'schedule' || " + defaultBranchTest + ")"
 	// platformTokenVariable is where costroid merged reads the integration
 	// token, and integrationTokenPrefix starts every such token.
 	platformTokenVariable  = "COSTROID_PLATFORM_TOKEN"
@@ -143,7 +147,7 @@ func (l *linter) mergedJob(root *yaml.Node, job entry, step *yaml.Node, granted 
 		l.add(job.key, RuleMergedJob, "the job runs costroid merged and must hold pull-requests: read and id-token: write and nothing else; contents: read, which an earlier release's recipe asked for, is accepted")
 	}
 	l.mergedEvents(root)
-	if !heldTo(scalarField(job.value, "if"), defaultBranchTest) {
+	if condition := scalarField(job.value, "if"); !heldTo(condition, defaultBranchTest) && !heldTo(condition, scheduleOrDefaultBranchTest) {
 		l.add(job.key, RuleMergedJob, "the job runs costroid merged and its if must hold it to the default branch: join %s to the rest with &&", defaultBranchTest)
 	}
 	for _, other := range sequence(field(job.value, "steps")) {
