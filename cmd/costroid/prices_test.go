@@ -280,9 +280,9 @@ func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
 		t.Errorf("from the plan's prices:\n%s\nfrom every price:\n%s", estimates["plan"], estimates["whole"])
 	}
 	for list, want := range map[string]string{
-		"gcp=https://example.com":                         "gcp is not a provider this release builds, aws or azure",
-		"aws=ftp://example.com":                           "a mirror is an http or https URL",
-		"aws=https://example.com,aws=https://example.org": "names two mirrors of aws",
+		"gcp=http://127.0.0.1:9":                        "gcp is not a provider this release builds, aws or azure",
+		"aws=ftp://127.0.0.1:9":                         "a mirror is an http or https URL",
+		"aws=http://127.0.0.1:9,aws=http://127.0.0.1:9": "names two mirrors of aws",
 	} {
 		code, _, stderr := execute(t, "prices", "build", "--for-plan", plan, "--out", "x", "--price-list", list)
 		if code != exitUsage || !strings.Contains(stderr, want) {

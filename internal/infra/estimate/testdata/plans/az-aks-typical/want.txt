@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 1475.6496
 azurerm_kubernetes_cluster.lts
-  after default pool nodes: 1488 Hours x 0.0853 USD = 126.9264 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, complete
+  after default pool nodes: 1488 Hours x 0.0853 USD = 126.9264 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
   left out premium tier: Microsoft's pages do not say whether a Premium cluster pays the Long Term Support price alone or with the Standard tier's, so the Long Term Support price is named and not counted; the price is USD 0.5617 per unit Hours
   left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
   left out data transfer: Data transfer depends on traffic the plan does not state.
