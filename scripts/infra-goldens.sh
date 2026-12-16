@@ -3,8 +3,9 @@
 # terraform init, plan and show -json, with invented keys and no account, and
 # with the plan's timestamp set to one instant so the file is the same on
 # every run. Plans of Azure resources take a token from scripts/infra-token,
-# which this script starts, so it needs Go. A directory with a terraform.tfstate plans from that state,
-# without a refresh, and a directory beside main.tf is a module it calls. Run it from the repository's root:
+# which this script starts, so it needs Go. A directory with a
+# terraform.tfstate plans from that state, without a refresh, and a directory
+# beside main.tf is a module it calls. Run it from the repository's root:
 #
 #   scripts/infra-goldens.sh terraform
 #   scripts/infra-goldens.sh tofu check
