@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_db_instance.local:
+    backup_storage_gb: 40
+  aws_rds_cluster.aurora:
+    storage_gb: 100

@@ -1,0 +1,33 @@
+month 2026-12, 744 hours; before 0, after 1193.44
+aws_db_instance.large
+  after instance hours: 744 Hours x 1.04 USD = 773.76 USD, RDSIST0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  after storage: 100 GB-Months x 0.14 USD = 14 USD, RDSIST0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.local
+  after instance hours: 744 Hours x 0.26 USD = 193.44 USD, RDSIST0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  after storage: 100 GB-Months x 0.14 USD = 14 USD, RDSIST0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  after backup storage: 40 GB-Months x 0.12 USD = 4.8 USD, RDSIST0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_db_instance.local
+  after extended support: 1488 vCPU-Hours x 0.13 USD = 193.44 USD, RDSIST0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.standby
+  unsupported: instance hours: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType that starts Multi-AZUsage: for Instance Type=db.m7i.large, operation=CreateDBInstance:0014, so the price list sells no such part there; storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType RDS:Multi-AZ-PIOPS-Storage-IO2, so the price list sells no such part there; provisioned iops: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType RDS:Multi-AZ-IO2-PIOPS, so the price list sells no such part there; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out instance hours: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType that starts Multi-AZUsage: for Instance Type=db.m7i.large, operation=CreateDBInstance:0014, so the price list sells no such part there
+  left out storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType RDS:Multi-AZ-PIOPS-Storage-IO2, so the price list sells no such part there
+  left out provisioned iops: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType RDS:Multi-AZ-IO2-PIOPS, so the price list sells no such part there
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_subnet_group.istanbul
+  unsupported: no mapping prices aws_db_subnet_group of hashicorp/aws yet
+aws_rds_cluster.aurora
+  unsupported: aurora storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:StorageUsage, so the price list sells no such part there; aurora io requests: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:StorageIOUsage, so the price list sells no such part there; aurora backup storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:BackupUsage, so the price list sells no such part there; data transfer: Data transfer depends on traffic the plan does not state.
+  left out aurora storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:StorageUsage, so the price list sells no such part there
+  left out aurora io requests: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:StorageIOUsage, so the price list sells no such part there
+  left out aurora backup storage: the prices of AmazonRDS in eu-central-1-ist-1 state no usageType Aurora:BackupUsage, so the price list sells no such part there
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_rds_cluster_instance.aurora
+  unsupported: instance hours: the prices of AmazonRDS in eu-central-1-ist-1 state no price of Instance Type=db.r7g.large, operation=CreateDBInstance:0021, so the price list sells no such part there; data transfer: Data transfer depends on traffic the plan does not state.
+  left out instance hours: the prices of AmazonRDS in eu-central-1-ist-1 state no price of Instance Type=db.r7g.large, operation=CreateDBInstance:0021, so the price list sells no such part there
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_subnet.istanbul
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
