@@ -206,14 +206,16 @@
         "pull-requests": "read"
       },
       "what": "the repository's pull requests",
-      "why": "Finds the open pull request a finished run's branch heads, and the pull requests merged into the base branch for a baseline.",
+      "why": "Finds the open pull request a finished run's branch heads, the pull requests merged into the base branch for a baseline, and the pull requests that closed without a merge or opened again since a sweep began.",
       "by": [
         "scm.GitHub.OpenPullsFrom",
-        "scm.GitHub.MergedInto"
+        "scm.GitHub.MergedInto",
+        "scm.GitHub.PullsChangedSince"
       ],
       "commands": [
         "costroid report",
-        "costroid follow-up"
+        "costroid follow-up",
+        "costroid merged"
       ],
       "source": {
         "kind": "page",
@@ -1907,7 +1909,8 @@
         "pull-requests": {
           "level": "read",
           "calls": [
-            "list-commit-pulls"
+            "list-commit-pulls",
+            "list-pull-requests"
           ],
           "steps": []
         },

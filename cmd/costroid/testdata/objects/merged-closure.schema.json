@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid/main/cmd/costroid/testdata/objects/merged-closure.schema.json",
+  "title": "What costroid merged --dry-run prints for one closure, version 0.1",
+  "description": "One closure costroid merged would send for a pull request closed without a merge: its id and the document. merged --dry-run prints one such object a line, after the facts, and sends nothing.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "costroid.merged-closure/0.1"
+    },
+    "closure_id": {
+      "description": "The closure's id: the repository's id and the pull request's number.",
+      "type": "string",
+      "pattern": "^[0-9]+-[0-9]+$"
+    },
+    "document": {
+      "description": "The document merged would send for the closure. docs/export.md shows one.",
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pull_request": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "closed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      },
+      "required": [
+        "repo",
+        "pull_request",
+        "closed_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "closure_id",
+    "document"
+  ],
+  "additionalProperties": false
+}

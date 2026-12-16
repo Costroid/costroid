@@ -50,8 +50,8 @@ var mergedPermissions = map[string]string{"pull-requests": "read", "id-token": "
 var mergedEarlier = map[string]string{"contents": "read"}
 
 const (
-	// mergedEvent is the one event costroid merged sends on. It runs the
-	// default branch's own workflow file.
+	// mergedEvent is the event costroid merged sends merge facts on. It runs
+	// the default branch's own workflow file.
 	mergedEvent = "push"
 	// defaultBranchTest holds a job to the default branch, in the form the
 	// connect recipe's job uses.
@@ -158,14 +158,22 @@ func (l *linter) mergedJob(root *yaml.Node, job entry, step *yaml.Node, granted 
 	}
 }
 
-// mergedEvents holds a workflow that runs costroid merged to push alone. A
-// pull request's event runs the pull request's own workflow file, so its
-// author would decide what the job sends, and on any other event the command
-// sends nothing.
+// mergedSweepEvents are the events beside push that costroid merged sends
+// closures on. Each runs the default branch's own workflow file, as a push
+// does.
+var mergedSweepEvents = []string{"schedule", "workflow_dispatch"}
+
+// mergedEvents holds a workflow that runs costroid merged to push, with a
+// schedule or a start by hand beside it. A pull request's event runs the pull
+// request's own workflow file, so its author would decide what the job sends,
+// and on any other event the command sends nothing.
 func (l *linter) mergedEvents(root *yaml.Node) {
 	on := field(root, "on")
-	if !slices.Equal(eventNames(on), []string{mergedEvent}) {
-		l.add(firstOf(on, root), RuleMergedJob, "a workflow that runs costroid merged runs on push alone: a pull request's event runs the pull request's own workflow file, and on any other event the command sends nothing")
+	names := eventNames(on)
+	if !slices.Contains(names, mergedEvent) || slices.ContainsFunc(names, func(name string) bool {
+		return name != mergedEvent && !slices.Contains(mergedSweepEvents, name)
+	}) {
+		l.add(firstOf(on, root), RuleMergedJob, "a workflow that runs costroid merged runs on push, with schedule or workflow_dispatch beside it at most: a pull request's event runs the pull request's own workflow file, and on any other event the command sends nothing")
 	}
 }
 

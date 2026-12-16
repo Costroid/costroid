@@ -142,7 +142,7 @@ It needs one secret, `OPENAI_API_KEY`, the one `codex-action` already takes. The
 
 [`recipes/github-connect.yml`](../recipes/github-connect.yml) binds the repository's owner to its Costroid Platform tenant from the default branch, so the agent recipes' `ingest` job can send rows there. [`docs/connect.md`](connect.md) says what it proves and what it binds.
 
-[`recipes/github-merged.yml`](../recipes/github-merged.yml) sends Costroid Platform one merge fact for each pull request a push to the default branch closed. Copy it to `.github/workflows/costroid-merged.yml` on the default branch, beside the connect workflow. It runs on a push, never on a pull request's close, because a push runs the default branch's own workflow file. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds and what its run token proves.
+[`recipes/github-merged.yml`](../recipes/github-merged.yml) sends Costroid Platform one merge fact for each pull request a push to the default branch closed. Once a day, and after each push, it also sends a closure for each pull request closed without a merge ([`docs/export.md`](export.md#closures-and-sweeps)). Copy it to `.github/workflows/costroid-merged.yml` on the default branch, beside the connect workflow. It runs on a push, never on a pull request's close, because a push runs the default branch's own workflow file. [`docs/export.md`](export.md#merge-facts) says what a merge fact holds and what its run token proves.
 
 ## Vantage and Datadog
 

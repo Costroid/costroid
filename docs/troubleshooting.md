@@ -334,7 +334,7 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 
 | Line | Meaning | Fix |
 | ---- | ------- | --- |
-| `costroid: Costroid Platform states integration/v<version>, so merged sends the merge facts by it` | `merged` read `GET /identity` under `integration/v0.7`, then under `integration/v0.6`, then under `integration/v0.5`, and sends by the first the platform states there. The fact is the same in each | None |
+| `costroid: Costroid Platform states integration/v<version>, so merged sends the merge facts by it` | `merged` read `GET /identity` under `integration/v0.9`, then under `integration/v0.7`, `integration/v0.6` and `integration/v0.5`, and sends by the first the platform states there. The fact is the same in each. A schedule's run prints it too, though it sends no fact | None |
 | `costroid: merge <id>, pull request <number> of <repo>: stored as <grade>` | The platform stored the fact, 201 | None |
 | `costroid: merge <id>, pull request <number> of <repo>: stored as <grade>, from a push to the protected branch <branch>` | By `integration/v0.6`, the platform stored a `token_verified` fact, 201, and its `ref` names the branch. A protected branch that is not the default grades a fact too | None. A branch other than the default means the job ran on another protected branch: keep the job's `if` on the default branch, as [`docs/export.md`](export.md#merge-facts) shows |
 | `costroid: merge <id>, pull request <number> of <repo>: already held as <grade>, so nothing changed` | The platform held this document under this merge id, 200 | None |
@@ -343,11 +343,11 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: merge <id> reads unverified because its commit <sha> is not the tip of the push, <sha>, which the run token names, as in a merge queue's group` | One push carried more than one merged pull request. The run token names the tip alone | None. The fact still counts the merge |
 | `costroid: merge <id> reads unverified because the push was to a branch that is not protected, and a merge fact reads token_verified only from a protected branch` | By `integration/v0.6`, the run token's `ref_protected` must be `"true"`. The job's `GITHUB_REF_PROTECTED` is `false` | Protect the default branch, by a branch protection rule or a ruleset. The fact still counts the merge |
 | `costroid: the push to <sha> closed no pull request, so no merge fact was sent` | No commit of the push is the merge commit of a merged pull request, as on a direct push. The command exits 0 | None |
-| `costroid: merged sends the merge facts of a push, and this run is on <event>, so nothing was sent` | The job ran on another event. The command exits 0 | Run the job on `push` alone |
+| `costroid: merged sends the merge facts of a push and the closures of a push, a schedule or a start by hand, and this run is on <event>, so nothing was sent` | The job ran on another event, such as `pull_request`. The command exits 0 | Run the job on `push`, and on `schedule` or `workflow_dispatch` if you want closures between pushes |
 | `costroid: warning: the event file could not be read (<error>), so merged asks about the pushed commit alone` | `GITHUB_EVENT_PATH` names no readable push event, so the push's other commits are unknown | None on GitHub Actions, which writes the file |
 | `costroid: warning: the push lists <count> commits, past the <count> merged asks about, so it asks about the pushed commit alone` | A push of more than 100 commits. One request to GitHub per commit would pass that bound | None. A pull request merged as an earlier commit of the push gets no fact |
 | `costroid: --dry-run printed <count> merge facts and sent none` | `--dry-run` printed each fact's merge id and document | None |
-| `costroid: Costroid Platform does not serve integration/v0.5, and a merge fact needs integration/v0.5 or later, so nothing was sent` | `GET /identity` answered 404 under `integration/v0.7`, `integration/v0.6` and `integration/v0.5`. The command exits 125 | Send to a platform that serves `integration/v0.7` |
+| `costroid: Costroid Platform does not serve integration/v0.5, and a merge fact needs integration/v0.5 or later, so nothing was sent` | `GET /identity` answered 404 under `integration/v0.9`, `integration/v0.7`, `integration/v0.6` and `integration/v0.5`. The command exits 125 | Send to a platform that serves `integration/v0.9` |
 | `costroid: warning: Costroid Platform stored <merge>, and its answer names no run_identity the integration contract defines` | The platform answered 200 or 201 without `token_verified` or `unverified` | None. The fact was stored |
 | `costroid: warning: Costroid Platform refused <merge>: <status> <code>. Nothing in the merge fact is wrong, and nothing keeps it: run this job again once the plan allows writes` | 402 `PLAN_WRITES_REFUSED`. Nothing was stored. The command exits 0 | Run the job again once the plan allows writes |
 | `costroid: warning: Costroid Platform refused <merge>: <status> <code>. The tenant holds no binding of <installation>: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again` | 409 `INSTALLATION_NOT_BOUND`: the tenant holds no binding of the owner, or it was revoked or displaced. The command exits 0 | Add [`recipes/github-connect.yml`](../recipes/github-connect.yml), then run the job again |
@@ -357,6 +357,32 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: merged runs in a GitHub Actions job on a push, and this is no GitHub Actions run` | `GITHUB_ACTIONS` is not `true`. The command exits 125 | Run it in the job |
 | `costroid: GITHUB_TOKEN is not set: pass the job's token, which needs pull-requests: read, in GITHUB_TOKEN` | The command reads the push's pull requests from GitHub with the job's token | Set `GITHUB_TOKEN: ${{ github.token }}` on the step |
 | `costroid: ask GitHub which pull requests commit <sha> closed: <error>` | GitHub refused the list, or could not be reached. Nothing was sent. The command exits 125 | Give the job `pull-requests: read`, then run it again |
+
+## Sending closures to Costroid Platform
+
+After the merge facts, `costroid merged` sends a closure for each pull request that closed without a merge, and withdraws the closure of one that is open again. It ends with a sweep, which tells the platform that every closure from one instant to another was sent. [`docs/export.md`](export.md#closures-and-sweeps) says what each holds.
+
+| Line | Meaning | Fix |
+| ---- | ------- | --- |
+| `costroid: Costroid Platform states integration/v<version>, which has no closure path, so merged sent no closure` | The platform states a version before `integration/v0.9`. The merge facts were sent. The command exits 0 | None. The platform shows no merged share until it takes closures |
+| `costroid: closure <id>, pull request <number> of <repo>: stored as <grade>` | The platform stored the closure, 201 | None |
+| `costroid: closure <id>, pull request <number> of <repo>: already held as <grade>, so nothing changed` | The platform held this closure, 200 | None |
+| `costroid: closure <id>, pull request <number> of <repo>: the pull request holds a merge fact, so the merge stands and no closure was stored` | 409 `CLOSURE_MERGED`. A merge fact outranks a closure. The sweep still counts the closure as sent | None |
+| `costroid: closure <id>, pull request <number> of <repo>: withdrawn, because the pull request is open again` | The pull request was reopened after its close, so its cost is pending again | None |
+| `costroid: closure <id>, pull request <number> of <repo>: the platform holds no such closure, so there was nothing to withdraw` | 404 `CLOSURE_NOT_FOUND`: another run withdrew it first | None |
+| `costroid: sweep <id> of <repo>: every pull request closed without a merge from <from> to <to> is sent, stored as <grade>` | The platform stored the sweep. Its merged share now covers that span | None |
+| `costroid: no sweep was sent, because a closure or a withdrawal was not stored: the job sends it when it runs again` | A closure or a withdrawal was refused, and a line above says why. A sweep would claim a span the platform does not hold whole | Fix the refusal above, then run the job again |
+| `costroid: no sweep was sent, because the lists of pull requests cover no time` | A list stopped at GitHub's bound so near the run's start that no span is left | Run the job more often |
+| `costroid: warning: the list of <state> pull requests stopped at <count>, so the sweep covers from <instant>` | `merged` reads at most 1,000 pull requests of each list. More than that changed in the span, so the sweep starts a second after the oldest one read | None if the job runs daily. Otherwise run it more often |
+| `costroid: --dry-run printed <count> closures and sent none` | `--dry-run` printed each closure's id and document. A withdrawal needs the platform's answer, so none is printed | None |
+| `costroid: Costroid Platform refused <closure>: <status> <code>. <meaning>. Nothing was stored` | 401, 403, 409 or 422, with the meaning `integration/v0.9` gives the code. `<closure>` names the closure, its withdrawal, the list of closures or the sweep. The command exits 1 | Read the meaning. The contract's [refusals of a closure](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure) list each code |
+| `costroid: warning: Costroid Platform refused <closure>: <status> <code>. Nothing in it is wrong: run this job again once the plan allows writes` | 402 `PLAN_WRITES_REFUSED`. Nothing was stored. The command exits 0 | Run the job again once the plan allows writes |
+| `costroid: warning: Costroid Platform refused <closure>: <status> <code>. The tenant holds no binding of <installation>: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again` | 409 `INSTALLATION_NOT_BOUND`. The command exits 0 | Add [`recipes/github-connect.yml`](../recipes/github-connect.yml), then run the job again |
+| `costroid: the list of closures Costroid Platform answered is not the contract's ClosureList: <error>` | `GET /closures` answered 200 with a body that is not a list of closures. Nothing was withdrawn or sent. The command exits 125 | Check that `--platform-url` names Costroid Platform, not a proxy's page |
+| `costroid: ask GitHub for the <state> pull requests: <error>` | GitHub refused the list, or could not be reached. The merge facts were sent, and no closure was. The command exits 125 | Give the job `pull-requests: read`, then run it again |
+| `costroid: --since takes a day as YYYY-MM-DD, not <value>` | `--since` names the first day a sweep reads. The command exits 2 | Pass a day such as `2026-09-01` |
+| `costroid: --since <day> is not before now` | A sweep reads from that day to now | Pass an earlier day |
+| `costroid: --since <day> is more than <count> days back, the longest span a sweep states` | `integration/v0.9` takes a sweep of at most 400 days | Pass a later day. Run it twice, a year apart, for longer |
 
 ## Writing rows for another tool
 
