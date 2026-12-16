@@ -28,12 +28,20 @@ sources:
     retrieved: 2026-12-15
     for: a load balancer is billed for each hour or partial hour it runs, and capacity units for what it serves
     quote: "Each partial Application Load Balancer hour used is billed as a full hour."
+  - url: https://aws.amazon.com/elasticloadbalancing/pricing/
+    retrieved: 2026-12-15
+    for: a gateway load balancer's hours are billed for each Availability Zone it is in, as the page's Gateway Load Balancer example adds its hourly charge once for each zone; the application and network load balancers' examples bill one hourly charge for each load balancer
+    quote: "per Availability Zone, the total Gateway Load Balancer costs are"
 location: location_of_subnets("subnets", "subnet_mapping[].subnet_id")
 usage:
   capacity_unit_hours:
     kind: number
     unit: capacity unit-hours
     description: The capacity unit-hours the load balancer uses in a month above any it reserves, LCUs for an application load balancer, NLCUs for a network one and GLCUs for a gateway one. An average of 2 for a 744-hour month is 1488.
+  availability_zones:
+    kind: number
+    unit: zones
+    description: The Availability Zones of a gateway load balancer whose subnets the plan does not tell, each billed its own hours.
 not_priced:
   - name: data transfer
     reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
@@ -47,7 +55,7 @@ components:
       operation: '"LoadBalancing:" + {"application": "Application", "network": "Network", "gateway": "Gateway"}[attr("load_balancer_type", "application")]'
     where_ends:
       usageType: '"LoadBalancerUsage"'
-    quantity: month_hours()
+    quantity: 'attr("load_balancer_type", "application") != "gateway" ? month_hours() : zones_of_subnets("subnets", "subnet_mapping[].subnet_id") > 0 ? month_hours() * zones_of_subnets("subnets", "subnet_mapping[].subnet_id") : month_hours() * usage("availability_zones")'
   - name: capacity units
     service: AWSELB
     class: ondemand

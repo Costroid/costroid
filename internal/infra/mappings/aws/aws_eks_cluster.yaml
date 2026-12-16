@@ -32,6 +32,14 @@ sources:
     retrieved: 2026-12-15
     for: a cluster whose policy is STANDARD is upgraded at the end of standard support, so it pays no extended support
     quote: "If you disable extended support, your cluster will be auto upgraded at the end of standard support."
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
+    retrieved: 2026-12-15
+    for: extended support is billed for each cluster hour from the start of the day standard support ends, so a month is billed only its hours from then on
+    quote: "Billing for extended support starts at the beginning of the day that the version reaches end of standard support, in the UTC+0 timezone."
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/kubernetes-versions.html
+    retrieved: 2026-12-15
+    for: extended support is a cost for each cluster hour
+    quote: "Extended support allows you to stay at a specific Kubernetes version for longer at an additional cost per cluster hour."
   - url: https://docs.aws.amazon.com/eks/latest/APIReference/API_ControlPlaneScalingConfig.html
     retrieved: 2026-12-15
     for: the tiers a control plane scales to
@@ -60,7 +68,7 @@ not_priced:
     when: 'attr("upgrade_policy[0].support_type", "EXTENDED") == "EXTENDED" && attr("outpost_config", []).size() == 0 && attr("version", "latest") != "latest" && !(attr("version", "latest") in table("standard_support_ends"))'
     reason: The version is not in the table of support dates this release holds, so whether the cluster pays for extended support is not known.
   - name: support after extended support
-    when: 'attr("version", "latest") in table("extended_support_ends") && at() >= timestamp(table("extended_support_ends")[attr("version", "latest")])'
+    when: 'attr("version", "latest") in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[attr("version", "latest")])) > 0'
     reason: The version's extended support has ended, and AWS upgrades such a cluster to a version it supports, whose fee the plan does not state.
   - name: auto mode
     when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false)'
@@ -85,12 +93,12 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'attr("outpost_config", []).size() == 0 && attr("upgrade_policy[0].support_type", "EXTENDED") == "EXTENDED" && attr("version", "latest") in table("standard_support_ends") && at() >= timestamp(table("standard_support_ends")[attr("version", "latest")]) && at() < timestamp(table("extended_support_ends")[attr("version", "latest")])'
+    when: 'attr("outpost_config", []).size() == 0 && attr("upgrade_policy[0].support_type", "EXTENDED") == "EXTENDED" && attr("version", "latest") in table("standard_support_ends") && month_hours_from(timestamp(table("standard_support_ends")[attr("version", "latest")])) > month_hours_from(timestamp(table("extended_support_ends")[attr("version", "latest")]))'
     where:
       operation: '"ExtendedSupport"'
     where_ends:
       usageType: '"AmazonEKS-Hours:extendedSupport"'
-    quantity: month_hours()
+    quantity: month_hours_from(timestamp(table("standard_support_ends")[attr("version", "latest")])) - month_hours_from(timestamp(table("extended_support_ends")[attr("version", "latest")]))
   - name: control plane tier
     service: AmazonEKS
     class: ondemand

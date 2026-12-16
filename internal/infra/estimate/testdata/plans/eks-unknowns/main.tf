@@ -90,7 +90,7 @@ resource "aws_eks_cluster" "local" {
 resource "aws_eks_cluster" "upgraded" {
   name     = "upgraded"
   role_arn = "arn:aws:iam::000000000000:role/eks"
-  version  = "1.34"
+  version  = "1.35"
   vpc_config {
     subnet_ids = ["subnet-00000000000000001", "subnet-00000000000000002"]
   }

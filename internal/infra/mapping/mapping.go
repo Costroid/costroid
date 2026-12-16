@@ -411,6 +411,10 @@ const (
 	locationFunction   = "location"
 	regionFunction     = "region"
 	monthHoursFunction = "month_hours"
+	// month_hours_from(t) is the hours of the month priced at or after t:
+	// all of them for a t before the month, none for one after it, and a
+	// partial hour as a whole one, as AWS bills it.
+	monthHoursFrom = "month_hours_from"
 	// table(name) is a table the file states, as a map of texts, and at()
 	// the moment the estimate prices, as a timestamp.
 	tableFunction = "table"
@@ -429,6 +433,10 @@ const (
 	subnetsFunction = "location_of_subnets"
 	subnetsKnown    = "location_subnets_known"
 	subnetsZone     = "location_subnets_zone"
+	// zones_of_subnets(path, ...) counts the zones of the subnets the paths
+	// name, 0 when the plan does not tell each one's zone.
+	zonesFunction = "zones_of_subnets"
+	zonesCount    = "subnets_zone_count"
 )
 
 // attrKinds are the function attr becomes for each kind of attribute the
@@ -456,6 +464,7 @@ func environment(paths map[string]string, usage map[string]UsageKey, tables map[
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
 			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
 			cel.GlobalVarArgMacro(subnetsFunction, subnetsMacro(paths)),
+			cel.GlobalVarArgMacro(zonesFunction, zonesMacro(paths)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
 		cel.Function(tableOf,
@@ -464,6 +473,8 @@ func environment(paths map[string]string, usage map[string]UsageKey, tables map[
 			cel.Overload("at", nil, cel.TimestampType, cel.LateFunctionBinding())),
 		cel.Function(subnetsKnown,
 			cel.Overload("location_subnets_known_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(zonesCount,
+			cel.Overload("subnets_zone_count_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(subnetsZone,
 			cel.Overload("location_subnets_zone_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("location_subnets_zone_paths_default", []*cel.Type{cel.ListType(cel.StringType), cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
@@ -483,6 +494,8 @@ func environment(paths map[string]string, usage map[string]UsageKey, tables map[
 			cel.Overload("region", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(monthHoursFunction,
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(monthHoursFrom,
+			cel.Overload("month_hours_from_timestamp", []*cel.Type{cel.TimestampType}, cel.IntType, cel.LateFunctionBinding())),
 	}
 	for _, kind := range slices.Sorted(maps.Keys(attrKinds)) {
 		f := attrKinds[kind]
@@ -604,20 +617,9 @@ func tableMacro(tables map[string]Table) cel.MacroFactory {
 // Local Zone of the region.
 func subnetsMacro(paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		if len(args) == 0 {
-			return nil, eh.NewError(0, subnetsFunction+" takes the paths that name subnets")
-		}
-		var list []ast.Expr
-		for n := range args {
-			path, err := literal(eh, subnetsFunction, args[n:])
-			if err != nil {
-				return nil, err
-			}
-			kind, ok := paths[path]
-			if !ok || kind != "string" && kind != "list" {
-				return nil, eh.NewError(args[n].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that names subnets", path))
-			}
-			list = append(list, eh.NewLiteral(types.String(path)))
+		list, err := subnetPaths(eh, paths, subnetsFunction, args)
+		if err != nil {
+			return nil, err
 		}
 		all := func() ast.Expr {
 			copied := make([]ast.Expr, len(list))
@@ -634,6 +636,44 @@ func subnetsMacro(paths map[string]string) cel.MacroFactory {
 				eh.NewCall(zoneLocation, eh.NewCall(subnetsZone, all(), eh.NewCall(regionFunction))),
 				eh.NewCall(regionFunction))), nil
 	}
+}
+
+// zonesMacro turns zones_of_subnets(path, ...) into subnets_zone_count of
+// the paths, each checked as location_of_subnets checks its own. A
+// quantity billed for each zone counts them, and falls back to a usage key
+// when the count is 0:
+//
+//	zones_of_subnets("subnets") > 0 ? month_hours() * zones_of_subnets("subnets")
+//	: month_hours() * usage("availability_zones")
+func zonesMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		list, err := subnetPaths(eh, paths, zonesFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		return eh.NewCall(zonesCount, eh.NewList(list...)), nil
+	}
+}
+
+// subnetPaths checks that each argument is a literal path the provider's
+// schema defines as a text or a list, and answers them as literals.
+func subnetPaths(eh parser.ExprHelper, paths map[string]string, name string, args []ast.Expr) ([]ast.Expr, *common.Error) {
+	if len(args) == 0 {
+		return nil, eh.NewError(0, name+" takes the paths that name subnets")
+	}
+	var list []ast.Expr
+	for n := range args {
+		path, err := literal(eh, name, args[n:])
+		if err != nil {
+			return nil, err
+		}
+		kind, ok := paths[path]
+		if !ok || kind != "string" && kind != "list" {
+			return nil, eh.NewError(args[n].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that names subnets", path))
+		}
+		list = append(list, eh.NewLiteral(types.String(path)))
+	}
+	return list, nil
 }
 
 // compile checks an expression and makes its program. Its type must be want,
@@ -776,8 +816,21 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
+		monthHoursFrom: func(_ string, args ...ref.Val) ref.Val {
+			return types.Int(MonthHoursFrom(e.in.At, args[0].(types.Timestamp).Time))
+		},
 		tableOf: func(_ string, args ...ref.Val) ref.Val {
 			return e.m.tables[string(args[0].(types.String))]
+		},
+		zonesCount: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.Subnets == nil {
+				return types.Int(0)
+			}
+			zones, known := e.in.Subnets(listTexts(args[0])...)
+			if !known {
+				return types.Int(0)
+			}
+			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},
 		subnetsKnown: func(_ string, args ...ref.Val) ref.Val {
 			_, ok := e.subnetZone(args[0])
@@ -791,7 +844,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 				e.failed = "the plan does not tell the zone of the subnets, and the mapping gives no default"
 				return errStop
 			}
-			e.degrade(DefaultedAttribute, fmt.Sprintf("the zone of %s defaulted to %s", strings.Join(listTexts(args[0]), " and "), written(args[1])))
+			e.degrade(DefaultedAttribute, fmt.Sprintf("the zone of the subnets defaulted to %s", written(args[1])))
 			return args[1]
 		},
 	}
@@ -866,6 +919,22 @@ func listTexts(v ref.Val) []string {
 // localZone matches an Availability Zone of a Local Zone, as
 // eu-central-1-ist-1a, whose prices AWS states as a location of their own.
 var localZone = regexp.MustCompile(`^([a-z]+-[a-z]+-[0-9]+)-([a-z]+-[0-9]+)[a-z]$`)
+
+// MonthHoursFrom is the hours of the UTC month at holds that fall at or
+// after from, a partial hour counted whole.
+func MonthHoursFrom(at, from time.Time) int {
+	at = at.UTC()
+	start := time.Date(at.Year(), at.Month(), 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 1, 0)
+	switch {
+	case !from.After(start):
+		return int(end.Sub(start) / time.Hour)
+	case !from.Before(end):
+		return 0
+	}
+	left := end.Sub(from)
+	return int((left + time.Hour - 1) / time.Hour)
+}
 
 // LocalZone answers the location of a zone of a Local Zone, as
 // eu-central-1-ist-1 of eu-central-1-ist-1a, and the region it belongs to.

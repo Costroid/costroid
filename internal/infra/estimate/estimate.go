@@ -83,10 +83,20 @@ type LeftOut struct {
 	// Reason says why. A part whose quantity no one gave states its unit
 	// price, as "USD 0.045 per unit GB", so the person can weigh it.
 	Reason string
+	// Missing, for a part whose quantity no one gave, is the usage key that
+	// would give it and the part's unit price.
+	Missing *Missing
 
 	// starts is when the part's price starts, when the moment priced is
 	// before it.
 	starts time.Time
+}
+
+// Missing is a part's usage key and its price, when the part was left out
+// for want of the key's value.
+type Missing struct {
+	Key, Currency, Unit string
+	UnitPrice           decimal.Decimal
 }
 
 // providers maps a plan's provider source to the price bundle's provider.
@@ -283,6 +293,8 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		priced, left := leave(refusal.Reason)
 		left.starts = *refusal.Starts
 		return priced, left
+	case errors.As(err, &refusal) && refusal.Kind == prices.NoMatch:
+		return leave(fmt.Sprintf("in the prices of %s in %s, %s, so the price list sells no such part there", part.Service, location, refusal.Reason))
 	case errors.As(err, &refusal):
 		return leave(refusal.Reason)
 	case err != nil:
@@ -302,7 +314,9 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave(fmt.Sprintf("price %s: %v", row.SkuPriceId, err))
 	}
 	if part.NotSet != "" {
-		return leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
+		_, left := leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
+		left.Missing = &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
+		return Priced{}, left
 	}
 	cost := unitPrice.Mul(part.Quantity)
 	if part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {

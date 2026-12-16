@@ -86,7 +86,7 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 		"USD " + recordedTotal,
 		"Infrastructure, estimated: USD ",
 		"from `infrastructure`.",
-		"Rows by quality: complete 3, assumed_usage 2.",
+		"Rows by quality: complete 2, assumed_usage 1, defaulted_attribute 2.",
 		"The agent figure and these infrastructure figures are not added together",
 	} {
 		if !strings.Contains(report.comment, want) {

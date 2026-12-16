@@ -1,11 +1,10 @@
 package estimate
 
 import (
-	"fmt"
+	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
@@ -16,27 +15,30 @@ import (
 
 // TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices builds, for each
 // golden, a bundle of only the groups Needs names, and holds the estimate
-// from it to the estimate from the whole fixture bundle: every part priced at
-// the same price and quantity, and every part left out still left out. Only
-// the quality of a part whose zone the plan does not tell may differ, since
-// a bundle of a plan's needs holds a Local Zone only where the plan names one.
+// from it to the estimate from the whole fixture bundle: the same summary,
+// quality included, and the same rows byte for byte, but for the bundle's
+// id and its manifest's SHA-256, which name the bundle the rows came from:
+// the rows are written with the whole bundle's.
 func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		t.Run(filepath.Base(dir), func(t *testing.T) {
-			whole, _ := f.run(t, dir)
+			whole, data := f.run(t, dir)
 			p, file := readGolden(t, dir)
 			needs, _, err := Needs(p, f.mappings, file, estimatetest.At)
 			if err != nil {
 				t.Fatal(err)
 			}
-			only := map[[2]string]bool{}
+			only, localZonesOf := map[[2]string]bool{}, map[[2]string]bool{}
 			var services, regions []string
 			for _, need := range needs {
 				if need.Provider != "aws" || need.Class != prices.ClassOnDemand {
 					t.Fatalf("a golden needs %+v", need)
 				}
 				only[[2]string{need.Service, need.Location}] = true
+				if need.LocalZones {
+					localZonesOf[[2]string{need.Service, need.Location}] = true
+				}
 				services, regions = append(services, need.Service), append(regions, need.Location)
 			}
 			if len(needs) == 0 {
@@ -47,7 +49,7 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 				}
 				return
 			}
-			bundle, err := prices.Open(estimatetest.BundleOf(t, slices.Compact(slices.Sorted(slices.Values(services))), slices.Compact(slices.Sorted(slices.Values(regions))), only), nil)
+			bundle, err := prices.Open(estimatetest.BundleOf(t, slices.Compact(slices.Sorted(slices.Values(services))), slices.Compact(slices.Sorted(slices.Values(regions))), only, localZonesOf), nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -55,29 +57,15 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, want := priced(built), priced(whole); got != want {
+			if got, want := summary(built), summary(whole); got != want {
 				t.Errorf("from the plan's needs:\n%s\nfrom the whole bundle:\n%s", got, want)
+			}
+			built.BundleID, built.ManifestSHA256 = whole.BundleID, whole.ManifestSHA256
+			if got, want := rowsOf(t, built, data), rowsOf(t, whole, data); !bytes.Equal(got, want) {
+				t.Errorf("the rows from the plan's needs differ:\n%s\nfrom the whole bundle:\n%s", got, want)
 			}
 		})
 	}
-}
-
-// priced is each resource's parts as their prices and quantities, and the
-// parts left out, without their quality.
-func priced(r *Result) string {
-	var b strings.Builder
-	for _, resource := range r.Sorted() {
-		fmt.Fprintf(&b, "%s unsupported=%t\n", resource.Address, resource.Unsupported != "")
-		for _, side := range [][]Priced{resource.Before, resource.After} {
-			for _, part := range side {
-				fmt.Fprintf(&b, "  %s %s %s x %s = %s\n", part.Component, part.SkuPriceID, part.UnitPrice, part.Quantity, part.Cost)
-			}
-		}
-		for _, left := range resource.LeftOut {
-			fmt.Fprintf(&b, "  left out %s\n", left.Component)
-		}
-	}
-	return b.String()
 }
 
 func readGolden(t *testing.T, dir string) (*plan.Plan, *usage.File) {
@@ -102,9 +90,9 @@ func readGolden(t *testing.T, dir string) (*plan.Plan, *usage.File) {
 // TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames reads the groups
 // two plans need. The load balancers of lb-typical need Elastic Load
 // Balancing in Frankfurt and, for the one on a subnet in Istanbul, there.
-// The minimal plan's instance needs EC2 in Frankfurt alone, until the plan
-// also makes a subnet in Istanbul: the instance's zone could then be there,
-// so EC2 in Istanbul is needed too.
+// The minimal plan's instance states no zone, so it needs EC2 in Frankfurt
+// and the region's Local Zones, which tell whether its zone could change
+// its price. A subnet of the plan in Istanbul needs EC2 there by name.
 func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	f := newFixture(t)
 	needs := func(p *plan.Plan, file *usage.File) []string {
@@ -115,7 +103,11 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 		}
 		var got []string
 		for _, need := range found {
-			got = append(got, need.Service+" "+need.Location)
+			text := need.Service + " " + need.Location
+			if need.LocalZones {
+				text += " and its Local Zones"
+			}
+			got = append(got, text)
 		}
 		return got
 	}
@@ -130,7 +122,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 
 	minimal := readDocument(t, filepath.Join("testdata", "plans", "minimal"))
 	p, file = readGolden(t, filepath.Join("testdata", "plans", "minimal"))
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones"}; !slices.Equal(got, want) {
 		t.Errorf("minimal needs %q, want %q", got, want)
 	}
 	var edge map[string]any
@@ -146,7 +138,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("minimal with a subnet in Istanbul needs %q, want %q", got, want)
 	}
 }
@@ -157,7 +149,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 // every region it names.
 func TestABuildForAPlanReadsOnlyThePairsItNeeds(t *testing.T) {
 	only := map[[2]string]bool{{"AWSELB", "eu-central-1"}: true, {"AmazonEC2", "eu-central-1-ist-1"}: true}
-	bundle, err := prices.Open(estimatetest.BundleOf(t, []string{"AWSELB", "AmazonEC2"}, []string{"eu-central-1", "eu-central-1-ist-1"}, only), nil)
+	bundle, err := prices.Open(estimatetest.BundleOf(t, []string{"AWSELB", "AmazonEC2"}, []string{"eu-central-1", "eu-central-1-ist-1"}, only, nil), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

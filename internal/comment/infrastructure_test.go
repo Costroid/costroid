@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
@@ -124,7 +125,7 @@ func TestEveryProjectInTheFileIsCounted(t *testing.T) {
 func TestCommentWithoutInfrastructureRowsIsUnchanged(t *testing.T) {
 	compared := 0
 	for name, input := range goldenStates(t) {
-		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateUnavailable != nil {
+		if len(input.Ledger.Infrastructure.Figures) > 0 || input.EstimateNote != nil {
 			continue
 		}
 		body, err := CommentWithLifetime(input, input.Lifetime)
@@ -263,5 +264,73 @@ func TestTheVerdictReadsTheSameWithOrWithoutEstimates(t *testing.T) {
 	}
 	if alone.Rows != both.Rows || len(alone.Currencies) != len(both.Currencies) || alone.Currencies[0].ListCost.Cmp(both.Currencies[0].ListCost) != 0 {
 		t.Errorf("the estimate reached the usage: %+v, against %+v", both, alone)
+	}
+}
+
+// TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices lists, under the
+// infrastructure figures, each part a note says was left out for want of a
+// usage key, with the key and, when amounts are shown, its unit price, then
+// how many more the log names. One part reads as docs/infrastructure.md
+// shows it. Withheld, the list names no price.
+func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
+	parts := make([]focusfile.MissingPart, 7)
+	for n := range parts {
+		parts[n] = focusfile.MissingPart{Resource: "aws_lb.web", Part: "capacity units", Key: "capacity_unit_hours", Currency: "USD", UnitPrice: "0.0101", Unit: "LCU-Hours"}
+	}
+	note := focusfile.LeftOut(estimateSource, parts)
+	input := withEstimate(t, realInput(t), twoCurrencies)
+	input.EstimateNote = &note
+	body, err := Comment(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := "- `aws_lb.web`, capacity units: `capacity_unit_hours`, at USD 0.0101 per `LCU-Hours`.\n"
+	if !strings.Contains(body, missingLead+"\n\n") || strings.Count(body, line) != focusfile.MaxMissing ||
+		!strings.Contains(body, "2 more parts are left out the same way, and the estimate's log names each.") {
+		t.Errorf("the list reads:\n%s", readable(body))
+	}
+	one := focusfile.LeftOut(estimateSource, parts[:1])
+	input.EstimateNote = &one
+	if body, err = Comment(input); err != nil {
+		t.Fatal(err)
+	}
+	place := docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan in the action", Language: "markdown"}
+	if shown := docstest.At(t, "../..", place)[0]; !strings.Contains(body, shown) {
+		t.Errorf("docs/infrastructure.md shows\n%s\nand the comment reads:\n%s", shown, readable(body))
+	}
+	input.Amounts = AmountsOff
+	if body, err = Comment(input); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(body, "- `aws_lb.web`, capacity units: `capacity_unit_hours`.\n") || strings.Contains(body, "0.0101") {
+		t.Errorf("the withheld list reads:\n%s", readable(body))
+	}
+	if strings.Contains(body, "not available") {
+		t.Errorf("a note of parts left out says the estimate is not available:\n%s", readable(body))
+	}
+}
+
+// TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence renders the note of
+// each reason on the closed list, and finds that reason's sentence, and only
+// a missing file's names a fork.
+func TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence(t *testing.T) {
+	seen := map[string]bool{}
+	for _, reason := range []string{focusfile.ReasonNoFile, focusfile.ReasonNotAPlanFile, focusfile.ReasonPlanUnreadable, focusfile.ReasonNoTerraform,
+		focusfile.ReasonShowFailed, focusfile.ReasonNoPriceBundle, focusfile.ReasonPricesNotBuilt, focusfile.ReasonNothingPriced} {
+		note := focusfile.NotAvailableFor(estimateSource, reason)
+		input := realInput(t)
+		input.EstimateNote = &note
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := "Infrastructure estimate: not available (" + note.Sentence() + ")."
+		if note.Sentence() == "" || seen[note.Sentence()] || !strings.Contains(body, line) {
+			t.Errorf("%s: the comment reads:\n%s", reason, readable(body))
+		}
+		seen[note.Sentence()] = true
+		if strings.Contains(note.Sentence(), "fork") != (reason == focusfile.ReasonNoFile) {
+			t.Errorf("%s: %q", reason, note.Sentence())
+		}
 	}
 }

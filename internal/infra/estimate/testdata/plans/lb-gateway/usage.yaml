@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_lb:
+    capacity_unit_hours: 1488
+  aws_lb.stated:
+    availability_zones: 3

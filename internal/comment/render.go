@@ -278,11 +278,12 @@ type Input struct {
 	// of the pull request's own, nil for a report on the pull request's own
 	// rows. One that names no run or no calendar date is dropped.
 	Recorded *Recorded
-	// EstimateUnavailable is the note ingest-run --optional left beside the
-	// rows when the estimate it was given was not there, nil when it left
-	// none. Its reason is from a closed list. The machine block states it
-	// among its estimates.
-	EstimateUnavailable *focusfile.Unavailable
+	// EstimateNote is the note left beside the rows: that an estimate the
+	// workflow named was not available, for a reason from a closed list,
+	// which the machine block states among its estimates; or the parts an
+	// estimate left out for want of their quantities, which the comment
+	// lists. nil when there is none.
+	EstimateNote *focusfile.EstimateNote
 	// ReceiptsAsked says the workflow asked for receipts, so a pull request
 	// whose author posted none says so. Receipt is the receipt the author
 	// posted, read or refused, nil for none. It is one line on each surface
@@ -673,6 +674,7 @@ func (i Input) view() view {
 		CheckRunID:     i.CheckRunID,
 	}
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns)
+	result.Infrastructure.withMissing(i.EstimateNote, shown)
 	// An estimate that was not there is named in the label only when no
 	// infrastructure figure stands beside it.
 	estimate := "infrastructure estimate"

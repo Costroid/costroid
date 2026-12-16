@@ -1,0 +1,184 @@
+package focusfile
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+// MaxEstimateNoteBytes bounds the note a reader takes. A note that the
+// estimate is not available is under 100 bytes, and one of parts left out
+// at most about 2 KiB.
+const MaxEstimateNoteBytes = 8192
+
+// The values the note's estimate field takes: the estimate is not
+// available, or it left parts out for want of their quantities.
+const (
+	notAvailable = "not_available"
+	partsLeftOut = "left_out"
+)
+
+// MaxMissing bounds the parts a note of parts left out names; More counts
+// the rest.
+const MaxMissing = 5
+
+// The reasons an estimate is not available. ReasonNoFile is the file's or
+// the plan's absence; the others are the action's, for a plan it could not
+// read or price.
+const (
+	ReasonNoFile         = "no_file"
+	ReasonNotAPlanFile   = "not_a_plan_file"
+	ReasonPlanUnreadable = "plan_unreadable"
+	ReasonNoTerraform    = "no_terraform"
+	ReasonShowFailed     = "show_failed"
+	ReasonNoPriceBundle  = "no_price_bundle"
+	ReasonPricesNotBuilt = "prices_not_built"
+	ReasonNothingPriced  = "nothing_priced"
+)
+
+// reasonSentences are the reasons a note can state, each with the words the
+// comment and the job log print for it. The list is closed, so a note never
+// carries text of its own to the comment.
+var reasonSentences = map[string]string{
+	ReasonNoFile:         "the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret",
+	ReasonNotAPlanFile:   "the plan the workflow names is neither terraform show -json output nor a saved plan file",
+	ReasonPlanUnreadable: "Costroid could not read the plan or its usage file, as the job log says",
+	ReasonNoTerraform:    "the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it",
+	ReasonShowFailed:     "terraform show -json could not read the saved plan, as the job log says",
+	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
+	ReasonPricesNotBuilt: "the prices could not be built from AWS's price list, and the cache kept none",
+	ReasonNothingPriced:  "no resource of the plan is one Costroid prices yet, as the job log says",
+}
+
+// Reason says whether a reason is on the closed list.
+func Reason(reason string) bool {
+	_, ok := reasonSentences[reason]
+	return ok
+}
+
+// EstimateNote is the note left beside the rows for the report: that an
+// estimate the workflow named is not available, and why, or the parts
+// infra estimate left out for want of a quantity, each with its unit price.
+// The agent's job writes it, so a reader takes a reason from the closed list,
+// a source that passes CheckSource, parts whose every field reads in its one
+// form, and nothing else.
+type EstimateNote struct {
+	Estimate string `json:"estimate"`
+	Reason   string `json:"reason,omitempty"`
+	Source   string `json:"source"`
+	// Missing names the first MaxMissing parts left out for want of a
+	// usage key's value, and More counts the rest.
+	Missing []MissingPart `json:"left_out,omitempty"`
+	More    int           `json:"more,omitempty"`
+}
+
+// MissingPart is a part an estimate left out because no one gave its
+// quantity: the resource, the part, the usage key that gives it, and the
+// unit price it would be priced at.
+type MissingPart struct {
+	Resource  string `json:"resource"`
+	Part      string `json:"part"`
+	Key       string `json:"usage_key"`
+	Currency  string `json:"currency"`
+	UnitPrice string `json:"unit_price"`
+	Unit      string `json:"unit"`
+}
+
+// Bounds of a missing part's texts: a resource address as an estimate's
+// row names it, and the names of a mapping's parts, keys and units.
+const (
+	maxMissingResource = 256
+	maxMissingName     = 64
+)
+
+var (
+	currencyCode = regexp.MustCompile(`^[A-Z]{3}$`)
+	unitPrice    = regexp.MustCompile(`^(0|[1-9][0-9]{0,11})(\.[0-9]{1,12})?$`)
+	missingName  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._/-]*$`)
+	// partName is a mapping's name for a part: lower-case words, which the
+	// comment shows as words.
+	partName = regexp.MustCompile(`^[a-z0-9]+( [a-z0-9]+)*$`)
+)
+
+// LeftOut is the note of parts an estimate left out for want of their
+// quantities, the first MaxMissing of them named.
+func LeftOut(source string, parts []MissingPart) EstimateNote {
+	note := EstimateNote{Estimate: partsLeftOut, Source: source, Missing: parts}
+	if len(parts) > MaxMissing {
+		note.Missing, note.More = parts[:MaxMissing], len(parts)-MaxMissing
+	}
+	return note
+}
+
+// NotAvailable is the note for a source whose file was not there.
+func NotAvailable(source string) EstimateNote {
+	return NotAvailableFor(source, ReasonNoFile)
+}
+
+// NotAvailableFor is the note for a source whose estimate was not made, for
+// a reason on the closed list.
+func NotAvailableFor(source, reason string) EstimateNote {
+	return EstimateNote{Estimate: notAvailable, Reason: reason, Source: source}
+}
+
+// Sentence is the words for the note's reason.
+func (u EstimateNote) Sentence() string {
+	return reasonSentences[u.Reason]
+}
+
+// ParseEstimateNote reads a note and holds it to the closed list.
+func ParseEstimateNote(data []byte) (EstimateNote, error) {
+	if len(data) > MaxEstimateNoteBytes {
+		return EstimateNote{}, fmt.Errorf("focusfile: the note is over %d bytes", MaxEstimateNoteBytes)
+	}
+	var note EstimateNote
+	if err := json.Unmarshal(data, &note); err != nil {
+		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
+	}
+	switch note.Estimate {
+	case notAvailable:
+		if note.Sentence() == "" {
+			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
+		}
+		if len(note.Missing) > 0 || note.More != 0 {
+			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
+		}
+	case partsLeftOut:
+		if note.Reason != "" || len(note.Missing) == 0 || len(note.Missing) > MaxMissing || note.More < 0 || note.More > 1_000_000 {
+			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
+		}
+		for _, part := range note.Missing {
+			if err := part.check(); err != nil {
+				return EstimateNote{}, fmt.Errorf("focusfile: the note of parts left out: %w", err)
+			}
+		}
+	default:
+		return EstimateNote{}, errors.New("focusfile: the note states no estimate this release knows")
+	}
+	if err := CheckSource(note.Source); err != nil {
+		return EstimateNote{}, fmt.Errorf("focusfile: the note's source %w", err)
+	}
+	return note, nil
+}
+
+// check holds a missing part's fields to their forms.
+func (p MissingPart) check() error {
+	switch {
+	case p.Resource == "" || utf8.RuneCountInString(p.Resource) > maxMissingResource || strings.ContainsAny(p.Resource, "\x00\n\r`"):
+		return errors.New("a part's resource is not an address")
+	case len(p.Part) > maxMissingName || !partName.MatchString(p.Part):
+		return errors.New("a part's name is not one a mapping gives")
+	case len(p.Key) > maxMissingName || !missingName.MatchString(p.Key):
+		return errors.New("a part's usage key is not one a mapping declares")
+	case len(p.Unit) > maxMissingName || !missingName.MatchString(p.Unit):
+		return errors.New("a part's unit is not one a price states")
+	case !currencyCode.MatchString(p.Currency):
+		return errors.New("a part's currency is not an ISO 4217 code")
+	case !unitPrice.MatchString(p.UnitPrice):
+		return errors.New("a part's unit price is not a decimal")
+	}
+	return nil
+}

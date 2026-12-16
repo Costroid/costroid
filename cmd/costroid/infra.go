@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"slices"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -43,7 +44,7 @@ var infraUsage = cli.Page{
 	Usage: []string{
 		"costroid infra estimate --plan FILE --prices DIR [--out rows.jsonl]",
 		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
-		"                        [--source NAME] [--optional]",
+		"                        [--source NAME] [--optional] [--unavailable REASON]",
 		"                        [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
 	},
@@ -61,6 +62,7 @@ var infraUsage = cli.Page{
 		{"--trust-key FILE", "the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
 		{"--optional", "with --out, add no rows and say why when the plan's file is not there"},
+		{"--unavailable REASON", "with --out, read no plan, add no rows and leave the note that the estimate is not available for REASON, as the action does for a plan it cannot read or price"},
 		{"--billing-account ID", "the account the resources are billed to"},
 	}, rowFlagRows),
 	Sections: []cli.Section{
@@ -146,6 +148,7 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	trustKey := set.String("trust-key", "", "")
 	source := set.String("source", focusfile.DefaultSource, "")
 	optional := set.Bool("optional", false, "")
+	unavailable := set.String("unavailable", "", "")
 	billing := set.String("billing-account", os.Getenv(billingAccountVariable), "")
 	rowFlags := addRowFlags(set)
 	if err := parseFlags(set, args, infraUsage, stdout, stderr); err != nil {
@@ -155,7 +158,13 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	switch {
 	case set.NArg() > 0:
 		return mistaken(fmt.Errorf("infra estimate takes no arguments, and was given %q: name the plan with --plan", set.Arg(0)))
-	case *planPath == "" || *pricesDir == "":
+	case *unavailable != "" && *out == "":
+		return mistaken(errors.New("--unavailable says what to add to the rows file, so it needs --out"))
+	case *unavailable != "" && !focusfile.Reason(*unavailable):
+		return mistaken(fmt.Errorf("--unavailable %q is no reason this release knows", *unavailable))
+	case *unavailable != "" && (*planPath != "" || *pricesDir != ""):
+		return mistaken(errors.New("--unavailable reads no plan and no prices, so it takes neither --plan nor --prices"))
+	case *unavailable == "" && (*planPath == "" || *pricesDir == ""):
 		return mistaken(errors.New("infra estimate needs --plan and --prices, such as --plan plan.json --prices prices"))
 	case *optional && *out == "":
 		return mistaken(errors.New("--optional says what to add to the rows file when the plan is not there, so it needs --out"))
@@ -183,11 +192,17 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 			return err
 		}
 	}
+	if *unavailable != "" {
+		note := focusfile.NotAvailableFor(*source, *unavailable)
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
+		writeEstimateNote(flags, note, stderr)
+		return nil
+	}
 	data, err := os.ReadFile(*planPath)
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && *optional:
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no plan at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", *planPath, *out)
-		writeEstimateNote(flags, stderr)
+		writeEstimateNote(flags, focusfile.NotAvailable(*source), stderr)
 		return nil
 	case errors.Is(err, fs.ErrNotExist):
 		return fmt.Errorf("plan %s does not exist: write it with terraform show -json plan.bin > %s, or pass --optional where that step can be skipped", *planPath, *planPath)
@@ -243,6 +258,12 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		printEstimate(stdout, result)
 		return nil
 	}
+	if unmatched, _ := countLeftOut(result); unmatched > 0 && unmatched == len(result.Resources) {
+		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced)
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
+		writeEstimateNote(flags, note, stderr)
+		return nil
+	}
 	ci := readCI(stderr)
 	tags := ci.Tags()
 	if *billing == "" {
@@ -260,7 +281,28 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		return err
 	}
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
+	if missing := missingParts(result); len(missing) > 0 {
+		writeEstimateNote(flags, focusfile.LeftOut(*source, missing), stderr)
+	}
 	return nil
+}
+
+// missingParts are the parts left out for want of a usage key's value, each
+// with its unit price, for the comment's list.
+func missingParts(r *estimate.Result) []focusfile.MissingPart {
+	var parts []focusfile.MissingPart
+	for _, resource := range r.Sorted() {
+		for _, left := range resource.LeftOut {
+			if left.Missing == nil {
+				continue
+			}
+			parts = append(parts, focusfile.MissingPart{
+				Resource: estimate.RowAddress(resource.Address), Part: left.Component, Key: left.Missing.Key,
+				Currency: left.Missing.Currency, UnitPrice: left.Missing.UnitPrice.String(), Unit: left.Missing.Unit,
+			})
+		}
+	}
+	return parts
 }
 
 // readUsage reads the usage file named, or the one in the working directory
@@ -328,8 +370,18 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 	fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
 		comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
 	if unmatched, left := countLeftOut(r); unmatched+left > 0 {
-		fmt.Fprintf(stdout, "%s and %s are left out, and no figure here holds their cost: stderr names each.\n",
-			count(unmatched, "resource", "resources"), count(left, "part", "parts"))
+		var counts []string
+		if unmatched > 0 {
+			counts = append(counts, count(unmatched, "resource", "resources"))
+		}
+		if left > 0 {
+			counts = append(counts, count(left, "part", "parts"))
+		}
+		verb, their, each := "are", "their", "each"
+		if unmatched+left == 1 {
+			verb, their, each = "is", "its", "it"
+		}
+		fmt.Fprintf(stdout, "%s %s left out, and no figure here holds %s cost: stderr names %s.\n", strings.Join(counts, " and "), verb, their, each)
 	}
 }
 

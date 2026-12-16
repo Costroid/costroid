@@ -11,9 +11,12 @@ import (
 )
 
 // Need is one group of prices an estimate of a plan reads: a provider's
-// service in one location, of one class.
+// service in one location, of one class. LocalZones says the estimate reads
+// whether the prices hold a Local Zone of the location, a region, so the
+// Local Zones' prices of the service are needed too.
 type Need struct {
 	Provider, Service, Location, Class string
+	LocalZones                         bool
 }
 
 // Unmapped is a resource of a plan that no mapping prices.
@@ -28,10 +31,12 @@ type Unmapped struct {
 // one gave needs its price, which the estimate states.
 //
 // A subnet of the plan in a Local Zone of a region the plan needs prices in
-// makes the Local Zone's prices of the same services needed too. A resource
-// whose zone the plan does not tell then reads as the estimate reads it, in
-// the region at defaulted_attribute, and one that names a subnet there finds
-// its price, or is left out when the Local Zone sells no such part.
+// makes the Local Zone's prices of the same services needed too, so one
+// that names a subnet there finds its price, or is left out when the Local
+// Zone sells no such part. A resource whose zone the plan does not tell is
+// priced in the region, at defaulted_attribute when the prices hold a Local
+// Zone of it, so its services need the region's Local Zones: the quality
+// is the same as from a bundle of every location.
 func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]Need, []Unmapped, error) {
 	start := time.Date(at.UTC().Year(), at.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
 	hours := int(start.AddDate(0, 1, 0).Sub(start) / time.Hour)
@@ -62,7 +67,11 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 				continue
 			}
 			in := input(p, u, resource, side.object, region, hours, at)
-			in.HasLocalZone = func(region string) bool { return len(localZones[region]) > 0 }
+			asked := false
+			in.HasLocalZone = func(string) bool {
+				asked = true
+				return true
+			}
 			parts, err := m.Evaluate(in)
 			if err != nil {
 				return nil, nil, err
@@ -72,15 +81,17 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 					continue
 				}
 				need := Need{Provider: provider, Service: part.Service, Location: part.Location, Class: part.Class}
-				found[need] = true
+				found[need] = found[need] || asked
 				for _, location := range localZones[part.Location] {
-					found[Need{Provider: provider, Service: part.Service, Location: location, Class: part.Class}] = true
+					zone := Need{Provider: provider, Service: part.Service, Location: location, Class: part.Class}
+					found[zone] = found[zone] || false
 				}
 			}
 		}
 	}
 	needs := make([]Need, 0, len(found))
-	for need := range found {
+	for need, localZones := range found {
+		need.LocalZones = localZones
 		needs = append(needs, need)
 	}
 	slices.SortFunc(needs, func(a, b Need) int {
