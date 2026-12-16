@@ -49,7 +49,7 @@ usage:
     kind: number
     unit: vCPU-Hours
     description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
-location: location("availability_zone")
+location: 'known("availability_zone") ? location("availability_zone") : configured("db_subnet_group_name") ? location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids") : location_of_subnets_via("cluster_identifier", "aws_rds_cluster", "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")'
 tables:
   operations:
     description: The price list's operation for each Aurora engine, which picks the engine's prices.
@@ -114,6 +114,9 @@ not_priced:
   - name: extended support version
     when: 'attr("engine") in table("operations") && !(cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) in table("extended_support_names")) && cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) != attr("engine") + " latest"'
     reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
+  - name: extended support of an unknown version
+    when: 'attr("engine") in table("operations") && (configured("engine_version") ? !known("engine_version") : ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") in ["unresolved", "unknown"]) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    reason: The version is not known until apply, or the cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
   - name: performance insights retention
     when: attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7
     reason: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
@@ -134,6 +137,7 @@ components:
       Instance Type: attr("instance_class")
     where_starts:
       usageType: 'ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora") == "aurora-iopt1" ? "InstanceUsageIOOptimized:" : "InstanceUsage:"'
+    unsold: '(ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora") == "aurora-iopt1" ? "I/O-Optimized " : "") + attr("engine") + " instance of class " + attr("instance_class")'
     quantity: month_hours()
   - name: serverless capacity
     service: AmazonRDS
@@ -145,6 +149,7 @@ components:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: 'ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora") == "aurora-iopt1" ? "Aurora:ServerlessV2IOOptimizedUsage" : "Aurora:ServerlessV2Usage"'
+    unsold: '"Serverless v2 capacity for " + attr("engine")'
     quantity: usage("acu_hours")
   - name: cpu credits
     service: AmazonRDS

@@ -190,45 +190,108 @@ func TestWhereStartsAndKnownReachThePart(t *testing.T) {
 }
 
 // TestLocationOfSubnetsViaAsksForTheOtherResourcesSubnets reads the zone
-// of the subnets of the pool the disk refers to: the reader is asked with
-// the reference first, and a pool it does not tell leaves the region.
+// of the subnets of the pool the disk refers to, or of the network the pool
+// refers to: the reader is asked with the references first, and a pool it
+// does not tell leaves the region.
 func TestLocationOfSubnetsViaAsksForTheOtherResourcesSubnets(t *testing.T) {
-	text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "usage:\n", `location: location_of_subnets_via("pool", "example_pool", "subnets")`+"\nusage:\n", 1)
-	set, err := load(t, text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	m, _ := set.Lookup("example/cloud", "example_disk")
-	for zones, want := range map[string]string{
-		"eu-central-1-ist-1a": "eu-central-1-ist-1",
-		"eu-central-1b":       "eu-central-1",
-		"":                    "eu-central-1",
+	for location, hops := range map[string]string{
+		`location_of_subnets_via("pool", "example_pool", "subnets")`:                               "pool example_pool",
+		`location_of_subnets_via("pool", "example_pool", "network", "example_network", "subnets")`: "pool example_pool network example_network",
 	} {
-		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "eu-central-1",
-			Subnets: func(paths ...string) ([]string, bool) {
-				path, resourceType, rest, ok := Via(paths)
-				if !ok || path != "pool" || resourceType != "example_pool" || strings.Join(rest, ",") != "subnets" {
-					t.Errorf("Subnets(%q)", paths)
-				}
-				if zones == "" {
-					return nil, false
-				}
-				return []string{zones}, true
-			}})
+		text := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "usage:\n", "location: '"+location+"'\nusage:\n", 1)
+		set, err := load(t, text)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if parts[0].Location != want {
-			t.Errorf("subnets in %q: %s, want %s", zones, parts[0].Location, want)
+		m, _ := set.Lookup("example/cloud", "example_disk")
+		for zones, want := range map[string]string{
+			"eu-central-1-ist-1a": "eu-central-1-ist-1",
+			"eu-central-1b":       "eu-central-1",
+			"":                    "eu-central-1",
+		} {
+			parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "eu-central-1",
+				Subnets: func(paths ...string) ([]string, bool) {
+					steps, rest, ok := Via(paths)
+					var got []string
+					for _, hop := range steps {
+						got = append(got, hop.Path, hop.Type)
+					}
+					if !ok || strings.Join(got, " ") != hops || strings.Join(rest, ",") != "subnets" {
+						t.Errorf("Subnets(%q)", paths)
+					}
+					if zones == "" {
+						return nil, false
+					}
+					return []string{zones}, true
+				}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if parts[0].Location != want {
+				t.Errorf("%s, subnets in %q: %s, want %s", location, zones, parts[0].Location, want)
+			}
 		}
 	}
 	for fields, want := range map[string]string{
-		`location_of_subnets_via("pool", "example_pool", "width")`:   "no text or list attribute width that names subnets",
-		`location_of_subnets_via("pool", "example_pool")`:            "takes a path, the type it refers to, and the paths of that type that name subnets",
-		`location_of_subnets_via("size", "example_pool", "subnets")`: "no text attribute size that refers to a resource",
+		`location_of_subnets_via("pool", "example_pool", "width", "example_network", "subnets")`: "no text attribute width that refers to a resource",
+		`location_of_subnets_via("pool", "example_pool", "width")`:                               "no text or list attribute width that names subnets",
+		`location_of_subnets_via("pool", "example_pool")`:                                        "takes a path, the type it refers to, and the paths of that type that name subnets",
+		`location_of_subnets_via("size", "example_pool", "subnets")`:                             "no text attribute size that refers to a resource",
 	} {
 		bad := strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`), "usage:\n", "location: '"+fields+"'\nusage:\n", 1)
 		if _, err := load(t, bad); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", fields, err, want)
+		}
+	}
+}
+
+// TestRefStateAndConfiguredTellWhatThePlanSays: ref_state tells a reference
+// the plan does not resolve, an attribute set to a value not known until
+// apply, one left to the provider and one known; configured tells whether
+// the resource's own configuration sets an attribute. Neither lowers the
+// part's quality.
+func TestRefStateAndConfiguredTellWhatThePlanSays(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'ref_state("pool", "example_pool", "tier")', Size: 'configured("pool") ? "set" : "not set"'}`, `quantity: "1"`)
+	resolved := func(object plan.Object) func(string, string) (plan.Object, bool) {
+		return func(string, string) (plan.Object, bool) { return object, true }
+	}
+	unresolved := func(string, string) (plan.Object, bool) { return plan.Object{}, false }
+	configured := func(path, resourceType, name string) bool {
+		if path != "pool" || resourceType != "example_pool" || name != "tier" {
+			t.Errorf("RefConfigured(%q, %q, %q)", path, resourceType, name)
+		}
+		return true
+	}
+	for _, tc := range []struct {
+		name          string
+		referenced    func(string, string) (plan.Object, bool)
+		refConfigured func(string, string, string) bool
+		set           func(string) bool
+		state, size   string
+	}{
+		{"no reader", nil, nil, nil, "unresolved", "not set"},
+		{"not resolved", unresolved, configured, nil, "unresolved", "not set"},
+		{"known", resolved(pool(t, `{"tier": "fast"}`, `{}`)), configured, nil, "known", "not set"},
+		{"set, not known until apply", resolved(pool(t, `{}`, `{"tier": true}`)), configured, nil, "unknown", "not set"},
+		{"left to the provider", resolved(pool(t, `{}`, `{"tier": true}`)), func(string, string, string) bool { return false }, nil, "unset", "not set"},
+		{"not set", resolved(pool(t, `{}`, `{}`)), configured, func(name string) bool { return name == "pool" }, "unset", "set"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referenced: tc.referenced, RefConfigured: tc.refConfigured, Configured: tc.set})
+		if err != nil {
+			t.Fatal(err)
+		}
+		part := parts[0]
+		if part.Quality != Complete || part.Where["Kind"] != tc.state || part.Where["Size"] != tc.size {
+			t.Errorf("%s: quality %s, Kind %q, Size %q; want complete, %q, %q", tc.name, part.Quality, part.Where["Kind"], part.Where["Size"], tc.state, tc.size)
+		}
+	}
+	for fields, want := range map[string]string{
+		`where: {Kind: 'configured("nope") ? "a" : "b"'}`:            "the provider's schema defines no top-level attribute nope",
+		`where: {Kind: 'ref_state("pool", "example_pool", "nope")'}`: "no top-level attribute nope of example_pool",
+		`where: {Kind: 'ref_state("size", "example_pool", "tier")'}`: "no text attribute size that refers to a resource",
+	} {
+		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", fields, err, want)
 		}
 	}

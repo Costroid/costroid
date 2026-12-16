@@ -14,11 +14,26 @@ provider "aws" {
   skip_region_validation      = true
 }
 
-# Aurora MySQL 2 on I/O-Optimized storage, in year 3 of Extended Support,
+# Aurora MySQL 2 on Standard storage, in year 3 of Extended Support.
+resource "aws_rds_cluster" "forum" {
+  engine              = "aurora-mysql"
+  engine_version      = "5.7.mysql_aurora.2.12.4"
+  master_username     = "app"
+  master_password     = "invented-password"
+  skip_final_snapshot = true
+}
+
+resource "aws_rds_cluster_instance" "forum" {
+  cluster_identifier = aws_rds_cluster.forum.id
+  engine             = aws_rds_cluster.forum.engine
+  instance_class     = "db.r7g.large"
+}
+
+# Aurora MySQL 3 on I/O-Optimized storage, which AWS sells from 3.03.1,
 # with a provisioned writer and a Serverless v2 reader.
 resource "aws_rds_cluster" "shop" {
   engine              = "aurora-mysql"
-  engine_version      = "5.7.mysql_aurora.2.12.4"
+  engine_version      = "8.0.mysql_aurora.3.08.0"
   storage_type        = "aurora-iopt1"
   master_username     = "app"
   master_password     = "invented-password"
