@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/plan"
 )
 
@@ -340,6 +341,87 @@ func TestAnInheritedAttributeComesFromTheResourceTheReferenceNames(t *testing.T)
 		text := strings.Replace(testMapping(`where: {Kind: '"ssd"'}`, `quantity: "1"`), "components:", "inherits:\n  "+inherits+"\ncomponents:", 1)
 		if _, err := load(t, text); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", inherits, err, want)
+		}
+	}
+}
+
+// TestUsageWithADefaultAndAReasonIsADefaultedAttribute: a usage key no one
+// gave takes the mapping's default at defaulted_attribute, with its reason,
+// as an autoscaled pool is priced at its least count; a value the usage
+// file gives wins, as assumed usage.
+func TestUsageWithADefaultAndAReasonIsADefaultedAttribute(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'usage("hours", attr("size"), "priced at the size")'`)
+	hours := decimal.FromInt(100)
+	for _, tc := range []struct {
+		usage    map[string]Value
+		quantity string
+		quality  Quality
+		reason   string
+	}{
+		{nil, "3", DefaultedAttribute, "hours defaulted to 3: priced at the size"},
+		{map[string]Value{"hours": {Number: &hours, From: "example_disk"}}, "100", AssumedUsage, "hours is 100, from the usage file's example_disk"},
+	} {
+		part := evaluate(t, m, `{"size": 3}`, `{}`, tc.usage)
+		if part.Quantity.String() != tc.quantity || part.Quality != tc.quality || strings.Join(part.Reasons, "|") != tc.reason {
+			t.Errorf("%v: %s at %s for %q, want %s at %s for %q", tc.usage, part.Quantity, part.Quality, part.Reasons, tc.quantity, tc.quality, tc.reason)
+		}
+	}
+	for quantity, want := range map[string]string{
+		`usage("hours", 1, 2)`:      "found no matching overload",
+		`usage("hours", 1, "", "")`: "undeclared reference to 'usage'",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}
+
+// TestReferredByCountsTheResourcesThatReferToIt prices one unit for each
+// pool the plan says refers to the disk, and none when the plan cannot say
+// whether each one does.
+func TestReferredByCountsTheResourcesThatReferToIt(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'referred_by("example_pool", "network")'`)
+	for _, tc := range []struct {
+		name      string
+		referring func(string, string) (int, bool)
+		want      string
+	}{
+		{"three", func(kind, path string) (int, bool) {
+			return map[bool]int{true: 3}[kind == "example_pool" && path == "network"], true
+		}, "3"},
+		{"not told", func(string, string) (int, bool) { return 0, false }, "the plan does not tell whether each example_pool refers to it through network"},
+		{"no plan", nil, "the plan does not tell which resources of example_pool refer to it through network"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Referring: tc.referring})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := parts[0].Unsupported
+		if got == "" {
+			got = parts[0].Quantity.String()
+		}
+		if got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+	for quantity, want := range map[string]string{
+		`referred_by("example_pool", "width")`: "the provider's schema defines no text attribute width of example_pool that refers to a resource",
+		`referred_by("example_nope", "pool")`:  "schema.json holds no type example_nope",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}
+
+// TestWhereEndingReachesThePart writes the texts a value must end with, and
+// must not, into the part, and an empty text asks nothing.
+func TestWhereEndingReachesThePart(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `where_ending: {productName: 'attr("kind") == "win" ? " Windows" : ""'}`, `where_not_ending: {productName: 'attr("kind") == "win" ? "" : " Windows"'}`, `quantity: "1"`)
+	for tier, want := range map[string][2]string{"win": {" Windows", ""}, "linux": {"", " Windows"}} {
+		part := evaluate(t, m, `{"kind": "`+tier+`"}`, `{}`, nil)
+		if part.WhereEnding["productName"] != want[0] || part.WhereNotEnding["productName"] != want[1] {
+			t.Errorf("%s: ending %q, not ending %q, want %q", tier, part.WhereEnding, part.WhereNotEnding, want)
 		}
 	}
 }

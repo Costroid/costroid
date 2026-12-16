@@ -30,6 +30,13 @@ func items(service, region string, n int) []map[string]any {
 // run builds from server into a new directory, recording each pause.
 func run(t *testing.T, server *azuretest.Server, services, regions []string) (*prices.Manifest, string, []time.Duration, error) {
 	t.Helper()
+	return runNarrowed(t, server, services, regions, nil)
+}
+
+// runNarrowed builds as run does, reading of each service in narrow only
+// the prices its clause matches.
+func runNarrowed(t *testing.T, server *azuretest.Server, services, regions []string, narrow map[string]string) (*prices.Manifest, string, []time.Duration, error) {
+	t.Helper()
 	listening := httptest.NewServer(server)
 	t.Cleanup(listening.Close)
 	out := t.TempDir()
@@ -42,7 +49,7 @@ func run(t *testing.T, server *azuretest.Server, services, regions []string) (*p
 	result, err := Build(context.Background(), Options{
 		Endpoint: listening.URL + "/api/retail/prices", Services: services, Regions: regions, Classes: prices.Classes,
 		Client: listening.Client(), Now: func() time.Time { return time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC) },
-		Sleep: func(_ context.Context, d time.Duration) error { pauses = append(pauses, d); return nil },
+		Sleep: func(_ context.Context, d time.Duration) error { pauses = append(pauses, d); return nil }, Narrow: narrow,
 	}, builder)
 	if err != nil {
 		return nil, out, pauses, err
@@ -232,6 +239,113 @@ func TestAPriceStatedTwiceIsKeptOnceAndOneStatedTwiceWithTwoValuesRefused(t *tes
 	_, _, _, err = run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Invented Service", "westeurope"}: differ}}, []string{"Invented Service"}, []string{"westeurope"})
 	if err == nil || !strings.Contains(err.Error(), "is stated twice, as prices 5 and 1201, with different values") {
 		t.Errorf("a price stated twice with two values gave %v", err)
+	}
+}
+
+// TestOneMeterUnderTwoNamesIsTwoPrices reads one storage meter that Azure
+// states under two meter names, each at its own price, as it states the
+// meter of a blob's read operations and its other operations: two prices,
+// and no price stated twice.
+func TestOneMeterUnderTwoNamesIsTwoPrices(t *testing.T) {
+	stated := items("Storage", "westeurope", 1)
+	stated[0]["meterName"], stated[0]["unitOfMeasure"] = "Read Operations", "10K"
+	other := maps.Clone(stated[0])
+	other["meterName"], other["retailPrice"], other["unitPrice"] = "All Other Operations", json.Number("0.3"), json.Number("0.3")
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: append(stated, other)}}, []string{"Storage"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Storage/westeurope", prices.ClassOnDemand+".parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, row := range rows {
+		got = append(got, row.SkuPriceId+" "+row.UnitPrice+" "+row.PricingUnit)
+	}
+	slices.Sort(got)
+	if m.Sources[0].DuplicateRows != 0 || !slices.Equal(got, []string{
+		"00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/All Other Operations/Consumption/0 0.3 10000 Units",
+		"00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/Read Operations/Consumption/0 0.1000 10000 Units",
+	}) {
+		t.Errorf("one meter under two names gave %q, %d repeated", got, m.Sources[0].DuplicateRows)
+	}
+}
+
+// TestACountOfOperationsKeepsItsCount writes a price per 10,000 or per
+// million operations per that count, and keeps a count per month, whose unit
+// Costroid does not map, with the refusal a lookup gives.
+func TestACountOfOperationsKeepsItsCount(t *testing.T) {
+	stated := items("Storage", "westeurope", 6)
+	for i, unit := range []string{"10K", "1M", "10K/Month"} {
+		stated[2*i]["unitOfMeasure"] = unit
+	}
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated[:5]}}, []string{"Storage"}, []string{"westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Storage/westeurope", prices.ClassOnDemand+".parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := map[string]string{}
+	for _, row := range rows {
+		units[row.ProviderUnit] = row.PricingUnit
+		if row.UnitRefusal != nil {
+			units[row.ProviderUnit] = *row.UnitRefusal
+		}
+	}
+	if !maps.Equal(units, map[string]string{"10K": "10000 Units", "1M": "1000000 Units", "1 Hour": "Hours",
+		"10K/Month": `Azure states the unit "10K/Month", which Costroid does not map to a FOCUS unit`}) {
+		t.Errorf("the units read %q", units)
+	}
+}
+
+// TestAPlansStorageIsReadOnlyForItsDisks narrows Storage as a build for a
+// plan does: the build asks for the disk products alone and keeps no other
+// price, while a build of every price keeps them all.
+func TestAPlansStorageIsReadOnlyForItsDisks(t *testing.T) {
+	stated := items("Storage", "westeurope", 5)
+	for i, product := range []string{"Standard SSD Managed Disks", "General Block Blob v2", "Ultra Disks", "Azure Premium SSD v2", "Ultra Disks Reserved"} {
+		stated[i]["productName"] = product
+	}
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated}}
+	products := func(narrow map[string]string) []string {
+		t.Helper()
+		m, out, _, err := runNarrowed(t, server, []string{"Storage"}, []string{"westeurope"}, narrow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var names []string
+		for _, shard := range m.Shards {
+			if !slices.Contains(prices.Classes, shard.Class) {
+				continue
+			}
+			rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure/Storage/westeurope", shard.Class+".parquet"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, row := range rows {
+				var attributes map[string]string
+				if err := json.Unmarshal([]byte(row.SkuAttributes), &attributes); err != nil {
+					t.Fatal(err)
+				}
+				if !slices.Contains(names, attributes["productName"]) {
+					names = append(names, attributes["productName"])
+				}
+			}
+		}
+		slices.Sort(names)
+		return names
+	}
+	if got := products(ForPlan); !slices.Equal(got, []string{"Azure Premium SSD v2", "Standard SSD Managed Disks", "Ultra Disks"}) {
+		t.Errorf("a plan's read of Storage kept %q", got)
+	}
+	if last := server.Requests[len(server.Requests)-1]; !strings.Contains(last, "%20and%20%28contains%28productName") {
+		t.Errorf("a plan's read of Storage asked %s", last)
+	}
+	if got := products(nil); len(got) != 5 {
+		t.Errorf("a read of every price kept %q", got)
 	}
 }
 

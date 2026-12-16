@@ -371,3 +371,38 @@ func TestConfiguredTellsWhatTheConfigurationSets(t *testing.T) {
 		t.Error("the cluster's own subnet_ids were read")
 	}
 }
+
+// TestReferringCountsTheResourcesThatReferToOne counts a load balancer's
+// rules: each rule the plan resolves to it counts, on the side the rule
+// exists, and one whose reference the plan does not resolve to one resource
+// leaves the count not told.
+func TestReferringCountsTheResourcesThatReferToOne(t *testing.T) {
+	p, err := Parse(golden(t, "az-network-typical"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(p *Plan, address string) Resource {
+		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+	}
+	for _, tc := range []struct {
+		address, kind string
+		after         bool
+		want          int
+	}{
+		{"azurerm_lb.web", "azurerm_lb_rule", true, 6},
+		{"azurerm_lb.web", "azurerm_lb_outbound_rule", true, 1},
+		{"azurerm_lb.web", "azurerm_lb_rule", false, 0},
+		{"azurerm_lb.inspect", "azurerm_lb_rule", true, 0},
+	} {
+		if got, known := p.Referring(at(p, tc.address), tc.kind, "loadbalancer_id", tc.after); got != tc.want || !known {
+			t.Errorf("%s, %s after %v: %d, %v, want %d", tc.address, tc.kind, tc.after, got, known, tc.want)
+		}
+	}
+	p, err = Parse([]byte(referencePlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, known := p.Referring(at(p, "aws_rds_cluster.main"), "aws_rds_cluster_instance", "cluster_identifier", true); known {
+		t.Errorf("with an instance that refers to one of a list, the cluster counts %d instances", got)
+	}
+}

@@ -239,6 +239,58 @@ func TestPricesVerifyAndLookupRefuseABundleOfTheFirstLayoutNamingIt(t *testing.T
 	}
 }
 
+// TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList builds the prices
+// of a plan that holds AWS and Azure resources, each provider's from the
+// price list --price-list names for it, reading of Azure's Storage only its
+// disks, and estimates the plan as the whole bundle does.
+func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
+	awsList := httptest.NewServer(estimatetest.PriceList(t))
+	t.Cleanup(awsList.Close)
+	retail := estimatetest.RetailPrices(t)
+	azureList := httptest.NewServer(retail)
+	t.Cleanup(azureList.Close)
+	whole, plan := estimatetest.Bundle(t), goldenPlan(t, "two-clouds")
+	t.Chdir(t.TempDir())
+	code, stdout, stderr := execute(t, "prices", "build", "--for-plan", plan, "--out", "prices", "--price-list", "aws="+awsList.URL+",azure="+azureList.URL+"/api/retail/prices")
+	if code != 0 {
+		t.Fatalf("build: exit %d, stderr:\n%s", code, stderr)
+	}
+	var files []string
+	for _, match := range regexp.MustCompile(`costroid: reading (.+?), `).FindAllStringSubmatch(stderr, -1) {
+		files = append(files, match[1])
+	}
+	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
+		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
+	}
+	storage := slices.IndexFunc(retail.Requests, func(r string) bool { return strings.Contains(r, "Storage") })
+	if storage < 0 || !strings.Contains(retail.Requests[storage], "%20and%20%28contains%28productName%2C%20%27Managed%20Disks%27%29") {
+		t.Errorf("Azure was asked %q", retail.Requests)
+	}
+	estimates := map[string]string{}
+	for name, bundle := range map[string]string{"plan": "prices", "whole": whole} {
+		code, table, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+		if code != 0 {
+			t.Fatalf("estimate from %s: exit %d: %s", name, code, stderr)
+		}
+		_, figure, _ := strings.Cut(table, "\n\n")
+		figure, _, _ = strings.Cut(figure, ", from price bundle")
+		estimates[name] = strings.Split(table, "\n\n")[0] + "\n" + figure
+	}
+	if estimates["plan"] != estimates["whole"] || !strings.Contains(estimates["plan"], "aws_instance.web ") || !strings.Contains(estimates["plan"], "azurerm_managed_disk.data ") {
+		t.Errorf("from the plan's prices:\n%s\nfrom every price:\n%s", estimates["plan"], estimates["whole"])
+	}
+	for list, want := range map[string]string{
+		"gcp=https://example.com":                         "gcp is not a provider this release builds, aws or azure",
+		"aws=ftp://example.com":                           "a mirror is an http or https URL",
+		"aws=https://example.com,aws=https://example.org": "names two mirrors of aws",
+	} {
+		code, _, stderr := execute(t, "prices", "build", "--for-plan", plan, "--out", "x", "--price-list", list)
+		if code != exitUsage || !strings.Contains(stderr, want) {
+			t.Errorf("--price-list %s: exit %d: %s", list, code, stderr)
+		}
+	}
+}
+
 func TestPricesBuildsAzurePricesAndLooksUpASavingsPlanRateOnlyByItsClass(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv(passwordVariable, "")
