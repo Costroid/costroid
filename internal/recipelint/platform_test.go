@@ -245,7 +245,7 @@ func TestAMergedJobFromAnEarlierReleaseIsAccepted(t *testing.T) {
 func TestAMergedJobHoldsOnlyWhatItNeeds(t *testing.T) {
 	source := read(t, mergedFixture)
 	const (
-		step    = "      - name: Send the merge facts\n"
+		step    = "      - name: Send the merge facts and the closures\n"
 		command = `        run: costroid merged --platform-url "$COSTROID_PLATFORM_URL"`
 		branch  = "      && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n"
 		token   = "          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_PLATFORM_TOKEN }}\n"
@@ -264,6 +264,8 @@ func TestAMergedJobHoldsOnlyWhatItNeeds(t *testing.T) {
 		{"a pull_request event", "  push:\n", "  push:\n  pull_request:\n", RuleMergedJob},
 		{"a pull_request_target event", "  push:\n", "  push:\n  pull_request_target:\n", RuleMergedJob},
 		{"no push", "  push:\n", "  workflow_dispatch:\n", RuleMergedJob},
+		{"a schedule alone", "  push:\n", "", RuleMergedJob},
+		{"a workflow_run event", "  push:\n", "  push:\n  workflow_run:\n    workflows: [ci]\n", RuleMergedJob},
 		{"no default branch", branch, "", RuleMergedJob},
 		{"the default branch or another", branch, strings.Replace(branch, "&&", "||", 1), RuleMergedJob},
 		{"another run beside the default branch", "      vars.COSTROID_PLATFORM_URL != ''\n", "      always() || vars.COSTROID_PLATFORM_URL != ''\n", RuleMergedJob},

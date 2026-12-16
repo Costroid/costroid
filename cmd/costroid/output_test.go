@@ -363,6 +363,15 @@ func TestEveryNamedObjectOpensWithItsSchemaAndMatchesIt(t *testing.T) {
 	} else {
 		keep("merged-fact", stdout)
 	}
+	atSweepNow(t)
+	stub = newV09MergeStub(t)
+	scheduled := stub.pushEnv(t, sweepHost(t))
+	scheduled["GITHUB_EVENT_NAME"] = "schedule"
+	if code, stdout, _ := stub.merged(t, scheduled, "--dry-run", "--since", "2026-09-01"); code != 0 || stdout == "" {
+		t.Fatalf("merged --dry-run with closures: exit %d, stdout %q", code, stdout)
+	} else {
+		keep("merged-closure", stdout)
+	}
 
 	t.Chdir(lintWorkflows(t))
 	writeFile(t, "rejected.yml", "on: pull_request_target\njobs: {}\n")
@@ -390,7 +399,7 @@ func TestEveryNamedObjectOpensWithItsSchemaAndMatchesIt(t *testing.T) {
 	}
 	keep("lint", recipesObject)
 
-	names := map[string]string{"policy": policySchema, "reconcile": reconcileSchema, "merged": mergedSchema, "merged-fact": mergedFactSchema, "lint": lintSchema}
+	names := map[string]string{"policy": policySchema, "reconcile": reconcileSchema, "merged": mergedSchema, "merged-fact": mergedFactSchema, "merged-closure": mergedClosureSchema, "lint": lintSchema}
 	for file, name := range names {
 		schema := objectSchema(t, file)
 		if len(printed[file]) < 2 && file != "lint" {

@@ -1,0 +1,369 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/scm"
+)
+
+// contractV09 is 0.8 with closures and sweeps: a pull request closed without
+// a merge, its withdrawal when it opens again, and a statement that every
+// closure of a span was sent. merged sends merge facts by it as by 0.7, whose
+// merge fact it keeps.
+var contractV09 = contract{Version: "0.9", TagSet: "tags/v0.6", FocusRow: "focus-row/v0.8"}
+
+// mergedContracts are the versions merged sends by, newest first. Version 0.8
+// changed no merge fact, so a platform that states it states 0.7 as well.
+var mergedContracts = []contract{contractV09, contractV07, contractV06, contractV05}
+
+const (
+	// sweepDays is how far back a sweep reads closed and reopened pull
+	// requests when --since names no day.
+	sweepDays = 14
+	// maxSweepDays is the longest span integration/v0.9 takes in one sweep.
+	maxSweepDays = 400
+	// closuresAsked is the most pull requests one GET /closures names.
+	closuresAsked = 100
+
+	closureMerged   = "CLOSURE_MERGED"
+	closureNotFound = "CLOSURE_NOT_FOUND"
+	closureConflict = "CLOSURE_CONFLICT"
+	closureHeld     = "CLOSURE_HELD"
+)
+
+// closureRefusals are the meanings integration/v0.9 gives the refusals of a
+// closure, a withdrawal and a sweep that merged prints no other sentence for.
+var closureRefusals = map[string]string{
+	"AUTH_TOKEN_INVALID":                  "The token is absent, unknown, expired or revoked",
+	"AUTH_TOKEN_SCOPE":                    "The token lacks merges:write",
+	"RUN_TOKEN_INVALID":                   "The run token fails verification",
+	"RUN_TOKEN_OWNER_MISMATCH":            "The run token names another owner than the installation",
+	closureConflict:                       "The closure id, or the pull request, holds a closure this document may not replace",
+	closureHeld:                           "A token_verified closure is withdrawn only under a run token that would store one",
+	"CLOSURE_IDENTITY_MISMATCH":           "A verified run token names another repository than repo",
+	"CLOSURE_INVALID":                     "A key is missing, unknown or of the wrong form",
+	"SWEEP_CONFLICT":                      "The sweep id holds a different document",
+	"SWEEP_IDENTITY_MISMATCH":             "A verified run token names another repository than repo",
+	"SWEEP_INVALID":                       "A key is missing, unknown or of the wrong form, or the span is not one the platform takes",
+	"INSTALLATION_PROOF_KEYS_UNAVAILABLE": "GitHub's key set cannot be read. Retry inside the run token's window",
+}
+
+// closureDocument is the body of PUT /closures/{closure_id}, in the
+// contract's key order.
+type closureDocument struct {
+	Repo        string `json:"repo"`
+	PullRequest int    `json:"pull_request"`
+	ClosedAt    string `json:"closed_at"`
+}
+
+// sweepDocument is the body of PUT /sweeps/{sweep_id}.
+type sweepDocument struct {
+	Repo string `json:"repo"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type closure struct {
+	id       string
+	document closureDocument
+}
+
+// heldClosure is the part of a stored closure merged reads.
+type heldClosure struct {
+	PullRequest int    `json:"pull_request"`
+	ClosedAt    string `json:"closed_at"`
+	RunIdentity string `json:"run_identity"`
+}
+
+// sweepRun is what a sweep needs of the job: the repository, its id, and the
+// run that names the sweep.
+type sweepRun struct {
+	repo, repositoryID, runID, attempt string
+}
+
+// sweepPlan is what GitHub said in one pass: the closures to send, the open
+// pull requests whose closures are withdrawn, and the span the lists cover.
+type sweepPlan struct {
+	closures []closure
+	open     []int
+	from, to time.Time
+}
+
+// readSweep lists the repository's closed and open pull requests that GitHub
+// updated at or after since. A close and a reopening update a pull request,
+// so the lists hold each one of the span. When a list stops at its bound, the
+// span starts a second after the oldest update it read.
+func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now time.Time, stderr io.Writer) (sweepPlan, error) {
+	plan := sweepPlan{from: since.UTC().Truncate(time.Second), to: now.UTC().Truncate(time.Second)}
+	for _, state := range []string{"closed", "open"} {
+		pulls, reached, err := host.PullsChangedSince(ctx, state, plan.from)
+		if err != nil {
+			return sweepPlan{}, fmt.Errorf("ask GitHub for the %s pull requests: %w", state, err)
+		}
+		if !reached.IsZero() {
+			start := reached.Truncate(time.Second).Add(time.Second)
+			fmt.Fprintf(stderr, "costroid: warning: the list of %s pull requests stopped at %d, so the sweep covers from %s\n", state, len(pulls), start.Format(mergedInstant))
+			if start.After(plan.from) {
+				plan.from = start
+			}
+		}
+		for _, pull := range pulls {
+			switch {
+			case state == "open":
+				plan.open = append(plan.open, pull.Number)
+			case !pull.Merged:
+				plan.closures = append(plan.closures, closure{
+					id:       run.repositoryID + "-" + strconv.Itoa(pull.Number),
+					document: closureDocument{Repo: run.repo, PullRequest: pull.Number, ClosedAt: pull.ClosedAt.Format(mergedInstant)},
+				})
+			}
+		}
+	}
+	slices.SortFunc(plan.closures, func(a, b closure) int { return a.document.PullRequest - b.document.PullRequest })
+	slices.Sort(plan.open)
+	return plan, nil
+}
+
+// sweepStart is the first instant a sweep reads: --since's day, or sweepDays
+// before now.
+func sweepStart(since string, now time.Time) (time.Time, error) {
+	if since == "" {
+		return now.UTC().Add(-sweepDays * 24 * time.Hour).Truncate(time.Second), nil
+	}
+	day, err := time.Parse(time.DateOnly, since)
+	switch {
+	case err != nil:
+		return time.Time{}, fmt.Errorf("--since takes a day as YYYY-MM-DD, not %q", since)
+	case !day.Before(now):
+		return time.Time{}, fmt.Errorf("--since %s is not before now", since)
+	case now.Sub(day) > maxSweepDays*24*time.Hour:
+		return time.Time{}, fmt.Errorf("--since %s is more than %d days back, the longest span a sweep states", since, maxSweepDays)
+	}
+	return day, nil
+}
+
+// sweep sends a pass: each closure the platform does not already hold, each
+// withdrawal, and, once every one of them is stored, the sweep. It returns
+// the exit code of the worst answer.
+func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan) int {
+	numbers := slices.Clone(plan.open)
+	for _, c := range plan.closures {
+		numbers = append(numbers, c.document.PullRequest)
+	}
+	held, code := s.heldClosures(ctx, run.repo, numbers)
+	if code != 0 {
+		return code
+	}
+	worst, whole := 0, true
+	for _, number := range plan.open {
+		if _, found := held[number]; !found {
+			continue
+		}
+		code, done := s.withdraw(ctx, run.repositoryID+"-"+strconv.Itoa(number), number, run.repo)
+		if code == exitFailure {
+			return code
+		}
+		worst, whole = max(worst, code), whole && done
+	}
+	for _, c := range plan.closures {
+		if stored, found := held[c.document.PullRequest]; found && stored.ClosedAt == c.document.ClosedAt && (stored.RunIdentity == tokenVerified || s.runToken == "") {
+			continue
+		}
+		code, done := s.sendClosure(ctx, c)
+		if code == exitFailure {
+			return code
+		}
+		worst, whole = max(worst, code), whole && done
+	}
+	switch {
+	case !whole:
+		cli.Say(s.stderr, "costroid: no sweep was sent, because a closure or a withdrawal was not stored: the job sends it when it runs again\n")
+	case !plan.from.Before(plan.to):
+		cli.Say(s.stderr, "costroid: no sweep was sent, because the lists of pull requests cover no time\n")
+	default:
+		worst = max(worst, s.sendSweep(ctx, run, plan))
+	}
+	return worst
+}
+
+// heldClosures asks which of the numbers hold a closure, a hundred at a time.
+func (s *mergedSend) heldClosures(ctx context.Context, repo string, numbers []int) (map[int]heldClosure, int) {
+	held := map[int]heldClosure{}
+	for batch := range slices.Chunk(numbers, closuresAsked) {
+		listed := make([]string, len(batch))
+		for index, number := range batch {
+			listed[index] = strconv.Itoa(number)
+		}
+		query := url.Values{"repo": {repo}, "pull_requests": {strings.Join(listed, ",")}}
+		_, data, err := s.closureRequest(ctx, http.MethodGet, "/closures?"+query.Encode(), nil, false, "the list of closures")
+		var refused *refusal
+		if errors.As(err, &refused) {
+			return nil, s.closureRefused(refused)
+		}
+		if err != nil {
+			return nil, cli.Fail(s.stderr, err)
+		}
+		var answer struct {
+			Closures []heldClosure `json:"closures"`
+		}
+		if err := json.Unmarshal(data, &answer); err != nil {
+			return nil, cli.Fail(s.stderr, fmt.Errorf("the list of closures Costroid Platform answered is not the contract's ClosureList: %w", err))
+		}
+		for _, stored := range answer.Closures {
+			if slices.Contains(batch, stored.PullRequest) {
+				held[stored.PullRequest] = stored
+			}
+		}
+	}
+	return held, 0
+}
+
+// sendClosure sends one closure and states the answer. done is whether the
+// platform holds what the closure says, or a merge in its place.
+func (s *mergedSend) sendClosure(ctx context.Context, c closure) (int, bool) {
+	body, _ := json.Marshal(c.document)
+	pull := fmt.Sprintf("closure %s, pull request %d of %s", c.id, c.document.PullRequest, c.document.Repo)
+	status, data, err := s.closureRequest(ctx, http.MethodPut, "/closures/"+c.id, body, true, "closure "+c.id)
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused) && refused.status == http.StatusConflict && refused.code == closureMerged:
+		cli.Say(s.stderr, "costroid: %s: the pull request holds a merge fact, so the merge stands and no closure was stored\n", pull)
+		return 0, true
+	case errors.As(err, &refused):
+		return s.closureRefused(refused), false
+	case err != nil:
+		return cli.Fail(s.stderr, err), false
+	}
+	var stored storedFact
+	if json.Unmarshal(data, &stored) != nil || stored.RunIdentity != tokenVerified && stored.RunIdentity != unverified {
+		fmt.Fprintf(s.stderr, "costroid: warning: Costroid Platform stored %s, and its answer names no run_identity the integration contract defines\n", pull)
+		return 0, true
+	}
+	if status == http.StatusOK {
+		cli.Say(s.stderr, "costroid: %s: already held as %s, so nothing changed\n", pull, stored.RunIdentity)
+	} else {
+		cli.Say(s.stderr, "costroid: %s: stored as %s\n", pull, stored.RunIdentity)
+	}
+	return 0, true
+}
+
+// withdraw removes the closure of a pull request that is open again.
+func (s *mergedSend) withdraw(ctx context.Context, id string, number int, repo string) (int, bool) {
+	pull := fmt.Sprintf("closure %s, pull request %d of %s", id, number, repo)
+	_, _, err := s.closureRequest(ctx, http.MethodDelete, "/closures/"+id, nil, true, "the withdrawal of closure "+id)
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused) && refused.status == http.StatusNotFound && refused.code == closureNotFound:
+		cli.Say(s.stderr, "costroid: %s: the platform holds no such closure, so there was nothing to withdraw\n", pull)
+		return 0, true
+	case errors.As(err, &refused):
+		return s.closureRefused(refused), false
+	case err != nil:
+		return cli.Fail(s.stderr, err), false
+	}
+	cli.Say(s.stderr, "costroid: %s: withdrawn, because the pull request is open again\n", pull)
+	return 0, true
+}
+
+// sendSweep states that every closure of the span was sent.
+func (s *mergedSend) sendSweep(ctx context.Context, run sweepRun, plan sweepPlan) int {
+	id := strings.Join([]string{run.repositoryID, run.runID, run.attempt}, "-")
+	document := sweepDocument{Repo: run.repo, From: plan.from.Format(mergedInstant), To: plan.to.Format(mergedInstant)}
+	body, _ := json.Marshal(document)
+	_, data, err := s.closureRequest(ctx, http.MethodPut, "/sweeps/"+id, body, true, "sweep "+id)
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused):
+		return s.closureRefused(refused)
+	case err != nil:
+		return cli.Fail(s.stderr, err)
+	}
+	var stored storedFact
+	if json.Unmarshal(data, &stored) != nil || stored.RunIdentity != tokenVerified && stored.RunIdentity != unverified {
+		stored.RunIdentity = "a grade the integration contract does not define"
+	}
+	cli.Say(s.stderr, "costroid: sweep %s of %s: every pull request closed without a merge from %s to %s is sent, stored as %s\n", id, run.repo, document.From, document.To, stored.RunIdentity)
+	return 0
+}
+
+// closureRefused states a refusal of a closure, a withdrawal, a list or a
+// sweep, and returns its exit code. 402 and an unbound installation keep
+// nothing from the next run.
+func (s *mergedSend) closureRefused(refused *refusal) int {
+	switch meaning, known := closureRefusals[refused.code]; {
+	case refused.status == http.StatusPaymentRequired:
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. Nothing in it is wrong: run this job again once the plan allows writes\n", refused)
+		return 0
+	case refused.unbound():
+		fmt.Fprintf(s.stderr, "costroid: warning: %v. The tenant holds no binding of %s: run costroid connect, as https://docs.costroid.com/connect shows, then run this job again\n", refused, s.installation)
+		return 0
+	case known:
+		fmt.Fprintf(s.stderr, "costroid: %v. %s. Nothing was stored\n", refused, meaning)
+	default:
+		fmt.Fprintf(s.stderr, "costroid: %v\n", refused)
+	}
+	return exitRejected
+}
+
+// closureRequest makes one request of the closure paths, with the
+// installation and the run token where the path reads them, and sends it
+// again on a server error or a lost connection, as put does. Every closure
+// path changes nothing when asked twice.
+func (s *mergedSend) closureRequest(ctx context.Context, method, path string, body []byte, signed bool, what string) (int, []byte, error) {
+	wait, cancel := context.WithTimeout(ctx, s.pace.limit)
+	defer cancel()
+	var last error
+	for {
+		status, data, err := s.closureRequestOnce(wait, method, path, body, signed, what)
+		var refused *refusal
+		switch {
+		case err == nil || errors.As(err, &refused) && refused.status < http.StatusInternalServerError:
+			return status, data, err
+		case wait.Err() != nil && last != nil:
+			return 0, nil, last
+		}
+		last = err
+		select {
+		case <-wait.Done():
+			return 0, nil, last
+		case <-time.After(s.pace.interval):
+		}
+	}
+}
+
+func (s *mergedSend) closureRequestOnce(ctx context.Context, method, path string, body []byte, signed bool, what string) (int, []byte, error) {
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(body)
+	}
+	request, err := s.target.request(ctx, method, path, reader)
+	if err != nil {
+		return 0, nil, err
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
+	if signed {
+		request.Header.Set("Costroid-Installation-Id", s.installation)
+		if s.runToken != "" {
+			request.Header.Set("Costroid-Run-Token", s.runToken)
+		}
+	}
+	response, data, err := s.target.do(request, what)
+	if err != nil {
+		return 0, nil, err
+	}
+	return response.StatusCode, data, nil
+}
