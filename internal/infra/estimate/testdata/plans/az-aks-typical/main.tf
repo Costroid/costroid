@@ -65,7 +65,8 @@ resource "azurerm_kubernetes_cluster_node_pool" "memory" {
   max_count             = 10
 }
 
-# Premium runs Long Term Support; its price is named and not counted.
+# Premium runs Long Term Support; its price is named and not counted. Its
+# pool scales and no usage is given, so it is priced at min_count.
 resource "azurerm_kubernetes_cluster" "lts" {
   name                = "lts"
   location            = "North Europe"
@@ -75,9 +76,11 @@ resource "azurerm_kubernetes_cluster" "lts" {
   support_plan        = "AKSLongTermSupport"
 
   default_node_pool {
-    name       = "system"
-    vm_size    = "Standard_D2s_v5"
-    node_count = 2
+    name                 = "system"
+    vm_size              = "Standard_D2s_v5"
+    auto_scaling_enabled = true
+    min_count            = 2
+    max_count            = 5
   }
 
   identity {
