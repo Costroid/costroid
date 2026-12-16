@@ -155,7 +155,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			out.Unsupported = err.Error()
 			return out, nil
 		}
-		in := input(o.Plan, o.Usage, resource, side.object, region, r.Hours, o.At)
+		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -210,7 +210,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 
 // input is what a mapping reads of one side of a resource, but for whether
 // the prices hold a Local Zone, which the caller answers.
-func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, region string, hours int, at time.Time) mapping.Input {
+func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Object, after bool, region string, hours int, at time.Time) mapping.Input {
 	return mapping.Input{
 		Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
 		Usage: func(key string) (mapping.Value, bool) {
@@ -234,6 +234,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		RefConfigured: func(path, resourceType, name string) bool {
 			return p.ReferencedConfigured(resource, path, resourceType, name)
 		},
+		Referring: func(resourceType, path string) (int, bool) {
+			return p.Referring(resource, resourceType, path, after)
+		},
 	}
 }
 
@@ -255,6 +258,10 @@ func published(m *prices.Manifest) time.Time {
 // resource states, as AWS's provider states one for each resource since its
 // version 6, else its provider configuration's.
 func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, error) {
+	if providers[resource.Provider] == "azure" {
+		// An Azure resource states its location, which its mapping reads.
+		return "", nil
+	}
 	if value, err := object.Get("region"); err == nil && value.State == plan.Known {
 		if text, ok := value.Raw.(string); ok && text != "" {
 			return text, nil
@@ -391,7 +398,60 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		}
 		query.Attributes[key] = matches[0]
 	}
+	for _, key := range slices.Sorted(maps.Keys(endingKeys(part))) {
+		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
+		var refusal *prices.Refusal
+		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
+			return query, refusal.Reason + built(provider, part.Service, location)
+		}
+		if errors.As(err, &refusal) && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
+		if errors.As(err, &refusal) {
+			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
+		}
+		if err != nil {
+			return query, err.Error()
+		}
+		end, notEnd := part.WhereEnding[key], part.WhereNotEnding[key]
+		matches := slices.DeleteFunc(values, func(v string) bool {
+			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd)
+		})
+		if len(matches) == 0 && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
+		if len(matches) != 1 {
+			return query, fmt.Sprintf("the prices of %s in %s state %d values of %s%s for %s, and one is needed", part.Service, location, len(matches), key, endingText(end, notEnd), describeWhere(query.Attributes))
+		}
+		query.Attributes[key] = matches[0]
+	}
 	return query, ""
+}
+
+// endingKeys are the attributes a part asks to end, or not to end, with a
+// text.
+func endingKeys(part mapping.Part) map[string]bool {
+	keys := map[string]bool{}
+	for key := range part.WhereEnding {
+		keys[key] = true
+	}
+	for key := range part.WhereNotEnding {
+		keys[key] = true
+	}
+	return keys
+}
+
+// endingText says what a value was asked to end with, as ` that end with
+// " Windows"` or ` that do not end with " Windows"`.
+func endingText(end, notEnd string) string {
+	var clauses []string
+	if end != "" {
+		clauses = append(clauses, fmt.Sprintf(" that end with %q", end))
+	}
+	if notEnd != "" {
+		clauses = append(clauses, fmt.Sprintf(" that do not end with %q", notEnd))
+	}
+	return strings.Join(clauses, " and")
 }
 
 // unsold says a location's price list sells no such part as the mapping

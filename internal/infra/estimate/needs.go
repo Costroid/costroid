@@ -66,7 +66,7 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 			if err != nil {
 				continue
 			}
-			in := input(p, u, resource, side.object, region, hours, at)
+			in := input(p, u, resource, side.object, side.after, region, hours, at)
 			asked := false
 			in.HasLocalZone = func(string) bool {
 				asked = true

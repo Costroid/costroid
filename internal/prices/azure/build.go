@@ -51,6 +51,9 @@ type Options struct {
 	Services []string
 	// Regions are armRegionName values, such as westeurope.
 	Regions []string
+	// Only, when set, names the services and regions to read, each as
+	// {service, region}, of those Services and Regions cross.
+	Only    map[[2]string]bool
 	Classes []string
 	Client  *http.Client
 	// Interval is the pause between two requests: one a second unless set.
@@ -113,6 +116,9 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	var sources []prices.Source
 	for _, service := range slices.Sorted(slices.Values(opts.Services)) {
 		for _, region := range slices.Sorted(slices.Values(opts.Regions)) {
+			if opts.Only != nil && !opts.Only[[2]string{service, region}] {
+				continue
+			}
 			if opts.Reading != nil {
 				opts.Reading(service, region)
 			}

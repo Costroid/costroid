@@ -296,3 +296,50 @@ func TestRefStateAndConfiguredTellWhatThePlanSays(t *testing.T) {
 		}
 	}
 }
+
+// TestAnInheritedAttributeComesFromTheResourceTheReferenceNames: a disk
+// whose size the plan does not know takes the size of the pool it refers
+// to, as a read replica takes its source's engine; its own size wins, and
+// a pool the plan does not resolve leaves the size unknown.
+func TestAnInheritedAttributeComesFromTheResourceTheReferenceNames(t *testing.T) {
+	text := strings.Replace(testMapping(`where: {Kind: '"ssd"'}`, `quantity: 'attr("size")'`), "components:", "inherits:\n  size: {from: pool, type: example_pool}\ncomponents:", 1)
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	resolved := func(string, string) (plan.Object, bool) { return pool(t, `{"size": 50}`, `{}`), true }
+	unresolved := func(string, string) (plan.Object, bool) { return plan.Object{}, false }
+	for _, tc := range []struct {
+		name, after, unknown string
+		referenced           func(string, string) (plan.Object, bool)
+		quantity, reason     string
+	}{
+		{"inherited", `{}`, `{"size": true}`, resolved, "50", ""},
+		{"its own", `{"size": 20}`, `{}`, resolved, "20", ""},
+		{"not resolved", `{}`, `{"size": true}`, unresolved, "", "size is not known until apply, and the mapping gives no default"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), MonthHours: 744, Referenced: tc.referenced})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := parts[0].Unsupported
+		if tc.reason == "" {
+			got = parts[0].Quantity.String()
+		}
+		if want := tc.quantity + tc.reason; got != want || parts[0].Quality == DefaultedAttribute {
+			t.Errorf("%s: %q at %s, want %q", tc.name, got, parts[0].Quality, want)
+		}
+	}
+	for inherits, want := range map[string]string{
+		"nope: {from: pool, type: example_pool}": "inherits nope, which is no top-level attribute of example_disk",
+		"size: {from: size, type: example_pool}": "inherits size from size, which is no text attribute of example_disk that refers to a resource",
+		"size: {from: pool, type: example_nope}": "schema.json holds no type example_nope",
+		"kind: {from: pool, type: example_pool}": "inherits kind from example_pool, which has no attribute kind of the same kind",
+	} {
+		text := strings.Replace(testMapping(`where: {Kind: '"ssd"'}`, `quantity: "1"`), "components:", "inherits:\n  "+inherits+"\ncomponents:", 1)
+		if _, err := load(t, text); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", inherits, err, want)
+		}
+	}
+}

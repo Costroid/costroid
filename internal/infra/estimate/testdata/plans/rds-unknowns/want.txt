@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 2688.06
+month 2026-12, 744 hours; before 0, after 3318.14
 aws_db_instance.ancient
   after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
   after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
@@ -20,6 +20,12 @@ aws_db_instance.follower
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out extended support of an unknown version: The version is not known until apply, so whether the instance pays for Extended Support, and at which price, is not known.
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.follower_replica
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
+  after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support, the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.oracle
   unsupported: instance hours: license_model is not known until apply, and the mapping gives no default; storage: license_model is not known until apply, and the mapping gives no default; gp3 iops: license_model is not known until apply, and the mapping gives no default; gp3 throughput: license_model is not known until apply, and the mapping gives no default; provisioned iops: license_model is not known until apply, and the mapping gives no default; magnetic io requests: license_model is not known until apply, and the mapping gives no default; backup storage: license_model is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does
   left out instance hours: license_model is not known until apply, and the mapping gives no default
@@ -29,6 +35,12 @@ aws_db_instance.oracle
   left out provisioned iops: license_model is not known until apply, and the mapping gives no default
   left out magnetic io requests: license_model is not known until apply, and the mapping gives no default
   left out backup storage: license_model is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.primary
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support, the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.replica
   unsupported: instance hours: engine is not known until apply, and the mapping gives no default; storage: engine is not known until apply, and the mapping gives no default; gp3 iops: engine is not known until apply, and the mapping gives no default; gp3 throughput: engine is not known until apply, and the mapping gives no default; provisioned iops: engine is not known until apply, and the mapping gives no default; magnetic io requests: engine is not known until apply, and the mapping gives no default; backup storage: engine is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does

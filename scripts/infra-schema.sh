@@ -1,59 +1,71 @@
 #!/bin/sh
-# Writes internal/infra/mappings/aws/schema.json, the attribute paths of each
-# resource type a mapping prices, from the schema of the pinned aws provider.
-# A mapping's attr() paths are checked against that file when the mappings
-# load. Run it from the repository's root:
+# Writes internal/infra/mappings/<provider>/schema.json, the attribute paths
+# of each resource type a mapping prices, from the schema of the pinned
+# provider: hashicorp/aws for aws, hashicorp/azurerm for azure. A mapping's
+# attr() paths are checked against that file when the mappings load. Run it
+# from the repository's root:
 #
 #   scripts/infra-schema.sh
 #   scripts/infra-schema.sh check
 #
-# With check, nothing is written, and the script exits 1 when the provider's
-# schema gives another file than the committed one. terraform must be on PATH
-# and reach hashicorp/aws at the version below, from the registry or from a
-# filesystem mirror TF_CLI_CONFIG_FILE names.
+# With check, nothing is written, and the script exits 1 when a provider's
+# schema gives another file than the committed one. terraform must be on
+# PATH and reach each provider at the version below, from the registry or
+# from a filesystem mirror TF_CLI_CONFIG_FILE names.
 set -eu
 
 mode=${1:-write}
-version=6.75.0
-file=internal/infra/mappings/aws/schema.json
-
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cat >"$work/main.tf" <<EOF
+status=0
+
+# schema DIRECTORY SOURCE VERSION [TYPE...] writes the schema of the
+# mappings in internal/infra/mappings/DIRECTORY, and of the types named,
+# which a mapping reads through a reference.
+schema() {
+	directory=$1 source=$2 version=$3
+	shift 3
+	file=internal/infra/mappings/$directory/schema.json
+	mkdir -p "$work/$directory"
+	cat >"$work/$directory/main.tf" <<EOF
 terraform {
   required_providers {
-    aws = {
-      source  = "hashicorp/aws"
+    ${source#*/} = {
+      source  = "$source"
       version = "= $version"
     }
   }
 }
 EOF
-(
-	cd "$work"
-	terraform init -input=false -no-color >init.log
-	terraform providers schema -json >providers.json
-)
-
-# The types are the mappings' own, one file each, named after the type, and
-# the types a mapping reads through a reference: an RDS instance reads the
-# subnets of its aws_db_subnet_group.
-set --
-for mapping in internal/infra/mappings/aws/*.yaml; do
-	name=${mapping##*/}
-	set -- "$@" "${name%.yaml}"
-done
-set -- "$@" aws_db_subnet_group
-go run ./scripts/infra-schema -provider registry.terraform.io/hashicorp/aws -version "$version" "$@" \
-	<"$work/providers.json" >"$work/schema.json"
-
-if [ "$mode" = check ]; then
-	if ! diff -u "$file" "$work/schema.json"; then
-		echo "$file differs from the schema of hashicorp/aws $version: run scripts/infra-schema.sh and commit the file" >&2
-		exit 1
+	(
+		cd "$work/$directory"
+		terraform init -input=false -no-color >init.log
+		terraform providers schema -json >providers.json
+	)
+	types=$*
+	for mapping in internal/infra/mappings/"$directory"/*.yaml; do
+		[ -e "$mapping" ] || continue
+		name=${mapping##*/}
+		types="${types:+$types }${name%.yaml}"
+	done
+	# shellcheck disable=SC2086 # the types are words
+	go run ./scripts/infra-schema -provider "registry.terraform.io/$source" -version "$version" $types \
+		<"$work/$directory/providers.json" >"$work/$directory/schema.json"
+	if [ "$mode" = check ]; then
+		if ! diff -u "$file" "$work/$directory/schema.json"; then
+			echo "$file differs from the schema of $source $version: run scripts/infra-schema.sh and commit the file" >&2
+			status=1
+		else
+			echo "$file holds the schema of $source $version for $types"
+		fi
+	else
+		cp "$work/$directory/schema.json" "$file"
+		echo "wrote $file for $types"
 	fi
-	echo "$file holds the schema of hashicorp/aws $version for $*"
-else
-	cp "$work/schema.json" "$file"
-	echo "wrote $file for $*"
-fi
+}
+
+# An RDS instance reads the subnets of its aws_db_subnet_group. A load
+# balancer counts its rules, and a node pool reads its cluster's location.
+schema aws hashicorp/aws 6.75.0 aws_db_subnet_group
+schema azure hashicorp/azurerm 5.16.0 azurerm_lb_rule azurerm_lb_outbound_rule
+exit $status
