@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 150.8
+month 2026-12, 744 hours; before 0, after 158.24
 aws_db_instance.main
-  after instance hours: 744 Hours x 0.2 USD = 148.8 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
   after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.

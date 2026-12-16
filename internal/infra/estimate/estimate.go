@@ -199,7 +199,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	if !resource.Deletes() && len(out.After) == 0 && len(out.LeftOut) > 0 {
 		var reasons []string
 		for _, left := range out.LeftOut {
-			reasons = append(reasons, left.Component+": "+left.Reason)
+			// A reason that ends a sentence loses its full stop here, so
+			// the list does not read ".;".
+			reasons = append(reasons, left.Component+": "+strings.TrimSuffix(left.Reason, "."))
 		}
 		out.Unsupported = strings.Join(reasons, "; ")
 	}
@@ -218,13 +220,19 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Region: region,
 		At:     at,
 		Subnets: func(paths ...string) ([]string, bool) {
-			if path, kind, rest, through := mapping.Via(paths); through {
-				return p.SubnetZonesVia(resource, path, kind, rest...)
+			if hops, rest, through := mapping.Via(paths); through {
+				return p.SubnetZonesVia(resource, hops, rest...)
 			}
 			return p.SubnetZones(resource, object, paths...)
 		},
 		Referenced: func(path, resourceType string) (plan.Object, bool) {
 			return p.Referenced(resource, path, resourceType)
+		},
+		Configured: func(name string) bool {
+			return p.Configured(resource, name)
+		},
+		RefConfigured: func(path, resourceType, name string) bool {
+			return p.ReferencedConfigured(resource, path, resourceType, name)
 		},
 	}
 }
@@ -286,6 +294,8 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		priced, left := leave(refusal.Reason)
 		left.starts = *refusal.Starts
 		return priced, left
+	case errors.As(err, &refusal) && refusal.Kind == prices.NoMatch && part.Unsold != "":
+		return leave(unsold(o, provider, location, part))
 	case errors.As(err, &refusal) && refusal.Kind == prices.NoMatch:
 		return leave(fmt.Sprintf("in the prices of %s in %s, %s, so the price list sells no such part there", part.Service, location, refusal.Reason))
 	case errors.As(err, &refusal):
@@ -343,6 +353,9 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, err.Error()
 		}
 		matches := ending(values, suffix)
+		if len(matches) == 0 && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
 		if len(matches) == 0 {
 			return query, fmt.Sprintf("the prices of %s in %s state no %s %s, so the price list sells no such part there", part.Service, location, key, suffix)
 		}
@@ -357,6 +370,9 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
 			return query, refusal.Reason + built(provider, part.Service, location)
 		}
+		if errors.As(err, &refusal) && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
 		if errors.As(err, &refusal) {
 			return query, fmt.Sprintf("the prices of %s in %s state no price of %s, so the price list sells no such part there", part.Service, location, describeWhere(query.Attributes))
 		}
@@ -364,6 +380,9 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 			return query, err.Error()
 		}
 		matches := starting(values, start)
+		if len(matches) == 0 && part.Unsold != "" {
+			return query, unsold(o, provider, location, part)
+		}
 		if len(matches) == 0 {
 			return query, fmt.Sprintf("the prices of %s in %s state no %s that starts %s for %s, so the price list sells no such part there", part.Service, location, key, start, describeWhere(query.Attributes))
 		}
@@ -373,6 +392,18 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		query.Attributes[key] = matches[0]
 	}
 	return query, ""
+}
+
+// unsold says a location's price list sells no such part as the mapping
+// names, with the place the price list names when it names one, as
+// "Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ RDS instance of
+// class db.m7i.large".
+func unsold(o Options, provider, location string, part mapping.Part) string {
+	names, err := o.Bundle.Values(provider, part.Service, location, "Location")
+	if err == nil && len(names) == 1 && names[0] != "" {
+		return fmt.Sprintf("%s, %s, sells no %s", names[0], location, part.Unsold)
+	}
+	return fmt.Sprintf("%s sells no %s", location, part.Unsold)
 }
 
 // describeWhere writes the attributes a query asks for, in key order.

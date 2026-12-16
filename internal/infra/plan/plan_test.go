@@ -312,7 +312,7 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 		"aws_db_instance.ungrouped": "not told",
 	} {
 		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
-		zones, known := p.SubnetZonesVia(p.Resources[i], "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")
+		zones, known := p.SubnetZonesVia(p.Resources[i], []Hop{{Path: "db_subnet_group_name", Type: "aws_db_subnet_group"}}, "subnet_ids")
 		got := strings.Join(zones, " ")
 		if !known {
 			got = "not told"
@@ -320,5 +320,54 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 		if got != want {
 			t.Errorf("%s: %s, want %s", address, got, want)
 		}
+	}
+}
+
+// TestConfiguredTellsWhatTheConfigurationSets reads the attributes each
+// resource's configuration sets, known or not, and follows references to
+// another resource's configuration and, hop by hop, to its subnets.
+func TestConfiguredTellsWhatTheConfigurationSets(t *testing.T) {
+	at := func(p *Plan, address string) Resource {
+		t.Helper()
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
+		if i < 0 {
+			t.Fatalf("%s is not in the plan", address)
+		}
+		return p.Resources[i]
+	}
+	unknowns, err := Parse(golden(t, "rds-unknowns"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// follower sets engine_version to a value not known until apply; watched
+	// leaves it to AWS.
+	if !unknowns.Configured(at(unknowns, "aws_db_instance.follower"), "engine_version") {
+		t.Error("follower's engine_version is not read as set")
+	}
+	if unknowns.Configured(at(unknowns, "aws_db_instance.watched"), "engine_version") {
+		t.Error("watched's engine_version is read as set")
+	}
+	typical, err := Parse(golden(t, "cluster-typical"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	forum := at(typical, "aws_rds_cluster_instance.forum")
+	if !typical.ReferencedConfigured(forum, "cluster_identifier", "aws_rds_cluster", "engine_version") {
+		t.Error("forum's cluster's engine_version is not read as set")
+	}
+	if typical.ReferencedConfigured(forum, "cluster_identifier", "aws_rds_cluster", "storage_type") {
+		t.Error("forum's cluster's storage_type is read as set")
+	}
+	istanbul, err := Parse(golden(t, "rds-istanbul"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := at(istanbul, "aws_rds_cluster_instance.aurora_reader")
+	two := []Hop{{Path: "cluster_identifier", Type: "aws_rds_cluster"}, {Path: "db_subnet_group_name", Type: "aws_db_subnet_group"}}
+	if zones, known := istanbul.SubnetZonesVia(reader, two, "subnet_ids"); !known || !slices.Equal(zones, []string{"eu-central-1-ist-1a"}) {
+		t.Errorf("two hops: %v %t", zones, known)
+	}
+	if _, known := istanbul.SubnetZonesVia(reader, two[:1], "subnet_ids"); known {
+		t.Error("the cluster's own subnet_ids were read")
 	}
 }

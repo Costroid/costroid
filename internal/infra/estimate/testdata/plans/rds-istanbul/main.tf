@@ -83,3 +83,11 @@ resource "aws_rds_cluster_instance" "aurora" {
   instance_class     = "db.r7g.large"
   availability_zone  = "eu-central-1-ist-1a"
 }
+
+# No zone of its own: the instance is in its cluster's subnet group, in
+# Istanbul, so it is left out there too.
+resource "aws_rds_cluster_instance" "aurora_reader" {
+  cluster_identifier = aws_rds_cluster.aurora.id
+  engine             = aws_rds_cluster.aurora.engine
+  instance_class     = "db.r7g.large"
+}

@@ -47,6 +47,9 @@ type Plan struct {
 	// its attributes refers to, by the attribute's name, or a block's name
 	// and the attribute's, as subnet_mapping.subnet_id.
 	references map[string]map[string][]string
+	// set maps a resource's configuration address to the attributes its
+	// configuration sets, by name.
+	set map[string]map[string]bool
 	// inputs maps a module call's prefix, as module.net., to what each of
 	// its input variables refers to, in the calling module.
 	inputs map[string]map[string][]string
@@ -199,6 +202,7 @@ func Parse(data []byte) (*Plan, error) {
 		variables:     map[string]any{},
 		configured:    map[string]string{},
 		references:    map[string]map[string][]string{},
+		set:           map[string]map[string]bool{},
 		inputs:        map[string]map[string][]string{},
 	}
 	for key, config := range doc.Configuration.ProviderConfig {
@@ -241,6 +245,11 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	for _, r := range m.Resources {
 		p.configured[prefix+r.Address] = r.ProviderConfigKey
 		p.references[prefix+r.Address] = referencesOf(r.Expressions)
+		set := map[string]bool{}
+		for name := range r.Expressions {
+			set[name] = true
+		}
+		p.set[prefix+r.Address] = set
 	}
 	for name, call := range m.ModuleCalls {
 		inner := prefix + "module." + name + "."
@@ -539,15 +548,44 @@ func (p *Plan) Referenced(r Resource, path, resourceType string) (Object, bool) 
 	return other.side(), true
 }
 
-// SubnetZonesVia answers SubnetZones of the resource of resourceType that the
-// attribute at path of r refers to, as an RDS instance's subnet group names
-// its subnets: known is false when the reference is not resolved.
-func (p *Plan) SubnetZonesVia(r Resource, path, resourceType string, paths ...string) (zones []string, known bool) {
-	other, ok := p.referenced(r, path, resourceType)
-	if !ok {
+// SubnetZonesVia answers SubnetZones of the resource the hops reach from r,
+// each hop the attribute that refers to the next resource and its type, as
+// an RDS instance's subnet group names its subnets, or an Aurora instance's
+// cluster names its subnet group: known is false when a reference on the way
+// is not resolved.
+func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []string, known bool) {
+	if len(hops) == 0 {
 		return nil, false
 	}
-	return p.SubnetZones(other, other.side(), paths...)
+	for _, hop := range hops {
+		next, ok := p.referenced(r, hop.Path, hop.Type)
+		if !ok {
+			return nil, false
+		}
+		r = next
+	}
+	return p.SubnetZones(r, r.side(), paths...)
+}
+
+// Hop is one step of a reference: the attribute that refers to a resource,
+// and that resource's type.
+type Hop struct {
+	Path, Type string
+}
+
+// Configured says whether the configuration of r sets the attribute name,
+// as a constant or an expression. An attribute it leaves out may still be
+// known, when the provider computes it, or unknown until apply.
+func (p *Plan) Configured(r Resource, name string) bool {
+	return p.set[r.configAddress][name]
+}
+
+// ReferencedConfigured says whether the configuration of the resource of
+// resourceType that the attribute at path of r refers to sets the attribute
+// name. It is false when the reference is not resolved.
+func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string) bool {
+	other, ok := p.referenced(r, path, resourceType)
+	return ok && p.Configured(other, name)
 }
 
 func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool) {

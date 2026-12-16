@@ -32,6 +32,14 @@ sources:
     retrieved: 2026-12-16
     for: I/O-Optimized storage bears no I/O charge
     quote: "there are zero charges for read and write I/O operations."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html
+    retrieved: 2026-12-16
+    for: a Multi-AZ DB cluster's gp3 throughput follows its IOPS, which the plan does not state as a throughput, so the part is left out with its price
+    quote: "For Multi-AZ DB clusters, Amazon RDS automatically sets the throughput value based on the IOPS that you provision. You can't modify the throughput value."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/auroraupdates.rss
+    retrieved: 2026-12-16
+    for: AWS ended Aurora Serverless v1, so a cluster in that mode is not priced, though the price list still states its capacity
+    quote: "AWS has announced the end-of-life date for Aurora Serverless v1: March 31st, 2025."
   - url: https://aws.amazon.com/rds/postgresql/pricing/
     retrieved: 2026-12-16
     for: a Multi-AZ DB cluster pays Extended Support for its writer and both readable standbys, so for three instances
@@ -137,7 +145,7 @@ not_priced:
     reason: The engine is not priced yet.
   - name: aurora serverless v1
     when: 'attr("engine").startsWith("aurora-") && attr("engine_mode", "provisioned") == "serverless"'
-    reason: Aurora Serverless v1 is not priced.
+    reason: AWS ended Aurora Serverless v1 on 31 March 2025 and no longer runs it, so it is not priced.
   - name: aurora limitless
     when: 'attr("engine").startsWith("aurora-") && attr("cluster_scalability_type", "standard") == "limitless"'
     reason: Aurora Limitless Database is billed for the capacity its shards use, which the plan does not state. It is not priced yet.
@@ -153,6 +161,9 @@ not_priced:
   - name: extended support version
     when: 'attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && known("engine_version") && !(cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])) in table("extended_support_names"))'
     reason: The version is not in the table of support dates this release holds, so whether the cluster pays for Extended Support is not known.
+  - name: extended support of an unknown version
+    when: 'attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && configured("engine_version") && !known("engine_version")'
+    reason: The version is not known until apply, so whether the cluster pays for Extended Support, and at which price, is not known.
   - name: support after extended support
     when: 'attr("engine") in ["mysql", "postgres"] && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[k])) > 0)'
     reason: The version's Extended Support has ended, and AWS upgrades such a cluster to a version it supports, whose price the plan does not state.
@@ -169,6 +180,7 @@ components:
       operation: 'attr("storage_type", "aurora") == "aurora-iopt1" ? table("operations")[attr("engine")] : table("standard_operations")[attr("engine")]'
     where_ends:
       usageType: 'attr("storage_type", "aurora") == "aurora-iopt1" ? "Aurora:IO-OptimizedStorageUsage" : "Aurora:StorageUsage"'
+    unsold: '(attr("storage_type", "aurora") == "aurora-iopt1" ? "I/O-Optimized " : "") + "Aurora storage for " + attr("engine")'
     quantity: usage("storage_gb")
   - name: aurora io requests
     service: AmazonRDS
@@ -180,6 +192,7 @@ components:
       operation: table("standard_operations")[attr("engine")]
     where_ends:
       usageType: '"Aurora:StorageIOUsage"'
+    unsold: '"Aurora I/O for " + attr("engine")'
     quantity: usage("io_requests")
   - name: aurora backup storage
     service: AmazonRDS
@@ -191,6 +204,7 @@ components:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: '"Aurora:BackupUsage"'
+    unsold: '"Aurora backup storage for " + attr("engine")'
     quantity: usage("backup_storage_gb")
   - name: instance hours
     service: AmazonRDS
@@ -203,6 +217,7 @@ components:
       Instance Type: attr("db_cluster_instance_class")
     where_starts:
       usageType: '"Multi-AZClusterUsage:"'
+    unsold: '"Multi-AZ DB cluster of " + attr("engine") + " on class " + attr("db_cluster_instance_class")'
     left_out: AWS's pricing pages and user guide do not say how the hours of a Multi-AZ DB cluster's three instances count against this price
   - name: storage
     service: AmazonRDS
@@ -214,6 +229,7 @@ components:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: '"RDS:Multi-AZCluster-" + {"gp3": "GP3-Storage", "io1": "PIOPS-Storage", "io2": "PIOPS-Storage-IO2"}[attr("storage_type", "io1")]'
+    unsold: 'attr("storage_type", "io1") + " storage for a Multi-AZ DB cluster of " + attr("engine")'
     quantity: attr("allocated_storage")
   - name: provisioned iops
     service: AmazonRDS
@@ -225,18 +241,32 @@ components:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: 'attr("storage_type", "io1") == "io2" ? "RDS:Multi-AZCluster-IO2-PIOPS" : "RDS:Multi-AZCluster-PIOPS"'
+    unsold: 'attr("storage_type", "io1") + " IOPS for a Multi-AZ DB cluster of " + attr("engine")'
     quantity: attr("iops")
   - name: gp3 iops
     service: AmazonRDS
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'attr("engine") in ["mysql", "postgres"] && attr("storage_type", "io1") == "gp3" && known("iops")'
+    when: 'attr("engine") in ["mysql", "postgres"] && attr("storage_type", "io1") == "gp3"'
     where:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: '"RDS:Multi-AZCluster-GP3-PIOPS"'
     left_out: AWS does not state the IOPS a Multi-AZ DB cluster's gp3 storage includes, so the IOPS billed above them are not known
+    unsold: '"gp3 IOPS for a Multi-AZ DB cluster of " + attr("engine")'
+  - name: gp3 throughput
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    when: 'attr("engine") in ["mysql", "postgres"] && attr("storage_type", "io1") == "gp3"'
+    where:
+      operation: table("operations")[attr("engine")]
+    where_ends:
+      usageType: '"RDS:Multi-AZCluster-GP3-Throughput"'
+    left_out: AWS sets a Multi-AZ DB cluster's gp3 throughput from its IOPS and does not state how, so the throughput billed is not known
+    unsold: '"gp3 throughput for a Multi-AZ DB cluster of " + attr("engine")'
   - name: backup storage
     service: AmazonRDS
     class: ondemand
@@ -247,6 +277,7 @@ components:
       operation: table("operations")[attr("engine")]
     where_ends:
       usageType: '"RDS:ChargedBackupUsage"'
+    unsold: '"backup storage for a Multi-AZ DB cluster of " + attr("engine")'
     quantity: usage("backup_storage_gb")
   - name: extended support
     service: AmazonRDS

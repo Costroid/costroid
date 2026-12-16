@@ -176,13 +176,13 @@ func TestAnRDSPlanTravelsThroughTheActionIntoTheComment(t *testing.T) {
 	output, estimated := step("estimate", "COSTROID_INFRASTRUCTURE_STEP=estimate", "COSTROID_INFRASTRUCTURE_SOURCE=",
 		"COSTROID_PRICES_DIR="+filepath.Join(temp, "costroid-prices"), "COSTROID_PRICES_KEY="+read["cache-key"],
 		"COSTROID_PRICES_HIT=", "COSTROID_PRICES_RESTORED=", "COSTROID_PRICE_LIST="+server.URL, "COSTROID_ROWS="+rows)
-	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonRDS eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 27 rows") {
+	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonRDS eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 35 rows") {
 		t.Fatalf("the estimate step: outputs %v:\n%s", estimated, output)
 	}
 	report := job.report(t, rows)
 	for _, want := range []string{
 		"Infrastructure, estimated: USD ",
-		"Rows by quality: complete 15, assumed_usage 4, defaulted_attribute 8.",
+		"Rows by quality: complete 23, assumed_usage 4, defaulted_attribute 8.",
 	} {
 		if !strings.Contains(report.comment, want) {
 			t.Errorf("comment: want %q in:\n%s", want, report.comment)

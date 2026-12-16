@@ -10,7 +10,7 @@ aws_instance.edge
   left out data transfer: Data transfer depends on traffic the plan does not state.
   left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
 aws_nat_gateway.edge
-  unsupported: hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there; data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  unsupported: hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there; data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state
   left out hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there
   left out data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there
   left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.

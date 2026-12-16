@@ -24,7 +24,8 @@ resource "aws_db_subnet_group" "data" {
   subnet_ids = var.subnet_ids
 }
 
-# SQL Server Enterprise with no licence model: the plan does not know which.
+# SQL Server Enterprise with no licence model. AWS states no default, so
+# licence included is assumed, and the rows say so.
 resource "aws_db_instance" "erp" {
   engine               = "sqlserver-ee"
   instance_class       = "db.m6i.xlarge"
@@ -56,7 +57,9 @@ resource "aws_db_instance" "replica" {
 resource "aws_db_instance" "custom" {
   engine                      = "custom-oracle-ee"
   instance_class              = "db.m5.large"
+  storage_type                = "gp3"
   allocated_storage           = 40
+  iops                        = 15000
   username                    = "app"
   password                    = "invented-password"
   skip_final_snapshot         = true
@@ -74,4 +77,27 @@ resource "aws_db_instance" "watched" {
   username                              = "app"
   password                              = "invented-password"
   skip_final_snapshot                   = true
+}
+
+# Oracle SE2 with no licence model: AWS sells it with a licence and without,
+# and states no default, so it is not priced.
+resource "aws_db_instance" "oracle" {
+  engine              = "oracle-se2"
+  instance_class      = "db.m5.large"
+  allocated_storage   = 100
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
+
+# A version set to a value not known until apply: whether it pays for
+# Extended Support is not known.
+resource "aws_db_instance" "follower" {
+  engine              = "mysql"
+  engine_version      = aws_db_instance.ancient.engine_version_actual
+  instance_class      = "db.m7g.large"
+  allocated_storage   = 20
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
 }

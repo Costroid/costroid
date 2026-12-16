@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 220.32, after 307.6
+month 2026-12, 744 hours; before 227.76, after 307.6
 aws_db_instance.main
-  before instance hours: 744 Hours x 0.2 USD = 148.8 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   before storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after instance hours: 744 Hours x 0.4 USD = 297.6 USD, RDSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

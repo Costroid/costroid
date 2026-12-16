@@ -92,10 +92,11 @@ resource "aws_db_instance" "legacy" {
   skip_final_snapshot = true
 }
 
-# PostgreSQL 12 that opted out of Extended Support.
+# PostgreSQL 14, in standard support until 2027-02-28, that opts out of
+# Extended Support: AWS refuses the opt-out for a version past it.
 resource "aws_db_instance" "optout" {
   engine                   = "postgres"
-  engine_version           = "12.22"
+  engine_version           = "14.15"
   engine_lifecycle_support = "open-source-rds-extended-support-disabled"
   instance_class           = "db.m7g.large"
   multi_az                 = false
@@ -143,6 +144,40 @@ resource "aws_db_instance" "warehouse" {
   availability_zone   = "eu-central-1a"
   storage_type        = "gp3"
   allocated_storage   = 100
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
+
+# Oracle stripes gp3 from 200 GiB: 15,000 IOPS and 600 MiBps on 300 GiB
+# are 3,000 IOPS and 100 MiBps above its baseline.
+resource "aws_db_instance" "archive" {
+  engine              = "oracle-se2"
+  license_model       = "bring-your-own-license"
+  instance_class      = "db.m5.large"
+  multi_az            = false
+  availability_zone   = "eu-central-1a"
+  storage_type        = "gp3"
+  allocated_storage   = 300
+  iops                = 15000
+  storage_throughput  = 600
+  username            = "app"
+  password            = "invented-password"
+  skip_final_snapshot = true
+}
+
+# SQL Server never stripes gp3: 15,000 IOPS and 600 MiBps on 500 GiB are
+# 12,000 IOPS and 475 MiBps above its baseline.
+resource "aws_db_instance" "intranet" {
+  engine              = "sqlserver-se"
+  license_model       = "license-included"
+  instance_class      = "db.m6i.xlarge"
+  multi_az            = false
+  availability_zone   = "eu-central-1a"
+  storage_type        = "gp3"
+  allocated_storage   = 500
+  iops                = 15000
+  storage_throughput  = 600
   username            = "app"
   password            = "invented-password"
   skip_final_snapshot = true

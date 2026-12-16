@@ -1,5 +1,8 @@
 version: 1
 resources:
+  aws_rds_cluster.forum:
+    storage_gb: 80
+    io_requests: 20000000
   aws_rds_cluster.shop:
     storage_gb: 500
     backup_storage_gb: 100

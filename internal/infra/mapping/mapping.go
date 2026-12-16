@@ -196,8 +196,12 @@ type Component struct {
 	// though its price is known: the estimate states the price and this
 	// reason, and no quantity.
 	LeftOut string `yaml:"left_out"`
+	// Unsold, a CEL text, names what the part is, as "Multi-AZ RDS
+	// instance of class db.m7i.large", for the sentence that says a
+	// location's price list sells none.
+	Unsold string `yaml:"unsold"`
 
-	when, quantity                cel.Program
+	when, quantity, unsold        cel.Program
 	where, whereEnds, whereStarts map[string]cel.Program
 	// alone is the usage key the quantity is on its own, empty when the
 	// quantity is any other expression.
@@ -415,6 +419,11 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 				return nil, fail("%s: %v", what("where_starts "+attribute), err)
 			}
 		}
+		if c.Unsold != "" {
+			if c.unsold, err = compile(env, c.Unsold, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("unsold"), err)
+			}
+		}
 		// A later component's sku_attr may read this one's price.
 		declared = append(declared, c.Name)
 	}
@@ -475,6 +484,13 @@ const (
 	refText         = "ref_attr_text"
 	// known(path) says whether the plan knows an attribute.
 	knownFunction = "known"
+	// configured(path) says whether the configuration sets an attribute.
+	configuredFunction = "configured"
+	configuredSet      = "configured_set"
+	// ref_state(path, type, attribute) says what the plan tells of an
+	// attribute of the resource the path refers to.
+	refStateFunction = "ref_state"
+	refStateText     = "ref_state_text"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -482,19 +498,27 @@ const (
 )
 
 // via marks the first item of the list of subnet paths
-// location_of_subnets_via gives: the path that refers to the resource that
-// names the subnets, and its type, as @db_subnet_group_name@aws_db_subnet_group.
+// location_of_subnets_via gives: each path that refers to the next resource
+// on the way to the one that names the subnets, and its type, as
+// @db_subnet_group_name@aws_db_subnet_group, or
+// @cluster_identifier@aws_rds_cluster@db_subnet_group_name@aws_db_subnet_group
+// for a reference through two resources.
 const via = "@"
 
-// Via splits the first item of a list of subnet paths into the path and the
-// type of the resource that names the subnets, when the list reads through
-// one.
-func Via(paths []string) (path, resourceType string, rest []string, ok bool) {
+// Via splits the first item of a list of subnet paths into the steps to the
+// resource that names the subnets, when the list reads through one.
+func Via(paths []string) (hops []plan.Hop, rest []string, ok bool) {
 	if len(paths) == 0 || !strings.HasPrefix(paths[0], via) {
-		return "", "", paths, false
+		return nil, paths, false
 	}
-	path, resourceType, ok = strings.Cut(strings.TrimPrefix(paths[0], via), via)
-	return path, resourceType, paths[1:], ok
+	steps := strings.Split(strings.TrimPrefix(paths[0], via), via)
+	if len(steps)%2 != 0 {
+		return nil, paths, false
+	}
+	for n := 0; n < len(steps); n += 2 {
+		hops = append(hops, plan.Hop{Path: steps[n], Type: steps[n+1]})
+	}
+	return hops, paths[1:], true
 }
 
 // attrKinds are the function attr becomes for each kind of attribute the
@@ -520,6 +544,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Macros(
 			cel.GlobalMacro(attrFunction, 1, attrMacro(paths)),
 			cel.GlobalMacro(attrFunction, 2, attrMacro(paths)),
+			cel.GlobalMacro(attrFunction, 3, attrMacro(paths)),
 			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
 			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
@@ -529,12 +554,18 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(refAttrFunction, 3, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 4, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
+			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
+			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 		),
 		cel.Function(refText,
 			cel.Overload("ref_attr_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("ref_attr_text_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(configuredSet,
+			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(refStateText,
+			cel.Overload("ref_state_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(skuNumber,
 			cel.Overload("sku_attr_number_component_column", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(tableOf,
@@ -571,7 +602,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		f := attrKinds[kind]
 		options = append(options, cel.Function(f.function,
 			cel.Overload(f.function+"_path", []*cel.Type{cel.StringType}, f.answers, cel.LateFunctionBinding()),
-			cel.Overload(f.function+"_path_default", []*cel.Type{cel.StringType, f.answers}, f.answers, cel.LateFunctionBinding())))
+			cel.Overload(f.function+"_path_default", []*cel.Type{cel.StringType, f.answers}, f.answers, cel.LateFunctionBinding()),
+			cel.Overload(f.function+"_path_default_why", []*cel.Type{cel.StringType, f.answers, cel.StringType}, f.answers, cel.LateFunctionBinding())))
 	}
 	return cel.NewEnv(options...)
 }
@@ -602,6 +634,13 @@ func attrMacro(paths map[string]string) cel.MacroFactory {
 		f, readable := attrKinds[kind]
 		if !readable {
 			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("%s is a %s: read one of its attributes", path, kind))
+		}
+		if len(args) == 3 {
+			// attr(path, default, why) says why the default stands in, as
+			// for a value the provider's own documentation does not state.
+			if _, err := literal(eh, attrFunction, args[2:]); err != nil {
+				return nil, err
+			}
 		}
 		return eh.NewCall(f.function, args...), nil
 	}
@@ -728,9 +767,13 @@ func zonesMacro(paths map[string]string) cel.MacroFactory {
 // subnetsViaMacro turns location_of_subnets_via(path, type, subnet path,
 // ...) into location_of_subnets of the resource of that type the path refers
 // to, as an RDS instance's db_subnet_group_name refers to an
-// aws_db_subnet_group whose subnet_ids name the subnets. The path is checked
-// against the resource's schema and the subnet paths against the other
-// type's, so the list the steps read starts with the path and the type.
+// aws_db_subnet_group whose subnet_ids name the subnets. A path and a type
+// may follow the first pair, as an Aurora instance's cluster_identifier
+// refers to an aws_rds_cluster whose db_subnet_group_name refers to the
+// subnet group: an argument that is a type schema.json holds makes the
+// argument before it a path to it. Each path is checked against the schema
+// of the type before it and the subnet paths against the last type's, so
+// the list the steps read starts with the paths and the types.
 func subnetsViaMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, target ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
 		if len(args) < 3 {
@@ -740,11 +783,28 @@ func subnetsViaMacro(schema schemaFile, paths map[string]string) cel.MacroFactor
 		if err != nil {
 			return nil, err
 		}
-		list, err := subnetPaths(eh, schema.Types[other].Paths, subnetsViaFunction, args[2:])
+		steps := via + path + via + other
+		args = args[2:]
+		for len(args) >= 3 {
+			next, err := literal(eh, subnetsViaFunction, args[1:])
+			if err != nil {
+				return nil, err
+			}
+			if _, isType := schema.Types[next]; !isType {
+				break
+			}
+			path, next, err := referenceOf(eh, schema, schema.Types[other].Paths, subnetsViaFunction, args)
+			if err != nil {
+				return nil, err
+			}
+			steps += via + path + via + next
+			other, args = next, args[2:]
+		}
+		list, err := subnetPaths(eh, schema.Types[other].Paths, subnetsViaFunction, args)
 		if err != nil {
 			return nil, err
 		}
-		list = append([]ast.Expr{eh.NewLiteral(types.String(via + path + via + other))}, list...)
+		list = append([]ast.Expr{eh.NewLiteral(types.String(steps))}, list...)
 		all := func() ast.Expr {
 			copied := make([]ast.Expr, len(list))
 			for n, item := range list {
@@ -799,6 +859,47 @@ func refAttrMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s", attribute, other))
 		}
 		return eh.NewCall(refText, args...), nil
+	}
+}
+
+// configuredMacro turns configured(name) into whether the resource's
+// configuration sets the attribute, which tells an attribute the
+// configuration sets to a value not known until apply from one it leaves to
+// the provider. It lowers no quality.
+func configuredMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		name, err := literal(eh, configuredFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := paths[name]; !ok || strings.ContainsAny(name, ".[") {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no top-level attribute "+name)
+		}
+		return eh.NewCall(configuredSet, args...), nil
+	}
+}
+
+// refStateMacro turns ref_state(path, type, attribute) into what the plan
+// tells of the attribute of the resource the path refers to: "unresolved"
+// when the plan does not resolve the reference to one resource, "known"
+// when it knows the value, "unknown" when the other resource's
+// configuration sets the attribute to a value not known until apply, and
+// "unset" when it leaves the attribute to the provider. It lowers no
+// quality.
+func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		_, other, err := referenceOf(eh, schema, paths, refStateFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		attribute, err := literal(eh, refStateFunction, args[2:])
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := schema.Types[other].Paths[attribute]; !ok || strings.ContainsAny(attribute, ".[") {
+			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no top-level attribute %s of %s", attribute, other))
+		}
+		return eh.NewCall(refStateText, args...), nil
 	}
 }
 
@@ -916,6 +1017,12 @@ type Input struct {
 	Referenced func(path, resourceType string) (plan.Object, bool)
 	// SkuAttr answers a column of the price a part picks, as a text.
 	SkuAttr func(part Part, column string) (string, error)
+	// Configured says whether the resource's configuration sets a top-level
+	// attribute, which configured() answers.
+	Configured func(name string) bool
+	// RefConfigured says whether the configuration of the resource of the
+	// type that the attribute at path refers to sets a top-level attribute.
+	RefConfigured func(path, resourceType, name string) bool
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -947,6 +1054,9 @@ type Part struct {
 	NotSet string
 	// Unsupported, when set, says why the part cannot be priced.
 	Unsupported string
+	// Unsold names what the part is, for the sentence that says a
+	// location's price list sells none; empty when the mapping names none.
+	Unsold string
 	// Withheld, when set, says why the part is left out of the total though
 	// its price is known.
 	Withheld string
@@ -1025,6 +1135,27 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},
 		refText: e.refAttr,
+		configuredSet: func(_ string, args ...ref.Val) ref.Val {
+			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
+		},
+		refStateText: func(_ string, args ...ref.Val) ref.Val {
+			path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+			if e.in.Referenced == nil {
+				return types.String("unresolved")
+			}
+			object, ok := e.in.Referenced(path, other)
+			if !ok {
+				return types.String("unresolved")
+			}
+			value, err := object.Get(attribute)
+			switch {
+			case err == nil && value.State == plan.Known && value.Raw != nil:
+				return types.String("known")
+			case err == nil && value.State == plan.Unknown && e.in.RefConfigured != nil && e.in.RefConfigured(path, other, attribute):
+				return types.String("unknown")
+			}
+			return types.String("unset")
+		},
 		skuNumber: func(_ string, args ...ref.Val) ref.Val {
 			return e.skuAttr(string(args[0].(types.String)), string(args[1].(types.String)))
 		},
@@ -1071,6 +1202,8 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	case len(args) == 1:
 		e.failed = path + " is not set in the plan, and the mapping gives no default"
 		return errStop
+	case value.State == plan.Unknown && len(args) == 3:
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s: %s", path, written(args[1]), args[2].(types.String)))
 	case value.State == plan.Unknown:
 		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s", path, written(args[1])))
 	}
@@ -1356,6 +1489,16 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 			if stopped {
 				break
+			}
+		}
+		if !stopped && c.unsold != nil {
+			// The name of what the part is only words a sentence: it
+			// changes no quality, and one that cannot be read is left out.
+			saved := *e
+			out, ok, err := run(c.unsold)
+			*e = saved
+			if text, isText := out.(types.String); ok && err == nil && isText {
+				part.Unsold = string(text)
 			}
 		}
 		if !stopped {
