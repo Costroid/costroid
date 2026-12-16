@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_rds_cluster.shop:
+    storage_gb: 500
+    backup_storage_gb: 100
+  aws_rds_cluster.ledger:
+    storage_gb: 200
+    io_requests: 50000000
+  aws_rds_cluster.events:
+    backup_storage_gb: 30
+  aws_rds_cluster_instance.shop_reader:
+    acu_hours: 2000

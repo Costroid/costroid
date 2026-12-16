@@ -206,20 +206,29 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 
 // TestTwoHalvesOfAPlanAddUpToTheWhole splits each golden's resources in two:
 // the halves' figures before and after the change add up to the whole's.
-// Subnets, which tell a resource's zone and cost nothing, are in both.
+// Subnets and subnet groups, which tell a resource's zone and cost nothing,
+// are in both. A cluster and its instances, whose price reads the cluster's
+// storage, stay in one half together.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		var changes, subnets []map[string]any
+		var changes [][]map[string]any
+		var context, clusters []map[string]any
 		for _, change := range doc.changes() {
-			if change["type"] == "aws_subnet" {
-				subnets = append(subnets, change)
-				continue
+			switch change["type"] {
+			case "aws_subnet", "aws_db_subnet_group":
+				context = append(context, change)
+			case "aws_rds_cluster", "aws_rds_cluster_instance":
+				clusters = append(clusters, change)
+			default:
+				changes = append(changes, []map[string]any{change})
 			}
-			changes = append(changes, change)
 		}
-		half := func(part []map[string]any) []map[string]any { return slices.Concat(subnets, part) }
+		if len(clusters) > 0 {
+			changes = append(changes, clusters)
+		}
+		half := func(part [][]map[string]any) []map[string]any { return slices.Concat(context, slices.Concat(part...)) }
 		for cut := 0; cut <= len(changes); cut++ {
 			wholeBefore, wholeAfter := estimateOf(t, f, doc.with(half(changes)), file).Totals()
 			firstBefore, firstAfter := estimateOf(t, f, doc.with(half(changes[:cut])), file).Totals()

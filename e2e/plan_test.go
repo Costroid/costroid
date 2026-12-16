@@ -121,3 +121,71 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 		}
 	}
 }
+
+// TestAnRDSPlanTravelsThroughTheActionIntoTheComment prices a plan of RDS
+// instances through the action's steps: the plan step names AmazonRDS among
+// the prices it needs, the estimate step builds them and prices each
+// instance, its storage and its Extended Support, and the comment counts the
+// rows by quality.
+func TestAnRDSPlanTravelsThroughTheActionIntoTheComment(t *testing.T) {
+	job := newWorkspace(t)
+	runAgent(t, job)
+	server := httptest.NewServer(estimatetest.PriceList(t))
+	t.Cleanup(server.Close)
+
+	golden := filepath.Join("..", "internal", "infra", "estimate", "testdata", "plans", "rds-typical")
+	plan, err := filepath.Abs(filepath.Join(golden, "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs(filepath.Join("..", "action", "add-infrastructure.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	temp := filepath.Join(job.directory, "runner-temp")
+	workspace := filepath.Join(job.directory, "repository")
+	job.copy(filepath.Join(golden, "usage.yaml"), filepath.Join(workspace, "costroid-usage.yaml"))
+	rows := filepath.Join(temp, "costroid-rows.jsonl")
+	job.copy(job.rows, rows)
+	job.copy(strings.TrimSuffix(job.rows, ".jsonl")+".run.json", strings.TrimSuffix(rows, ".jsonl")+".run.json")
+
+	step := func(name string, env ...string) (string, map[string]string) {
+		t.Helper()
+		outputs := filepath.Join(temp, name+".output")
+		job.write(outputs, "", 0o644)
+		command := exec.Command("bash", script)
+		command.Dir = workspace
+		command.Env = append(slices.Clone(job.env), append(env,
+			"PATH="+filepath.Dir(job.binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
+			"GITHUB_OUTPUT="+outputs, "COSTROID_PLAN_JSON="+filepath.Join(temp, "costroid-plan.json"),
+			"COSTROID_INFRASTRUCTURE_PRICES=build", "COSTROID_INFRASTRUCTURE_OPTIONAL=true",
+		)...)
+		output, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, output)
+		}
+		written := map[string]string{}
+		for line := range strings.Lines(string(job.read(outputs))) {
+			if key, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+				written[key] = value
+			}
+		}
+		return string(output), written
+	}
+	_, read := step("plan", "COSTROID_INFRASTRUCTURE_STEP=plan", "COSTROID_INFRASTRUCTURE_PLAN="+plan, "COSTROID_INFRASTRUCTURE_FILE=")
+	output, estimated := step("estimate", "COSTROID_INFRASTRUCTURE_STEP=estimate", "COSTROID_INFRASTRUCTURE_SOURCE=",
+		"COSTROID_PRICES_DIR="+filepath.Join(temp, "costroid-prices"), "COSTROID_PRICES_KEY="+read["cache-key"],
+		"COSTROID_PRICES_HIT=", "COSTROID_PRICES_RESTORED=", "COSTROID_PRICE_LIST="+server.URL, "COSTROID_ROWS="+rows)
+	if estimated["built"] != "true" || !strings.Contains(output, "costroid: reading AmazonRDS eu-central-1, ") || !strings.Contains(output, "estimated, from infrastructure, 27 rows") {
+		t.Fatalf("the estimate step: outputs %v:\n%s", estimated, output)
+	}
+	report := job.report(t, rows)
+	for _, want := range []string{
+		"Infrastructure, estimated: USD ",
+		"Rows by quality: complete 15, assumed_usage 4, defaulted_attribute 8.",
+	} {
+		if !strings.Contains(report.comment, want) {
+			t.Errorf("comment: want %q in:\n%s", want, report.comment)
+		}
+	}
+}

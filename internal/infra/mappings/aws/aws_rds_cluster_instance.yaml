@@ -1,0 +1,181 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_rds_cluster_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261215223155/eu-central-1/index.csv
+    retrieved: 2026-12-16
+    for: the usage types and operations of an Aurora instance's hours on Standard and on I/O-Optimized storage, of Serverless v2 capacity, CPU credits and Extended Support
+    sha256: e356306f5bb9adece4b833bdb3cb67a25ebf3719cf07df803eea1f2ed2abbbf5
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261215223155/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-16
+    for: the Istanbul Local Zone sells no Aurora, so an instance there finds no price
+    sha256: 02fe7b35901cf8e851a1560f80f0d9848c8f1bb47469de88eb51c885bb415c43
+  - url: https://aws.amazon.com/rds/aurora/pricing/
+    retrieved: 2026-12-16
+    for: Aurora's capacity units are billed by use, which the plan does not state
+    quote: "measures database capacity in Aurora Capacity Units (ACUs) billed per second."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateDBCluster.html
+    retrieved: 2026-12-16
+    for: a cluster's storage is Standard unless it says aurora-iopt1, and it is enrolled in Extended Support unless it opts out
+    quote: "Aurora DB clusters - `aurora`"
+  - url: https://aws.amazon.com/rds/mysql/pricing/
+    retrieved: 2026-12-16
+    for: Extended Support is billed for each vCPU and hour, and T3 and T4g instances bill CPU credits past their baseline
+    quote: "RDS Extended Support is priced per vCPU per hour."
+  - url: https://aws.amazon.com/rds/mysql/pricing/
+    retrieved: 2026-12-16
+    for: T3 and T4g instances bill CPU credits past their baseline
+    quote: "Amazon RDS for MySQL T4g and T3 DB instances run in Unlimited mode, which means that you will be charged if"
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraPostgreSQLReleaseNotes/aurorapostgresql-release-calendar.html
+    retrieved: 2026-12-16
+    for: the days Extended Support's year 1 and year 3 pricing start and the day it ends, for each Aurora PostgreSQL major version
+    quote: "Start of RDS Extended Support year 3 pricing"
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/AuroraMySQLReleaseNotes/AuroraMySQL.release-calendars.html
+    retrieved: 2026-12-16
+    for: the days Extended Support's year 1 and year 3 pricing start and the day it ends, for Aurora MySQL versions 2 and 3; version 3 has no year 3 price
+    quote: "RDS start of Extended Support year 3 pricing date"
+usage:
+  acu_hours:
+    kind: number
+    unit: ACU-Hours
+    description: The Aurora capacity unit hours a Serverless v2 instance uses in a month.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
+location: location("availability_zone")
+tables:
+  operations:
+    description: The price list's operation for each Aurora engine, which picks the engine's prices.
+    values:
+      aurora-mysql: "CreateDBInstance:0016"
+      aurora-postgresql: "CreateDBInstance:0021"
+  extended_support_names:
+    description: The name the price list gives each major version's Extended Support.
+    values:
+      aurora-postgresql 11: AuroraPostgreSQL11
+      aurora-postgresql 12: AuroraPostgreSQL12
+      aurora-postgresql 13: AuroraPostgreSQL13
+      aurora-postgresql 14: AuroraPostgreSQL14
+      aurora-postgresql 15: AuroraPostgreSQL15
+      aurora-postgresql 16: AuroraPostgreSQL16
+      aurora-postgresql 17: AuroraPostgreSQL17
+      aurora-mysql 2: AuroraMySQL2
+      aurora-mysql 3: AuroraMySQL3
+  extended_support_starts:
+    description: The moment Extended Support's year 1 pricing starts for each engine's major version, in UTC.
+    values:
+      aurora-postgresql 11: "2024-04-01T00:00:00Z"
+      aurora-postgresql 12: "2025-03-01T00:00:00Z"
+      aurora-postgresql 13: "2026-03-01T00:00:00Z"
+      aurora-postgresql 14: "2027-03-01T00:00:00Z"
+      aurora-postgresql 15: "2028-03-01T00:00:00Z"
+      aurora-postgresql 16: "2029-03-01T00:00:00Z"
+      aurora-postgresql 17: "2030-03-01T00:00:00Z"
+      aurora-mysql 2: "2024-12-01T00:00:00Z"
+      aurora-mysql 3: "2028-05-01T00:00:00Z"
+  year_three_starts:
+    description: The moment Extended Support's year 3 pricing starts for each engine's major version, in UTC, or its end when it has no year 3.
+    values:
+      aurora-postgresql 11: "2026-04-01T00:00:00Z"
+      aurora-postgresql 12: "2027-03-01T00:00:00Z"
+      aurora-postgresql 13: "2028-03-01T00:00:00Z"
+      aurora-postgresql 14: "2029-03-01T00:00:00Z"
+      aurora-postgresql 15: "2030-03-01T00:00:00Z"
+      aurora-postgresql 16: "2031-03-01T00:00:00Z"
+      aurora-postgresql 17: "2032-03-01T00:00:00Z"
+      aurora-mysql 2: "2026-12-01T00:00:00Z"
+      aurora-mysql 3: "2029-08-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment after the last day of Extended Support for each engine's major version, in UTC.
+    values:
+      aurora-postgresql 11: "2027-04-01T00:00:00Z"
+      aurora-postgresql 12: "2028-03-01T00:00:00Z"
+      aurora-postgresql 13: "2029-03-01T00:00:00Z"
+      aurora-postgresql 14: "2030-03-01T00:00:00Z"
+      aurora-postgresql 15: "2031-03-01T00:00:00Z"
+      aurora-postgresql 16: "2032-02-29T00:00:00Z"
+      aurora-postgresql 17: "2033-03-01T00:00:00Z"
+      aurora-mysql 2: "2029-07-01T00:00:00Z"
+      aurora-mysql 3: "2029-08-01T00:00:00Z"
+not_priced:
+  - name: engine
+    when: '!(attr("engine") in table("operations"))'
+    reason: The engine is not priced yet. An instance of a Multi-AZ DB cluster is priced with aws_rds_cluster.
+  - name: serverless extended support
+    when: 'attr("engine") in table("operations") && attr("instance_class") == "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_starts") && month_hours_from(timestamp(table("extended_support_starts")[k])) > 0)'
+    reason: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet.
+  - name: extended support version
+    when: 'attr("engine") in table("operations") && !(cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) in table("extended_support_names")) && cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])) != attr("engine") + " latest"'
+    reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
+  - name: performance insights retention
+    when: attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7
+    reason: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
+  - name: enhanced monitoring
+    when: attr("monitoring_interval", 0) > 0
+    reason: Enhanced Monitoring is billed through CloudWatch Logs, which are not priced yet.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: instance hours
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless"'
+    where:
+      operation: table("operations")[attr("engine")]
+      Instance Type: attr("instance_class")
+    where_starts:
+      usageType: 'ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora") == "aurora-iopt1" ? "InstanceUsageIOOptimized:" : "InstanceUsage:"'
+    quantity: month_hours()
+  - name: serverless capacity
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: ACU-Hours
+    when: 'attr("engine") in table("operations") && attr("instance_class") == "db.serverless"'
+    where:
+      operation: table("operations")[attr("engine")]
+    where_ends:
+      usageType: 'ref_attr("cluster_identifier", "aws_rds_cluster", "storage_type", "aurora") == "aurora-iopt1" ? "Aurora:ServerlessV2IOOptimizedUsage" : "Aurora:ServerlessV2Usage"'
+    quantity: usage("acu_hours")
+  - name: cpu credits
+    service: AmazonRDS
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'attr("engine") in table("operations") && (attr("instance_class").startsWith("db.t3.") || attr("instance_class").startsWith("db.t4g."))'
+    where:
+      operation: table("operations")[attr("engine")]
+    where_ends:
+      usageType: '"CPUCredits:" + attr("instance_class").split(".")[0] + "." + attr("instance_class").split(".")[1]'
+    quantity: usage("cpu_credit_vcpu_hours")
+  - name: extended support
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("extended_support_starts")[k])) > month_hours_from(timestamp(table("year_three_starts")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    where:
+      operation: table("operations")[attr("engine")]
+    where_ends:
+      usageType: '"ExtendedSupport:Yr1-Yr2:" + table("extended_support_names")[cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0]))]'
+    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), month_hours_from(timestamp(table("extended_support_starts")[k])) - month_hours_from(timestamp(table("year_three_starts")[k])))'
+  - name: extended support year 3
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'attr("engine") in table("operations") && attr("instance_class") != "db.serverless" && cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("year_three_starts")[k])) > month_hours_from(timestamp(table("extended_support_ends")[k]))) && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
+    where:
+      operation: table("operations")[attr("engine")]
+    where_ends:
+      usageType: '"ExtendedSupport:Yr3:" + table("extended_support_names")[cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0]))]'
+    quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), month_hours_from(timestamp(table("year_three_starts")[k])) - month_hours_from(timestamp(table("extended_support_ends")[k])))'

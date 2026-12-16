@@ -1,0 +1,317 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_db_instance
+provider_version: 6.75.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261215223155/eu-central-1/index.csv
+    retrieved: 2026-12-16
+    for: the usage types and operations that pick an instance's, its storage's, its backups', its CPU credits' and its Extended Support's price, and the operation of each engine, edition and licence model
+    sha256: e356306f5bb9adece4b833bdb3cb67a25ebf3719cf07df803eea1f2ed2abbbf5
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261215223155/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-16
+    for: what the Istanbul Local Zone sells, Single-AZ instances only
+    sha256: 02fe7b35901cf8e851a1560f80f0d9848c8f1bb47469de88eb51c885bb415c43
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateDBInstance.html
+    retrieved: 2026-12-16
+    for: the licence models of each engine, and that Db2's default is bring-your-own-license
+    quote: "The default for RDS for Db2 is `bring-your-own-license`."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateDBInstance.html
+    retrieved: 2026-12-16
+    for: the storage type when none is set
+    quote: "Default: `io1`, if the `Iops` parameter is specified. Otherwise, `gp3`."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/APIReference/API_CreateDBInstance.html
+    retrieved: 2026-12-16
+    for: an instance is enrolled in Extended Support unless it opts out, and only MySQL and PostgreSQL take the setting
+    quote: "This setting applies only to RDS for MySQL and RDS for PostgreSQL."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html
+    retrieved: 2026-12-16
+    for: gp3 includes 3,000 IOPS and 125 MiB/s, or 12,000 IOPS and 500 MiB/s from 400 GiB (Oracle 200 GiB), and SQL Server never stripes
+    quote: "For striped volumes, Amazon RDS provides a baseline storage performance of 12,000 IOPS and 500 MiB/s."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html
+    retrieved: 2026-12-16
+    for: which engines stripe gp3 storage, and from what size
+    quote: "RDS for SQL Server doesn't support volume striping, and therefore doesn't have a threshold value."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/CHAP_Storage.html
+    retrieved: 2026-12-16
+    for: only the storage performance above the baseline is billed
+    quote: "For all DB engines, you pay for only the additional provisioned storage performance."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html
+    retrieved: 2026-12-16
+    for: backup storage is free up to the storage provisioned in the whole account and Region, so one instance cannot tell what is billed
+    quote: "Amazon RDS provides a free amount of backup storage equal to 100 percent of the total provisioned database storage in your AWS account for each Region."
+  - url: https://aws.amazon.com/rds/mysql/pricing/
+    retrieved: 2026-12-16
+    for: T3 and T4g instances run in unlimited mode and bill CPU credits past their baseline
+    quote: "Amazon RDS for MySQL T4g and T3 DB instances run in Unlimited mode, which means that you will be charged if"
+  - url: https://aws.amazon.com/rds/mysql/pricing/
+    retrieved: 2026-12-16
+    for: Extended Support is billed for each vCPU and hour
+    quote: "RDS Extended Support is priced per vCPU per hour."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/extended-support-charges.html
+    retrieved: 2026-12-16
+    for: a Multi-AZ standby pays Extended Support too
+    quote: "RDS Extended Support charges apply to standby instances in Multi-AZ deployments."
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-release-calendar.html
+    retrieved: 2026-12-16
+    for: the days Extended Support's year 1 and year 3 pricing start and the day it ends, for each PostgreSQL major version
+    quote: "RDS start of Extended Support year 3 pricing"
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html
+    retrieved: 2026-12-16
+    for: the days Extended Support's year 1 and year 3 pricing start and the day it ends, for each MySQL major version
+    quote: "RDS start of Extended Support year 3 pricing date"
+  - url: https://aws.amazon.com/rds/performance-insights/pricing/
+    retrieved: 2026-12-16
+    for: retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold
+    quote: "Up to 7 days of detailed database and per-query metrics retention is included at no additional cost."
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backup storage billed a month, past the free amount, which is the storage provisioned across the whole account and Region.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
+  io_requests:
+    kind: number
+    unit: Requests
+    description: The I/O requests a month on magnetic storage.
+location: 'known("availability_zone") ? location("availability_zone") : location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")'
+tables:
+  only_license:
+    description: The engines AWS sells with one licence model, and that model.
+    values:
+      mariadb: general-public-license
+      mysql: general-public-license
+      postgres: postgresql-license
+  operations:
+    description: The price list's operation for each engine and licence model, which picks the engine's prices.
+    values:
+      mysql/general-public-license: "CreateDBInstance:0002"
+      oracle-ee/bring-your-own-license: "CreateDBInstance:0005"
+      sqlserver-ex/license-included: "CreateDBInstance:0010"
+      sqlserver-web/license-included: "CreateDBInstance:0011"
+      sqlserver-se/license-included: "CreateDBInstance:0012"
+      postgres/postgresql-license: "CreateDBInstance:0014"
+      sqlserver-ee/license-included: "CreateDBInstance:0015"
+      mariadb/general-public-license: "CreateDBInstance:0018"
+      oracle-se2/bring-your-own-license: "CreateDBInstance:0019"
+      oracle-se2/license-included: "CreateDBInstance:0020"
+      db2-ce/bring-your-own-license: "CreateDBInstance:0027"
+      db2-se/bring-your-own-license: "CreateDBInstance:0028"
+      db2-ae/bring-your-own-license: "CreateDBInstance:0029"
+      db2-se/marketplace-license: "CreateDBInstance:0034"
+      db2-ae/marketplace-license: "CreateDBInstance:0035"
+      sqlserver-dev-ee/bring-your-own-media: "CreateDBInstance:0051"
+      sqlserver-se/bring-your-own-media: "CreateDBInstance:0052"
+      sqlserver-ee/bring-your-own-media: "CreateDBInstance:0053"
+  extended_support_names:
+    description: The name the price list gives each major version's Extended Support.
+    values:
+      postgres 11: PostgreSQL11
+      postgres 12: PostgreSQL12
+      postgres 13: PostgreSQL13
+      postgres 14: PostgreSQL14
+      postgres 15: PostgreSQL15
+      postgres 16: PostgreSQL16
+      postgres 17: PostgreSQL17
+      postgres 18: PostgreSQL18
+      mysql 5.7: MySQL5.7
+      mysql 8.0: MySQL8.0
+      mysql 8.4: MySQL8.4
+      mysql 9.7: MySQL9.7
+  extended_support_starts:
+    description: The moment Extended Support's year 1 pricing starts for each engine's major version, in UTC.
+    values:
+      postgres 11: "2024-04-01T00:00:00Z"
+      postgres 12: "2025-03-01T00:00:00Z"
+      postgres 13: "2026-03-01T00:00:00Z"
+      postgres 14: "2027-03-01T00:00:00Z"
+      postgres 15: "2028-03-01T00:00:00Z"
+      postgres 16: "2029-03-01T00:00:00Z"
+      postgres 17: "2030-03-01T00:00:00Z"
+      postgres 18: "2031-03-01T00:00:00Z"
+      mysql 5.7: "2024-03-01T00:00:00Z"
+      mysql 8.0: "2026-08-01T00:00:00Z"
+      mysql 8.4: "2029-08-01T00:00:00Z"
+      mysql 9.7: "2031-08-01T00:00:00Z"
+  year_three_starts:
+    description: The moment Extended Support's year 3 pricing starts for each engine's major version, in UTC.
+    values:
+      postgres 11: "2026-04-01T00:00:00Z"
+      postgres 12: "2027-03-01T00:00:00Z"
+      postgres 13: "2028-03-01T00:00:00Z"
+      postgres 14: "2029-03-01T00:00:00Z"
+      postgres 15: "2030-03-01T00:00:00Z"
+      postgres 16: "2031-03-01T00:00:00Z"
+      postgres 17: "2032-03-01T00:00:00Z"
+      postgres 18: "2033-03-01T00:00:00Z"
+      mysql 5.7: "2026-03-01T00:00:00Z"
+      mysql 8.0: "2028-08-01T00:00:00Z"
+      mysql 8.4: "2031-08-01T00:00:00Z"
+      mysql 9.7: "2033-08-01T00:00:00Z"
+  extended_support_ends:
+    description: The moment after the last day of Extended Support for each engine's major version, in UTC.
+    values:
+      postgres 11: "2027-04-01T00:00:00Z"
+      postgres 12: "2028-03-01T00:00:00Z"
+      postgres 13: "2029-03-01T00:00:00Z"
+      postgres 14: "2030-03-01T00:00:00Z"
+      postgres 15: "2031-03-01T00:00:00Z"
+      postgres 16: "2032-03-01T00:00:00Z"
+      postgres 17: "2033-03-01T00:00:00Z"
+      postgres 18: "2034-03-01T00:00:00Z"
+      mysql 5.7: "2029-07-01T00:00:00Z"
+      mysql 8.0: "2029-08-01T00:00:00Z"
+      mysql 8.4: "2032-08-01T00:00:00Z"
+      mysql 9.7: "2034-08-01T00:00:00Z"
+not_priced:
+  - name: aurora instance
+    when: known("engine") && attr("engine").startsWith("aurora-")
+    reason: An Aurora instance is priced as aws_rds_cluster_instance, and the cluster's storage as aws_rds_cluster.
+  - name: rds custom
+    when: known("engine") && attr("engine").startsWith("custom-")
+    reason: RDS Custom is not priced yet.
+  - name: multitenant oracle
+    when: known("engine") && attr("engine").endsWith("-cdb")
+    reason: Oracle in the multitenant configuration is not priced yet.
+  - name: instance
+    when: 'known("engine") && !attr("engine").startsWith("aurora-") && !attr("engine").startsWith("custom-") && !attr("engine").endsWith("-cdb") && (attr("engine") in table("only_license") || known("license_model")) && !(attr("engine") + "/" + (attr("engine") in table("only_license") ? table("only_license")[attr("engine")] : attr("license_model")) in table("operations"))'
+    reason: The price list sells no instance of this engine with this licence model.
+  - name: extended support version
+    when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && known("engine_version") && !(cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])) in table("extended_support_names"))'
+    reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
+  - name: support after extended support
+    when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[k])) > 0)'
+    reason: The version's Extended Support has ended, and AWS upgrades such an instance to a version it supports, whose price the plan does not state.
+  - name: performance insights retention
+    when: attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7
+    reason: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
+  - name: database insights advanced
+    when: attr("database_insights_mode", "standard") == "advanced"
+    reason: CloudWatch Database Insights in advanced mode is billed as CloudWatch, which is not priced yet.
+  - name: enhanced monitoring
+    when: attr("monitoring_interval", 0) > 0
+    reason: Enhanced Monitoring is billed through CloudWatch Logs, which are not priced yet.
+  - name: blue green deployment
+    when: attr("blue_green_update", []).size() > 0 && attr("blue_green_update[0].enabled", false)
+    reason: A blue/green update runs a second copy of the instance only while it switches over, for a time the plan does not state.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+components:
+  - name: instance hours
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: &priced '(!known("engine") || !(attr("engine").startsWith("aurora-") || attr("engine").startsWith("custom-") || attr("engine").endsWith("-cdb"))) && attr("engine") + "/" + (attr("engine") in table("only_license") ? table("only_license")[attr("engine")] : attr("engine").startsWith("db2-") ? attr("license_model", "bring-your-own-license") : attr("license_model")) in table("operations")'
+    where:
+      operation: &operation 'table("operations")[attr("engine") + "/" + (attr("engine") in table("only_license") ? table("only_license")[attr("engine")] : attr("engine").startsWith("db2-") ? attr("license_model", "bring-your-own-license") : attr("license_model"))]'
+      Instance Type: attr("instance_class")
+    where_starts:
+      usageType: '!attr("multi_az", false) ? "InstanceUsage:" : attr("engine").startsWith("sqlserver-") ? "MirrorUsage:" : "Multi-AZUsage:"'
+    quantity: month_hours()
+  - name: storage
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: *priced
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '(!attr("multi_az", false) ? "RDS:" : attr("engine").startsWith("sqlserver-") ? "RDS:Mirror-" : "RDS:Multi-AZ-") + {"gp2": "GP2-Storage", "gp3": "GP3-Storage", "io1": "PIOPS-Storage", "io2": "PIOPS-Storage-IO2", "standard": "StorageUsage"}[known("storage_type") ? attr("storage_type") : attr("storage_type", known("iops") && attr("iops") > 0 ? "io1" : "gp3")]'
+    quantity: attr("allocated_storage")
+  - name: gp3 iops
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '(known("storage_type") ? attr("storage_type") : attr("storage_type", known("iops") && attr("iops") > 0 ? "io1" : "gp3")) == "gp3" && known("iops") && attr("iops") > (!attr("engine").startsWith("sqlserver-") && attr("allocated_storage") >= (attr("engine").startsWith("oracle-") ? 200 : 400) ? 12000 : 3000)'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '(!attr("multi_az", false) ? "RDS:" : attr("engine").startsWith("sqlserver-") ? "RDS:Mirror-" : "RDS:Multi-AZ-") + "GP3-PIOPS"'
+    quantity: 'attr("iops") - (!attr("engine").startsWith("sqlserver-") && attr("allocated_storage") >= (attr("engine").startsWith("oracle-") ? 200 : 400) ? 12000 : 3000)'
+  - name: gp3 throughput
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    when: '(known("storage_type") ? attr("storage_type") : attr("storage_type", known("iops") && attr("iops") > 0 ? "io1" : "gp3")) == "gp3" && known("storage_throughput") && attr("storage_throughput") > (!attr("engine").startsWith("sqlserver-") && attr("allocated_storage") >= (attr("engine").startsWith("oracle-") ? 200 : 400) ? 500 : 125)'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '(!attr("multi_az", false) ? "RDS:" : attr("engine").startsWith("sqlserver-") ? "RDS:Mirror-" : "RDS:Multi-AZ-") + "GP3-Throughput"'
+    quantity: 'attr("storage_throughput") - (!attr("engine").startsWith("sqlserver-") && attr("allocated_storage") >= (attr("engine").startsWith("oracle-") ? 200 : 400) ? 500 : 125)'
+  - name: provisioned iops
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '(known("storage_type") ? attr("storage_type") : attr("storage_type", known("iops") && attr("iops") > 0 ? "io1" : "gp3")) in ["io1", "io2"]'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '(!attr("multi_az", false) ? "RDS:" : attr("engine").startsWith("sqlserver-") ? "RDS:Mirror-" : "RDS:Multi-AZ-") + ((known("storage_type") ? attr("storage_type") : "io1") == "io2" ? "IO2-PIOPS" : "PIOPS")'
+    quantity: attr("iops")
+  - name: magnetic io requests
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: '(known("storage_type") ? attr("storage_type") : "gp3") == "standard"'
+    where:
+      Database Engine: '"Any"'
+    where_ends:
+      usageType: '"RDS:StorageIOUsage"'
+    quantity: usage("io_requests")
+  - name: backup storage
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: *priced
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '"RDS:ChargedBackupUsage"'
+    quantity: usage("backup_storage_gb")
+  - name: cpu credits
+    service: AmazonRDS
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: '(attr("instance_class").startsWith("db.t3.") || attr("instance_class").startsWith("db.t4g.")) && (!known("engine") || !(attr("engine").startsWith("aurora-") || attr("engine").startsWith("custom-") || attr("engine").endsWith("-cdb"))) && attr("engine") + "/" + (attr("engine") in table("only_license") ? table("only_license")[attr("engine")] : attr("engine").startsWith("db2-") ? attr("license_model", "bring-your-own-license") : attr("license_model")) in table("operations")'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '"CPUCredits:" + attr("instance_class").split(".")[0] + "." + attr("instance_class").split(".")[1]'
+    quantity: usage("cpu_credit_vcpu_hours")
+  - name: extended support
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("extended_support_starts")[k])) > month_hours_from(timestamp(table("year_three_starts")[k])))'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '"ExtendedSupport:Yr1-Yr2:" + table("extended_support_names")[cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0]))]'
+    quantity: 'sku_attr("instance hours", "vCPU") * (attr("multi_az", false) ? 2 : 1) * cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), month_hours_from(timestamp(table("extended_support_starts")[k])) - month_hours_from(timestamp(table("year_three_starts")[k])))'
+  - name: extended support year 3
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: vCPU-Hours
+    when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_names") && month_hours_from(timestamp(table("year_three_starts")[k])) > month_hours_from(timestamp(table("extended_support_ends")[k])))'
+    where:
+      operation: *operation
+    where_ends:
+      usageType: '"ExtendedSupport:Yr3:" + table("extended_support_names")[cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0]))]'
+    quantity: 'sku_attr("instance hours", "vCPU") * (attr("multi_az", false) ? 2 : 1) * cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), month_hours_from(timestamp(table("year_three_starts")[k])) - month_hours_from(timestamp(table("extended_support_ends")[k])))'

@@ -35,12 +35,15 @@ EOF
 	terraform providers schema -json >providers.json
 )
 
-# The types are the mappings' own: one file each, named after the type.
+# The types are the mappings' own, one file each, named after the type, and
+# the types a mapping reads through a reference: an RDS instance reads the
+# subnets of its aws_db_subnet_group.
 set --
 for mapping in internal/infra/mappings/aws/*.yaml; do
 	name=${mapping##*/}
 	set -- "$@" "${name%.yaml}"
 done
+set -- "$@" aws_db_subnet_group
 go run ./scripts/infra-schema -provider registry.terraform.io/hashicorp/aws -version "$version" "$@" \
 	<"$work/providers.json" >"$work/schema.json"
 

@@ -1,7 +1,7 @@
 // Package estimatetest builds a price bundle for tests from price list files
 // in the shape of AWS's: EC2 in eu-central-1, its Istanbul Local Zone and
-// us-east-1, Elastic Load Balancing in eu-central-1 and Istanbul, and EKS in
-// eu-central-1. Every price in them is invented.
+// us-east-1, Elastic Load Balancing and RDS in eu-central-1 and Istanbul, and
+// EKS in eu-central-1. Every price in them is invented.
 package estimatetest
 
 import (
@@ -30,7 +30,7 @@ var files embed.FS
 // bundle says so.
 var (
 	Regions  = []string{"eu-central-1", "eu-central-1-ist-1", "us-east-1"}
-	Services = []string{"AWSELB", "AmazonEC2", "AmazonEKS"}
+	Services = []string{"AWSELB", "AmazonEC2", "AmazonEKS", "AmazonRDS"}
 )
 
 // At is a moment the bundle's prices hold at, in December 2026.

@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 301.6
+aws_db_instance.ancient
+  after instance hours: 744 Hours x 0.2 USD = 148.8 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out extended support version: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.custom
+  unsupported: rds custom: RDS Custom is not priced yet.; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out rds custom: RDS Custom is not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.erp
+  unsupported: instance hours: license_model is not known until apply, and the mapping gives no default; storage: license_model is not known until apply, and the mapping gives no default; backup storage: license_model is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out instance hours: license_model is not known until apply, and the mapping gives no default
+  left out storage: license_model is not known until apply, and the mapping gives no default
+  left out backup storage: license_model is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.replica
+  unsupported: instance hours: engine is not known until apply, and the mapping gives no default; storage: engine is not known until apply, and the mapping gives no default; backup storage: engine is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out instance hours: engine is not known until apply, and the mapping gives no default
+  left out storage: engine is not known until apply, and the mapping gives no default
+  left out backup storage: engine is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.watched
+  after instance hours: 744 Hours x 0.2 USD = 148.8 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out performance insights retention: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
+  left out enhanced monitoring: Enhanced Monitoring is billed through CloudWatch Logs, which are not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_subnet_group.data
+  unsupported: no mapping prices aws_db_subnet_group of hashicorp/aws yet

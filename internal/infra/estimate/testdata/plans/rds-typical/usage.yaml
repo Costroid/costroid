@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_db_instance.billing:
+    backup_storage_gb: 50
+    cpu_credit_vcpu_hours: 120
+  aws_db_instance.ledger:
+    io_requests: 20000000
+  aws_db_instance.orders:
+    backup_storage_gb: 200
