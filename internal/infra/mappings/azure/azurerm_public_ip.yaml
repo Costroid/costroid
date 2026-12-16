@@ -1,0 +1,44 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_public_ip
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a public IP address's hourly price, read from the API
+    quote: 'productName "IP Addresses"; meterName "Standard IPv4 Static Public IP", "Global IPv4 Static Public IP", "Basic IPv4 Static Public IP" and "Basic IPv4 Dynamic Public IP"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-network/ip-services/public-ip-basic-upgrade-guidance
+    retrieved: 2026-12-16
+    for: Basic public IP addresses are retired and still run
+    quote: "Basic public IPs will remain operational after September 30, 2025, giving users more time to transition to Standard SKU."
+location: attr("location").lowerAscii().replace(" ", "")
+not_priced:
+  - name: ipv6 address
+    when: attr("ip_version", "IPv4") == "IPv6"
+    reason: The price list read for this estimate states no price for a public IPv6 address.
+components:
+  - name: address
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("ip_version", "IPv4") == "IPv4" && !(attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic")
+    where:
+      productName: '"IP Addresses"'
+      meterName: '(attr("sku", "Standard") == "Basic" ? "Basic" : attr("sku_tier", "Regional") == "Global" ? "Global" : "Standard") + " IPv4 Static Public IP"'
+    quantity: month_hours()
+  - name: basic dynamic address
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: attr("ip_version", "IPv4") == "IPv4" && attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic"
+    where:
+      productName: '"IP Addresses"'
+      meterName: '"Basic IPv4 Dynamic Public IP"'
+    left_out: A dynamic address is held only while the resource it serves runs, which the plan does not state

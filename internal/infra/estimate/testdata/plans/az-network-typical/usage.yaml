@@ -1,0 +1,9 @@
+version: 1
+resources:
+  azurerm_lb.web:
+    data_processed_gb: 2000
+  azurerm_lb.inspect:
+    data_processed_gb: 500
+    chains: 2
+  azurerm_nat_gateway.egress:
+    data_processed_gb: 750

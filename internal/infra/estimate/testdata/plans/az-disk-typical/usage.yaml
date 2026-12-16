@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_managed_disk.archive:
+    transactions: 2500000
+  azurerm_managed_disk.logs:
+    transactions: 120000

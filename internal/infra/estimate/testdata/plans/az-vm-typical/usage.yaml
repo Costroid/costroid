@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_linux_virtual_machine.api:
+    os_disk_transactions: 400000

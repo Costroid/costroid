@@ -1,0 +1,82 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_postgresql_flexible_server
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Database%20for%20PostgreSQL%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a flexible server's prices, read from the API; a server's own price states its size as armSkuName, and some series state only a price per vCore
+    quote: 'productName "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", skuName "4 vCore", armSkuName "Standard_D4ds_v5"; productName "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute", armSkuName "B1MS", "B2S" and "Standard_B2ms"; productName "Azure Database for PostgreSQL Flex Server Storage", meterName "Storage Data Stored"; productName "Azure Database for PostgreSQL Flexible Server Backup Storage", meterName "Backup Storage LRS Data Stored"'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GB
+    description: The backup storage the server keeps past the free amount, in GB a month.
+tables:
+  burstable:
+    description: The armSkuName of the Burstable sizes the price list names in capitals, by the size sku_name states.
+    values:
+      Standard_B1ms: B1MS
+      Standard_B2s: B2S
+not_priced:
+  - name: premium ssd v2 storage
+    when: attr("storage_type", "Premium_LRS") == "PremiumV2_LRS"
+    reason: Premium SSD v2 storage is billed for its capacity, IOPS and throughput, and the IOPS and throughput a server includes are not read yet. It is not priced yet.
+  - name: storage performance tier
+    when: configured("storage_tier")
+    reason: A storage tier set above the one its size gives may be billed apart, and Microsoft's pages read for this estimate do not say how. The storage is priced by its size.
+  - name: geo redundant backup
+    when: attr("geo_redundant_backup_enabled", false)
+    reason: The price list read for this estimate states no geo-redundant backup price for flexible servers. Backup storage is priced as locally redundant.
+  - name: standby storage
+    when: attr("high_availability", []).size() > 0
+    reason: Microsoft's pages read for this estimate do not say how a high-availability standby's storage is billed. It is not priced yet.
+components:
+  - name: compute
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      armSkuName: &size 'cel.bind(size, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1), size in table("burstable") ? table("burstable")[size] : size)'
+    where_ending:
+      productName: '" Compute"'
+    unsold: '"per-server price of PostgreSQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": Azure states some series only per vCore, which is not priced yet"'
+    quantity: month_hours()
+  - name: standby
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: attr("high_availability", []).size() > 0
+    where:
+      armSkuName: *size
+    where_ending:
+      productName: '" Compute"'
+    left_out: Microsoft's pages read for this estimate do not say how a high-availability standby is billed, so the server's price is named for it and not counted
+    unsold: '"per-server price of PostgreSQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1)'
+  - name: storage
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("storage_type", "Premium_LRS") == "Premium_LRS"
+    where:
+      productName: '"Azure Database for PostgreSQL Flex Server Storage"'
+      meterName: '"Storage Data Stored"'
+    quantity: attr("storage_mb") / 1024
+  - name: backup storage
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    where:
+      productName: '"Azure Database for PostgreSQL Flexible Server Backup Storage"'
+      meterName: '"Backup Storage LRS Data Stored"'
+    quantity: usage("backup_storage_gb")

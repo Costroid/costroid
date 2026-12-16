@@ -2,7 +2,8 @@
 # Writes the plan of each golden under internal/infra/estimate/testdata/plans:
 # terraform init, plan and show -json, with invented keys and no account, and
 # with the plan's timestamp set to one instant so the file is the same on
-# every run. A directory with a terraform.tfstate plans from that state,
+# every run. Plans of Azure resources take a token from scripts/infra-token,
+# which this script starts, so it needs Go. A directory with a terraform.tfstate plans from that state,
 # without a refresh, and a directory beside main.tf is a module it calls. Run it from the repository's root:
 #
 #   scripts/infra-goldens.sh terraform
@@ -21,6 +22,18 @@ failed=0
 # changes are the resource changes, with the registry's host left out of each
 # provider's name: OpenTofu names its own registry, Terraform HashiCorp's.
 changes='.resource_changes | map(.provider_name |= sub("^[^/]+/"; ""))'
+
+# The azurerm provider asks for an access token when it starts, though a plan
+# with -refresh=false reads nothing from Azure: a local command answers with
+# an unsigned one, which no request takes anywhere.
+if grep -qs 'hashicorp/azurerm' "$root"/*/main.tf; then
+	token=$(mktemp -d)
+	go build -o "$token/infra-token" ./scripts/infra-token
+	"$token/infra-token" &
+	token_pid=$!
+	trap 'kill "$token_pid" 2>/dev/null; rm -rf "$token"' EXIT
+	sleep 1
+fi
 
 for dir in "$root"/*/; do
 	dir=${dir%/}

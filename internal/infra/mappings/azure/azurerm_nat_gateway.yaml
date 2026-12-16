@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_nat_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27NAT%20Gateway%27%20and%20armRegionName%20eq%20%27Global%27
+    retrieved: 2026-12-16
+    for: the names that pick a NAT gateway's prices, read from the API, which states them under armRegionName Global and in no region
+    quote: 'productName "NAT Gateway", skuName "Standard"; meterName "Standard Gateway" and "Standard Data Processed"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-nat-gateway/
+    retrieved: 2026-12-16
+    for: a NAT gateway pays its hourly price with or without subnets or addresses
+    quote: "The hourly rate will be charged regardless of NAT gateway having subnets or public IPs attached."
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-nat-gateway/
+    retrieved: 2026-12-16
+    for: a StandardV2 gateway costs what a Standard one does, so it is priced from the Standard prices
+    quote: "There is no cost difference between the two SKUs."
+location: '"Global"'
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the gateway processes in a month, outbound and return.
+not_priced:
+  - name: data transfer
+    reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: hours
+    service: NAT Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"NAT Gateway"'
+      meterName: '"Standard Gateway"'
+    quantity: month_hours()
+  - name: data processed
+    service: NAT Gateway
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"NAT Gateway"'
+      meterName: '"Standard Data Processed"'
+    quantity: usage("data_processed_gb")

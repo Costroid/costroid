@@ -14,7 +14,8 @@ import (
 )
 
 // TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices builds, for each
-// golden, a bundle of only the groups Needs names, and holds the estimate
+// golden, a bundle of only the groups Needs names, reading only the disk
+// products of Azure's Storage as a build for a plan does, and holds the estimate
 // from it to the estimate from the whole fixture bundle: the same summary,
 // quality included, and the same rows byte for byte, but for the bundle's
 // id and its manifest's SHA-256, which name the bundle the rows came from:
@@ -32,7 +33,7 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 			only, localZonesOf := map[[2]string]bool{}, map[[2]string]bool{}
 			var services, regions []string
 			for _, need := range needs {
-				if need.Provider != "aws" || need.Class != prices.ClassOnDemand {
+				if !slices.Contains([]string{"aws", "azure"}, need.Provider) || need.Class != prices.ClassOnDemand {
 					t.Fatalf("a golden needs %+v", need)
 				}
 				only[[2]string{need.Service, need.Location}] = true

@@ -44,6 +44,15 @@ const (
 // alone. --service reads any other.
 var Services = []string{"Virtual Machines"}
 
+// ForPlan narrows the services a build for a plan reads to the products a
+// plan's resources are priced from, as a clause the filter adds: Storage
+// holds every storage product, and a plan's managed disks need only theirs.
+// Microsoft's page on the API shows contains in a filter; the API also
+// takes or and parentheses, which a read of it on 2026-12-16 showed: the
+// clause read the four Managed Disks products, Ultra Disks and Azure
+// Premium SSD v2, and nothing else.
+var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2')"}
+
 // Options say what to build.
 type Options struct {
 	// Endpoint is the API's URL, RetailPrices unless a mirror is named.
@@ -53,7 +62,9 @@ type Options struct {
 	Regions []string
 	// Only, when set, names the services and regions to read, each as
 	// {service, region}, of those Services and Regions cross.
-	Only    map[[2]string]bool
+	Only map[[2]string]bool
+	// Narrow adds a clause to a service's filter, as ForPlan does.
+	Narrow  map[string]string
 	Classes []string
 	Client  *http.Client
 	// Interval is the pause between two requests: one a second unless set.
@@ -122,7 +133,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 			if opts.Reading != nil {
 				opts.Reading(service, region)
 			}
-			part := b.part(service, region)
+			part := b.part(service, region, opts.Narrow[service])
 			items, source, err := b.read(ctx, part)
 			if err != nil {
 				return Result{}, err
@@ -152,8 +163,12 @@ type part struct {
 	service, region, filter string
 }
 
-func (b *build) part(service, region string) part {
-	return part{service: service, region: region, filter: fmt.Sprintf("serviceName eq '%s' and armRegionName eq '%s'", quote(service), quote(region))}
+func (b *build) part(service, region, narrow string) part {
+	filter := fmt.Sprintf("serviceName eq '%s' and armRegionName eq '%s'", quote(service), quote(region))
+	if narrow != "" {
+		filter += " and " + narrow
+	}
+	return part{service: service, region: region, filter: filter}
 }
 
 // quote doubles a quote, as OData writes one inside a string.

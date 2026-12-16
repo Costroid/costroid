@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -90,7 +91,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"Error":{"Code":"InvalidApiVersionParameter","Message":"The api-version is invalid."}}`, http.StatusBadRequest)
 		return
 	}
-	service, region, ok := parse(query.Get("$filter"))
+	service, region, products, ok := parse(query.Get("$filter"))
 	if !ok {
 		http.Error(w, "a filter this server does not read", http.StatusBadRequest)
 		return
@@ -113,6 +114,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := s.Parts[[2]string{service, region}]
+	if products != nil {
+		var kept []map[string]any
+		for _, item := range items {
+			if name, _ := item["productName"].(string); products(name) {
+				kept = append(kept, item)
+			}
+		}
+		items = kept
+	}
 	if s.Empty[skip] {
 		delete(s.Empty, skip)
 		items = nil
@@ -140,11 +150,37 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 // parse reads the filter a build sends: serviceName eq '...' and
-// armRegionName eq '...'.
-func parse(filter string) (string, string, bool) {
-	service, region, ok := strings.Cut(strings.TrimPrefix(filter, "serviceName eq '"), "' and armRegionName eq '")
-	if !ok || !strings.HasPrefix(filter, "serviceName eq '") || !strings.HasSuffix(region, "'") {
-		return "", "", false
+// armRegionName eq '...', and when it narrows, a clause of products:
+// contains(productName, '...') and productName eq '...', joined by or in
+// parentheses. products answers whether a productName is among them, nil
+// when the filter does not narrow.
+func parse(filter string) (service, region string, products func(string) bool, ok bool) {
+	filter, narrow, narrowed := strings.Cut(filter, "' and (")
+	if !narrowed {
+		filter, narrow, narrowed = strings.Cut(filter, "' and contains(")
+		narrow = "contains(" + narrow + ")"
 	}
-	return strings.ReplaceAll(service, "''", "'"), strings.ReplaceAll(strings.TrimSuffix(region, "'"), "''", "'"), true
+	if narrowed {
+		filter += "'"
+		var tests []func(string) bool
+		for _, test := range strings.Split(strings.TrimSuffix(narrow, ")"), " or ") {
+			if text, ok := strings.CutPrefix(test, "contains(productName, '"); ok && strings.HasSuffix(text, "')") {
+				text = strings.ReplaceAll(strings.TrimSuffix(text, "')"), "''", "'")
+				tests = append(tests, func(name string) bool { return strings.Contains(name, text) })
+			} else if text, ok := strings.CutPrefix(test, "productName eq '"); ok && strings.HasSuffix(text, "'") {
+				text = strings.ReplaceAll(strings.TrimSuffix(text, "'"), "''", "'")
+				tests = append(tests, func(name string) bool { return name == text })
+			} else {
+				return "", "", nil, false
+			}
+		}
+		products = func(name string) bool {
+			return slices.ContainsFunc(tests, func(test func(string) bool) bool { return test(name) })
+		}
+	}
+	service, region, ok = strings.Cut(strings.TrimPrefix(filter, "serviceName eq '"), "' and armRegionName eq '")
+	if !ok || !strings.HasPrefix(filter, "serviceName eq '") || !strings.HasSuffix(region, "'") {
+		return "", "", nil, false
+	}
+	return strings.ReplaceAll(service, "''", "'"), strings.ReplaceAll(strings.TrimSuffix(region, "'"), "''", "'"), products, true
 }

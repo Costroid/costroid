@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_postgresql_flexible_server.orders:
+    backup_storage_gb: 40

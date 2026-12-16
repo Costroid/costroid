@@ -1,0 +1,53 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_kubernetes_cluster_node_pool
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a node's hourly price, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5 Spot"'
+location: ref_attr("kubernetes_cluster_id", "azurerm_kubernetes_cluster", "location").lowerAscii().replace(" ", "")
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes an autoscaled pool runs on average in a month.
+not_priced:
+  - name: node os disks
+    reason: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+components:
+  - name: nodes
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: attr("priority", "Regular") != "Spot"
+    where:
+      armSkuName: attr("vm_size")
+    where_ending:
+      productName: 'attr("os_type", "Linux") == "Windows" ? " Windows" : ""'
+    where_not_ending:
+      productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
+    unsold: '"VM of size " + attr("vm_size")'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+  - name: spot nodes
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: attr("priority", "Regular") == "Spot"
+    where:
+      armSkuName: attr("vm_size")
+    where_ending:
+      productName: 'attr("os_type", "Linux") == "Windows" ? " Windows" : ""'
+      meterName: '" Spot"'
+    where_not_ending:
+      productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
+    left_out: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
+    unsold: '"Spot VM of size " + attr("vm_size")'

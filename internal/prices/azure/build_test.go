@@ -95,7 +95,7 @@ func TestAPartIsReadPageByPageAndEveryPriceReachesItsShard(t *testing.T) {
 	}
 	for _, model := range []string{"All Upfront", "No Upfront"} {
 		reservation := rows[prices.ClassCommitment][slices.IndexFunc(rows[prices.ClassCommitment], func(r prices.Row) bool {
-			return r.SkuPriceId == "00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years/"+strings.ReplaceAll(model, " ", "")
+			return r.SkuPriceId == "00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/D1 invented/Reservation/0/3Years/"+strings.ReplaceAll(model, " ", "")
 		})]
 		if reservation.UnitPrice != "503" || reservation.PriceBasis != prices.BasisTermTotal || reservation.PricingUnit != "Units" || reservation.ProviderUnit != "1 Hour" ||
 			*reservation.PurchaseDurationType != "3 Years" || *reservation.PurchasePaymentModel != model || reservation.TermAttributes != `{"reservationTerm":"3 Years","type":"Reservation"}` {
@@ -103,10 +103,10 @@ func TestAPartIsReadPageByPageAndEveryPriceReachesItsShard(t *testing.T) {
 		}
 	}
 	rate := rows[prices.ClassSavingsPlan][slices.IndexFunc(rows[prices.ClassSavingsPlan], func(r prices.Row) bool {
-		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/SavingsPlan/0/3Years"
+		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/D0 invented/SavingsPlan/0/3Years"
 	})]
 	consumption := rows[prices.ClassOnDemand][slices.IndexFunc(rows[prices.ClassOnDemand], func(r prices.Row) bool {
-		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/Consumption/0"
+		return r.SkuPriceId == "00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/D0 invented/Consumption/0"
 	})]
 	if rate.UnitPrice != "0.05" || *rate.CommitmentDiscountCategory != prices.CommitmentSpend || rate.SkuAttributes != consumption.SkuAttributes || rate.SkuId != consumption.SkuId {
 		t.Errorf("a savings plan rate reads %+v, and its consumption price %+v", rate, consumption)
@@ -252,9 +252,9 @@ func TestASUSEReservationIsPaidAtOnceAndOthersAtOnceOrMonthly(t *testing.T) {
 	}
 	slices.Sort(ids)
 	want := []string{
-		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/3Years/AllUpfront",
-		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/Reservation/0/3Years/AllUpfront",
-		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/Reservation/0/3Years/NoUpfront",
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/D1 invented/Reservation/0/3Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/D3 invented/Reservation/0/3Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000003/TESTPRODUCT/0001/D3 invented/Reservation/0/3Years/NoUpfront",
 	}
 	if !slices.Equal(ids, want) {
 		t.Errorf("the reservations are %v, want %v", ids, want)
@@ -300,9 +300,9 @@ func TestATermOfAnyWholeNumberOfYearsIsReadAndAPriceOfAnotherShapeIsLeftOutAndNa
 	}
 	slices.Sort(terms)
 	if !slices.Equal(terms, []string{
-		"00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/SavingsPlan/0/10Years",
-		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/10Years/AllUpfront",
-		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/Reservation/0/10Years/NoUpfront",
+		"00000000-0000-4000-8000-000000000000/TESTPRODUCT/0000/D0 invented/SavingsPlan/0/10Years",
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/D1 invented/Reservation/0/10Years/AllUpfront",
+		"00000000-0000-4000-8000-000000000001/TESTPRODUCT/0001/D1 invented/Reservation/0/10Years/NoUpfront",
 	}) {
 		t.Errorf("the ten-year terms are %v", terms)
 	}
@@ -337,9 +337,9 @@ func TestAPriceStatedWithAnExponentIsWrittenPlainAndANegativeOneRefused(t *testi
 // names the test server's address, which changes from run to run.
 var keptHashes = map[string]string{
 	"azure/Virtual Machines/westeurope/attributes.parquet":  "5a890f986c62a2a9aa2025af2e7679b2c3e04ac13bb47a1a45ae5d6432976dc7",
-	"azure/Virtual Machines/westeurope/commitment.parquet":  "4a1c87339093c0171f2f9cf4c1cfca48e485a32b3e08cd138d636fd145285b9e",
-	"azure/Virtual Machines/westeurope/ondemand.parquet":    "e80248d3705266913c4dbfe937905cee92e72980d9afa1534c930a9f6502a9c6",
-	"azure/Virtual Machines/westeurope/savingsplan.parquet": "2b5a949ca71691ed992435a8135c0a4e2fb7b71c557d04c060d5b832705b12e9",
+	"azure/Virtual Machines/westeurope/commitment.parquet":  "0eff02454c1505a36337d87997abb4bcb812a044a7ba614fc935cde9846c8f5f",
+	"azure/Virtual Machines/westeurope/ondemand.parquet":    "29add87d4a77500d019f660071c5556e3022f2a15ec64cd5fd837477694e1f54",
+	"azure/Virtual Machines/westeurope/savingsplan.parquet": "56a36127e86ca1ffb3f5b2d3bb279de6fcc545ad06409722bae623011ede9ef6",
 }
 
 func TestThePricesOfAPartGiveTheSameShardsOnEveryRunAndMachine(t *testing.T) {

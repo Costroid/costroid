@@ -6,5 +6,5 @@ import "embed"
 
 // Files are the mapping files.
 //
-//go:embed aws
+//go:embed aws azure
 var Files embed.FS
