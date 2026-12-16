@@ -182,7 +182,9 @@ inputs:
     description: >-
       With infrastructure-plan, where its prices come from: build, which builds only the prices the
       plan needs from AWS's price list and keeps them in the Actions cache for the day, or the path
-      of a bundle costroid prices build wrote, for a runner that does not reach AWS.
+      of a bundle costroid prices build wrote, for a runner that does not reach AWS. A pull
+      request reads the prices its own earlier runs or its base branch kept, and builds the rest.
+      docs/infrastructure.md says when a build runs.
     default: build
 
 outputs:
@@ -351,9 +353,12 @@ runs:
         COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
-    # The key names the release, the prices the plan needs and the day, so a
-    # bundle is built once a day for each set of prices. The restore key
-    # drops the day: an older bundle stands in when AWS does not answer.
+    # The key names the release, the prices the plan needs and the day. An
+    # entry a pull request saves serves that pull request alone, and one the
+    # base branch saves serves every pull request into it, so each pull
+    # request builds a set of prices once a day unless the base branch built
+    # it. The restore key drops the day: an older bundle stands in when AWS
+    # does not answer.
     - name: Restore the prices
       id: infrastructure-prices
       if: always() && steps.infrastructure-plan.outputs.cache-key != ''
@@ -377,6 +382,7 @@ runs:
         COSTROID_PRICES_KEY: ${{ steps.infrastructure-plan.outputs.cache-key }}
         COSTROID_PRICES_HIT: ${{ steps.infrastructure-prices.outputs.cache-hit }}
         COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
+        COSTROID_UNAVAILABLE: ${{ steps.infrastructure-plan.outputs.unavailable }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 

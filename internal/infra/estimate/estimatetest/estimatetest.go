@@ -63,12 +63,13 @@ func PriceList(t testing.TB) *awstest.PriceList {
 // answers the directory, which prices.Open reads.
 func Bundle(t testing.TB) string {
 	t.Helper()
-	return BundleOf(t, Services, Regions, nil)
+	return BundleOf(t, Services, Regions, nil, nil)
 }
 
 // BundleOf builds a bundle of the services and regions given, and with only
-// set, of only the {service, region} pairs it names.
-func BundleOf(t testing.TB, services, regions []string, only map[[2]string]bool) string {
+// set, of only the {service, region} pairs it names; localZonesOf names
+// pairs whose Local Zones it holds too.
+func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[2]string]bool) string {
 	t.Helper()
 	out := t.TempDir()
 	builder, err := prices.NewBuilder(out)
@@ -77,7 +78,7 @@ func BundleOf(t testing.TB, services, regions []string, only map[[2]string]bool)
 	}
 	defer builder.Abort()
 	opts := aws.Options{
-		PriceList: awstest.Base, Services: services, Regions: regions, Classes: []string{prices.ClassOnDemand}, Only: only,
+		PriceList: awstest.Base, Services: services, Regions: regions, Classes: []string{prices.ClassOnDemand}, Only: only, LocalZonesOf: localZonesOf,
 		Client: awstest.Client(PriceList(t)), Now: func() time.Time { return At },
 		Sleep:   func(context.Context, time.Duration) error { return nil },
 		Backoff: []time.Duration{0, 0, 0},

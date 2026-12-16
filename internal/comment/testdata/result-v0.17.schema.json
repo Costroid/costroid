@@ -2182,7 +2182,7 @@
       "additionalProperties": false
     },
     "estimateNotAvailable": {
-      "description": "An estimate the workflow named, with ingest-run --optional, that was not there.",
+      "description": "An estimate the workflow named that was not there or could not be made: a file ingest-run --optional did not find, or a plan the action could not price.",
       "type": "object",
       "properties": {
         "source": {
@@ -2190,9 +2190,16 @@
           "$ref": "#/$defs/name"
         },
         "reason": {
-          "description": "Why it was not available. The list is closed. no_file: the file was not there, because the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret.",
+          "description": "Why it was not available. The list is closed. no_file: the file was not there, because the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. not_a_plan_file: the plan the workflow names is neither terraform show -json output nor a saved plan file. plan_unreadable: Costroid could not read the plan or its usage file, as the job log says. no_terraform: the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it. show_failed: terraform show -json could not read the saved plan, as the job log says. no_price_bundle: the prices the workflow names hold no price bundle. prices_not_built: the prices could not be built from AWS's price list, and the cache kept none. nothing_priced: no resource of the plan is one Costroid prices yet, as the job log says.",
           "enum": [
-            "no_file"
+            "no_file",
+            "not_a_plan_file",
+            "plan_unreadable",
+            "no_terraform",
+            "show_failed",
+            "no_price_bundle",
+            "prices_not_built",
+            "nothing_priced"
           ]
         }
       },

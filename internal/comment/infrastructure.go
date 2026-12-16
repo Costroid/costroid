@@ -269,12 +269,17 @@ var basisWords = map[string]string{
 // infrastructureView is the section of the comment that states the figures
 // that are not an agent's.
 type infrastructureView struct {
-	Lines        []string
-	Apart        string
-	ShowAmounts  bool
-	Rows         []infrastructureRowView
-	RowsOmitted  int
-	LinesOmitted int
+	Lines []string
+	// Missing lists the parts left out until the usage file states their
+	// quantities, after MissingLead, and MissingMore says how many more the
+	// estimate's log names.
+	MissingLead, MissingMore string
+	Missing                  []string
+	Apart                    string
+	ShowAmounts              bool
+	Rows                     []infrastructureRowView
+	RowsOmitted              int
+	LinesOmitted             int
 }
 
 type infrastructureRowView struct {
@@ -373,9 +378,9 @@ func (f InfrastructureFigure) statedLine(shown bool) string {
 	}
 	switch {
 	case f.Stated.LeftOut == 1:
-		sentences = append(sentences, "1 cost component of a priced resource is left out, and no figure here holds its cost. The estimate's log names it, with its unit price when only its quantity is missing.")
+		sentences = append(sentences, "1 cost component of a priced resource is left out, and no figure here holds its cost. The estimate's log names it.")
 	case f.Stated.LeftOut > 1:
-		sentences = append(sentences, fmt.Sprintf("%d cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each, with its unit price when only its quantity is missing.", f.Stated.LeftOut))
+		sentences = append(sentences, fmt.Sprintf("%d cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each.", f.Stated.LeftOut))
 	}
 	if counts := f.Stated.qualityCounts(); counts != "" {
 		sentences = append(sentences, "Rows by quality: "+counts+".")
@@ -405,12 +410,36 @@ func (s StatedNotes) qualityCounts() string {
 	return strings.Join(counts, ", ")
 }
 
+// missingLead and the list after it name the parts an estimate left out
+// for want of a usage key's value, each with the key and its unit price.
+const missingLead = "Left out until the usage file states their quantities:"
+
+// withMissing adds the note's parts left out to the section, the unit
+// prices only when amounts are shown.
+func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown bool) {
+	if v == nil || note == nil || len(note.Missing) == 0 {
+		return
+	}
+	v.MissingLead = missingLead
+	for _, part := range note.Missing {
+		// The note's reader holds a part's name to lower-case words.
+		line := fmt.Sprintf("%s, %s: %s", Clean(part.Resource).Code(), part.Part, Clean(part.Key).Code())
+		if shown {
+			line += fmt.Sprintf(", at %s per %s", Money(part.Currency, part.UnitPrice), Clean(part.Unit).Code())
+		}
+		v.Missing = append(v.Missing, line+".")
+	}
+	if note.More > 0 {
+		v.MissingMore = fmt.Sprintf("%d more %s left out the same way, and the estimate's log names %s.", note.More, plural(note.More, "part is", "parts are"), plural(note.More, "it", "each"))
+	}
+}
+
 // estimateUnavailable is the line that says an estimate the workflow named was
 // not there, and why, from the note's closed list. A note outside it is
 // dropped.
 func (i Input) estimateUnavailable() string {
-	if i.EstimateUnavailable == nil || i.EstimateUnavailable.Sentence() == "" {
+	if i.EstimateNote == nil || i.EstimateNote.Sentence() == "" {
 		return ""
 	}
-	return "Infrastructure estimate: not available (" + i.EstimateUnavailable.Sentence() + ")."
+	return "Infrastructure estimate: not available (" + i.EstimateNote.Sentence() + ")."
 }

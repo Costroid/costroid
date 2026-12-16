@@ -60,7 +60,7 @@ func estimatedInput(t *testing.T) Input {
 	t.Helper()
 	input := withEstimate(t, statedInput(t), twoCurrencies)
 	note := focusfile.NotAvailable(otherSource)
-	input.EstimateUnavailable = &note
+	input.EstimateNote = &note
 	return input
 }
 
@@ -68,7 +68,7 @@ func estimatedInput(t *testing.T) Input {
 func withoutEstimate(t *testing.T, input Input) Input {
 	t.Helper()
 	input.Ledger = realLedger(t)
-	input.EstimateUnavailable = nil
+	input.EstimateNote = nil
 	return input
 }
 
@@ -196,7 +196,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 	schema := compileResultSchema(t)
 	states := goldenStates(t)
 	unknown := realInput(t)
-	unknown.EstimateUnavailable = &focusfile.Unavailable{Estimate: "not_available", Reason: "estimator_failed", Source: "infrastructure"}
+	unknown.EstimateNote = &focusfile.EstimateNote{Estimate: "not_available", Reason: "estimator_failed", Source: "infrastructure"}
 	states["a note off the closed list"] = unknown
 	stated := 0
 	for name, input := range states {

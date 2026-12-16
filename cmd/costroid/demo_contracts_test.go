@@ -18,7 +18,7 @@ import (
 //	git show main:result/v0.17/result.schema.json | sha256sum
 const (
 	recordingResultVersion = "result/v0.17"
-	recordingResultSHA256  = "4beaecb5937f63442f0e45bf3aed2ebf2a1ed72d47f0709d2fedd21250e6502a"
+	recordingResultSHA256  = "26605f87a125e172d9b8b17bc686e9e1b92b4433f0325f5ab1f4ff530fc7f1bf"
 )
 
 // recordingResultContract is the copy of result/v0.17 the comment package

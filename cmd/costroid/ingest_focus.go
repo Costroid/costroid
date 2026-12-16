@@ -45,7 +45,7 @@ func ingestEstimate(flags ingestRunFlags, stderr io.Writer) error {
 	switch {
 	case errors.Is(err, fs.ErrNotExist) && flags.estimate.optional:
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: there is no file at %s. The step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret. No rows were added to %s\n", path, flags.out)
-		writeEstimateNote(flags, stderr)
+		writeEstimateNote(flags, focusfile.NotAvailable(flags.estimate.source), stderr)
 		return nil
 	case errors.Is(err, fs.ErrNotExist):
 		return fmt.Errorf("%s %s does not exist: the step that writes it did not run or wrote nothing. Pass --optional where that step can be skipped", kind, path)
@@ -134,10 +134,10 @@ func estimateNotePath(rows string) string {
 // writeEstimateNote leaves the note the report reads to say the estimate is
 // not available. A note that cannot be written costs the comment its line and
 // nothing else, so it is a warning.
-func writeEstimateNote(flags ingestRunFlags, stderr io.Writer) {
-	note, err := json.Marshal(focusfile.NotAvailable(flags.estimate.source))
+func writeEstimateNote(flags ingestRunFlags, note focusfile.EstimateNote, stderr io.Writer) {
+	text, err := json.Marshal(note)
 	if err == nil {
-		err = writeNew(estimateNotePath(flags.out), string(note)+"\n")
+		err = writeNew(estimateNotePath(flags.out), string(text)+"\n")
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the note that the estimate is not available was not written, so the comment will not say so: %v\n", err)

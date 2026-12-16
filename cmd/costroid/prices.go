@@ -213,7 +213,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	if err := cli.NoArgument(set); err != nil {
 		return err
 	}
-	var only map[[2]string]bool
+	var only, localZonesOf map[[2]string]bool
 	if *forPlan != "" {
 		named := map[string]bool{}
 		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
@@ -238,13 +238,16 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		if len(needs) == 0 {
 			return nil
 		}
-		only = map[[2]string]bool{}
+		only, localZonesOf = map[[2]string]bool{}, map[[2]string]bool{}
 		var serviceNames, regionNames, classNames []string
 		for _, need := range needs {
 			if need.Provider != aws.Provider {
 				return fmt.Errorf("plan %s needs the prices of %s, and a plan's prices are built from aws's price list only in this release", *forPlan, need.Provider)
 			}
 			only[[2]string{need.Service, need.Location}] = true
+			if need.LocalZones {
+				localZonesOf[[2]string{need.Service, need.Location}] = true
+			}
 			serviceNames, regionNames, classNames = append(serviceNames, need.Service), append(regionNames, need.Location), append(classNames, need.Class)
 		}
 		*regions = strings.Join(slices.Compact(slices.Sorted(slices.Values(regionNames))), ",")
@@ -317,7 +320,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	if *provider == aws.Provider {
 		var result aws.Result
 		result, err = aws.Build(ctx, aws.Options{
-			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList, Only: only,
+			PriceList: *priceList, Now: now, Regions: regionList, Services: serviceList, Classes: classList, Only: only, LocalZonesOf: localZonesOf,
 			Reading: func(service, region string, bytes int64) {
 				cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
 			},
@@ -780,7 +783,7 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 func needsKey(needs []estimate.Need) string {
 	sum := sha256.New()
 	for _, need := range needs {
-		fmt.Fprintf(sum, "%s\t%s\t%s\t%s\n", need.Provider, need.Service, need.Location, need.Class)
+		fmt.Fprintf(sum, "%s\t%s\t%s\t%s\t%t\n", need.Provider, need.Service, need.Location, need.Class, need.LocalZones)
 	}
 	return fmt.Sprintf("costroid-prices-v1-%s-%x", version, sum.Sum(nil)[:8])
 }

@@ -16,6 +16,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -55,8 +56,13 @@ type Options struct {
 	// {service, region}: a build for a plan reads no other pair of Services
 	// and Regions. A pair AWS publishes no file for is absent, and a region
 	// whose every pair is absent is no mistake.
-	Only   map[[2]string]bool
-	Client *http.Client
+	Only map[[2]string]bool
+	// LocalZonesOf names services and regions, each as {service, region},
+	// whose Local Zones the build reads too: each location the service's
+	// region index lists that is a Local Zone of the region, as
+	// eu-central-1-ist-1 is one of eu-central-1.
+	LocalZonesOf map[[2]string]bool
+	Client       *http.Client
 	// Now and Sleep are the clock; tests set them.
 	Now   func() time.Time
 	Sleep func(context.Context, time.Duration) error
@@ -131,9 +137,13 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	if b.reading == nil {
 		b.reading = func(string, string, int64) {}
 	}
-	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions, opts.Only)
+	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions, opts.Only, opts.LocalZonesOf)
 	if err != nil {
 		return Result{}, err
+	}
+	regions := slices.Clone(opts.Regions)
+	for _, f := range files {
+		regions = append(regions, f.region)
 	}
 	// One region at a time: a region's groups hold its rows until they
 	// close, and a savings plan file discounts only its own region, so the
@@ -141,7 +151,7 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	// order of the files, service by service.
 	sources := make([]prices.Source, len(files)+len(plans))
 	all := append(slices.Clone(files), plans...)
-	for _, region := range slices.Compact(slices.Sorted(slices.Values(opts.Regions))) {
+	for _, region := range slices.Compact(slices.Sorted(slices.Values(regions))) {
 		var lists, rates []int
 		for i, f := range all {
 			switch {
@@ -191,7 +201,8 @@ func canonical(path string) string { return PriceList + path }
 
 // plan finds the file of each service and region asked for, through the offer
 // index and each service's region index.
-func (b *build) plan(ctx context.Context, services, regions []string, only map[[2]string]bool) ([]file, []file, []prices.Absent, error) {
+func (b *build) plan(ctx context.Context, services, regions []string, only, localZonesOf map[[2]string]bool) ([]file, []file, []prices.Absent, error) {
+	only = maps.Clone(only)
 	var offers struct {
 		Offers map[string]struct {
 			RegionIndex string `json:"currentRegionIndexUrl"`
@@ -222,7 +233,21 @@ func (b *build) plan(ctx context.Context, services, regions []string, only map[[
 		if err := b.getJSON(ctx, indexURL, &index); err != nil {
 			return nil, nil, nil, err
 		}
-		for _, region := range slices.Sorted(slices.Values(regions)) {
+		read := slices.Sorted(slices.Values(regions))
+		for _, region := range read {
+			if !localZonesOf[[2]string{service, region}] {
+				continue
+			}
+			for _, location := range slices.Sorted(maps.Keys(index.Regions)) {
+				if zone, ok := strings.CutPrefix(location, region+"-"); ok && localZoneName.MatchString(zone) && !slices.Contains(read, location) {
+					read = append(read, location)
+					if only != nil {
+						only[[2]string{service, location}] = true
+					}
+				}
+			}
+		}
+		for _, region := range read {
 			if only != nil && !only[[2]string{service, region}] {
 				continue
 			}
@@ -250,6 +275,10 @@ func (b *build) plan(ctx context.Context, services, regions []string, only map[[
 	}
 	return files, plans, append(absent, planAbsent...), nil
 }
+
+// localZoneName matches the part of a Local Zone's location after its
+// region's, as ist-1 of eu-central-1-ist-1.
+var localZoneName = regexp.MustCompile(`^[a-z]+-[0-9]+$`)
 
 // planRegion is one region of a savings plan offer's region index, which
 // lists its regions where a price list's index maps them.

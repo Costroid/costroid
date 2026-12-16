@@ -187,7 +187,9 @@ inputs:
     description: >-
       With infrastructure-plan, where its prices come from: build, which builds only the prices the
       plan needs from AWS's price list and keeps them in the Actions cache for the day, or the path
-      of a bundle costroid prices build wrote, for a runner that does not reach AWS.
+      of a bundle costroid prices build wrote, for a runner that does not reach AWS. A pull
+      request reads the prices its own earlier runs or its base branch kept, and builds the rest.
+      docs/infrastructure.md says when a build runs.
     default: build
 
 outputs:

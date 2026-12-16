@@ -191,8 +191,12 @@ func TestAValueEndsAfterTheLocationsPrefixAndNoOtherWord(t *testing.T) {
 }
 
 // TestExtendedSupportFollowsTheVersionsDates prices the typical EKS golden
-// in three months: before 1.34's standard support ends, after it, and after
-// its extended support ends, when AWS upgrades the cluster.
+// in the months around 1.34's dates. Standard support ends at the start of
+// 2 December 2026, so December pays extended support for its 720 hours from
+// then, whatever moment of December --at names, and November none; January
+// 2027 pays all 744. Extended support ends at the start of 2 December 2027,
+// so that December pays its first 24 hours and names the rest, which AWS
+// upgrades, and January 2028 pays none.
 func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
 	f := newFixture(t)
 	data, err := os.ReadFile(filepath.Join("testdata", "plans", "eks-typical", "plan.json"))
@@ -203,12 +207,18 @@ func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for at, want := range map[string]string{
-		"2026-11-15T12:00:00Z": "cluster hours",
-		"2026-12-15T12:00:00Z": "cluster hours, extended support",
-		"2027-12-15T12:00:00Z": "cluster hours; left out support after extended support",
+	for _, c := range []struct{ at, want string }{
+		{"2026-11-30T23:59:59Z", "cluster hours 720"},
+		{"2026-12-01T00:00:00Z", "cluster hours 744, extended support 720"},
+		{"2026-12-02T00:00:00Z", "cluster hours 744, extended support 720"},
+		{"2026-12-31T23:59:59Z", "cluster hours 744, extended support 720"},
+		{"2027-01-15T12:00:00Z", "cluster hours 744, extended support 744"},
+		{"2027-11-15T12:00:00Z", "cluster hours 720, extended support 720"},
+		{"2027-12-01T00:00:00Z", "cluster hours 744, extended support 24; left out support after extended support"},
+		{"2027-12-31T23:59:59Z", "cluster hours 744, extended support 24; left out support after extended support"},
+		{"2028-01-15T12:00:00Z", "cluster hours 744; left out support after extended support"},
 	} {
-		moment, _ := time.Parse(time.RFC3339, at)
+		moment, _ := time.Parse(time.RFC3339, c.at)
 		r, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: moment})
 		if err != nil {
 			t.Fatal(err)
@@ -219,7 +229,7 @@ func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
 			}
 			var parts, left []string
 			for _, part := range resource.After {
-				parts = append(parts, part.Component)
+				parts = append(parts, part.Component+" "+part.Quantity.String())
 			}
 			for _, l := range resource.LeftOut {
 				left = append(left, "left out "+l.Component)
@@ -228,8 +238,8 @@ func TestExtendedSupportFollowsTheVersionsDates(t *testing.T) {
 			if len(left) > 0 {
 				got += "; " + strings.Join(left, ", ")
 			}
-			if got != want {
-				t.Errorf("at %s: %s, want %s", at, got, want)
+			if got != c.want {
+				t.Errorf("at %s: %s, want %s", c.at, got, c.want)
 			}
 		}
 	}

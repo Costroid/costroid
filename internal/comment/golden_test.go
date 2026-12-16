@@ -486,7 +486,7 @@ func goldenStates(t *testing.T) map[string]Input {
 	// request: one line says so, beside the agent's figures.
 	unavailable := neutral
 	note := focusfile.NotAvailable(focusfile.DefaultSource)
-	unavailable.EstimateUnavailable = &note
+	unavailable.EstimateNote = &note
 	states["infrastructure-not-available"] = unavailable
 	// An HCP Terraform cost estimate's row beside the agent's: the currency
 	// the workflow stated, the change, and the resources no price matched.

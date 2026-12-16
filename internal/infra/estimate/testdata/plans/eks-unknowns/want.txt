@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 446.4, after 1190.4
+month 2026-12, 744 hours; before 436.8, after 892.8
 aws_eks_cluster.ancient
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out extended support: The version is not in the table of support dates this release holds, so whether the cluster pays for extended support is not known.
@@ -14,6 +14,5 @@ aws_eks_cluster.local
   after outposts cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0306.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_eks_cluster.upgraded
   before cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  before extended support: 744 Hours x 0.4 USD = 297.6 USD, EKSSKU0301.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  before extended support: 720 Hours x 0.4 USD = 288 USD, EKSSKU0301.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  after extended support: 744 Hours x 0.4 USD = 297.6 USD, EKSSKU0301.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

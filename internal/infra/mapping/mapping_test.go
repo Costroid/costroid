@@ -329,8 +329,8 @@ func TestLocationOfSubnetsReadsTheirZoneAsLocationDoes(t *testing.T) {
 		{[]string{"eu-central-1-ist-1a"}, true, true, "eu-central-1-ist-1", Complete, ""},
 		{[]string{"eu-central-1-ist-1a", "eu-central-1-ist-1b"}, true, true, "eu-central-1-ist-1", Complete, ""},
 		{[]string{"eu-central-1a", "eu-central-1b"}, true, true, "eu-central-1", Complete, ""},
-		{[]string{"eu-central-1a", "eu-central-1-ist-1a"}, true, true, "eu-central-1", DefaultedAttribute, "the zone of zone and block[].subnet defaulted to eu-central-1"},
-		{nil, false, true, "eu-central-1", DefaultedAttribute, "the zone of zone and block[].subnet defaulted to eu-central-1"},
+		{[]string{"eu-central-1a", "eu-central-1-ist-1a"}, true, true, "eu-central-1", DefaultedAttribute, "the zone of the subnets defaulted to eu-central-1"},
+		{nil, false, true, "eu-central-1", DefaultedAttribute, "the zone of the subnets defaulted to eu-central-1"},
 		{nil, false, false, "eu-central-1", Complete, ""},
 	} {
 		var asked []string
@@ -392,6 +392,69 @@ components:
 	} {
 		if _, err := load(t, bad); err == nil {
 			t.Errorf("loads:\n%s", bad)
+		}
+	}
+}
+
+// TestMonthHoursFromCountsTheHoursOfTheMonthFromAMoment counts the hours of
+// December 2026 from moments at its edges and inside it: a moment at or
+// before its start leaves all 744, one at or after its end none, and a
+// partial hour counts whole.
+func TestMonthHoursFromCountsTheHoursOfTheMonthFromAMoment(t *testing.T) {
+	at := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	for from, want := range map[string]int{
+		"2026-11-02T00:00:00Z": 744,
+		"2026-12-01T00:00:00Z": 744,
+		"2026-12-01T00:00:01Z": 744,
+		"2026-12-01T01:00:00Z": 743,
+		"2026-12-02T00:00:00Z": 720,
+		"2026-12-31T23:30:00Z": 1,
+		"2027-01-01T00:00:00Z": 0,
+		"2027-03-27T00:00:00Z": 0,
+	} {
+		moment, _ := time.Parse(time.RFC3339, from)
+		if got := MonthHoursFrom(at, moment); got != want {
+			t.Errorf("from %s: %d, want %d", from, got, want)
+		}
+	}
+}
+
+// TestZonesOfSubnetsCountsTheDistinctZonesThePlanTells counts each zone of
+// the subnets once, and answers 0 when the plan does not tell them, so a
+// mapping falls back to its usage key.
+func TestZonesOfSubnetsCountsTheDistinctZonesThePlanTells(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'zones_of_subnets("zone", "block[].subnet") > 0 ? zones_of_subnets("zone", "block[].subnet") : 7'`)
+	for _, tc := range []struct {
+		zones []string
+		known bool
+		want  string
+	}{
+		{[]string{"eu-central-1a"}, true, "1"},
+		{[]string{"eu-central-1a", "eu-central-1b", "eu-central-1a"}, true, "2"},
+		{[]string{"eu-central-1c", "eu-central-1a", "eu-central-1b"}, true, "3"},
+		{nil, true, "7"},
+		{[]string{"eu-central-1a"}, false, "7"},
+	} {
+		var asked []string
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "eu-central-1",
+			Subnets: func(paths ...string) ([]string, bool) {
+				asked = paths
+				return tc.zones, tc.known
+			},
+			Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil || len(parts) != 1 {
+			t.Fatalf("%v: %v %+v", tc.zones, err, parts)
+		}
+		if got := parts[0].Quantity.String(); got != tc.want {
+			t.Errorf("%v known %t: %s zones, want %s", tc.zones, tc.known, got, tc.want)
+		}
+		if strings.Join(asked, " ") != "zone block[].subnet" {
+			t.Errorf("the paths asked are %q", asked)
+		}
+	}
+	for _, field := range []string{`zones_of_subnets()`, `zones_of_subnets("size")`, `zones_of_subnets("zo" + "ne")`} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+field+`'`)); err == nil {
+			t.Errorf("%s loads", field)
 		}
 	}
 }

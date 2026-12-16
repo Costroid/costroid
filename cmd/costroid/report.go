@@ -425,30 +425,30 @@ func inputFrom(flags reportFlags, read func(rowsFile) (rowsReading, error), stde
 	}
 	stated := readRunReason(flags.rows, stderr)
 	input := comment.Input{
-		Ledger:              rows.ledger,
-		State:               rows.state,
-		Reason:              rows.reason,
-		ReasonLine:          rows.line,
-		OriginRow:           rows.origin,
-		RunReason:           runReasonFor(rows.state, stated.RunReason, stderr),
-		ReaderLine:          stated.ReaderError,
-		AgentError:          agentErrorFor(stated.AgentError, stderr),
-		AgentStated:         agentStatedFor(stated.AgentStated, stderr),
-		Budget:              runCap(flags, stated, stderr),
-		RowsSHA256:          rows.rowsSHA256,
-		RowsFileSHA256:      rows.fileSHA256,
-		Recorded:            flags.recorded,
-		EstimateUnavailable: readEstimateNote(flags.rows, stderr),
-		Accuracy:            &accuracy.Built,
+		Ledger:         rows.ledger,
+		State:          rows.state,
+		Reason:         rows.reason,
+		ReasonLine:     rows.line,
+		OriginRow:      rows.origin,
+		RunReason:      runReasonFor(rows.state, stated.RunReason, stderr),
+		ReaderLine:     stated.ReaderError,
+		AgentError:     agentErrorFor(stated.AgentError, stderr),
+		AgentStated:    agentStatedFor(stated.AgentStated, stderr),
+		Budget:         runCap(flags, stated, stderr),
+		RowsSHA256:     rows.rowsSHA256,
+		RowsFileSHA256: rows.fileSHA256,
+		Recorded:       flags.recorded,
+		EstimateNote:   readEstimateNote(flags.rows, stderr),
+		Accuracy:       &accuracy.Built,
 	}
 	return withAgentResult(input, flags.agentResult, stderr)
 }
 
-// readEstimateNote reads the note ingest-run --optional left beside the rows
-// when the estimate it was given was not there, nil when there is none. The
-// agent's job wrote it, so a link, a large file or a reason off the closed
-// list is ignored with a warning.
-func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.Unavailable {
+// readEstimateNote reads the note left beside the rows: that an estimate
+// was not available, or the parts it left out for want of a quantity. nil
+// when there is none. The agent's job wrote it, so a link, a large file or
+// a note off its one form is ignored with a warning.
+func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.EstimateNote {
 	if rows.onStandardInput() {
 		return nil
 	}
@@ -460,16 +460,16 @@ func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.Unavailable {
 	if err == nil && !info.Mode().IsRegular() {
 		err = errors.New("not a regular file")
 	}
-	if err == nil && info.Size() > focusfile.MaxUnavailableBytes {
-		err = fmt.Errorf("larger than %d bytes", focusfile.MaxUnavailableBytes)
+	if err == nil && info.Size() > focusfile.MaxEstimateNoteBytes {
+		err = fmt.Errorf("larger than %d bytes", focusfile.MaxEstimateNoteBytes)
 	}
 	var data []byte
 	if err == nil {
 		data, err = os.ReadFile(path)
 	}
-	var note focusfile.Unavailable
+	var note focusfile.EstimateNote
 	if err == nil {
-		note, err = focusfile.ParseUnavailable(data)
+		note, err = focusfile.ParseEstimateNote(data)
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the estimate's note %s is ignored: %v\n", path, err)

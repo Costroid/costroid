@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
@@ -101,7 +102,7 @@ func (r *planRun) both(hit, restored string) (int, string, map[string]string) {
 	}
 	code, more, estimated := r.step("Estimate the infrastructure", map[string]string{
 		"steps.infrastructure-plan.outputs.cache-key": plan["cache-key"], "steps.infrastructure-prices.outputs.cache-hit": hit,
-		"steps.infrastructure-prices.outputs.cache-matched-key": restored,
+		"steps.infrastructure-prices.outputs.cache-matched-key": restored, "steps.infrastructure-plan.outputs.unavailable": plan["unavailable"],
 	})
 	if _, err := os.Stat(filepath.Join(r.s.root, "costroid-plan.json")); !os.IsNotExist(err) {
 		r.t.Errorf("the plan's JSON is still in the runner's temp directory after the estimate: %v", err)
@@ -181,8 +182,9 @@ func TestTheActionsPlanStepsRunInOrderAndKeepNoPlan(t *testing.T) {
 // TestActionPricesAPlanIntoTheRows prices the lb-typical golden through the
 // action's own steps: from a bundle the workflow names, then from prices the
 // estimate step builds from a mirror of the price list, then from the bundle
-// the cache kept today, then, with the price list down, from the one it kept
-// on an earlier day.
+// the cache kept today, then from prices built again when that bundle no
+// longer matches its manifest, then, with the price list down, from the one
+// the cache kept on an earlier day.
 func TestActionPricesAPlanIntoTheRows(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
@@ -220,6 +222,20 @@ func TestActionPricesAPlanIntoTheRows(t *testing.T) {
 	}
 	os.Remove(rows)
 
+	shards, err := filepath.Glob(filepath.Join(s.root, "costroid-prices", "*", "aws", "AWSELB", "eu-central-1", "*.parquet"))
+	if err != nil || len(shards) == 0 {
+		t.Fatalf("no shard to damage: %v", err)
+	}
+	damaged := []byte(read(t, shards[0]))
+	damaged[len(damaged)/2] ^= 0xff
+	write(t, shards[0], string(damaged))
+	code, output, outputs = run.both("true", key)
+	if code != 0 || estimateRows(t, rows) != named || outputs["built"] != "true" ||
+		!strings.Contains(output, "costroid: warning: the bundle the cache kept as "+key+" does not match its manifest, so it is not used") {
+		t.Fatalf("from a damaged cache: exit %d, %d rows, outputs %v:\n%s", code, estimateRows(t, rows), outputs, output)
+	}
+	os.Remove(rows)
+
 	server.Close()
 	code, output, outputs = run.both("false", restore+"2026-12-14")
 	if code != 0 || estimateRows(t, rows) != named || outputs["built"] != "" ||
@@ -236,14 +252,17 @@ func TestActionPricesAPlanIntoTheRows(t *testing.T) {
 	run.inputs["inputs.infrastructure-optional"] = "true"
 	code, output, _ = run.both("", "")
 	note := filepath.Join(s.root, "costroid-rows.infrastructure.json")
-	if code != 0 || estimateRows(t, rows) != 0 || !strings.Contains(output, "costroid: the prices could not be built, and infrastructure-optional is true") || !strings.Contains(read(t, note), `"reason":"no_file"`) {
+	if code != 0 || estimateRows(t, rows) != 0 || !strings.Contains(output, "costroid: the prices could not be built, and infrastructure-optional is true") || !strings.Contains(read(t, note), `"reason":"prices_not_built"`) {
 		t.Errorf("optional, with the price list down and no cache: exit %d:\n%s", code, output)
 	}
 }
 
 // TestActionReadsASavedPlanWithShowInItsDirectory gives the plan step a saved
 // plan, which starts with PK as a zip does, and a terraform on PATH that
-// writes the golden's JSON only when run in the plan's directory.
+// writes the golden's JSON only when run in the plan's directory. A wrapper
+// a setup action installs as terraform or tofu is passed over for the
+// binary it moved aside, and a name that starts with a hyphen is read as a
+// file.
 func TestActionReadsASavedPlanWithShowInItsDirectory(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
@@ -251,23 +270,43 @@ func TestActionReadsASavedPlanWithShowInItsDirectory(t *testing.T) {
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	saved := filepath.Join(dir, "plan.tfplan")
-	write(t, saved, "PK\x03\x04 a saved plan")
 	json := filepath.Join(s.root, "golden.json")
 	write(t, json, goldenPlan(t, "minimal"))
-	s.stub("terraform", `[[ $* == "show -json -no-color plan.tfplan" && $PWD == `+dir+` ]] || { echo "│ Error: Failed to load plugin schemas" >&2; exit 1; }
-cat `+json)
 	rows := filepath.Join(s.root, "costroid-rows.jsonl")
-	run := newPlanRun(t, s, saved, estimatetest.Bundle(t))
-	if code, output, _ := run.both("", ""); code != 0 || estimateRows(t, rows) == 0 {
-		t.Fatalf("exit %d, %d rows:\n%s", code, estimateRows(t, rows), output)
+	bundle := estimatetest.Bundle(t)
+	wrapper := `echo "::debug::the wrapper ran"; echo "stdout<<EOF"`
+	for _, c := range []struct{ file, tool, wrapped string }{
+		{"plan.tfplan", "terraform", ""},
+		{"-plan.tfplan", "terraform", ""},
+		{"plan.tfplan", "terraform-bin", "terraform"},
+		{"plan.tfplan", "tofu-bin", "tofu"},
+	} {
+		saved := filepath.Join(dir, c.file)
+		write(t, saved, "PK\x03\x04 a saved plan")
+		s.stub(c.tool, `[[ $* == "show -json -no-color ./`+c.file+`" && $PWD == `+dir+` ]] || { echo "│ Error: Failed to load plugin schemas" >&2; exit 1; }
+cat `+json)
+		if c.wrapped != "" {
+			s.stub(c.wrapped, wrapper)
+		}
+		os.Remove(rows)
+		run := newPlanRun(t, s, saved, bundle)
+		if code, output, _ := run.both("", ""); code != 0 || estimateRows(t, rows) == 0 {
+			t.Errorf("%s with %s: exit %d, %d rows:\n%s", c.file, c.tool, code, estimateRows(t, rows), output)
+		}
+		for _, name := range []string{c.tool, c.wrapped} {
+			if name != "" {
+				os.Remove(filepath.Join(s.bin, name))
+			}
+		}
+		os.Remove(saved)
 	}
 }
 
 // TestActionRefusesAPlanItCannotReadEachWithItsSentence gives the plan step
 // each plan it refuses. Each refusal exits 125; with infrastructure-optional
 // true, each but two inputs at once lets the job go on, and the estimate step
-// leaves the note that the estimate is not available.
+// leaves the note that the estimate is not available, with the refusal's own
+// reason, which the comment states in its own sentence.
 func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	s := newShell(t)
 	costroidOnPath(t, s)
@@ -310,16 +349,16 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := []struct {
-		name, plan, file, prices, path, want string
-		always                               bool
+		name, plan, file, prices, path, want, reason string
+		always                                       bool
 	}{
-		{"no plan", filepath.Join(s.root, "gone.tfplan"), "", "build", "", "infrastructure-plan names " + filepath.Join(s.root, "gone.tfplan") + ", which does not exist", false},
-		{"text", text, "", "build", "", "infrastructure-plan " + text + " is neither terraform show -json output nor a saved plan file: save one with terraform plan -out=plan.tfplan", false},
-		{"no tool", saved, "", "build", tools, "infrastructure-plan " + saved + " is a saved plan, and neither terraform nor tofu is on PATH to read it: name its terraform show -json output instead", false},
-		{"show fails", saved, "", "build", failing + ":" + tools, "terraform show -json could not read plan.tfplan in " + dir + "/: Error: Failed to load plugin schemas", false},
-		{"not a plan", notPlan, "", "build", "", "infrastructure-plan " + notPlan + " is not a plan costroid can read, as the line above says", false},
-		{"both", text, "infrastructure.csv", "build", "", "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change", true},
-		{"no bundle", text, "", dir, "", "infrastructure-prices names " + dir + ", which holds no price bundle", false},
+		{"no plan", filepath.Join(s.root, "gone.tfplan"), "", "build", "", "infrastructure-plan names " + filepath.Join(s.root, "gone.tfplan") + ", which does not exist", focusfile.ReasonNoFile, false},
+		{"text", text, "", "build", "", "infrastructure-plan " + text + " is neither terraform show -json output nor a saved plan file: save one with terraform plan -out=plan.tfplan", focusfile.ReasonNotAPlanFile, false},
+		{"no tool", saved, "", "build", tools, "infrastructure-plan " + saved + " is a saved plan, and neither terraform nor tofu is on PATH to read it: name its terraform show -json output instead", focusfile.ReasonNoTerraform, false},
+		{"show fails", saved, "", "build", failing + ":" + tools, "terraform show -json could not read plan.tfplan in " + dir + "/: Error: Failed to load plugin schemas", focusfile.ReasonShowFailed, false},
+		{"not a plan", notPlan, "", "build", "", "costroid cannot read infrastructure-plan " + notPlan + " or its usage file, as the line above says", focusfile.ReasonPlanUnreadable, false},
+		{"both", text, "infrastructure.csv", "build", "", "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change", "", true},
+		{"no bundle", text, "", dir, "", "infrastructure-prices names " + dir + ", which holds no price bundle", focusfile.ReasonNoPriceBundle, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -341,8 +380,13 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 					if code != 125 {
 						t.Errorf("optional %s: exit %d:\n%s", optional, code, output)
 					}
-				case code != 0 || !strings.Contains(read(t, note), `"reason":"no_file"`):
-					t.Errorf("optional: exit %d, and no note:\n%s", code, output)
+				case code != 0 || !strings.Contains(read(t, note), `"reason":"`+c.reason+`"`):
+					t.Errorf("optional: exit %d, and no note of %s:\n%s", code, c.reason, output)
+				default:
+					written, err := focusfile.ParseEstimateNote([]byte(read(t, note)))
+					if err != nil || !strings.Contains(output, "costroid: the infrastructure estimate is not available: "+written.Sentence()+".") {
+						t.Errorf("optional: the note %+v, %v, is not said in:\n%s", written, err, output)
+					}
 				}
 				if estimateRows(t, rows) != 0 {
 					t.Errorf("optional %s: rows were added", optional)
@@ -356,14 +400,15 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		})
 	}
 	// A plan with nothing to price is no refusal: no prices are built and
-	// no rows added, and the plan's resources are named.
+	// no rows added, the plan's resources are named, and the note says so.
 	unmapped := filepath.Join(s.root, "unmapped.json")
 	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
 	run := newPlanRun(t, s, unmapped, "build")
 	code, output, outputs := run.both("", "")
 	if code != 0 || outputs["plan.cache-key"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
 		!strings.Contains(output, "costroid: aws_s3_bucket.logs is not priced: no mapping prices aws_s3_bucket of hashicorp/aws yet") ||
-		slices.Contains(strings.Fields(output), "reading") {
+		slices.Contains(strings.Fields(output), "reading") ||
+		!strings.Contains(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")), `"reason":"nothing_priced"`) {
 		t.Errorf("a plan with nothing to price: exit %d, outputs %v:\n%s", code, outputs, output)
 	}
 }

@@ -6,8 +6,12 @@ name: infra-goldens
 # OpenTofu writes is held to the same estimate. The same days, and on each
 # pull request that changes a mapping, the schema job reads the pinned aws
 # provider's schema and fails when the attribute paths the mappings are
-# checked against differ from it. Each binary is pinned by its SHA-256, read
-# from the release's SHA256SUMS on the day it was pinned.
+# checked against differ from it. Only the weekly and manual runs check that
+# the dated tables are current, so a pull request never fails on the date. The
+# wrappers job runs the action's plan and estimate steps after
+# hashicorp/setup-terraform and opentofu/setup-opentofu, each with its wrapper,
+# on a saved plan. Each binary is pinned by its SHA-256, read from the
+# release's SHA256SUMS on the day it was pinned.
 
 on:
   schedule:
@@ -18,6 +22,7 @@ on:
       - internal/infra/mappings/**
       - scripts/infra-schema/**
       - scripts/infra-schema.sh
+      - action/add-infrastructure.sh
       - .github/workflows/infra-goldens.yml
 
 permissions: {}
@@ -86,6 +91,76 @@ jobs:
       - name: Compare the mappings' schema with the provider's
         run: scripts/infra-schema.sh check
       - name: Check the mappings' dated tables
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
           COSTROID_CHECK_TABLES: "1"
         run: go test ./internal/infra/mapping/ -run TestTheEKSVersionTableIsCurrent -v
+
+  # A setup action's wrapper, on PATH as terraform or tofu, copies all a
+  # command writes into the step's outputs; the action reads a saved plan with
+  # terraform-bin or tofu-bin, the binary the wrapper moved aside. The job
+  # proves it with each action at its defaults: plan a golden, then run the
+  # action's plan and estimate steps with this commit's costroid, building
+  # the prices from AWS's price list.
+  wrappers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [terraform, tofu]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Build costroid
+        run: |
+          go build -o "$RUNNER_TEMP/bin/costroid" ./cmd/costroid
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - if: matrix.tool == 'terraform'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - if: matrix.tool == 'tofu'
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+      - name: Save a plan of the typical golden
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          work="$RUNNER_TEMP/plan"
+          mkdir -p "$work"
+          cp -R internal/infra/estimate/testdata/plans/typical/. "$work/"
+          rm -f "$work/plan.json" "$work/want.jsonl" "$work/want.txt"
+          cd "$work"
+          "$TOOL" init -input=false -no-color
+          "$TOOL" plan -input=false -lock=false -refresh=false -no-color -out=plan.tfplan
+      - name: Run the action's plan step
+        id: plan
+        env:
+          COSTROID_INFRASTRUCTURE_STEP: plan
+          COSTROID_INFRASTRUCTURE_PLAN: ${{ runner.temp }}/plan/plan.tfplan
+          COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+          TOOL: ${{ matrix.tool }}
+        run: |
+          command -v "$TOOL-bin"
+          action/add-infrastructure.sh
+          jq -e '.resource_changes | length > 0' "$COSTROID_PLAN_JSON" >/dev/null
+      - name: Run the action's estimate step
+        env:
+          COSTROID_INFRASTRUCTURE_STEP: estimate
+          COSTROID_PLAN_JSON: ${{ runner.temp }}/costroid-plan.json
+          COSTROID_PRICES_DIR: ${{ runner.temp }}/costroid-prices
+          COSTROID_PRICES_KEY: ${{ steps.plan.outputs.cache-key }}
+          COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
+        run: |
+          test -n "$COSTROID_PRICES_KEY"
+          action/add-infrastructure.sh
+          test "$(wc -l < "$COSTROID_ROWS")" -gt 0
+          test ! -e "$COSTROID_PLAN_JSON"

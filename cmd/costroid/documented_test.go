@@ -76,6 +76,7 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:                     {test: thisTest, in: thisPackage},
 	{"docs/infrastructure.md", "A fork's pull request", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What the comment adds", "markdown"}:                 {test: thisTest, in: "internal/comment"},
+	{"docs/infrastructure.md", "Price a plan in the action", "markdown"}:            {test: "TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices", in: "internal/comment"},
 	{"docs/ledger.md", "The report", ""}:                                            {test: thisTest, in: "internal/server"},
 	{"docs/output.md", "`costroid doctor --json`", "json"}:                          {test: thisTest, in: thisPackage},
 	{"docs/output.md", "`costroid lint --json`", "json"}:                            {test: thisTest, in: thisPackage},

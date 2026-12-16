@@ -38,7 +38,7 @@ resource "aws_lb" "api" {
   load_balancer_type = "network"
   subnets            = aws_subnet.public[*].id
   minimum_load_balancer_capacity {
-    capacity_units = 10
+    capacity_units = 5500
   }
 }
 
@@ -47,6 +47,9 @@ resource "aws_lb" "inspect" {
   load_balancer_type = "gateway"
   subnet_mapping {
     subnet_id = aws_subnet.public[0].id
+  }
+  subnet_mapping {
+    subnet_id = aws_subnet.public[1].id
   }
 }
 

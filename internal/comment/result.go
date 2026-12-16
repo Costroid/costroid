@@ -374,7 +374,7 @@ func (i Input) blockEstimates(shown bool) []BlockEstimate {
 		estimates = append(estimates, estimate)
 	}
 	if i.estimateUnavailable() != "" {
-		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateUnavailable.Source), Reason: i.EstimateUnavailable.Reason})
+		estimates = append(estimates, BlockEstimate{Source: Clean(i.EstimateNote.Source), Reason: i.EstimateNote.Reason})
 	}
 	return estimates
 }

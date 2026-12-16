@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/policy"
 )
@@ -185,6 +186,52 @@ func TestInfraEstimateWithOptionalAndNoPlanAddsNoRowsAndLeavesTheNote(t *testing
 	}
 }
 
+// TestInfraEstimateNotesThePartsLeftOutForWantOfUsage estimates the
+// lb-gateway golden, whose one gateway in subnets the plan does not make
+// has no availability_zones, and finds its hours in the note with their
+// unit price. A plan whose every resource is one no mapping prices leaves
+// the note that none is priced, and --unavailable leaves the reason it
+// names and reads no plan.
+func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	dir := t.TempDir()
+	out := filepath.Join(dir, "rows.jsonl")
+	usage := filepath.Join(filepath.Dir(goldenPlan(t, "lb-gateway")), "usage.yaml")
+	code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "lb-gateway"), "--prices", bundle, "--usage", usage, "--out", out)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out))))
+	want := focusfile.MissingPart{Resource: "aws_lb.unstated", Part: "hours", Key: "availability_zones", Currency: "USD", UnitPrice: "0.015", Unit: "Hours"}
+	if err != nil || len(note.Missing) != 1 || note.Missing[0] != want {
+		t.Errorf("the note is %+v, %v", note, err)
+	}
+
+	unmapped := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
+	out = filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr = execute(t, "infra", "estimate", "--plan", unmapped, "--prices", bundle, "--out", out)
+	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced {
+		t.Errorf("a plan with nothing priced: exit %d, note %+v, %v: %s", code, note, err, stderr)
+	}
+
+	out = filepath.Join(t.TempDir(), "rows.jsonl")
+	code, _, stderr = execute(t, "infra", "estimate", "--unavailable", focusfile.ReasonShowFailed, "--out", out)
+	note, err = focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out))))
+	if code != 0 || err != nil || note.Reason != focusfile.ReasonShowFailed ||
+		!strings.Contains(stderr, "costroid: the infrastructure estimate is not available: "+note.Sentence()+". No rows were added to "+out) {
+		t.Errorf("--unavailable: exit %d, note %+v, %v: %s", code, note, err, stderr)
+	}
+	for _, args := range [][]string{
+		{"--unavailable", "because", "--out", out},
+		{"--unavailable", focusfile.ReasonShowFailed},
+		{"--unavailable", focusfile.ReasonShowFailed, "--out", out, "--plan", unmapped},
+	} {
+		if code, _, stderr := execute(t, append([]string{"infra", "estimate"}, args...)...); code != 2 {
+			t.Errorf("%q: exit %d: %s", args, code, stderr)
+		}
+	}
+}
+
 func TestInfraEstimateRefusesAUsageKeyNoMappingReads(t *testing.T) {
 	bundle := estimatetest.Bundle(t)
 	usage := writeTemp(t, "costroid-usage.yaml", "version: 1\nresources:\n  aws_instance:\n    monthly_hours: 100\n")
@@ -222,7 +269,7 @@ func TestTheInfrastructurePageUsageFileAndCommandsHold(t *testing.T) {
 			lines++
 			set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
 			set.SetOutput(io.Discard)
-			for _, name := range []string{"plan", "prices", "out", "usage", "at", "trust-key", "source", "billing-account", "tag", "focus-profile"} {
+			for _, name := range []string{"plan", "prices", "out", "usage", "at", "trust-key", "source", "billing-account", "tag", "focus-profile", "unavailable"} {
 				set.String(name, "", "")
 			}
 			set.Bool("optional", false, "")

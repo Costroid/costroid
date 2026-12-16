@@ -142,6 +142,10 @@ const (
 	keptAddress = 240
 )
 
+// RowAddress is the address a row names for a resource, as a note of
+// parts left out names it too.
+func RowAddress(address string) string { return shortened(address) }
+
 // shortened is the address a row names.
 func shortened(address string) string {
 	if utf8.RuneCountInString(address) <= maxAddress {
