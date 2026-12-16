@@ -1,9 +1,9 @@
-month 2026-12, 744 hours; before 0, after 13.01
+month 2026-12, 744 hours; before 0, after 20.816
 azurerm_mysql_flexible_server.erp
-  after storage: 100 GB-Months x 0.1301 USD = 13.01 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  after storage: 100 GB-Months x 0.20816 USD = 20.816 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
   left out compute: westeurope sells no per-server price of MySQL flexible server size Standard_D2ds_v4: only Burstable sizes are priced yet, as Azure states most other series only per vCore
-  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0901 per unit GB-Months
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+  left out geo redundant backup copy: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
   left out provisioned iops: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
-  left out geo redundant backup: Geo-redundant backup storage is not priced yet. Backup storage is priced as locally redundant.
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

@@ -16,6 +16,14 @@ sources:
     retrieved: 2026-12-16
     for: a server with high availability pays compute and storage twice
     quote: "You are billed for the provisioned compute and storage for both the primary and secondary replica"
+  - url: https://azure.microsoft.com/en-us/pricing/details/mysql/flexible-server/
+    retrieved: 2026-12-16
+    for: a server with high availability and configured IOPS pays for 72 more IOPS a month, 36 on each node
+    quote: "An extra 36 IOPS per node in addition to the configured IOPS on your servers will be added and reserved, so additional charges for the 72 IOPS per month would apply"
+  - url: https://azure.microsoft.com/en-us/pricing/details/mysql/flexible-server/
+    retrieved: 2026-12-16
+    for: geo-redundant backup storage is priced at twice the locally redundant price
+    quote: "If you have configured the backup storage to be geo-redundant (GRS), the price will be 2x this price."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   backup_storage_gb:
@@ -30,9 +38,9 @@ not_priced:
   - name: provisioned iops
     when: attr("storage", []).size() > 0 && attr("storage[0].iops", 0) > 0 && !attr("storage[0].io_scaling_enabled", false)
     reason: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
-  - name: geo redundant backup
-    when: attr("geo_redundant_backup_enabled", false)
-    reason: Geo-redundant backup storage is not priced yet. Backup storage is priced as locally redundant.
+  - name: high availability iops
+    when: attr("high_availability", []).size() > 0 && attr("storage", []).size() > 0 && attr("storage[0].io_scaling_enabled", false)
+    reason: Azure reserves 36 IOPS on each node of a high-availability server with configured IOPS and bills them. Microsoft's pages do not say whether a server with autoscale IOPS pays for them, so they are not priced.
 components:
   - name: compute
     service: Azure Database for MySQL
@@ -44,7 +52,7 @@ components:
     where_ending:
       productName: '" Burstable BS Series Compute"'
     unsold: '"per-server price of MySQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": only Burstable sizes are priced yet, as Azure states most other series only per vCore"'
-    quantity: 'month_hours() * (attr("high_availability", []).size() > 0 ? 2 : 1)'
+    quantity: month_hours()
   - name: storage
     service: Azure Database for MySQL
     class: ondemand
@@ -65,11 +73,31 @@ components:
       meterName: '"Paid IO LRS IO Rate Operations"'
     quantity: usage("io_requests")
     times: "0.000001"
+  - name: high availability iops
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: IOPS-Months
+    when: attr("high_availability", []).size() > 0 && !(attr("storage", []).size() > 0 && attr("storage[0].io_scaling_enabled", false))
+    where:
+      productName: '"Azure Database for MySQL Flexible Server Storage"'
+      meterName: '"Additional IOPS"'
+    quantity: "72"
   - name: backup storage
     service: Azure Database for MySQL
     class: ondemand
     category: Databases
     unit: GB-Months
+    where:
+      productName: '"Azure Database for MySQL Flexible Server Backup Storage"'
+      meterName: '"Backup Storage LRS Data Stored"'
+    quantity: usage("backup_storage_gb")
+  - name: geo redundant backup copy
+    service: Azure Database for MySQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("geo_redundant_backup_enabled", false)
     where:
       productName: '"Azure Database for MySQL Flexible Server Backup Storage"'
       meterName: '"Backup Storage LRS Data Stored"'

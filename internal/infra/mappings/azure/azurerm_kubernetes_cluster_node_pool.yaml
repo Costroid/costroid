@@ -12,15 +12,53 @@ sources:
     retrieved: 2026-12-16
     for: the names that pick a node's hourly price, read from the API
     quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5 Spot"'
+  - url: https://learn.microsoft.com/en-us/azure/aks/concepts-storage
+    retrieved: 2026-12-16
+    for: the size of a node's managed OS disk when the plan does not state one, by the node size's vCPUs, and its Premium SSD tier
+    quote: "When you create a new cluster or add a new node pool to an existing cluster, the number for vCPUs determines the OS disk size by default."
+  - url: https://learn.microsoft.com/en-us/azure/aks/concepts-storage
+    retrieved: 2026-12-16
+    for: the default OS disk tier of each count of vCPUs, P10 of 128 GiB for 1 to 7, P15 of 256 GiB for 8 to 15, P20 of 512 GiB for 16 to 63 and P30 of 1,024 GiB for 64 or more
+    quote: "Default OS disk tier"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/vm-naming-conventions
+    retrieved: 2026-12-16
+    for: a size's name states its vCPUs after the family letters, and an s among the letters after them says it can use Premium SSD
+    quote: "# of vCPUs | Denotes the number of vCPUs of the VM"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/vm-naming-conventions
+    retrieved: 2026-12-16
+    for: the additive feature s, which a node's managed OS disk on a Premium SSD tier needs
+    quote: "s = compatible with any Premium SSD type"
 location: ref_attr("kubernetes_cluster_id", "azurerm_kubernetes_cluster", "location").lowerAscii().replace(" ", "")
 usage:
   nodes:
     kind: number
     unit: nodes
     description: The nodes an autoscaled pool runs on average in a month.
+tables:
+  tiers:
+    description: The number of the Premium SSD tier each offered size in GiB is, as P10 is the Premium SSD of 128 GiB.
+    values:
+      "4": "1"
+      "8": "2"
+      "16": "3"
+      "32": "4"
+      "64": "6"
+      "128": "10"
+      "256": "15"
+      "512": "20"
+      "1024": "30"
+      "2048": "40"
+      "4096": "50"
+      "8192": "60"
+      "16384": "70"
+      "32767": "80"
 not_priced:
-  - name: node os disks
-    reason: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  - name: os disks
+    when: 'attr("os_disk_type", "Managed") == "Managed" && !(attr("vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$"))'
+    reason: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.
+  - name: ephemeral os disks
+    when: attr("os_disk_type", "Managed") == "Ephemeral"
+    reason: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 components:
   - name: nodes
     service: Virtual Machines
@@ -51,3 +89,13 @@ components:
       productName: 'attr("os_type", "Linux") == "Windows" ? "" : " Windows"'
     left_out: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
     unsold: '"Spot VM of size " + attr("vm_size")'
+  - name: os disks
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("os_disk_type", "Managed") == "Managed" && attr("vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$")'
+    where:
+      productName: '"Premium SSD Managed Disks"'
+      meterName: '"P" + table("tiers")[string(cel.bind(size, math.greatest(4, attr("os_disk_size_gb", cel.bind(name, attr("vm_size").split("_")[1], name.matches("^[A-Z]+[1-7][a-z]*$") ? 128 : name.matches("^[A-Z]+([89]|1[0-5])[a-z]*$") ? 256 : name.matches("^[A-Z]+(1[6-9]|[2-5][0-9]|6[0-3])[a-z]*$") ? 512 : name.matches("^[A-Z]+(6[4-9]|[7-9][0-9]|[1-9][0-9][0-9]+)[a-z]*$") ? 1024 : 0), "AKS sizes a node''s managed OS disk by the vCPUs of its size")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " LRS Disk"'
+    quantity: '(attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'

@@ -1,7 +1,9 @@
-month 2026-12, 744 hours; before 0, after 204.6744
+month 2026-12, 744 hours; before 0, after 424.32192
 azurerm_kubernetes_cluster.dev
-  after default pool nodes: 2232 Hours x 0.0917 USD = 204.6744 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
-  left out node os disks: AKS gives each node an ephemeral or a managed OS disk by the node size, and the plan does not state which. Node OS disks are not priced yet.
+  after default pool nodes: 2232 Hours x 0.14672 USD = 327.47904 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
+  after default pool os disks: 3 Months x 30.416 USD = 91.248 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
+  after egress public ip: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: network_profile[0].outbound_type defaulted to loadBalancer, network_profile[0].load_balancer_profile defaulted to [], egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
+  left out egress load balancer rules: AKS creates a Standard load balancer with an outbound rule for the cluster's egress, and adds a rule for each Kubernetes service of type LoadBalancer. It is billed by its rules, which the plan does not state, so it is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

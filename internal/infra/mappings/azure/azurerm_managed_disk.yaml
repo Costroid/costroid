@@ -85,9 +85,6 @@ not_priced:
   - name: burst transactions
     when: attr("on_demand_bursting_enabled", false)
     reason: Bursting is billed for each 10,000 transactions past the disk's own IOPS, which depend on load the plan does not state.
-  - name: premium ssd v2 performance not stated
-    when: attr("storage_account_type") == "PremiumV2_LRS" && !(configured("disk_iops_read_write") && configured("disk_mbps_read_write"))
-    reason: Azure sets the IOPS or throughput the plan leaves out. The disk is priced at the free baseline of 3,000 IOPS and 125 MB/s for what the plan does not state.
   - name: ultra disk performance not stated
     when: attr("storage_account_type") == "UltraSSD_LRS" && !(configured("disk_iops_read_write") && configured("disk_mbps_read_write"))
     reason: Azure sets an Ultra Disk's IOPS and throughput from its size when the plan does not state them, and they are billed. What the plan does not state is not priced.
@@ -129,7 +126,9 @@ components:
     class: ondemand
     category: Storage
     unit: GiB-Hours
-    when: attr("storage_account_type") == "PremiumV2_LRS"
+    # The IOPS and throughput the plan leaves to Azure are the free baseline:
+    # the capacity line says so.
+    when: 'attr("storage_account_type") == "PremiumV2_LRS" && attr("disk_iops_read_write", 3000, "Azure gives a disk the free 3,000 IOPS when the plan states none") >= 0 && attr("disk_mbps_read_write", 125, "Azure gives a disk the free 125 MB/s when the plan states none") >= 0'
     where:
       productName: '"Azure Premium SSD v2"'
       meterName: '"Premium LRS Provisioned Capacity"'

@@ -300,7 +300,8 @@ func TestRefStateAndConfiguredTellWhatThePlanSays(t *testing.T) {
 
 // TestAnInheritedAttributeComesFromTheResourceTheReferenceNames: a disk
 // whose size the plan does not know takes the size of the pool it refers
-// to, as a read replica takes its source's engine; its own size wins, and
+// to, as a read replica takes its source's engine, at defaulted_attribute
+// with a reason that says where the size came from; its own size wins, and
 // a pool the plan does not resolve leaves the size unknown.
 func TestAnInheritedAttributeComesFromTheResourceTheReferenceNames(t *testing.T) {
 	text := strings.Replace(testMapping(`where: {Kind: '"ssd"'}`, `quantity: 'attr("size")'`), "components:", "inherits:\n  size: {from: pool, type: example_pool}\ncomponents:", 1)
@@ -315,10 +316,11 @@ func TestAnInheritedAttributeComesFromTheResourceTheReferenceNames(t *testing.T)
 		name, after, unknown string
 		referenced           func(string, string) (plan.Object, bool)
 		quantity, reason     string
+		taken                string
 	}{
-		{"inherited", `{}`, `{"size": true}`, resolved, "50", ""},
-		{"its own", `{"size": 20}`, `{}`, resolved, "20", ""},
-		{"not resolved", `{}`, `{"size": true}`, unresolved, "", "size is not known until apply, and the mapping gives no default"},
+		{"inherited", `{}`, `{"size": true}`, resolved, "50", "", "size taken from the resource pool refers to"},
+		{"its own", `{"size": 20}`, `{}`, resolved, "20", "", ""},
+		{"not resolved", `{}`, `{"size": true}`, unresolved, "", "size is not known until apply, and the mapping gives no default", ""},
 	} {
 		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), MonthHours: 744, Referenced: tc.referenced})
 		if err != nil {
@@ -328,8 +330,8 @@ func TestAnInheritedAttributeComesFromTheResourceTheReferenceNames(t *testing.T)
 		if tc.reason == "" {
 			got = parts[0].Quantity.String()
 		}
-		if want := tc.quantity + tc.reason; got != want || parts[0].Quality == DefaultedAttribute {
-			t.Errorf("%s: %q at %s, want %q", tc.name, got, parts[0].Quality, want)
+		if want := tc.quantity + tc.reason; got != want || (parts[0].Quality == DefaultedAttribute) != (tc.taken != "") || strings.Join(parts[0].Reasons, "|") != tc.taken {
+			t.Errorf("%s: %q at %s for %q, want %q for %q", tc.name, got, parts[0].Quality, parts[0].Reasons, want, tc.taken)
 		}
 	}
 	for inherits, want := range map[string]string{

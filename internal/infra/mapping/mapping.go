@@ -1298,13 +1298,11 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	return functions
 }
 
-// attr answers an attribute of the plan, or its default when the plan does
-// not know it, which lowers the quality to defaulted_attribute. An attribute
-// the plan does not know, or does not set, with no default leaves the part
-// unpriced, and the reason names it.
 // get reads an attribute of the resource. One not known until apply that
 // the mapping inherits is read from the resource the reference names, when
-// the plan resolves it to one that knows the value.
+// the plan resolves it to one that knows the value: the plan does not state
+// it, so the quality is defaulted_attribute, and the reason says where the
+// value came from.
 func (e *evaluation) get(path string) (plan.Value, error) {
 	value, err := e.in.After.Get(path)
 	if err != nil || value.State != plan.Unknown || e.in.Referenced == nil {
@@ -1317,12 +1315,17 @@ func (e *evaluation) get(path string) (plan.Value, error) {
 	}
 	if object, resolved := e.in.Referenced(inherit.From, inherit.Type); resolved {
 		if from, err := object.Get(path); err == nil && from.State == plan.Known && from.Raw != nil {
+			e.degrade(DefaultedAttribute, fmt.Sprintf("%s taken from the resource %s refers to", path, inherit.From))
 			return from, nil
 		}
 	}
 	return value, nil
 }
 
+// attr answers an attribute of the plan, or its default when the plan does
+// not know it, which lowers the quality to defaulted_attribute. An attribute
+// the plan does not know, or does not set, with no default leaves the part
+// unpriced, and the reason names it.
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	path := string(args[0].(types.String))
 	value, err := e.get(path)

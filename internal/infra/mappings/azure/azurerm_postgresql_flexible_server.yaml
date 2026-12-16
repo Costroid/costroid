@@ -12,6 +12,14 @@ sources:
     retrieved: 2026-12-16
     for: the names that pick a flexible server's prices, read from the API; a server's own price states its size as armSkuName, and some series state only a price per vCore
     quote: 'productName "Azure Database for PostgreSQL Flexible Server General Purpose Ddsv5 Series Compute", skuName "4 vCore", armSkuName "Standard_D4ds_v5"; productName "Azure Database for PostgreSQL Flexible Server Burstable BS Series Compute", armSkuName "B1MS", "B2S" and "Standard_B2ms"; productName "Azure Database for PostgreSQL Flex Server Storage", meterName "Storage Data Stored"; productName "Azure Database for PostgreSQL Flexible Server Backup Storage", meterName "Backup Storage LRS Data Stored"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/postgresql/flexible-server/
+    retrieved: 2026-12-16
+    for: a server with high availability pays compute and storage twice, under the question "How am I billed for zone redundant HA servers?"
+    quote: "You are billed for the provisioned compute and storage for both the primary and secondary replica."
+  - url: https://azure.microsoft.com/en-us/pricing/details/postgresql/flexible-server/
+    retrieved: 2026-12-16
+    for: geo-redundant backup storage is priced at twice the locally redundant price
+    quote: "If you have configured the backup storage to be geo-redundant (GRS), the price will be 2x this price."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   backup_storage_gb:
@@ -31,12 +39,6 @@ not_priced:
   - name: storage performance tier
     when: configured("storage_tier")
     reason: A storage tier set above the one its size gives may be billed apart, and Microsoft's pages read for this estimate do not say how. The storage is priced by its size.
-  - name: geo redundant backup
-    when: attr("geo_redundant_backup_enabled", false)
-    reason: The price list read for this estimate states no geo-redundant backup price for flexible servers. Backup storage is priced as locally redundant.
-  - name: standby storage
-    when: attr("high_availability", []).size() > 0
-    reason: Microsoft's pages read for this estimate do not say how a high-availability standby's storage is billed. It is not priced yet.
 components:
   - name: compute
     service: Azure Database for PostgreSQL
@@ -59,8 +61,8 @@ components:
       armSkuName: *size
     where_ending:
       productName: '" Compute"'
-    left_out: Microsoft's pages read for this estimate do not say how a high-availability standby is billed, so the server's price is named for it and not counted
-    unsold: '"per-server price of PostgreSQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1)'
+    unsold: '"per-server price of PostgreSQL flexible server size " + attr("sku_name").substring(attr("sku_name").indexOf("_") + 1) + ": Azure states some series only per vCore, which is not priced yet"'
+    quantity: month_hours()
   - name: storage
     service: Azure Database for PostgreSQL
     class: ondemand
@@ -71,11 +73,31 @@ components:
       productName: '"Azure Database for PostgreSQL Flex Server Storage"'
       meterName: '"Storage Data Stored"'
     quantity: attr("storage_mb") / 1024
+  - name: standby storage
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("high_availability", []).size() > 0 && attr("storage_type", "Premium_LRS") == "Premium_LRS"
+    where:
+      productName: '"Azure Database for PostgreSQL Flex Server Storage"'
+      meterName: '"Storage Data Stored"'
+    quantity: attr("storage_mb") / 1024
   - name: backup storage
     service: Azure Database for PostgreSQL
     class: ondemand
     category: Databases
     unit: GB-Months
+    where:
+      productName: '"Azure Database for PostgreSQL Flexible Server Backup Storage"'
+      meterName: '"Backup Storage LRS Data Stored"'
+    quantity: usage("backup_storage_gb")
+  - name: geo redundant backup copy
+    service: Azure Database for PostgreSQL
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("geo_redundant_backup_enabled", false)
     where:
       productName: '"Azure Database for PostgreSQL Flexible Server Backup Storage"'
       meterName: '"Backup Storage LRS Data Stored"'

@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 9.53
+month 2026-12, 744 hours; before 0, after 15.248
 azurerm_managed_disk.data
-  after disk: 1 Months x 9.53 USD = 9.53 USD, f16aba0b-2a89-428c-83da-3b913a403990/DZH47F9094B6/6759/E10 LRS Disk/Consumption/0 in westeurope, complete
-  left out transactions: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.0019 per unit 10000 Units
+  after disk: 1 Months x 15.248 USD = 15.248 USD, f16aba0b-2a89-428c-83da-3b913a403990/DZH47F9094B6/6759/E10 LRS Disk/Consumption/0 in westeurope, complete
+  left out transactions: transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
