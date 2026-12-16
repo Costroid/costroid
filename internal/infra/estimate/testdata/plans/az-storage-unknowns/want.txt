@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 64.64
+azurerm_resource_group.later
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_storage_account.classic
+  unsupported: account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share
+  left out account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
+azurerm_storage_account.cool
+  after capacity: 4000 GB-Months x 0.01616 USD = 64.64 USD, e3832d17-c062-437f-81bb-434ac7ed244a/DZH97EDFC250/45F8/Cool LRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 4000, from the usage file's azurerm_storage_account.cool
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit GB
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+azurerm_storage_account.later
+  unsupported: capacity: account_replication_type is not known until apply, and the mapping gives no default; write operations: account_replication_type is not known until apply, and the mapping gives no default; read operations: account_replication_type is not known until apply, and the mapping gives no default; list operations: account_replication_type is not known until apply, and the mapping gives no default; other operations: account_replication_type is not known until apply, and the mapping gives no default; data retrieval: account_replication_type is not known until apply, and the mapping gives no default; geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet
+  left out capacity: account_replication_type is not known until apply, and the mapping gives no default
+  left out write operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out read operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out list operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out other operations: account_replication_type is not known until apply, and the mapping gives no default
+  left out data retrieval: account_replication_type is not known until apply, and the mapping gives no default
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.logs
+  unsupported: capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.030576 per unit GB-Months; write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0881504 per unit 10000 Units; read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0071568 per unit 10000 Units; other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0071568 per unit 10000 Units; list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced; sftp: SFTP is billed for each hour it is enabled, under prices the estimate does not read yet
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.030576 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0881504 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0071568 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0071568 per unit 10000 Units
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out sftp: SFTP is billed for each hour it is enabled, under prices the estimate does not read yet.
+azurerm_storage_container.logs
+  unsupported: no mapping prices azurerm_storage_container of hashicorp/azurerm yet
+azurerm_storage_share.cold
+  unsupported: capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02448 per unit GB-Months; write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units; read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units; list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units; other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units; data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit GB
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02448 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit GB
+azurerm_storage_share.elsewhere
+  unsupported: capacity: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default; write operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default; read operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default; list operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default; other operations not stated: The price list states no price named other operations under a transaction optimized share's sku, only protocol operations, which Microsoft's page does not define. They are not priced
+  left out capacity: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out write operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out read operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out list operations: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out other operations not stated: The price list states no price named other operations under a transaction optimized share's sku, only protocol operations, which Microsoft's page does not define. They are not priced.

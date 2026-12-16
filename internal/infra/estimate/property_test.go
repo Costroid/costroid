@@ -233,8 +233,11 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // region and cost nothing, are in both. A cluster and its instances, whose
 // price reads the cluster's storage, stay in one half together, as do a read
 // replica and its source, whose engine it reads, an Azure cluster and its node
-// pools, whose region they read, and a load balancer and its rules, which it
-// counts.
+// pools, whose region they read, a load balancer and its rules and gateway
+// chains, which it counts, a storage account and its shares, and a SQL server
+// and its databases and pools, whose region and settings they read, and a
+// scale set or VM and the autoscale settings and disk attachments that refer
+// to it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -271,12 +274,13 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb"} {
+	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
+		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting"} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}
 	}
-	return false
+	return strings.Contains(kind, "virtual_machine")
 }
 
 // hostPrice is the one price of zero the invented bundle states: an

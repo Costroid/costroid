@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 8356.15536
+azurerm_mssql_database.archive
+  after dtu: 31 Days x 7.74192 USD = 239.99952 USD, 584cd92e-a2d2-490a-8184-bed8e4550cc8/DZH219861B43/48AF/S3 DTUs/Consumption/0 in westeurope, complete
+  after extra storage: 250 GB-Months x 0.27136 USD = 67.84 USD, 4726bbb7-50e1-4b46-83a0-8870ec31d371/DZHD9F2F1933/E962/Data Stored/Consumption/0 in westeurope, complete
+azurerm_mssql_database.catalog
+  after compute: 744 Hours x 1.61664 USD = 1202.78016 USD, a15df908-282a-4913-8ec1-086b023e52f6/DZH3A6C74774/6BE8/vCore/Consumption/0 in westeurope, complete
+  after storage: 64 GB-Months x 0.23008 USD = 14.72512 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after backup storage: 10 GB-Months x 0.20016 USD = 2.0016 USD, 0e27446a-40a0-47b8-8a62-93ad97f574c2/DZHA86F3697D/E6EF/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 10, from the usage file's azurerm_mssql_database.catalog
+  after long term backup: 300 GB-Months x 0.05008 USD = 15.024 USD, 90a8258a-1c48-4c11-8de1-ea27abecdc01/DZH56D51977F/B939/Backup ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: ltr_backup_gb is 300, from the usage file's azurerm_mssql_database.catalog
+  left out zone redundancy: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled; the price is USD 2.58656 per unit Hours
+azurerm_mssql_database.events
+  after hyperscale compute: 2976 Hours x 0.29216 USD = 869.46816 USD, ac75c308-1eb3-401d-8a58-31e8d01ed94a/DZHFCE78445A/7705/vCore/Consumption/0 in westeurope, complete
+  after hyperscale storage: 750 GB-Months x 0.40016 USD = 300.12 USD, 06bb14bd-9a12-4a26-8994-b6e7263fcb93/DZH12D8E85F1/A1E1/Hyperscale Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 750, from the usage file's azurerm_mssql_database.events
+  left out hyperscale backup: Hyperscale backups are billed by a method of their own, which is not read yet.
+azurerm_mssql_database.ledger
+  after compute: 744 Hours x 4.35584 USD = 3240.74496 USD, 5c76b007-f0a3-4e64-869d-c26ff022898e/DZHD9DB07FBC/7E20/vCore/Consumption/0 in westeurope, complete
+  after storage: 250 GB-Months x 0.40016 USD = 100.04 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  after backup storage: 120 GB-Months x 0.32016 USD = 38.4192 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 120, from the usage file's azurerm_mssql_database.ledger
+azurerm_mssql_database.orders
+  after storage: 100 GB-Months x 0.18416 USD = 18.416 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant defaulted to false
+  after backup storage: 40 GB-Months x 0.32016 USD = 12.8064 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 40, from the usage file's azurerm_mssql_database.orders
+  left out compute with hybrid benefit: With Azure Hybrid Benefit the database pays compute without the SQL Server licence, and the price list states no price without it; the price shown includes the licence; the price is USD 0.80832 per unit Hours
+azurerm_mssql_database.reports
+  after serverless compute: 744 Hours x 0.83488 USD = 621.15072 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 744: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
+  after storage: 32 GB-Months x 0.18416 USD = 5.89312 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant defaulted to false
+  after backup storage: 5 GB-Months x 0.32016 USD = 1.6008 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 5, from the usage file's azurerm_mssql_database.reports
+azurerm_mssql_database.tenant[0]
+azurerm_mssql_database.tenant[1]
+azurerm_mssql_elasticpool.shared
+  after edtu: 31 Days x 11.45808 USD = 355.20048 USD, c7545c00-f96b-4719-8c75-389c81128bee/DZH45F3D082D/7455/eDTUs/Consumption/0 in westeurope, complete
+  left out extra storage: An eDTU pool pays for storage past what its size includes, and the storage each size includes is not read yet. It is not priced.
+azurerm_mssql_elasticpool.tenants
+  after compute: 744 Hours x 1.61664 USD = 1202.78016 USD, a15df908-282a-4913-8ec1-086b023e52f6/DZH3A6C74774/6BE8/vCore/Consumption/0 in westeurope, complete
+  after storage: 256 GB-Months x 0.18416 USD = 47.14496 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+azurerm_mssql_server.main
+  unsupported: no mapping prices azurerm_mssql_server of hashicorp/azurerm yet
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

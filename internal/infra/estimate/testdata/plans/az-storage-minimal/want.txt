@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 69.94416
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_storage_account.data
+  after capacity: 1500 GB-Months x 0.03008 USD = 45.12 USD, fa1ed160-5e05-48e5-87a7-6ec84c735d93/DZHC48867C35/142D/Hot LRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 1500, from the usage file's azurerm_storage_account.data
+  after write operations: 200 10000 Units x 0.08672 USD = 17.344 USD, 236bbb87-7b54-4e5c-8530-1a9fc5821db3/DZHF2F93446D/6B38/Hot LRS Write Operations/Consumption/0 in westeurope, assumed_usage: write_operations is 2000000, from the usage file's azurerm_storage_account.data
+  after read operations: 1000 10000 Units x 0.00704 USD = 7.04 USD, 6996b686-0870-42dd-81e2-0be594398a39/DZH9E828257A/9F05/Hot Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 10000000, from the usage file's azurerm_storage_account.data
+  after list operations: 5 10000 Units x 0.08672 USD = 0.4336 USD, aa649db8-2bf9-4033-806d-6c37c7237fd8/DZH0E97AE2AA/3004/LRS List and Create Container Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 50000, from the usage file's azurerm_storage_account.data
+  after other operations: 10 10000 Units x 0.000656 USD = 0.00656 USD, 67d00121-53ba-4bc0-85b1-e76115d34ed7/DZHF2A3A0BBC/C7C5/All Other Operations/Consumption/0 in westeurope, assumed_usage: other_operations is 100000, from the usage file's azurerm_storage_account.data

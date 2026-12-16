@@ -46,12 +46,15 @@ var Services = []string{"Virtual Machines"}
 
 // ForPlan narrows the services a build for a plan reads to the products a
 // plan's resources are priced from, as a clause the filter adds: Storage
-// holds every storage product, and a plan's managed disks need only theirs.
-// Microsoft's page on the API shows contains in a filter; the API also
-// takes or and parentheses, which a read of it on 2026-12-16 showed: the
-// clause read the four Managed Disks products, Ultra Disks and Azure
-// Premium SSD v2, and nothing else.
-var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2')"}
+// holds every storage product, and a plan's disks, block blobs and file
+// shares need only theirs. Microsoft's page on the API shows contains in a
+// filter; the API also takes or and parentheses, which a read of it on
+// 2026-12-16 showed: a clause of the managed disk products read the four
+// Managed Disks products, Ultra Disks and Azure Premium SSD v2, and nothing
+// else. Should the API refuse a clause, the build reads the whole service.
+var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2'" +
+	" or productName eq 'General Block Blob v2' or productName eq 'Azure Data Lake Storage Gen2 Hierarchical Namespace' or productName eq 'Blob Storage'" +
+	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files')"}
 
 // Options say what to build.
 type Options struct {
@@ -135,6 +138,16 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 			}
 			part := b.part(service, region, opts.Narrow[service])
 			items, source, err := b.read(ctx, part)
+			var refused *clientRefused
+			if opts.Narrow[service] != "" && errors.As(err, &refused) && refused.first {
+				// The API took the narrowed filter on 2026-12-16 but may
+				// refuse it later: the whole service is then read, which
+				// costs time and holds every price the narrowed read would.
+				narrowed := part.query(RetailPrices, b.version, 0)
+				part = b.part(service, region, "")
+				items, source, err = b.read(ctx, part)
+				source.Note = strings.TrimPrefix(source.Note+"; ", "; ") + fmt.Sprintf("the API answered %s to %s; read the whole service", refused.status, narrowed)
+			}
 			if err != nil {
 				return Result{}, err
 			}
@@ -199,7 +212,8 @@ type page struct {
 // comes back empty is asked again after a wait, because the API has answered
 // a throttled request with an empty page; one that stays so fails the build,
 // unless it is the first, when the filter matches nothing. A 400 or 404 to
-// the first page fails the build.
+// the first page fails the build, unless Build can read the part without
+// the clause that narrows it.
 func (b *build) read(ctx context.Context, p part) ([]json.RawMessage, prices.Source, error) {
 	var items []json.RawMessage
 	retrieved := b.now()
@@ -210,6 +224,10 @@ func (b *build) read(ctx context.Context, p part) ([]json.RawMessage, prices.Sou
 		if pages > 0 && pastEnd(err) {
 			past = true
 			break
+		}
+		var refused *clientRefused
+		if pages == 0 && errors.As(err, &refused) {
+			refused.first = true
 		}
 		if err != nil {
 			return nil, prices.Source{}, err
@@ -333,6 +351,8 @@ func (e *pageFailed) Error() string { return fmt.Sprintf("%s: %s", e.url, e.reas
 // its end; to a part's first page, a request it does not take.
 type clientRefused struct {
 	url, status string
+	// first says the request was for a part's first page.
+	first bool
 }
 
 func (e *clientRefused) Error() string { return e.url + ": the API answered " + e.status }

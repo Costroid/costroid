@@ -1,0 +1,225 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_windows_virtual_machine_scale_set
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a VM's hourly price, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series" and "Virtual Machines Dsv5 Series Windows"; meterName "D2s v5", "D2s v5 Spot" and "D2s v5 Low Priority"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick an OS disk's price, read from the API
+    quote: 'productName "Premium SSD Managed Disks", "Standard SSD Managed Disks" and "Standard HDD Managed Disks"; meterName "P10 LRS Disk" and "E10 LRS Disk Operations"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: an OS disk is priced at the tier its size rounds up to, and the size of each tier
+    quote: "Azure maps the provisioned size (rounded up) to the nearest offered disk size."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/disks-types
+    retrieved: 2026-12-16
+    for: a VM with Ultra Disk compatibility and no Ultra Disk pays a reservation charge
+    quote: "The reservation charge is only imposed if you enabled Ultra Disk capability on the VM without an attached Ultra Disk."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/vm-naming-conventions
+    retrieved: 2026-12-16
+    for: a size's name states its vCPUs after the family letters, and a constrained size its active vCPUs after a hyphen
+    quote: "# of vCPUs | Denotes the number of vCPUs of the VM"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/constrained-vcpu
+    retrieved: 2026-12-16
+    for: a constrained size's name states its active vCPUs after a hyphen
+    quote: "These new VM sizes have a suffix that specifies the number of available vCPUs to make them easier for you to identify."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the reservation charge of Ultra Disk compatibility is stated for each vCPU, by the hour
+    quote: 'productName "Ultra Disks", skuName "Ultra LRS", meterName "Ultra LRS Reservation per vCPU Provisioned", unitOfMeasure "1/Hour"'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/hybrid-use-benefit-licensing
+    retrieved: 2026-12-16
+    for: with Azure Hybrid Benefit a Windows VM pays the price of the same size without Windows
+    quote: "Azure covers the cost of the OS, while you pay for just the VM compute costs"
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machine-scale-sets/
+    retrieved: 2026-12-16
+    for: a scale set costs nothing of its own, and its VMs and their disks are billed as VMs are
+    quote: "There is no charge for the Virtual Machine Scale Sets themselves; you pay only for the Azure VMs you deploy and the underlying infrastructure resources consumed, such as storage and networking."
+  - url: https://learn.microsoft.com/en-us/azure/azure-monitor/autoscale/autoscale-understanding-settings
+    retrieved: 2026-12-16
+    for: an autoscale setting keeps its target at no fewer instances than the profile's minimum
+    quote: "minimum: The minimum number of instances that the resource can scale to."
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/windows/windows-desktop-multitenant-hosting-deployment
+    retrieved: 2026-12-16
+    for: license_type Windows_Client brings the customer's own Windows 11 licence, so the VM pays the price of the same size without Windows
+    quote: "Multitenant Hosting Rights for Windows 11 allows you to bring your Windows 11 Licenses to the cloud and run Windows 11 Virtual Machines on Azure without paying for another license."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The VMs an autoscaled scale set runs on average in a month. Without it, the autoscale setting's minimum is priced.
+  os_disk_transactions:
+    kind: number
+    unit: transactions
+    description: The billable transactions of the Standard SSD or HDD OS disks of all the scale set's VMs in a month. Azure stops billing them past an hourly limit, so a busy disk may pay for fewer.
+tables:
+  tiers:
+    description: The number of the tier each offered size in GiB is, as P10 is the Premium SSD of 128 GiB; Standard HDD starts at S4, 32 GiB.
+    values:
+      "4": "1"
+      "8": "2"
+      "16": "3"
+      "32": "4"
+      "64": "6"
+      "128": "10"
+      "256": "15"
+      "512": "20"
+      "1024": "30"
+      "2048": "40"
+      "4096": "50"
+      "8192": "60"
+      "16384": "70"
+      "32767": "80"
+  kinds:
+    description: The tier letter of each storage account type priced by tier.
+    values:
+      Premium_LRS: P
+      Premium_ZRS: P
+      StandardSSD_LRS: E
+      StandardSSD_ZRS: E
+      Standard_LRS: S
+  products:
+    description: The product of each tier letter.
+    values:
+      P: Premium SSD Managed Disks
+      E: Standard SSD Managed Disks
+      S: Standard HDD Managed Disks
+not_priced:
+  - name: ultra disk compatibility
+    when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(cel.bind(d, attr("data_disk", []).size(), d <= 4 && !(d > 0 && attr("data_disk[0].storage_account_type") == "UltraSSD_LRS") && !(d > 1 && attr("data_disk[1].storage_account_type") == "UltraSSD_LRS") && !(d > 2 && attr("data_disk[2].storage_account_type") == "UltraSSD_LRS") && !(d > 3 && attr("data_disk[3].storage_account_type") == "UltraSSD_LRS")))'
+    reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and the scale set has an Ultra Disk or more data disks than are read. It is not priced.
+  - name: more data disks
+    when: attr("data_disk", []).size() > 4
+    reason: Only the first 4 data disks of a scale set's VMs are priced.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+  - name: ephemeral os disk
+    when: attr("os_disk[0].diff_disk_settings", []).size() > 0
+    reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
+  - name: image software
+    when: attr("plan", []).size() > 0
+    reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the Windows VM's price. It is not priced.
+  - name: data disk 1 performance
+    when: attr("data_disk", []).size() > 0 && attr("data_disk[0].storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"]
+    reason: A Premium SSD v2 or Ultra data disk is billed for its size, IOPS and throughput, which are not priced for a scale set yet.
+  - name: data disk 2 performance
+    when: attr("data_disk", []).size() > 1 && attr("data_disk[1].storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"]
+    reason: A Premium SSD v2 or Ultra data disk is billed for its size, IOPS and throughput, which are not priced for a scale set yet.
+  - name: data disk 3 performance
+    when: attr("data_disk", []).size() > 2 && attr("data_disk[2].storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"]
+    reason: A Premium SSD v2 or Ultra data disk is billed for its size, IOPS and throughput, which are not priced for a scale set yet.
+  - name: data disk 4 performance
+    when: attr("data_disk", []).size() > 3 && attr("data_disk[3].storage_account_type") in ["PremiumV2_LRS", "UltraSSD_LRS"]
+    reason: A Premium SSD v2 or Ultra data disk is billed for its size, IOPS and throughput, which are not priced for a scale set yet.
+components:
+  - name: compute
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'true && !(attr("priority", "Regular") == "Spot")'
+    where:
+      armSkuName: attr("sku")
+    where_ending:
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
+    where_not_ending:
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    unsold: '"VM of size " + attr("sku") + (true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " with Windows" : "")'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances")) * month_hours()'
+  - name: spot compute
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'true && attr("priority", "Regular") == "Spot"'
+    where:
+      armSkuName: attr("sku")
+    where_ending:
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? " Windows" : ""'
+      meterName: '" Spot"'
+    where_not_ending:
+      productName: 'true && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) ? "" : " Windows"'
+    left_out: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted
+    unsold: '"Spot VM of size " + attr("sku")'
+  - name: os disk
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    where:
+      productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
+      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances"))'
+  - name: os disk transactions
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    where:
+      productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
+      meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'
+    quantity: usage("os_disk_transactions")
+    times: "0.0001"
+  - name: data disk 1
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("data_disk", []).size() > 0 && attr("data_disk[0].storage_account_type") in table("kinds")'
+    where:
+      productName: table("products")[table("kinds")[attr("data_disk[0].storage_account_type")]]
+      meterName: 'table("kinds")[attr("data_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[0].storage_account_type").split("_")[1] + " Disk"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances"))'
+  - name: data disk 2
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("data_disk", []).size() > 1 && attr("data_disk[1].storage_account_type") in table("kinds")'
+    where:
+      productName: table("products")[table("kinds")[attr("data_disk[1].storage_account_type")]]
+      meterName: 'table("kinds")[attr("data_disk[1].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[1].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[1].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[1].storage_account_type").split("_")[1] + " Disk"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances"))'
+  - name: data disk 3
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("data_disk", []).size() > 2 && attr("data_disk[2].storage_account_type") in table("kinds")'
+    where:
+      productName: table("products")[table("kinds")[attr("data_disk[2].storage_account_type")]]
+      meterName: 'table("kinds")[attr("data_disk[2].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[2].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[2].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[2].storage_account_type").split("_")[1] + " Disk"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances"))'
+  - name: data disk 4
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("data_disk", []).size() > 3 && attr("data_disk[3].storage_account_type") in table("kinds")'
+    where:
+      productName: table("products")[table("kinds")[attr("data_disk[3].storage_account_type")]]
+      meterName: 'table("kinds")[attr("data_disk[3].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("data_disk[3].storage_account_type")] == "S" ? 32 : 4, attr("data_disk[3].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("data_disk[3].storage_account_type").split("_")[1] + " Disk"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances"))'
+  - name: ultra disk compatibility
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Hours
+    when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && cel.bind(d, attr("data_disk", []).size(), d <= 4 && !(d > 0 && attr("data_disk[0].storage_account_type") == "UltraSSD_LRS") && !(d > 1 && attr("data_disk[1].storage_account_type") == "UltraSSD_LRS") && !(d > 2 && attr("data_disk[2].storage_account_type") == "UltraSSD_LRS") && !(d > 3 && attr("data_disk[3].storage_account_type") == "UltraSSD_LRS"))'
+    where:
+      productName: '"Ultra Disks"'
+      skuName: '"Ultra LRS"'
+      meterName: '"Ultra LRS Reservation per vCPU Provisioned"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("instances")), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : attr("instances")) * cel.bind(n, attr("sku").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'

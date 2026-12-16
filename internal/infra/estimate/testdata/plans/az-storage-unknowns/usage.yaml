@@ -1,0 +1,5 @@
+version: 1
+resources:
+  azurerm_storage_account.cool:
+    storage_gb: 4000
+    list_operations: 30000

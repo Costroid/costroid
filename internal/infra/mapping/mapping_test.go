@@ -462,3 +462,18 @@ func TestZonesOfSubnetsCountsTheDistinctZonesThePlanTells(t *testing.T) {
 		}
 	}
 }
+
+// TestMonthDaysCountsTheDaysOfTheMonthPriced counts the days of a month of
+// 28, 30 and 31 days, as a price stated a day is paid for each.
+func TestMonthDaysCountsTheDaysOfTheMonthPriced(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: month_days()`)
+	for hours, want := range map[int]string{672: "28", 720: "30", 744: "31"} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: hours})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := parts[0].Quantity.String(); got != want || parts[0].Quality != Complete {
+			t.Errorf("a month of %d hours: %s days at %s, want %s", hours, got, parts[0].Quality, want)
+		}
+	}
+}

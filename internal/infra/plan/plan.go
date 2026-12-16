@@ -47,6 +47,11 @@ type Plan struct {
 	// its attributes refers to, by the attribute's name, or a block's name
 	// and the attribute's, as subnet_mapping.subnet_id.
 	references map[string]map[string][]string
+	// blocks maps a resource's configuration address to what each instance
+	// of a block's attribute refers to, by the block's name and the
+	// attribute's, one list for each instance of the block, so that two
+	// frontends of one load balancer count as two.
+	blocks map[string]map[string][][]string
 	// set maps a resource's configuration address to the attributes its
 	// configuration sets, by name.
 	set map[string]map[string]bool
@@ -202,6 +207,7 @@ func Parse(data []byte) (*Plan, error) {
 		variables:     map[string]any{},
 		configured:    map[string]string{},
 		references:    map[string]map[string][]string{},
+		blocks:        map[string]map[string][][]string{},
 		set:           map[string]map[string]bool{},
 		inputs:        map[string]map[string][]string{},
 	}
@@ -245,6 +251,7 @@ func (p *Plan) configure(prefix string, m module, depth int) {
 	for _, r := range m.Resources {
 		p.configured[prefix+r.Address] = r.ProviderConfigKey
 		p.references[prefix+r.Address] = referencesOf(r.Expressions)
+		p.blocks[prefix+r.Address] = blockReferencesOf(r.Expressions)
 		set := map[string]bool{}
 		for name := range r.Expressions {
 			set[name] = true
@@ -293,6 +300,28 @@ func referencesOf(expressions map[string]json.RawMessage) map[string][]string {
 				var e expression
 				if json.Unmarshal(rawInner, &e) == nil {
 					out[name+"."+inner] = append(out[name+"."+inner], e.References...)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// blockReferencesOf reads what each attribute of each instance of a block
+// refers to, by the block's name and the attribute's, one list for each
+// instance of the block that sets the attribute.
+func blockReferencesOf(expressions map[string]json.RawMessage) map[string][][]string {
+	out := map[string][][]string{}
+	for name, raw := range expressions {
+		var blocks []map[string]json.RawMessage
+		if json.Unmarshal(raw, &blocks) != nil {
+			continue
+		}
+		for _, block := range blocks {
+			for inner, rawInner := range block {
+				var e expression
+				if json.Unmarshal(rawInner, &e) == nil && len(e.References) > 0 {
+					out[name+"."+inner] = append(out[name+"."+inner], e.References)
 				}
 			}
 		}
@@ -569,24 +598,68 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 
 // Referring counts the resources of resourceType whose attribute at path
 // refers to r, on one side of the change: after it, those it does not
-// delete; before it, those it does not create. It is false when the plan
-// does not resolve the reference of one of them that names a resource of
-// r's type, so the count is not known.
+// delete; before it, those it does not create. A path inside a block, as
+// frontend_ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id,
+// counts each instance of the block that refers to r. It is false when the
+// plan does not resolve the reference of one of them that names a resource
+// of r's type, so the count is not known.
 func (p *Plan) Referring(r Resource, resourceType, path string, after bool) (int, bool) {
-	count := 0
+	found, known := p.referrers(r, resourceType, path, after)
+	return len(found), known
+}
+
+// Referrers answers the attributes of the resources of resourceType whose
+// attribute at path refers to r, on one side of the change, as Referring
+// counts them, each once for each reference.
+func (p *Plan) Referrers(r Resource, resourceType, path string, after bool) ([]Object, bool) {
+	found, known := p.referrers(r, resourceType, path, after)
+	objects := make([]Object, len(found))
+	for i, other := range found {
+		objects[i] = other.side()
+	}
+	return objects, known
+}
+
+func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]Resource, bool) {
+	var found []Resource
+	key := strings.ReplaceAll(path, "[].", ".")
 	for _, other := range p.Resources {
 		if other.Type != resourceType || after && other.Deletes() || !after && other.Creates() {
+			continue
+		}
+		if strings.Contains(key, ".") {
+			prefix := strings.TrimSuffix(other.configAddress, configName(other.configAddress))
+			for _, refs := range p.blocks[other.configAddress][key] {
+				target, ok := p.resolve(prefix, refs, r.Type)
+				switch {
+				case ok && target.Address == r.Address:
+					found = append(found, other)
+				case !ok && !p.resolves(prefix, refs):
+					// The instance names a resource or a value the plan
+					// passes in that it does not resolve to one resource.
+					return nil, false
+				}
+			}
 			continue
 		}
 		target, ok := p.referenced(other, path, r.Type)
 		switch {
 		case ok && target.Address == r.Address:
-			count++
-		case !ok && p.names(other, path):
-			return 0, false
+			found = append(found, other)
+		case !ok && p.names(other, path) && !p.resolves(strings.TrimSuffix(other.configAddress, configName(other.configAddress)), p.references[other.configAddress][key]):
+			return nil, false
 		}
 	}
-	return count, true
+	return found, true
+}
+
+// resolves says refs name one resource of the plan, of whatever type: an
+// attribute that may refer to several types, as an autoscale setting's
+// target_resource_id, refers to another resource than one of the type asked
+// for, and the plan knows it.
+func (p *Plan) resolves(prefix string, refs []string) bool {
+	_, ok := p.resolve(prefix, refs, "")
+	return ok
 }
 
 // names says the attribute at path of r refers, in its configuration, to
@@ -619,7 +692,13 @@ func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string)
 
 func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool) {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	refs := p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]
+	return p.resolve(prefix, p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], resourceType)
+}
+
+// resolve answers the one resource instance of resourceType that refs, the
+// references of one expression in the module at prefix, name; of any type
+// when resourceType is empty.
+func (p *Plan) resolve(prefix string, refs []string, resourceType string) (Resource, bool) {
 	targets, ok := p.follow(prefix, refs, 0)
 	// Terraform lists a reference with and without its attribute, as
 	// aws_rds_cluster.main[1].id and aws_rds_cluster.main[1]: one target.
@@ -631,7 +710,7 @@ func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool
 	t := targets[0]
 	var found []Resource
 	for _, other := range p.Resources {
-		if other.Type == resourceType && other.configAddress == t.address && (t.key == "" || other.Address == t.address+t.key) {
+		if (resourceType == "" || other.Type == resourceType) && other.configAddress == t.address && (t.key == "" || other.Address == t.address+t.key) {
 			found = append(found, other)
 		}
 	}

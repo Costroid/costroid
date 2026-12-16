@@ -31,6 +31,13 @@ type Query struct {
 	TierMinimum                      string
 	// At is the moment the price must hold at.
 	At time.Time
+	// Alike, when set, takes several prices that match and state the same
+	// unit price, unit, currency and basis as one: the answer is the one
+	// with the least SkuPriceId, and Answer.Alike counts the others. Azure
+	// states some prices twice under two meters, as a SQL Database size
+	// for a single database and for a pool, and the figure is the same
+	// whichever is read.
+	Alike bool
 }
 
 // Answer is the one price a query matched.
@@ -45,6 +52,9 @@ type Answer struct {
 	// the lookup left out, as SetAsideNote says; past candidateCap it
 	// is candidateCap+1.
 	SetAside int
+	// Alike counts the other prices that matched and state the same price,
+	// when the query asked for Alike.
+	Alike int
 }
 
 // RefusalKind says why a lookup gave no price.
@@ -174,7 +184,7 @@ type memo struct {
 // key writes a query as one text, each map in key order.
 func (q Query) key() string {
 	var b strings.Builder
-	for _, field := range []string{q.Provider, q.Service, q.Region, q.Class, q.TierMinimum, q.At.UTC().Format(time.RFC3339Nano)} {
+	for _, field := range []string{q.Provider, q.Service, q.Region, q.Class, q.TierMinimum, q.At.UTC().Format(time.RFC3339Nano), strconv.FormatBool(q.Alike)} {
 		b.WriteString(strconv.Quote(field))
 	}
 	for _, m := range []map[string]string{q.Attributes, q.Term} {
@@ -252,6 +262,8 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 	switch {
 	case len(holding) == 0:
 		return Answer{}, &Refusal{Kind: OutOfRange, Reason: fmt.Sprintf("%s match, and none holds at %s", count(len(matched), "price", "prices"), q.At.UTC().Format(TimeLayout)), Starts: firstStart(matched, q.At)}
+	case len(holding) > 1 && q.Alike && alike(holding):
+		slices.SortFunc(holding, func(a, b Row) int { return strings.Compare(a.SkuPriceId, b.SkuPriceId) })
 	case len(holding) > 1:
 		refusal, err := group.ambiguous(holding, false)
 		if err != nil {
@@ -268,7 +280,7 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 	if row.UnitRefusal != nil {
 		return Answer{}, &Refusal{Kind: UnitNotUnderstood, Reason: fmt.Sprintf("price %s: %s", row.SkuPriceId, *row.UnitRefusal), Candidates: []string{row.SkuPriceId}}
 	}
-	answer := Answer{Row: row, BundleID: b.Manifest.BundleID, ManifestSHA256: b.ManifestSHA256}
+	answer := Answer{Row: row, BundleID: b.Manifest.BundleID, ManifestSHA256: b.ManifestSHA256, Alike: len(holding) - 1}
 	switch {
 	case !b.Signed():
 		answer.Unsigned = "the price comes from an unsigned bundle"
@@ -276,6 +288,19 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 		answer.Unsigned = "the price comes from a bundle whose signature was not checked: no trust key was named"
 	}
 	return answer, nil
+}
+
+// alike says every row states the same unit price, unit, currency and
+// basis, and none a unit Costroid does not read.
+func alike(rows []Row) bool {
+	first := rows[0]
+	for _, row := range rows {
+		if row.UnitPrice != first.UnitPrice || row.PricingUnit != first.PricingUnit || row.PricingCurrency != first.PricingCurrency ||
+			row.PriceBasis != first.PriceBasis || row.UnitRefusal != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // Values answers the values the product attributes of a provider's service

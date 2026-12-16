@@ -5,9 +5,9 @@ azurerm_linux_virtual_machine.batch
   left out os disk: os_disk[0].disk_size_gb is not known until apply, and the mapping gives no default
   left out data transfer: Data transfer depends on traffic the plan does not state.
 azurerm_linux_virtual_machine.sized_later
-  unsupported: compute: size is not known until apply, and the mapping gives no default; ultra disk compatibility: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached. Whether one is attached is not priced yet; data transfer: Data transfer depends on traffic the plan does not state; ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk
+  unsupported: compute: size is not known until apply, and the mapping gives no default; ultra disk compatibility: size is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state; ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk
   left out compute: size is not known until apply, and the mapping gives no default
-  left out ultra disk compatibility: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached. Whether one is attached is not priced yet.
+  left out ultra disk compatibility: size is not known until apply, and the mapping gives no default
   left out data transfer: Data transfer depends on traffic the plan does not state.
   left out ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
 azurerm_linux_virtual_machine.unsold

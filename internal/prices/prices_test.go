@@ -109,6 +109,48 @@ func TestALookupThatMatchesTwoPricesIsRefusedNamingBoth(t *testing.T) {
 	}
 }
 
+// TestALookupForAlikePricesTakesTheLeastIdOnlyWhenEveryPriceAgrees asks
+// for a price two meters state, as Azure states a SQL Database size for a
+// single database and a pool: with Alike the lookup answers the least id
+// and counts the other, and without it, or when the prices differ, it
+// refuses.
+func TestALookupForAlikePricesTakesTheLeastIdOnlyWhenEveryPriceAgrees(t *testing.T) {
+	twin := testRow("SKUT", "m7i.large", "Linux", "0.1000000000")
+	differs := testRow("SKUU", "c7i.large", "Linux", "0.0910000000")
+	out := t.TempDir()
+	writeBundle(t, out, append(slices.Clone(invented), twin, differs), nil)
+	bundle, err := Open(out, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := Query{Provider: "aws", Service: "AmazonEC2", Region: "eu-central-1", Class: ClassOnDemand, Attributes: map[string]string{"Instance Type": "m7i.large", "Operating System": "Linux"}, At: december}
+	var refusal *Refusal
+	if _, err := bundle.Lookup(query); !errors.As(err, &refusal) || refusal.Kind != Ambiguous {
+		t.Errorf("two alike prices without Alike gave %v, want an Ambiguous refusal", err)
+	}
+	query.Alike = true
+	answer, err := bundle.Lookup(query)
+	if err != nil || answer.Row.SkuPriceId != "SKUA.JRTCKXETXF.6YS6EN2CT7" || answer.Alike != 1 {
+		t.Errorf("two alike prices with Alike gave %s, %d others, %v", answer.Row.SkuPriceId, answer.Alike, err)
+	}
+	query.Attributes["Instance Type"] = "c7i.large"
+	if _, err := bundle.Lookup(query); !errors.As(err, &refusal) || refusal.Kind != Ambiguous {
+		t.Errorf("two prices that differ with Alike gave %v, want an Ambiguous refusal", err)
+	}
+	// The same number on another basis is another price.
+	perUnit, whole := testRow("SKUV", "m6i.large", "Linux", "0.0500000000"), testRow("SKUW", "m6i.large", "Linux", "0.0500000000")
+	whole.PriceBasis = BasisTermTotal
+	out = t.TempDir()
+	writeBundle(t, out, append(slices.Clone(invented), perUnit, whole), nil)
+	if bundle, err = Open(out, nil); err != nil {
+		t.Fatal(err)
+	}
+	query.Attributes["Instance Type"] = "m6i.large"
+	if _, err := bundle.Lookup(query); !errors.As(err, &refusal) || refusal.Kind != Ambiguous {
+		t.Errorf("one price on two bases with Alike gave %v, want an Ambiguous refusal", err)
+	}
+}
+
 func TestAnAmbiguousLookupGivesEachMatchsValueOfTheAttributesThatTellThemApart(t *testing.T) {
 	tiered := testRow("SKUF", "m7i.large", "Linux", "0.0800000000")
 	tiered.QuantityTierMinimum = "100"

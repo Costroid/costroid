@@ -76,6 +76,9 @@ type Server struct {
 	PastEnd, FirstPage int
 	// LinkPastFull names a next page after a last page that is full.
 	LinkPastFull bool
+	// RefuseOr answers 400 to a filter that joins clauses with or, as the
+	// API might refuse one.
+	RefuseOr bool
 	// Requests are the URLs asked for, in order.
 	Requests []string
 }
@@ -89,6 +92,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	version := query.Get("api-version")
 	if version == s.RefuseVersion {
 		http.Error(w, `{"Error":{"Code":"InvalidApiVersionParameter","Message":"The api-version is invalid."}}`, http.StatusBadRequest)
+		return
+	}
+	if s.RefuseOr && strings.Contains(query.Get("$filter"), " or ") {
+		http.Error(w, `{"Error":{"Code":"BadRequest","Message":"Invalid OData filter."}}`, http.StatusBadRequest)
 		return
 	}
 	service, region, products, ok := parse(query.Get("$filter"))
