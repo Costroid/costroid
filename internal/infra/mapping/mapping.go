@@ -18,7 +18,10 @@
 // attr(path, default) that falls back to its default because the plan does
 // not know the value gives defaulted_attribute, as location_of_subnets does
 // when the plan does not tell the subnets' zone, and usage(key) gives
-// assumed_usage. region() is the resource's region, location(path) the place
+// assumed_usage. usage(key, default, reason) gives the default, at
+// defaulted_attribute with the reason, when the usage file states no value.
+// referred_by(type, path) counts the plan's resources of the type that refer
+// to this one, as a load balancer's rules. region() is the resource's region, location(path) the place
 // a zone attribute is priced in, which reads the zone through attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
 // location_of_subnets_via(path, type, subnet path, ...) reads the subnets
