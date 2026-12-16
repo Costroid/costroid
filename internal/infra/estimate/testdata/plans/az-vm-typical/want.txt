@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1341.38944
+month 2026-12, 744 hours; before 0, after 1384.1248
 azurerm_linux_virtual_machine.api
   after compute: 744 Hours x 0.29344 USD = 218.31936 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, complete
   after os disk: 1 Months x 3.808 USD = 3.808 USD, 1340db14-7dd2-4b03-8ff0-e5d6608fbe8e/DZH9C33120CE/0DA4/E4 LRS Disk/Consumption/0 in westeurope, complete
@@ -16,7 +16,7 @@ azurerm_linux_virtual_machine.rhel_byos
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
 azurerm_virtual_machine.legacy
-  after compute: 744 Hours x 0.07152 USD = 53.21088 USD, 79033511-8156-4799-8715-3b36edcc6d72/DZH195084AA5/62C5/B2s/Consumption/0 in westeurope, complete
+  after compute: 744 Hours x 0.12896 USD = 95.94624 USD, 79033511-8156-4799-8715-3b36edcc6d72/DZH195084AA5/62C5/B2s/Consumption/0 in westeurope, complete
   after os disk: 1 Months x 2.448 USD = 2.448 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, complete
   left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00096 per unit 10000 Units
   left out data transfer: Data transfer depends on traffic the plan does not state.
