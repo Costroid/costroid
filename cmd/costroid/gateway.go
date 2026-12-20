@@ -502,7 +502,7 @@ func gatewayMint(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	if registered.Held {
 		cli.Say(stderr, "the gateway holds this run's key already, as this mint registers it, so mint registers nothing and states the key again\n")
 	}
-	client := asking(&http.Client{Timeout: 30 * time.Second}, stderr)
+	client := asking(statingClient(), stderr)
 	attestation := gateway.AttestationFor(id, target.run, target.head)
 	attestation.PullRequests = target.pullRequests
 	return stateKey(ctx, client, attestation, target.run, flags.triggering, flags.sendFor, stderr)
@@ -949,7 +949,17 @@ func gatewayClose(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		Client: gateway.NewClient(*address), AdminKey: admin, Run: binding,
 		Poll: gatewayPoll, Stable: closeSpendStable, Settle: closeSpendSettle,
 	}
-	return closeKey(ctx, counter, *retry, &http.Client{Timeout: 30 * time.Second}, *triggering, *sendFor, stdout, stderr)
+	return closeKey(ctx, counter, *retry, statingClient(), *triggering, *sendFor, stdout, stderr)
+}
+
+// statingClient is the client a statement to the ledger or the platform goes
+// through. A redirect comes back as the answer, so no statement and no token
+// follows one to another host.
+func statingClient() *http.Client {
+	return &http.Client{
+		Timeout:       30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }
 
 // maxSendFor bounds --send-for. A ledger and Costroid Platform take a
