@@ -131,6 +131,13 @@ func TestCISignatureJobNamesTheEmbeddedRelease(t *testing.T) {
 
 	version := catalogdata.Version
 	directory := "catalog/" + version + "/"
+	// The job pins the commit the release's certificate names, so a tag moved
+	// later to another commit, signed there by the same workflow, fails it.
+	_, _, cert := signedFiles(t, version)
+	workflowSHA := extensionText(t, cert, oidWorkflowSHAV1)
+	if len(workflowSHA) != 40 {
+		t.Fatalf("release %s bundle certificate names workflow commit %q", version, workflowSHA)
+	}
 	args, output, err := runSignatureJob(t, script, repositoryRoot, "0")
 	if err != nil {
 		t.Fatalf("the catalog-signature job fails over the repository: %v\n%s", err, output)
@@ -139,6 +146,7 @@ func TestCISignatureJobNamesTheEmbeddedRelease(t *testing.T) {
 		"verify-blob",
 		"--bundle", directory + "SHA256SUMS.sigstore.json",
 		"--certificate-identity", releaseIdentity(version),
+		"--certificate-github-workflow-sha", workflowSHA,
 		"--certificate-oidc-issuer", actionsIssuer,
 		directory + "SHA256SUMS",
 	}
