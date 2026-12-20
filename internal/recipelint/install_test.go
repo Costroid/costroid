@@ -207,6 +207,23 @@ func TestInstallWithAPinNeverAsksGitOrCosign(t *testing.T) {
 	}
 }
 
+// A pinned version that is no release ends on a line of costroid's own, not
+// on curl's alone.
+func TestInstallWithAPinNamesAVersionThatIsNoRelease(t *testing.T) {
+	r := newRelease(t)
+	if err := os.Remove(filepath.Join(r.files, releaseAsset)); err != nil {
+		t.Fatal(err)
+	}
+	code, output := r.install("COSTROID_VERSION="+testVersion, "COSTROID_SHA256="+sumOf(releaseBinary))
+	want := "costroid: could not download " + releaseAsset + " of v" + testVersion + " from https://github.com/Costroid/costroid/releases/download/v" + testVersion + "/, so nothing was installed: check that " + testVersion + " is a release of Costroid/costroid"
+	if code != 1 || !strings.Contains(output, want) {
+		t.Fatalf("exit %d, want 1 and %q: %s", code, want, output)
+	}
+	if r.installed() {
+		t.Fatal("it installed a binary it could not download")
+	}
+}
+
 func TestInstallRefusesHalfAPin(t *testing.T) {
 	for name, env := range map[string][]string{
 		"a version alone": {"COSTROID_VERSION=" + testVersion},
