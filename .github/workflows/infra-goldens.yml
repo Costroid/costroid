@@ -5,10 +5,11 @@ name: infra-goldens
 # when a resource change differs from the committed plan's, so a plan
 # OpenTofu writes is held to the same estimate. An Azure golden's provider
 # takes an unsigned token from scripts/infra-token, which the script builds
-# with Go, so no plan reads an Azure account. The same days, and on each pull
-# request that changes a mapping, the schema job reads the schemas of the
-# pinned aws and azurerm providers and fails when the attribute paths the
-# mappings are checked against differ from them. Only the weekly and manual runs check that
+# with Go, and a Google golden's an invented access token, so no plan reads
+# an account. The same days, and on each pull request that changes a
+# mapping, the schema job reads the schemas of the pinned aws, azurerm and
+# google providers and fails when the attribute paths the mappings are
+# checked against differ from them. Only the weekly and manual runs check that
 # the dated tables are current, so a pull request never fails on the date. The
 # wrappers job runs the action's plan and estimate steps after
 # hashicorp/setup-terraform and opentofu/setup-opentofu, each with its wrapper,
@@ -40,6 +41,8 @@ env:
   AWS_PROVIDER_SHA256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
   AZURERM_PROVIDER_VERSION: 5.16.0
   AZURERM_PROVIDER_SHA256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  GOOGLE_PROVIDER_VERSION: 8.12.0
+  GOOGLE_PROVIDER_SHA256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
 
 jobs:
   opentofu:
@@ -99,6 +102,7 @@ jobs:
           }
           mirror aws "$AWS_PROVIDER_VERSION" "$AWS_PROVIDER_SHA256"
           mirror azurerm "$AZURERM_PROVIDER_VERSION" "$AZURERM_PROVIDER_SHA256"
+          mirror google "$GOOGLE_PROVIDER_VERSION" "$GOOGLE_PROVIDER_SHA256"
           printf 'provider_installation {\n  filesystem_mirror {\n    path = "%s"\n  }\n}\ndisable_checkpoint = true\n' "$RUNNER_TEMP/mirror" > "$RUNNER_TEMP/terraformrc"
           echo "TF_CLI_CONFIG_FILE=$RUNNER_TEMP/terraformrc" >> "$GITHUB_ENV"
       - name: Compare the mappings' schema with the provider's

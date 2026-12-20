@@ -1,0 +1,302 @@
+schema: costroid.mapping/v1
+sources:
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-20
+    for: the vCPUs and memory of each predefined machine type of the N1, N2, N2D, E2, C3, N4 and T2D series, read from the page's tables of machine types
+    quote: "Machine type Virtual CPUs Memory ... n2-highmem-96 96 768 GiB ... n2-highmem-128 128 864 GiB"
+  - url: https://cloud.google.com/products/compute/pricing/compute-optimized
+    retrieved: 2026-12-20
+    for: the vCPUs and memory of each predefined machine type of the C2 and C2D series
+    quote: "Machine type Virtual CPUs Memory"
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-20
+    for: the E2 shared-core types are billed for a fraction of a vCPU
+    quote: "E2 shared-core custom machines have fractional vCPUs with a custom memory range. 0.25 vCPU for micro machines 0.50 vCPU for small machines 1 vCPU for medium machines"
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the description of the core and memory SKUs of each series, which names the series and the region's city
+    quote: 'Compute Engine "N2 Instance Core running in Frankfurt", "N2D AMD Instance Ram running in Frankfurt", "N1 Predefined Instance Core running in Frankfurt", "Compute optimized Core running in Frankfurt", "Compute optimized Instance Core running in Israel", "N2D AMD Custom Extended Ram running in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-c3-vms
+    retrieved: 2026-12-20
+    for: the description of the C3 core and memory SKUs
+    quote: 'Compute Engine "C3 Instance Core running in Frankfurt", "C3 Instance Ram running in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-n4-vms
+    retrieved: 2026-12-20
+    for: the description of the N4 core and memory SKUs, predefined and custom
+    quote: 'Compute Engine "N4 Instance Core running in Frankfurt", "N4 Custom Instance Core running in Frankfurt"'
+  - url: https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type
+    retrieved: 2026-12-20
+    for: the memory per vCPU a custom machine type has before extended memory is charged, and which series sell extended memory
+    quote: "| N2 | 2 | 80 | Multiples of 2 (up to 32) or 4 (32 to 80) | 0.5 | 8 | 256 | Yes | ... | N1 | 1 | 96 | 1 or any multiple of 2 | 0.9 (1 for 1 or 2 vCPUs) | 6.5 | 256 | Yes | ... | E2 | 2 | 32 | Any multiple of 2 | 0.5 | 8 | 256 | No |"
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-20
+    for: N4 custom memory up to 8 GiB a vCPU is priced as custom memory, and memory above it as extended memory
+    quote: "For custom machine types, any memory up to and including 8 GiB of memory per vCPU is charged at the standard custom vCPU and memory pricing rate. Any memory above 8 GiB per vCPU is charged according to the following extended memory prices."
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the description of the SKUs of disk capacity, local SSD and GPUs
+    quote: 'Compute Engine "Storage PD Capacity in Frankfurt", "Balanced PD Capacity in Frankfurt", "SSD backed PD Capacity in Frankfurt", "Extreme PD Capacity in Frankfurt", "Hyperdisk Balanced Capacity in Frankfurt", "Regional Balanced PD Capacity in Frankfurt", "SSD backed Local Storage in Frankfurt", "Nvidia Tesla T4 GPU running in Frankfurt", "Nvidia Tesla A100 80GB GPU running in Frankfurt"'
+tables:
+  shapes:
+    description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
+    values:
+      c2-standard-4: "400 1600"
+      c2-standard-8: "800 3200"
+      c2-standard-16: "1600 6400"
+      c2-standard-30: "3000 12000"
+      c2-standard-60: "6000 24000"
+      c2d-highcpu-2: "200 400"
+      c2d-highcpu-4: "400 800"
+      c2d-highcpu-8: "800 1600"
+      c2d-highcpu-16: "1600 3200"
+      c2d-highcpu-32: "3200 6400"
+      c2d-highcpu-56: "5600 12800"
+      c2d-highcpu-112: "11200 22400"
+      c2d-highmem-2: "200 1600"
+      c2d-highmem-4: "400 3200"
+      c2d-highmem-8: "800 6400"
+      c2d-highmem-16: "1600 12800"
+      c2d-highmem-32: "3200 25600"
+      c2d-highmem-56: "5600 44800"
+      c2d-highmem-112: "11200 89600"
+      c2d-standard-2: "200 800"
+      c2d-standard-4: "400 1600"
+      c2d-standard-8: "800 3200"
+      c2d-standard-16: "1600 6400"
+      c2d-standard-32: "3200 12800"
+      c2d-standard-56: "5600 22400"
+      c2d-standard-112: "11200 44800"
+      c3-highcpu-4: "400 800"
+      c3-highcpu-8: "800 1600"
+      c3-highcpu-22: "2200 4400"
+      c3-highcpu-44: "4400 8800"
+      c3-highcpu-88: "8800 17600"
+      c3-highcpu-176: "17600 35200"
+      c3-highmem-4: "400 3200"
+      c3-highmem-8: "800 6400"
+      c3-highmem-22: "2200 17600"
+      c3-highmem-44: "4400 35200"
+      c3-highmem-88: "8800 70400"
+      c3-highmem-176: "17600 140800"
+      c3-standard-4: "400 1600"
+      c3-standard-8: "800 3200"
+      c3-standard-22: "2200 8800"
+      c3-standard-44: "4400 17600"
+      c3-standard-88: "8800 35200"
+      c3-standard-176: "17600 70400"
+      e2-highcpu-2: "200 200"
+      e2-highcpu-4: "400 400"
+      e2-highcpu-8: "800 800"
+      e2-highcpu-16: "1600 1600"
+      e2-highcpu-32: "3200 3200"
+      e2-highmem-2: "200 1600"
+      e2-highmem-4: "400 3200"
+      e2-highmem-8: "800 6400"
+      e2-highmem-16: "1600 12800"
+      e2-medium: "100 400"
+      e2-micro: "25 100"
+      e2-small: "50 200"
+      e2-standard-2: "200 800"
+      e2-standard-4: "400 1600"
+      e2-standard-8: "800 3200"
+      e2-standard-16: "1600 6400"
+      e2-standard-32: "3200 12800"
+      n1-highcpu-2: "200 180"
+      n1-highcpu-4: "400 360"
+      n1-highcpu-8: "800 720"
+      n1-highcpu-16: "1600 1440"
+      n1-highcpu-32: "3200 2880"
+      n1-highcpu-64: "6400 5760"
+      n1-highmem-2: "200 1300"
+      n1-highmem-4: "400 2600"
+      n1-highmem-8: "800 5200"
+      n1-highmem-16: "1600 10400"
+      n1-highmem-32: "3200 20800"
+      n1-highmem-64: "6400 41600"
+      n1-standard-1: "100 375"
+      n1-standard-2: "200 750"
+      n1-standard-4: "400 1500"
+      n1-standard-8: "800 3000"
+      n1-standard-16: "1600 6000"
+      n1-standard-32: "3200 12000"
+      n1-standard-64: "6400 24000"
+      n2-highcpu-2: "200 200"
+      n2-highcpu-4: "400 400"
+      n2-highcpu-8: "800 800"
+      n2-highcpu-16: "1600 1600"
+      n2-highcpu-32: "3200 3200"
+      n2-highcpu-48: "4800 4800"
+      n2-highcpu-64: "6400 6400"
+      n2-highcpu-80: "8000 8000"
+      n2-highcpu-96: "9600 9600"
+      n2-highmem-2: "200 1600"
+      n2-highmem-4: "400 3200"
+      n2-highmem-8: "800 6400"
+      n2-highmem-16: "1600 12800"
+      n2-highmem-32: "3200 25600"
+      n2-highmem-48: "4800 38400"
+      n2-highmem-64: "6400 51200"
+      n2-highmem-80: "8000 64000"
+      n2-highmem-96: "9600 76800"
+      n2-highmem-128: "12800 86400"
+      n2-standard-2: "200 800"
+      n2-standard-4: "400 1600"
+      n2-standard-8: "800 3200"
+      n2-standard-16: "1600 6400"
+      n2-standard-32: "3200 12800"
+      n2-standard-48: "4800 19200"
+      n2-standard-64: "6400 25600"
+      n2-standard-80: "8000 32000"
+      n2-standard-96: "9600 38400"
+      n2-standard-128: "12800 51200"
+      n2d-highcpu-2: "200 200"
+      n2d-highcpu-4: "400 400"
+      n2d-highcpu-8: "800 800"
+      n2d-highcpu-16: "1600 1600"
+      n2d-highcpu-32: "3200 3200"
+      n2d-highcpu-48: "4800 4800"
+      n2d-highcpu-64: "6400 6400"
+      n2d-highcpu-80: "8000 8000"
+      n2d-highcpu-96: "9600 9600"
+      n2d-highcpu-128: "12800 12800"
+      n2d-highcpu-224: "22400 22400"
+      n2d-highmem-2: "200 1600"
+      n2d-highmem-4: "400 3200"
+      n2d-highmem-8: "800 6400"
+      n2d-highmem-16: "1600 12800"
+      n2d-highmem-32: "3200 25600"
+      n2d-highmem-48: "4800 38400"
+      n2d-highmem-64: "6400 51200"
+      n2d-highmem-80: "8000 64000"
+      n2d-highmem-96: "9600 76800"
+      n2d-standard-2: "200 800"
+      n2d-standard-4: "400 1600"
+      n2d-standard-8: "800 3200"
+      n2d-standard-16: "1600 6400"
+      n2d-standard-32: "3200 12800"
+      n2d-standard-48: "4800 19200"
+      n2d-standard-64: "6400 25600"
+      n2d-standard-80: "8000 32000"
+      n2d-standard-96: "9600 38400"
+      n2d-standard-128: "12800 51200"
+      n2d-standard-224: "22400 89600"
+      n4-highcpu-2: "200 400"
+      n4-highcpu-4: "400 800"
+      n4-highcpu-8: "800 1600"
+      n4-highcpu-16: "1600 3200"
+      n4-highcpu-32: "3200 6400"
+      n4-highcpu-48: "4800 9600"
+      n4-highcpu-64: "6400 12800"
+      n4-highcpu-80: "8000 16000"
+      n4-highmem-2: "200 1600"
+      n4-highmem-4: "400 3200"
+      n4-highmem-8: "800 6400"
+      n4-highmem-16: "1600 12800"
+      n4-highmem-32: "3200 25600"
+      n4-highmem-48: "4800 38400"
+      n4-highmem-64: "6400 51200"
+      n4-highmem-80: "8000 64000"
+      n4-standard-2: "200 800"
+      n4-standard-4: "400 1600"
+      n4-standard-8: "800 3200"
+      n4-standard-16: "1600 6400"
+      n4-standard-32: "3200 12800"
+      n4-standard-48: "4800 19200"
+      n4-standard-64: "6400 25600"
+      n4-standard-80: "8000 32000"
+      t2d-standard-1: "100 400"
+      t2d-standard-2: "200 800"
+      t2d-standard-4: "400 1600"
+      t2d-standard-8: "800 3200"
+      t2d-standard-16: "1600 6400"
+      t2d-standard-32: "3200 12800"
+      t2d-standard-48: "4800 19200"
+      t2d-standard-60: "6000 24000"
+  core_sku:
+    description: The start of the description of the SKU that prices a vCPU of a predefined machine type, by series.
+    values:
+      n1: N1 Predefined Instance Core
+      n2: N2 Instance Core
+      n2d: N2D AMD Instance Core
+      e2: E2 Instance Core
+      c2: Compute optimized Core
+      c2d: C2D AMD Instance Core
+      t2d: T2D AMD Instance Core
+      c3: C3 Instance Core
+      n4: N4 Instance Core
+  ram_sku:
+    description: The start of the description of the SKU that prices a GiB of memory of a predefined machine type, by series.
+    values:
+      n1: N1 Predefined Instance Ram
+      n2: N2 Instance Ram
+      n2d: N2D AMD Instance Ram
+      e2: E2 Instance Ram
+      c2: Compute optimized Ram
+      c2d: C2D AMD Instance Ram
+      t2d: T2D AMD Instance Ram
+      c3: C3 Instance Ram
+      n4: N4 Instance Ram
+  custom_core_sku:
+    description: The start of the description of the SKU that prices a vCPU of a custom machine type, by series. N1's custom types name no series.
+    values:
+      n1: Custom Instance Core
+      n2: N2 Custom Instance Core
+      n2d: N2D AMD Custom Instance Core
+      e2: E2 Custom Instance Core
+      n4: N4 Custom Instance Core
+  custom_ram_sku:
+    description: The start of the description of the SKU that prices a GiB of memory of a custom machine type, by series.
+    values:
+      n1: Custom Instance Ram
+      n2: N2 Custom Instance Ram
+      n2d: N2D AMD Custom Instance Ram
+      e2: E2 Custom Instance Ram
+      n4: N4 Custom Instance Ram
+  extended_ram_sku:
+    description: The start of the description of the SKU that prices a GiB of extended memory of a custom machine type, by series. Google names N2D's "Custom Extended Ram" in some regions and "Custom Extended Instance Ram" in others, and both start so.
+    values:
+      n1: Custom Extended Instance Ram
+      n2: N2 Custom Extended Instance Ram
+      n2d: N2D AMD Custom Extended
+  custom_memory_limit:
+    description: The memory a custom machine type has for each vCPU before extended memory is charged, in hundredths of a GiB, by series. E2 sells no extended memory.
+    values:
+      n1: "650"
+      n2: "800"
+      e2: "800"
+      n4: "800"
+  c2_instance_regions:
+    description: The regions whose C2 SKUs Google names "Compute optimized Instance Core" and "Compute optimized Instance Ram", as against "Compute optimized Core" and "Compute optimized Ram" elsewhere, read from the SKU group page by city.
+    values:
+      africa-south1: Johannesburg
+      europe-north2: Stockholm
+      europe-southwest1: Madrid
+      europe-west10: Berlin
+      europe-west8: Milan
+      europe-west9: Paris
+      me-central2: Dammam
+      me-west1: Israel
+      us-south1: Dallas
+      us-west8: Phoenix
+  disk_sku:
+    description: The start of the description of the SKU that prices a GiB of a zonal disk's capacity a month, by disk type.
+    values:
+      pd-standard: Storage PD Capacity
+      pd-balanced: Balanced PD Capacity
+      pd-ssd: SSD backed PD Capacity
+      pd-extreme: Extreme PD Capacity
+      hyperdisk-balanced: Hyperdisk Balanced Capacity
+      hyperdisk-extreme: Hyperdisk Extreme Capacity
+      hyperdisk-throughput: Hyperdisk Throughput Capacity
+  regional_disk_sku:
+    description: The start of the description of the SKU that prices a GiB of a regional disk's capacity a month, by disk type.
+    values:
+      pd-standard: Regional Storage PD Capacity
+      pd-balanced: Regional Balanced PD Capacity
+      pd-ssd: Regional SSD backed PD Capacity
+  gpu_sku:
+    description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type.
+    values:
+      nvidia-tesla-t4: Nvidia Tesla T4 GPU
+      nvidia-tesla-a100: Nvidia Tesla A100 GPU
+      nvidia-a100-80gb: Nvidia Tesla A100 80GB GPU

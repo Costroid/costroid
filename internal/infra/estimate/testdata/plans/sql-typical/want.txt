@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 578.6608
+google_sql_database_instance.orders
+  after vcpus: 2976 Hours x 0.0942 USD = 280.3392 USD, 776D-E186-4B620 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0162 USD = 192.8448 USD, 10B9-0B4F-F9F60 in europe-west3, complete
+  after storage: 100 GiB-Months x 0.41 USD = 41 USD, 4ACA-A028-55130 in europe-west3, complete
+  after backups: 300 GiB-Months x 0.105 USD = 31.5 USD, A44D-6319-68F60 in europe-west3, assumed_usage: backup_storage_gb is 300, from the usage file's google_sql_database_instance.orders
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_sql_database_instance.reports
+  after shared core instance: 744 Hours x 0.0372 USD = 27.6768 USD, 0E9D-4573-7A9A0 in europe-west3, complete
+  after storage: 50 GiB-Months x 0.106 USD = 5.3 USD, 51DD-B2E5-A6AD0 in europe-west3, complete
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.105 per unit GiB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.

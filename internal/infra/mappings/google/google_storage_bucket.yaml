@@ -1,0 +1,88 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_storage_bucket
+provider_version: 8.12.0
+schema_version: 4
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-storage
+    retrieved: 2026-12-20
+    for: the description of the storage SKUs of a region and of the operations SKUs, which Google states for every region
+    quote: 'Cloud Storage "Standard Storage Frankfurt", "Nearline Storage Frankfurt", "Coldline Storage Frankfurt", "Archive Storage Frankfurt", "Regional Standard Class A Operations", "Regional Nearline Class B Operations"'
+  - url: https://cloud.google.com/storage/pricing
+    retrieved: 2026-12-20
+    for: a Nearline, Coldline or Archive object deleted before its minimum storage duration is charged for the rest of it
+    quote: 'A minimum storage duration applies to data stored using Nearline storage, Coldline storage, or Archive storage.'
+location: attr("location").lowerAscii()
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data the bucket holds, on average over the month.
+  class_a_operations:
+    kind: number
+    unit: operations
+    description: The Class A operations a month, such as uploads and listings.
+  class_b_operations:
+    kind: number
+    unit: operations
+    description: The Class B operations a month, such as reads of an object.
+tables:
+  classes:
+    description: The word Google's SKUs name each storage class by.
+    values:
+      STANDARD: Standard
+      NEARLINE: Nearline
+      COLDLINE: Coldline
+      ARCHIVE: Archive
+not_priced:
+  - name: multi or dual region
+    when: '!attr("location").contains("-")'
+    reason: A multi-region or dual-region bucket is priced by SKUs that Google names by the places they cover, which are not yet checked against the live API. It is not priced.
+  - name: storage class
+    when: '!(attr("storage_class", "STANDARD") in table("classes"))'
+    reason: The storage class is not one this release prices.
+  - name: early deletion and retrieval
+    when: 'attr("storage_class", "STANDARD") in ["NEARLINE", "COLDLINE", "ARCHIVE"]'
+    reason: Data read from this class, or deleted before its minimum storage duration, is charged by the GiB, which depends on use the plan does not state. It is not priced.
+  - name: autoclass
+    when: 'attr("autoclass", []).size() > 0 && attr("autoclass[0].enabled", false)'
+    reason: Autoclass moves objects between classes as they are read, and charges a management fee by the object. The estimate prices the bucket's own class, and not the fee or the moves.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: storage
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("location").contains("-") && attr("storage_class", "STANDARD") in table("classes")'
+    where_starts:
+      description: 'table("classes")[attr("storage_class", "STANDARD")] + " Storage "'
+    where_not_ending:
+      description: '" (Early Delete)"'
+    unsold: 'attr("storage_class", "STANDARD") + " storage"'
+    quantity: usage("storage_gb")
+  - name: class a operations
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: Units
+    location: '"global"'
+    when: 'attr("location").contains("-") && attr("storage_class", "STANDARD") in table("classes")'
+    where_starts:
+      description: '"Regional " + table("classes")[attr("storage_class", "STANDARD")] + " Class A Operations"'
+    quantity: usage("class_a_operations")
+  - name: class b operations
+    service: Cloud Storage
+    class: ondemand
+    category: Storage
+    unit: Units
+    location: '"global"'
+    when: 'attr("location").contains("-") && attr("storage_class", "STANDARD") in table("classes")'
+    where_starts:
+      description: '"Regional " + table("classes")[attr("storage_class", "STANDARD")] + " Class B Operations"'
+    quantity: usage("class_b_operations")

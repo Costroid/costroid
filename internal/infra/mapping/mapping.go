@@ -30,7 +30,11 @@
 // to this one, as a scale set reads its autoscale setting's minimum: none,
 // several, or a reference the plan does not resolve gives the default, at
 // defaulted_attribute. month_days() is the days of the month priced, for a
-// price stated a day, as month_hours() is its hours. region() is the resource's region, location(path) the place
+// price stated a day, as month_hours() is its hours. rank_in_region() is the
+// resource's place among the plan's resources of its type in its region,
+// counted from 1 in address order, for a price the first few share, and
+// numbers(text, separator) the whole numbers among a text's words, as the
+// vCPUs and MiB of n2-custom-4-20480. region() is the resource's region, location(path) the place
 // a zone attribute is priced in, which reads the zone through attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
 // location_of_subnets_via(path, type, subnet path, ...) reads the subnets
@@ -51,6 +55,7 @@ package mapping
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
@@ -179,6 +184,11 @@ type NotPriced struct {
 	Name   string `yaml:"name"`
 	Reason string `yaml:"reason"`
 	When   string `yaml:"when"`
+	// Elsewhere says the part is priced on another resource of the plan, as
+	// the nodes made from a node template are priced on the node group, so
+	// a resource whose every other part is left out is not unsupported: the
+	// estimate names the part with its reason and no price.
+	Elsewhere bool `yaml:"elsewhere"`
 
 	when cel.Program
 }
@@ -214,7 +224,10 @@ type Component struct {
 	// text its value must end with, or must not, among the prices that state
 	// every where: Azure names a Windows VM's product as the Linux one's
 	// with " Windows" after it, as "Virtual Machines Dsv5 Series Windows".
-	// An empty text asks nothing. One value must be left.
+	// An empty text asks nothing. One value must be left. On an attribute
+	// where_starts also names, they narrow the values that start so, as
+	// Google names a storage class's price and its early deletion's alike
+	// but for " (Early Delete)" at the end.
 	WhereEnding    map[string]string `yaml:"where_ending"`
 	WhereNotEnding map[string]string `yaml:"where_not_ending"`
 	// Quantity is a CEL int: how many units a month. A usage number with a
@@ -258,10 +271,30 @@ type Set struct {
 	byType map[string]*Mapping
 }
 
-// Lookup answers the mapping of a provider's resource type.
+// Lookup answers the mapping of a provider's resource type. Google's beta
+// provider, hashicorp/google-beta, takes the mappings of hashicorp/google:
+// its types are the same types, with more attributes.
 func (s *Set) Lookup(provider, resourceType string) (*Mapping, bool) {
+	if provider == betaProvider {
+		provider = "hashicorp/google"
+	}
 	m, ok := s.byType[provider+" "+resourceType]
 	return m, ok
+}
+
+// betaProvider is Google's beta provider.
+const betaProvider = "hashicorp/google-beta"
+
+// SharedTables is the file of a provider's directory whose tables every
+// mapping of the provider reads, as Google's machine types, which a VM, a
+// GKE cluster's default pool and a GKE node pool all read.
+const SharedTables = "tables.yaml"
+
+// shared is the file SharedTables names.
+type shared struct {
+	Schema  string           `yaml:"schema"`
+	Sources []Source         `yaml:"sources"`
+	Tables  map[string]Table `yaml:"tables"`
 }
 
 // Declared says whether a mapping of resourceType exists and reads key.
@@ -323,16 +356,23 @@ func Load(files fs.FS) (*Set, error) {
 		if err := json.Unmarshal(text, &schema); err != nil {
 			return nil, fmt.Errorf("%s/schema.json: %w", dir.Name(), err)
 		}
+		common, err := readShared(files, dir.Name())
+		if err != nil {
+			return nil, err
+		}
 		names, err := fs.Glob(files, path.Join(dir.Name(), "*.yaml"))
 		if err != nil {
 			return nil, err
 		}
 		for _, name := range names {
+			if path.Base(name) == SharedTables {
+				continue
+			}
 			text, err := fs.ReadFile(files, name)
 			if err != nil {
 				return nil, err
 			}
-			m, err := parse(name, text, schema)
+			m, err := parse(name, text, schema, common)
 			if err != nil {
 				return nil, err
 			}
@@ -346,7 +386,54 @@ func Load(files fs.FS) (*Set, error) {
 	return set, nil
 }
 
-func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
+// readShared reads the tables a provider's directory shares among its
+// mappings, when it has a SharedTables file.
+func readShared(files fs.FS, dir string) (map[string]Table, error) {
+	name := path.Join(dir, SharedTables)
+	text, err := fs.ReadFile(files, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(text))
+	decoder.KnownFields(true)
+	var file shared
+	if err := decoder.Decode(&file); err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	switch {
+	case file.Schema != Schema:
+		return nil, fmt.Errorf("%s: schema is %q, and this release reads %s", name, file.Schema, Schema)
+	case len(file.Sources) == 0 || len(file.Tables) == 0:
+		return nil, fmt.Errorf("%s: needs its sources and at least one table", name)
+	}
+	for _, source := range file.Sources {
+		if !validSource(source) {
+			return nil, fmt.Errorf("%s: source %s needs an https url, the day it was retrieved, what it is for, and either the sha256 of what was read or the words relied on", name, source.URL)
+		}
+	}
+	for table, values := range file.Tables {
+		if !validTable(table, values) {
+			return nil, fmt.Errorf("%s: table %s needs a name in lower-case words joined by _, a description, and values that are not empty", name, table)
+		}
+	}
+	return file.Tables, nil
+}
+
+// validSource says a source states an https URL, its day, what it is for,
+// and either the SHA-256 of what was read or the words relied on.
+func validSource(source Source) bool {
+	return strings.HasPrefix(source.URL, "https://") && dated(source.Retrieved) && source.For != "" && sha256Hex(source.SHA256) != (source.Quote != "")
+}
+
+// validTable says a table has a name, a description and values.
+func validTable(name string, table Table) bool {
+	return usageName.MatchString(name) && table.Description != "" && len(table.Values) > 0 && !slices.Contains(slices.Collect(maps.Values(table.Values)), "")
+}
+
+func parse(file string, text []byte, schema schemaFile, common map[string]Table) (*Mapping, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
 	decoder.KnownFields(true)
 	m := &Mapping{file: file}
@@ -368,11 +455,11 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 		return nil, fail("the paths were checked against %s %s, schema version %d, and schema.json is %s, schema version %d: check them again", m.Provider, m.ProviderVersion, m.SchemaVersion, schema.Version, resource.SchemaVersion)
 	case len(m.Sources) == 0:
 		return nil, fail("names no source")
-	case len(m.Components) == 0:
-		return nil, fail("prices no component")
+	case len(m.Components) == 0 && !slices.ContainsFunc(m.NotPriced, func(n NotPriced) bool { return n.Elsewhere }):
+		return nil, fail("prices no component, and names no part priced elsewhere")
 	}
 	for _, source := range m.Sources {
-		if !strings.HasPrefix(source.URL, "https://") || !dated(source.Retrieved) || source.For == "" || sha256Hex(source.SHA256) == (source.Quote != "") {
+		if !validSource(source) {
 			return nil, fail("source %s needs an https url, the day it was retrieved, what it is for, and either the sha256 of what was read or the words relied on", source.URL)
 		}
 	}
@@ -382,9 +469,18 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 		}
 	}
 	for name, table := range m.Tables {
-		if !usageName.MatchString(name) || table.Description == "" || len(table.Values) == 0 || slices.Contains(slices.Collect(maps.Values(table.Values)), "") {
+		if !validTable(name, table) {
 			return nil, fail("table %s needs a name in lower-case words joined by _, a description, and values that are not empty", name)
 		}
+	}
+	for name, table := range common {
+		if _, twice := m.Tables[name]; twice {
+			return nil, fail("table %s is also a table of %s, which every mapping of the provider reads: name it otherwise", name, SharedTables)
+		}
+		if m.Tables == nil {
+			m.Tables = map[string]Table{}
+		}
+		m.Tables[name] = table
 	}
 	for name, inherit := range m.Inherits {
 		other, ok := schema.Types[inherit.Type]
@@ -530,6 +626,17 @@ const (
 	// month_days() is the days of the month priced, for a price stated by
 	// the day.
 	monthDaysFunction = "month_days"
+	// rank_in_region() is the place of the resource among the plan's
+	// resources of its type in its region, counted from 1 in address order,
+	// for a price the first few of a project share, as Google prices up to
+	// five forwarding rules of a region as one.
+	rankFunction = "rank_in_region"
+	// numbers(text, separator) is the words of the text, split at the
+	// separator, that are whole numbers, as ints in order: numbers of
+	// "n2-custom-4-20480-ext" and "-" is [4, 20480]. A program reads the
+	// vCPUs and memory a name states with it, at a fraction of the cost of
+	// splitting and testing the words itself.
+	numbersFunction = "numbers"
 	// month_hours_from(t) is the hours of the month priced at or after t:
 	// all of them for a t before the month, none for one after it, and a
 	// partial hour as a whole one, as AWS bills it.
@@ -698,6 +805,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("month_hours", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(monthDaysFunction,
 			cel.Overload("month_days", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(rankFunction,
+			cel.Overload("rank_in_region", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(numbersFunction,
+			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
 		cel.Function(referrerText,
 			cel.Overload("referrer_attr_text_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referrerNumber,
@@ -1170,6 +1281,10 @@ type Input struct {
 	MonthHours int
 	// Region is the resource's region, which region() answers.
 	Region string
+	// Rank is the place of the resource among the plan's resources of its
+	// type in its region on the side priced, counted from 1 in address
+	// order, which rank_in_region() answers.
+	Rank int
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
@@ -1297,6 +1412,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		monthDaysFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(e.in.MonthHours / 24)
+		},
+		rankFunction: func(string, ...ref.Val) ref.Val {
+			return types.Int(max(e.in.Rank, 1))
 		},
 		referrerText:   e.referrerAttr,
 		referrerNumber: e.referrerAttr,
@@ -1587,6 +1705,23 @@ func listTexts(v ref.Val) []string {
 // eu-central-1-ist-1a, whose prices AWS states as a location of their own.
 var localZone = regexp.MustCompile(`^([a-z]+-[a-z]+-[0-9]+)-([a-z]+-[0-9]+)[a-z]$`)
 
+// numbers answers the words of a text, split at a separator, that are whole
+// numbers of at most 18 digits, in order.
+func numbers(text, separator ref.Val) ref.Val {
+	var found []int64
+	for _, word := range strings.Split(string(text.(types.String)), string(separator.(types.String))) {
+		if word == "" || len(word) > 18 || strings.Trim(word, "0123456789") != "" {
+			continue
+		}
+		n, err := strconv.ParseInt(word, 10, 64)
+		if err != nil {
+			continue
+		}
+		found = append(found, n)
+	}
+	return types.DefaultTypeAdapter.NativeToValue(found)
+}
+
 // MonthHoursFrom is the hours of the UTC month at holds that fall at or
 // after from, a partial hour counted whole.
 func MonthHoursFrom(at, from time.Time) int {
@@ -1809,6 +1944,8 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 // price.
 type Unpriced struct {
 	Name, Reason string
+	// Elsewhere says another resource of the plan prices the part.
+	Elsewhere bool
 }
 
 // Unpriced answers the parts the mapping does not price that the resource
@@ -1828,7 +1965,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 				continue
 			}
 		}
-		out = append(out, Unpriced{Name: entry.Name, Reason: entry.Reason})
+		out = append(out, Unpriced{Name: entry.Name, Reason: entry.Reason, Elsewhere: entry.Elsewhere})
 	}
 	return out, nil
 }

@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_node_template
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/sole-tenant-pricing
+    retrieved: 2026-12-20
+    for: a sole-tenant node is billed for its vCPUs and memory, which the node group running the template states
+    quote: 'When you create sole-tenant nodes, you are billed for all of the vCPU and memory resources on the sole-tenant nodes, plus a sole-tenancy premium, which is 10% of the cost of all of the underlying vCPU and memory resources.'
+location: region()
+not_priced:
+  - name: nodes
+    elsewhere: true
+    reason: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it.

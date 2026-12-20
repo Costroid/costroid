@@ -1,0 +1,17 @@
+version: 1
+resources:
+  google_storage_bucket.logs:
+    storage_gb: 4000
+    class_a_operations: 1000000
+    class_b_operations: 50000
+  google_storage_bucket.backups:
+    storage_gb: 20000
+    class_a_operations: 30000
+    class_b_operations: 1000
+  google_storage_bucket.vault:
+    storage_gb: 100000
+    class_a_operations: 5000
+  google_storage_bucket.media:
+    storage_gb: 12000
+    class_a_operations: 4000000
+    class_b_operations: 90000000
