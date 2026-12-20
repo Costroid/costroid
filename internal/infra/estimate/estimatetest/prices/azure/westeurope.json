@@ -4097,7 +4097,7 @@
   "meterName": "1 vCore",
   "productId": "DZHA2B2A48C9",
   "productName": "Azure Database for PostgreSQL Flex Serv General Purpose Dsv7 Ser Comp",
-  "retailPrice": 0.16176,
+  "retailPrice": 0.20816,
   "serviceFamily": "Databases",
   "serviceId": "DZHCEBAD6045",
   "serviceName": "Azure Database for PostgreSQL",
@@ -4106,7 +4106,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.16176
+  "unitPrice": 0.20816
  },
  {
   "armRegionName": "westeurope",
