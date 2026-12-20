@@ -119,6 +119,24 @@ var (
 	pullNumberPattern     = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
 )
 
+// integrationTokenPrefix starts every integration token.
+const integrationTokenPrefix = "costroid_it_"
+
+// checkIntegrationToken refuses a token that is not of the integration
+// token's form. A token cut short, or one with a space or a line break around
+// it, starts as an integration token does, so its refusal says to copy it
+// again and not to create one.
+func checkIntegrationToken(token string) error {
+	switch {
+	case integrationTokenPattern.MatchString(token):
+		return nil
+	case strings.HasPrefix(strings.TrimSpace(token), integrationTokenPrefix):
+		return errors.New("COSTROID_PLATFORM_TOKEN starts costroid_it_ but is not a whole integration token: copy it again from Costroid Platform, with no space or line break around it")
+	default:
+		return errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	}
+}
+
 var exportHelp = cli.Page{
 	Command: "export",
 	Summary: `export sends a rows file to Costroid Platform as one batch of CSV, under the
@@ -659,8 +677,8 @@ func (s sentBatch) print(path string, stderr io.Writer) {
 // states, and says which on stderr. target keeps that version's path, where
 // export then asks for the verdict.
 func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv func(string) string, stderr io.Writer) (sentBatch, error) {
-	if !integrationTokenPattern.MatchString(target.token) {
-		return sentBatch{}, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(target.token); err != nil {
+		return sentBatch{}, err
 	}
 	claim := runClaimOf(getenv)
 	stamped, err := readStamped(flags.rows, claim)

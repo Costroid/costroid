@@ -1049,6 +1049,9 @@ func platformLines(ctx context.Context, root string, host doctorHost, gitlab boo
 		return []finding{ok("%s is not set in this shell, so doctor did not read its scopes or the binding; set it to the integration token to check them", platformTokenVariable)}
 	}
 	if !integrationTokenPattern.MatchString(token) {
+		if strings.HasPrefix(strings.TrimSpace(token), integrationTokenPrefix) {
+			return []finding{fail(platformTokenVariable+" starts costroid_it_ but is not a whole integration token", "copy it again from Costroid Platform, with no space or line break around it")}
+		}
 		return []finding{fail(platformTokenVariable+" is not an integration token, which starts costroid_it_", "create one on Costroid Platform, as https://docs.costroid.com/connect says")}
 	}
 	target := platform{client: host.client, base: base, token: token}

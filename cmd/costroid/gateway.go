@@ -1274,8 +1274,8 @@ func platformFor(triggering bool, client *http.Client, write credentialWrite, st
 		return nil, errors.New("COSTROID_PLATFORM_URL must be an https origin, such as https://app.costroid.com, or http on a loopback address")
 	}
 	token := os.Getenv(platformTokenVariable)
-	if !integrationTokenPattern.MatchString(token) {
-		return nil, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(token); err != nil {
+		return nil, err
 	}
 	installation, err := exportInstallation(os.Getenv(platformInstallationVariable))
 	if err != nil {

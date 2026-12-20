@@ -1216,6 +1216,13 @@ func TestDoctorNamesThePlatformTokenByItsSecret(t *testing.T) {
 		t.Errorf("exit %d, want %d and %q:\n%s", code, exitRejected, want, stdout)
 	}
 
+	host = stub.platformHost("ANTHROPIC_API_KEY\n")
+	host.env[platformTokenVariable] = integrationTokenPrefix + "cut-short"
+	code, stdout, _ = runDoctor(t, root, host)
+	if want := "fail: COSTROID_PLATFORM_TOKEN starts costroid_it_ but is not a whole integration token: copy it again from Costroid Platform, with no space or line break around it"; code != exitRejected || lineWith(stdout, want) != want {
+		t.Errorf("exit %d, want %d and %q:\n%s", code, exitRejected, want, stdout)
+	}
+
 	host = ghHost("ANTHROPIC_API_KEY\n", "COSTROID_PLATFORM_URL\thttps://app.costroid.com\t2026-11-01T09:00:00Z\n")
 	_, stdout, _ = runDoctor(t, root, host)
 	for _, want := range []string{
