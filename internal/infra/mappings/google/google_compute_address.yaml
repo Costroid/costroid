@@ -1,0 +1,37 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_address
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: a static external address no resource uses is charged at a higher rate, and one on a forwarding rule is not charged
+    quote: 'If you reserve a static external IP address and do not assign it to a resource such as a VM instance or a forwarding rule, you are charged at a higher rate than for static and ephemeral external IP addresses that are in use. ... You are not charged for static external IP addresses that are assigned to forwarding rules.'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the SKU of a static address
+    quote: 'Compute Engine "Static Ip Charge in Frankfurt", "Static Ip Charge"'
+location: region()
+not_priced:
+  - name: address in use on a vm
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) > 0'
+    elsewhere: true
+    reason: An external address in use on a VM is billed by the hour with the VM, whose estimate names it as its external IP address.
+  - name: unused address
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0'
+    reason: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
+components:
+  - name: unused static address
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0'
+    where_starts:
+      description: '"Static Ip Charge in"'
+    quantity: month_hours()

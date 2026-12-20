@@ -1,0 +1,90 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_sql_database_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-sql-enterprise
+    retrieved: 2026-12-20
+    for: the description of each Cloud SQL SKU, which names the engine, zonal or regional, the resource and the city
+    quote: 'Cloud SQL "Cloud SQL for MySQL: Zonal - vCPU in Frankfurt", "Cloud SQL for PostgreSQL: Regional - RAM in Frankfurt", "Cloud SQL for MySQL: Zonal - Standard storage in Frankfurt", "Cloud SQL for MySQL: Zonal - Low cost storage in Frankfurt", "Cloud SQL for MySQL: Zonal - Micro instance in Frankfurt", "Cloud SQL: Backups in Frankfurt"'
+  - url: https://cloud.google.com/sql/pricing
+    retrieved: 2026-12-20
+    for: a regional, or high-availability, instance is priced at its own rates
+    quote: 'HA prices are applied for instances configured for high availability, also called regional instances.'
+location: region()
+usage:
+  backup_storage_gb:
+    kind: number
+    unit: GiB
+    description: The backups the instance keeps, on average over the month.
+tables:
+  engines:
+    description: The engine each database_version names, as Cloud SQL's SKUs write it.
+    values:
+      MYSQL: MySQL
+      POSTGRES: PostgreSQL
+      SQLSERVER: SQL Server
+not_priced:
+  - name: edition
+    when: 'attr("settings[0].edition", "ENTERPRISE") != "ENTERPRISE"'
+    reason: An Enterprise Plus instance is priced by SKUs this release does not read yet. It is not priced.
+  - name: tier
+    when: '!(attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]) && !(attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2)'
+    reason: The tier is not one this release prices yet. It prices db-f1-micro, db-g1-small and the db-custom tiers.
+  - name: sql server licence
+    when: 'attr("database_version").startsWith("SQLSERVER")'
+    reason: A SQL Server instance carries a licence charge for each vCPU, which is not priced yet.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: vcpus
+    service: Cloud SQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    where_starts:
+      description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + "vCPU in"'
+    quantity: 'month_hours() * numbers(attr("settings[0].tier"), "-")[0]'
+  - name: memory
+    service: Cloud SQL
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier").startsWith("db-custom-") && numbers(attr("settings[0].tier"), "-").size() == 2'
+    where_starts:
+      description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + "RAM in"'
+    quantity: 'month_hours() * numbers(attr("settings[0].tier"), "-")[1]'
+    times: "0.0009765625"
+  - name: shared core instance
+    service: Cloud SQL
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && attr("settings[0].tier") in ["db-f1-micro", "db-g1-small"]'
+    where_starts:
+      description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + (attr("settings[0].tier") == "db-f1-micro" ? "Micro instance in" : "Small instance in")'
+    quantity: 'month_hours()'
+  - name: storage
+    service: Cloud SQL
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE" && true'
+    where_starts:
+      description: 'cel.bind(e, table("engines")[attr("database_version").split("_")[0]], "Cloud SQL for " + e + ": " + (attr("settings[0].availability_type", "ZONAL") == "REGIONAL" ? "Regional" : "Zonal") + " - ") + (attr("settings[0].disk_type", "PD_SSD", "Cloud SQL makes an SSD disk when the plan names no type") == "PD_HDD" ? "Low cost storage in" : "Standard storage in")'
+    quantity: 'attr("settings[0].disk_size", 10, "Cloud SQL makes a 10 GiB disk when the plan names no size")'
+  - name: backups
+    service: Cloud SQL
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("database_version").split("_")[0] in table("engines") && attr("settings[0].edition", "ENTERPRISE", "the plan does not state the edition; Enterprise is assumed") == "ENTERPRISE"'
+    where_starts:
+      description: '"Cloud SQL: Backups in"'
+    quantity: usage("backup_storage_gb")

@@ -237,7 +237,10 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // chains, which it counts, a storage account and its shares, and a SQL server
 // and its databases and pools, whose region and settings they read, and a
 // scale set or VM and the autoscale settings and disk attachments that refer
-// to it.
+// to it. Google's forwarding rules, which are priced by their place among
+// the plan's rules, stay together with the addresses and VMs whose use of an
+// address prices it, as do a node group and its template and a GKE cluster
+// and its node pools.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -275,7 +278,9 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // them all or none.
 func together(kind string) bool {
 	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
-		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting"} {
+		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "google_compute_forwarding_rule",
+		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
+		"google_compute_node_", "google_container_"} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}
@@ -312,8 +317,10 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // chooses, so that a part of one is complete, or on usage alone, though the
 // plan knows none of its values. Microsoft states a NAT gateway's prices once,
 // under Global, charges the hour whatever the gateway is attached to, and
-// prices its two SKUs alike.
-var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true}
+// prices its two SKUs alike. Google prices a global forwarding rule by its
+// place among the project's global rules, which its address sets, and by no
+// attribute.
+var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

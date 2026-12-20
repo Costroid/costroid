@@ -1,0 +1,17 @@
+{"serviceId": "95FF-2EF5-5EA1", "displayName": "Cloud Storage", "skus": [
+  {"id": "F272-7933-F065", "description": "Standard Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.027"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "4DBF-185F-A415", "description": "Regional Standard Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000091"]], "family": "Storage", "group": "ClassAOps"},
+  {"id": "7870-010B-2763", "description": "Regional Standard Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000071"]], "family": "Storage", "group": "ClassBOps"},
+  {"id": "4783-1B32-D7D2", "description": "Nearline Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.017"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "9559-D2EC-1D33", "description": "Regional Nearline Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000017"]], "family": "Storage", "group": "ClassAOps"},
+  {"id": "36B5-7D3A-C3EE", "description": "Regional Nearline Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000017"]], "family": "Storage", "group": "ClassBOps"},
+  {"id": "7FCC-957C-36E9", "description": "Nearline Storage Frankfurt (Early Delete)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.017"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "DCF3-6CFB-DC70", "description": "Coldline Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0081"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "8C3E-BC32-E512", "description": "Regional Coldline Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000031"]], "family": "Storage", "group": "ClassAOps"},
+  {"id": "B2C2-1D02-E27F", "description": "Regional Coldline Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000016"]], "family": "Storage", "group": "ClassBOps"},
+  {"id": "70BC-7DCD-47E1", "description": "Coldline Storage Frankfurt (Early Delete)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0081"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "D9F7-D25F-B0EF", "description": "Archive Storage Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0029"]], "family": "Storage", "group": "RegionalStorage"},
+  {"id": "F3A8-B939-4A19", "description": "Regional Archive Class A Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000081"]], "family": "Storage", "group": "ClassAOps"},
+  {"id": "1DBA-E3C9-B2A8", "description": "Regional Archive Class B Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.000081"]], "family": "Storage", "group": "ClassBOps"},
+  {"id": "0F22-5F50-0592", "description": "Archive Storage Frankfurt (Early Delete)", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.0029"]], "family": "Storage", "group": "RegionalStorage"}
+]}

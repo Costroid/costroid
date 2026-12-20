@@ -2,7 +2,7 @@
 
 A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
 
-Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. On GitHub Actions, one input of the action does both, as [Price a plan in the action](#price-a-plan-in-the-action) shows. It prices EC2 instances, EBS volumes, NAT gateways, load balancers, EKS clusters, RDS instances and Aurora and Multi-AZ DB clusters on AWS. On Azure it prices VMs and scale sets, managed disks, load balancers, public IPs, NAT gateways, AKS clusters, PostgreSQL and MySQL flexible servers, SQL databases and elastic pools, and storage accounts and file shares. It names every other resource as not priced. Its tests price them in eu-central-1, its Istanbul Local Zone, eu-central-1-ist-1, and us-east-1. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
+Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. On GitHub Actions, one input of the action does both, as [Price a plan in the action](#price-a-plan-in-the-action) shows. It prices EC2 instances, EBS volumes, NAT gateways, load balancers, EKS clusters, RDS instances and Aurora and Multi-AZ DB clusters on AWS. On Azure it prices VMs and scale sets, managed disks, load balancers, public IPs, NAT gateways, AKS clusters, PostgreSQL and MySQL flexible servers, SQL databases and elastic pools, and storage accounts and file shares. On Google Cloud it prices Compute Engine VMs, disks, addresses, forwarding rules, Cloud NAT and sole-tenant nodes, GKE clusters and node pools, Cloud SQL instances and Cloud Storage buckets, from prices read with an API key of your own, as [Google Cloud](#google-cloud) describes. It names every other resource as not priced. Its tests price them in eu-central-1, its Istanbul Local Zone, eu-central-1-ist-1, and us-east-1. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
 
 ## Estimate a Terraform plan
 
@@ -104,6 +104,50 @@ Each `attr()` and `usage()` has the kind the provider's schema or the usage key 
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
 
+### Google Cloud
+
+Google's prices come from the Cloud Billing Catalog API, which needs an API key. [Make a Google API key](#make-a-google-api-key) once, set it as `COSTROID_GCP_API_KEY`, and build as for AWS: `costroid prices build --for-plan plan.json --out prices`. The key is sent only in a request header and written nowhere. Without it, the build writes the other providers' prices and says what Google needs, and each Google resource is named as not priced.
+
+Google's prices have not yet been checked against the live API. The mappings pick each price by the ids and descriptions of Google's published SKU lists, and the tests price every golden plan from SKUs of that shape with invented prices. The first build against the live API is the check: a part whose price the API does not state as the mapping expects is named, never priced at zero.
+
+A Google resource is priced in its `region`, else the region of its `zone`, else the provider configuration's region. A resource of `hashicorp/google-beta` is priced as the same type of `hashicorp/google`.
+
+| Resource | Parts priced | Named and not priced |
+| -------- | ------------ | -------------------- |
+| `google_compute_instance` | vCPUs and memory of a predefined type of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, by the vCPUs and GiB Google's machine type tables state for it, at its series' prices. An E2 shared-core type at its fraction of a vCPU: 0.25 for `e2-micro`, 0.5 for `e2-small`, 1 for `e2-medium`. `f1-micro` and `g1-small` at their own hourly prices. A custom type of N1, N2, N2D, E2 or N4 at the custom prices, which hold Google's 5% premium; N1's and N2's memory above the series' most per vCPU at the extended memory price. A Spot VM, by `provisioning_model` `SPOT` or `preemptible`, at the Spot prices. The boot disk by type and size, `pd-standard` and 10 GiB when the plan does not know them, at `defaulted_attribute`. Each local SSD, 375 GiB unless the type's disks are 3,000 GiB. One GPU of the NVIDIA T4, A100 or A100 80GB | The sustained use discount, which Google gives self-serve billing accounts only. Another series, such as C4. Extended memory of an N4 custom type, for which no on-demand SKU was found. Of an N2D custom type, the pages read do not state the memory above which extended memory is charged, so all its memory is priced at the custom rate and the line says any part above that limit may cost more. A GPU on a Spot VM, of another kind or of two kinds. A premium image's licence. An external IP address. A Confidential VM's charge. The VM's vCPUs and memory on a sole-tenant node, priced on its node group. An attached disk, priced on its own resource. Data transfer |
+| `google_compute_disk`, `google_compute_region_disk` | Capacity by type, `pd-standard` when the type is not set: `pd-standard`, `pd-balanced`, `pd-ssd`, `pd-extreme` and Hyperdisk Balanced, Extreme and Throughput, and of a regional disk `pd-standard`, `pd-balanced` and `pd-ssd`. A Hyperdisk Balanced disk's IOPS above its baseline of 3,000. A `pd-extreme` disk's IOPS | Hyperdisk Balanced throughput above 140 MBps, whose unit is not yet checked. Hyperdisk Extreme IOPS and Hyperdisk Throughput throughput. IOPS not known until apply. Another disk type |
+| `google_storage_bucket` | Storage of a regional bucket by class, Standard when it is not set, from the usage file's `storage_gb`. Class A and Class B operations, from the usage file | A multi-region or dual-region bucket, whose SKUs are named by the places they cover. Early deletion and retrieval of Nearline, Coldline and Archive data. Autoclass's management fee. Data transfer |
+| `google_sql_database_instance` | An Enterprise edition instance of MySQL, PostgreSQL or SQL Server: the vCPUs and memory of a `db-custom` tier, or a `db-f1-micro` or `db-g1-small` instance by the hour, zonal, or regional at the high-availability prices when `availability_type` is `REGIONAL`. Storage by `disk_type` and `disk_size`, an SSD of 10 GiB when they are not set. Backups, from the usage file | Enterprise Plus. Another tier. SQL Server's licence for each vCPU. Data transfer |
+| `google_container_cluster` | The cluster fee by the hour: zonal, regional or Autopilot. The default node pool, unless `remove_default_node_pool` is set: `initial_node_count` nodes in each zone, one zone for a zonal cluster and three for a regional one unless `node_locations` names them, priced as VMs of the node type, `e2-medium` when it is not set, with their boot disks, 100 GiB of `pd-balanced` unless set | The free tier's monthly credit, which Google takes off the fee of one zonal or Autopilot cluster of each billing account. An Autopilot cluster's pods, billed by what they request. A node pool declared inside the cluster. Data transfer |
+| `google_container_node_pool` | Its nodes as VMs of the node type, and their boot disks: `node_count` in each zone of the pool, or of its cluster, read with `ref_attr`; a pool that scales, at its minimum | Nodes added past the minimum. As for the cluster's default pool |
+| `google_compute_forwarding_rule`, `google_compute_global_forwarding_rule` | Google prices up to five rules of a project, regional ones by region and global ones apart, as one minimum, and each rule past five by the hour. The first rule in address order among the plan's rules of the type in its region carries the minimum, rules two to five are named as priced on it, and each rule past five is priced | A regional proxy load balancer's rule, `EXTERNAL_MANAGED` or `INTERNAL_MANAGED`, whose SKUs are not priced yet. The data a load balancer processes. Rules of the project outside the plan, which the count does not see |
+| `google_compute_router_nat` | The gateway by the hour for each VM that uses it, up to 32, from the usage file's `vm_count`. Each IP address it uses by the hour: those `nat_ips` names, else the usage file's `nat_ip_count`, else one, at `defaulted_attribute`. Data processed, from the usage file | A Private NAT gateway |
+| `google_compute_address`, `google_compute_global_address` | An external static address no resource of the plan uses, at the higher rate of an unused address | An address a VM of the plan uses, named with the VM. An address a forwarding rule uses costs nothing. An address used by a resource outside the plan, which the estimate cannot see |
+| `google_compute_node_group` | Each node's vCPUs and memory, read from its node template's `node_type` with `ref_attr`, for `n1` and `n2` node types, times `initial_size`, and the sole-tenancy premium on both | Another node type, or one not known until apply. Nodes added by autoscaling. CPU overcommit's premium |
+| `google_compute_node_template` | Nothing: its nodes are priced on the node group that names it | |
+
+Google's machine types are read from the tables of its machine family pages, which Google publishes under CC BY 4.0, and kept in `internal/infra/mappings/google/tables.yaml`, a file of tables every Google mapping reads. A type of a series the file does not hold is named, never guessed.
+
+`rank_in_region()` is the place of the resource among the plan's resources of its type and provider in its region, counted from 1 in address order. A forwarding rule mapping reads it to put the five rules' minimum on one rule. The count sees only the plan, so a project that already has rules pays the additional price sooner than the estimate says.
+
+`numbers(attr("machine_type"), "-")` answers the whole numbers in a text, in order: `[4, 8192]` for `n2-custom-4-8192`. A custom type's mapping reads its vCPUs and MiB from it.
+
+A part that another resource of the plan prices, such as the nodes of a node template or the shared minimum of forwarding rules two to five, is named as priced elsewhere. It is not counted among the parts left out, and a resource whose only parts are priced elsewhere is not named as not priced.
+
+`SkuPriceId` of a Google price is the SKU id and the tier's start joined with nothing between, as `53BB-FF1B-0C910`. Google's page on its FOCUS export ([Structure of the FOCUS export](https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/focus-export)) defines the column as a concatenation of `sku.id` and `price.tier_start_amount` and names no separator, so none is put between them, and the rows join that export with no translation. A row of a real export will confirm the form.
+
+#### Make a Google API key
+
+The key is your own, from a Google Cloud project of yours. Google's prices are read only with it, on your machine or runner.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project or pick one.
+2. Enable the Cloud Billing API (`cloudbilling.googleapis.com`) in it, under **APIs & Services**.
+3. Under **APIs & Services**, **Credentials**, create an API key.
+4. Restrict the key to the Cloud Billing API, so it can call nothing else.
+5. Set it as `COSTROID_GCP_API_KEY` where the build runs: a secret of your CI provider, or your shell. Never commit it.
+
+The Catalog API's prices are list prices in USD. A build sends one request a second at most, under the API's quota of 300 a minute for a project. What the API answers is covered by the [Google APIs Terms of Service](https://developers.google.com/terms), which limit keeping copies of it, so build Google's prices where you estimate and do not pass the bundle on.
+
 ### Quality
 
 Every row states its quality, the worst of what its part rests on, in the tag `costroid/estimate_quality`:
@@ -119,7 +163,7 @@ A part that is not priced is no row. It is named on standard error and in the ta
 The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9). The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
-resource name aws_instance.app; Estimated from price bundle 8e7ee269657f0124 (manifest sha256 dcf94a273a31be1b36734f6334cde5eae36682e68756687e16f3cb6fda95c64d), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
+resource name aws_instance.app; Estimated from price bundle 736c02d1f74d333a (manifest sha256 0e2d714fed2f481841c387b2cf1dc8ea4cd5f8cf70860299e5ee440368e36eb9), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
 ```
 
 ### The usage file
@@ -174,7 +218,7 @@ An address longer than 256 characters, which a deep module or a long `for_each` 
 
 ### Old prices
 
-A bundle keeps the prices in force on the day of each price list it read. The estimate compares the oldest of those days with the plan's `timestamp`, or with `--at` when the plan states none. More than 35 days older, it prints a warning and the comment says how old the prices are. More than 90 days older, both call the prices stale. Build the bundle again for today's prices: in the action, `build` does that each day.
+A bundle keeps the prices in force on the day of each price list it read. The estimate compares the oldest of those days with the plan's `timestamp`, or with `--at` when the plan states none. More than 35 days older, it prints a warning and the comment says how old the prices are. More than 90 days older, both call the prices stale. Build the bundle again for today's prices: in the action, `build` does that each day. Google states no day its prices were published and may change one on any day, so when a part is priced from Google's prices, the estimate also warns once they were read more than 7 days before the plan, naming the day they were read and the `prices build` command that reads them again.
 
 A month before the prices start cannot be priced from the bundle: `--at 2026-10-15` with a bundle of price lists published in December leaves out each part whose price starts later, and says so once, with the count and the first day.
 
@@ -471,6 +515,19 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 A saved plan is read with `terraform show -json`, or `tofu show -json` when only `tofu` is on `PATH`, in the plan's own directory, where `init` installed its providers. Run the action in the job that planned. `hashicorp/setup-terraform` and `opentofu/setup-opentofu` install a wrapper under the plain name by default, which keeps all a command writes as the step's outputs; the action reads the plan with `terraform-bin` or `tofu-bin`, the binary the wrapper moved aside, so the wrapper can stay on. A weekly job of this repository runs both setup actions at their defaults and reads a saved plan through each. The plan's JSON goes to the runner's temp directory, is never kept in an artifact, and is removed when the estimate ends, since a plan can hold secrets.
 
 With `build`, the action builds only the prices the plan needs from AWS's public price list, which needs no account and no key, and keeps them in the Actions cache. A resource whose zone the plan does not know needs the prices of its region's Local Zones too, since they decide its quality. A build of EC2, Elastic Load Balancing and EKS for one region and its Local Zone took 6 seconds. RDS in Frankfurt and Istanbul adds 0.7 seconds and 81 MB of memory.
+
+A plan with Google Cloud resources needs your own key, as [Make a Google API key](#make-a-google-api-key) describes. Pass it to the action's step from a secret:
+
+```yaml
+      - uses: Costroid/costroid/action@<commit>
+        env:
+          COSTROID_GCP_API_KEY: ${{ secrets.COSTROID_GCP_API_KEY }}
+        with:
+          stage: read
+          infrastructure-plan: infra/plan.tfplan
+```
+
+The key goes to the Cloud Billing Catalog API alone, in a header, and is in no line the step prints, no row and no file it keeps. With no key, a plan of several providers builds the others' prices and the step's log says the plan's Google resources are left out of the bundle; a plan of Google resources alone cannot build its prices, and the step fails as the table below says. A fork's pull request gets no secret, so it gets no Google estimate.
 
 The cache key names the release, the prices and the day. GitHub keeps a cache entry that a pull request's run saves for that pull request alone, and lets a pull request read the entries its base branch saved. So:
 

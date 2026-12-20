@@ -485,3 +485,40 @@ func TestReferringCountsEachBlockThatRefersToOne(t *testing.T) {
 		t.Errorf("with a block that names a network interface, the gateway counts %d network interfaces, %v, want 1", got, known)
 	}
 }
+
+// natPlan is a plan of two Google addresses and a VM whose network
+// interface's access config, a block inside a block, takes one of them.
+const natPlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "google_compute_address.bastion", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "bastion"}, "after_unknown": {"address": true}}},
+ {"address": "google_compute_address.spare", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "spare"}, "after_unknown": {"address": true}}},
+ {"address": "google_compute_instance.vm", "mode": "managed", "type": "google_compute_instance", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "vm"}, "after_unknown": {"id": true}}}
+],
+"configuration": {"root_module": {"resources": [
+ {"address": "google_compute_address.bastion", "mode": "managed", "type": "google_compute_address", "name": "bastion", "expressions": {"name": {"constant_value": "bastion"}}},
+ {"address": "google_compute_address.spare", "mode": "managed", "type": "google_compute_address", "name": "spare", "expressions": {"name": {"constant_value": "spare"}}},
+ {"address": "google_compute_instance.vm", "mode": "managed", "type": "google_compute_instance", "name": "vm", "expressions": {"network_interface": [
+  {"network": {"constant_value": "default"}, "access_config": [{"nat_ip": {"references": ["google_compute_address.bastion.address", "google_compute_address.bastion"]}}]}]}}
+]}}}`
+
+// TestReferringFollowsABlockInsideABlock counts the VM that takes an address
+// through a block nested in another, and none for the address it does not
+// take.
+func TestReferringFollowsABlockInsideABlock(t *testing.T) {
+	p, err := Parse([]byte(natPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(address string) Resource {
+		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+	}
+	const natIP = "network_interface[].access_config[].nat_ip"
+	for address, want := range map[string]int{"google_compute_address.bastion": 1, "google_compute_address.spare": 0} {
+		if got, known := p.Referring(at(address), "google_compute_instance", natIP, true); got != want || !known {
+			t.Errorf("%s counts %d VMs, %v, want %d", address, got, known, want)
+		}
+	}
+}

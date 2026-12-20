@@ -1,0 +1,77 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_node_group
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/sole-tenant-pricing
+    retrieved: 2026-12-20
+    for: a sole-tenant node is billed for all its vCPUs and memory, plus a premium of 10% of them
+    quote: 'When you create sole-tenant nodes, you are billed for all of the vCPU and memory resources on the sole-tenant nodes, plus a sole-tenancy premium, which is 10% of the cost of all of the underlying vCPU and memory resources.'
+  - url: https://cloud.google.com/skus/sku-groups/deprecate-on-demand-n2-sole-tenancy-vms
+    retrieved: 2026-12-20
+    for: the sole-tenancy SKUs, the premium named after the resource it is on
+    quote: 'Compute Engine "N2 Sole Tenancy Instance Core running in Frankfurt", "Sole Tenancy Premium for N2 Sole Tenancy Instance Core running in Frankfurt", "Sole Tenancy Instance Core running in Frankfurt"'
+location: region()
+tables:
+  sole_core_sku:
+    description: The start of the description of the SKU that prices a vCPU of a sole-tenant node, by the series its node type names.
+    values:
+      n1: Sole Tenancy Instance Core
+      n2: N2 Sole Tenancy Instance Core
+  sole_ram_sku:
+    description: The start of the description of the SKU that prices a GiB of memory of a sole-tenant node, by series.
+    values:
+      n1: Sole Tenancy Instance RAM
+      n2: N2 Sole Tenancy Instance RAM
+not_priced:
+  - name: node type
+    when: '!(cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2))'
+    reason: The node template's node type is not known, or is not one this release prices. It prices the n1 and n2 node types, whose names state their vCPUs and GB of memory.
+  - name: autoscaling
+    when: 'attr("autoscaling_policy", []).size() > 0'
+    reason: The group scales with load. It is priced at its initial size.
+  - name: cpu overcommit
+    when: 'ref_attr("node_template", "google_compute_node_template", "cpu_overcommit_type", "NONE") == "ENABLED"'
+    reason: A node that overcommits its vCPUs carries a premium of its own, which is not priced yet.
+components:
+  - name: node vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
+    where_starts:
+      description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), table("sole_core_sku")[n.split("-")[0]])'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+  - name: node memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
+    where_starts:
+      description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), table("sole_ram_sku")[n.split("-")[0]])'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+  - name: premium on vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
+    where_starts:
+      description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), "Sole Tenancy Premium for " + table("sole_core_sku")[n.split("-")[0]])'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[0] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'
+  - name: premium on memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), n.split("-")[0] in table("sole_core_sku") && numbers(n, "-").size() == 2)'
+    where_starts:
+      description: 'cel.bind(n, ref_attr("node_template", "google_compute_node_template", "node_type", ""), "Sole Tenancy Premium for " + table("sole_ram_sku")[n.split("-")[0]])'
+    quantity: 'month_hours() * numbers(ref_attr("node_template", "google_compute_node_template", "node_type", ""), "-")[1] * attr("initial_size", 1, "the plan does not state the group''s size; one node is assumed")'

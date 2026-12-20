@@ -25,6 +25,7 @@ import (
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws"
 	"github.com/Costroid/costroid/internal/prices/azure"
+	"github.com/Costroid/costroid/internal/prices/google"
 )
 
 // passwordVariable holds the password of a signing key, under the name cosign
@@ -50,11 +51,11 @@ var pricesUsage = cli.Page{
 		"costroid prices build --out DIR [--region REGION[,REGION]]",
 		"                      [--service NAME[,NAME]] [--class CLASS[,CLASS]]",
 		"                      [--sign-key FILE] [--price-list URL]",
-		"                      [--provider aws|azure] [--for-plan FILE]",
+		"                      [--provider aws|azure|google] [--for-plan FILE]",
 		"                      [--usage FILE] [--at TIME] [--cache-key]",
 		"costroid prices verify [--trust-key FILE] DIR",
 		"costroid prices lookup --service NAME --region REGION [--class CLASS]",
-		"                       [--provider aws|azure]",
+		"                       [--provider aws|azure|google]",
 		"                       [--where KEY=VALUE]... [--term KEY=VALUE]...",
 		"                       [--tier-minimum N] [--at TIME] [--trust-key FILE] DIR",
 		"costroid prices key --out NAME",
@@ -62,6 +63,8 @@ var pricesUsage = cli.Page{
 	Examples: []string{
 		"costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices",
 		"costroid prices build --provider azure --region westeurope --out azure-prices",
+		"costroid prices build --provider google --region europe-west3 \\",
+		"    --out google-prices",
 		"costroid prices build --for-plan plan.json --out prices",
 		"costroid prices key --out costroid-prices",
 		"costroid prices build --region eu-central-1 --out prices \\",
@@ -76,11 +79,11 @@ var pricesUsage = cli.Page{
 	Flags: []cli.Row{
 		{"--region REGION", "with build, the provider's region codes to read, comma-separated; needed unless --for-plan names a plan"},
 		{"--out DIR", "with build, the directory the bundle goes to"},
-		{"--service NAME", "with build, the services to read, comma-separated, such as AmazonEC2, or Virtual Machines with azure; the first families the estimator prices unless given, which the page below lists"},
+		{"--service NAME", "with build, the services to read, comma-separated, such as AmazonEC2, Virtual Machines with azure, or Compute Engine with google; the first families the estimator prices unless given, which the page below lists"},
 		{"--class CLASS", "with build, ondemand, commitment and savingsplan, comma-separated; all three unless given, and --class ondemand,commitment leaves out the savings plan files"},
 		{"--sign-key FILE", "with build, a cosign private key that signs the manifest"},
-		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", or with azure of " + azure.RetailPrices + "; for a plan of both, aws=URL,azure=URL"},
-		{"--provider NAME", "with build and lookup, the provider: aws unless given, or azure"},
+		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", with azure of " + azure.RetailPrices + ", or with google of " + google.CatalogAPI + "; for a plan of several, aws=URL,azure=URL,google=URL"},
+		{"--provider NAME", "with build and lookup, the provider: aws unless given, azure or google"},
 		{"--for-plan FILE", "with build, a plan as terraform show -json writes it: build only the services and places its resources are priced in, in place of --region, --service, --class and --provider"},
 		{"--usage FILE", "with --for-plan, the usage file the estimate will read; " + defaultUsageFile + " in the working directory when it is there"},
 		{"--at TIME", "with --for-plan, the moment the estimate will price, as 2006-01-02T15:04:05Z; now unless given"},
@@ -100,6 +103,10 @@ var pricesUsage = cli.Page{
 for and writes, for each, an attribute table and one Parquet shard for each
 class, in the shape of FOCUS 1.5's SkuPrice dataset. AWS's price list and
 savings plan files and Azure's Retail Prices API need no account and no key.
+Google's Cloud Billing Catalog API needs an API key, read from
+COSTROID_GCP_API_KEY and sent only in a request header: a Google build also
+writes the prices Google states once for every region, under global, and
+those of each multi-region that holds a region asked for.
 The bundle goes to a directory of its own under DIR, and DIR/CURRENT names it
 only once every file is written, so a build that stops leaves the bundle in use
 as it was. A service with no prices for a region is named, never priced at
@@ -110,7 +117,8 @@ prices it with, and builds only the services and places they need, on-demand:
 for a plan of instances and a NAT gateway in eu-central-1, one price list. A
 subnet of the plan in a Local Zone adds the Local Zone's prices of the same
 services. A plan with no resource a mapping prices builds nothing, names each
-resource, and exits 0.`)}},
+resource, and exits 0. A plan with Google resources and no key builds the rest
+and says what Google needs.`)}},
 		{Heading: "verify", Body: []cli.Block{cli.Text(`verify checks each shard's size, SHA-256 and row count against the manifest,
 with no network. With --trust-key it also checks the manifest's signature, and
 refuses an unsigned bundle or one another key signed. The signature is
@@ -124,6 +132,7 @@ signature was not checked.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{
 		{passwordVariable, "the private key's password: prices key seals the key it writes with it, and build opens --sign-key with it; no password when unset"},
+		{google.KeyVariable, "the Google API key a google build reads the Cloud Billing Catalog API with, from a project with the Cloud Billing API enabled; never written to a shard, a manifest, a log line or an error"},
 	}},
 	Exits: []cli.Row{
 		{"0", "built, written, or every shard matches"},
@@ -280,16 +289,21 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		return cli.Mistaken("prices", errors.New("prices build needs --region, the regions to read, such as --region eu-central-1: every region of AWS is several gigabytes"))
 	case *out == "":
 		return cli.Mistaken("prices", errors.New("prices build needs --out, the directory the bundle goes to"))
-	case *provider != aws.Provider && *provider != azure.Provider:
-		return cli.Mistaken("prices", fmt.Errorf("--provider %q: this release builds the prices of aws and azure", *provider))
+	case *provider != aws.Provider && *provider != azure.Provider && *provider != google.Provider:
+		return cli.Mistaken("prices", fmt.Errorf("--provider %q: this release builds the prices of aws, azure and google", *provider))
+	case *provider == google.Provider && *forPlan == "" && os.Getenv(google.KeyVariable) == "":
+		return cli.Mistaken("prices", errors.New(google.NeedsKey))
 	}
 	mirrors, err := mirrorsOf(*priceList, *provider)
 	if err != nil {
 		return cli.Mistaken("prices", err)
 	}
 	defaults := aws.Services
-	if *provider == azure.Provider {
+	switch *provider {
+	case azure.Provider:
 		defaults = azure.Services
+	case google.Provider:
+		defaults = google.Services
 	}
 	var regionList, serviceList, classList []string
 	if regionList, err = list("--region", *regions); err != nil {
@@ -336,6 +350,14 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	var absent []prices.Absent
 	var providers []string
 	for _, b := range plans {
+		if b.provider == google.Provider && os.Getenv(google.KeyVariable) == "" {
+			if len(plans) == 1 {
+				return errors.New(google.NeedsKey)
+			}
+			// A plan's Google resources wait for a key; the rest is built.
+			cli.Say(stderr, "costroid: %s; the plan's Google resources are left out of this bundle\n", google.NeedsKey)
+			continue
+		}
 		providers = append(providers, b.provider)
 		var built []prices.Source
 		var missing []prices.Absent
@@ -352,6 +374,15 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 				classList = result.Classes
 				cli.Say(stderr, "costroid: --class savingsplan builds the %s prices too: a Savings Plans rate takes the product attributes of the on-demand price it discounts\n", strings.Join(result.Added, ", "))
 			}
+		} else if b.provider == google.Provider {
+			var result google.Result
+			result, err = google.Build(ctx, google.Options{
+				Endpoint: mirrors[b.provider], Key: os.Getenv(google.KeyVariable), Now: now, Locations: b.regions, Services: b.services, Classes: b.classes, Only: b.only,
+				Reading: func(service string) {
+					cli.Say(stderr, "costroid: reading %s, every region, a page a second\n", service)
+				},
+			}, builder)
+			built = result.Sources
 		} else {
 			var result azure.Result
 			result, err = azure.Build(ctx, azure.Options{
@@ -662,7 +693,7 @@ func pricesLookup(args []string, now func() time.Time, stdout, stderr io.Writer)
 	}
 	printRow(stdout, answer.Row)
 	fmt.Fprintf(stdout, "from bundle %s, manifest sha256:%s\n", answer.BundleID, answer.ManifestSHA256[:8])
-	if note := prices.SetAsideNote(answer.SetAside); note != "" {
+	if note := prices.SetAsideNote(q.Provider, answer.SetAside); note != "" {
 		fmt.Fprintf(stdout, "left out: %s\n", note)
 	}
 	if answer.Unsigned != "" {
@@ -832,7 +863,7 @@ type providerBuild struct {
 
 // mirrorsOf reads --price-list: a mirror's URL, for the build's provider or,
 // with --for-plan, for aws; or provider=URL items, comma-separated, as
-// aws=http://127.0.0.1:8080,azure=http://127.0.0.1:8081.
+// aws=http://127.0.0.1:8080,azure=http://127.0.0.1:8081,google=http://127.0.0.1:8082.
 func mirrorsOf(text, provider string) (map[string]string, error) {
 	mirrors := map[string]string{}
 	if text == "" {
@@ -844,8 +875,8 @@ func mirrorsOf(text, provider string) (map[string]string, error) {
 			name, address = provider, item
 		}
 		switch {
-		case name != aws.Provider && name != azure.Provider:
-			return nil, fmt.Errorf("--price-list %q: %s is not a provider this release builds, aws or azure", text, name)
+		case name != aws.Provider && name != azure.Provider && name != google.Provider:
+			return nil, fmt.Errorf("--price-list %q: %s is not a provider this release builds, aws, azure or google", text, name)
 		case !strings.HasPrefix(address, "https://") && !strings.HasPrefix(address, "http://"):
 			return nil, fmt.Errorf("--price-list %q: a mirror is an http or https URL", text)
 		case mirrors[name] != "":

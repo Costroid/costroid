@@ -51,7 +51,24 @@ type Result struct {
 	// plan: the plan's timestamp, or the moment priced when it states none.
 	PricesFrom time.Time
 	PricesAge  int
+	// GoogleFrom is when the bundle's oldest Google prices were read, when a
+	// part is priced from them, and GoogleAge the whole days by which that is
+	// older than the plan. Google states no day its prices were published,
+	// and may change a price any day, so their age warns after GoogleStale
+	// days.
+	GoogleFrom time.Time
+	GoogleAge  int
+	// GoogleRegions and GoogleServices are the regions and services of the
+	// bundle's Google prices, which the command that builds them again names.
+	GoogleRegions, GoogleServices []string
+
+	// ranks keeps the sorted addresses of each group rank counts among.
+	ranks map[rankKey][]string
 }
+
+// GoogleStale is the days by which a bundle's Google prices may be older than
+// the plan before the estimate warns.
+const GoogleStale = 7
 
 // Resource is one resource of the plan.
 type Resource struct {
@@ -66,6 +83,18 @@ type Resource struct {
 	// price answered, and those its mapping names and does not price yet,
 	// such as data transfer.
 	LeftOut []LeftOut
+}
+
+// Missed counts the parts left out of the resource's figure, leaving aside
+// those another resource of the plan prices.
+func (r Resource) Missed() int {
+	n := 0
+	for _, left := range r.LeftOut {
+		if !left.Elsewhere {
+			n++
+		}
+	}
+	return n
 }
 
 // Priced is one part of a resource's cost, priced.
@@ -88,6 +117,9 @@ type LeftOut struct {
 	// Missing, for a part whose quantity no one gave, is the usage key that
 	// would give it and the part's unit price.
 	Missing *Missing
+	// Elsewhere says another resource of the plan prices the part, as the
+	// node group prices the nodes of its node template.
+	Elsewhere bool
 
 	// starts is when the part's price starts, when the moment priced is
 	// before it.
@@ -102,7 +134,9 @@ type Missing struct {
 }
 
 // providers maps a plan's provider source to the price bundle's provider.
-var providers = map[string]string{"hashicorp/aws": "aws", "hashicorp/azurerm": "azure"}
+// Google's beta provider prices as its provider does: it is the same
+// provider with more attributes.
+var providers = map[string]string{"hashicorp/aws": "aws", "hashicorp/azurerm": "azure", "hashicorp/google": "google", "hashicorp/google-beta": "google"}
 
 // Run prices every resource of the plan.
 func Run(o Options) (*Result, error) {
@@ -123,12 +157,20 @@ func Run(o Options) (*Result, error) {
 	if !r.PricesFrom.IsZero() && planned.After(r.PricesFrom) {
 		r.PricesAge = int(planned.Sub(r.PricesFrom) / (24 * time.Hour))
 	}
+	google := false
 	for _, resource := range o.Plan.Resources {
 		priced, err := r.price(o, resource)
 		if err != nil {
 			return nil, err
 		}
 		r.Resources = append(r.Resources, priced)
+		google = google || providers[resource.Provider] == "google" && len(priced.Before)+len(priced.After) > 0
+	}
+	if google {
+		r.GoogleFrom, r.GoogleRegions, r.GoogleServices = googleRead(o.Bundle.Manifest)
+		if !r.GoogleFrom.IsZero() && planned.After(r.GoogleFrom) {
+			r.GoogleAge = int(planned.Sub(r.GoogleFrom) / (24 * time.Hour))
+		}
 	}
 	return r, nil
 }
@@ -156,6 +198,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			return out, nil
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
+		in.Rank = r.rank(o.Plan, resource, region, side.after)
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -192,11 +235,15 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 				return Resource{}, err
 			}
 			for _, u := range unpriced {
-				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason})
+				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere})
 			}
 		}
 	}
-	if !resource.Deletes() && len(out.After) == 0 && len(out.LeftOut) > 0 {
+	// A resource whose cost another resource prices, as a node template
+	// whose nodes its node group prices, is not unsupported though it has
+	// no row of its own.
+	elsewhere := slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return left.Elsewhere })
+	if !resource.Deletes() && len(out.After) == 0 && len(out.LeftOut) > 0 && !elsewhere {
 		var reasons []string
 		for _, left := range out.LeftOut {
 			// A reason that ends a sentence loses its full stop here, so
@@ -257,20 +304,109 @@ func published(m *prices.Manifest) time.Time {
 	return oldest
 }
 
+// googleRead answers when the manifest's oldest Google prices were read, and
+// the regions and services they are of. A region leaves out global and the
+// multi-regions, which a build for a region reads with it.
+func googleRead(m *prices.Manifest) (oldest time.Time, regions, services []string) {
+	for _, source := range m.Sources {
+		if cmp.Or(source.Provider, m.Request.Provider) != "google" {
+			continue
+		}
+		if stamp, err := prices.ParseTime(source.RetrievedAt); err == nil && (oldest.IsZero() || stamp.Before(oldest)) {
+			oldest = stamp
+		}
+		if strings.Contains(source.Region, "-") && !slices.Contains(regions, source.Region) {
+			regions = append(regions, source.Region)
+		}
+		if !slices.Contains(services, source.Service) {
+			services = append(services, source.Service)
+		}
+	}
+	slices.Sort(regions)
+	slices.Sort(services)
+	return oldest, regions, services
+}
+
 // regionOf answers the region of one side of a resource: the region the
 // resource states, as AWS's provider states one for each resource since its
-// version 6, else its provider configuration's.
+// version 6, else, for Google, the region of the zone it states, else its
+// provider configuration's.
 func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, error) {
 	if providers[resource.Provider] == "azure" {
 		// An Azure resource states its location, which its mapping reads.
 		return "", nil
 	}
-	if value, err := object.Get("region"); err == nil && value.State == plan.Known {
-		if text, ok := value.Raw.(string); ok && text != "" {
-			return text, nil
+	if text := knownText(object, "region"); text != "" {
+		return text, nil
+	}
+	if providers[resource.Provider] == "google" {
+		if region := zoneRegion(knownText(object, "zone")); region != "" {
+			return region, nil
 		}
 	}
 	return p.Region(resource)
+}
+
+// rankKey names the resources rank counts among: one type of one provider
+// in one region, on one side of the change.
+type rankKey struct {
+	kind, provider, region string
+	after                  bool
+}
+
+// rank answers the place of a resource among the plan's resources of its
+// type and provider in its region on one side of the change, counted from 1
+// in address order. The addresses of each such group are found once and
+// kept, so a plan of thousands of resources of one type is read once for
+// them, not once for each.
+func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool) int {
+	key := rankKey{resource.Type, providers[resource.Provider], region, after}
+	addresses, found := r.ranks[key]
+	if !found {
+		for _, other := range p.Resources {
+			if other.Type != key.kind || providers[other.Provider] != key.provider || after && other.Deletes() || !after && other.Creates() {
+				continue
+			}
+			object := other.Before
+			if after {
+				object = other.After
+			}
+			if place, err := regionOf(p, other, object); err == nil && place == region {
+				addresses = append(addresses, other.Address)
+			}
+		}
+		slices.Sort(addresses)
+		if r.ranks == nil {
+			r.ranks = map[rankKey][]string{}
+		}
+		r.ranks[key] = addresses
+	}
+	n, in := slices.BinarySearch(addresses, resource.Address)
+	if !in {
+		return 0
+	}
+	return n + 1
+}
+
+// knownText answers a top-level text attribute the plan knows, or "".
+func knownText(object plan.Object, name string) string {
+	if value, err := object.Get(name); err == nil && value.State == plan.Known {
+		if text, ok := value.Raw.(string); ok {
+			return text
+		}
+	}
+	return ""
+}
+
+// zoneRegion answers the region of a Google zone, as europe-west3 of
+// europe-west3-a: the zone's name less its last hyphen and letter. It
+// answers "" for a text that is no zone's name.
+func zoneRegion(zone string) string {
+	i := strings.LastIndexByte(zone, '-')
+	if i <= 0 || len(zone)-i != 2 || zone[i+1] < 'a' || zone[i+1] > 'z' {
+		return ""
+	}
+	return zone[:i]
 }
 
 // hasLocalZone says the bundle holds prices of a Local Zone of a region, as
@@ -392,7 +528,13 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		if err != nil {
 			return query, err.Error()
 		}
-		matches := starting(values, start)
+		// A value that starts so may also have to end, or not end, with a
+		// text, as Google names a storage class's price and its early
+		// deletion's alike but for " (Early Delete)" at the end.
+		end, notEnd := part.WhereEnding[key], part.WhereNotEnding[key]
+		matches := slices.DeleteFunc(starting(values, start), func(v string) bool {
+			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd)
+		})
 		if len(matches) == 0 && part.Unsold != "" {
 			return query, unsold(o, provider, location, part)
 		}
