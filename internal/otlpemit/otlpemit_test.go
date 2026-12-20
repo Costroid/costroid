@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -667,6 +668,38 @@ func TestEmitRefusesALineThatIsNoRow(t *testing.T) {
 	}
 	if _, err := (Emitter{Config: config}).Emit(context.Background(), data); err == nil || calls != 0 {
 		t.Errorf("%d calls, error %v", calls, err)
+	}
+}
+
+// TestEmitSendsAStrictRowAsItsDefaultRow holds a rows file written with
+// --focus-profile strict to the spans the same run's default rows send: a
+// span states ListCost, which the profiles write alike. A strict row the row
+// contract rules out still refuses the file, at its line.
+func TestEmitSendsAStrictRowAsItsDefaultRow(t *testing.T) {
+	var strict bytes.Buffer
+	if _, err := focus.Shaped(&strict, focus.Shape{Profile: focus.ProfileStrict}).Write(readFile(t, runRows)); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(strict.Bytes(), []byte(focus.ColumnMeasuredCost)) {
+		t.Fatal("the rows are not strict")
+	}
+	requests, rows, err := readRequests(strict.Bytes())
+	if err != nil {
+		t.Fatalf("strict rows are refused: %v", err)
+	}
+	want, wantRows, err := readRequests(readFile(t, runRows))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows != wantRows || !reflect.DeepEqual(requests, want) {
+		t.Errorf("strict rows read as %d rows in %d requests, and default ones as %d in %d, or their requests differ", rows, len(requests), wantRows, len(want))
+	}
+	ruledOut := bytes.Replace(strict.Bytes(), []byte(`"EffectiveCost":"0"`), []byte(`"EffectiveCost":"1"`), 1)
+	if bytes.Equal(ruledOut, strict.Bytes()) {
+		t.Fatal("no strict row states EffectiveCost 0")
+	}
+	if _, _, err := readRequests(ruledOut); err == nil || !strings.Contains(err.Error(), "rows line 1") || !strings.Contains(err.Error(), focus.ColumnMeasuredCost) {
+		t.Errorf("a strict row with a figure in EffectiveCost: %v", err)
 	}
 }
 
