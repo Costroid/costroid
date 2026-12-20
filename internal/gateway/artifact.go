@@ -89,11 +89,27 @@ func (a Artifacts) fetch(ctx context.Context, name string) (Request, error) {
 	if len(listing.Artifacts) == 0 || listing.Artifacts[0].Expired {
 		return Request{}, errNotYet
 	}
-	archive, err := a.get(ctx, listing.Artifacts[0].Download, "the artifact")
+	download := listing.Artifacts[0].Download
+	if !sameOrigin(a.API, download) {
+		return Request{}, fmt.Errorf("gateway: the artifact list names a download at another origin than %s, and the token is not sent there", a.API)
+	}
+	archive, err := a.get(ctx, download, "the artifact")
 	if err != nil {
 		return Request{}, err
 	}
 	return requestIn(archive)
+}
+
+// sameOrigin says whether two addresses share a scheme and a host. GitHub
+// names an artifact's download under its API, and get sends the token to the
+// address it is given.
+func sameOrigin(api, address string) bool {
+	one, err := url.Parse(api)
+	if err != nil {
+		return false
+	}
+	other, err := url.Parse(address)
+	return err == nil && one.Scheme == other.Scheme && one.Host == other.Host
 }
 
 // AttemptCompleted reads whether the artifacts' attempt of their run has
