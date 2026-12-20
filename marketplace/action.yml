@@ -62,7 +62,8 @@ inputs:
   budget-usd:
     description: >-
       The run's budget in USD. For stage read, the cap the claude-code-action step gave Claude
-      Code as --max-budget-usd in its claude_args.
+      Code as --max-budget-usd in its claude_args. Leave it empty with codex-home: codex-action
+      takes no cap, and the read stage refuses one.
     default: ""
   execution-file:
     description: For stage read, the execution_file output of the claude-code-action step.
