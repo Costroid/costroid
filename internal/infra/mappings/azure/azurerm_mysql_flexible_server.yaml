@@ -43,6 +43,9 @@ usage:
     unit: requests
     description: The IO requests of a server with autoscale IOPS in a month.
 not_priced:
+  - name: memory optimized edsv5
+    when: attr("sku_name").matches("^MO_Standard_E[0-9]+ds_v5$")
+    reason: A Memory Optimized Edsv5 size. Microsoft's pricing calculator states a price for this series that equals neither the price list's price for the size nor its price per vCore times the vCores, so which one a server pays is not settled. It is not priced yet.
   - name: provisioned iops
     when: attr("storage", []).size() > 0 && attr("storage[0].iops", 0) > 0 && !attr("storage[0].io_scaling_enabled", false)
     reason: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
@@ -67,7 +70,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: '!attr("sku_name").startsWith("B_")'
+    when: '!attr("sku_name").startsWith("B_") && !attr("sku_name").matches("^MO_Standard_E[0-9]+ds_v5$")'
     where:
       productName: >-
         cel.bind(s, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1).replace("Standard_", ""),
