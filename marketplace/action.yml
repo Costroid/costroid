@@ -90,7 +90,9 @@ inputs:
     description: The provider key. It reaches the agent's step and no other.
     default: ""
   billing-account:
-    description: The value of BillingAccountId on every row.
+    description: >-
+      The value of BillingAccountId on every row. A row of an infrastructure file that states
+      its own keeps it.
     default: ""
   credential:
     description: The value of SubAccountId on every row. The id of the key, workspace or project, never the key.
