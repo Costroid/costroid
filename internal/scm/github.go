@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -544,23 +545,33 @@ func (g *GitHub) OpenPullsFrom(ctx context.Context, owner, branch string) ([]Ope
 }
 
 // ChangedPull is a pull request as the list of a repository's pull requests
-// names it. Merged and ClosedAt are read on a closed pull request alone.
+// names it. Merged, ClosedAt, MergedAt and MergeCommitSHA are read on a
+// closed pull request alone, and the last two on a merged one.
 type ChangedPull struct {
-	Number    int
-	Merged    bool
-	ClosedAt  time.Time
-	UpdatedAt time.Time
+	Number         int
+	Merged         bool
+	ClosedAt       time.Time
+	MergedAt       time.Time
+	MergeCommitSHA string
+	UpdatedAt      time.Time
 }
 
 // ChangedPulls is a list of a repository's pull requests in one state.
 // AsOf is the instant the Date header of the list's first answer states, on
 // GitHub's own clock, zero when that answer carried none. Reached is set when
-// the bound of maxPullPages stopped the list before its since.
+// the bound of maxPullPages stopped the list before its since. Moved is set
+// when the list kept moving under every read of it, so a pull request may be
+// missing from it.
 type ChangedPulls struct {
 	Pulls   []ChangedPull
 	AsOf    time.Time
 	Reached time.Time
+	Moved   bool
 }
+
+// maxListReads is the most times PullsChangedSince reads one list of more
+// than a page, looking for two reads that agree.
+const maxListReads = 3
 
 // PullsChangedSince lists the repository's pull requests in one state, open
 // or closed, that GitHub updated at or after since, the latest change first.
@@ -568,18 +579,81 @@ type ChangedPulls struct {
 // closed or reopened at or after since is in the list. When the bound of
 // maxPullPages stops the list before since, Reached is the oldest update it
 // read, and the list is whole from Reached alone; otherwise Reached is zero.
-func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time.Time) (list ChangedPulls, err error) {
+//
+// GitHub pages the list by number. A pull request that leaves the list while
+// it is read, closed or opened again, moves each later one up a place, and
+// the first of the next page is then never read. An update only moves a pull
+// request to the top, which names it twice and skips none. So a list of more
+// than one page is read again, until two reads in a row name the same pull
+// requests among those GitHub updated before the first of the two began,
+// three reads at most. A pull request that left the list during a read is in
+// that read and not in the next; one it skipped is in the next and not in it.
+// When no two reads agree, the last is returned with Moved set.
+func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time.Time) (ChangedPulls, error) {
 	if state != "open" && state != "closed" {
 		return ChangedPulls{}, fmt.Errorf("scm: no list of pull requests in state %q", state)
 	}
+	list, pages, err := g.readChanged(ctx, state, since)
+	if err != nil || pages == 1 {
+		return list, err
+	}
+	asOf, earlier := list.AsOf, list
+	for read := 2; read <= maxListReads; read++ {
+		later, _, err := g.readChanged(ctx, state, since)
+		if err != nil {
+			return ChangedPulls{}, err
+		}
+		if agree(earlier, later) {
+			later.AsOf = asOf
+			return later, nil
+		}
+		earlier = later
+	}
+	earlier.AsOf, earlier.Moved = asOf, true
+	return earlier, nil
+}
+
+// agree reports whether two reads of a list name the same pull requests,
+// leaving out each that the later read dates at or after the earlier read's
+// first answer, since GitHub updated it after the earlier read began, and
+// each updated before the oldest update both reads reached. A pull request
+// that left the list is in the earlier read alone; one a read skipped is in
+// the later read alone. An earlier read with no Date leaves out none for
+// its updates.
+func agree(earlier, later ChangedPulls) bool {
+	floor := earlier.Reached
+	if later.Reached.After(floor) {
+		floor = later.Reached
+	}
+	changed := map[int]bool{}
+	for _, pull := range later.Pulls {
+		if !earlier.AsOf.IsZero() && !pull.UpdatedAt.Before(earlier.AsOf) {
+			changed[pull.Number] = true
+		}
+	}
+	named := func(list ChangedPulls) map[int]bool {
+		numbers := map[int]bool{}
+		for _, pull := range list.Pulls {
+			if !changed[pull.Number] && !pull.UpdatedAt.Before(floor) {
+				numbers[pull.Number] = true
+			}
+		}
+		return numbers
+	}
+	return maps.Equal(named(earlier), named(later))
+}
+
+// readChanged reads the list once, and says how many pages it asked for.
+func (g *GitHub) readChanged(ctx context.Context, state string, since time.Time) (list ChangedPulls, pages int, err error) {
 	seen := map[int]bool{}
 	var reached time.Time
 	for page := 1; page <= maxPullPages; page++ {
 		var answer []struct {
-			Number    int        `json:"number"`
-			UpdatedAt time.Time  `json:"updated_at"`
-			ClosedAt  *time.Time `json:"closed_at"`
-			MergedAt  *time.Time `json:"merged_at"`
+			Number         int        `json:"number"`
+			UpdatedAt      time.Time  `json:"updated_at"`
+			ClosedAt       *time.Time `json:"closed_at"`
+			MergedAt       *time.Time `json:"merged_at"`
+			MergeCommitSHA string     `json:"merge_commit_sha"`
 		}
 		query := url.Values{
 			"state": {state}, "sort": {"updated"}, "direction": {"desc"},
@@ -587,14 +661,15 @@ func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time
 		}
 		dated := &datedAnswer{body: &answer}
 		if err := g.do(ctx, http.MethodGet, g.repo("/pulls?"+query.Encode()), nil, dated); err != nil {
-			return ChangedPulls{}, err
+			return ChangedPulls{}, 0, err
 		}
+		pages = page
 		if page == 1 {
 			list.AsOf = dated.date.UTC()
 		}
 		for _, pull := range answer {
 			if pull.UpdatedAt.Before(since) {
-				return list, nil
+				return list, pages, nil
 			}
 			reached = pull.UpdatedAt.UTC()
 			// An update during the list moves a pull request to its top, so a
@@ -606,18 +681,21 @@ func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time
 			listed := ChangedPull{Number: pull.Number, UpdatedAt: pull.UpdatedAt.UTC()}
 			if state == "closed" {
 				if pull.ClosedAt == nil {
-					return ChangedPulls{}, fmt.Errorf("scm: the list of closed pull requests names pull request %d with no closed_at", pull.Number)
+					return ChangedPulls{}, 0, fmt.Errorf("scm: the list of closed pull requests names pull request %d with no closed_at", pull.Number)
 				}
 				listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
+				if listed.Merged {
+					listed.MergedAt, listed.MergeCommitSHA = pull.MergedAt.UTC(), pull.MergeCommitSHA
+				}
 			}
 			list.Pulls = append(list.Pulls, listed)
 		}
 		if len(answer) < pullsPerPage {
-			return list, nil
+			return list, pages, nil
 		}
 	}
 	list.Reached = reached
-	return list, nil
+	return list, pages, nil
 }
 
 // MergedPull is a pull request a commit closed: it merged, and its merge put

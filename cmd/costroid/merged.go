@@ -75,7 +75,7 @@ commit.`,
 		{Heading: "Where it runs", Body: []cli.Block{cli.Text(`It runs on GitHub Actions, on a push. It asks GitHub, under
 GITHUB_TOKEN, which merged pull requests each commit the push event lists
 closed, and sends nothing when they closed none. On a schedule or a start by
-hand it sends no merge fact, only the closures and the sweep. On any other
+hand there is no push, so it sends only what the sweep finds. On any other
 event it sends nothing and says so.
 
 On GitLab CI merged sends nothing: it reads the pull requests a commit closed
@@ -95,17 +95,23 @@ queue's group whose commit is not the tip, or by v0.6 or later a fact of a
 push to a branch that is not protected, is stored as unverified, and merged
 says why.`)}},
 		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9, after the facts, merged lists the pull requests GitHub
-updated since --since: the closed ones, and the open ones. It sends a closure,
-which says a pull request closed at an instant without a merge, for each
-closed without a merge, and withdraws the closure of each that is
-open again. The closure id is the repository id and the pull request's
-number. A closure the platform already holds as token_verified is not sent
-again. Once each is stored, it sends a sweep, whose id is the repository id,
+updated since --since: the closed ones, and the open ones. It sends the
+merge fact of each merged pull request the push did not send, so a merge
+whose push job failed is not read as pending. Such a fact reads unverified
+unless the run token names its commit, and a push job's token_verified fact
+replaces it. It sends a
+closure, which says a pull request closed at an instant without a merge, for
+each closed without a merge, and withdraws the closure of each that is open
+again. The closure id is the repository id and the pull request's number. A
+closure the platform already holds as token_verified is not sent again. A
+list of more than 100 pull requests is read again until two reads agree.
+Once each fact, closure and withdrawal is stored, it sends a sweep, whose id is the repository id,
 the run id and the attempt, with the span the lists covered; the span ends
 at the Date of GitHub's first answer when that is before the runner's clock.
 A platform shows the merged share and the cost per merged pull request only
-up to the instant its sweeps cover without a gap. When a closure or a
-withdrawal is refused, merged sends no sweep and says so. The token needs
+up to the instant its sweeps cover without a gap. When a fact, a closure or
+a withdrawal is refused, or three reads of a list never agree, merged sends
+no sweep and says so. The token needs
 merges:write for these too, and pull-requests: read is all GitHub is asked
 with.`)}},
 		{Heading: "When the platform does not take a fact", Body: []cli.Block{cli.Text(`A server error or a lost connection is sent again every 2 s for up to 60 s.
@@ -261,19 +267,25 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 	if err != nil {
 		return cli.Fail(stderr, err)
 	}
-	return max(worst, send.sweep(ctx, push.sweepRun(), plan))
+	return max(worst, send.sweep(ctx, push.sweepRun(), plan, facts))
 }
 
 // dryRun prints, for --dry-run, each merge fact and each closure merged would
-// send, and reaches nothing but GitHub. Which closures a reopened pull request
-// would withdraw needs the platform, so none is printed.
+// send, the push's facts first and then the sweep's, and reaches nothing but
+// GitHub. Which closures a reopened pull request would withdraw needs the
+// platform, so none is printed.
 func dryRun(ctx context.Context, facts []mergeFact, host *scm.GitHub, run pushRun, since, now time.Time, stdout, stderr io.Writer) int {
-	if len(facts) > 0 {
-		printFacts(facts, stdout, stderr)
-	}
 	plan, err := readSweep(ctx, host, run.sweepRun(), since, now, stderr)
 	if err != nil {
 		return cli.Fail(stderr, err)
+	}
+	for _, fact := range plan.merges {
+		if !slices.ContainsFunc(facts, func(pushed mergeFact) bool { return pushed.id == fact.id }) {
+			facts = append(facts, fact)
+		}
+	}
+	if len(facts) > 0 {
+		printFacts(facts, stdout, stderr)
 	}
 	if len(plan.closures) == 0 {
 		return 0

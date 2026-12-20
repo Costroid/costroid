@@ -101,10 +101,16 @@ type Stub struct {
 	// pull requests, GitHub's clock as that answer states it. Unset, the
 	// test server's own clock writes it.
 	PullsDate time.Time
-	Private   *bool
-	Requests  []string
-	Head      string
-	Author    string
+	// PullsAnswered, when set, runs after each answer of the list of pull
+	// requests, with the count of those answers so far, under the stub's
+	// lock, so it can change Pulls between one page and the next as GitHub's
+	// list changes while it is read.
+	PullsAnswered func(stub *Stub, answered int)
+	pullLists     int
+	Private       *bool
+	Requests      []string
+	Head          string
+	Author        string
 	// HeadBranch and HeadRepository are the pull request's head branch and
 	// the owner/name it is in, which its answer names when set.
 	HeadBranch     string
@@ -315,6 +321,10 @@ func (s *Stub) listPulls(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Date", s.PullsDate.UTC().Format(http.TimeFormat))
 	}
 	s.answer(w, listed)
+	s.pullLists++
+	if s.PullsAnswered != nil {
+		s.PullsAnswered(s, s.pullLists)
+	}
 }
 
 // listCommitPulls answers as GitHub's list of a commit's pull requests does:

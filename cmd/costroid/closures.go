@@ -16,6 +16,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/scm"
+	"github.com/Costroid/costroid/internal/vcs"
 )
 
 // contractV09 is 0.8 with closures and sweeps: a pull request closed without
@@ -93,12 +94,16 @@ type sweepRun struct {
 	repo, repositoryID, runID, attempt string
 }
 
-// sweepPlan is what GitHub said in one pass: the closures to send, the open
-// pull requests whose closures are withdrawn, and the span the lists cover.
+// sweepPlan is what GitHub said in one pass: the merge facts of the merged
+// pull requests, the closures to send, the open pull requests whose closures
+// are withdrawn, and the span the lists cover. moved names a list that kept
+// moving while it was read, which may be missing a pull request.
 type sweepPlan struct {
+	merges   []mergeFact
 	closures []closure
 	open     []int
 	from, to time.Time
+	moved    string
 }
 
 // readSweep lists the repository's closed and open pull requests that GitHub
@@ -107,7 +112,9 @@ type sweepPlan struct {
 // span starts a second after the oldest update it read. The span ends at the
 // instant GitHub's first answer to the closed list states, when that is
 // before now, so a runner's clock ahead of GitHub's claims no second the list
-// could not have held.
+// could not have held. A merged pull request of the closed list gives a merge
+// fact, as a push would have sent it, so a merge whose push job failed is not
+// read as pending.
 func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now time.Time, stderr io.Writer) (sweepPlan, error) {
 	plan := sweepPlan{from: since.UTC().Truncate(time.Second), to: now.UTC().Truncate(time.Second)}
 	for _, state := range []string{"closed", "open"} {
@@ -118,6 +125,9 @@ func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now t
 		pulls, reached := list.Pulls, list.Reached
 		if state == "closed" && !list.AsOf.IsZero() && list.AsOf.Before(plan.to) {
 			plan.to = list.AsOf.Truncate(time.Second)
+		}
+		if list.Moved && plan.moved == "" {
+			plan.moved = state
 		}
 		if !reached.IsZero() {
 			start := reached.Truncate(time.Second).Add(time.Second)
@@ -130,7 +140,17 @@ func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now t
 			switch {
 			case state == "open":
 				plan.open = append(plan.open, pull.Number)
-			case !pull.Merged:
+			case pull.Merged && !vcs.IsCommit(pull.MergeCommitSHA):
+				fmt.Fprintf(stderr, "costroid: warning: GitHub names pull request %d merged with no merge commit, so the sweep sends no merge fact for it\n", pull.Number)
+			case pull.Merged:
+				plan.merges = append(plan.merges, mergeFact{
+					id: run.repositoryID + "-" + strconv.Itoa(pull.Number),
+					document: mergeDocument{
+						Repo: run.repo, PullRequest: pull.Number,
+						MergedAt: pull.MergedAt.Format(mergedInstant), MergeCommitSHA: pull.MergeCommitSHA,
+					},
+				})
+			default:
 				plan.closures = append(plan.closures, closure{
 					id:       run.repositoryID + "-" + strconv.Itoa(pull.Number),
 					document: closureDocument{Repo: run.repo, PullRequest: pull.Number, ClosedAt: pull.ClosedAt.Format(mergedInstant)},
@@ -138,6 +158,7 @@ func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now t
 			}
 		}
 	}
+	slices.SortFunc(plan.merges, func(a, b mergeFact) int { return a.document.PullRequest - b.document.PullRequest })
 	slices.SortFunc(plan.closures, func(a, b closure) int { return a.document.PullRequest - b.document.PullRequest })
 	slices.Sort(plan.open)
 	return plan, nil
@@ -161,21 +182,38 @@ func sweepStart(since string, now time.Time) (time.Time, error) {
 	return day, nil
 }
 
-// sweep sends a pass: each closure the platform does not already hold, each
-// withdrawal, and, once every one of them is stored, the sweep. It returns
-// the exit code of the worst answer.
-func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan) int {
+// sweep sends a pass: the merge fact of each merged pull request that the
+// push half of this run did not send, each closure the platform does not
+// already hold, each withdrawal, and, once every one of them is stored, the
+// sweep. It returns the exit code of the worst answer.
+func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan, sent []mergeFact) int {
+	worst, whole, held := 0, true, 0
+	for _, fact := range plan.merges {
+		if slices.ContainsFunc(sent, func(pushed mergeFact) bool { return pushed.id == fact.id }) {
+			continue
+		}
+		code, done, already := s.sweptMerge(ctx, fact)
+		if code == exitFailure {
+			return code
+		}
+		worst, whole = max(worst, code), whole && done
+		if already {
+			held++
+		}
+	}
+	if held > 0 {
+		cli.Say(s.stderr, "costroid: the platform already held the merge fact of %d of the span's merged pull requests\n", held)
+	}
 	numbers := slices.Clone(plan.open)
 	for _, c := range plan.closures {
 		numbers = append(numbers, c.document.PullRequest)
 	}
-	held, code := s.heldClosures(ctx, run.repo, numbers)
+	closures, code := s.heldClosures(ctx, run.repo, numbers)
 	if code != 0 {
-		return code
+		return max(worst, code)
 	}
-	worst, whole := 0, true
 	for _, number := range plan.open {
-		if _, found := held[number]; !found {
+		if _, found := closures[number]; !found {
 			continue
 		}
 		code, done := s.withdraw(ctx, run.repositoryID+"-"+strconv.Itoa(number), number, run.repo)
@@ -185,7 +223,7 @@ func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan) in
 		worst, whole = max(worst, code), whole && done
 	}
 	for _, c := range plan.closures {
-		if stored, found := held[c.document.PullRequest]; found && stored.ClosedAt == c.document.ClosedAt && (stored.RunIdentity == tokenVerified || s.runToken == "") {
+		if stored, found := closures[c.document.PullRequest]; found && stored.ClosedAt == c.document.ClosedAt && (stored.RunIdentity == tokenVerified || s.runToken == "") {
 			continue
 		}
 		code, done := s.sendClosure(ctx, c)
@@ -196,13 +234,49 @@ func (s *mergedSend) sweep(ctx context.Context, run sweepRun, plan sweepPlan) in
 	}
 	switch {
 	case !whole:
-		cli.Say(s.stderr, "costroid: no sweep was sent, because a closure or a withdrawal was not stored: the job sends it when it runs again\n")
+		cli.Say(s.stderr, "costroid: no sweep was sent, because a merge fact, a closure or a withdrawal was not stored: the job sends it when it runs again\n")
+	case plan.moved != "":
+		cli.Say(s.stderr, "costroid: no sweep was sent, because pull requests kept changing state while the list of %s pull requests was read, three times over: the job sends it when it runs again\n", plan.moved)
 	case !plan.from.Before(plan.to):
 		cli.Say(s.stderr, "costroid: no sweep was sent, because the lists of pull requests cover no time\n")
 	default:
 		worst = max(worst, s.sendSweep(ctx, run, plan))
 	}
 	return worst
+}
+
+// sweptMerge sends the merge fact of a merged pull request the sweep read.
+// done is whether the platform holds a fact for the pull request, and held
+// whether it held this one already, which is said once for all of them. A
+// fact stored here reads as the run token grades it, unverified unless the
+// token names its commit, and a push job's token_verified fact replaces it.
+func (s *mergedSend) sweptMerge(ctx context.Context, fact mergeFact) (code int, done, held bool) {
+	pull := fmt.Sprintf("merge %s, pull request %d of %s", fact.id, fact.document.PullRequest, fact.document.Repo)
+	status, data, err := s.put(ctx, fact)
+	var refused *refusal
+	switch {
+	case errors.As(err, &refused) && refused.status == http.StatusConflict && refused.code == mergeFactConflict:
+		s.printJSON(mergedAnswer{MergeID: fact.id, PullRequest: fact.document.PullRequest, Status: refused.status, Code: refused.code})
+		fmt.Fprintf(s.stderr, "costroid: %v. Pull request %d of %s already holds a different fact, so the sweep counts it as sent and does not send it again\n", refused, fact.document.PullRequest, fact.document.Repo)
+		return exitRejected, true, false
+	case errors.As(err, &refused):
+		s.printJSON(mergedAnswer{MergeID: fact.id, PullRequest: fact.document.PullRequest, Status: refused.status, Code: refused.code})
+		return s.refused(fact, refused), false, false
+	case err != nil:
+		return cli.Fail(s.stderr, err), false, false
+	}
+	var stored storedFact
+	if json.Unmarshal(data, &stored) != nil || stored.RunIdentity != tokenVerified && stored.RunIdentity != unverified {
+		fmt.Fprintf(s.stderr, "costroid: warning: Costroid Platform stored %s, and its answer names no run_identity the integration contract defines\n", pull)
+		return 0, true, false
+	}
+	ref, _ := stored.branch(s.version)
+	s.printJSON(mergedAnswer{MergeID: fact.id, PullRequest: fact.document.PullRequest, Status: status, RunIdentity: stored.RunIdentity, Ref: ref})
+	if status == http.StatusOK {
+		return 0, true, true
+	}
+	cli.Say(s.stderr, "costroid: %s: no push job sent it, so the sweep did; stored as %s\n", pull, stored.RunIdentity)
+	return 0, true, false
 }
 
 // heldClosures asks which of the numbers hold a closure, a hundred at a time.

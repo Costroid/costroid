@@ -94,8 +94,13 @@ type mergeStub struct {
 	// answers, by merge id, answer each PUT of that id in turn in place of
 	// the grading. A turn of status 0 drops the connection.
 	answers map[string][]turn
-	// held are the documents the stub stores, by merge id.
-	held map[string]mergeDocument
+	// held are the documents the stub stores, by merge id, and grades their
+	// grades.
+	held   map[string]mergeDocument
+	grades map[string]string
+	// tokenSHA is the commit the run token's sha claim names: the tip of the
+	// push, or on a schedule the head of the branch.
+	tokenSHA string
 	// closures answers the closure and sweep paths of integration/v0.9.
 	closures *closureStub
 
@@ -114,7 +119,7 @@ func newMergeStub(t *testing.T) *mergeStub {
 	for _, version := range mergedContracts {
 		facts[version] = contractSchema(t, version, "MergeFact")
 	}
-	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", answers: map[string][]turn{}, held: map[string]mergeDocument{}}
+	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", answers: map[string][]turn{}, held: map[string]mergeDocument{}, grades: map[string]string{}, tokenSHA: tipCommit}
 	stub.server = httptest.NewTLSServer(http.HandlerFunc(stub.serve))
 	t.Cleanup(stub.server.Close)
 	return stub
@@ -186,20 +191,24 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 		http.Error(w, `{"error":{"code":"MERGE_FACT_INVALID","message":"The body is not JSON."}}`, http.StatusUnprocessableEntity)
 		return
 	}
+	grade := unverified
+	if r.Header.Get("Costroid-Run-Token") == testRunToken && document.MergeCommitSHA == s.tokenSHA && (version == contractV05 || !s.unprotected) {
+		grade = tokenVerified
+	}
+	// The contract's table: a token_verified document replaces an unverified
+	// one, the same document changes nothing and keeps its grade, and any
+	// other is a conflict.
 	held, seen := s.held[id]
-	if seen && held != document {
+	status := http.StatusCreated
+	switch {
+	case !seen || grade == tokenVerified && s.grades[id] == unverified:
+		s.held[id], s.grades[id] = document, grade
+	case held == document:
+		status, grade = http.StatusOK, s.grades[id]
+	default:
 		w.WriteHeader(http.StatusConflict)
 		w.Write([]byte(`{"error":{"code":"MERGE_FACT_CONFLICT","message":"` + document.Repo + ` pull request already holds a different fact."}}`))
 		return
-	}
-	grade := unverified
-	if r.Header.Get("Costroid-Run-Token") == testRunToken && document.MergeCommitSHA == tipCommit && (version == contractV05 || !s.unprotected) {
-		grade = tokenVerified
-	}
-	s.held[id] = document
-	status := http.StatusCreated
-	if seen {
-		status = http.StatusOK
 	}
 	fact := map[string]any{
 		"merge_id": id, "repo": document.Repo, "pull_request": document.PullRequest,
