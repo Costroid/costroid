@@ -249,15 +249,17 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 }
 
 // examine runs every check in the order the table prints them, and says
-// whether the repository runs Costroid on GitLab. Outside a git repository it
-// checks this machine alone. On GitLab it reads the templates that install
+// whether the repository runs Costroid on GitLab. It reads the repository that
+// holds root from its top. Outside a git repository it checks this machine
+// alone. On GitLab it reads the templates that install
 // Costroid in place of the workflows, and never runs gh.
 func examine(ctx context.Context, root string, build buildInfo, host doctorHost, ci bool) ([]finding, bool, error) {
 	ended, err := endedPrices(host.now())
 	if err != nil {
 		return nil, false, err
 	}
-	if outsideRepository(ctx, root, host) {
+	root, outside := workingTree(ctx, root, host)
+	if outside {
 		lines := append([]finding{releaseLine(build, nil, nil)}, ended...)
 		lines = append(lines, fail("this directory is in no git repository, so doctor checked only this machine", "run doctor at the root of your repository"))
 		return append(lines, machineLines(ctx, root, host, agentsRun(nil, nil))...), false, nil
@@ -310,15 +312,23 @@ func machineLines(ctx context.Context, root string, host doctorHost, agents []lo
 	return append(lines, keyLines(host, agents)...)
 }
 
-// outsideRepository asks git whether root is in a working tree. Without git
-// on PATH doctor cannot tell, and reads root as a repository.
-func outsideRepository(ctx context.Context, root string, host doctorHost) bool {
+// workingTree asks git for the top of the working tree that holds dir, and
+// whether dir is outside every working tree. doctor reads the repository from
+// its top, so that it finds costroid.yml and the workflows from any directory
+// in it. Without git on PATH doctor cannot tell, and reads dir as the top.
+func workingTree(ctx context.Context, dir string, host doctorHost) (top string, outside bool) {
 	path, err := host.lookPath("git")
 	if err != nil {
-		return false
+		return dir, false
 	}
-	_, err = host.output(ctx, root, path, "rev-parse", "--show-toplevel")
-	return err != nil && strings.Contains(err.Error(), notARepository)
+	out, err := host.output(ctx, dir, path, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return dir, strings.Contains(err.Error(), notARepository)
+	}
+	if top := strings.TrimSpace(string(out)); filepath.IsAbs(top) {
+		return top, false
+	}
+	return dir, false
 }
 
 // notARepository is what git and gh print outside a working tree.

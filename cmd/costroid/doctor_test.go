@@ -301,6 +301,30 @@ func TestDoctorPassesWhatInitWrites(t *testing.T) {
 	}
 }
 
+// TestDoctorReadsTheRepositoryFromAnyDirectoryInIt runs doctor in a folder of
+// the repository init wrote to. It prints what it prints at the top.
+func TestDoctorReadsTheRepositoryFromAnyDirectoryInIt(t *testing.T) {
+	root := t.TempDir()
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	folder := filepath.Join(root, "services", "api")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	inGit := func() *fakeHost {
+		host := ghHost("ANTHROPIC_API_KEY\n", "")
+		host.programs = append(host.programs, "git")
+		host.outputs["git rev-parse --show-toplevel"] = root + "\n"
+		return host
+	}
+	_, atTop, _ := runDoctor(t, root, inGit())
+	code, inFolder, stderr := runDoctor(t, folder, inGit())
+	if code != 0 || inFolder != atTop {
+		t.Errorf("exit %d, and doctor in a folder printed:\n%s%s\nat the top it printed:\n%s", code, inFolder, stderr, atTop)
+	}
+}
+
 // firstPinLine is the line number of the first call of Costroid's action.
 func firstPinLine(t *testing.T, workflow string) string {
 	t.Helper()
