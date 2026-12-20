@@ -407,6 +407,8 @@ func TestReadRunGivesIngestRunTheCodexHomeAndTheJobsStart(t *testing.T) {
 	}{
 		{"both inputs", []string{"COSTROID_CODEX_HOME=" + home, "COSTROID_EXECUTION_FILE=" + event}, "execution-file and codex-home are both set"},
 		{"no directory", []string{"COSTROID_CODEX_HOME=" + event}, "codex-home " + event + " is not a directory"},
+		{"a budget", []string{"COSTROID_CODEX_HOME=" + home, "COSTROID_BUDGET_USD=5"}, "budget-usd and claude-args are read with execution-file alone"},
+		{"claude_args", []string{"COSTROID_CODEX_HOME=" + home, "COSTROID_CLAUDE_ARGS=--max-budget-usd 5"}, "budget-usd and claude-args are read with execution-file alone"},
 		{"an older codex", []string{"COSTROID_CODEX_HOME=" + home, "COSTROID_MINIMUM_AGENT_VERSION=0.165.0"}, "codex " + recordedVersion + " is older than the minimum 0.165.0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
