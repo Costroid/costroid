@@ -14,7 +14,7 @@ sources:
     quote: 'productName "SQL Database Single/Elastic Pool General Purpose - Compute Gen5", skuName "2 vCore" and "2 vCore Zone Redundancy", meterName "vCore" and "Zone Redundancy vCore"; productName "SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5", skuName "1 vCore"; productName "SQL Database General Purpose - Serverless - Compute Gen5", skuName "1 vCore"; productName "SQL Database Single Standard", skuName "S0" and "S4", unitOfMeasure "1/Day"; productName "SQL Database Single/Elastic Pool General Purpose - Storage", meterName "General Purpose Data Stored"; productName "SQL Database Single/Elastic Pool PITR Backup Storage", skuName "Backup RA-GRS"; productName "SQL Database - LTR Backup Storage"'
   - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-database/single/
     retrieved: 2026-12-16
-    for: General Purpose zone redundancy costs more, and the API states no price without the SQL licence
+    for: General Purpose zone redundancy costs more
     quote: "Zone redundancy in General Purpose incurs an additional cost"
   - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale
     retrieved: 2026-12-16
@@ -32,6 +32,18 @@ sources:
     retrieved: 2026-12-16
     for: the storage each DTU objective includes in its price, past which extra storage is billed
     quote: "Included storage (GB): Basic 2; S0 to S12 250; P1 to P6 500; P11 and P15 4096"
+  - url: https://learn.microsoft.com/en-us/answers/questions/1304200/azure-retail-prices-api-azure-sql-database
+    retrieved: 2026-12-20
+    for: a vCore compute price is the hardware alone, and the SQL Server licence is billed on a meter of its own
+    quote: "The license software cost is billed on a separate meter"
+  - url: https://learn.microsoft.com/en-us/answers/questions/1658119/how-to-retrieve-sql-database-price-with-sql-licenc
+    retrieved: 2026-12-20
+    for: the names of the licence meters, stated under armRegionName Global
+    quote: 'productName "SQL Database Single/Elastic Pool General Purpose - SQL License" and "SQL Database Single/Elastic Pool Business Critical - SQL License", skuName "vCore", meterName "vCore", armRegionName "Global", unitOfMeasure "1 Hour"'
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tier-hyperscale
+    retrieved: 2026-12-20
+    for: Hyperscale has no licence fee since December 2023, and a new Hyperscale database cannot use Azure Hybrid Benefit
+    quote: "Unlike other service tiers, Hyperscale has no SQL software license fee"
 location: ref_attr("server_id", "azurerm_mssql_server", "location").lowerAscii().replace(" ", "")
 usage:
   vcore_hours:
@@ -57,6 +69,11 @@ tables:
       GP: SQL Database Single/Elastic Pool General Purpose - Compute Gen5
       BC: SQL Database Single/Elastic Pool Business Critical - Compute Gen5
       HS: SQL Database SingleDB/Elastic Pool Hyperscale - Compute Gen5
+  licence:
+    description: The product of the SQL Server licence of each vCore service tier that pays one, stated under Global.
+    values:
+      GP: SQL Database Single/Elastic Pool General Purpose - SQL License
+      BC: SQL Database Single/Elastic Pool Business Critical - SQL License
   storage:
     description: The storage product and skuName of each vCore service tier priced by its maximum size.
     values:
@@ -108,6 +125,12 @@ not_priced:
   - name: hyperscale serverless
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_S_")'
     reason: A serverless Hyperscale database is billed for the vCores it uses on each replica, which is not priced yet.
+  - name: sql licence
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") == "BasePrice"'
+    reason: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
+  - name: hybrid benefit
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("HS_") && attr("license_type", "LicenseIncluded") == "BasePrice"'
+    reason: Hyperscale has had no SQL Server licence fee since December 2023, and a new Hyperscale database cannot use Azure Hybrid Benefit, so its compute is priced as it is.
   - name: elastic pool objective
     when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name") == "ElasticPool"'
     reason: The objective ElasticPool places the database in a pool, which elastic_pool_id names; the pool pays.
@@ -117,23 +140,24 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5")'
     where:
       productName: table("compute")[attr("sku_name").split("_")[0]]
       skuName: attr("sku_name").split("_")[2] + " vCore"
       meterName: '"vCore"'
     quantity: month_hours()
-  - name: compute with hybrid benefit
+  - name: sql licence
     service: SQL Database
     class: ondemand
     category: Databases
     unit: Hours
-    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC", "HS"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") == "BasePrice"'
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] in ["GP", "BC"] && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    location: '"Global"'
     where:
-      productName: table("compute")[attr("sku_name").split("_")[0]]
-      skuName: 'attr("sku_name").startsWith("HS_") ? "1 vCore" : attr("sku_name").split("_")[2] + " vCore"'
+      productName: table("licence")[attr("sku_name").split("_")[0]]
+      skuName: '"vCore"'
       meterName: '"vCore"'
-    left_out: With Azure Hybrid Benefit the database pays compute without the SQL Server licence, and the price list states no price without it; the price shown includes the licence
+    quantity: int(attr("sku_name").split("_")[2]) * month_hours()
   - name: zone redundancy
     service: SQL Database
     class: ondemand
@@ -145,12 +169,23 @@ components:
       skuName: attr("sku_name").split("_")[2] + " vCore Zone Redundancy"
       meterName: '"Zone Redundancy vCore"'
     left_out: Microsoft says zone redundancy in General Purpose costs more, and whether this price is the whole compute or what it adds is not settled
+  - name: serverless zone redundancy
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!configured("elastic_pool_id") && known("sku_name") && attr("sku_name").startsWith("GP_S_Gen5_") && attr("zone_redundant", false)'
+    where:
+      productName: '"SQL Database General Purpose - Serverless - Compute Gen5"'
+      skuName: '"1 vCore Zone Redundancy"'
+      meterName: '"Zone Redundancy vCore"'
+    left_out: Microsoft says zone redundancy in General Purpose costs more, for each vCore-hour of a serverless database, and whether this price is the whole compute or what it adds is not settled
   - name: hyperscale compute
     service: SQL Database
     class: ondemand
     category: Databases
     unit: Hours
-    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] == "HS" && s[1] == "Gen5") && attr("license_type", "LicenseIncluded") != "BasePrice"'
+    when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() == 3 && s[0] == "HS" && s[1] == "Gen5")'
     where:
       productName: table("compute")["HS"]
       skuName: '"1 vCore"'

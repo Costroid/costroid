@@ -29,8 +29,8 @@ resource "azurerm_mssql_server" "main" {
   administrator_login_password = "Invented-Password-1"
 }
 
-# General Purpose with Azure Hybrid Benefit: the compute is left out with
-# the licence-included price, and the storage is priced.
+# General Purpose with Azure Hybrid Benefit: the compute is priced without
+# the SQL Server licence, which the customer brings, and the storage is priced.
 resource "azurerm_mssql_database" "orders" {
   name         = "orders"
   server_id    = azurerm_mssql_server.main.id
