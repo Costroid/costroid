@@ -56,6 +56,14 @@ sources:
     retrieved: 2026-12-16
     for: a Linux VM may pay its image publisher's support rate on top of the compute price, and Canonical's Ubuntu images are patched at no extra charge
     quote: "The total charge for running a Linux virtual machine is the support rate (if applicable) plus the Linux compute rate."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-16
+    for: the names that pick a public IP address's hourly price, read from the API
+    quote: 'productName "IP Addresses"; meterName "Standard IPv4 Static Public IP" and "Global IPv4 Static Public IP"'
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the SKU names a scale set's public IP takes, from the provider's own check of the value, run with terraform validate
+    quote: 'expected network_interface.0.ip_configuration.0.public_ip_address.0.sku_name to be one of ["Basic_Regional" "Standard_Regional" "Basic_Global" "Standard_Global"]'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   instances:
@@ -113,6 +121,15 @@ not_priced:
   - name: spot mix
     when: attr("priority_mix", []).size() > 0
     reason: A scale set with a priority mix runs part of its VMs as Spot, and the share Azure keeps as Spot is not priced.
+  - name: public ip
+    when: 'attr("network_interface[0].ip_configuration[0].public_ip_address", []).size() > 0 && !(attr("network_interface[0].ip_configuration[0].public_ip_address[0].version", "IPv4") == "IPv4" && attr("network_interface[0].ip_configuration[0].public_ip_address[0].sku_name", "") in ["Standard_Regional", "Standard_Global"])'
+    reason: Each VM's public IP is priced when the scale set states a Standard SKU for IPv4. The price list read states no price for a public IPv6 address, and a Basic address is priced as static or dynamic, which the scale set does not state.
+  - name: more public ips
+    when: 'attr("network_interface", []).size() > 3 || attr("network_interface[0].ip_configuration", []).size() > 3 || attr("network_interface[1].ip_configuration", []).size() > 3 || attr("network_interface[2].ip_configuration", []).size() > 3 || attr("network_interface[0].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[0].ip_configuration[2].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[0].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[1].ip_configuration[2].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[0].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[1].public_ip_address", []).size() > 0 || attr("network_interface[2].ip_configuration[2].public_ip_address", []).size() > 0'
+    reason: Only the public IP of the first IP configuration of the first network interface is priced, and this scale set states another, or more network interfaces or IP configurations than are read.
+  - name: ephemeral os disk
+    when: attr("os_disk[0].diff_disk_settings", []).size() > 0
+    reason: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
   - name: image software
     when: attr("plan", []).size() > 0
     reason: The image comes with a marketplace plan, whose publisher may bill a software charge on top of the VM's price. It is not priced.
@@ -163,7 +180,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("os_disk[0].storage_account_type") in table("kinds")'
+    when: 'attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
@@ -173,7 +190,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"]'
+    when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'
@@ -230,3 +247,13 @@ components:
       skuName: '"Ultra LRS"'
       meterName: '"Ultra LRS Reservation per vCPU Provisioned"'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * cel.bind(n, attr("sku_name").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'
+  - name: public ip
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("network_interface[0].ip_configuration[0].public_ip_address", []).size() > 0 && attr("network_interface[0].ip_configuration[0].public_ip_address[0].version", "IPv4") == "IPv4" && attr("network_interface[0].ip_configuration[0].public_ip_address[0].sku_name", "") in ["Standard_Regional", "Standard_Global"]'
+    where:
+      productName: '"IP Addresses"'
+      meterName: '(attr("network_interface[0].ip_configuration[0].public_ip_address[0].sku_name", "") == "Standard_Global" ? "Global" : "Standard") + " IPv4 Static Public IP"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'

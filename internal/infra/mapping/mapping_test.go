@@ -477,3 +477,33 @@ func TestMonthDaysCountsTheDaysOfTheMonthPriced(t *testing.T) {
 		}
 	}
 }
+
+// TestAComponentsLocationTakesThePlaceOfTheMappings prices a part where its
+// own location says, as Azure states a SQL database's licence under Global,
+// and every other part where the mapping's location says.
+func TestAComponentsLocationTakesThePlaceOfTheMappings(t *testing.T) {
+	text := testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`) + `  - name: licence
+    service: ExampleDisk
+    class: ondemand
+    category: Storage
+    unit: Hours
+    location: '"Global"'
+    where: {Kind: '"y"'}
+    quantity: "1"
+`
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744, Region: "westeurope"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parts) != 2 || parts[0].Location != "westeurope" || parts[1].Location != "Global" {
+		t.Errorf("parts %+v", parts)
+	}
+	if _, err := load(t, strings.Replace(text, `location: '"Global"'`, `location: '1'`, 1)); err == nil || !strings.Contains(err.Error(), "location") {
+		t.Errorf("a location that is not a text loaded: %v", err)
+	}
+}

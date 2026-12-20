@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
@@ -231,42 +232,135 @@ func TestAMySQLServerPaysEachVCoreOfItsSize(t *testing.T) {
 	}
 }
 
-// sqlEdit sets attributes of one resource of a golden before it is priced.
+// sqlEdit sets attributes of one resource of a golden, known, before it is
+// priced.
 func sqlEdit(address string, set map[string]any) func(change map[string]any) {
 	return func(change map[string]any) {
 		if change["address"] == address {
 			after := change["change"].(map[string]any)["after"].(map[string]any)
+			unknown, _ := change["change"].(map[string]any)["after_unknown"].(map[string]any)
 			for key, value := range set {
 				after[key] = value
+				delete(unknown, key)
 			}
 		}
 	}
 }
 
-// TestASQLDatabasePaysItsSizeAndLeavesTheHybridBenefitOut prices a vCore
-// database from its own size's price, each size its own, and with Azure
-// Hybrid Benefit leaves the compute out with its reason: the price list
-// states no price without the SQL Server licence.
-func TestASQLDatabasePaysItsSizeAndLeavesTheHybridBenefitOut(t *testing.T) {
-	const key = "azurerm_mssql_database.catalog compute"
-	prices := map[string]string{}
-	for _, sku := range []string{"GP_Gen5_2", "GP_Gen5_4", "GP_Gen5_8", "BC_Gen5_4"} {
+// TestASQLDatabasePaysItsSizeAndItsLicence prices a vCore database's
+// compute from its own size's price, each size its own, and, licence
+// included, the SQL Server licence beside it: a Global price for each
+// vCore-hour. With Azure Hybrid Benefit the compute is priced alone and the
+// licence is named as the customer's own.
+func TestASQLDatabasePaysItsSizeAndItsLicence(t *testing.T) {
+	const compute, licence = "azurerm_mssql_database.catalog compute", "azurerm_mssql_database.catalog sql licence"
+	prices, licences := map[string]string{}, map[string]string{}
+	for sku, hours := range map[string]string{"GP_Gen5_2": "1488", "GP_Gen5_4": "2976", "GP_Gen5_8": "5952", "BC_Gen5_4": "2976"} {
 		priced, _ := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.catalog", map[string]any{"sku_name": sku, "zone_redundant": false}))
-		part, ok := priced[key]
-		if !ok || part.Quantity.String() != "744" || part.Unit != "Hours" {
-			t.Fatalf("%s: %+v", sku, part)
+		part, ok := priced[compute]
+		if !ok || part.Quantity.String() != "744" || part.Unit != "Hours" || part.Region != "westeurope" {
+			t.Fatalf("%s compute: %+v", sku, part)
 		}
 		prices[sku] = part.UnitPrice.String()
+		part, ok = priced[licence]
+		if !ok || part.Quantity.String() != hours || part.Unit != "Hours" || part.Region != "Global" || part.Quality != mapping.Complete || part.UnitPrice.Sign() <= 0 {
+			t.Fatalf("%s licence: %+v", sku, part)
+		}
+		licences[sku[:2]+" "+part.UnitPrice.String()] = sku
 	}
 	if len(slices.Compact(slices.Sorted(maps.Values(prices)))) != len(prices) {
 		t.Errorf("two sizes share one price: %v", prices)
 	}
-	priced, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.catalog", map[string]any{"license_type": "BasePrice"}))
-	if _, ok := priced[key]; ok {
-		t.Error("the compute is priced with the hybrid benefit")
+	if len(licences) != 2 {
+		t.Errorf("each tier pays one licence price for each vCore: %v", licences)
 	}
-	if reason := left["azurerm_mssql_database.catalog compute with hybrid benefit"]; !strings.Contains(reason, "states no price without it") {
+	for _, license := range []any{"LicenseIncluded", nil} {
+		priced, _ := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.catalog", map[string]any{"license_type": license}))
+		if _, ok := priced[licence]; !ok {
+			t.Errorf("license_type %v: the licence is not priced", license)
+		}
+	}
+	priced, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.catalog", map[string]any{"license_type": "BasePrice"}))
+	if part, ok := priced[compute]; !ok || part.Quality != mapping.Complete {
+		t.Errorf("the compute with the hybrid benefit: %+v", part)
+	}
+	if _, ok := priced[licence]; ok {
+		t.Error("the licence is priced with the hybrid benefit")
+	}
+	if reason := left[licence]; !strings.Contains(reason, "customer's own SQL Server licence") {
 		t.Errorf("hybrid benefit named %q", reason)
+	}
+}
+
+// TestHyperscalePaysNoLicence prices a Hyperscale database's and pool's
+// compute with no licence line, with Azure Hybrid Benefit too, which names
+// the December 2023 change.
+func TestHyperscalePaysNoLicence(t *testing.T) {
+	for _, license := range []string{"LicenseIncluded", "BasePrice"} {
+		priced, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.events", map[string]any{"license_type": license}))
+		if _, ok := priced["azurerm_mssql_database.events hyperscale compute"]; !ok {
+			t.Errorf("%s: no compute", license)
+		}
+		if _, ok := priced["azurerm_mssql_database.events sql licence"]; ok {
+			t.Errorf("%s: Hyperscale pays a licence", license)
+		}
+		named := strings.Contains(left["azurerm_mssql_database.events hybrid benefit"], "since December 2023")
+		if named != (license == "BasePrice") {
+			t.Errorf("%s: hybrid benefit named %q", license, left["azurerm_mssql_database.events hybrid benefit"])
+		}
+		priced, _ = azurePriced(t, "az-sql-typical", poolEdit("HS_Gen5", license))
+		if part, ok := priced["azurerm_mssql_elasticpool.tenants hyperscale compute"]; !ok || part.Quantity.String() != "2976" {
+			t.Errorf("%s: a Hyperscale pool's compute %+v", license, part)
+		}
+		if _, ok := priced["azurerm_mssql_elasticpool.tenants sql licence"]; ok {
+			t.Errorf("%s: a Hyperscale pool pays a licence", license)
+		}
+	}
+}
+
+// TestAVCorePoolPaysItsLicence prices a General Purpose or Business
+// Critical pool's licence for each vCore-hour, and with Azure Hybrid Benefit
+// its compute alone.
+func TestAVCorePoolPaysItsLicence(t *testing.T) {
+	for _, sku := range []string{"GP_Gen5", "BC_Gen5"} {
+		priced, _ := azurePriced(t, "az-sql-typical", poolEdit(sku, "LicenseIncluded"))
+		if part, ok := priced["azurerm_mssql_elasticpool.tenants sql licence"]; !ok || part.Quantity.String() != "2976" || part.Region != "Global" {
+			t.Errorf("%s: licence %+v", sku, part)
+		}
+		priced, left := azurePriced(t, "az-sql-typical", poolEdit(sku, "BasePrice"))
+		if _, ok := priced["azurerm_mssql_elasticpool.tenants compute"]; !ok {
+			t.Errorf("%s with the hybrid benefit: no compute", sku)
+		}
+		if _, ok := priced["azurerm_mssql_elasticpool.tenants sql licence"]; ok {
+			t.Errorf("%s with the hybrid benefit: the licence is priced", sku)
+		}
+		if !strings.Contains(left["azurerm_mssql_elasticpool.tenants sql licence"], "customer's own") {
+			t.Errorf("%s: hybrid benefit named %q", sku, left["azurerm_mssql_elasticpool.tenants sql licence"])
+		}
+	}
+}
+
+// TestAZoneRedundantServerlessDatabaseNamesItsZoneRedundancy names a
+// serverless database's zone redundancy with its unit price.
+func TestAZoneRedundantServerlessDatabaseNamesItsZoneRedundancy(t *testing.T) {
+	_, left := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.reports", map[string]any{"zone_redundant": true}))
+	if reason := left["azurerm_mssql_database.reports serverless zone redundancy"]; !strings.Contains(reason, "the price is USD") || !strings.Contains(reason, "per unit Hours") {
+		t.Errorf("serverless zone redundancy named %q", reason)
+	}
+	_, left = azurePriced(t, "az-sql-typical", nil)
+	if reason, ok := left["azurerm_mssql_database.reports serverless zone redundancy"]; ok {
+		t.Errorf("named without zone redundancy: %q", reason)
+	}
+}
+
+// poolEdit sets the tenants pool's sku name and licence type.
+func poolEdit(sku, license string) func(change map[string]any) {
+	return func(change map[string]any) {
+		if change["address"] == "azurerm_mssql_elasticpool.tenants" {
+			after := change["change"].(map[string]any)["after"].(map[string]any)
+			after["license_type"] = license
+			after["sku"].([]any)[0].(map[string]any)["name"] = sku
+		}
 	}
 }
 
@@ -368,5 +462,93 @@ func TestABlobAccountPaysEachCapacityTierAndAShareItsAccountsRedundancy(t *testi
 	}
 	if got := priced["azurerm_storage_share.team capacity"].SkuPriceID; !strings.Contains(got, "/GRS Data Stored/") {
 		t.Errorf("a share of an RA-GRS account is priced from %q", got)
+	}
+}
+
+// jobsEdit changes the after state of the orchestrated scale set of
+// az-vmss-typical, and marks the attributes it names known.
+func jobsEdit(edit func(after map[string]any), known ...string) func(change map[string]any) {
+	return func(change map[string]any) {
+		if change["address"] == "azurerm_orchestrated_virtual_machine_scale_set.jobs" {
+			edit(change["change"].(map[string]any)["after"].(map[string]any))
+			unknown, _ := change["change"].(map[string]any)["after_unknown"].(map[string]any)
+			for _, key := range known {
+				delete(unknown, key)
+			}
+		}
+	}
+}
+
+// publicIP answers the public_ip_address block of the first IP
+// configuration of the first network interface of a scale set's after state.
+func publicIP(after map[string]any) map[string]any {
+	nic := after["network_interface"].([]any)[0].(map[string]any)
+	config := nic["ip_configuration"].([]any)[0].(map[string]any)
+	return config["public_ip_address"].([]any)[0].(map[string]any)
+}
+
+// TestAnOrchestratedScaleSetsEphemeralOSDiskIsNotAManagedDisk names an
+// orchestrated scale set's ephemeral OS disk and prices no managed disk for
+// it, as for the other scale sets and VMs.
+func TestAnOrchestratedScaleSetsEphemeralOSDiskIsNotAManagedDisk(t *testing.T) {
+	priced, left := azurePriced(t, "az-vmss-typical", jobsEdit(func(after map[string]any) {
+		disk := after["os_disk"].([]any)[0].(map[string]any)
+		disk["storage_account_type"] = "Standard_LRS"
+		disk["diff_disk_settings"] = []any{map[string]any{"option": "Local", "placement": "ResourceDisk"}}
+	}))
+	for _, component := range []string{"os disk", "os disk transactions"} {
+		if part, ok := priced["azurerm_orchestrated_virtual_machine_scale_set.jobs "+component]; ok {
+			t.Errorf("an ephemeral OS disk priced as %s: %+v", component, part)
+		}
+	}
+	if reason := left["azurerm_orchestrated_virtual_machine_scale_set.jobs ephemeral os disk"]; !strings.Contains(reason, "not priced as a managed disk") {
+		t.Errorf("ephemeral OS disk named %q", reason)
+	}
+	priced, left = azurePriced(t, "az-vmss-typical", nil)
+	if _, ok := priced["azurerm_orchestrated_virtual_machine_scale_set.jobs os disk"]; !ok {
+		t.Error("a managed OS disk is not priced")
+	}
+	if reason, ok := left["azurerm_orchestrated_virtual_machine_scale_set.jobs ephemeral os disk"]; ok {
+		t.Errorf("a managed OS disk named ephemeral: %q", reason)
+	}
+}
+
+// TestAScaleSetsPublicIPIsPricedWhenItsSKUIsStated prices each VM's public
+// IP of an orchestrated scale set that states a Standard IPv4 SKU, and names
+// the public IP of any other.
+func TestAScaleSetsPublicIPIsPricedWhenItsSKUIsStated(t *testing.T) {
+	const key = "azurerm_orchestrated_virtual_machine_scale_set.jobs public ip"
+	for sku, meter := range map[string]string{"Standard_Regional": "/Standard IPv4 Static Public IP/", "Standard_Global": "/Global IPv4 Static Public IP/"} {
+		priced, _ := azurePriced(t, "az-vmss-typical", jobsEdit(func(after map[string]any) { publicIP(after)["sku_name"] = sku }))
+		part, ok := priced[key]
+		if !ok || part.Quantity.String() != "1488" || part.Unit != "Hours" || !strings.Contains(part.SkuPriceID, meter) {
+			t.Errorf("%s: %+v", sku, part)
+		}
+	}
+	for name, edit := range map[string]func(after map[string]any){
+		"basic": func(after map[string]any) { publicIP(after)["sku_name"] = "Basic_Regional" },
+		"ipv6":  func(after map[string]any) { publicIP(after)["version"] = "IPv6" },
+		"unset": func(after map[string]any) { delete(publicIP(after), "sku_name") },
+	} {
+		priced, left := azurePriced(t, "az-vmss-typical", jobsEdit(edit))
+		if part, ok := priced[key]; ok {
+			t.Errorf("%s: priced %+v", name, part)
+		}
+		if !strings.Contains(left[key], "Standard SKU for IPv4") {
+			t.Errorf("%s: named %q", name, left[key])
+		}
+	}
+	priced, left := azurePriced(t, "az-vmss-typical", jobsEdit(func(after map[string]any) {
+		nic := after["network_interface"].([]any)[0].(map[string]any)
+		nic["ip_configuration"] = append(nic["ip_configuration"].([]any), map[string]any{"name": "second", "public_ip_address": []any{map[string]any{"name": "second"}}})
+	}))
+	if _, ok := priced[key]; !ok {
+		t.Error("a second IP configuration takes the first public IP's price away")
+	}
+	if !strings.Contains(left["azurerm_orchestrated_virtual_machine_scale_set.jobs more public ips"], "Only the public IP of the first") {
+		t.Errorf("a second public IP named %q", left["azurerm_orchestrated_virtual_machine_scale_set.jobs more public ips"])
+	}
+	if !strings.Contains(left["azurerm_linux_virtual_machine_scale_set.cache public ip"], "does not state the IP's SKU") {
+		t.Errorf("a uniform scale set's public IP named %q", left["azurerm_linux_virtual_machine_scale_set.cache public ip"])
 	}
 }

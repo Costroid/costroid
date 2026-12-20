@@ -1,7 +1,8 @@
-month 2026-12, 744 hours; before 0, after 2487.394816
+month 2026-12, 744 hours; before 0, after 2498.584576
 azurerm_linux_virtual_machine_scale_set.cache
   after compute: 1488 Hours x 0.35296 USD = 525.20448 USD, da21186f-6b71-455c-8b86-f5f549f547a9/DZH05BFC1D21/6327/D4ds v5/Consumption/0 in westeurope, complete
   left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out public ip: Each VM of the scale set takes a public IP of its own, and the scale set does not state the IP's SKU, so it is not priced.
   left out ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
 azurerm_linux_virtual_machine_scale_set.workers
   after compute: 2232 Hours x 0.14672 USD = 327.47904 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 3: an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum
@@ -14,6 +15,7 @@ azurerm_orchestrated_virtual_machine_scale_set.jobs
   after compute: 1488 Hours x 0.29344 USD = 436.63872 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, complete
   after os disk: 2 Months x 15.776 USD = 31.552 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
   after ultra disk compatibility: 5952 Hours x 0.006448 USD = 38.378496 USD, 151fd510-8811-4940-8158-32251f2d5654/DZH99D180F96/7EB0/Ultra LRS Reservation per vCPU Provisioned/Consumption/0 in westeurope, complete
+  after public ip: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
   left out data transfer: Data transfer depends on traffic the plan does not state.
 azurerm_resource_group.main
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet

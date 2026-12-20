@@ -239,10 +239,14 @@ type Component struct {
 	// instance of class db.m7i.large", for the sentence that says a
 	// location's price list sells none.
 	Unsold string `yaml:"unsold"`
+	// Location, a CEL text, is where this part's price is, in place of the
+	// mapping's: Azure states a SQL database's compute in its region and the
+	// SQL Server licence on it under Global.
+	Location string `yaml:"location"`
 
-	when, quantity, unsold        cel.Program
-	where, whereEnds, whereStarts map[string]cel.Program
-	whereEnding, whereNotEnding   map[string]cel.Program
+	when, quantity, unsold, location cel.Program
+	where, whereEnds, whereStarts    map[string]cel.Program
+	whereEnding, whereNotEnding      map[string]cel.Program
 	// alone is the usage key the quantity is on its own, empty when the
 	// quantity is any other expression.
 	alone string
@@ -459,6 +463,11 @@ func parse(file string, text []byte, schema schemaFile) (*Mapping, error) {
 		if c.When != "" {
 			if c.when, err = compile(env, c.When, cel.BoolType); err != nil {
 				return nil, fail("%s: %v", what("when"), err)
+			}
+		}
+		if c.Location != "" {
+			if c.location, err = compile(env, c.Location, cel.StringType); err != nil {
+				return nil, fail("%s: %v", what("location"), err)
 			}
 		}
 		c.where, c.whereEnds, c.whereStarts = map[string]cel.Program{}, map[string]cel.Program{}, map[string]cel.Program{}
@@ -1722,7 +1731,11 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 				continue
 			}
 		}
-		out, ok, err := run(m.location)
+		location := m.location
+		if c.location != nil {
+			location = c.location
+		}
+		out, ok, err := run(location)
 		if err != nil {
 			return nil, err
 		}

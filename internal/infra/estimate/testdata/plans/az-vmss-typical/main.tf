@@ -127,7 +127,8 @@ resource "azurerm_monitor_autoscale_setting" "workers" {
 }
 
 # An orchestrated scale set of one size that can take Ultra Disks and has
-# none: the reservation charge for each vCPU of each VM.
+# none: the reservation charge for each vCPU of each VM. Each VM takes a
+# Standard public IP of its own.
 resource "azurerm_orchestrated_virtual_machine_scale_set" "jobs" {
   name                        = "jobs"
   resource_group_name         = azurerm_resource_group.main.name
@@ -169,11 +170,17 @@ resource "azurerm_orchestrated_virtual_machine_scale_set" "jobs" {
       name      = "internal"
       primary   = true
       subnet_id = local.subnet
+
+      public_ip_address {
+        name     = "jobs"
+        sku_name = "Standard_Regional"
+      }
     }
   }
 }
 
-# An ephemeral OS disk is kept on the VM's own storage.
+# An ephemeral OS disk is kept on the VM's own storage. Each VM takes a
+# public IP of its own, whose SKU a scale set of this type does not state.
 resource "azurerm_linux_virtual_machine_scale_set" "cache" {
   name                = "cache"
   resource_group_name = azurerm_resource_group.main.name
@@ -196,7 +203,8 @@ resource "azurerm_linux_virtual_machine_scale_set" "cache" {
     caching              = "ReadOnly"
     storage_account_type = "Standard_LRS"
     diff_disk_settings {
-      option = "Local"
+      option    = "Local"
+      placement = "ResourceDisk"
     }
   }
 
@@ -207,6 +215,10 @@ resource "azurerm_linux_virtual_machine_scale_set" "cache" {
       name      = "internal"
       primary   = true
       subnet_id = local.subnet
+
+      public_ip_address {
+        name = "cache"
+      }
     }
   }
 }
