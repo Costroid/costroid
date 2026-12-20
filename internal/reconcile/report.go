@@ -140,11 +140,11 @@ type Range struct {
 func ParseRange(from, to string) (Range, error) {
 	first, err := time.Parse(dayLayout, from)
 	if err != nil {
-		return Range{}, fmt.Errorf("reconcile: from day: %w", err)
+		return Range{}, fmt.Errorf("reconcile: from day %q must read like 2026-11-04", from)
 	}
 	last, err := time.Parse(dayLayout, to)
 	if err != nil {
-		return Range{}, fmt.Errorf("reconcile: to day: %w", err)
+		return Range{}, fmt.Errorf("reconcile: to day %q must read like 2026-11-04", to)
 	}
 	if last.Before(first) {
 		return Range{}, fmt.Errorf("reconcile: to day %s is before from day %s", to, from)
