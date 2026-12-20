@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -106,6 +107,9 @@ func ended(resource Resource) Priced {
 
 func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes focusfile.Notes) focus.Row {
 	notes.Priced = &focusfile.Priced{BundleID: r.BundleID, ManifestSHA256: r.ManifestSHA256, Quality: part.Quality.String()}
+	if part.Spot && !r.GoogleFrom.IsZero() {
+		notes.SpotRead = r.GoogleFrom.Format(time.DateOnly)
+	}
 	row := focusfile.Estimate{
 		Figure: part.Cost, Currency: currency, Start: r.Start, End: r.End,
 		Description:    describe(address, notes, part.Reasons),

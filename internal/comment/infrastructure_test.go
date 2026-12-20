@@ -334,3 +334,36 @@ func TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence(t *testing.T) {
 		}
 	}
 }
+
+// TestASpotLineSaysTheDayItsPriceWasRead renders a row priced from a Spot
+// price: the line itself names the day the price was read and says the
+// provider may change it, and a row without the note says nothing of Spot.
+func TestASpotLineSaysTheDayItsPriceWasRead(t *testing.T) {
+	agent, err := os.ReadFile(goldenRowsFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := estimateLines(t, twoCurrencies)
+	const batch = `"ChargeDescription":"resource name google_compute_instance.batch`
+	if !strings.Contains(lines, batch) {
+		t.Fatalf("the rows name no batch VM:\n%s", lines)
+	}
+	spot := strings.Replace(lines, batch, batch+"; Spot price read on 2026-12-15, which the provider may change any day", 1)
+	ledger, err := ReadRows(strings.NewReader(string(agent) + spot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := realInput(t)
+	input.Ledger = withoutCache(ledger)
+	body, err := Comment(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "| `google_compute_instance.batch` | `Compute Engine`, a Spot price read on 2026-12-15, which the provider may change any day | 2026-12 | USD 1000.00 |"
+	if !strings.Contains(body, want) {
+		t.Errorf("the comment lacks %q:\n%s", want, body)
+	}
+	if strings.Count(body, "Spot") != 1 {
+		t.Errorf("the comment names Spot %d times, and only the batch VM's line is Spot:\n%s", strings.Count(body, "Spot"), body)
+	}
+}

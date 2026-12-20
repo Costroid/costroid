@@ -75,6 +75,7 @@ import (
 	"cel.dev/cel-go/common/operators"
 	"cel.dev/cel-go/common/types"
 	"cel.dev/cel-go/common/types/ref"
+	"cel.dev/cel-go/common/types/traits"
 	"cel.dev/cel-go/ext"
 	"cel.dev/cel-go/parser"
 	"go.yaml.in/yaml/v3"
@@ -189,8 +190,19 @@ type NotPriced struct {
 	// a resource whose every other part is left out is not unsupported: the
 	// estimate names the part with its reason and no price.
 	Elsewhere bool `yaml:"elsewhere"`
+	// Note says the entry is not a part of the cost but a fact about the
+	// price shown, as a discount the provider may give that the estimate
+	// does not take off: the estimate names it beside the resource and does
+	// not count it as left out.
+	Note bool `yaml:"note"`
+	// PricedOn, a CEL text, is the address of the resource that prices a
+	// part priced elsewhere, as first_in_region() or
+	// referrer("google_compute_instance", "network_interface[].access_config[].nat_ip"),
+	// so the estimate names it. An empty text, or one the plan cannot
+	// tell, leaves the reason to say it.
+	PricedOn string `yaml:"priced_on"`
 
-	when cel.Program
+	when, pricedOn cel.Program
 }
 
 // Component is one part of a resource's cost: one price, picked by its
@@ -517,6 +529,17 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 			return nil, fail("not_priced %q needs a name of its own, in lower-case words, and a reason", entry.Name)
 		}
 		notPriced[entry.Name] = true
+		if entry.Note && entry.Elsewhere {
+			return nil, fail("not_priced %s is a note, and a note is not priced elsewhere", entry.Name)
+		}
+		if entry.PricedOn != "" {
+			if !entry.Elsewhere {
+				return nil, fail("not_priced %s names the resource it is priced on, and is not priced elsewhere", entry.Name)
+			}
+			if entry.pricedOn, err = compile(env, entry.PricedOn, cel.StringType); err != nil {
+				return nil, fail("not_priced %s, priced_on: %v", entry.Name, err)
+			}
+		}
 		if entry.When != "" {
 			if entry.when, err = compile(env, entry.When, cel.BoolType); err != nil {
 				return nil, fail("not_priced %s, when: %v", entry.Name, err)
@@ -631,6 +654,10 @@ const (
 	// for a price the first few of a project share, as Google prices up to
 	// five forwarding rules of a region as one.
 	rankFunction = "rank_in_region"
+	// first_in_region() is the address of the first of those resources, the
+	// one rank_in_region() answers 1 for, for the reason of a part the first
+	// prices for the others.
+	firstFunction = "first_in_region"
 	// numbers(text, separator) is the words of the text, split at the
 	// separator, that are whole numbers, as ints in order: numbers of
 	// "n2-custom-4-20480-ext" and "-" is [4, 20480]. A program reads the
@@ -667,9 +694,17 @@ const (
 	// location_of_subnets of the resource the path refers to.
 	subnetsViaFunction = "location_of_subnets_via"
 	// ref_attr(path, type, attribute, default) reads an attribute of the
-	// resource the path refers to.
+	// resource the path refers to: a text, a whole number, a bool or a list,
+	// by the attribute's kind.
 	refAttrFunction = "ref_attr"
 	refText         = "ref_attr_text"
+	refNumber       = "ref_attr_number"
+	refBool         = "ref_attr_bool"
+	refList         = "ref_attr_list"
+	// ref_count(path, type) counts the plan's resources of the type that the
+	// attribute's references name, as a NAT gateway's addresses in nat_ips.
+	refCountFunction = "ref_count"
+	refCountNumber   = "ref_count_number"
 	// known(path) says whether the plan knows an attribute.
 	knownFunction = "known"
 	// configured(path) says whether the configuration sets an attribute.
@@ -683,6 +718,11 @@ const (
 	// attribute at path refers to this one, as a load balancer's rules.
 	referredByFunction = "referred_by"
 	referredByCount    = "referred_by_count"
+	// referrer(type, path) is the address of the first, in address order, of
+	// the plan's resources of the type whose attribute at path refers to
+	// this one, or "" when there is none or the plan does not tell.
+	referrerFunction = "referrer"
+	referrerAddress  = "referrer_address"
 	// referrer_attr(type, path, attribute, default) reads an attribute of the
 	// one resource of the type whose attribute at path refers to this one,
 	// as a scale set reads the minimum count of the autoscale setting that
@@ -756,8 +796,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
-			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema)),
-			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema)),
+			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
+			cel.GlobalMacro(referredByFunction, 2, referredByMacro(schema, referredByFunction, referredByCount)),
+			cel.GlobalMacro(referredByFunction, 3, referredByMacro(schema, referredByFunction, referredByCount)),
+			cel.GlobalMacro(referrerFunction, 2, referredByMacro(schema, referrerFunction, referrerAddress)),
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
@@ -765,8 +807,23 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Function(refText,
 			cel.Overload("ref_attr_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("ref_attr_text_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(refNumber,
+			cel.Overload("ref_attr_number_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
+			cel.Overload("ref_attr_number_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(refBool,
+			cel.Overload("ref_attr_bool_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding()),
+			cel.Overload("ref_attr_bool_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.BoolType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(refList,
+			cel.Overload("ref_attr_list_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.DynType), cel.LateFunctionBinding()),
+			cel.Overload("ref_attr_list_path_type_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.ListType(cel.DynType)}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
+		cel.Function(refCountNumber,
+			cel.Overload("ref_count_number_path_type", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(configuredSet,
 			cel.Overload("configured_set_name", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(referrerAddress,
+			cel.Overload("referrer_address_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(firstFunction,
+			cel.Overload("first_in_region", nil, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referredByCount,
 			cel.Overload("referred_by_count_type_path", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
 			cel.Overload("referred_by_count_type_path_default", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding())),
@@ -1060,9 +1117,9 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	return path, other, nil
 }
 
-// refAttrMacro turns ref_attr(path, type, attribute, default) into
-// ref_attr_text, checking the attribute against the other type's schema. It
-// reads texts only.
+// refAttrMacro turns ref_attr(path, type, attribute, default) into the
+// function for the attribute's kind in the other type's schema: a text, a
+// whole number, true or false, or a list.
 func refAttrMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
 		_, other, err := referenceOf(eh, schema, paths, refAttrFunction, args)
@@ -1073,10 +1130,41 @@ func refAttrMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 		if err != nil {
 			return nil, err
 		}
-		if schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")] != "string" {
-			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s", attribute, other))
+		switch schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")] {
+		case "string":
+			return eh.NewCall(refText, args...), nil
+		case "number":
+			return eh.NewCall(refNumber, args...), nil
+		case "bool":
+			return eh.NewCall(refBool, args...), nil
+		case "list":
+			return eh.NewCall(refList, args...), nil
 		}
-		return eh.NewCall(refText, args...), nil
+		return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no text, number, bool or list attribute %s of %s", attribute, other))
+	}
+}
+
+// refCountMacro turns ref_count(path, type) into the count of the plan's
+// resources of the type the attribute's references name, checking that
+// the attribute is a text or a list the resource's schema defines and that
+// schema.json holds the type.
+func refCountMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, refCountFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind := paths[indexes.ReplaceAllString(path, "[]")]; kind != "string" && kind != "list" {
+			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("the provider's schema defines no text or list attribute %s that refers to resources", path))
+		}
+		other, err := literal(eh, refCountFunction, args[1:])
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := schema.Types[other]; !ok {
+			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
+		}
+		return eh.NewCall(refCountNumber, args...), nil
 	}
 }
 
@@ -1098,11 +1186,12 @@ func configuredMacro(paths map[string]string) cel.MacroFactory {
 }
 
 // referredByMacro turns referred_by(type, path) into the count of the
-// plan's resources of the type that refer to this one, checking that the
-// type's schema holds a text attribute at the path.
-func referredByMacro(schema schemaFile) cel.MacroFactory {
+// plan's resources of the type that refer to this one, and referrer(type,
+// path) into the address of the first, checking that the type's schema
+// holds a text attribute at the path.
+func referredByMacro(schema schemaFile, function, call string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		other, err := literal(eh, referredByFunction, args)
+		other, err := literal(eh, function, args)
 		if err != nil {
 			return nil, err
 		}
@@ -1110,14 +1199,17 @@ func referredByMacro(schema schemaFile) cel.MacroFactory {
 		if !ok {
 			return nil, eh.NewError(args[0].ID(), fmt.Sprintf("schema.json holds no type %s: add it to scripts/infra-schema.sh", other))
 		}
-		path, err := literal(eh, referredByFunction, args[1:])
+		path, err := literal(eh, function, args[1:])
 		if err != nil {
 			return nil, err
 		}
-		if resource.Paths[path] != "string" {
+		// A path that ends in [] is a list of texts, each of which may refer
+		// to a resource, as a NAT gateway's nat_ips.
+		list, isList := strings.CutSuffix(path, "[]")
+		if !(resource.Paths[path] == "string" || isList && !strings.ContainsAny(list, ".[") && resource.Paths[list] == "list") {
 			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
 		}
-		return eh.NewCall(referredByCount, args...), nil
+		return eh.NewCall(call, args...), nil
 	}
 }
 
@@ -1173,8 +1265,8 @@ func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory 
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := schema.Types[other].Paths[attribute]; !ok || strings.ContainsAny(attribute, ".[") {
-			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no top-level attribute %s of %s", attribute, other))
+		if _, ok := schema.Types[other].Paths[indexes.ReplaceAllString(attribute, "[]")]; !ok {
+			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no attribute %s of %s", attribute, other))
 		}
 		return eh.NewCall(refStateText, args...), nil
 	}
@@ -1285,6 +1377,9 @@ type Input struct {
 	// type in its region on the side priced, counted from 1 in address
 	// order, which rank_in_region() answers.
 	Rank int
+	// First is the address of the resource whose rank is 1, which
+	// first_in_region() answers.
+	First string
 	// HasLocalZone says the prices hold a Local Zone of a region, so a zone
 	// the plan does not know could change the price.
 	HasLocalZone func(region string) bool
@@ -1312,6 +1407,13 @@ type Input struct {
 	// refers to this one, on the side priced, and whether the plan tells
 	// each reference.
 	Referrers func(resourceType, path string) ([]plan.Object, bool)
+	// ReferrerAddresses answers the addresses of those resources, which
+	// referrer() reads.
+	ReferrerAddresses func(resourceType, path string) ([]string, bool)
+	// RefCount counts the plan's resources of a type that the references of
+	// the attribute at path name, which ref_count() answers: 0 when the plan
+	// does not resolve them.
+	RefCount func(path, resourceType string) int
 }
 
 // Value is a usage value: a number or a text, and where it was stated.
@@ -1416,6 +1518,19 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		rankFunction: func(string, ...ref.Val) ref.Val {
 			return types.Int(max(e.in.Rank, 1))
 		},
+		firstFunction: func(string, ...ref.Val) ref.Val {
+			return types.String(e.in.First)
+		},
+		referrerAddress: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.ReferrerAddresses == nil {
+				return types.String("")
+			}
+			found, known := e.in.ReferrerAddresses(string(args[0].(types.String)), string(args[1].(types.String)))
+			if !known || len(found) == 0 {
+				return types.String("")
+			}
+			return types.String(slices.Min(found))
+		},
 		referrerText:   e.referrerAttr,
 		referrerNumber: e.referrerAttr,
 		atFunction: func(string, ...ref.Val) ref.Val {
@@ -1437,7 +1552,16 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.Int(len(slices.Compact(slices.Sorted(slices.Values(zones)))))
 		},
-		refText: e.refAttr,
+		refText:   e.refAttr,
+		refNumber: e.refAttr,
+		refBool:   e.refAttr,
+		refList:   e.refAttr,
+		refCountNumber: func(_ string, args ...ref.Val) ref.Val {
+			if e.in.RefCount == nil {
+				return types.Int(0)
+			}
+			return types.Int(e.in.RefCount(string(args[0].(types.String)), string(args[1].(types.String))))
+		},
 		configuredSet: func(_ string, args ...ref.Val) ref.Val {
 			return types.Bool(e.in.Configured != nil && e.in.Configured(string(args[0].(types.String))))
 		},
@@ -1476,6 +1600,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			switch {
 			case err == nil && value.State == plan.Known && value.Raw != nil:
 				return types.String("known")
+			case err == nil && value.State == plan.Unknown && strings.ContainsAny(attribute, ".["):
+				// A configuration states no nested attribute apart from its
+				// block, so one not known until apply is unknown.
+				return types.String("unknown")
 			case err == nil && value.State == plan.Unknown && e.in.RefConfigured != nil && e.in.RefConfigured(path, other, attribute):
 				return types.String("unknown")
 			}
@@ -1564,7 +1692,7 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 // attribute that resource does not know, gives the default, at
 // defaulted_attribute, and with no default leaves the part unpriced: never a
 // guess.
-func (e *evaluation) refAttr(_ string, args ...ref.Val) ref.Val {
+func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 	path, other, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
 	var why string
 	if e.in.Referenced == nil {
@@ -1579,10 +1707,15 @@ func (e *evaluation) refAttr(_ string, args ...ref.Val) ref.Val {
 			return errStop
 		case value.State == plan.Known && value.Raw != nil:
 			e.sensitive = e.sensitive || value.Sensitive
-			if text, isText := value.Raw.(string); isText {
-				return types.String(text)
+			got, kind := native(value.Raw), refKind(function)
+			if types.IsError(got) {
+				e.failed = fmt.Sprintf("%s of the %s that %s refers to: %v", attribute, other, path, got)
+				return errStop
 			}
-			e.failed = fmt.Sprintf("%s of the %s that %s refers to is not a text", attribute, other, path)
+			if _, isList := got.(traits.Lister); got.Type() == kind.is || kind.is == types.ListType && isList {
+				return got
+			}
+			e.failed = fmt.Sprintf("%s of the %s that %s refers to is not %s", attribute, other, path, kind.name)
 			return errStop
 		case value.State == plan.Unknown:
 			why = fmt.Sprintf("%s of the %s that %s refers to is not known until apply", attribute, other, path)
@@ -1596,6 +1729,31 @@ func (e *evaluation) refAttr(_ string, args ...ref.Val) ref.Val {
 	}
 	e.degrade(DefaultedAttribute, fmt.Sprintf("%s, so %s defaulted to %s", why, attribute, written(args[3])))
 	return args[3]
+}
+
+// refKinds are the kinds ref_attr reads, by the function the macro turns it
+// into: the CEL type of the value and its name in a reason.
+var refKinds = map[string]struct {
+	is   ref.Type
+	name string
+}{
+	refText:   {types.StringType, "a text"},
+	refNumber: {types.IntType, "a whole number"},
+	refBool:   {types.BoolType, "true or false"},
+	refList:   {types.ListType, "a list"},
+}
+
+// refKind is the kind of the ref_attr function an overload of it names.
+func refKind(overload string) struct {
+	is   ref.Type
+	name string
+} {
+	for _, function := range []string{refNumber, refBool, refList} {
+		if strings.HasPrefix(overload, function) {
+			return refKinds[function]
+		}
+	}
+	return refKinds[refText]
 }
 
 // referrerAttr answers an attribute of the one resource of a type whose
@@ -1946,6 +2104,11 @@ type Unpriced struct {
 	Name, Reason string
 	// Elsewhere says another resource of the plan prices the part.
 	Elsewhere bool
+	// Note says the entry is a fact about the price, not a part of the cost.
+	Note bool
+	// On is the address of the resource that prices a part priced
+	// elsewhere, when the mapping and the plan tell it.
+	On string
 }
 
 // Unpriced answers the parts the mapping does not price that the resource
@@ -1965,7 +2128,18 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 				continue
 			}
 		}
-		out = append(out, Unpriced{Name: entry.Name, Reason: entry.Reason, Elsewhere: entry.Elsewhere})
+		u := Unpriced{Name: entry.Name, Reason: entry.Reason, Elsewhere: entry.Elsewhere, Note: entry.Note}
+		if entry.pricedOn != nil {
+			e := &evaluation{in: in, m: m}
+			vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+			if err != nil {
+				return nil, err
+			}
+			if on, _, err := entry.pricedOn.Eval(vars); err == nil && e.failed == "" && e.notSet == "" {
+				u.On, _ = on.Value().(string)
+			}
+		}
+		out = append(out, u)
 	}
 	return out, nil
 }

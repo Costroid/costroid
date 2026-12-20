@@ -61,6 +61,10 @@ type Result struct {
 	// GoogleRegions and GoogleServices are the regions and services of the
 	// bundle's Google prices, which the command that builds them again names.
 	GoogleRegions, GoogleServices []string
+	// GoogleWithOthers says the bundle holds other providers' prices beside
+	// Google's, as one prices build --for-plan wrote for a plan of several,
+	// so the command that builds it again builds them all.
+	GoogleWithOthers bool
 
 	// ranks keeps the sorted addresses of each group rank counts among.
 	ranks map[rankKey][]string
@@ -86,11 +90,11 @@ type Resource struct {
 }
 
 // Missed counts the parts left out of the resource's figure, leaving aside
-// those another resource of the plan prices.
+// those another resource of the plan prices and the notes.
 func (r Resource) Missed() int {
 	n := 0
 	for _, left := range r.LeftOut {
-		if !left.Elsewhere {
+		if !left.Elsewhere && !left.Note {
 			n++
 		}
 	}
@@ -106,6 +110,9 @@ type Priced struct {
 	UnitPrice, Quantity, Cost decimal.Decimal
 	Quality                   mapping.Quality
 	Reasons                   []string
+	// Spot says the price is a Spot price, which the provider may change on
+	// any day.
+	Spot bool
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
@@ -120,6 +127,13 @@ type LeftOut struct {
 	// Elsewhere says another resource of the plan prices the part, as the
 	// node group prices the nodes of its node template.
 	Elsewhere bool
+	// Note says the entry is no part of the cost but a fact about the price
+	// shown, as a discount the provider may give and the estimate does not
+	// take off. It is not counted as left out.
+	Note bool
+	// On is the address of the resource that prices a part priced
+	// elsewhere, when the mapping and the plan tell it.
+	On string
 
 	// starts is when the part's price starts, when the moment priced is
 	// before it.
@@ -168,6 +182,7 @@ func Run(o Options) (*Result, error) {
 	}
 	if google {
 		r.GoogleFrom, r.GoogleRegions, r.GoogleServices = googleRead(o.Bundle.Manifest)
+		r.GoogleWithOthers = strings.Contains(o.Bundle.Manifest.Request.Provider, ",")
 		if !r.GoogleFrom.IsZero() && planned.After(r.GoogleFrom) {
 			r.GoogleAge = int(planned.Sub(r.GoogleFrom) / (24 * time.Hour))
 		}
@@ -198,7 +213,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			return out, nil
 		}
 		in := input(o.Plan, o.Usage, resource, side.object, side.after, region, r.Hours, o.At)
-		in.Rank = r.rank(o.Plan, resource, region, side.after)
+		in.Rank, in.First = r.rank(o.Plan, resource, region, side.after)
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
@@ -235,17 +250,22 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 				return Resource{}, err
 			}
 			for _, u := range unpriced {
-				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere})
+				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
 			}
 		}
 	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has
 	// no row of its own.
+	// A note is no part of the cost, so it neither makes a resource
+	// unsupported nor stands among the reasons.
 	elsewhere := slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return left.Elsewhere })
-	if !resource.Deletes() && len(out.After) == 0 && len(out.LeftOut) > 0 && !elsewhere {
+	if !resource.Deletes() && len(out.After) == 0 && out.Missed() > 0 && !elsewhere {
 		var reasons []string
 		for _, left := range out.LeftOut {
+			if left.Note {
+				continue
+			}
 			// A reason that ends a sentence loses its full stop here, so
 			// the list does not read ".;".
 			reasons = append(reasons, left.Component+": "+strings.TrimSuffix(left.Reason, "."))
@@ -286,6 +306,12 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		},
 		Referrers: func(resourceType, path string) ([]plan.Object, bool) {
 			return p.Referrers(resource, resourceType, path, after)
+		},
+		ReferrerAddresses: func(resourceType, path string) ([]string, bool) {
+			return p.ReferrerAddresses(resource, resourceType, path, after)
+		},
+		RefCount: func(path, resourceType string) int {
+			return p.RefCount(resource, path, resourceType)
 		},
 	}
 }
@@ -359,7 +385,7 @@ type rankKey struct {
 // in address order. The addresses of each such group are found once and
 // kept, so a plan of thousands of resources of one type is read once for
 // them, not once for each.
-func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool) int {
+func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after bool) (int, string) {
 	key := rankKey{resource.Type, providers[resource.Provider], region, after}
 	addresses, found := r.ranks[key]
 	if !found {
@@ -383,9 +409,9 @@ func (r *Result) rank(p *plan.Plan, resource plan.Resource, region string, after
 	}
 	n, in := slices.BinarySearch(addresses, resource.Address)
 	if !in {
-		return 0
+		return 0, ""
 	}
-	return n + 1
+	return n + 1, addresses[0]
 }
 
 // knownText answers a top-level text attribute the plan knows, or "".
@@ -478,8 +504,18 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		Component: part.Component, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
-		Quality: part.Quality, Reasons: part.Reasons,
+		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row),
 	}, nil
+}
+
+// spot says a price is a Spot price: one of Google's whose usage type is
+// Preemptible, which Google may change on any day.
+func spot(provider string, row prices.Row) bool {
+	if provider != "google" {
+		return false
+	}
+	var terms map[string]any
+	return json.Unmarshal([]byte(row.TermAttributes), &terms) == nil && terms["usageType"] == "Preemptible"
 }
 
 // queryOf is the query that asks for a part's price, or why none can be
@@ -532,7 +568,10 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		// text, as Google names a storage class's price and its early
 		// deletion's alike but for " (Early Delete)" at the end.
 		end, notEnd := part.WhereEnding[key], part.WhereNotEnding[key]
-		matches := slices.DeleteFunc(starting(values, start), func(v string) bool {
+		// Google writes one word of a SKU's name in either case from one
+		// region to the next, as "RAM" and "Ram", so its names start alike
+		// in any case.
+		matches := slices.DeleteFunc(starting(values, start, provider == "google"), func(v string) bool {
 			return !strings.HasSuffix(v, end) || notEnd != "" && strings.HasSuffix(v, notEnd)
 		})
 		if len(matches) == 0 && part.Unsold != "" {
@@ -660,14 +699,19 @@ func ending(values []string, suffix string) []string {
 }
 
 // starting answers the values that are start, or start with it after one
-// word and a hyphen: the location's prefix, as EUC1- or IST1-.
-func starting(values []string, start string) []string {
+// word and a hyphen: the location's prefix, as EUC1- or IST1-. With
+// anyCase, a value starts so in upper or lower case alike.
+func starting(values []string, start string, anyCase bool) []string {
+	prefix := strings.HasPrefix
+	if anyCase {
+		prefix = func(v, start string) bool { return len(v) >= len(start) && strings.EqualFold(v[:len(start)], start) }
+	}
 	return slices.DeleteFunc(values, func(v string) bool {
-		if strings.HasPrefix(v, start) {
+		if prefix(v, start) {
 			return false
 		}
 		_, rest, cut := strings.Cut(v, "-")
-		return !cut || !strings.HasPrefix(rest, start)
+		return !cut || !prefix(rest, start)
 	})
 }
 

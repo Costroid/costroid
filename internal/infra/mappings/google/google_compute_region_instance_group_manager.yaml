@@ -1,0 +1,199 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_region_instance_group_manager
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-20
+    for: a VM is priced by its vCPUs and its memory, each at the price of its series, and f1-micro and g1-small each at a price of their own
+    quote: 'f1-micro 0.2 0.60 GiB ... g1-small 0.5 1.70 GiB'
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-20
+    for: a custom machine type's vCPUs and memory are priced at custom prices, which carry a premium
+    quote: 'The on-demand prices for custom machine types include a 5% premium over the on-demand prices for standard machine types.'
+  - url: https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type
+    retrieved: 2026-12-20
+    for: memory above a custom type's maximum per vCPU is charged extra, and a custom type's memory is a multiple of 256 MB
+    quote: 'Compute Engine charges extra for memory above the range maximum for the number of vCPUs ... you must provide memory in MB as an integer multiple of 256 MB (or 1,024 MB for G2 VMs).'
+  - url: https://cloud.google.com/skus/sku-groups/spot-preemptible-vms
+    retrieved: 2026-12-20
+    for: a Spot VM's vCPUs, memory and local SSD are priced by SKUs of their own, named as the standard ones after "Spot Preemptible"
+    quote: 'Compute Engine "Spot Preemptible N2 Instance Core running in Frankfurt", "Spot Preemptible Micro Instance with burstable CPU running in Frankfurt", "SSD backed Local Storage attached to Spot Preemptible VMs in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the SKUs of f1-micro and g1-small
+    quote: 'Compute Engine "Micro Instance with burstable CPU running in Frankfurt", "Small Instance with 1 VCPU running in Frankfurt"'
+  - url: https://docs.cloud.google.com/compute/docs/sustained-use-discounts
+    retrieved: 2026-12-20
+    for: sustained use discounts apply to some series, for self-serve billing accounts only
+    quote: 'Only Self-serve (or Online) Cloud Billing accounts are eligible'
+  - url: https://docs.cloud.google.com/compute/docs/sustained-use-discounts
+    retrieved: 2026-12-20
+    for: sustained use discounts apply to sole-tenant nodes and to GPUs on N1 machines
+    quote: 'The vCPUs and memory for sole-tenant nodes ... GPU types that are attached to N1 general-purpose machines.'
+  - url: https://cloud.google.com/vpc/pricing-announce-external-ips
+    retrieved: 2026-12-20
+    for: the SKUs of an external IPv4 address in use on a VM
+    quote: '"External IP Charge on a Standard VM" ... "External IP Charge on a Spot Preemptible VM"'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: an address in use on a standard VM has one free hour a month for each billing account
+    quote: 'This free usage is limited to one hour per month per account.'
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: a group runs target_size VMs made from the instance template of its version, as the provider's schema describes target_size and version.instance_template
+    quote: 'The target number of running instances for this managed instance group. This value should always be explicitly set unless this resource is attached to an autoscaler, in which case it should never be set. ... The full URL to an instance template from which all new instances of this version will be created.'
+location: region()
+usage:
+  instance_count:
+    kind: number
+    unit: VMs
+    description: The VMs the group runs, when the plan does not state target_size, as for a group an autoscaler sizes.
+  boot_disk_size_gb:
+    kind: number
+    unit: GiB
+    description: The size of each VM's first disk, when the template does not state it. A disk made from an image takes the image's size, which the plan does not know until apply.
+not_priced:
+  - name: instance template
+    when: '!(ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known")'
+    reason: The plan does not tell the one instance template the group runs, or its machine type, as for a group whose versions run two templates, so the group's VMs are not priced.
+  - name: sole tenant node
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0'
+    elsewhere: true
+    reason: A VM on a sole-tenant node is billed through the node, which google_compute_node_group prices. Its vCPUs and memory are not priced again here.
+  - name: sustained use discount
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false))) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"] || s in ["n1", "n2", "n2d", "c2"])))'
+    note: true
+    reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  - name: machine type
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in ["f1-micro", "g1-small"]) && !(t in table("shapes")) && !((p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
+    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and f1-micro and g1-small.
+  - name: extended memory
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("extended_ram_sku")) && s in table("custom_memory_limit") && (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))) > 0)))'
+    reason: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
+  - name: extended memory limit
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("custom_memory_limit")))))'
+    reason: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
+  - name: gpu sustained use discount
+    note: true
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator", []).size() > 0 && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false))) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], s == "n1")))'
+    reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  - name: gpu
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && cel.bind(g, ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator", []), g.size() > 0 && ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) || g.size() > 1 || !(ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator[0].type", "") in table("gpu_sku"))))'
+    reason: The GPU is not priced. This release prices one kind of GPU on a VM that is not Spot, and only the NVIDIA T4, A100 and A100 80GB.
+  - name: first disk
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].disk_type", "pd-standard") in table("disk_sku"))'
+    reason: The template's first disk is of a type this release does not price on a template, such as a local SSD.
+  - name: other disks
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "disk", []).size() > 1'
+    reason: Only the template's first disk is priced. Each other disk the template makes is billed with each VM, and is not priced.
+  - name: premium image
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && cel.bind(i, ref_state("version[].instance_template", "google_compute_instance_template", "disk[0].source_image") == "known" ? ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].source_image", "").lowerAscii() : "", ["windows", "rhel", "sles", "suse", "sql", "ubuntu-pro"].exists(w, i.contains(w)))'
+    reason: A premium image, such as Windows Server, RHEL or SLES, carries a licence charge by the hour on top of the VM's price, which is not priced yet.
+  - name: confidential vm
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "confidential_instance_config", []).size() > 0'
+    reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: external ip free hour
+    note: true
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config", []).size() > 0 && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)))'
+    reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
+  - name: data transfer
+    reason: Data transfer depends on traffic the plan does not state.
+components:
+  - name: vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Core" : table("core_sku")[s]))))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "vCPU of the " + s + " series")))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), month_hours() * int(table("shapes")[t].split(" ")[0]) * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))'
+    times: "0.01"
+  - name: memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in table("shapes"))))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (s == "c2" && region() in table("c2_instance_regions") ? "Compute optimized Instance Ram" : table("ram_sku")[s]))))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "memory of the " + s + " series")))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), month_hours() * int(table("shapes")[t].split(" ")[1]) * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))'
+    times: "0.01"
+  - name: shared core instance
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], t in ["f1-micro", "g1-small"])))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + (t == "f1-micro" ? "Micro Instance with burstable CPU" : "Small Instance with 1 VCPU"))))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + t)))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), month_hours() * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))'
+  - name: custom vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("custom_core_sku")[s])))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "custom vCPU of the " + s + " series")))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * numbers(t, "-")[0] * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))))'
+  - name: custom memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku"))))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("custom_ram_sku")[s])))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "custom memory of the " + s + " series")))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? lim : mem)))) * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))))'
+    times: "0.01"
+  - name: extended memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].node_affinities", []).size() > 0) && cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in table("shapes")) && (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && s in table("extended_ram_sku"))))'
+    where_starts:
+      description: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + table("extended_ram_sku")[s])))'
+    unsold: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], ((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "Spot Preemptible " : "") + "extended memory of the " + s + " series")))'
+    quantity: 'cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], month_hours() * (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))) * (known("target_size") ? attr("target_size", 0) : usage("instance_count")))))'
+    times: "0.01"
+  - name: first disks
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].disk_type", "pd-standard") in table("disk_sku")'
+    where_starts:
+      description: 'table("disk_sku")[ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].disk_type", "pd-standard")]'
+    quantity: '(ref_state("version[].instance_template", "google_compute_instance_template", "disk[0].disk_size_gb") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].disk_size_gb", 0) > 0 ? ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].disk_size_gb", 0) : usage("boot_disk_size_gb", 10, "the image sets the size, which the plan does not know; 10 GiB is assumed")) * (known("target_size") ? attr("target_size", 0) : usage("instance_count"))'
+  - name: gpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && cel.bind(g, ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator", []), g.size() == 1) && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false))) && ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator[0].type", "") in table("gpu_sku")'
+    where_starts:
+      description: 'table("gpu_sku")[ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator[0].type", "")]'
+    quantity: 'month_hours() * ref_attr("version[].instance_template", "google_compute_instance_template", "guest_accelerator[0].count", 0) * (known("target_size") ? attr("target_size", 0) : usage("instance_count"))'
+  - name: external ip addresses
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"global"'
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config", []).size() > 0'
+    where_starts:
+      description: '(ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)) ? "External IP Charge on a Spot Preemptible VM" : "External IP Charge on a Standard VM"'
+    quantity: 'month_hours() * (known("target_size") ? attr("target_size", 0) : usage("instance_count"))'

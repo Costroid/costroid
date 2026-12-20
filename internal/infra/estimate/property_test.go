@@ -239,8 +239,9 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // scale set or VM and the autoscale settings and disk attachments that refer
 // to it. Google's forwarding rules, which are priced by their place among
 // the plan's rules, stay together with the addresses and VMs whose use of an
-// address prices it, as do a node group and its template and a GKE cluster
-// and its node pools.
+// address prices it, as do a node group and its template, a GKE cluster
+// and its node pools, an instance group and its template, and a NAT gateway
+// and the addresses it counts.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -280,7 +281,7 @@ func together(kind string) bool {
 	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
-		"google_compute_node_", "google_container_"} {
+		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat"} {
 		if strings.HasPrefix(kind, prefix) {
 			return true
 		}

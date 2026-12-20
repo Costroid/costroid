@@ -254,7 +254,13 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	case result.PricesAge > focusfile.StaleWarning:
 		fmt.Fprintf(stderr, "costroid: warning: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again for today's prices\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
 	}
-	if result.GoogleAge > estimate.GoogleStale {
+	switch {
+	case result.GoogleAge > estimate.GoogleStale && result.GoogleWithOthers:
+		// Building Google's prices alone into a bundle of several providers'
+		// would leave the others out of it, so the command builds them all.
+		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build the bundle again with COSTROID_GCP_API_KEY set: costroid prices build --for-plan PLAN --out DIR\n",
+			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge)
+	case result.GoogleAge > estimate.GoogleStale:
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
@@ -343,8 +349,16 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 			continue
 		}
 		for _, left := range resource.LeftOut {
+			if left.Elsewhere && left.On != "" {
+				cli.Say(stderr, "costroid: %s, %s, is priced on %s: %s\n", resource.Address, left.Component, left.On, left.Reason)
+				continue
+			}
 			if left.Elsewhere {
 				cli.Say(stderr, "costroid: %s, %s, is priced on another resource: %s\n", resource.Address, left.Component, left.Reason)
+				continue
+			}
+			if left.Note {
+				cli.Say(stderr, "costroid: %s, note on %s: %s\n", resource.Address, left.Component, left.Reason)
 				continue
 			}
 			cli.Say(stderr, "costroid: %s, %s, is left out: %s\n", resource.Address, left.Component, left.Reason)
@@ -368,8 +382,13 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		}
 		for _, left := range resource.LeftOut {
 			state := "left out"
-			if left.Elsewhere {
+			switch {
+			case left.Elsewhere && left.On != "":
+				state = "priced on " + left.On
+			case left.Elsewhere:
 				state = "priced elsewhere"
+			case left.Note:
+				state = "note"
 			}
 			fmt.Fprintf(w, "%s\t%s\t\t\t%s\n", resource.Address, left.Component, state)
 		}

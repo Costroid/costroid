@@ -74,6 +74,7 @@ jobs:
         run: |
           go test -count=1 -run '^TestTheSameRowsGiveTheSameShardsAndManifestTwiceAndAtAnyGOMAXPROCS$' ./internal/prices/aws
           go test -count=1 -run '^TestThePricesOfAPartGiveTheSameShardsOnEveryRunAndMachine$' ./internal/prices/azure
+          go test -count=1 -run '^TestTheSameSKUsGiveTheSameShardsTwiceAndAtAnyGOMAXPROCS$' ./internal/prices/google
           go test -count=1 -run '^TestTheGoldenPlansPriceAsTheirWantFilesSay$' ./internal/infra/estimate
 
   # The per-PR view's timing gate has a job of its own, so a slow runner reads

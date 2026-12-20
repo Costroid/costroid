@@ -20,6 +20,10 @@ sources:
     retrieved: 2026-12-20
     for: each IP address a NAT gateway uses is priced by the hour, and the data it processes by the GiB
     quote: 'A per-GiB cost for data transfer that is processed by the gateway . ... An hourly price for each static or ephemeral external IP address that is used by a NAT gateway.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: an address a NAT gateway uses is priced at the NAT rate, once
+    quote: 'Static and ephemeral IP addresses used by Cloud NAT .'
 location: '"global"'
 usage:
   vm_count:
@@ -56,7 +60,7 @@ components:
     when: 'attr("type", "PUBLIC") != "PRIVATE"'
     where_starts:
       description: '"Networking Cloud NAT IP Usage"'
-    quantity: 'month_hours() * (attr("nat_ip_allocate_option", "AUTO_ONLY") == "MANUAL_ONLY" && known("nat_ips") ? attr("nat_ips", []).size() : usage("nat_ip_count", 1, "Google picks the addresses; one is assumed"))'
+    quantity: 'month_hours() * (attr("nat_ip_allocate_option", "AUTO_ONLY") != "MANUAL_ONLY" ? usage("nat_ip_count", 1, "Google picks the addresses; one is assumed") : known("nat_ips") ? attr("nat_ips", []).size() : ref_count("nat_ips", "google_compute_address") > 0 ? ref_count("nat_ips", "google_compute_address") : usage("nat_ip_count", 1, "the plan does not tell the addresses; one is assumed"))'
   - name: data processing
     service: Networking
     class: ondemand

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
@@ -29,6 +30,10 @@ const (
 // pricesAge is the note of an estimate whose prices are older than its
 // plan by more than StaleWarning days.
 var pricesAge = regexp.MustCompile(`^prices ([1-9][0-9]{0,5}) days older than the plan$`)
+
+// spotNote is the note of a figure priced from a Spot price, which the
+// provider changes as often as daily, and the day the price was read.
+var spotNote = regexp.MustCompile(`^Spot price read on ([0-9]{4}-[0-9]{2}-[0-9]{2}), which the provider may change any day$`)
 
 // StaleWarning and Stale are the days by which an estimate's prices may be
 // older than its plan before the comment says so, and before it says they
@@ -62,6 +67,9 @@ type Notes struct {
 	// PricesAge is the days by which the prices are older than the plan,
 	// when that is more than StaleWarning, and 0 otherwise.
 	PricesAge int
+	// SpotRead, when set, is the day, as 2026-12-15, the Spot price of the
+	// figure was read: a price the provider may change on any day.
+	SpotRead string
 	// Priced, when set, names the prices the figure came from and how much
 	// of it rests on what the plan states, in a sentence for people. The
 	// row's tags state both for code, and ReadNotes does not read it back.
@@ -123,6 +131,9 @@ func (n Notes) describe(resource string) string {
 	if n.PricesAge > StaleWarning {
 		notes = append(notes, fmt.Sprintf("prices %d days older than the plan", n.PricesAge))
 	}
+	if n.SpotRead != "" {
+		notes = append(notes, fmt.Sprintf("Spot price read on %s, which the provider may change any day", n.SpotRead))
+	}
 	return strings.Join(notes, noteSeparator)
 }
 
@@ -143,6 +154,10 @@ func ReadNotes(description string) Notes {
 			notes.Unmatched, notes.Resources = readUnmatched(strings.TrimPrefix(note, unmatchedNote))
 		case strings.HasPrefix(note, leftOutNote) && countPattern.MatchString(strings.TrimPrefix(note, leftOutNote)):
 			notes.LeftOut, _ = strconv.Atoi(strings.TrimPrefix(note, leftOutNote))
+		case spotNote.MatchString(note):
+			if day := spotNote.FindStringSubmatch(note)[1]; validDay(day) {
+				notes.SpotRead = day
+			}
 		case pricesAge.MatchString(note):
 			if days, _ := strconv.Atoi(pricesAge.FindStringSubmatch(note)[1]); days > StaleWarning {
 				notes.PricesAge = days
@@ -208,4 +223,10 @@ func EstimateTags(source string, ciTags map[string]string) map[string]string {
 		tags[key] = value
 	}
 	return tags
+}
+
+// validDay says whether a text is a day of the calendar, as 2026-12-15.
+func validDay(text string) bool {
+	_, err := time.Parse(time.DateOnly, text)
+	return err == nil
 }

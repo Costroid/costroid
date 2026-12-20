@@ -79,13 +79,13 @@ func TestAnInstanceClassIsFoundWhereThePriceListCutsItsUsageTypeShort(t *testing
 
 func TestStartingKeepsTheValuesThatStartWithTheTextAfterTheLocation(t *testing.T) {
 	values := []string{"EUC1-InstanceUsage:db.m7i.12xl", "EUC1-InstanceUsageIOOptimized:db.m7i.12xl", "InstanceUsage:db.r7g.large", "EUC1-Multi-AZUsage:db.m7i.12xl", "EUC1-UnusedBox:db.m7"}
-	if got := starting(slices.Clone(values), "InstanceUsage:"); !slices.Equal(got, []string{"EUC1-InstanceUsage:db.m7i.12xl", "InstanceUsage:db.r7g.large"}) {
+	if got := starting(slices.Clone(values), "InstanceUsage:", false); !slices.Equal(got, []string{"EUC1-InstanceUsage:db.m7i.12xl", "InstanceUsage:db.r7g.large"}) {
 		t.Errorf("InstanceUsage: %v", got)
 	}
-	if got := starting(slices.Clone(values), "Multi-AZUsage:"); !slices.Equal(got, []string{"EUC1-Multi-AZUsage:db.m7i.12xl"}) {
+	if got := starting(slices.Clone(values), "Multi-AZUsage:", false); !slices.Equal(got, []string{"EUC1-Multi-AZUsage:db.m7i.12xl"}) {
 		t.Errorf("Multi-AZUsage: %v", got)
 	}
-	if got := starting(slices.Clone(values), "AZUsage:"); len(got) != 0 {
+	if got := starting(slices.Clone(values), "AZUsage:", false); len(got) != 0 {
 		t.Errorf("a start inside a word matched %v", got)
 	}
 }

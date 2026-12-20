@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 20.4592
+month 2026-12, 744 hours; before 0, after 23.956
 google_compute_address.bastion
-  priced elsewhere address in use on a vm: An external address in use on a VM is billed by the hour with the VM, whose estimate names it as its external IP address.
+  priced on google_compute_instance.bastion, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
 google_compute_forwarding_rule.internal
   unsupported: proxy load balancer: A rule of a regional proxy load balancer is priced by SKUs of its own, with charges for the proxies it runs, which are not priced yet; data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state
   left out proxy load balancer: A rule of a regional proxy load balancer is priced by SKUs of its own, with charges for the proxies it runs, which are not priced yet.
@@ -9,7 +9,8 @@ google_compute_instance.bastion
   after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
-  left out external ip address: An external IPv4 address in use on a VM is billed by the hour, and its SKU is not read yet. It is not priced.
+  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_compute_router_nat.auto
   after ip addresses: 744 Hours x 0.0061 USD = 4.5384 USD, 8515-9425-D2CE0 in global, defaulted_attribute: nat_ip_count defaulted to 1: Google picks the addresses; one is assumed
