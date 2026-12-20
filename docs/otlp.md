@@ -6,7 +6,7 @@
 costroid emit-otlp --rows rows.jsonl
 ```
 
-The rows file is the one `costroid run --out` or `costroid ingest-run --out` wrote. The command reads it and changes nothing in it.
+The rows file is the one `costroid run --out` or `costroid ingest-run --out` wrote. The command reads it and changes nothing in it. Rows written with `--focus-profile strict` send the spans their default rows send, because a span states `ListCost` ([Which profile to write](focus-profile.md#which-profile-to-write)).
 
 ## What a span holds
 

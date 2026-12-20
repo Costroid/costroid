@@ -1593,6 +1593,9 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	if bytes.Contains(source, []byte("claude_code_oauth_token")) {
 		fmt.Fprint(said, wrap(subscriptionBasis, usageWidth))
 	}
+	if !startsOnPullRequest(source) {
+		fmt.Fprint(said, "\n"+wrap(noPullRequestEvent, usageWidth))
+	}
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap("The ingest job holds id-token: write and reads the platform's address from a repository variable. Set it with:", usageWidth))
 		fmt.Fprintf(said, "  %s\n", variableCommand(flags.platformURL))
@@ -1603,6 +1606,41 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 		fmt.Fprint(said, wrap(needs, usageWidth))
 	}
 	return 0
+}
+
+// noPullRequestEvent is what --existing says of a workflow no pull_request
+// event starts: the patch applies, and its report job never runs.
+const noPullRequestEvent = "This workflow does not start on pull_request, the one event the report job posts on, so as it stands the patch's report job never runs, and no check or comment is posted. https://docs.costroid.com/existing-workflow#which-events-report says more."
+
+// startsOnPullRequest reports whether a run of the workflow can carry the
+// pull_request event. A workflow another workflow calls runs on its caller's
+// event, and an on block that cannot be read is not judged, so both report
+// true.
+func startsOnPullRequest(source []byte) bool {
+	var document yaml.Node
+	if err := yaml.Unmarshal(source, &document); err != nil || len(document.Content) != 1 {
+		return true
+	}
+	_, on := mappingPair(document.Content[0], "on")
+	if on == nil {
+		return true
+	}
+	var events []string
+	switch on.Kind {
+	case yaml.ScalarNode:
+		events = []string{on.Value}
+	case yaml.SequenceNode:
+		for _, event := range on.Content {
+			events = append(events, event.Value)
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(on.Content); i += 2 {
+			events = append(events, on.Content[i].Value)
+		}
+	default:
+		return true
+	}
+	return slices.Contains(events, "pull_request") || slices.Contains(events, "workflow_call")
 }
 
 // existingConnect is the connect workflow the --existing patch creates when

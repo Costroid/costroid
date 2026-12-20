@@ -108,7 +108,9 @@ budget per day, and --author-daily-cap-usd in a user for the pull request's
 author with that budget per day. The pull request, its head commit and its
 author come from the event file GITHUB_EVENT_PATH names. When mint cannot read
 it, it warns and names the file: the key then names none of the three, and no
-author's budget applies. When the gateway holds the request's key under the
+author's budget applies. When the event names no pull request's author and
+--author-daily-cap-usd is given, mint warns that no author's budget applies.
+When the gateway holds the request's key under the
 run's alias with the budget and limits mint sets, mint registers nothing,
 says so, and states the key again, so a mint whose statement failed can be
 run again. mint refuses any other key the gateway holds, and a second key
@@ -502,7 +504,7 @@ func gatewayMint(ctx context.Context, args []string, stdout, stderr io.Writer) e
 	if registered.Held {
 		cli.Say(stderr, "the gateway holds this run's key already, as this mint registers it, so mint registers nothing and states the key again\n")
 	}
-	client := asking(&http.Client{Timeout: 30 * time.Second}, stderr)
+	client := asking(statingClient(), stderr)
 	attestation := gateway.AttestationFor(id, target.run, target.head)
 	attestation.PullRequests = target.pullRequests
 	return stateKey(ctx, client, attestation, target.run, flags.triggering, flags.sendFor, stderr)
@@ -534,7 +536,7 @@ func readMintTarget(ctx context.Context, flags mintFlags, github *http.Client, s
 	if err != nil {
 		return mintTarget{run: binding}, err
 	}
-	ci, author := mintEvent(os.Getenv, stderr)
+	ci, author := mintEvent(os.Getenv, flags.caps.Author != nil, stderr)
 	return mintTarget{run: binding, request: request, head: ci.Head, pullRequest: ci.PullRequest, author: author, budget: flags.budget}, nil
 }
 
@@ -886,15 +888,21 @@ func refuseCompleted(ctx context.Context, run gateway.Binding, github *http.Clie
 // mintEvent reads the pull request, its head and its author from the run's
 // event file. A file that cannot be read leaves all three out of the key and
 // lets no author's budget apply, so mint warns, naming the file, and goes on:
-// the key still holds the run to its own budget.
-func mintEvent(getenv func(string) string, stderr io.Writer) (cicontext.Context, string) {
+// the key still holds the run to its own budget. capped says the command gave
+// --author-daily-cap-usd: an event that names no author, a push's for one,
+// leaves that cap unset, so mint warns of that too.
+func mintEvent(getenv func(string) string, capped bool, stderr io.Writer) (cicontext.Context, string) {
 	path := getenv("GITHUB_EVENT_PATH")
 	ci, err := cicontext.Read(getenv)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: warning: the event file %q could not be read, so the key names no pull request, head commit or author, and no author's budget applies: %v\n", path, err)
 		return ci, ""
 	}
-	return ci, eventAuthor(path)
+	author := eventAuthor(path)
+	if author == "" && capped {
+		fmt.Fprintf(stderr, "costroid: warning: the event file %q names no pull request's author, so no author's budget applies\n", path)
+	}
+	return ci, author
 }
 
 // eventAuthor reads the pull request's author from the event file, or nothing.
@@ -949,7 +957,17 @@ func gatewayClose(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		Client: gateway.NewClient(*address), AdminKey: admin, Run: binding,
 		Poll: gatewayPoll, Stable: closeSpendStable, Settle: closeSpendSettle,
 	}
-	return closeKey(ctx, counter, *retry, &http.Client{Timeout: 30 * time.Second}, *triggering, *sendFor, stdout, stderr)
+	return closeKey(ctx, counter, *retry, statingClient(), *triggering, *sendFor, stdout, stderr)
+}
+
+// statingClient is the client a statement to the ledger or the platform goes
+// through. A redirect comes back as the answer, so no statement and no token
+// follows one to another host.
+func statingClient() *http.Client {
+	return &http.Client{
+		Timeout:       30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 }
 
 // maxSendFor bounds --send-for. A ledger and Costroid Platform take a
@@ -1256,8 +1274,8 @@ func platformFor(triggering bool, client *http.Client, write credentialWrite, st
 		return nil, errors.New("COSTROID_PLATFORM_URL must be an https origin, such as https://app.costroid.com, or http on a loopback address")
 	}
 	token := os.Getenv(platformTokenVariable)
-	if !integrationTokenPattern.MatchString(token) {
-		return nil, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(token); err != nil {
+		return nil, err
 	}
 	installation, err := exportInstallation(os.Getenv(platformInstallationVariable))
 	if err != nil {

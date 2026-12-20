@@ -581,6 +581,42 @@ func TestExportRefusesBeforeSending(t *testing.T) {
 	}
 }
 
+// A token cut short, or pasted with a line break, is told to be copied again,
+// and no refusal prints any of it.
+func TestATokenCutShortIsToldToBeCopiedAgain(t *testing.T) {
+	whole := integrationTokenPrefix + strings.Repeat("a", 43)
+	if err := checkIntegrationToken(whole); err != nil {
+		t.Fatalf("a whole token: %v", err)
+	}
+	for name, token := range map[string]string{
+		"cut short":         whole[:len(whole)-5],
+		"a line break":      whole + "\n",
+		"a space before it": " " + whole,
+		"too long":          whole + "a",
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := checkIntegrationToken(token)
+			if err == nil || !strings.Contains(err.Error(), "is not a whole integration token: copy it again") || strings.Contains(err.Error(), "aaaa") {
+				t.Fatalf("checkIntegrationToken: %v", err)
+			}
+		})
+	}
+	for name, token := range map[string]string{"empty": "", "a provider key": "sk-ant-not-an-integration-token"} {
+		t.Run(name, func(t *testing.T) {
+			if err := checkIntegrationToken(token); err == nil || !strings.Contains(err.Error(), "is not an integration token, which starts costroid_it_: create one") {
+				t.Fatalf("checkIntegrationToken: %v", err)
+			}
+		})
+	}
+
+	t.Setenv(platformTokenVariable, whole[:len(whole)-5])
+	var stdout, stderr bytes.Buffer
+	code := exportCommand(context.Background(), []string{"--rows", exampleRows, "--platform-url", "https://app.costroid.com", "--installation-id", testInstallation}, stdio{stdout: &stdout, stderr: &stderr})
+	if code != exitFailure || stdout.Len() != 0 || !strings.Contains(stderr.String(), "copy it again from Costroid Platform") || strings.Contains(stderr.String(), "aaaa") {
+		t.Fatalf("exit %d: %s%s", code, stdout.String(), stderr.String())
+	}
+}
+
 // The help names every flag and variable the command reads.
 func TestExportHelpNamesEveryFlag(t *testing.T) {
 	if _, err := parseExport([]string{"-h"}, new(bytes.Buffer), io.Discard); err != flag.ErrHelp {

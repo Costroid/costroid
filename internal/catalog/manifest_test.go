@@ -110,10 +110,11 @@ func releaseIdentity(version string) string {
 
 // Fulcio's certificate extensions, as
 // https://github.com/sigstore/fulcio/blob/main/docs/oid-info.md lists them.
-// The first issuer extension holds the bare string; the others hold a DER
-// UTF8String.
+// The first issuer extension and the first workflow commit extension hold
+// the bare string; the others hold a DER UTF8String.
 var (
 	oidIssuerV1         = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 1}
+	oidWorkflowSHAV1    = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 3}
 	oidIssuer           = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 8}
 	oidSourceRepository = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 12}
 	oidSourceRef        = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 57264, 1, 14}
@@ -252,7 +253,7 @@ func extensionText(t *testing.T, cert *x509.Certificate, oid asn1.ObjectIdentifi
 		if !extension.Id.Equal(oid) {
 			continue
 		}
-		if oid.Equal(oidIssuerV1) {
+		if oid.Equal(oidIssuerV1) || oid.Equal(oidWorkflowSHAV1) {
 			return string(extension.Value)
 		}
 		var text string

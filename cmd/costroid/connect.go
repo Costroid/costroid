@@ -71,7 +71,8 @@ rows under it.`,
 	},
 	Sections: []cli.Section{
 		{Heading: "The token and the address", Body: []cli.Block{cli.Text(`The token needs identity:read and installations:write.
---platform-url is the platform's https origin.`)}},
+--platform-url is the platform's https origin. An http origin on a loopback
+address, such as http://127.0.0.1:8787, is taken too, as export takes it.`)}},
 		{Heading: "The installation and its proof", Body: []cli.Block{cli.Text(`On GitHub Actions the installation is github-owner: and
 GITHUB_REPOSITORY_OWNER_ID. connect reads the tenant from GET /identity, and
 asks GitHub for the job's OIDC token with the tenant's audience, which needs
@@ -286,8 +287,8 @@ func gitlabProof(getenv func(string) string) func(context.Context, *http.Client,
 // bind leaves a binding proven in the last 20 hours as it is, and sends one
 // proof otherwise.
 func bind(ctx context.Context, target platform, job ciJob, clock connectClock, stderr io.Writer) (binding, error) {
-	if !integrationTokenPattern.MatchString(target.token) {
-		return binding{}, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(target.token); err != nil {
+		return binding{}, err
 	}
 	identity, err := target.identity(ctx)
 	if err != nil {

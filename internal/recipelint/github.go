@@ -467,16 +467,22 @@ func stepAgent(step *yaml.Node) string {
 	return ""
 }
 
-// agentAction names the agent's action a step uses, or nothing.
+// agentAction names the agent's action a step uses, or nothing. A path in the
+// action's repository is the action too, as base-action is, unless it is one
+// of modelFree.
 func agentAction(step *yaml.Node) string {
-	uses := strings.ToLower(scalarField(step, "uses"))
+	uses, _, _ := strings.Cut(strings.ToLower(scalarField(step, "uses")), "@")
 	for _, action := range []string{claudeCodeAction, codexAction} {
-		if strings.HasPrefix(uses, action) {
+		if uses == action || strings.HasPrefix(uses, action+"/") && !slices.Contains(modelFree, uses) {
 			return action
 		}
 	}
 	return ""
 }
+
+// modelFree are the actions in an agent's repository that start no agent:
+// agent-approval-check posts a commit status from the pull request's reviews.
+var modelFree = []string{claudeCodeAction + "/agent-approval-check"}
 
 // agentOpenTo lists the opening inputs a step sets: every one that is not
 // empty, and not false.

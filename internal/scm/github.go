@@ -35,7 +35,7 @@ const (
 	// maxCommitPages bounds the walk for a file's first commit at 1,000.
 	maxCommitPages = 10
 	pullsPerPage   = 100
-	// maxPullPages bounds a list of open pull requests at 1,000.
+	// maxPullPages bounds a list of pull requests at 1,000.
 	maxPullPages = 10
 	// maxPullCommits is the most commits GitHub lists for a pull request.
 	maxPullCommits   = 250
@@ -217,6 +217,10 @@ func exchange(ctx context.Context, client *http.Client, method, root, path strin
 	if response.StatusCode < 200 || response.StatusCode > 299 {
 		return &StatusError{Method: method, Path: path, Status: response.StatusCode, RetryAfter: retryAfter(response)}
 	}
+	if dated, ok := out.(*datedAnswer); ok {
+		dated.date, _ = http.ParseTime(response.Header.Get("Date"))
+		out = dated.body
+	}
 	if out == nil {
 		return nil
 	}
@@ -224,6 +228,14 @@ func exchange(ctx context.Context, client *http.Client, method, root, path strin
 		return fmt.Errorf("scm: read %s %s: %w", method, path, err)
 	}
 	return nil
+}
+
+// datedAnswer decodes an answer into body and keeps the instant its Date
+// header states, GitHub's own clock, zero when the header is absent or is no
+// HTTP date.
+type datedAnswer struct {
+	body any
+	date time.Time
 }
 
 func unwrapURL(err error) error {
@@ -529,6 +541,83 @@ func (g *GitHub) OpenPullsFrom(ctx context.Context, owner, branch string) ([]Ope
 		}
 	}
 	return nil, fmt.Errorf("scm: more than %d open pull requests have the head %q", maxPullPages*pullsPerPage, owner+":"+branch)
+}
+
+// ChangedPull is a pull request as the list of a repository's pull requests
+// names it. Merged and ClosedAt are read on a closed pull request alone.
+type ChangedPull struct {
+	Number    int
+	Merged    bool
+	ClosedAt  time.Time
+	UpdatedAt time.Time
+}
+
+// ChangedPulls is a list of a repository's pull requests in one state.
+// AsOf is the instant the Date header of the list's first answer states, on
+// GitHub's own clock, zero when that answer carried none. Reached is set when
+// the bound of maxPullPages stopped the list before its since.
+type ChangedPulls struct {
+	Pulls   []ChangedPull
+	AsOf    time.Time
+	Reached time.Time
+}
+
+// PullsChangedSince lists the repository's pull requests in one state, open
+// or closed, that GitHub updated at or after since, the latest change first.
+// A close or a reopening updates a pull request, so every pull request that
+// closed or reopened at or after since is in the list. When the bound of
+// maxPullPages stops the list before since, Reached is the oldest update it
+// read, and the list is whole from Reached alone; otherwise Reached is zero.
+func (g *GitHub) PullsChangedSince(ctx context.Context, state string, since time.Time) (list ChangedPulls, err error) {
+	if state != "open" && state != "closed" {
+		return ChangedPulls{}, fmt.Errorf("scm: no list of pull requests in state %q", state)
+	}
+	seen := map[int]bool{}
+	var reached time.Time
+	for page := 1; page <= maxPullPages; page++ {
+		var answer []struct {
+			Number    int        `json:"number"`
+			UpdatedAt time.Time  `json:"updated_at"`
+			ClosedAt  *time.Time `json:"closed_at"`
+			MergedAt  *time.Time `json:"merged_at"`
+		}
+		query := url.Values{
+			"state": {state}, "sort": {"updated"}, "direction": {"desc"},
+			"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)},
+		}
+		dated := &datedAnswer{body: &answer}
+		if err := g.do(ctx, http.MethodGet, g.repo("/pulls?"+query.Encode()), nil, dated); err != nil {
+			return ChangedPulls{}, err
+		}
+		if page == 1 {
+			list.AsOf = dated.date.UTC()
+		}
+		for _, pull := range answer {
+			if pull.UpdatedAt.Before(since) {
+				return list, nil
+			}
+			reached = pull.UpdatedAt.UTC()
+			// An update during the list moves a pull request to its top, so a
+			// later page can name one an earlier page did.
+			if pull.Number <= 0 || seen[pull.Number] {
+				continue
+			}
+			seen[pull.Number] = true
+			listed := ChangedPull{Number: pull.Number, UpdatedAt: pull.UpdatedAt.UTC()}
+			if state == "closed" {
+				if pull.ClosedAt == nil {
+					return ChangedPulls{}, fmt.Errorf("scm: the list of closed pull requests names pull request %d with no closed_at", pull.Number)
+				}
+				listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
+			}
+			list.Pulls = append(list.Pulls, listed)
+		}
+		if len(answer) < pullsPerPage {
+			return list, nil
+		}
+	}
+	list.Reached = reached
+	return list, nil
 }
 
 // MergedPull is a pull request a commit closed: it merged, and its merge put

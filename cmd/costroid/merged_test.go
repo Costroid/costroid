@@ -34,8 +34,8 @@ const (
 )
 
 // contractCopy is a version's openapi.json of Costroid/costroid-schemas,
-// copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec, and
-// integration/v0.7 at 4f1bc81.
+// copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec,
+// integration/v0.7 at 4f1bc81, and integration/v0.9 at c27a64f.
 func contractCopy(version contract) string {
 	return filepath.Join("testdata", "integration-v"+version.Version+".openapi.json")
 }
@@ -64,6 +64,12 @@ func mergedVersionLine(version contract) string {
 	return "costroid: Costroid Platform states integration/v" + version.Version + ", so merged sends the merge facts by it\n"
 }
 
+// noClosurePath is the line merged prints after the merge facts to a
+// platform that states a version with no closure path.
+func noClosurePath(version contract) string {
+	return "costroid: Costroid Platform states integration/v" + version.Version + ", which has no closure path, so merged sent no closure\n"
+}
+
 var (
 	groupMerged = time.Date(2026, 11, 21, 10, 7, 50, 0, time.UTC)
 	tipMerged   = time.Date(2026, 11, 21, 10, 7, 52, 0, time.UTC)
@@ -90,6 +96,8 @@ type mergeStub struct {
 	answers map[string][]turn
 	// held are the documents the stub stores, by merge id.
 	held map[string]mergeDocument
+	// closures answers the closure and sweep paths of integration/v0.9.
+	closures *closureStub
 
 	mu       sync.Mutex
 	requests []string
@@ -103,7 +111,7 @@ func newMergeStub(t *testing.T) *mergeStub {
 	states := speaksBefore06()
 	states[contractV05.path()] = contractV05
 	facts := map[contract]*jsonschema.Schema{}
-	for _, version := range statementContracts {
+	for _, version := range mergedContracts {
 		facts[version] = contractSchema(t, version, "MergeFact")
 	}
 	stub := &mergeStub{t: t, states: states, facts: facts, ref: "refs/heads/main", answers: map[string][]turn{}, held: map[string]mergeDocument{}}
@@ -149,7 +157,9 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && rest == "/identity":
 		stated, _ := json.Marshal(s.states[prefix])
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `","name":"Example Inc","region":"eu"}}`))
-	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(statementContracts, func(c contract) bool { return c.path() == prefix }):
+	case s.states[prefix] == contractV09 && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/")):
+		s.closures.serve(w, r, rest)
+	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(mergedContracts, func(c contract) bool { return c.path() == prefix }):
 		body := new(bytes.Buffer)
 		body.ReadFrom(r.Body)
 		s.puts = append(s.puts, r)
@@ -397,23 +407,25 @@ func TestMergedSendsOneFactPerMergedPullRequest(t *testing.T) {
 }
 
 // TestMergedSendsNothingForACommitThatClosedNone holds a push that closed no
-// pull request, and a run on another event, to one line, exit 0, and no
-// request to the platform.
+// pull request to its line and no merge fact, and a run on another event to
+// one line, exit 0, and no request to the platform. A push that closed none
+// still reads the platform's version, for the closures.
 func TestMergedSendsNothingForACommitThatClosedNone(t *testing.T) {
 	stub, host := newMergeStub(t), scmtest.New(t)
 	host.Pulls = []scmtest.Pull{{Number: 1490, State: "open", MergeCommitSHA: tipCommit, Commits: []string{tipCommit}}}
 	code, stdout, stderr := stub.merged(t, stub.pushEnv(t, host, tipCommit))
-	if want := "costroid: the push to " + tipCommit + " closed no pull request, so no merge fact was sent\n"; code != 0 || stderr != want || stdout != "" {
+	if want := "costroid: the push to " + tipCommit + " closed no pull request, so no merge fact was sent\n" + mergedVersionLine(contractV05) + noClosurePath(contractV05); code != 0 || stderr != want || stdout != "" {
 		t.Errorf("exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
-	if len(stub.requests) != 0 {
-		t.Errorf("the platform was asked %q", stub.requests)
+	if len(stub.puts) != 0 {
+		t.Errorf("%d merge facts were sent", len(stub.puts))
 	}
 
+	stub = newMergeStub(t)
 	env := stub.pushEnv(t, mergeHost(t), groupCommit, tipCommit)
 	env["GITHUB_EVENT_NAME"] = "pull_request"
 	code, stdout, stderr = stub.merged(t, env)
-	if want := "costroid: merged sends the merge facts of a push, and this run is on pull_request, so nothing was sent\n"; code != 0 || stdout != "" || stderr != want {
+	if want := "costroid: merged sends the merge facts of a push and the closures of a push, a schedule or a start by hand, and this run is on pull_request, so nothing was sent\n"; code != 0 || stdout != "" || stderr != want {
 		t.Errorf("a pull_request run: exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
 	if len(stub.requests) != 0 {
@@ -443,7 +455,7 @@ func TestMergedSaysWhyAFactIsUnverified(t *testing.T) {
 	code, stdout, stderr = stub.merged(t, env)
 	want := "costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as unverified\n" +
 		"costroid: merge 903114-1482 reads unverified because no run token went with it: give the job id-token: write, so the run token names the commit\n"
-	if code != 0 || stdout != "" || stderr != mergedVersionLine(contractV05)+want {
+	if code != 0 || stdout != "" || stderr != mergedVersionLine(contractV05)+want+noClosurePath(contractV05) {
 		t.Errorf("without id-token: exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
 	if len(stub.puts) != 1 || stub.puts[0].Header.Get("Costroid-Run-Token") != "" || len(stub.audience) != 0 {
@@ -758,7 +770,7 @@ func (s *mergeStub) sentRequests() []string {
 
 // TestMergedSendsByV06ToAPlatformThatStatesIt sends a merge queue's push to a
 // platform that states integration/v0.6 beside every earlier version. merged
-// reads GET /identity under v0.7, then v0.6, names v0.6 on standard error,
+// reads GET /identity under v0.9, v0.7, then v0.6, names v0.6 on standard error,
 // and sends each fact to v0.6's path, each body a valid v0.6 MergeDocument.
 func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 	schema := contractSchema(t, contractV06, "MergeDocument")
@@ -768,6 +780,7 @@ func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"GET /api/integration/v0.6/identity",
 		"PUT /api/integration/v0.6/merges/903114-1481",
@@ -791,7 +804,7 @@ func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 
 // TestMergedSendsByV07ToAPlatformThatStatesIt sends a merge queue's push to a
 // platform that states integration/v0.7 beside every earlier version. merged
-// reads GET /identity under v0.7 alone, names v0.7, and sends each fact to
+// reads GET /identity under v0.9, then v0.7, names v0.7, and sends each fact to
 // v0.7's path, the same document v0.6 takes, each a valid v0.7 MergeDocument.
 // The answers are read as v0.6's are: the fact of the tip names its branch.
 func TestMergedSendsByV07ToAPlatformThatStatesIt(t *testing.T) {
@@ -802,6 +815,7 @@ func TestMergedSendsByV07ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"PUT /api/integration/v0.7/merges/903114-1481",
 		"PUT /api/integration/v0.7/merges/903114-1482",
@@ -836,6 +850,7 @@ func TestMergedSendsByV05ToAPlatformThatStatesV05(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"GET /api/integration/v0.6/identity",
 		"GET /api/integration/v0.5/identity",
@@ -898,7 +913,8 @@ func TestMergedNamesTheBranchOfACheckedFact(t *testing.T) {
 	want := mergedVersionLine(contractV06) +
 		"costroid: merge 903114-1481, pull request 1481 of github.com/example/widgets: stored as unverified\n" +
 		"costroid: merge 903114-1481 reads unverified because its commit " + groupCommit + " is not the tip of the push, " + tipCommit + ", which the run token names, as in a merge queue's group\n" +
-		"costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as token_verified, from a push to the protected branch release/2026.11\n"
+		"costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as token_verified, from a push to the protected branch release/2026.11\n" +
+		noClosurePath(contractV06)
 	if code != 0 || stdout != "" || stderr != want {
 		t.Errorf("exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
@@ -943,7 +959,8 @@ func TestMergedSaysAnUnprotectedBranchIsWhyAFactIsUnchecked(t *testing.T) {
 		"costroid: merge 903114-1481 reads unverified because its commit " + groupCommit + " is not the tip of the push, " + tipCommit + ", which the run token names, as in a merge queue's group\n" +
 		unprotected("903114-1481") +
 		"costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as unverified\n" +
-		unprotected("903114-1482")
+		unprotected("903114-1482") +
+		noClosurePath(contractV06)
 	if code != 0 || stdout != "" || stderr != mergedVersionLine(contractV06)+want {
 		t.Errorf("exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
@@ -958,7 +975,7 @@ func TestMergedSaysAnUnprotectedBranchIsWhyAFactIsUnchecked(t *testing.T) {
 	env := stub.pushEnv(t, mergeHost(t), tipCommit)
 	delete(env, "GITHUB_REF_PROTECTED")
 	code, stdout, stderr = stub.merged(t, env)
-	if want := mergedVersionLine(contractV06) + "costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as unverified\n"; code != 0 || stdout != "" || stderr != want {
+	if want := mergedVersionLine(contractV06) + "costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as unverified\n" + noClosurePath(contractV06); code != 0 || stdout != "" || stderr != want {
 		t.Errorf("without GITHUB_REF_PROTECTED: exit %d, stdout %q, stderr %q, want %q", code, stdout, stderr, want)
 	}
 	if len(stub.puts) != 1 || stub.puts[0].Header.Get("Costroid-Run-Token") != testRunToken {

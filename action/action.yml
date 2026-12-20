@@ -57,7 +57,8 @@ inputs:
   budget-usd:
     description: >-
       The run's budget in USD. For stage read, the cap the claude-code-action step gave Claude
-      Code as --max-budget-usd in its claude_args.
+      Code as --max-budget-usd in its claude_args. Leave it empty with codex-home: codex-action
+      takes no cap, and the read stage refuses one.
     default: ""
   execution-file:
     description: For stage read, the execution_file output of the claude-code-action step.
@@ -84,7 +85,9 @@ inputs:
     description: The provider key. It reaches the agent's step and no other.
     default: ""
   billing-account:
-    description: The value of BillingAccountId on every row.
+    description: >-
+      The value of BillingAccountId on every row. A row of an infrastructure file that states
+      its own keeps it.
     default: ""
   credential:
     description: The value of SubAccountId on every row. The id of the key, workspace or project, never the key.
@@ -333,6 +336,7 @@ runs:
         COSTROID_INFRASTRUCTURE_CURRENCY: ${{ inputs.infrastructure-currency }}
         COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
         COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
@@ -383,6 +387,7 @@ runs:
         COSTROID_PRICES_HIT: ${{ steps.infrastructure-prices.outputs.cache-hit }}
         COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
         COSTROID_UNAVAILABLE: ${{ steps.infrastructure-plan.outputs.unavailable }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 

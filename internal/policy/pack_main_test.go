@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -75,7 +76,7 @@ var fakeChildren = map[string]func(){
 
 // inheritedProblem says what of the parent's the child can see, or nothing.
 // The child's own runtime holds epoll and event descriptors, and keeps its
-// cgroup's cpu.max open to set GOMAXPROCS; any other descriptor beyond the
+// cgroup's CPU limit open to set GOMAXPROCS; any other descriptor beyond the
 // pipes came from the parent.
 func inheritedProblem() string {
 	if environment := os.Environ(); len(environment) > 0 {
@@ -99,13 +100,17 @@ func inheritedProblem() string {
 			// The listing's own descriptor, closed once it was read.
 			continue
 		}
-		runtime := strings.HasPrefix(target, "anon_inode:") || (strings.HasPrefix(target, "/sys/fs/cgroup/") && strings.HasSuffix(target, "/cpu.max"))
+		runtime := strings.HasPrefix(target, "anon_inode:") || (strings.HasPrefix(target, "/sys/fs/cgroup/") && slices.Contains(cpuLimitFiles, filepath.Base(target)))
 		if descriptor > 2 && !runtime {
 			return fmt.Sprintf("the child holds descriptor %d, %s", descriptor, target)
 		}
 	}
 	return ""
 }
+
+// cpuLimitFiles hold a cgroup's CPU limit: cpu.max under cgroup v2, and the
+// quota and its period under cgroup v1.
+var cpuLimitFiles = []string{"cpu.max", "cpu.cfs_quota_us", "cpu.cfs_period_us"}
 
 // livingChildren are the processes whose parent is this one, from /proc.
 func livingChildren(t *testing.T) []string {

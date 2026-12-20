@@ -245,9 +245,9 @@ func TestAMergedJobFromAnEarlierReleaseIsAccepted(t *testing.T) {
 func TestAMergedJobHoldsOnlyWhatItNeeds(t *testing.T) {
 	source := read(t, mergedFixture)
 	const (
-		step    = "      - name: Send the merge facts\n"
+		step    = "      - name: Send the merge facts and the closures\n"
 		command = `        run: costroid merged --platform-url "$COSTROID_PLATFORM_URL"`
-		branch  = "      && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n"
+		branch  = "      && (github.event_name == 'schedule'\n      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))\n"
 		token   = "          COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_PLATFORM_TOKEN }}\n"
 	)
 	permissions := source[strings.Index(source, "    permissions:\n      # Reads"):strings.Index(source, "    steps:\n")]
@@ -264,8 +264,12 @@ func TestAMergedJobHoldsOnlyWhatItNeeds(t *testing.T) {
 		{"a pull_request event", "  push:\n", "  push:\n  pull_request:\n", RuleMergedJob},
 		{"a pull_request_target event", "  push:\n", "  push:\n  pull_request_target:\n", RuleMergedJob},
 		{"no push", "  push:\n", "  workflow_dispatch:\n", RuleMergedJob},
+		{"a schedule alone", "  push:\n", "", RuleMergedJob},
+		{"a workflow_run event", "  push:\n", "  push:\n  workflow_run:\n    workflows: [ci]\n", RuleMergedJob},
 		{"no default branch", branch, "", RuleMergedJob},
 		{"the default branch or another", branch, strings.Replace(branch, "&&", "||", 1), RuleMergedJob},
+		{"the default branch or a start by hand", "'schedule'", "'workflow_dispatch'", RuleMergedJob},
+		{"the default branch or a push", "'schedule'", "'push'", RuleMergedJob},
 		{"another run beside the default branch", "      vars.COSTROID_PLATFORM_URL != ''\n", "      always() || vars.COSTROID_PLATFORM_URL != ''\n", RuleMergedJob},
 		{"a token in the command line", command, `        run: COSTROID_PLATFORM_TOKEN="$TOKEN" costroid merged --platform-url "$COSTROID_PLATFORM_URL"`, RuleMergedJob},
 		{"a token's text in the command line", command, command + " costroid_it_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE", RuleMergedJob},
@@ -275,6 +279,21 @@ func TestAMergedJobHoldsOnlyWhatItNeeds(t *testing.T) {
 		t.Run(change.name, func(t *testing.T) {
 			expectRule(t, source, change)
 		})
+	}
+}
+
+// TestAMergedJobMayHoldEveryRunToTheDefaultBranch takes the schedule out of
+// the merged job's if, as an earlier release's recipe wrote it: every run
+// still passes the default branch's test, so the rule holds.
+func TestAMergedJobMayHoldEveryRunToTheDefaultBranch(t *testing.T) {
+	source := strings.Replace(read(t, mergedFixture),
+		"      && (github.event_name == 'schedule'\n      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))\n",
+		"      && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)\n", 1)
+	if !strings.Contains(source, "&& github.ref ==") {
+		t.Fatal("the fixture's if is not the recipe's")
+	}
+	if report := LintBytes("x.yml", []byte(source)); slices.Contains(rules(report.Findings), RuleMergedJob) {
+		t.Errorf("findings %v", report.Findings)
 	}
 }
 

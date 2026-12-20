@@ -163,7 +163,10 @@ func walks() map[string]func(context.Context, *walker) {
 		"scm.GitHub.CheckRuns":     gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.CheckRuns(ctx, walkCommit, "costroid") }),
 		"scm.GitHub.HeadCheckRuns": gh(checkRuns, func(ctx context.Context, g *scm.GitHub) { _, _ = g.HeadCheckRuns(ctx, walkCommit, "costroid") }),
 		"scm.GitHub.MergedInto":    gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.MergedInto(ctx, "main", 5) }),
-		"scm.GitHub.Reviews":       gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Reviews(ctx, 3) }),
+		"scm.GitHub.PullsChangedSince": gh(`[]`, func(ctx context.Context, g *scm.GitHub) {
+			_, _ = g.PullsChangedSince(ctx, "closed", time.Time{})
+		}),
+		"scm.GitHub.Reviews": gh(`[]`, func(ctx context.Context, g *scm.GitHub) { _, _ = g.Reviews(ctx, 3) }),
 
 		"scm.GitLab.PostCheck":   func(ctx context.Context, w *walker) { _, _ = w.gitlab().PostCheck(ctx, scm.CheckRun{}) },
 		"scm.GitLab.UpdateCheck": func(ctx context.Context, w *walker) { _ = w.gitlab().UpdateCheck(ctx, 1, scm.CheckRun{}) },

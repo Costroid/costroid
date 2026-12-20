@@ -1,6 +1,7 @@
 package recipelint
 
 import (
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -199,6 +200,27 @@ func TestCustomerProfileSkipsAWorkflowWithNoAgent(t *testing.T) {
 	report := LintCustomer("build.yml", []byte(build))
 	if report.Agents != 0 || len(report.Findings) != 0 || len(report.Notes) != 0 {
 		t.Fatalf("report: %+v", report)
+	}
+}
+
+// TestAnActionThatStartsNoAgentIsNoAgentStep reads uses as a path, not as a
+// prefix: a status check in claude-code-action's repository and an action
+// whose name only starts as the agent's does are not judged, and base-action
+// is.
+func TestAnActionThatStartsNoAgentIsNoAgentStep(t *testing.T) {
+	const workflow = "on: pull_request_target\njobs:\n  check:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: %s\n"
+	for uses, agents := range map[string]int{
+		"anthropics/claude-code-action/agent-approval-check@main": 0,
+		"anthropics/claude-code-action-docs@v1":                   0,
+		"openai/codex-actions@v1":                                 0,
+		"anthropics/claude-code-action/base-action@v1":            1,
+		"Anthropics/Claude-Code-Action@v1":                        1,
+		"openai/codex-action@v1":                                  1,
+	} {
+		report := LintCustomer("check.yml", fmt.Appendf(nil, workflow, uses))
+		if report.Agents != agents || agents == 0 && len(report.Findings)+len(report.Notes) != 0 {
+			t.Errorf("%s: %d agent workflows, want %d: %+v", uses, report.Agents, agents, report)
+		}
 	}
 }
 

@@ -176,7 +176,7 @@ In the `ingest` stage, each warning becomes a warning annotation, and any failur
 
 ### Merge facts
 
-Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. In the Tokenomics Foundation's VEST terms, a merge fact records a pull request's pass of Gate 1 ([`docs/terms.md`](terms.md#gate-1-and-gate-2)). `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#the-merge-fact), or of `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.7` first, then `v0.6`, then `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each:
+Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. In the Tokenomics Foundation's VEST terms, a merge fact records a pull request's pass of Gate 1 ([`docs/terms.md`](terms.md#gate-1-and-gate-2)). `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-merge-fact), or of `integration/v0.7`, `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.9` first, then `v0.7`, `v0.6` and `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each:
 
 ```json
 {"repo":"github.com/example/widgets","pull_request":1482,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
@@ -184,22 +184,26 @@ Rows say what a pull request's runs spent. A merge fact says when the pull reque
 
 `repo` is written as the rows' `costroid/repo` is, in lower case, the whole string with its host: a repository GitHub names `Example/Widgets` is `github.com/example/widgets`, the only form `integration/v0.6` [admits](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.6#letter-case). `pull_request` is the number their `costroid/pr` carries, so a reader joins the fact to the pull request's rows by the same strings. `merged_at` is GitHub's `merged_at`, in UTC, to the second. The merge id is the repository id and the pull request's number, joined by a hyphen: `903114-1482`. The same document sent again under it changes nothing.
 
-Run it in a job on a push to the default branch, with the integration token and the job's own token:
+Run it in a job on a push to the default branch, with the integration token and the job's own token. The daily schedule sends the closures of pull requests closed between pushes, as [Closures and sweeps](#closures-and-sweeps) says:
 
 ```yaml
 on:
   push:
+  schedule:
+    - cron: "17 3 * * *"
 
 jobs:
   merged:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: >-
+      (github.event_name == 'schedule'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
     runs-on: ubuntu-24.04
     permissions:
       pull-requests: read
       id-token: write
     steps:
       # A step that installs costroid, then:
-      - name: Send the merge facts
+      - name: Send the merge facts and the closures
         env:
           COSTROID_PLATFORM_URL: ${{ vars.COSTROID_PLATFORM_URL }}
           COSTROID_PLATFORM_TOKEN: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
@@ -213,7 +217,7 @@ The command reads the push's commits from the event, asks GitHub's list of each 
 
 #### Why a push, and not the pull request's close
 
-A job on a pull request's `closed` event runs the workflow file of the pull request's own changes, so the pull request's author decides what that job sends. A job on a push to the default branch runs the default branch's file. On a push, `GITHUB_SHA` is the commit the push put at the tip, and the job's run token names that commit in its `sha` claim, so the platform can hold the fact's commit to it. The contract's section [Who sends it](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.6#who-sends-it-and-what-the-run-token-proves) cites GitHub for each. On any event but `push`, `costroid merged` sends nothing, says which event it ran on, and exits 0.
+A job on a pull request's `closed` event runs the workflow file of the pull request's own changes, so the pull request's author decides what that job sends. A job on a push to the default branch runs the default branch's file. On a push, `GITHUB_SHA` is the commit the push put at the tip, and the job's run token names that commit in its `sha` claim, so the platform can hold the fact's commit to it. The contract's section [Who sends it](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.6#who-sends-it-and-what-the-run-token-proves) cites GitHub for each. On `schedule` and `workflow_dispatch`, `costroid merged` sends no merge fact, only the closures and the sweep. On any other event it sends nothing, says which event it ran on, and exits 0.
 
 #### What `token_verified` proves
 
@@ -267,6 +271,43 @@ costroid merged --dry-run
 ```
 
 On GitLab CI, `costroid merged` sends nothing and exits 125: it reads the pull requests a commit closed from GitHub alone.
+
+#### Closures and sweeps
+
+A merge fact says a pull request ended in a merge. A closure says one ended without: this pull request of this repository closed at this instant, and did not merge. With both, the platform can tell what share of the pull requests that ended in a span merged, and what the others cost. By [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure), after the merge facts, `costroid merged` sends a closure by `PUT /closures/{closure_id}` for each pull request that closed without a merge:
+
+```json
+{"repo":"github.com/example/widgets","pull_request":1483,"closed_at":"2026-12-03T02:17:04Z"}
+```
+
+`repo` and `pull_request` are written as in a merge fact. `closed_at` is GitHub's `closed_at`, in UTC, to the second. The closure id is the repository id and the pull request's number, joined by a hyphen: `903114-1483`. A merge fact outranks a closure, so the platform refuses a closure for a pull request that holds one, with 409 `CLOSURE_MERGED`, and the command counts that as sent.
+
+A pull request can open again after its close. Its cost is then pending again, so the command withdraws its closure by `DELETE /closures/{closure_id}`. A platform cannot tell a pull request that closed without a merge from one that no closure ever reached. So the command ends with a sweep, `PUT /sweeps/{sweep_id}`, which states that every closure from one instant to another was sent:
+
+```json
+{"repo":"github.com/example/widgets","from":"2026-11-22T03:17:04Z","to":"2026-12-06T03:17:04Z"}
+```
+
+The sweep id is the repository id, the run id and the run's attempt: `903114-16990415532-1`. The platform shows the merged share and the cost per merged pull request only up to the instant its sweeps cover without a gap, and a pull request that ended after that instant counts as pending. When a closure or a withdrawal is refused, the command sends no sweep, says so, and the next run sends it.
+
+How the command finds them:
+
+1. It lists the repository's closed pull requests, then its open ones, by `GET /repos/{owner}/{repo}/pulls` sorted by the time GitHub last updated them, back to the sweep's first instant. A close and a reopening both update a pull request, so the lists hold every one of the span. Each list is read to 1,000 pull requests at most. Past that, the sweep starts a second after the oldest one read, with a warning.
+2. It asks the platform which of those pull requests hold a closure, by `GET /closures?repo=&pull_requests=`, 100 at a time.
+3. It withdraws the closure of each open pull request that holds one, and sends a closure for each closed pull request that did not merge, unless the platform holds the same `closed_at` as `token_verified` already.
+4. It sends the sweep. The sweep ends at the instant in the `Date` header of GitHub's first answer to the closed list, or at the runner's clock when that is earlier, so a runner's clock ahead of GitHub's claims no second the list could not hold.
+
+The span starts 14 days before the run, which covers a daily job that missed a few days. Pass `--since` with a day once to send the closures of a longer past, up to 400 days back:
+
+```sh
+costroid merged --platform-url "$COSTROID_PLATFORM_URL" --installation-id "github-owner:$GITHUB_REPOSITORY_OWNER_ID" --since 2026-09-07
+```
+
+A closure and a sweep go with the run token, as a merge fact does, and are graded the same way: `token_verified` when the token verifies, names this repository, and its `ref_protected` is `"true"`. A closure does not need the token to name a commit, so a run on a schedule sends closures too, and they carry the grade its token earns. No recorded schedule run is cited here yet to show which grade that is on a protected default branch. Nothing more of the job is needed: GitHub is asked with `pull-requests: read`, and the platform token's `merges:write` covers the three paths. A platform that states a version before `integration/v0.9` gets the merge facts alone, and the command says it sent no closure.
+
+`--dry-run` prints each closure after the facts, as one object, `costroid.merged-closure/0.1` with its `closure_id` and `document`. Which closures a reopened pull request would withdraw needs the platform's answer, so none is printed.
+
+What the platform makes of them is in [`docs/terms.md`](terms.md#merged-share-unmerged-cost-and-cost-per-merged-pull-request).
 
 ## Files for another tool
 

@@ -337,3 +337,18 @@ func TestClassDollarsJudgeAMidnightRunAcrossItsDays(t *testing.T) {
 		t.Errorf("the next day repeats the classes: %+v", second.Dollars)
 	}
 }
+
+func TestADayOfTheWrongFormIsRefusedInTheReadersWords(t *testing.T) {
+	for name, days := range map[string][2]string{
+		"from": {"11/04/2026", "2026-11-05"},
+		"to":   {"2026-11-04", "2026-13-01"},
+	} {
+		_, err := ParseRange(days[0], days[1])
+		if err == nil {
+			t.Fatalf("%s: a day of the wrong form was read", name)
+		}
+		if text := err.Error(); !strings.Contains(text, name+" day") || !strings.Contains(text, "must read like 2026-11-04") || strings.Contains(text, "2006") || strings.Contains(text, "parsing time") {
+			t.Errorf("%s: the refusal reads %q", name, text)
+		}
+	}
+}

@@ -301,6 +301,30 @@ func TestDoctorPassesWhatInitWrites(t *testing.T) {
 	}
 }
 
+// TestDoctorReadsTheRepositoryFromAnyDirectoryInIt runs doctor in a folder of
+// the repository init wrote to. It prints what it prints at the top.
+func TestDoctorReadsTheRepositoryFromAnyDirectoryInIt(t *testing.T) {
+	root := t.TempDir()
+	if code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude"); code != 0 {
+		t.Fatalf("init exited %d: %s", code, stderr)
+	}
+	folder := filepath.Join(root, "services", "api")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	inGit := func() *fakeHost {
+		host := ghHost("ANTHROPIC_API_KEY\n", "")
+		host.programs = append(host.programs, "git")
+		host.outputs["git rev-parse --show-toplevel"] = root + "\n"
+		return host
+	}
+	_, atTop, _ := runDoctor(t, root, inGit())
+	code, inFolder, stderr := runDoctor(t, folder, inGit())
+	if code != 0 || inFolder != atTop {
+		t.Errorf("exit %d, and doctor in a folder printed:\n%s%s\nat the top it printed:\n%s", code, inFolder, stderr, atTop)
+	}
+}
+
 // firstPinLine is the line number of the first call of Costroid's action.
 func firstPinLine(t *testing.T, workflow string) string {
 	t.Helper()
@@ -1189,6 +1213,13 @@ func TestDoctorNamesThePlatformTokenByItsSecret(t *testing.T) {
 	host.env[platformTokenVariable] = fakeKey
 	code, stdout, _ := runDoctor(t, root, host)
 	if want := "fail: COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform, as https://docs.costroid.com/connect says"; code != exitRejected || lineWith(stdout, want) != want {
+		t.Errorf("exit %d, want %d and %q:\n%s", code, exitRejected, want, stdout)
+	}
+
+	host = stub.platformHost("ANTHROPIC_API_KEY\n")
+	host.env[platformTokenVariable] = integrationTokenPrefix + "cut-short"
+	code, stdout, _ = runDoctor(t, root, host)
+	if want := "fail: COSTROID_PLATFORM_TOKEN starts costroid_it_ but is not a whole integration token: copy it again from Costroid Platform, with no space or line break around it"; code != exitRejected || lineWith(stdout, want) != want {
 		t.Errorf("exit %d, want %d and %q:\n%s", code, exitRejected, want, stdout)
 	}
 

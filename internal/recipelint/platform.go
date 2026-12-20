@@ -50,12 +50,16 @@ var mergedPermissions = map[string]string{"pull-requests": "read", "id-token": "
 var mergedEarlier = map[string]string{"contents": "read"}
 
 const (
-	// mergedEvent is the one event costroid merged sends on. It runs the
-	// default branch's own workflow file.
+	// mergedEvent is the event costroid merged sends merge facts on. It runs
+	// the default branch's own workflow file.
 	mergedEvent = "push"
 	// defaultBranchTest holds a job to the default branch, in the form the
 	// connect recipe's job uses.
 	defaultBranchTest = "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
+	// scheduleOrDefaultBranchTest is the connect recipe's test: GitHub runs a
+	// schedule from the default branch's own workflow file alone, so a
+	// schedule passes it on any ref.
+	scheduleOrDefaultBranchTest = "(github.event_name == 'schedule' || " + defaultBranchTest + ")"
 	// platformTokenVariable is where costroid merged reads the integration
 	// token, and integrationTokenPrefix starts every such token.
 	platformTokenVariable  = "COSTROID_PLATFORM_TOKEN"
@@ -143,7 +147,7 @@ func (l *linter) mergedJob(root *yaml.Node, job entry, step *yaml.Node, granted 
 		l.add(job.key, RuleMergedJob, "the job runs costroid merged and must hold pull-requests: read and id-token: write and nothing else; contents: read, which an earlier release's recipe asked for, is accepted")
 	}
 	l.mergedEvents(root)
-	if !heldTo(scalarField(job.value, "if"), defaultBranchTest) {
+	if condition := scalarField(job.value, "if"); !heldTo(condition, defaultBranchTest) && !heldTo(condition, scheduleOrDefaultBranchTest) {
 		l.add(job.key, RuleMergedJob, "the job runs costroid merged and its if must hold it to the default branch: join %s to the rest with &&", defaultBranchTest)
 	}
 	for _, other := range sequence(field(job.value, "steps")) {
@@ -158,14 +162,22 @@ func (l *linter) mergedJob(root *yaml.Node, job entry, step *yaml.Node, granted 
 	}
 }
 
-// mergedEvents holds a workflow that runs costroid merged to push alone. A
-// pull request's event runs the pull request's own workflow file, so its
-// author would decide what the job sends, and on any other event the command
-// sends nothing.
+// mergedSweepEvents are the events beside push that costroid merged sends
+// closures on. Each runs the default branch's own workflow file, as a push
+// does.
+var mergedSweepEvents = []string{"schedule", "workflow_dispatch"}
+
+// mergedEvents holds a workflow that runs costroid merged to push, with a
+// schedule or a start by hand beside it. A pull request's event runs the pull
+// request's own workflow file, so its author would decide what the job sends,
+// and on any other event the command sends nothing.
 func (l *linter) mergedEvents(root *yaml.Node) {
 	on := field(root, "on")
-	if !slices.Equal(eventNames(on), []string{mergedEvent}) {
-		l.add(firstOf(on, root), RuleMergedJob, "a workflow that runs costroid merged runs on push alone: a pull request's event runs the pull request's own workflow file, and on any other event the command sends nothing")
+	names := eventNames(on)
+	if !slices.Contains(names, mergedEvent) || slices.ContainsFunc(names, func(name string) bool {
+		return name != mergedEvent && !slices.Contains(mergedSweepEvents, name)
+	}) {
+		l.add(firstOf(on, root), RuleMergedJob, "a workflow that runs costroid merged runs on push, with schedule or workflow_dispatch beside it at most: a pull request's event runs the pull request's own workflow file, and on any other event the command sends nothing")
 	}
 }
 

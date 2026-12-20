@@ -41,9 +41,14 @@ type Client struct {
 	HTTP *http.Client
 }
 
-// NewClient trims the URL and sets a timeout per call.
+// NewClient trims the URL and sets a timeout per call. A redirect comes back
+// as the answer: Go sends the body of a 307 or 308 on to its target, and the
+// body of a key's registration holds the key.
 func NewClient(base string) *Client {
-	return &Client{URL: strings.TrimRight(base, "/"), HTTP: &http.Client{Timeout: 30 * time.Second}}
+	return &Client{URL: strings.TrimRight(base, "/"), HTTP: &http.Client{
+		Timeout:       30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
 }
 
 // loopbackHosts may serve the gateway over plain http: a key sent to them

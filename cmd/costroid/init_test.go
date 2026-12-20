@@ -1540,6 +1540,44 @@ func TestInitNamesTheBasisForASubscriptionWorkflow(t *testing.T) {
 	}
 }
 
+// A workflow that no pull_request event starts gets the patch and a note
+// that its report job never runs. One that a pull request starts, or that
+// another workflow calls, gets no such note.
+func TestInitExistingSaysWhenNoPullRequestStartsTheWorkflow(t *testing.T) {
+	onPullRequest := "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n  pull_request:\n    types: [opened, synchronize]\n"
+	if !strings.Contains(mentionWorkflow, onPullRequest) {
+		t.Fatal("mentionWorkflow no longer holds the on block this test rewrites")
+	}
+	for _, test := range []struct {
+		label, on string
+		says      bool
+	}{
+		{"comments and a pull request", onPullRequest, false},
+		{"comments alone", "on:\n  issue_comment:\n    types: [created]\n  issues:\n    types: [opened]\n", true},
+		{"a list without it", "on: [issue_comment, pull_request_review]\n", true},
+		{"a list with it", "on: [issue_comment, pull_request]\n", false},
+		{"one other event", "on: issue_comment\n", true},
+		{"pull_request_target alone", "on:\n  pull_request_target:\n", true},
+		{"called by another workflow", "on:\n  workflow_call:\n", false},
+	} {
+		t.Run(test.label, func(t *testing.T) {
+			root := t.TempDir()
+			name := workflowDir + "/claude.yml"
+			writeFile(t, filepath.Join(root, name), strings.Replace(mentionWorkflow, onPullRequest, test.on, 1))
+			code, patch, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", name)
+			if code != 0 || !strings.Contains(patch, pullRequestOnly) {
+				t.Fatalf("exit %d, stderr %q, patch:\n%s", code, stderr, patch)
+			}
+			if flat := strings.Join(strings.Fields(stderr), " "); strings.Contains(flat, noPullRequestEvent) != test.says {
+				t.Errorf("the note is there: %t, want %t:\n%s", !test.says, test.says, stderr)
+			}
+		})
+	}
+	if !strings.Contains(readFile(t, filepath.Join("..", "..", "docs", "existing-workflow.md")), "\n## Which events report\n") {
+		t.Error("docs/existing-workflow.md has no section the note's link names")
+	}
+}
+
 func TestInitAuthSubscriptionWritesTheOAuthRecipe(t *testing.T) {
 	root := t.TempDir()
 	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude-code-action", "--auth", "subscription")

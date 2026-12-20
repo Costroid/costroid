@@ -16,6 +16,10 @@ home=${COSTROID_CODEX_HOME:-}
 
 if [[ -n $home ]]; then
   [[ -d $home ]] || fail "codex-home $home is not a directory: pass the codex-home the codex-action step was given"
+  # ingest-run reads a cap only from Claude Code's flag, so it would refuse
+  # both, naming flags no input of the action has.
+  [[ -z ${COSTROID_BUDGET_USD:-} && -z ${COSTROID_CLAUDE_ARGS:-} ]] ||
+    fail "budget-usd and claude-args are read with execution-file alone, and codex-action takes no cap: leave both empty with codex-home"
   agent=codex
   args=(--codex-home "$home")
   # The runner writes the event file as the job starts, so a rollout file last

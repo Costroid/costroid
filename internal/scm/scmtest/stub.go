@@ -49,6 +49,9 @@ type Pull struct {
 	// MergeCommitSHA the commit its merge put on the base branch.
 	MergedAt       time.Time
 	MergeCommitSHA string
+	// ClosedAt is when the pull request closed. Zero on a closed pull
+	// request, it reads as MergedAt.
+	ClosedAt time.Time
 }
 
 // Check is a stored check run. App is the slug of the App that posted it, the
@@ -93,11 +96,15 @@ type Stub struct {
 	App string
 	// Commits maps a path to the dates of the commits that touched it,
 	// newest first, as the commits API lists them.
-	Commits  map[string][]time.Time
-	Private  *bool
-	Requests []string
-	Head     string
-	Author   string
+	Commits map[string][]time.Time
+	// PullsDate, when set, is the Date header of each answer of the list of
+	// pull requests, GitHub's clock as that answer states it. Unset, the
+	// test server's own clock writes it.
+	PullsDate time.Time
+	Private   *bool
+	Requests  []string
+	Head      string
+	Author    string
 	// HeadBranch and HeadRepository are the pull request's head branch and
 	// the owner/name it is in, which its answer names when set.
 	HeadBranch     string
@@ -257,9 +264,18 @@ func listedPull(pull Pull) map[string]any {
 	if !pull.MergedAt.IsZero() {
 		merged = pull.MergedAt.UTC().Format(time.RFC3339)
 	}
+	var closed any
+	switch {
+	case pull.State != "closed":
+	case !pull.ClosedAt.IsZero():
+		closed = pull.ClosedAt.UTC().Format(time.RFC3339)
+	case !pull.MergedAt.IsZero():
+		closed = pull.MergedAt.UTC().Format(time.RFC3339)
+	}
 	return map[string]any{
 		"number": pull.Number, "state": pull.State, "head": head, "base": map[string]string{"ref": pull.BaseBranch},
 		"updated_at": pull.UpdatedAt.UTC().Format(time.RFC3339), "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA,
+		"closed_at": closed,
 	}
 }
 
@@ -294,6 +310,9 @@ func (s *Stub) listPulls(w http.ResponseWriter, r *http.Request) {
 	listed := []map[string]any{}
 	for index := (page - 1) * size; index >= 0 && index < len(matched) && index < page*size; index++ {
 		listed = append(listed, listedPull(matched[index]))
+	}
+	if !s.PullsDate.IsZero() {
+		w.Header().Set("Date", s.PullsDate.UTC().Format(http.TimeFormat))
 	}
 	s.answer(w, listed)
 }

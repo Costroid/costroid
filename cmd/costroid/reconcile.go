@@ -423,8 +423,8 @@ func newReconcileSender(flags reconcileFlags, world reconcileWorld) (*reconcileS
 		return nil, errors.New("COSTROID_PLATFORM_URL must be an https origin, such as https://app.costroid.com, or http on a loopback address")
 	}
 	token := world.getenv(platformTokenVariable)
-	if !integrationTokenPattern.MatchString(token) {
-		return nil, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(token); err != nil {
+		return nil, err
 	}
 	sender := &reconcileSender{
 		target:       platform{client: world.platform, origin: origin, token: token},

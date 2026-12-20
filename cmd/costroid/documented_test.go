@@ -62,6 +62,7 @@ var documentedBlocks = map[place]held{
 	{"docs/configuration.md", "A policy pack", "text"}:                              {test: thisTest, in: thisPackage},
 	{"docs/configuration.md", "Try a file on a recorded run", "text"}:               {test: "TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun", in: thisPackage},
 	{"docs/export.md", "Merge facts", "json"}:                                       {test: thisTest, in: thisPackage},
+	{"docs/export.md", "Closures and sweeps", "json"}:                               {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The grade needs a protected branch", "text"}:                {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Cloudability", "text"}:                                      {shows: "the layout IBM Cloudability's page states"},
 	{"docs/export.md", "Cloudability", "json"}:                                      {test: thisTest, in: thisPackage},
@@ -107,6 +108,7 @@ var printedHere = map[place]func(t *testing.T, shown string){
 	{"docs/output.md", "`costroid version --json`", "json"}:                   versionObjectIsPrinted,
 	{"docs/configuration.md", "A policy pack", "text"}:                        invalidPackIsPrinted,
 	{"docs/export.md", "Merge facts", "json"}:                                 mergeFactIsSent,
+	{"docs/export.md", "Closures and sweeps", "json"}:                         closureOrSweepIsSent,
 	{"docs/export.md", "The grade needs a protected branch", "text"}:          mergedLineIsPrinted,
 	{"docs/export.md", "Cloudability", "json"}:                                manifestIsWritten,
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:               missingEstimateIsPrinted,
@@ -375,6 +377,21 @@ func mergedPush(t *testing.T) (*mergeStub, string) {
 func mergeFactIsSent(t *testing.T, shown string) {
 	stub, _ := mergedPush(t)
 	sameObject(t, shown, string(stub.bodies[1]))
+}
+
+// closureOrSweepIsSent holds the page's closure, or its sweep, to the body
+// merged sends for it in a push's pass to a platform of integration/v0.9.
+func closureOrSweepIsSent(t *testing.T, shown string) {
+	atSweepNow(t)
+	stub := newV09MergeStub(t)
+	if code, _, stderr := stub.merged(t, stub.pushEnv(t, sweepHost(t), tipCommit)); code != 0 {
+		t.Fatalf("merged exits %d:\n%s", code, stderr)
+	}
+	sent := string(stub.closures.bodies["PUT /closures/903114-1483"])
+	if strings.Contains(shown, `"from"`) {
+		sent = string(stub.closures.bodies["PUT /sweeps/"+sweepID])
+	}
+	sameObject(t, shown, sent)
 }
 
 // mergedLineIsPrinted holds the page's line to one merged prints for a fact
