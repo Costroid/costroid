@@ -764,3 +764,22 @@ func TestCloseReadsWhetherTheGatewayDeletedAKeyUnderTheAlias(t *testing.T) {
 		}
 	}
 }
+
+// The test server plays a gateway that redirects. Go sends the body of a 307
+// on to its target, and the body of a registration holds the run's key.
+func TestTheGatewayClientFollowsNoRedirect(t *testing.T) {
+	var reached atomic.Bool
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached.Store(true) }))
+	defer target.Close()
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+r.URL.Path, http.StatusTemporaryRedirect)
+	}))
+	defer origin.Close()
+	err := NewClient(origin.URL).Generate(context.Background(), admin, KeySpec{Key: "sk-run-key-for-tests", Alias: "run"})
+	if err == nil || !strings.Contains(err.Error(), "answered 307") {
+		t.Errorf("a gateway that redirects a registration: %v", err)
+	}
+	if reached.Load() {
+		t.Error("the registration followed the redirect, so its key reached another host")
+	}
+}
