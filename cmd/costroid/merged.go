@@ -451,8 +451,8 @@ func printFacts(facts []mergeFact, stdout, stderr io.Writer) int {
 // 0. A job without id-token: write sends its facts without a run token, and
 // each is stored as unverified.
 func (s *mergedSend) open(ctx context.Context, getenv func(string) string) int {
-	if !integrationTokenPattern.MatchString(s.target.token) {
-		return cli.Fail(s.stderr, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform"))
+	if err := checkIntegrationToken(s.target.token); err != nil {
+		return cli.Fail(s.stderr, err)
 	}
 	stated, tenant, err := s.target.statedOf(ctx, mergedContracts)
 	least := mergedContracts[len(mergedContracts)-1]

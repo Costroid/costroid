@@ -286,8 +286,8 @@ func gitlabProof(getenv func(string) string) func(context.Context, *http.Client,
 // bind leaves a binding proven in the last 20 hours as it is, and sends one
 // proof otherwise.
 func bind(ctx context.Context, target platform, job ciJob, clock connectClock, stderr io.Writer) (binding, error) {
-	if !integrationTokenPattern.MatchString(target.token) {
-		return binding{}, errors.New("COSTROID_PLATFORM_TOKEN is not an integration token, which starts costroid_it_: create one on Costroid Platform")
+	if err := checkIntegrationToken(target.token); err != nil {
+		return binding{}, err
 	}
 	identity, err := target.identity(ctx)
 	if err != nil {
