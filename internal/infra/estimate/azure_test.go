@@ -273,7 +273,7 @@ func TestASQLDatabasePaysItsSizeAndLeavesTheHybridBenefitOut(t *testing.T) {
 // TestAHyperscaleDatabasePaysEachVCoreOfEachReplica prices a Hyperscale
 // database's compute as its vCores times the primary and each named replica.
 func TestAHyperscaleDatabasePaysEachVCoreOfEachReplica(t *testing.T) {
-	for replicas, want := range map[float64]string{0: "1488", 1: "2976", 3: "5952"} {
+	for replicas, want := range map[int]string{0: "1488", 1: "2976", 3: "5952"} {
 		priced, _ := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.events", map[string]any{"read_replica_count": replicas}))
 		if got := priced["azurerm_mssql_database.events hyperscale compute"].Quantity.String(); got != want {
 			t.Errorf("%v replicas: %s hours, want %s", replicas, got, want)
@@ -284,7 +284,7 @@ func TestAHyperscaleDatabasePaysEachVCoreOfEachReplica(t *testing.T) {
 // TestADTUDatabasePaysEachDayAndItsStoragePastTheIncluded prices a DTU
 // database by the day and the storage above what its size includes.
 func TestADTUDatabasePaysEachDayAndItsStoragePastTheIncluded(t *testing.T) {
-	for size, want := range map[float64]string{250: "", 251: "1", 500: "250"} {
+	for size, want := range map[int]string{250: "", 251: "1", 500: "250"} {
 		priced, _ := azurePriced(t, "az-sql-typical", sqlEdit("azurerm_mssql_database.archive", map[string]any{"max_size_gb": size}))
 		if got := priced["azurerm_mssql_database.archive dtu"].Quantity.String(); got != "31" {
 			t.Errorf("%v GB: %s days", size, got)
