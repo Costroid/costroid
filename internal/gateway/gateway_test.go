@@ -393,6 +393,23 @@ func TestMintWaitsForTheRequestArtifact(t *testing.T) {
 	}
 }
 
+// TestTheTokenGoesToNoOriginButTheAPIs lists an artifact whose download is on
+// another host. The read is refused and that host is never asked.
+func TestTheTokenGoesToNoOriginButTheAPIs(t *testing.T) {
+	var reached atomic.Bool
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached.Store(true) }))
+	defer elsewhere.Close()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"artifacts":[{"archive_download_url":"` + elsewhere.URL + `/zip","expired":false}]}`))
+	}))
+	defer server.Close()
+	artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: server.Client(), Every: time.Millisecond}
+	_, err := artifacts.Wait(context.Background(), "costroid-gateway-request-1")
+	if err == nil || !strings.Contains(err.Error(), "another origin") || reached.Load() {
+		t.Fatalf("got %v, and the other host was asked: %v", err, reached.Load())
+	}
+}
+
 // TestARunThatEndedWithNoRequestEndsTheWait reads an attempt that completed
 // with no request artifact, as one whose agent's job was skipped: the run's
 // own status says so, or a re-run of the run is in progress. The wait ends
