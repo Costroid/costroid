@@ -1231,6 +1231,33 @@ func TestGatewayMintWarnsWhenTheEventFileCannotBeRead(t *testing.T) {
 	}
 }
 
+func TestGatewayMintWarnsWhenTheEventNamesNoAuthorForItsCap(t *testing.T) {
+	job := newGatewayJob(t)
+	job.request(t)
+	request := filepath.Join(job.dir, gateway.RequestFile)
+	push := filepath.Join(job.dir, "push.json")
+	if err := os.WriteFile(push, []byte(`{"after":"`+headCommit+`"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GITHUB_EVENT_NAME", "push")
+	t.Setenv("GITHUB_EVENT_PATH", push)
+	stub := gatewaytest.New(t, gatewayAdmin)
+	if code, _, stderr := job.mint(t, stub, "--request", request); code != 0 || strings.Contains(stderr, "warning") {
+		t.Fatalf("no author cap: exit %d, %s", code, stderr)
+	}
+	stub = gatewaytest.New(t, gatewayAdmin)
+	code, _, stderr := job.mint(t, stub, "--request", request, "--author-daily-cap-usd", "5")
+	if code != 0 {
+		t.Fatalf("exit %d, %s", code, stderr)
+	}
+	if !strings.Contains(stderr, "costroid: warning: the event file "+strconv.Quote(push)+" names no pull request's author, so no author's budget applies") {
+		t.Errorf("mint set no author's budget and did not say so:\n%s", stderr)
+	}
+	if got, ok := stub.Key(gatewayAlias); !ok || got.User != "" {
+		t.Errorf("registered %+v", got)
+	}
+}
+
 // TestInitHelpNamesEveryAgentItAccepts holds init's --agent sentence to the
 // agents each host's recipes take, so an agent added to init is named there.
 func TestInitHelpNamesEveryAgentItAccepts(t *testing.T) {
