@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 31.3216
+google_compute_instance.web
+  after vcpus: 744 Hours x 0.027 USD = 20.088 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 2976 GiB-Hours x 0.0036 USD = 10.7136 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
+  left out data transfer: Data transfer depends on traffic the plan does not state.

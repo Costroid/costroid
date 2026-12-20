@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_sql_database_instance.orders:
+    backup_storage_gb: 300

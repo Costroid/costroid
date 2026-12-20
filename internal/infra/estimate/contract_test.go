@@ -82,6 +82,10 @@ func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		if out.Len() == 0 {
+			// A plan of which nothing is priced makes no row.
+			continue
+		}
 		for n, line := range strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n") {
 			instance, err := jsonschema.UnmarshalJSON(strings.NewReader(line))
 			if err != nil {

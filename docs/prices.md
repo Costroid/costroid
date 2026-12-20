@@ -2,7 +2,7 @@
 
 `costroid prices build` reads a cloud provider's public price list and writes it as Parquet shards, one for each service, region and class, beside one table of product attributes for each service and region, with a manifest that states each shard's SHA-256 and where every price came from. `costroid prices verify` checks a bundle against its manifest with no network, and `costroid prices lookup` answers the one price a description matches. Costroid publishes no prices: you build the shards from the provider's own list, and they stay where you build them.
 
-This release builds the list prices of AWS and of Azure. Neither provider's price list needs an account or a key.
+This release builds the list prices of AWS, Azure and Google Cloud. AWS's and Azure's price lists need no account and no key. Google's Cloud Billing Catalog API needs an API key of your own, as [Build Google's prices](#build-googles-prices) describes.
 
 ## Build a bundle
 
@@ -17,8 +17,8 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 | `--service NAME` | AWS's service codes to read, comma-separated. Unless given: `AWSDataTransfer`, `AWSELB`, `AWSLambda`, `AmazonCloudWatch`, `AmazonEC2`, `AmazonEKS`, `AmazonRDS`, `AmazonS3` and `AmazonVPC` |
 | `--class CLASS` | `ondemand`, `commitment` and `savingsplan`, comma-separated. All three unless given. `commitment` holds Reserved Instance prices, `savingsplan` the rates of Savings Plans. `--class ondemand,commitment` leaves the Savings Plans files out |
 | `--sign-key FILE` | A cosign private key that signs the manifest, as [Sign a bundle](#sign-a-bundle) describes |
-| `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out, or of the Azure Retail Prices API. A build for a plan of both names a mirror for each, as `aws=URL,azure=URL` |
-| `--provider NAME` | `aws` unless given, or `azure`, as [Build Azure's prices](#build-azures-prices) describes |
+| `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out, of the Azure Retail Prices API, or of the Cloud Billing Catalog API. A build for a plan of several providers names a mirror for each, as `aws=URL,azure=URL,google=URL` |
+| `--provider NAME` | `aws` unless given, `azure`, as [Build Azure's prices](#build-azures-prices) describes, or `google`, as [Build Google's prices](#build-googles-prices) describes |
 | `--for-plan FILE` | A plan, as `terraform show -json` writes it. Build only the services and places its resources are priced in, as [Build a plan's prices](#build-a-plans-prices) describes |
 
 `build` reads AWS's offer index, then each service's region index, then one CSV file for each service and region. It reads each file once, as a stream, and packs each row as it reads it, so a file of 280 MB never sits in memory whole. A service and region's packed rows are held until its shards are written. `build` reads one region at a time, its Savings Plans files included, and writes that region's shards before it reads the next, so a build holds no more than its largest region. It reads up to four files of a region at a time.
@@ -43,7 +43,7 @@ Each price names the file at AWS it was read from, even when `--price-list` name
 costroid prices build --for-plan plan.json --out prices
 ```
 
-`--for-plan` reads the plan through the mappings `costroid infra estimate` prices it with, and builds the on-demand prices of each service in each place a resource is priced in. A subnet of the plan in a Local Zone adds the Local Zone's prices of the services its region needs. A resource whose zone the plan does not know adds the prices of every Local Zone of its region that AWS's index lists for the service, since whether the region has one decides the resource's quality: a bundle built for a plan gives the same rows as a bundle of every place. A plan of Azure resources adds the prices of each service and region they are priced in, from the Retail Prices API, and a plan of both providers builds both into one bundle. Azure states a load balancer's and a NAT gateway's prices once, under the region `Global`, so a plan's build reads them there. Of `Storage`, which also holds the prices of blob storage, a plan's build reads only the products a managed disk is priced from: those whose name holds `Managed Disks`, and `Ultra Disks` and `Azure Premium SSD v2`, asked for in one filter. Microsoft's page on the API shows `contains` in a filter and does not show `or`; on 2026-12-16, in `westeurope`, the API answered that filter with the 200 prices of those products. It takes no `--region`, `--service`, `--class` or `--provider`. `--usage FILE` and `--at TIME` are read as the estimate reads them. A plan with no resource a mapping prices builds nothing: each resource is named, and the command exits 0.
+`--for-plan` reads the plan through the mappings `costroid infra estimate` prices it with, and builds the on-demand prices of each service in each place a resource is priced in. A subnet of the plan in a Local Zone adds the Local Zone's prices of the services its region needs. A resource whose zone the plan does not know adds the prices of every Local Zone of its region that AWS's index lists for the service, since whether the region has one decides the resource's quality: a bundle built for a plan gives the same rows as a bundle of every place. A plan of Azure resources adds the prices of each service and region they are priced in, from the Retail Prices API, and a plan of more than one provider builds them all into one bundle. A plan of Google resources adds the prices of each service they are priced in, for each region, with the prices Google states once for every region, under `global`; with no key set, the build writes the rest and names what Google needs. Azure states a load balancer's and a NAT gateway's prices once, under the region `Global`, so a plan's build reads them there. Of `Storage`, which also holds the prices of blob storage, a plan's build reads only the products a managed disk is priced from: those whose name holds `Managed Disks`, and `Ultra Disks` and `Azure Premium SSD v2`, asked for in one filter. Microsoft's page on the API shows `contains` in a filter and does not show `or`; on 2026-12-16, in `westeurope`, the API answered that filter with the 200 prices of those products. It takes no `--region`, `--service`, `--class` or `--provider`. `--usage FILE` and `--at TIME` are read as the estimate reads them. A plan with no resource a mapping prices builds nothing: each resource is named, and the command exits 0.
 
 `--cache-key` builds nothing and prints a key that names the release and the prices the plan needs, such as `costroid-prices-v1-1.0.0-alpha.48-3f6c0d1a2b9e8c47`. Two plans that need the same prices have the same key, so a cache that adds the day to it holds one bundle a day for them. A plan with nothing to price prints no key. [`docs/infrastructure.md`](infrastructure.md#price-a-plan-in-the-action) shows the action's cache.
 
@@ -65,14 +65,32 @@ The API answers up to 1,000 prices a page. `build` asks for one page a second an
 
 A `Consumption` price goes to `ondemand`. A `Reservation` price goes to `commitment` with `x_CostroidPriceBasis` `term-total`, because Azure states a reservation's price for its whole term, and `PurchaseDurationType` is its `reservationTerm`, a whole number of years such as `1 Year` or `10 Years`. The API does not say how a reservation is paid for. [Microsoft sells each reservation](https://learn.microsoft.com/en-us/azure/cost-management-billing/reservations/prepare-buy-reservation) paid at once or monthly, at the same total, except SUSE Linux and Red Hat reservations, which are paid at once. FOCUS 1.5 writes each way a purchase can be paid as its own price, so each reservation has a row with `PurchasePaymentModel` `All Upfront` and, unless its product name holds `SUSE` or `Red Hat`, one with `No Upfront`, at the same price. `lookup --term 'PurchasePaymentModel=No Upfront'` picks one; a lookup of class `commitment` that names neither is refused, naming the term. A reservation sold by the block, such as one with the unit `100 TB/Month`, has `PricingUnit` `Units`: one unit is one reservation of that block, for the term. Each Savings Plans term of a consumption price goes to `savingsplan`. `DevTestConsumption` prices, which only Dev/Test subscriptions pay, go to no shard, and `build` counts them. A price stated twice the same is kept once and counted; one stated twice with different values stops the build. A price whose shape `build` cannot read, such as one of a new type, with a term not in whole years or in a currency other than USD, goes to no shard: `build` counts it, names the first ten with their meter and reason in its table and in the manifest, and builds the rest. A price's unit is mapped to FOCUS's form, as `1 Hour` to `Hours` and `1 GiB/Month` to `GiB-Months`. A count of operations keeps its count, so the price stays as Azure wrote it: `10K` is `10000 Units` and `1M` is `1000000 Units`, and a mapping divides its quantity by the count. A unit Costroid does not map, such as `10K/Month`, is kept as written with the reason, and a lookup that reaches it refuses it. `SkuId` is the meter id, and `SkuPriceId` joins the meter, the SKU, the meter name, the price type, the tier, the term and, for a reservation, the payment model. Azure states one storage meter under two meter names at times, as the read operations and the other operations of a blob, each at its own price, so the meter name is part of the id.
 
+## Build Google's prices
+
+```sh
+COSTROID_GCP_API_KEY=... costroid prices build --provider google --region europe-west3 --out google-prices
+```
+
+`build --provider google` reads Google's [Cloud Billing Catalog API](https://cloud.google.com/billing/v1/how-tos/catalog-api) at `https://cloudbilling.googleapis.com/v1`. The API needs an API key from a Google Cloud project with the Cloud Billing API enabled; [`docs/infrastructure.md`](infrastructure.md#google-cloud) says how to make one. `build` reads it from `COSTROID_GCP_API_KEY` and sends it only in the `X-Goog-Api-Key` request header, never in a URL, as Google's page on API keys advises. It follows no redirect, since a redirect would carry the header to another host. The key is written to no shard, manifest, log line or error. With no key, `--provider google` stops before it reads anything and says what it needs.
+
+Unless `--service` is given, `build` reads `Cloud SQL`, `Cloud Storage`, `Compute Engine`, `Kubernetes Engine` and `Networking`, by the display name the API gives each service. It reads every SKU of a service page by page, 5,000 to a page, one request at a time and at most one a second, well under the API's quota of 300 a minute for a project. A page that fails is asked again after 1, 2 and 4 minutes, then the build fails, naming the page and Google's reason. A page token the API gave before stops the build, as that page would be read twice.
+
+A SKU's prices go to each place it is sold in: each region asked for, `global` for a price Google states once for every region, such as a GKE cluster's fee, and each multi-region that holds a region asked for, by the name Google gives it. A tier of a price is a row of its own. Amounts are read as Google writes them, whole units and billionths, and written as one decimal. A `usageType` of `OnDemand` or `Preemptible` goes to `ondemand`; `Commit1Yr` and `Commit3Yr` go to `commitment`, as `Purchase` rows paid monthly over a term of 1 or 3 years. A unit is mapped to FOCUS's form, as `h` to `Hours` and `GiBy.mo` to `GiB-Months`; a unit Costroid does not map is kept as Google wrote it, with the reason. A SKU whose shape `build` cannot read goes to no shard: `build` counts it and names the first ten. The prices are in USD.
+
+Google states no day its prices were published, and may change a price on any day. The manifest states when each service was read, and `costroid infra estimate` warns when a bundle's Google prices are more than 7 days older than the plan, naming the day and the build that reads them again.
+
+What the API answers to your key is covered by the [Google APIs Terms of Service](https://developers.google.com/terms), which limit keeping copies of it. Build Google's prices where you estimate, and do not pass the bundle on.
+
+Google's prices in this release have not yet been checked against the live API: the tests read SKUs in the API's shape, with the ids and descriptions of Google's published SKU lists and invented prices.
+
 ## What a shard holds
 
 Each shard is a Parquet file of the rows of FOCUS 1.5's SkuPrice dataset, which FOCUS 1.5 publishes as a preview, with Costroid's own columns beside them. Every amount is a decimal string as the provider wrote it, never a float, and every time is UTC, as `2006-01-02T15:04:05Z`. Azure's amounts written with an exponent, such as `6E-05`, are written out, as `0.00006`.
 
 | Column | What it holds |
 | ------ | ------------- |
-| `SkuPriceId` | AWS's rate code, one per price |
-| `SkuId` | AWS's SKU, or Azure's meter id. A Savings Plans rate names the SKU it discounts |
+| `SkuPriceId` | AWS's rate code, one per price. For Google, the SKU id and the tier's start joined with nothing between, as Google's page on its FOCUS export defines the column (a concatenation of `sku.id` and `price.tier_start_amount`, with no separator named) |
+| `SkuId` | AWS's SKU, Azure's meter id, or Google's SKU id. A Savings Plans rate names the SKU it discounts |
 | `UnitPrice`, `PricingCurrency` | The price per unit, in USD |
 | `PricingUnit` | The unit in FOCUS's form, such as `Hours` or `GB-Months` |
 | `QuantityTierMinimum`, `QuantityTierMaximum` | The tier the price applies to. An upfront fee's tier starts at 0. A tier with no top has no maximum |
@@ -143,7 +161,7 @@ costroid prices lookup --service AmazonEC2 --region eu-central-1 \
 | Flag | What it does |
 | ---- | ------------ |
 | `--service NAME`, `--region REGION` | The shard to read. Both are required |
-| `--provider NAME` | `aws` unless given, or `azure` |
+| `--provider NAME` | `aws` unless given, `azure` or `google` |
 | `--class CLASS` | `ondemand`, `commitment` or `savingsplan`. `ondemand` unless given, so a Savings Plans rate is never the answer unless asked for |
 | `--where KEY=VALUE` | A product attribute the price must state, by the name in `x_CostroidSkuAttributes`: AWS's column name, or Azure's field name, such as `meterName=D2s v5`. Repeat it for each attribute |
 | `--term KEY=VALUE` | A term attribute the price must state, by the name in `x_CostroidTermAttributes`, such as `PurchaseOption=No Upfront`. `PurchasePaymentModel` matches that column where the term attributes do not state it, as for Azure's reservations |
@@ -162,7 +180,9 @@ costroid prices lookup --provider azure --service 'Virtual Machines' --region we
     azure-prices
 ```
 
-`--where 'meterName=D2s v5 Spot'` asks for the Spot price. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for that size and `E4s v5` for another, so `meterName` is the surer name.
+`--where 'meterName=D2s v5 Spot'` asks for the Spot price.
+
+Google states a Spot VM's prices as SKUs of their own, of `usageType` `Preemptible`, beside the on-demand ones. A Google lookup leaves them out unless it names `usageType` or `description`, and says how many it left out. `--where usageType=Preemptible` asks for them. `skuName` is not written the same way for every size: the API wrote `Standard_D2s_v5` for that size and `E4s v5` for another, so `meterName` is the surer name.
 
 ## The manifest
 

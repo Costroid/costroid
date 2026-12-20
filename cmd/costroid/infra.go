@@ -254,6 +254,10 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	case result.PricesAge > focusfile.StaleWarning:
 		fmt.Fprintf(stderr, "costroid: warning: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again for today's prices\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
 	}
+	if result.GoogleAge > estimate.GoogleStale {
+		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
+			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
+	}
 	if *out == "" {
 		printEstimate(stdout, result)
 		return nil
@@ -339,6 +343,10 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 			continue
 		}
 		for _, left := range resource.LeftOut {
+			if left.Elsewhere {
+				cli.Say(stderr, "costroid: %s, %s, is priced on another resource: %s\n", resource.Address, left.Component, left.Reason)
+				continue
+			}
 			cli.Say(stderr, "costroid: %s, %s, is left out: %s\n", resource.Address, left.Component, left.Reason)
 		}
 	}
@@ -359,7 +367,11 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 				comment.Money("USD", part.UnitPrice.String()), comment.Money("USD", part.Cost.String()), part.Quality)
 		}
 		for _, left := range resource.LeftOut {
-			fmt.Fprintf(w, "%s\t%s\t\t\tleft out\n", resource.Address, left.Component)
+			state := "left out"
+			if left.Elsewhere {
+				state = "priced elsewhere"
+			}
+			fmt.Fprintf(w, "%s\t%s\t\t\t%s\n", resource.Address, left.Component, state)
 		}
 		if resource.Deleted && len(resource.Before) > 0 {
 			fmt.Fprintf(w, "%s\tremoved\t\t\t%s\t%s\n", resource.Address, comment.Money("USD", "0"), resource.Before[0].Quality)
@@ -390,7 +402,7 @@ func countLeftOut(r *estimate.Result) (unmatched, left int) {
 		if resource.Unsupported != "" {
 			unmatched++
 		}
-		left += len(resource.LeftOut)
+		left += resource.Missed()
 	}
 	return unmatched, left
 }

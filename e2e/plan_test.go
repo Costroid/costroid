@@ -14,6 +14,8 @@ import (
 
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/policy"
+	"github.com/Costroid/costroid/internal/prices/google"
+	"github.com/Costroid/costroid/internal/prices/google/googletest"
 )
 
 // TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget carries a
@@ -256,6 +258,88 @@ func TestAPlanOfAWSAndAzureTravelsThroughTheActionIntoTheComment(t *testing.T) {
 	for _, want := range []string{"Infrastructure, estimated: USD ", "aws_instance.web", "azurerm_linux_virtual_machine.app"} {
 		if !strings.Contains(report.comment, want) {
 			t.Errorf("comment: want %q in:\n%s", want, report.comment)
+		}
+	}
+}
+
+// TestAGooglePlanTravelsThroughTheActionIntoTheComment carries a plan of
+// Google Cloud resources through the action with the key in the job's
+// environment: the estimate step builds the plan's Google prices from a
+// stand-in of the Cloud Billing Catalog API, the comment states the
+// estimate, and the key is in no line the steps print, no output they write
+// and no line of the comment.
+func TestAGooglePlanTravelsThroughTheActionIntoTheComment(t *testing.T) {
+	job := newWorkspace(t)
+	runAgent(t, job)
+	api := estimatetest.CatalogAPI(t)
+	catalog := httptest.NewServer(api)
+	t.Cleanup(catalog.Close)
+
+	plan, err := filepath.Abs(filepath.Join("..", "internal", "infra", "estimate", "testdata", "plans", "gce-typical", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script, err := filepath.Abs(filepath.Join("..", "action", "add-infrastructure.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	temp := filepath.Join(job.directory, "runner-temp")
+	workspace := filepath.Join(job.directory, "repository")
+	if err := os.MkdirAll(workspace, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rows := filepath.Join(temp, "costroid-rows.jsonl")
+	job.copy(job.rows, rows)
+	job.copy(strings.TrimSuffix(job.rows, ".jsonl")+".run.json", strings.TrimSuffix(rows, ".jsonl")+".run.json")
+
+	printed := ""
+	step := func(name string, env ...string) (string, map[string]string) {
+		t.Helper()
+		outputs := filepath.Join(temp, name+".output")
+		job.write(outputs, "", 0o644)
+		command := exec.Command("bash", script)
+		command.Dir = workspace
+		command.Env = append(slices.Clone(job.env), append(env,
+			"PATH="+filepath.Dir(job.binary)+string(os.PathListSeparator)+os.Getenv("PATH"),
+			"GITHUB_OUTPUT="+outputs, "COSTROID_PLAN_JSON="+filepath.Join(temp, "costroid-plan.json"),
+			"COSTROID_INFRASTRUCTURE_PRICES=build", "COSTROID_INFRASTRUCTURE_OPTIONAL=true",
+			google.KeyVariable+"="+googletest.Key,
+		)...)
+		output, err := command.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", name, err, output)
+		}
+		written := map[string]string{}
+		for line := range strings.Lines(string(job.read(outputs))) {
+			if key, value, ok := strings.Cut(strings.TrimSpace(line), "="); ok {
+				written[key] = value
+			}
+		}
+		printed += string(output) + string(job.read(outputs))
+		return string(output), written
+	}
+	_, read := step("plan", "COSTROID_INFRASTRUCTURE_STEP=plan", "COSTROID_INFRASTRUCTURE_PLAN="+plan, "COSTROID_INFRASTRUCTURE_FILE=")
+	output, estimated := step("estimate", "COSTROID_INFRASTRUCTURE_STEP=estimate", "COSTROID_INFRASTRUCTURE_SOURCE=",
+		"COSTROID_PRICES_DIR="+filepath.Join(temp, "costroid-prices"), "COSTROID_PRICES_KEY="+read["cache-key"],
+		"COSTROID_PRICES_HIT=", "COSTROID_PRICES_RESTORED=", "COSTROID_ROWS="+rows,
+		"COSTROID_PRICE_LIST=google="+catalog.URL)
+	for _, want := range []string{"costroid: reading Compute Engine", "estimated, from infrastructure, "} {
+		if estimated["built"] != "true" || !strings.Contains(output, want) {
+			t.Fatalf("the estimate step: outputs %v, want %q in:\n%s", estimated, want, output)
+		}
+	}
+	if len(api.Keys) == 0 || slices.ContainsFunc(api.Keys, func(key string) bool { return key != googletest.Key }) {
+		t.Fatalf("the API was asked with the key headers %q", api.Keys)
+	}
+	report := job.report(t, rows)
+	for _, want := range []string{"Infrastructure, estimated: USD ", "google_compute_instance.app"} {
+		if !strings.Contains(report.comment, want) {
+			t.Errorf("comment: want %q in:\n%s", want, report.comment)
+		}
+	}
+	for name, text := range map[string]string{"the steps' lines and outputs": printed, "the comment": report.comment, "the rows": string(job.read(rows))} {
+		if strings.Contains(text, googletest.Key) {
+			t.Errorf("%s hold the key", name)
 		}
 	}
 }

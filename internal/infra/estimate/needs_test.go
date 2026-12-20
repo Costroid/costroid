@@ -34,7 +34,7 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 			only, localZonesOf := map[[2]string]bool{}, map[[2]string]bool{}
 			var services, regions []string
 			for _, need := range needs {
-				if !slices.Contains([]string{"aws", "azure"}, need.Provider) || need.Class != prices.ClassOnDemand {
+				if !slices.Contains([]string{"aws", "azure", "google"}, need.Provider) || need.Class != prices.ClassOnDemand {
 					t.Fatalf("a golden needs %+v", need)
 				}
 				only[[2]string{need.Service, need.Location}] = true

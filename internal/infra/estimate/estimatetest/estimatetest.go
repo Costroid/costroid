@@ -1,9 +1,10 @@
 // Package estimatetest builds a price bundle for tests from price list files
 // in the shape of AWS's: EC2 in eu-central-1, its Istanbul Local Zone and
 // us-east-1, Elastic Load Balancing and RDS in eu-central-1 and Istanbul, and
-// EKS in eu-central-1; and from pages in the shape of the Azure Retail
-// Prices API's, for West Europe and North Europe. Every price in them is
-// invented.
+// EKS in eu-central-1; from pages in the shape of the Azure Retail Prices
+// API's, for West Europe and North Europe; and from SKUs in the shape of the
+// Cloud Billing Catalog API's, for europe-west3 and Google's global prices.
+// Every price in them is invented.
 package estimatetest
 
 import (
@@ -22,12 +23,14 @@ import (
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
 	"github.com/Costroid/costroid/internal/prices/azure"
 	"github.com/Costroid/costroid/internal/prices/azure/azuretest"
+	"github.com/Costroid/costroid/internal/prices/google"
+	"github.com/Costroid/costroid/internal/prices/google/googletest"
 )
 
 // files holds one price list file for each service and region, as
 // prices/<service>/<region>.csv.
 //
-//go:embed prices/*/*.csv prices/azure/*.json
+//go:embed prices/*/*.csv prices/azure/*.json prices/google/*.json
 var files embed.FS
 
 // Regions and Services are what the bundle is built for. A service has no
@@ -40,6 +43,12 @@ var (
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Global", "northeurope", "westeurope"}
 	AzureServices = []string{"Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Load Balancer", "NAT Gateway", "SQL Database", "Storage", "Virtual Machines", "Virtual Network"}
+	// GoogleRegions and GoogleServices are Google's: its SKUs are in
+	// prices/google/<service id>.json, in the short form of
+	// googletest.Fixture. "global" holds the prices Google states for every
+	// region.
+	GoogleRegions  = []string{"europe-west3", "global"}
+	GoogleServices = []string{"Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking"}
 )
 
 // At is a moment the bundle's prices hold at, in December 2026.
@@ -103,18 +112,63 @@ func RetailPrices(t testing.TB) *azuretest.Server {
 	return &azuretest.Server{Parts: parts}
 }
 
+// CatalogAPI serves the Google SKUs in the shape of the Cloud Billing
+// Catalog API.
+func CatalogAPI(t testing.TB) *googletest.Server {
+	t.Helper()
+	names, err := fs.Glob(files, "prices/google/*.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &googletest.Server{}
+	for _, name := range names {
+		data, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var file struct {
+			ServiceID   string               `json:"serviceId"`
+			DisplayName string               `json:"displayName"`
+			SKUs        []googletest.Fixture `json:"skus"`
+		}
+		decoder := json.NewDecoder(strings.NewReader(string(data)))
+		decoder.DisallowUnknownFields()
+		if err := decoder.Decode(&file); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !slices.Contains(GoogleServices, file.DisplayName) || path.Base(name) != file.ServiceID+".json" {
+			t.Fatalf("%s holds service %q, %s, which the bundle is not built for", name, file.ServiceID, file.DisplayName)
+		}
+		service := googletest.Service{ID: file.ServiceID, DisplayName: file.DisplayName}
+		for _, fixture := range file.SKUs {
+			if !slices.Contains(GoogleRegions, fixture.Place) {
+				t.Fatalf("%s: SKU %s is sold in %s, which the bundle is not built for", name, fixture.ID, fixture.Place)
+			}
+			item, err := fixture.Item(file.ServiceID, file.DisplayName)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+			service.SKUs = append(service.SKUs, item)
+		}
+		server.Services = append(server.Services, service)
+	}
+	return server
+}
+
 // Bundle builds the bundle into a directory of the test's own, unsigned, and
 // answers the directory, which prices.Open reads.
 func Bundle(t testing.TB) string {
 	t.Helper()
-	return BundleOf(t, append(slices.Clone(Services), AzureServices...), append(slices.Clone(Regions), AzureRegions...), nil, nil)
+	services := slices.Concat(Services, AzureServices, GoogleServices)
+	regions := slices.Concat(Regions, AzureRegions, GoogleRegions)
+	return BundleOf(t, services, regions, nil, nil)
 }
 
 // BundleOf builds a bundle of the services and regions given, each read from
 // the provider whose it is, and with only set, of only the {service,
 // region} pairs it names; localZonesOf names pairs whose Local Zones it
-// holds too. A bundle of both providers names each source's, as a build
-// for a plan of both does.
+// holds too. A bundle of several providers names each source's, as a build
+// for a plan of several does.
 func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[2]string]bool) string {
 	t.Helper()
 	out := t.TempDir()
@@ -123,20 +177,17 @@ func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[
 		t.Fatal(err)
 	}
 	defer builder.Abort()
-	ofAzure := func(names, azureNames []string, want bool) []string {
-		var kept []string
-		for _, name := range names {
-			if slices.Contains(azureNames, name) == want {
-				kept = append(kept, name)
-			}
-		}
-		return kept
+	of := func(names, own []string) []string {
+		return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return !slices.Contains(own, name) })
 	}
 	classes := []string{prices.ClassOnDemand}
-	var providers []string
-	var sources []prices.Source
-	var absent []prices.Absent
-	if awsServices, awsRegions := ofAzure(services, AzureServices, false), ofAzure(regions, AzureRegions, false); len(awsServices) > 0 && len(awsRegions) > 0 {
+	type read struct {
+		provider string
+		sources  []prices.Source
+		absent   []prices.Absent
+	}
+	var reads []read
+	if awsServices, awsRegions := of(services, Services), of(regions, Regions); len(awsServices) > 0 && len(awsRegions) > 0 {
 		result, err := aws.Build(context.Background(), aws.Options{
 			PriceList: awstest.Base, Services: awsServices, Regions: awsRegions, Classes: classes, Only: only, LocalZonesOf: localZonesOf,
 			Client: awstest.Client(PriceList(t)), Now: func() time.Time { return At },
@@ -146,9 +197,9 @@ func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[
 		if err != nil {
 			t.Fatal(err)
 		}
-		providers, sources, absent = append(providers, aws.Provider), result.Sources, result.Absent
+		reads = append(reads, read{aws.Provider, result.Sources, result.Absent})
 	}
-	if azureServices, azureRegions := ofAzure(services, AzureServices, true), ofAzure(regions, AzureRegions, true); len(azureServices) > 0 && len(azureRegions) > 0 {
+	if azureServices, azureRegions := of(services, AzureServices), of(regions, AzureRegions); len(azureServices) > 0 && len(azureRegions) > 0 {
 		// A bundle of only some pairs is one for a plan, which reads only
 		// the products a plan is priced from, as prices build does.
 		var narrow map[string]string
@@ -165,18 +216,36 @@ func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(providers) > 0 {
-			for i := range sources {
-				sources[i].Provider = aws.Provider
+		reads = append(reads, read{azure.Provider, result.Sources, nil})
+	}
+	if googleServices, googleRegions := of(services, GoogleServices), of(regions, GoogleRegions); len(googleServices) > 0 && len(googleRegions) > 0 {
+		// The API's own URL, answered in memory, as Azure's is. Google
+		// writes its global prices with every build, so only the regions
+		// are asked for.
+		locations := slices.DeleteFunc(googleRegions, func(region string) bool { return region == google.Global })
+		result, err := google.Build(context.Background(), google.Options{
+			Key: googletest.Key, Services: googleServices, Locations: locations, Classes: classes, Only: only,
+			Client: awstest.Client(CatalogAPI(t)), Interval: time.Nanosecond, Waits: []time.Duration{0, 0, 0}, Now: func() time.Time { return At },
+			Sleep: func(context.Context, time.Duration) error { return nil },
+		}, builder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		reads = append(reads, read{google.Provider, result.Sources, nil})
+	}
+	var providers []string
+	var sources []prices.Source
+	var absent []prices.Absent
+	for _, r := range reads {
+		if len(reads) > 1 {
+			for i := range r.sources {
+				r.sources[i].Provider = r.provider
 			}
-			for i := range absent {
-				absent[i].Provider = aws.Provider
-			}
-			for i := range result.Sources {
-				result.Sources[i].Provider = azure.Provider
+			for i := range r.absent {
+				r.absent[i].Provider = r.provider
 			}
 		}
-		providers, sources = append(providers, azure.Provider), append(sources, result.Sources...)
+		providers, sources, absent = append(providers, r.provider), append(sources, r.sources...), append(absent, r.absent...)
 	}
 	_, err = builder.Finish(prices.Manifest{
 		Generator: prices.Generator{Name: "costroid", Version: "test", Commit: "0000000"},

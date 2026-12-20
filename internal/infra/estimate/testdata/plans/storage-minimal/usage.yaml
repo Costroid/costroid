@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_storage_bucket.assets:
+    storage_gb: 500
+    class_a_operations: 200000
+    class_b_operations: 3000000

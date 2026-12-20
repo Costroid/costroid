@@ -1,0 +1,9 @@
+{"serviceId": "E505-1604-58F8", "displayName": "Networking", "skus": [
+  {"id": "C68C-D380-ED83", "description": "Cloud Load Balancer Forwarding Rule Minimum for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.031"]], "family": "Network", "group": "LoadBalancing"},
+  {"id": "D1D7-F3FB-53CC", "description": "Cloud Load Balancer Forwarding Rule Additional for Frankfurt (europe-west3)", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0125"]], "family": "Network", "group": "LoadBalancing"},
+  {"id": "DEE3-C42E-3E4D", "description": "Cloud Load Balancer Forwarding Rule Minimum Global", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.029"]], "family": "Network", "group": "LoadBalancing"},
+  {"id": "1211-928B-AF92", "description": "Cloud Load Balancer Forwarding Rule Additional Global", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.011"]], "family": "Network", "group": "LoadBalancing"},
+  {"id": "32E2-4EFC-EF9F", "description": "Networking Cloud Nat Gateway Uptime", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0017"]], "family": "Network", "group": "NAT"},
+  {"id": "015F-5732-FFF0", "description": "Networking Cloud Nat Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.052"]], "family": "Network", "group": "NAT"},
+  {"id": "8515-9425-D2CE", "description": "Networking Cloud NAT IP Usage", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0061"]], "family": "Network", "group": "NAT"}
+]}

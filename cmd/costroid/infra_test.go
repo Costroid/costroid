@@ -137,6 +137,41 @@ func TestAPlanReachesTheCommentAndTheInfrastructureBudget(t *testing.T) {
 	}
 }
 
+// TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut estimates the
+// sole-tenant golden: the VM's vCPUs and memory, priced on its node group,
+// and the node template's nodes are said to be priced elsewhere, in the table
+// and on stderr, and the count of parts left out holds only the VM's data
+// transfer.
+func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
+	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "gce-sole-tenant")
+	t.Chdir(t.TempDir())
+	code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, want := range []string{
+		"google_compute_node_template.dedicated  nodes",
+		"priced elsewhere\n",
+		"1 part is left out, and no figure here holds its cost: stderr names it.",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("no %q in:\n%s", want, stdout)
+		}
+	}
+	for _, want := range []string{
+		"costroid: google_compute_instance.tenant, sole tenant node, is priced on another resource: An instance on a sole-tenant node is billed through the node",
+		"costroid: google_compute_node_template.dedicated, nodes, is priced on another resource: ",
+		"costroid: google_compute_instance.tenant, data transfer, is left out: ",
+	} {
+		if !strings.Contains(stderr, want) {
+			t.Errorf("no %q in:\n%s", want, stderr)
+		}
+	}
+	if strings.Contains(stderr, "is not priced") {
+		t.Errorf("a resource is named as not priced:\n%s", stderr)
+	}
+}
+
 // TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment holds the
 // warning at 35 days and the stale line at 90, against the fixture bundle's
 // price lists of 2026-12-01.
@@ -167,6 +202,35 @@ func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
 		}
 		if said := strings.Contains(comment, "days before the plan"); said != (tc.comment != "") || tc.comment != "" && !strings.Contains(comment, tc.comment) {
 			t.Errorf("a plan of %s: the comment reads\n%s", tc.stamp, comment)
+		}
+	}
+}
+
+// TestGooglePricesOlderThanAWeekAreSaidWithTheCommandThatBuildsThem holds
+// the warning at 7 days past the day the fixture bundle's Google prices were
+// read, 2026-12-15: it names that day and the build that reads them again.
+// A plan priced from none of the bundle's Google prices gets no warning.
+func TestGooglePricesOlderThanAWeekAreSaidWithTheCommandThatBuildsThem(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	const build = ", and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region europe-west3 --service 'Cloud SQL,Cloud Storage,Compute Engine,Kubernetes Engine,Networking' --out DIR\n"
+	for stamp, want := range map[string]string{
+		"2026-12-15T12:00:00Z": "",
+		"2026-12-22T12:00:00Z": "",
+		"2026-12-23T12:00:00Z": "were read on 2026-12-15, 8 days before the plan" + build,
+	} {
+		for _, golden := range []string{"gce-minimal", "minimal"} {
+			plan := readFile(t, goldenPlan(t, golden))
+			if golden == "minimal" {
+				want = ""
+			}
+			stamped := writeTemp(t, "plan.json", strings.Replace(plan, `"timestamp":"2026-12-15T12:00:00Z"`, `"timestamp":"`+stamp+`"`, 1))
+			code, _, stderr := execute(t, "infra", "estimate", "--plan", stamped, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+			if code != 0 {
+				t.Fatalf("%s %s: exit %d: %s", golden, stamp, code, stderr)
+			}
+			if said := strings.Contains(stderr, "costroid: warning: the Google prices of bundle "); said != (want != "") || !strings.Contains(stderr, want) {
+				t.Errorf("%s of %s: stderr reads\n%s", golden, stamp, stderr)
+			}
 		}
 	}
 }
