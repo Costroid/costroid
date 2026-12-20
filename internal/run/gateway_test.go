@@ -524,20 +524,25 @@ func TestGatewaySettingsFileIsPrivateAndRemoved(t *testing.T) {
 		t.Errorf("after a run whose agent never started: err %v, files %q", err, settingsFiles(t))
 	}
 
-	stuck, err := options.openGateway(context.Background(), claudecode.Agent{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	directory := os.Getenv("TMPDIR")
-	if err := os.Chmod(directory, 0o500); err != nil {
-		t.Fatal(err)
-	}
-	stuck.dropSettings()
-	if err := os.Chmod(directory, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if line := stderr.String(); !strings.Contains(line, "costroid: warning: the settings file the run wrote for the agent holds the run's key and could not be removed") ||
-		!strings.Contains(line, stuck.settings[1]) || strings.Contains(line, gatewayKey) {
-		t.Errorf("a settings file the run could not remove reads: %q", line)
-	}
+	t.Run("a settings file that cannot be removed", func(t *testing.T) {
+		if os.Getuid() == 0 {
+			t.Skip("root removes a file from a directory no one may write in")
+		}
+		stuck, err := options.openGateway(context.Background(), claudecode.Agent{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		directory := os.Getenv("TMPDIR")
+		if err := os.Chmod(directory, 0o500); err != nil {
+			t.Fatal(err)
+		}
+		stuck.dropSettings()
+		if err := os.Chmod(directory, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if line := stderr.String(); !strings.Contains(line, "costroid: warning: the settings file the run wrote for the agent holds the run's key and could not be removed") ||
+			!strings.Contains(line, stuck.settings[1]) || strings.Contains(line, gatewayKey) {
+			t.Errorf("a settings file the run could not remove reads: %q", line)
+		}
+	})
 }
