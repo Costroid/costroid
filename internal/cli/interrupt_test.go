@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"slices"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -81,5 +83,19 @@ func TestAnInterruptEndsTheContextAndExits130(t *testing.T) {
 	interrupts.Unlock()
 	if left != 0 {
 		t.Errorf("%d commands are still held after each returned", left)
+	}
+}
+
+// TestAHangupEndsACommandUnlessItWasStartedToIgnoreIt holds which signals
+// end a command's context: SIGTERM always, and SIGHUP unless costroid was
+// started with it ignored, as nohup starts it.
+func TestAHangupEndsACommandUnlessItWasStartedToIgnoreIt(t *testing.T) {
+	heeded := ending(func(os.Signal) bool { return false })
+	if !slices.Equal(heeded, []os.Signal{syscall.SIGTERM, syscall.SIGHUP}) {
+		t.Errorf("started as a terminal starts it, a command ends on %v", heeded)
+	}
+	under := ending(func(signal os.Signal) bool { return signal == syscall.SIGHUP })
+	if !slices.Equal(under, []os.Signal{syscall.SIGTERM}) {
+		t.Errorf("started under nohup, a command ends on %v", under)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -903,17 +904,87 @@ func alive(pid int) bool {
 	return syscall.Kill(pid, 0) == nil
 }
 
-// TestRunEndsAtOnceOnAnInterruptAndLeavesNoChild starts costroid run as a
-// process of its own, with an agent that starts a process and waits, and
-// interrupts costroid alone, as a job's runner does. run says it is
-// stopping the agent, stops the agent and what it started, and exits 130
-// with the rows file written. An agent that ignores SIGTERM is killed when
-// its grace has passed, and run still exits 130 and leaves nothing running.
-func TestRunEndsAtOnceOnAnInterruptAndLeavesNoChild(t *testing.T) {
+// signalled starts costroid run as a process of its own, with an agent that
+// starts a process and waits, and sends costroid alone the signal, as a job's
+// runner or a closing terminal does. It answers run's exit code, what run
+// said, how long run took to end and its rows file, once the agent and what
+// it started are gone.
+func signalled(t *testing.T, script string, which os.Signal, within time.Duration) (int, string, time.Duration, string) {
+	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
+	dir := t.TempDir()
+	claude := filepath.Join(dir, "claude")
+	writeFile(t, claude, script)
+	if err := os.Chmod(claude, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pids, rows := filepath.Join(dir, "pids"), filepath.Join(dir, "rows.jsonl")
+	command := exec.Command(self, "run", "--budget-usd", "5", "--out", rows, "--", claude, "-p", "work")
+	command.Dir = dir
+	command.Env = append(os.Environ(), runsMain+"=1", "COSTROID_TEST_PIDS="+pids, "CLAUDE_CONFIG_DIR="+t.TempDir(), "GITHUB_ACTIONS=", "GITLAB_CI=")
+	var stderr bytes.Buffer
+	command.Stdout, command.Stderr = io.Discard, &stderr
+	// An agent run leaves behind holds run's stderr open: Wait returns all
+	// the same, so the test names the process that is left.
+	command.WaitDelay = time.Second
+	// A signal this process handles is at its default in a process it
+	// starts, so run is not started to ignore a SIGHUP this test was.
+	handled := make(chan os.Signal, 1)
+	signal.Notify(handled, syscall.SIGHUP)
+	err = command.Start()
+	signal.Stop(handled)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = command.Process.Kill() })
+	var started []int
+	for deadline := time.Now().Add(20 * time.Second); len(started) != 2; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the agent did not start:\n%s", stderr.String())
+		}
+		for _, field := range strings.Fields(readIfThere(pids)) {
+			if pid, err := strconv.Atoi(field); err == nil {
+				started = append(started, pid)
+			}
+		}
+		if len(started) != 2 {
+			started = nil
+		}
+	}
+	t.Cleanup(func() {
+		for _, pid := range started {
+			_ = syscall.Kill(pid, syscall.SIGKILL)
+		}
+	})
+	sent := time.Now()
+	if err := command.Process.Signal(which); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- command.Wait() }()
+	select {
+	case <-ended:
+	case <-time.After(within + 5*time.Second):
+		t.Fatalf("run was still there %s after %s:\n%s", time.Since(sent), which, stderr.String())
+	}
+	took := time.Since(sent)
+	for deadline := time.Now().Add(2 * time.Second); alive(started[0]) || alive(started[1]); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("run left a process running after %s: the agent %d is there: %t, what it started, %d: %t", which, started[0], alive(started[0]), started[1], alive(started[1]))
+		}
+	}
+	return command.ProcessState.ExitCode(), stderr.String(), took, rows
+}
+
+// TestRunEndsAtOnceOnAnInterruptAndLeavesNoChild interrupts costroid run
+// alone, as a job's runner does. run says it is stopping the agent, stops
+// the agent and what it started, and exits 130 with the rows file written.
+// An agent that ignores SIGTERM is killed when its grace has passed, and run
+// still exits 130 and leaves nothing running.
+func TestRunEndsAtOnceOnAnInterruptAndLeavesNoChild(t *testing.T) {
 	agents := []struct {
 		name, script string
 		within       time.Duration
@@ -928,65 +999,34 @@ func TestRunEndsAtOnceOnAnInterruptAndLeavesNoChild(t *testing.T) {
 	}
 	for _, agent := range agents {
 		t.Run(agent.name, func(t *testing.T) {
-			dir := t.TempDir()
-			claude := filepath.Join(dir, "claude")
-			writeFile(t, claude, agent.script)
-			if err := os.Chmod(claude, 0o755); err != nil {
-				t.Fatal(err)
+			code, said, took, rows := signalled(t, agent.script, os.Interrupt, agent.within)
+			if code != cli.ExitInterrupted || took > agent.within {
+				t.Errorf("run exited %d, %s after the interrupt, want %d within %s:\n%s", code, took.Round(time.Millisecond), cli.ExitInterrupted, agent.within, said)
 			}
-			pids, rows := filepath.Join(dir, "pids"), filepath.Join(dir, "rows.jsonl")
-			command := exec.Command(self, "run", "--budget-usd", "5", "--out", rows, "--", claude, "-p", "work")
-			command.Dir = dir
-			command.Env = append(os.Environ(), runsMain+"=1", "COSTROID_TEST_PIDS="+pids, "CLAUDE_CONFIG_DIR="+t.TempDir(), "GITHUB_ACTIONS=", "GITLAB_CI=")
-			var stderr bytes.Buffer
-			command.Stdout, command.Stderr = io.Discard, &stderr
-			if err := command.Start(); err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { _ = command.Process.Kill() })
-			var started []int
-			for deadline := time.Now().Add(20 * time.Second); len(started) != 2; time.Sleep(20 * time.Millisecond) {
-				if time.Now().After(deadline) {
-					t.Fatalf("the agent did not start:\n%s", stderr.String())
-				}
-				for _, field := range strings.Fields(readIfThere(pids)) {
-					if pid, err := strconv.Atoi(field); err == nil {
-						started = append(started, pid)
-					}
-				}
-				if len(started) != 2 {
-					started = nil
-				}
-			}
-			t.Cleanup(func() {
-				for _, pid := range started {
-					_ = syscall.Kill(pid, syscall.SIGKILL)
-				}
-			})
-			interrupted := time.Now()
-			if err := command.Process.Signal(os.Interrupt); err != nil {
-				t.Fatal(err)
-			}
-			ended := make(chan error, 1)
-			go func() { ended <- command.Wait() }()
-			select {
-			case <-ended:
-			case <-time.After(agent.within + 5*time.Second):
-				t.Fatalf("run was still there %s after the interrupt:\n%s", time.Since(interrupted), stderr.String())
-			}
-			if took := time.Since(interrupted); command.ProcessState.ExitCode() != cli.ExitInterrupted || took > agent.within {
-				t.Errorf("run exited %d, %s after the interrupt, want %d within %s:\n%s", command.ProcessState.ExitCode(), took.Round(time.Millisecond), cli.ExitInterrupted, agent.within, stderr.String())
-			}
-			if !strings.Contains(stderr.String(), "costroid: interrupted, stopping claude\n") {
-				t.Errorf("run did not say it was stopping the agent:\n%s", stderr.String())
-			}
-			for deadline := time.Now().Add(2 * time.Second); alive(started[0]) || alive(started[1]); time.Sleep(20 * time.Millisecond) {
-				if time.Now().After(deadline) {
-					t.Fatalf("run left a process running: the agent %d is there: %t, what it started, %d: %t", started[0], alive(started[0]), started[1], alive(started[1]))
-				}
+			if !strings.Contains(said, "costroid: interrupted, stopping claude\n") {
+				t.Errorf("run did not say it was stopping the agent:\n%s", said)
 			}
 			if _, err := os.Stat(rows); err != nil {
 				t.Errorf("run did not leave its rows file: %v", err)
+			}
+		})
+	}
+}
+
+// TestRunStopsItsAgentWhenTheTerminalCloses sends costroid run the SIGHUP a
+// closing terminal or SSH session sends, and the SIGTERM a supervisor sends.
+// On either, run stops the agent and what it started and writes the rows
+// file: an agent left running would spend with no cap and no rows.
+func TestRunStopsItsAgentWhenTheTerminalCloses(t *testing.T) {
+	const script, within = "#!/bin/sh\nsleep 300 &\necho \"$$ $!\" > \"$COSTROID_TEST_PIDS\"\nwait\n", 3 * time.Second
+	for _, which := range []os.Signal{syscall.SIGHUP, syscall.SIGTERM} {
+		t.Run(which.String(), func(t *testing.T) {
+			code, said, took, rows := signalled(t, script, which, within)
+			if code == 0 || took > within {
+				t.Errorf("run exited %d, %s after %s, want a failure within %s:\n%s", code, took.Round(time.Millisecond), which, within, said)
+			}
+			if _, err := os.Stat(rows); err != nil {
+				t.Errorf("run did not leave its rows file: %v\n%s", err, said)
 			}
 		})
 	}

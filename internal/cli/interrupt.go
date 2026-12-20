@@ -57,16 +57,28 @@ func OnInterrupt(need Interrupt) (forget func()) {
 }
 
 // Main runs a command and answers the code costroid exits with. SIGTERM ends
-// the command's context, and the command ends as it chooses. Ctrl-C ends the
-// context too, and costroid then exits ExitInterrupted, whatever the command
-// answers, once the command has returned or the time it asked for has passed.
+// the command's context, and the command ends as it chooses. SIGHUP, which a
+// terminal or an SSH session sends when it closes, does the same: left to
+// end costroid at once, it would leave an agent running with no cap and no
+// rows. Ctrl-C ends the context too, and costroid then exits
+// ExitInterrupted, whatever the command answers, once the command has
+// returned or the time it asked for has passed.
 func Main(run func(ctx context.Context) int) int {
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
 	defer signal.Stop(interrupt)
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), ending(signal.Ignored)...)
 	defer stop()
 	return untilInterrupted(ctx, interrupt, os.Stderr, run)
+}
+
+// ending lists the signals that end a command's context. A SIGHUP costroid
+// was started to ignore, as under nohup, stays ignored.
+func ending(ignored func(os.Signal) bool) []os.Signal {
+	if ignored(syscall.SIGHUP) {
+		return []os.Signal{syscall.SIGTERM}
+	}
+	return []os.Signal{syscall.SIGTERM, syscall.SIGHUP}
 }
 
 func untilInterrupted(ctx context.Context, interrupt <-chan os.Signal, stderr io.Writer, run func(ctx context.Context) int) int {
