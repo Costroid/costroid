@@ -76,6 +76,10 @@ type request struct {
 // readRequests reads a rows file into its requests. The file is first held
 // to the row contract, so a line that is not a row refuses the whole file.
 func readRequests(data []byte) ([]*request, int, error) {
+	data, err := withoutMeasuredCost(data)
+	if err != nil {
+		return nil, 0, err
+	}
 	if _, err := focus.WriteCSV(io.Discard, bytes.NewReader(data)); err != nil {
 		return nil, 0, err
 	}
@@ -106,6 +110,28 @@ func readRequests(data []byte) ([]*request, int, error) {
 		return nil, 0, fmt.Errorf("read rows: %w", err)
 	}
 	return requests, rows, nil
+}
+
+// withoutMeasuredCost returns the rows without the column a strict row adds
+// to the row contract's. A span states ListCost, which both profiles write
+// alike, so a strict row sends the span its default row sends. A strict row
+// the contract rules out refuses the file at its line.
+func withoutMeasuredCost(data []byte) ([]byte, error) {
+	if !bytes.Contains(data, []byte(focus.ColumnMeasuredCost)) {
+		return data, nil
+	}
+	lines := bytes.Split(data, []byte("\n"))
+	for i, line := range lines {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		row, _, _, err := focus.SplitStrict(line)
+		if err != nil {
+			return nil, fmt.Errorf("focus: rows line %d: %w", i+1, err)
+		}
+		lines[i] = row
+	}
+	return bytes.Join(lines, []byte("\n")), nil
 }
 
 // request reads one row as a request of that one row.

@@ -21,7 +21,7 @@ A strict row is the default row with those two changes. `x_CostroidMeasuredCost`
 
 Send default rows to Costroid Platform. Its detectors read the figure in `EffectiveCost`. `costroid export` refuses a strict row when it sends a batch and in every format but `focus-1.5`, and names the column.
 
-Write strict rows for a reader that adds Costroid's rows to the provider's own FOCUS data. `costroid export --format focus-1.5` writes them as a FOCUS 1.5 file with `EffectiveCost` 0 on every row and the figure in `x_CostroidMeasuredCost`, when every row of the file is strict. A file that mixes the profiles is refused. [Strict rows](export.md#strict-rows) says what the file holds. `costroid report` reads `ListCost`, which is the same in both profiles, so the comment does not change.
+Write strict rows for a reader that adds Costroid's rows to the provider's own FOCUS data. `costroid export --format focus-1.5` writes them as a FOCUS 1.5 file with `EffectiveCost` 0 on every row and the figure in `x_CostroidMeasuredCost`, when every row of the file is strict. A file that mixes the profiles is refused. [Strict rows](export.md#strict-rows) says what the file holds. `costroid report` and `costroid emit-otlp` read `ListCost`, which is the same in both profiles, so the comment and the spans do not change.
 
 ## Why the default departs from FOCUS
 
