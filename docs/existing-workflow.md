@@ -156,7 +156,7 @@ The optional `OTEL_RESOURCE_ATTRIBUTES` line goes on your Codex step in the same
 
 ## Which events report
 
-`costroid report` posts on the `pull_request` event. On any other event it posts nothing and prints one line that says why. A workflow that a `@claude` mention starts runs on `issue_comment` or another comment event, so its runs are not reported yet. `costroid lint` still judges that workflow.
+`costroid report` posts on the `pull_request` event. On any other event it posts nothing and prints one line that says why. A workflow that a `@claude` mention starts runs on `issue_comment` or another comment event, so its runs are not reported yet. `costroid lint` still judges that workflow. When no `pull_request` event starts the workflow at all, `costroid init --existing` prints the patch and says that its report job never runs as the workflow stands.
 
 A fork's pull request receives no secrets on `pull_request`, so your Claude step has no key there, and the fork's token cannot post the check. [`recipes/github-follow-up.yml`](../recipes/github-follow-up.yml) posts it from your repository. It watches the workflow named `costroid`, so put your workflow's `name` in its `workflows:` list. [`docs/recipes.md`](recipes.md#a-forks-pull-request) says more.
 
