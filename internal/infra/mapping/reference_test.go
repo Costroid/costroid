@@ -72,7 +72,8 @@ func TestRefAttrReadsTheReferencedResourceAndNeverGuesses(t *testing.T) {
 	for fields, want := range map[string]string{
 		`where: {Kind: 'ref_attr("size", "example_pool", "tier", "x")'}`:  "no text attribute size that refers to a resource",
 		`where: {Kind: 'ref_attr("pool", "example_nope", "tier", "x")'}`:  "schema.json holds no type example_nope: add it to scripts/infra-schema.sh",
-		`where: {Kind: 'ref_attr("pool", "example_pool", "width", "x")'}`: "no text attribute width of example_pool",
+		`where: {Kind: 'ref_attr("pool", "example_pool", "width", "x")'}`: "no matching overload for 'ref_attr_number'",
+		`where: {Kind: 'ref_attr("pool", "example_pool", "nope", "x")'}`:  "no text, number, bool or list attribute nope of example_pool",
 	} {
 		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", fields, err, want)
@@ -290,7 +291,7 @@ func TestRefStateAndConfiguredTellWhatThePlanSays(t *testing.T) {
 	}
 	for fields, want := range map[string]string{
 		`where: {Kind: 'configured("nope") ? "a" : "b"'}`:            "the provider's schema defines no top-level attribute nope",
-		`where: {Kind: 'ref_state("pool", "example_pool", "nope")'}`: "no top-level attribute nope of example_pool",
+		`where: {Kind: 'ref_state("pool", "example_pool", "nope")'}`: "no attribute nope of example_pool",
 		`where: {Kind: 'ref_state("size", "example_pool", "tier")'}`: "no text attribute size that refers to a resource",
 	} {
 		if _, err := load(t, testMapping(fields, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), want) {

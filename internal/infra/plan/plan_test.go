@@ -522,3 +522,63 @@ func TestReferringFollowsABlockInsideABlock(t *testing.T) {
 		}
 	}
 }
+
+// routerNATPlan is a plan of three Google addresses and a NAT gateway whose
+// nat_ips lists two of them, which the plan does not know until apply, and
+// a second gateway whose nat_ips goes through a local value.
+const routerNATPlan = `{"format_version": "1.2",
+"resource_changes": [
+ {"address": "google_compute_address.a", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "a"}, "after_unknown": {"self_link": true}}},
+ {"address": "google_compute_address.b", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "b"}, "after_unknown": {"self_link": true}}},
+ {"address": "google_compute_address.spare", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "spare"}, "after_unknown": {"self_link": true}}},
+ {"address": "google_compute_router_nat.egress", "mode": "managed", "type": "google_compute_router_nat", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "egress"}, "after_unknown": {"nat_ips": true}}},
+ {"address": "google_compute_router_nat.local", "mode": "managed", "type": "google_compute_router_nat", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "local"}, "after_unknown": {"nat_ips": true}}}
+],
+"configuration": {"root_module": {"resources": [
+ {"address": "google_compute_address.a", "mode": "managed", "type": "google_compute_address", "name": "a", "expressions": {}},
+ {"address": "google_compute_address.b", "mode": "managed", "type": "google_compute_address", "name": "b", "expressions": {}},
+ {"address": "google_compute_address.spare", "mode": "managed", "type": "google_compute_address", "name": "spare", "expressions": {}},
+ {"address": "google_compute_router_nat.egress", "mode": "managed", "type": "google_compute_router_nat", "name": "egress", "expressions": {
+  "nat_ips": {"references": ["google_compute_address.a.self_link", "google_compute_address.a", "google_compute_address.b.self_link", "google_compute_address.b"]}}},
+ {"address": "google_compute_router_nat.local", "mode": "managed", "type": "google_compute_router_nat", "name": "local", "expressions": {
+  "nat_ips": {"references": ["local.addresses"]}}}
+]}}}`
+
+// TestAListOfReferencesIsCountedItemByItem counts the gateway that lists
+// each address once for that address and none for the address no gateway
+// lists, while the gateway whose list the plan does not resolve makes the
+// count unknown; RefCount counts the two addresses the first gateway names,
+// and none for the second.
+func TestAListOfReferencesIsCountedItemByItem(t *testing.T) {
+	p, err := Parse([]byte(routerNATPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(address string) Resource {
+		return p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+	}
+	if got, known := p.Referring(at("google_compute_address.a"), "google_compute_router_nat", "nat_ips[]", true); known {
+		t.Errorf("with a list through a local value, address a counts %d gateways and says it knows", got)
+	}
+	if got := p.RefCount(at("google_compute_router_nat.egress"), "nat_ips", "google_compute_address"); got != 2 {
+		t.Errorf("the gateway names %d addresses, want 2", got)
+	}
+	if got := p.RefCount(at("google_compute_router_nat.local"), "nat_ips", "google_compute_address"); got != 0 {
+		t.Errorf("the gateway through a local value names %d addresses, want 0", got)
+	}
+	resolved, err := Parse([]byte(strings.Replace(routerNATPlan, `"local.addresses"`, `"google_compute_address.a.self_link", "google_compute_address.a"`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p = resolved
+	for address, want := range map[string]int{"google_compute_address.a": 2, "google_compute_address.b": 1, "google_compute_address.spare": 0} {
+		if got, known := p.Referring(at(address), "google_compute_router_nat", "nat_ips[]", true); got != want || !known {
+			t.Errorf("%s counts %d gateways, %v, want %d", address, got, known, want)
+		}
+	}
+}

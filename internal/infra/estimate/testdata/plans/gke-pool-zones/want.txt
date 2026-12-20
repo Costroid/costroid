@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 570.6792
+google_container_cluster.regional
+  after cluster fee: 744 Hours x 0.12 USD = 89.28 USD, B561-BFBD-12640 in global, complete
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_cluster.zonal
+  after cluster fee: 744 Hours x 0.12 USD = 89.28 USD, 6B92-A835-08AB0 in global, complete
+  note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_node_pool.regional
+  after vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disks: 60 GiB-Months x 0.125 USD = 7.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_container_node_pool.zonal
+  after vcpus: 5952 Hours x 0.027 USD = 160.704 USD, C921-088E-792A0 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.0036 USD = 85.7088 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after boot disks: 120 GiB-Months x 0.125 USD = 15 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type
+  left out data transfer: Data transfer depends on traffic the plan does not state.

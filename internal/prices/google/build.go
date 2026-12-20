@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -105,6 +106,9 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	if opts.Key == "" {
 		return Result{}, errors.New(NeedsKey)
 	}
+	if err := mirrorTakesTheKey(opts.Endpoint); err != nil {
+		return Result{}, err
+	}
 	b := &build{
 		endpoint: strings.TrimSuffix(cmp.Or(opts.Endpoint, CatalogAPI), "/"), key: opts.Key,
 		interval: opts.Interval, waits: opts.Waits, now: opts.Now, sleep: opts.Sleep,
@@ -145,6 +149,13 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 		if err != nil {
 			return Result{}, b.scrub(err)
 		}
+		// A reason quotes what the API answered, as an error may, so it is
+		// scrubbed as an error is before the manifest keeps it.
+		for i := range sources {
+			for j, reason := range sources[i].UnreadReasons {
+				sources[i].UnreadReasons[j] = b.scrubText(reason)
+			}
+		}
 		result.Sources = append(result.Sources, sources...)
 	}
 	if !slices.ContainsFunc(result.Sources, func(s prices.Source) bool { return s.Rows > 0 }) {
@@ -172,7 +183,53 @@ func (b *build) scrub(err error) error {
 	if err == nil || b.key == "" || !strings.Contains(err.Error(), b.key) {
 		return err
 	}
-	return errors.New(strings.ReplaceAll(err.Error(), b.key, "[the API key]"))
+	return errors.New(b.scrubText(err.Error()))
+}
+
+// scrubText takes the key out of a text.
+func (b *build) scrubText(text string) string {
+	if b.key == "" {
+		return text
+	}
+	return strings.ReplaceAll(text, b.key, "[the API key]")
+}
+
+// mirrorTakesTheKey refuses a mirror the key would travel to in the clear:
+// the key goes to the mirror in a header, so a mirror is https, or http on
+// this machine only.
+func mirrorTakesTheKey(endpoint string) error {
+	if endpoint == "" {
+		return nil
+	}
+	u, err := url.Parse(endpoint)
+	if err == nil && u.Scheme == "https" && u.Host != "" {
+		return nil
+	}
+	if err == nil && u.Scheme == "http" && loopback(u.Hostname()) {
+		return nil
+	}
+	return fmt.Errorf("the mirror %s would get the API key: name an https mirror, or an http one on this machine, as http://127.0.0.1:8080", redactedURL(endpoint))
+}
+
+// loopback says whether a host is this machine: localhost, or an address of
+// the loopback network.
+func loopback(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// redactedURL is a URL without its user information or query, which might
+// hold a secret.
+func redactedURL(text string) string {
+	u, err := url.Parse(text)
+	if err != nil {
+		return "named"
+	}
+	u.User, u.RawQuery, u.Fragment = nil, "", ""
+	return u.String()
 }
 
 // servicesPage is one answer of services.list.

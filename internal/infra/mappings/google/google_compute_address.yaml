@@ -21,9 +21,15 @@ not_priced:
   - name: address in use on a vm
     when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) > 0'
     elsewhere: true
-    reason: An external address in use on a VM is billed by the hour with the VM, whose estimate names it as its external IP address.
+    priced_on: 'referrer("google_compute_instance", "network_interface[].access_config[].nat_ip")'
+    reason: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
+  - name: address used by a nat gateway
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) > 0'
+    elsewhere: true
+    priced_on: 'referrer("google_compute_router_nat", "nat_ips[]")'
+    reason: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
   - name: unused address
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0'
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) == 0'
     reason: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 components:
   - name: unused static address
@@ -31,7 +37,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0'
+    when: 'attr("address_type", "EXTERNAL") == "EXTERNAL" && referred_by("google_compute_forwarding_rule", "ip_address", 0) == 0 && referred_by("google_compute_instance", "network_interface[].access_config[].nat_ip", 0) == 0 && referred_by("google_compute_router_nat", "nat_ips[]", 0) == 0'
     where_starts:
       description: '"Static Ip Charge in"'
     quantity: month_hours()

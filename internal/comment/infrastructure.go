@@ -101,6 +101,9 @@ type InfrastructureRow struct {
 	Basis  string
 	Period Period
 	Cost   decimal.Decimal
+	// SpotRead, when set, is the day the row's Spot price was read: a price
+	// the provider may change on any day.
+	SpotRead string
 }
 
 // Period is a row's charge period, as the row states it. The end is
@@ -184,7 +187,8 @@ func (t *infrastructureTally) add(parsed row) error {
 	}
 	figure.Cost = figure.Cost.Add(cost)
 	figure.Rows++
-	figure.Stated.add(focusfile.ReadNotes(parsed.ChargeDescription), quality)
+	notes := focusfile.ReadNotes(parsed.ChargeDescription)
+	figure.Stated.add(notes, quality)
 	t.count++
 	if len(t.rows) < maxInfrastructureRows {
 		t.rows = append(t.rows, InfrastructureRow{
@@ -194,6 +198,7 @@ func (t *infrastructureTally) add(parsed row) error {
 			Basis:    basis,
 			Period:   period,
 			Cost:     cost,
+			SpotRead: notes.SpotRead,
 		})
 	}
 	return nil
@@ -338,6 +343,11 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 		}
 		if row.Service != "" {
 			cells.Service = row.Service.Code()
+		}
+		if row.SpotRead != "" {
+			// A Spot price changes as often as daily, so its line says so
+			// and names the day it was read.
+			cells.Service += ", a Spot price read on " + row.SpotRead + ", which the provider may change any day"
 		}
 		if shown {
 			cells.Amount, cells.Basis = Money(row.Currency, row.Cost.String()), capital(basisWords[row.Basis])

@@ -89,3 +89,26 @@ func TestANameCannotAddANote(t *testing.T) {
 		}
 	}
 }
+
+// TestASpotPriceSaysTheDayItWasRead holds the note of a figure priced from
+// a Spot price: written with the day the price was read, read back only in
+// its one form and only for a day of the calendar.
+func TestASpotPriceSaysTheDayItWasRead(t *testing.T) {
+	text := Notes{SpotRead: "2026-12-15"}.DescribeName("google_compute_instance.worker")
+	if text != "resource name google_compute_instance.worker; Spot price read on 2026-12-15, which the provider may change any day" || ReadNotes(text).SpotRead != "2026-12-15" {
+		t.Errorf("the note reads %q and back as %+v", text, ReadNotes(text))
+	}
+	if text := (Notes{}).DescribeName("a.b"); strings.Contains(text, "Spot") {
+		t.Errorf("a price that is not Spot gave a note: %s", text)
+	}
+	for _, other := range []string{
+		"Spot price read on 2026-13-40, which the provider may change any day",
+		"Spot price read on 2026-12-15",
+		"Spot price read on 2026-12-15, which the provider may change any day!",
+		"spot price read on 2026-12-15, which the provider may change any day",
+	} {
+		if read := ReadNotes("resource name a.b; " + other); read.SpotRead != "" {
+			t.Errorf("%q read as %+v", other, read)
+		}
+	}
+}

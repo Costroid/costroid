@@ -16,6 +16,14 @@ sources:
     retrieved: 2026-12-20
     for: the sole-tenancy SKUs, the premium named after the resource it is on
     quote: 'Compute Engine "N2 Sole Tenancy Instance Core running in Frankfurt", "Sole Tenancy Premium for N2 Sole Tenancy Instance Core running in Frankfurt", "Sole Tenancy Instance Core running in Frankfurt"'
+  - url: https://cloud.google.com/skus/sku-groups/deprecate-on-demand-n2-sole-tenancy-vms
+    retrieved: 2026-12-20
+    for: some regions write RAM as Ram, so the names are matched in any case
+    quote: 'Compute Engine "N2 Sole Tenancy Instance Ram running in Israel"'
+  - url: https://docs.cloud.google.com/compute/docs/sustained-use-discounts
+    retrieved: 2026-12-20
+    for: sustained use discounts apply to sole-tenant nodes
+    quote: 'The vCPUs and memory for sole-tenant nodes ... The premium cost for sole-tenant nodes'
 location: region()
 tables:
   sole_core_sku:
@@ -35,6 +43,9 @@ not_priced:
   - name: autoscaling
     when: 'attr("autoscaling_policy", []).size() > 0'
     reason: The group scales with load. It is priced at its initial size.
+  - name: sustained use discount
+    note: true
+    reason: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: cpu overcommit
     when: 'ref_attr("node_template", "google_compute_node_template", "cpu_overcommit_type", "NONE") == "ENABLED"'
     reason: A node that overcommits its vCPUs carries a premium of its own, which is not priced yet.

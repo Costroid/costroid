@@ -48,6 +48,7 @@ resource "google_compute_instance" "worker" {
   }
   network_interface {
     network = "default"
+    access_config {}
   }
 }
 
@@ -101,4 +102,29 @@ resource "google_compute_region_disk" "shared" {
   size          = 100
   region        = "europe-west3"
   replica_zones = ["europe-west3-a", "europe-west3-b"]
+}
+
+resource "google_compute_instance_template" "web" {
+  name_prefix  = "web-"
+  machine_type = "e2-standard-2"
+  disk {
+    source_image = "debian-cloud/debian-12"
+    disk_size_gb = 20
+    disk_type    = "pd-balanced"
+    boot         = true
+  }
+  network_interface {
+    network = "default"
+    access_config {}
+  }
+}
+
+resource "google_compute_region_instance_group_manager" "web" {
+  name               = "web"
+  region             = "europe-west3"
+  base_instance_name = "web"
+  target_size        = 3
+  version {
+    instance_template = google_compute_instance_template.web.self_link_unique
+  }
 }

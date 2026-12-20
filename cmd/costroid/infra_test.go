@@ -211,25 +211,29 @@ func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
 // read, 2026-12-15: it names that day and the build that reads them again.
 // A plan priced from none of the bundle's Google prices gets no warning.
 func TestGooglePricesOlderThanAWeekAreSaidWithTheCommandThatBuildsThem(t *testing.T) {
-	bundle := estimatetest.Bundle(t)
-	const build = ", and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region europe-west3 --service 'Cloud SQL,Cloud Storage,Compute Engine,Kubernetes Engine,Networking' --out DIR\n"
-	for stamp, want := range map[string]string{
-		"2026-12-15T12:00:00Z": "",
-		"2026-12-22T12:00:00Z": "",
-		"2026-12-23T12:00:00Z": "were read on 2026-12-15, 8 days before the plan" + build,
-	} {
-		for _, golden := range []string{"gce-minimal", "minimal"} {
-			plan := readFile(t, goldenPlan(t, golden))
-			if golden == "minimal" {
-				want = ""
+	// A bundle of Google's prices alone is built again with Google's
+	// command; one of several providers', as --for-plan writes for a plan
+	// of several, with the plan's, so it keeps the others' prices.
+	alone := estimatetest.BundleOf(t, estimatetest.GoogleServices, estimatetest.GoogleRegions, nil, nil)
+	mixed := estimatetest.Bundle(t)
+	const googleBuild = ", and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region europe-west3,me-west1 --service 'Cloud SQL,Cloud Storage,Compute Engine,Kubernetes Engine,Networking' --out DIR\n"
+	const planBuild = ", and Google may change a price any day. Build the bundle again with COSTROID_GCP_API_KEY set: costroid prices build --for-plan PLAN --out DIR\n"
+	for stamp, late := range map[string]bool{"2026-12-15T12:00:00Z": false, "2026-12-22T12:00:00Z": false, "2026-12-23T12:00:00Z": true} {
+		for _, c := range []struct{ golden, bundle, build string }{
+			{"gce-minimal", alone, googleBuild}, {"gce-minimal", mixed, planBuild}, {"minimal", mixed, ""},
+		} {
+			want := ""
+			if late && c.build != "" {
+				want = "were read on 2026-12-15, 8 days before the plan" + c.build
 			}
+			plan := readFile(t, goldenPlan(t, c.golden))
 			stamped := writeTemp(t, "plan.json", strings.Replace(plan, `"timestamp":"2026-12-15T12:00:00Z"`, `"timestamp":"`+stamp+`"`, 1))
-			code, _, stderr := execute(t, "infra", "estimate", "--plan", stamped, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+			code, _, stderr := execute(t, "infra", "estimate", "--plan", stamped, "--prices", c.bundle, "--at", "2026-12-15T12:00:00Z")
 			if code != 0 {
-				t.Fatalf("%s %s: exit %d: %s", golden, stamp, code, stderr)
+				t.Fatalf("%s %s: exit %d: %s", c.golden, stamp, code, stderr)
 			}
 			if said := strings.Contains(stderr, "costroid: warning: the Google prices of bundle "); said != (want != "") || !strings.Contains(stderr, want) {
-				t.Errorf("%s of %s: stderr reads\n%s", golden, stamp, stderr)
+				t.Errorf("%s of %s from %s: stderr reads\n%s", c.golden, stamp, c.bundle, stderr)
 			}
 		}
 	}

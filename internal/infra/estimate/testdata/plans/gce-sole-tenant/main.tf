@@ -47,3 +47,29 @@ resource "google_compute_instance" "tenant" {
     network = "default"
   }
 }
+
+resource "google_compute_node_template" "israel" {
+  name      = "israel"
+  region    = "me-west1"
+  node_type = "n2-node-80-640"
+}
+
+resource "google_compute_node_group" "israel" {
+  name          = "israel"
+  zone          = "me-west1-a"
+  node_template = google_compute_node_template.israel.id
+  initial_size  = 1
+}
+
+resource "google_compute_node_template" "israel_n1" {
+  name      = "israel-n1"
+  region    = "me-west1"
+  node_type = "n1-node-96-624"
+}
+
+resource "google_compute_node_group" "israel_n1" {
+  name          = "israel-n1"
+  zone          = "me-west1-b"
+  node_template = google_compute_node_template.israel_n1.id
+  initial_size  = 1
+}

@@ -89,3 +89,29 @@ resource "google_compute_disk" "extreme" {
   type = "hyperdisk-extreme"
   size = 500
 }
+
+resource "google_compute_instance_template" "batch" {
+  name_prefix  = "batch-"
+  machine_type = "n2-standard-2"
+  disk {
+    source_image = "debian-cloud/debian-12"
+    boot         = true
+  }
+  scheduling {
+    provisioning_model = "SPOT"
+    preemptible        = true
+    automatic_restart  = false
+  }
+  network_interface {
+    network = "default"
+  }
+}
+
+resource "google_compute_instance_group_manager" "batch" {
+  name               = "batch"
+  zone               = "europe-west3-a"
+  base_instance_name = "batch"
+  version {
+    instance_template = google_compute_instance_template.batch.self_link_unique
+  }
+}

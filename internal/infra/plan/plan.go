@@ -629,11 +629,38 @@ func (p *Plan) Referrers(r Resource, resourceType, path string, after bool) ([]O
 	return objects, known
 }
 
+// ReferrerAddresses answers the addresses of the resources Referrers
+// answers, each once.
+func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bool) ([]string, bool) {
+	found, known := p.referrers(r, resourceType, path, after)
+	addresses := make([]string, len(found))
+	for i, other := range found {
+		addresses[i] = other.Address
+	}
+	return slices.Compact(slices.Sorted(slices.Values(addresses))), known
+}
+
 func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]Resource, bool) {
 	var found []Resource
 	key := strings.ReplaceAll(path, "[].", ".")
+	list, isList := strings.CutSuffix(path, "[]")
 	for _, other := range p.Resources {
 		if other.Type != resourceType || after && other.Deletes() || !after && other.Creates() {
+			continue
+		}
+		if isList {
+			// Each item of a list of texts may name a resource, as a NAT
+			// gateway's nat_ips names its addresses: count each item that
+			// names r.
+			targets, ok := p.targets(other, list)
+			if !ok {
+				return nil, false
+			}
+			for _, t := range targets {
+				if t.names(r) {
+					found = append(found, other)
+				}
+			}
 			continue
 		}
 		if strings.Contains(key, ".") {
@@ -660,6 +687,45 @@ func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]R
 		}
 	}
 	return found, true
+}
+
+// targets answers the distinct resources the references of r's attribute
+// at path name, in the configuration of r's module. ok is false when a
+// reference goes through a value the plan does not resolve.
+func (p *Plan) targets(r Resource, path string) ([]target, bool) {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	found, ok := p.follow(prefix, p.references[r.configAddress][path], 0)
+	if !ok {
+		return nil, false
+	}
+	slices.SortFunc(found, func(a, b target) int { return cmp.Or(cmp.Compare(a.address, b.address), cmp.Compare(a.key, b.key)) })
+	return slices.Compact(found), true
+}
+
+// names says the target is r: its resource, and its instance when the
+// target picks one.
+func (t target) names(r Resource) bool {
+	return r.configAddress == t.address && (t.key == "" || r.Address == t.address+t.key)
+}
+
+// RefCount counts the plan's resources of resourceType that the
+// references of r's attribute at path name, as the addresses a NAT
+// gateway's nat_ips lists, which the plan may not know until apply: 0 when
+// the plan does not resolve them.
+func (p *Plan) RefCount(r Resource, path, resourceType string) int {
+	found, ok := p.targets(r, strings.ReplaceAll(path, "[].", "."))
+	if !ok {
+		return 0
+	}
+	count := 0
+	for _, t := range found {
+		for _, other := range p.Resources {
+			if other.Type == resourceType && t.names(other) {
+				count++
+			}
+		}
+	}
+	return count
 }
 
 // resolves says refs name one resource of the plan, of whatever type: an

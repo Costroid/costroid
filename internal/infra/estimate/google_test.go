@@ -2,9 +2,13 @@ package estimate
 
 import (
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
 // TestAGoogleBetaResourceIsPricedAsTheGoogleOne prices two VMs alike but
@@ -62,7 +66,8 @@ func TestAGoogleResourceIsInTheRegionOfItsZone(t *testing.T) {
 // two in europe-west3 and one in europe-west1, and one disk: each rule's
 // place is among the rules of its own region alone, a resource of another
 // type is not counted, and a rule deleted by the change is not counted
-// after it, though its provider's region is theirs.
+// after it, though its provider's region is theirs. The first of each
+// region is the one the others name as pricing their shared minimum.
 func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 	rule := func(name, region, action string) string {
 		after := `{"region": "` + region + `"}`
@@ -89,7 +94,12 @@ func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 		n     int
 		after bool
 		want  int
-	}{{0, true, 2}, {1, true, 1}, {2, true, 1}, {4, true, 1}, {3, false, 1}} {
+		first string
+	}{
+		{0, true, 2, "google_compute_forwarding_rule.b"}, {1, true, 1, "google_compute_forwarding_rule.a"},
+		{2, true, 1, "google_compute_forwarding_rule.b"}, {4, true, 1, "google_compute_disk.a"},
+		{3, false, 1, "google_compute_forwarding_rule.0"},
+	} {
 		resource := p.Resources[c.n]
 		object := resource.After
 		if !c.after {
@@ -99,8 +109,56 @@ func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := r.rank(p, resource, region, c.after); got != c.want {
-			t.Errorf("%s in %s ranks %d, want %d", resource.Address, region, got, c.want)
+		if got, first := r.rank(p, resource, region, c.after); got != c.want || first != c.first {
+			t.Errorf("%s in %s ranks %d after %s, want %d after %s", resource.Address, region, got, first, c.want, c.first)
 		}
+	}
+}
+
+// TestAGoogleNameStartsAlikeInAnyCase matches "RAM" and "Ram" as Google
+// writes them from one region to the next, and only with anyCase: AWS's
+// and Azure's names keep their case.
+func TestAGoogleNameStartsAlikeInAnyCase(t *testing.T) {
+	values := []string{"N2 Sole Tenancy Instance Ram running in Israel", "N2 Sole Tenancy Instance Core running in Israel"}
+	if got := starting(slices.Clone(values), "N2 Sole Tenancy Instance RAM", true); !slices.Equal(got, values[:1]) {
+		t.Errorf("in any case: %q", got)
+	}
+	if got := starting(slices.Clone(values), "N2 Sole Tenancy Instance RAM", false); len(got) != 0 {
+		t.Errorf("in its own case: %q", got)
+	}
+}
+
+// TestANoteIsNotAPartLeftOut counts the parts left out of a resource's
+// figure: a note and a part another resource prices are not among them.
+func TestANoteIsNotAPartLeftOut(t *testing.T) {
+	r := Resource{LeftOut: []LeftOut{{Component: "discount", Note: true}, {Component: "shared", Elsewhere: true}, {Component: "data transfer"}}}
+	if got := r.Missed(); got != 1 {
+		t.Errorf("%d parts left out, want 1", got)
+	}
+}
+
+// TestANoteIsNoReasonAResourceIsNotPriced estimates a VM of an N1 type no
+// table holds, with no boot disk to price: it is not priced, for its
+// machine type and its data transfer, and its sustained use note is not
+// among the reasons.
+func TestANoteIsNoReasonAResourceIsNotPriced(t *testing.T) {
+	f := newFixture(t)
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [
+{"address": "google_compute_instance.odd", "mode": "managed", "type": "google_compute_instance", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"machine_type": "n1-unheard-7", "zone": "europe-west3-a", "boot_disk": [{"initialize_params": []}], "network_interface": [{"access_config": []}]}, "after_unknown": {}}}],
+"configuration": {"provider_config": {"google": {"name": "google", "full_name": "registry.terraform.io/hashicorp/google"}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	odd := result.Resources[0]
+	if !strings.Contains(odd.Unsupported, "machine type: ") || strings.Contains(odd.Unsupported, "sustained") {
+		t.Errorf("the VM is not priced for: %q", odd.Unsupported)
+	}
+	if !slices.ContainsFunc(odd.LeftOut, func(left LeftOut) bool { return left.Note && left.Component == "sustained use discount" }) {
+		t.Errorf("the note is not named: %+v", odd.LeftOut)
 	}
 }

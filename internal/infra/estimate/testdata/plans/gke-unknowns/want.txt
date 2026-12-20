@@ -1,15 +1,12 @@
-month 2026-12, 744 hours; before 0, after 234.3616
+month 2026-12, 744 hours; before 0, after 191.06
 google_container_cluster.auto
   after cluster fee: 744 Hours x 0.12 USD = 89.28 USD, F52D-A61F-C7D10 in global, complete
-  left out free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
   left out autopilot pods: An Autopilot cluster bills the vCPU, memory and ephemeral storage its pods request, which depend on workloads the plan does not state, and the unit of those SKUs is not yet checked against the live API. They are not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_container_cluster.inline
   after cluster fee: 744 Hours x 0.12 USD = 89.28 USD, 6B92-A835-08AB0 in global, complete
-  after default pool vcpus: 744 Hours x 0.027 USD = 20.088 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
-  after default pool memory: 2976 GiB-Hours x 0.0036 USD = 10.7136 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
-  after default pool boot disks: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
-  left out free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
   left out node pools in the cluster: A node pool declared inside the cluster is not priced. Declare it as google_container_node_pool to price it.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_container_node_pool.sized_later

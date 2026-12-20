@@ -28,6 +28,7 @@ not_priced:
   - name: shared minimum
     elsewhere: true
     when: '!(attr("load_balancing_scheme", "EXTERNAL") in ["EXTERNAL_MANAGED", "INTERNAL_MANAGED"]) && rank_in_region() > 1 && rank_in_region() <= 5'
+    priced_on: first_in_region()
     reason: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
   - name: data processing
     reason: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.

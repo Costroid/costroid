@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -335,5 +337,105 @@ func TestNoAnswerOfTheAPIPutsTheKeyInAnError(t *testing.T) {
 	b := &build{key: googletest.Key}
 	if err := b.scrub(errors.New("quoted " + googletest.Key)); strings.Contains(err.Error(), googletest.Key) {
 		t.Errorf("scrub left %q", err)
+	}
+}
+
+// TestAReasonThatQuotesTheKeyLosesIt reads a SKU whose usage type quotes
+// the key, as an answer might quote what it was sent: the manifest names
+// the SKU as unread, and its reason holds no key.
+func TestAReasonThatQuotesTheKeyLosesIt(t *testing.T) {
+	list := skus(6)
+	list[0]["category"].(map[string]any)["usageType"] = "Echo " + googletest.Key
+	m, _, _, err := run(t, &googletest.Server{Services: compute(list)}, nil, []string{"europe-west3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reasons := strings.Join(m.Sources[0].UnreadReasons, "; ")
+	if m.Sources[0].Unread != 1 || strings.Contains(reasons, googletest.Key) || !strings.Contains(reasons, "[the API key]") {
+		t.Errorf("the manifest states %d unread: %q", m.Sources[0].Unread, reasons)
+	}
+}
+
+// TestAMirrorThatWouldSendTheKeyInTheClearIsRefused builds from mirrors:
+// an https one, or an http one on this machine, gets the key; any other is
+// refused before a request is sent, and the refusal names the mirror
+// without its query.
+func TestAMirrorThatWouldSendTheKeyInTheClearIsRefused(t *testing.T) {
+	for endpoint, allowed := range map[string]bool{
+		"https://prices.example.com/v1": true,
+		"http://127.0.0.1:9/v1":         true,
+		"http://[::1]:9/v1":             true,
+		"http://localhost:9/v1":         true,
+		"http://10.0.0.7:9/v1":          false,
+		"http://prices.example.com/v1":  false,
+		"ftp://127.0.0.1/v1":            false,
+		"http://192.0.2.1/v1?token=abc": false,
+	} {
+		err := mirrorTakesTheKey(endpoint)
+		if (err == nil) != allowed {
+			t.Errorf("%s: %v, allowed %t", endpoint, err, allowed)
+		}
+		if err != nil && (strings.Contains(err.Error(), "abc") || !strings.Contains(err.Error(), "would get the API key")) {
+			t.Errorf("%s: %q", endpoint, err)
+		}
+	}
+	builder, err := prices.NewBuilder(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer builder.Abort()
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		t.Errorf("a request went to %s", r.URL)
+		return nil, errors.New("no request")
+	})}
+	noWait := func(context.Context, time.Duration) error { return nil }
+	if _, err := Build(context.Background(), Options{Endpoint: "http://192.0.2.1/v1", Key: googletest.Key, Services: Services, Client: client, Sleep: noWait}, builder); err == nil {
+		t.Error("a build read from an http mirror on another machine")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// keptHashes are the bytes the invented SKUs of one service build into. CI
+// runs this test on linux/amd64 and linux/arm64. The manifest is left out: it
+// names the test server's address, which changes from run to run.
+var keptHashes = map[string]string{
+	"google/Compute Engine/europe-west1/attributes.parquet": "0c676e0ed6070e77e9783a44a882f21b8ccc0cdd9d035ce4ca851258684c75b0",
+	"google/Compute Engine/europe-west1/ondemand.parquet":   "0c95d8cb97120d58a47d6780d09807a812b271918f9e7817f5632221a65614e5",
+	"google/Compute Engine/europe-west3/attributes.parquet": "6a097b8ec9aa95bc47a430712adc5d142d7dca8acf5e09ee97141424d1d99ea9",
+	"google/Compute Engine/europe-west3/ondemand.parquet":   "cedc69a517b86c4bdba8c2910cbae3d1067ddede2d8049c1a003c32bf3d14fd8",
+}
+
+// TestTheSameSKUsGiveTheSameShardsTwiceAndAtAnyGOMAXPROCS builds one
+// service's SKUs at one thread and at eight: each build writes the same
+// shards, byte for byte, and the bytes are the kept ones on every machine.
+func TestTheSameSKUsGiveTheSameShardsTwiceAndAtAnyGOMAXPROCS(t *testing.T) {
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(0))
+	var first map[string]string
+	for i, procs := range []int{1, 8} {
+		runtime.GOMAXPROCS(procs)
+		m, _, _, err := run(t, &googletest.Server{Services: compute(skus(6000))}, nil, []string{"europe-west3", "europe-west1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		hashes := map[string]string{}
+		for _, shard := range m.Shards {
+			hashes[shard.Path] = shard.SHA256
+		}
+		if i == 0 {
+			first = hashes
+		} else if !maps.Equal(first, hashes) {
+			t.Fatalf("the second build differs from the first:\n%v\n%v", first, hashes)
+		}
+	}
+	for _, path := range slices.Sorted(maps.Keys(first)) {
+		if keptHashes[path] != first[path] {
+			t.Errorf("%s has sha256 %s on %s/%s, and the kept hash is %s", path, first[path], runtime.GOOS, runtime.GOARCH, keptHashes[path])
+		}
+	}
+	if len(first) != len(keptHashes) {
+		t.Errorf("the bundle holds %d shards, and %d hashes are kept", len(first), len(keptHashes))
 	}
 }
