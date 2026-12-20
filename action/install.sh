@@ -261,7 +261,8 @@ fi
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]] || fail "version must be a release number, got '$version'"
 [[ $sum =~ ^[0-9a-f]{64}$ ]] || fail "sha256 must be 64 lowercase hex characters"
 
-fetch "$asset"
+fetch "$asset" ||
+  fail "could not download $asset of v$version from $(release)/, so nothing was installed: check that $version is a release of $repository"
 echo "$sum  $scratch/$asset" | sha256sum --check --status ||
   fail "the binary for $version does not match the pinned SHA-256"
 
