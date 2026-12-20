@@ -2,6 +2,7 @@ package recipelint
 
 import (
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -285,6 +286,32 @@ func TestEachRecipeSaysEachPushRunsTheAgentAgain(t *testing.T) {
 	}
 	if doc := read(t, recipesDoc); strings.Count(doc, "runs the agent again") < 3 {
 		t.Error("docs/recipes.md does not say, for each CI system, that each push runs the agent again")
+	}
+}
+
+// TestBothProfilesCountTheSameAgentWorkflows reads each shipped GitHub recipe
+// under the recipe profile and under the customer profile. costroid
+// lint-recipes --json prints the object of costroid lint, so its agents is
+// the same count.
+func TestBothProfilesCountTheSameAgentWorkflows(t *testing.T) {
+	recipes, err := filepath.Glob("../../recipes/github*.yml")
+	if err != nil || len(recipes) == 0 {
+		t.Fatalf("no GitHub recipe found: %v", err)
+	}
+	counted := 0
+	for _, recipe := range recipes {
+		data, err := os.ReadFile(recipe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := LintCustomer(recipe, data).Agents
+		if got := LintBytes(recipe, data).Agents; got != want {
+			t.Errorf("%s: the recipe profile counts %d agent workflows and the customer profile %d", recipe, got, want)
+		}
+		counted += want
+	}
+	if counted == 0 {
+		t.Error("no recipe starts an agent, so the test compared nothing")
 	}
 }
 

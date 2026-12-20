@@ -257,6 +257,9 @@ func LintBytes(path string, data []byte) Report {
 		switch {
 		case field(root, "jobs") != nil && field(root, "on") != nil:
 			l.workflow(root)
+			if hasAgentStep(root) {
+				l.report.Agents++
+			}
 		case field(root, "runs") != nil:
 			l.action(root)
 		case isGitLab(root):
@@ -270,6 +273,17 @@ func LintBytes(path string, data []byte) Report {
 		l.add(&yaml.Node{Line: 1}, RuleUnreadable, "not a workflow, an action or a GitLab template")
 	}
 	return l.report
+}
+
+// hasAgentStep says whether a step of a workflow starts an agent, which is
+// what Agents counts under either profile.
+func hasAgentStep(root *yaml.Node) bool {
+	for _, job := range entries(field(root, "jobs")) {
+		if slices.ContainsFunc(sequence(field(job.value, "steps")), func(step *yaml.Node) bool { return stepAgent(step) != "" }) {
+			return true
+		}
+	}
+	return false
 }
 
 func parse(data []byte) ([]*yaml.Node, error) {
