@@ -71,7 +71,8 @@ rows under it.`,
 	},
 	Sections: []cli.Section{
 		{Heading: "The token and the address", Body: []cli.Block{cli.Text(`The token needs identity:read and installations:write.
---platform-url is the platform's https origin.`)}},
+--platform-url is the platform's https origin. An http origin on a loopback
+address, such as http://127.0.0.1:8787, is taken too, as export takes it.`)}},
 		{Heading: "The installation and its proof", Body: []cli.Block{cli.Text(`On GitHub Actions the installation is github-owner: and
 GITHUB_REPOSITORY_OWNER_ID. connect reads the tenant from GET /identity, and
 asks GitHub for the job's OIDC token with the tenant's audience, which needs

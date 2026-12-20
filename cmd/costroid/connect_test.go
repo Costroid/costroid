@@ -784,3 +784,24 @@ func TestConnectPrintsOnlyContractCodes(t *testing.T) {
 		}
 	})
 }
+
+// The help names the one http origin connect takes, as export's help does,
+// and connect takes that origin and no other http one.
+func TestConnectHelpNamesTheHTTPOriginItTakes(t *testing.T) {
+	entry, ok := lookup("connect")
+	if !ok {
+		t.Fatal("connect is no command")
+	}
+	page := strings.Join(strings.Fields(entry.help), " ")
+	if want := "An http origin on a loopback address, such as http://127.0.0.1:8787, is taken too"; !strings.Contains(page, want) {
+		t.Errorf("the help does not say %q:\n%s", want, entry.help)
+	}
+	if origin, err := platformOrigin("http://127.0.0.1:8787"); err != nil || origin != "http://127.0.0.1:8787" {
+		t.Errorf("the origin the help names: %q, %v", origin, err)
+	}
+	for _, address := range []string{"http://app.costroid.com", "http://localhost:8787"} {
+		if _, err := platformOrigin(address); err == nil {
+			t.Errorf("%s was taken", address)
+		}
+	}
+}
