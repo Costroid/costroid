@@ -222,7 +222,7 @@ func sweepHost(t *testing.T) *scmtest.Stub {
 	host.Pulls = append(host.Pulls,
 		scmtest.Pull{Number: 1483, State: "closed", UpdatedAt: day(2), ClosedAt: day(3).Add(-time.Hour)},
 		scmtest.Pull{Number: 1491, State: "open", UpdatedAt: day(1)},
-		scmtest.Pull{Number: 1488, State: "closed", UpdatedAt: day(4), MergedAt: day(4)},
+		scmtest.Pull{Number: 1488, State: "closed", UpdatedAt: day(4), MergedAt: day(4), MergeCommitSHA: merge1488},
 		scmtest.Pull{Number: 1495, State: "open", UpdatedAt: day(5)},
 		scmtest.Pull{Number: 1400, State: "closed", UpdatedAt: day(20), ClosedAt: day(20)},
 	)
@@ -230,6 +230,8 @@ func sweepHost(t *testing.T) *scmtest.Stub {
 }
 
 const (
+	merge1488    = "d4e1b07a93c2f5e86b0a1d7c4f9e23b6a8c5d071"
+	mergedAt1488 = "2026-12-02T03:17:04Z"
 	closedAt1483 = "2026-12-03T02:17:04Z"
 	sweepFrom    = "2026-11-22T03:17:04Z"
 	sweepTo      = "2026-12-06T03:17:04Z"
@@ -240,8 +242,9 @@ const (
 // push to a platform of integration/v0.9. merged sends the merge facts by
 // v0.9, then asks which of the listed pull requests hold a closure, withdraws
 // the closure of 1491, which is open again, sends a closure for 1483, which
-// closed without a merge, and none for 1488, which merged, or 1400, which
-// closed before the 14 days, and last states the sweep of those 14 days.
+// closed without a merge, and none for 1400, which closed before the 14
+// days. 1488 merged in the span, and the push did not send its fact, so the
+// sweep does. Last it states the sweep of those 14 days.
 // Every body is the contract's, with the installation and the run token.
 func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 	atSweepNow(t)
@@ -255,6 +258,7 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 		"GET /api/integration/v0.9/identity",
 		"PUT /api/integration/v0.9/merges/903114-1481",
 		"PUT /api/integration/v0.9/merges/903114-1482",
+		"PUT /api/integration/v0.9/merges/903114-1488",
 		"GET /api/integration/v0.9/closures",
 		"DELETE /api/integration/v0.9/closures/903114-1491",
 		"PUT /api/integration/v0.9/closures/903114-1483",
@@ -307,9 +311,10 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 }
 
 // TestMergedSweepsAloneOnASchedule runs merged on a schedule: it reads no
-// pushed commit, sends no merge fact, and sends the closures and the sweep.
-// 1491 holds no closure, so nothing is withdrawn. 1483 holds a merge fact and
-// answers CLOSURE_MERGED, which counts as sent, so the sweep still goes.
+// pushed commit, sends the merge fact of 1488, which merged in the span, and
+// sends the closures and the sweep. 1491 holds no closure, so nothing is
+// withdrawn. 1483 holds a merge fact and answers CLOSURE_MERGED, which counts
+// as sent, so the sweep still goes.
 func TestMergedSweepsAloneOnASchedule(t *testing.T) {
 	atSweepNow(t)
 	stub := newV09MergeStub(t)
@@ -318,11 +323,11 @@ func TestMergedSweepsAloneOnASchedule(t *testing.T) {
 	env["GITHUB_EVENT_NAME"] = "schedule"
 	delete(env, "GITHUB_SHA")
 	code, stdout, stderr := stub.merged(t, env)
-	if want := []string{"GET /closures", "PUT /closures/903114-1483", "PUT /sweeps/" + sweepID}; code != 0 || stdout != "" || len(stub.puts) != 0 || !slices.Equal(stub.closures.calls, want) {
+	if want := []string{"GET /closures", "PUT /closures/903114-1483", "PUT /sweeps/" + sweepID}; code != 0 || stdout != "" || len(stub.puts) != 1 || !slices.Equal(stub.closures.calls, want) {
 		t.Fatalf("exit %d, %d merge facts, asked %q, want %q:\n%s", code, len(stub.puts), stub.closures.calls, want, stderr)
 	}
 	line := "costroid: closure 903114-1483, pull request 1483 of github.com/example/widgets: the pull request holds a merge fact, so the merge stands and no closure was stored\n"
-	if !strings.Contains(stderr, line) || strings.Contains(stderr, "merge fact was sent") {
+	if !strings.Contains(stderr, line) || strings.Contains(stderr, "merge fact was sent") || strings.Contains(stderr, "pull request 1481") {
 		t.Errorf("stderr %q lacks %q", stderr, line)
 	}
 	troubleshootingLists(t, "costroid: closure <id>, pull request <number> of <repo>: the pull request holds a merge fact, so the merge stands and no closure was stored")
@@ -355,12 +360,12 @@ func TestMergedSendsNoSweepPastARefusedClosure(t *testing.T) {
 			if len(stub.closures.sweeps) != 0 {
 				t.Errorf("a sweep was sent: %+v", stub.closures.sweeps)
 			}
-			if !strings.HasSuffix(stderr, "costroid: no sweep was sent, because a closure or a withdrawal was not stored: the job sends it when it runs again\n") {
+			if !strings.HasSuffix(stderr, "costroid: no sweep was sent, because a merge fact, a closure or a withdrawal was not stored: the job sends it when it runs again\n") {
 				t.Errorf("stderr does not end on the missing sweep:\n%s", stderr)
 			}
 		})
 	}
-	troubleshootingLists(t, "costroid: no sweep was sent, because a closure or a withdrawal was not stored: the job sends it when it runs again")
+	troubleshootingLists(t, "costroid: no sweep was sent, because a merge fact, a closure or a withdrawal was not stored: the job sends it when it runs again")
 
 	// A refused merge fact stops the pass before any closure.
 	stub := newV09MergeStub(t)
@@ -509,4 +514,149 @@ func TestMergedSweepsToTheInstantGitHubAnswered(t *testing.T) {
 			t.Errorf("GitHub at %s: exit %d, sweep %+v, want to %s:\n%s", test.date.Format(mergedInstant), code, got, test.to, stderr)
 		}
 	}
+}
+
+// scheduleEnv is a run of the merged recipe on its schedule: no push, and a
+// run token whose sha claim is the head of main, which is no merge commit of
+// the span.
+func (s *mergeStub) scheduleEnv(t *testing.T, host *scmtest.Stub) map[string]string {
+	t.Helper()
+	env := s.pushEnv(t, host)
+	env["GITHUB_EVENT_NAME"] = "schedule"
+	delete(env, "GITHUB_SHA")
+	s.tokenSHA = branchWork
+	return env
+}
+
+// TestMergedSweepSendsTheMergeAPushJobMissed holds the sweep to the merge
+// fact of every merged pull request of its span: 1488 merged two days into
+// the span, and no push job sent its fact. The sweep sends the fact the push
+// would have sent, before the sweep, so the platform never reads 1488 as
+// pending once the sweep covers its merge. The run token names another
+// commit, so the fact reads unverified.
+func TestMergedSweepSendsTheMergeAPushJobMissed(t *testing.T) {
+	atSweepNow(t)
+	stub := newV09MergeStub(t)
+	code, _, stderr := stub.merged(t, stub.scheduleEnv(t, sweepHost(t)))
+	requests := stub.sentRequests()
+	fact := slices.Index(requests, "PUT /api/integration/v0.9/merges/903114-1488")
+	sweep := slices.Index(requests, "PUT /api/integration/v0.9/sweeps/"+sweepID)
+	if code != 0 || fact < 0 || sweep < fact {
+		t.Fatalf("exit %d, asked %q: want the merge fact of 1488 before the sweep:\n%s", code, requests, stderr)
+	}
+	var sent mergeDocument
+	if err := json.Unmarshal(stub.bodies[0], &sent); err != nil || sent != (mergeDocument{"github.com/" + testRepository, 1488, mergedAt1488, merge1488}) {
+		t.Errorf("the fact is %s", stub.bodies[0])
+	}
+	if stub.grades["903114-1488"] != unverified || stub.puts[0].Header.Get("Costroid-Run-Token") != testRunToken {
+		t.Errorf("the fact is held as %q", stub.grades["903114-1488"])
+	}
+	line := "costroid: merge 903114-1488, pull request 1488 of github.com/example/widgets: no push job sent it, so the sweep did; stored as unverified\n"
+	if !strings.Contains(stderr, line) {
+		t.Errorf("stderr lacks %q:\n%s", line, stderr)
+	}
+	troubleshootingLists(t, "costroid: merge <id>, pull request <number> of <repo>: no push job sent it, so the sweep did; stored as <grade>")
+
+	// The next day's run sends the fact again, which the platform holds, and
+	// says so once.
+	code, _, stderr = stub.merged(t, stub.scheduleEnv(t, sweepHost(t)))
+	held := "costroid: the platform already held the merge fact of 1 of the span's merged pull requests\n"
+	if code != 0 || !strings.Contains(stderr, held) || strings.Contains(stderr, "so the sweep did") {
+		t.Errorf("a second run: exit %d, stderr lacks %q:\n%s", code, held, stderr)
+	}
+	troubleshootingLists(t, "costroid: the platform already held the merge fact of <count> of the span's merged pull requests")
+}
+
+// TestMergedPushFactOutranksTheSweepsFact holds the grades between the two
+// senders of one merge fact. The sweep of a schedule sends 1482's fact first,
+// unverified, since its run token names the head of main. The push whose tip
+// is 1482's commit sends the same fact token_verified, which replaces it, and
+// that push's own sweep does not send 1482 twice. A later schedule's sweep
+// sends it again unverified: the platform answers 200 and keeps
+// token_verified.
+func TestMergedPushFactOutranksTheSweepsFact(t *testing.T) {
+	atSweepNow(t)
+	host := func() *scmtest.Stub {
+		host := sweepHost(t)
+		for index := range host.Pulls {
+			if host.Pulls[index].Number == 1482 {
+				host.Pulls[index].UpdatedAt = sweepNow.Add(-time.Hour)
+				host.Pulls[index].MergedAt = sweepNow.Add(-time.Hour)
+			}
+		}
+		return host
+	}
+	stub := newV09MergeStub(t)
+	if code, _, stderr := stub.merged(t, stub.scheduleEnv(t, host())); code != 0 || stub.grades["903114-1482"] != unverified {
+		t.Fatalf("the schedule: exit %d, 1482 held as %q:\n%s", code, stub.grades["903114-1482"], stderr)
+	}
+	stub.tokenSHA = tipCommit
+	puts := len(stub.puts)
+	code, _, stderr := stub.merged(t, stub.pushEnv(t, host(), tipCommit))
+	if code != 0 || stub.grades["903114-1482"] != tokenVerified {
+		t.Fatalf("the push: exit %d, 1482 held as %q:\n%s", code, stub.grades["903114-1482"], stderr)
+	}
+	ids := []string{}
+	for _, put := range stub.puts[puts:] {
+		ids = append(ids, strings.TrimPrefix(put.URL.Path, "/api/integration/v0.9/merges/"))
+	}
+	if want := []string{"903114-1482", "903114-1488"}; !slices.Equal(ids, want) {
+		t.Errorf("the push sent %q, want %q: its sweep sends 1482 no second time", ids, want)
+	}
+	if !strings.Contains(stderr, "costroid: merge 903114-1482, pull request 1482 of github.com/example/widgets: stored as token_verified, from a push to the protected branch main\n") {
+		t.Errorf("the push's fact did not replace the sweep's:\n%s", stderr)
+	}
+	code, _, stderr = stub.merged(t, stub.scheduleEnv(t, host()))
+	if code != 0 || stub.grades["903114-1482"] != tokenVerified || strings.Contains(stderr, "1482 of github.com/example/widgets: no push job") {
+		t.Errorf("a later schedule: exit %d, 1482 held as %q:\n%s", code, stub.grades["903114-1482"], stderr)
+	}
+}
+
+// TestMergedSendsNoSweepPastARefusedSweptMerge holds a pass whose swept
+// merge fact is refused to exit 1 and no sweep, as a refused closure does,
+// and a conflict, which means a fact is held, to exit 1 with the sweep.
+func TestMergedSendsNoSweepPastARefusedSweptMerge(t *testing.T) {
+	atSweepNow(t)
+	stub := newV09MergeStub(t)
+	stub.answers["903114-1488"] = []turn{{http.StatusForbidden, `{"error":{"code":"AUTH_TOKEN_SCOPE","message":"x"}}`}}
+	code, _, stderr := stub.merged(t, stub.scheduleEnv(t, sweepHost(t)))
+	if code != exitRejected || len(stub.closures.sweeps) != 0 || !strings.HasSuffix(stderr, "costroid: no sweep was sent, because a merge fact, a closure or a withdrawal was not stored: the job sends it when it runs again\n") {
+		t.Errorf("a refused fact: exit %d, sweeps %v:\n%s", code, stub.closures.sweeps, stderr)
+	}
+
+	stub = newV09MergeStub(t)
+	stub.answers["903114-1488"] = []turn{{http.StatusConflict, `{"error":{"code":"MERGE_FACT_CONFLICT","message":"x"}}`}}
+	code, _, stderr = stub.merged(t, stub.scheduleEnv(t, sweepHost(t)))
+	line := "costroid: Costroid Platform refused merge 903114-1488: 409 MERGE_FACT_CONFLICT. Pull request 1488 of github.com/example/widgets already holds a different fact, so the sweep counts it as sent and does not send it again\n"
+	if code != exitRejected || len(stub.closures.sweeps) != 1 || !strings.Contains(stderr, line) {
+		t.Errorf("a conflict: exit %d, sweeps %v, stderr lacks %q:\n%s", code, stub.closures.sweeps, line, stderr)
+	}
+	troubleshootingLists(t, "costroid: Costroid Platform refused merge <id>: 409 MERGE_FACT_CONFLICT. Pull request <number> of <repo> already holds a different fact, so the sweep counts it as sent and does not send it again")
+}
+
+// TestMergedSendsNoSweepWhileTheListKeepsMoving reopens a closed pull
+// request after the first page of each read of a closed list of 150. No two
+// reads agree, so the closures go and the sweep does not.
+func TestMergedSendsNoSweepWhileTheListKeepsMoving(t *testing.T) {
+	atSweepNow(t)
+	host := sweepHost(t)
+	for number := 1; number <= 150; number++ {
+		host.Pulls = append(host.Pulls, scmtest.Pull{Number: 2000 + number, State: "closed", UpdatedAt: sweepNow.Add(-time.Duration(number) * time.Minute), ClosedAt: sweepNow.Add(-time.Duration(number) * time.Minute)})
+	}
+	host.PullsAnswered = func(host *scmtest.Stub, answered int) {
+		if answered <= 6 && answered%2 == 1 {
+			for index := range host.Pulls {
+				if host.Pulls[index].Number == 2000+answered {
+					host.Pulls[index].State, host.Pulls[index].UpdatedAt = "open", sweepNow.Add(-time.Second)
+				}
+			}
+		}
+	}
+	stub := newV09MergeStub(t)
+	code, _, stderr := stub.merged(t, stub.scheduleEnv(t, host))
+	line := "costroid: no sweep was sent, because pull requests kept changing state while the list of closed pull requests was read, three times over: the job sends it when it runs again\n"
+	if code != 0 || len(stub.closures.sweeps) != 0 || !strings.HasSuffix(stderr, line) || !slices.Contains(stub.closures.calls, "PUT /closures/903114-1483") {
+		t.Errorf("exit %d, sweeps %v, asked %q:\n%s", code, stub.closures.sweeps, stub.closures.calls, stderr)
+	}
+	troubleshootingLists(t, "costroid: no sweep was sent, because pull requests kept changing state while the list of <state> pull requests was read, three times over: the job sends it when it runs again")
 }

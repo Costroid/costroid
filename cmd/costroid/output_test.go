@@ -371,7 +371,14 @@ func TestEveryNamedObjectOpensWithItsSchemaAndMatchesIt(t *testing.T) {
 	if code, stdout, _ := stub.merged(t, scheduled, "--dry-run", "--since", "2026-09-01"); code != 0 || stdout == "" {
 		t.Fatalf("merged --dry-run with closures: exit %d, stdout %q", code, stdout)
 	} else {
-		keep("merged-closure", stdout)
+		// The sweep's merge facts come first, then its closures.
+		for line := range strings.SplitSeq(strings.TrimSuffix(stdout, "\n"), "\n") {
+			if strings.HasPrefix(line, `{"schema":"`+mergedFactSchema+`"`) {
+				keep("merged-fact", line)
+			} else {
+				keep("merged-closure", line)
+			}
+		}
 	}
 
 	t.Chdir(lintWorkflows(t))

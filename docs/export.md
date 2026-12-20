@@ -217,7 +217,7 @@ The command reads the push's commits from the event, asks GitHub's list of each 
 
 #### Why a push, and not the pull request's close
 
-A job on a pull request's `closed` event runs the workflow file of the pull request's own changes, so the pull request's author decides what that job sends. A job on a push to the default branch runs the default branch's file. On a push, `GITHUB_SHA` is the commit the push put at the tip, and the job's run token names that commit in its `sha` claim, so the platform can hold the fact's commit to it. The contract's section [Who sends it](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.6#who-sends-it-and-what-the-run-token-proves) cites GitHub for each. On `schedule` and `workflow_dispatch`, `costroid merged` sends no merge fact, only the closures and the sweep. On any other event it sends nothing, says which event it ran on, and exits 0.
+A job on a pull request's `closed` event runs the workflow file of the pull request's own changes, so the pull request's author decides what that job sends. A job on a push to the default branch runs the default branch's file. On a push, `GITHUB_SHA` is the commit the push put at the tip, and the job's run token names that commit in its `sha` claim, so the platform can hold the fact's commit to it. The contract's section [Who sends it](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.6#who-sends-it-and-what-the-run-token-proves) cites GitHub for each. On `schedule` and `workflow_dispatch` there is no push, so `costroid merged` sends only what the sweep finds: the merge facts a push job did not send, the closures and the sweep. On any other event it sends nothing, says which event it ran on, and exits 0.
 
 #### What `token_verified` proves
 
@@ -288,14 +288,17 @@ A pull request can open again after its close. Its cost is then pending again, s
 {"repo":"github.com/example/widgets","from":"2026-11-22T03:17:04Z","to":"2026-12-06T03:17:04Z"}
 ```
 
-The sweep id is the repository id, the run id and the run's attempt: `903114-16990415532-1`. The platform shows the merged share and the cost per merged pull request only up to the instant its sweeps cover without a gap, and a pull request that ended after that instant counts as pending. When a closure or a withdrawal is refused, the command sends no sweep, says so, and the next run sends it.
+The sweep id is the repository id, the run id and the run's attempt: `903114-16990415532-1`. The platform shows the merged share and the cost per merged pull request only up to the instant its sweeps cover without a gap, and a pull request that ended after that instant counts as pending. When a merge fact, a closure or a withdrawal is refused, the command sends no sweep, says so, and the next run sends it.
+
+A merge fact comes from the push job. When that job fails, the pull request has no fact, and the platform would count it as pending. So the sweep also sends the merge fact of each merged pull request in its span, unless this run's push already sent it. A fact the platform holds answers 200 and changes nothing. A new one reads `unverified` unless the run token names its commit, and a push job's `token_verified` fact replaces it later. Since the sweep goes only once every fact is stored, a merge before the sweep's end always has its fact.
 
 How the command finds them:
 
-1. It lists the repository's closed pull requests, then its open ones, by `GET /repos/{owner}/{repo}/pulls` sorted by the time GitHub last updated them, back to the sweep's first instant. A close and a reopening both update a pull request, so the lists hold every one of the span. Each list is read to 1,000 pull requests at most. Past that, the sweep starts a second after the oldest one read, with a warning.
-2. It asks the platform which of those pull requests hold a closure, by `GET /closures?repo=&pull_requests=`, 100 at a time.
-3. It withdraws the closure of each open pull request that holds one, and sends a closure for each closed pull request that did not merge, unless the platform holds the same `closed_at` as `token_verified` already.
-4. It sends the sweep. The sweep ends at the instant in the `Date` header of GitHub's first answer to the closed list, or at the runner's clock when that is earlier, so a runner's clock ahead of GitHub's claims no second the list could not hold.
+1. It lists the repository's closed pull requests, then its open ones, by `GET /repos/{owner}/{repo}/pulls` sorted by the time GitHub last updated them, back to the sweep's first instant. A close and a reopening both update a pull request, so the lists hold every one of the span. Each list is read to 1,000 pull requests at most. Past that, the sweep starts a second after the oldest one read, with a warning. GitHub pages the list by number, so a pull request that closes or opens again during the read moves the next ones up a place, and one of them can go unread. A list longer than one page is therefore read again until two reads agree. If three reads never agree, the command sends the closures and no sweep, and the next run reads the span again.
+2. It sends the merge fact of each merged pull request of the closed list that this run's push did not send, by `PUT /merges/{merge_id}`.
+3. It asks the platform which of those pull requests hold a closure, by `GET /closures?repo=&pull_requests=`, 100 at a time.
+4. It withdraws the closure of each open pull request that holds one, and sends a closure for each closed pull request that did not merge, unless the platform holds the same `closed_at` as `token_verified` already.
+5. It sends the sweep. The sweep ends at the instant in the `Date` header of GitHub's first answer to the closed list, or at the runner's clock when that is earlier, so a runner's clock ahead of GitHub's claims no second the list could not hold.
 
 The span starts 14 days before the run, which covers a daily job that missed a few days. Pass `--since` with a day once to send the closures of a longer past, up to 400 days back:
 
