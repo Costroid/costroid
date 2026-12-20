@@ -199,8 +199,9 @@ func TestAPremiumSSDv2DiskThePlanLeavesToAzureSaysItIsAtTheBaseline(t *testing.T
 
 // TestAMySQLServerPaysEachVCoreOfItsSize prices a General Purpose or
 // Business Critical server as its size's vCores times its series' price per
-// vCore, twice with high availability, and names a series the price list
-// prices by size only.
+// vCore, twice with high availability, and names Memory Optimized Edsv5,
+// whose calculator price equals neither the price list's per-size nor its
+// per-vCore price, even with a price per vCore in the bundle.
 func TestAMySQLServerPaysEachVCoreOfItsSize(t *testing.T) {
 	const generalPurpose, memoryOptimized, dadsv5 = "0.15696", "0.21456", "0.15312"
 	for sku, want := range map[string]string{
@@ -223,12 +224,44 @@ func TestAMySQLServerPaysEachVCoreOfItsSize(t *testing.T) {
 		if got != want {
 			t.Errorf("%s: %q, want %q", sku, got, want)
 		}
-		if want == "" && !strings.Contains(left[key], "E2ds_v5 at a price per vCore") {
-			t.Errorf("%s: named %q", sku, left[key])
+		if want == "" && !strings.Contains(left["azurerm_mysql_flexible_server.shop memory optimized edsv5"], "equals neither") {
+			t.Errorf("%s: named %q", sku, left["azurerm_mysql_flexible_server.shop memory optimized edsv5"])
 		}
 		if _, ok := priced["azurerm_mysql_flexible_server.shop compute"]; ok || left["azurerm_mysql_flexible_server.shop compute"] != "" {
 			t.Errorf("%s: the Burstable part is priced or named: %q", sku, left["azurerm_mysql_flexible_server.shop compute"])
 		}
+	}
+}
+
+// TestAConfidentialPostgreSQLServerIsNamed names a server of a DC or EC
+// confidential computing series and prices neither its compute nor its
+// standby, even with a per-server price in the bundle: the calculator's
+// price for these series equals neither the price list's per-size nor its
+// per-vCore price.
+func TestAConfidentialPostgreSQLServerIsNamed(t *testing.T) {
+	for _, sku := range []string{"GP_Standard_DC2ads_v5", "MO_Standard_EC4ads_v5"} {
+		priced, left := azurePriced(t, "az-postgres-typical", func(change map[string]any) {
+			if change["address"] == "azurerm_postgresql_flexible_server.orders" {
+				after := change["change"].(map[string]any)["after"].(map[string]any)
+				after["sku_name"] = sku
+				after["high_availability"] = []any{map[string]any{"mode": "ZoneRedundant"}}
+			}
+		})
+		for _, component := range []string{"compute", "standby"} {
+			if part, ok := priced["azurerm_postgresql_flexible_server.orders "+component]; ok {
+				t.Errorf("%s: %s priced %+v", sku, component, part)
+			}
+		}
+		if !strings.Contains(left["azurerm_postgresql_flexible_server.orders confidential series"], "equals neither") {
+			t.Errorf("%s: named %q", sku, left["azurerm_postgresql_flexible_server.orders confidential series"])
+		}
+	}
+	priced, left := azurePriced(t, "az-postgres-typical", nil)
+	if _, ok := priced["azurerm_postgresql_flexible_server.orders compute"]; !ok {
+		t.Error("a Ddsv5 server is not priced")
+	}
+	if reason, ok := left["azurerm_postgresql_flexible_server.orders confidential series"]; ok {
+		t.Errorf("a Ddsv5 server named confidential: %q", reason)
 	}
 }
 

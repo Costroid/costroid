@@ -33,6 +33,9 @@ tables:
       Standard_B1ms: B1MS
       Standard_B2s: B2S
 not_priced:
+  - name: confidential series
+    when: 'cel.bind(size, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1), size.startsWith("Standard_DC") || size.startsWith("Standard_EC"))'
+    reason: A confidential computing size, of a DC or EC series. Microsoft's pricing calculator states a price for this series that equals neither the price list's price for the size nor its price per vCore times the vCores, so which one a server pays is not settled. It is not priced yet.
   - name: premium ssd v2 storage
     when: attr("storage_type", "Premium_LRS") == "PremiumV2_LRS"
     reason: Premium SSD v2 storage is billed for its capacity, IOPS and throughput, and the IOPS and throughput a server includes are not read yet. It is not priced yet.
@@ -45,6 +48,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
+    when: '!cel.bind(size, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1), size.startsWith("Standard_DC") || size.startsWith("Standard_EC"))'
     where:
       armSkuName: &size 'cel.bind(size, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1), size in table("burstable") ? table("burstable")[size] : size)'
     where_ending:
@@ -56,7 +60,7 @@ components:
     class: ondemand
     category: Databases
     unit: Hours
-    when: attr("high_availability", []).size() > 0
+    when: 'attr("high_availability", []).size() > 0 && !cel.bind(size, attr("sku_name").substring(attr("sku_name").indexOf("_") + 1), size.startsWith("Standard_DC") || size.startsWith("Standard_EC"))'
     where:
       armSkuName: *size
     where_ending:
