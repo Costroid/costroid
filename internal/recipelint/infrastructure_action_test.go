@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -58,10 +59,14 @@ func estimateStep(t *testing.T, root string, inputs map[string]string) []string 
 		for name, given := range inputs {
 			value = strings.ReplaceAll(value, "${{ inputs."+name+" }}", given)
 		}
-		env = append(env, item.key.Value+"="+value)
+		// An input the workflow leaves out reads as its default, which is
+		// empty for every input the step reads.
+		env = append(env, item.key.Value+"="+unsetInput.ReplaceAllString(value, ""))
 	}
 	return env
 }
+
+var unsetInput = regexp.MustCompile(`\$\{\{ inputs\.[a-z-]+ \}\}`)
 
 // keptFiles are the files the step that keeps the rows uploads, on a runner
 // whose temp is root.
@@ -136,6 +141,32 @@ func TestActionCarriesTheInfrastructureFileIntoTheRows(t *testing.T) {
 	env = estimateStep(t, s.root, map[string]string{"infrastructure-file": gone, "infrastructure-format": "focus", "infrastructure-currency": "", "infrastructure-source": "infrastructure", "infrastructure-optional": "yes"})
 	if code, output := s.run("add-infrastructure.sh", env...); code != 125 || !strings.Contains(output, "infrastructure-optional must be true or false") {
 		t.Errorf("infrastructure-optional yes: exit %d: %s", code, output)
+	}
+}
+
+// TestActionStatesTheBillingAccountOnInfrastructureRows gives the action a
+// billing-account. The estimate's rows state it, as the agent's rows do, and
+// the step that prices a plan is given it too.
+func TestActionStatesTheBillingAccountOnInfrastructureRows(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	rows := filepath.Join(s.root, "costroid-rows.jsonl")
+	estimate := filepath.Join(s.root, "infrastructure.csv")
+	write(t, estimate, estimateCSV)
+	env := estimateStep(t, s.root, map[string]string{"infrastructure-file": estimate, "infrastructure-format": "focus", "infrastructure-source": "infrastructure", "infrastructure-optional": "false", "billing-account": "example-org"})
+	code, output := s.run("add-infrastructure.sh", env...)
+	if code != 0 || strings.Contains(output, "BillingAccountId reads unknown") {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	var row struct {
+		Account string `json:"BillingAccountId"`
+	}
+	if err := json.Unmarshal([]byte(read(t, rows)), &row); err != nil || row.Account != "example-org" {
+		t.Errorf("the estimate's row states the billing account %q: %v", row.Account, err)
+	}
+	priced := field(actionSteps(t)["Estimate the infrastructure"].node, "env")
+	if got := scalarField(priced, "COSTROID_BILLING_ACCOUNT"); got != "${{ inputs.billing-account }}" {
+		t.Errorf("the step that prices a plan is given the billing account %q", got)
 	}
 }
 

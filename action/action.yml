@@ -85,7 +85,9 @@ inputs:
     description: The provider key. It reaches the agent's step and no other.
     default: ""
   billing-account:
-    description: The value of BillingAccountId on every row.
+    description: >-
+      The value of BillingAccountId on every row. A row of an infrastructure file that states
+      its own keeps it.
     default: ""
   credential:
     description: The value of SubAccountId on every row. The id of the key, workspace or project, never the key.
@@ -334,6 +336,7 @@ runs:
         COSTROID_INFRASTRUCTURE_CURRENCY: ${{ inputs.infrastructure-currency }}
         COSTROID_INFRASTRUCTURE_SOURCE: ${{ inputs.infrastructure-source }}
         COSTROID_INFRASTRUCTURE_OPTIONAL: ${{ inputs.infrastructure-optional }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 
@@ -384,6 +387,7 @@ runs:
         COSTROID_PRICES_HIT: ${{ steps.infrastructure-prices.outputs.cache-hit }}
         COSTROID_PRICES_RESTORED: ${{ steps.infrastructure-prices.outputs.cache-matched-key }}
         COSTROID_UNAVAILABLE: ${{ steps.infrastructure-plan.outputs.unavailable }}
+        COSTROID_BILLING_ACCOUNT: ${{ inputs.billing-account }}
         COSTROID_ROWS: ${{ runner.temp }}/costroid-rows.jsonl
       run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
 

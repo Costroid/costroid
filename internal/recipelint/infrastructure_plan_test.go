@@ -63,7 +63,7 @@ type planRun struct {
 func newPlanRun(t *testing.T, s *shell, plan, prices string) *planRun {
 	return &planRun{t: t, s: s, inputs: map[string]string{
 		"inputs.infrastructure-plan": plan, "inputs.infrastructure-file": "", "inputs.infrastructure-prices": prices,
-		"inputs.infrastructure-optional": "false", "inputs.infrastructure-source": "",
+		"inputs.infrastructure-optional": "false", "inputs.infrastructure-source": "", "inputs.billing-account": "",
 	}}
 }
 
