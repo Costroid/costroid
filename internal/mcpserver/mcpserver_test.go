@@ -1,15 +1,18 @@
 package mcpserver
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -43,6 +46,64 @@ func connect(t *testing.T, options Options) *mcp.ClientSession {
 		<-served
 	})
 	return session
+}
+
+// TestALineThatIsNoMessageGetsItsErrorAndTheSessionGoesOn sends the server a
+// line that is not JSON and one that is no JSON-RPC message between two
+// requests. Each gets the error JSON-RPC names for it, and the request after
+// them is answered with the tools.
+func TestALineThatIsNoMessageGetsItsErrorAndTheSessionGoesOn(t *testing.T) {
+	const session = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+not json
+{"spend":"0.25"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+`
+	in, client := io.Pipe()
+	out := &answered{}
+	served := make(chan error, 1)
+	go func() { served <- Serve(context.Background(), Options{Getenv: os.Getenv}, in, out) }()
+	// A server that has stopped reading holds the write, so it has its own
+	// goroutine. The answers are written as the lines are read, so the client
+	// waits for the last of them before it closes.
+	go io.WriteString(client, session)
+	deadline := time.Now().Add(5 * time.Second)
+	for !strings.Contains(out.String(), `"id":2`) && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	client.Close()
+	if err := <-served; err != nil && !errors.Is(err, io.EOF) && !strings.Contains(err.Error(), "closed") {
+		t.Errorf("the session ended with %v", err)
+	}
+	answers := strings.Split(strings.TrimSpace(out.String()), "\n")
+	wants := []string{`"id":1,`, `"code":-32700`, `"code":-32600`, RunStatus}
+	if len(answers) != len(wants) {
+		t.Fatalf("%d answers, want %d:\n%s", len(answers), len(wants), out.String())
+	}
+	// An error names no request, so it may pass the answer to one.
+	for _, want := range wants {
+		if !slices.ContainsFunc(answers, func(answer string) bool { return strings.Contains(answer, want) }) {
+			t.Errorf("no answer has %s:\n%s", want, out.String())
+		}
+	}
+}
+
+// answered holds what a server wrote, for a test that reads it meanwhile.
+type answered struct {
+	sync.Mutex
+	text bytes.Buffer
+}
+
+func (a *answered) Write(answer []byte) (int, error) {
+	a.Lock()
+	defer a.Unlock()
+	return a.text.Write(answer)
+}
+
+func (a *answered) String() string {
+	a.Lock()
+	defer a.Unlock()
+	return a.text.String()
 }
 
 func call(t *testing.T, session *mcp.ClientSession, name string, arguments any) *mcp.CallToolResult {

@@ -6,12 +6,16 @@
 package mcpserver
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"sync"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/Costroid/costroid/internal/history"
@@ -124,8 +128,64 @@ func readTool(name string, openWorld bool, description string) *mcp.Tool {
 // Serve answers one client over in and out until the client closes in or ctx
 // ends.
 func Serve(ctx context.Context, options Options, in io.Reader, out io.Writer) error {
-	transport := &mcp.IOTransport{Reader: io.NopCloser(in), Writer: nopCloser{out}}
+	answers := &oneAtATime{to: out}
+	transport := &mcp.IOTransport{Reader: io.NopCloser(messagesOf(in, answers)), Writer: nopCloser{answers}}
 	return New(options).Run(ctx, transport)
+}
+
+// The errors JSON-RPC 2.0 names for a line that is not JSON and for JSON that
+// is no message. Neither line names a request, so the id is null.
+const (
+	parseError     = `{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error: the line is not JSON"}}` + "\n"
+	invalidRequest = `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request: the line is no JSON-RPC message"}}` + "\n"
+)
+
+// messagesOf is in with every line that is no message left out and answered
+// on out with its JSON-RPC error. The SDK's reader ends the session at the
+// first such line, so one malformed line from a client would end every later
+// answer. A line longer than the SDK reads ends the session, as it does there.
+func messagesOf(in io.Reader, out io.Writer) io.Reader {
+	read, write := io.Pipe()
+	go func() {
+		lines := bufio.NewScanner(in)
+		lines.Buffer(nil, mcp.DefaultMaxLineLength)
+		for lines.Scan() {
+			line := bytes.TrimSpace(lines.Bytes())
+			var err error
+			switch {
+			case len(line) == 0:
+			case !json.Valid(line):
+				_, err = io.WriteString(out, parseError)
+			case line[0] != '[' && !isMessage(line):
+				_, err = io.WriteString(out, invalidRequest)
+			default:
+				_, err = write.Write(append(line, '\n'))
+			}
+			if err != nil {
+				write.CloseWithError(err)
+				return
+			}
+		}
+		write.CloseWithError(lines.Err())
+	}()
+	return read
+}
+
+func isMessage(line []byte) bool {
+	_, err := jsonrpc.DecodeMessage(line)
+	return err == nil
+}
+
+// oneAtATime writes each answer whole, from the server and from messagesOf.
+type oneAtATime struct {
+	sync.Mutex
+	to io.Writer
+}
+
+func (o *oneAtATime) Write(answer []byte) (int, error) {
+	o.Lock()
+	defer o.Unlock()
+	return o.to.Write(answer)
 }
 
 type nopCloser struct{ io.Writer }
