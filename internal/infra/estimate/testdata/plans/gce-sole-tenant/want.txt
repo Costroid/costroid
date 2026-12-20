@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 11372.1892
+google_compute_instance.tenant
+  after boot disk: 50 GiB-Months x 0.125 USD = 6.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  priced elsewhere sole tenant node: An instance on a sole-tenant node is billed through the node, which google_compute_node_group prices. Its vCPUs and memory are not priced again here.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_compute_node_group.dedicated
+  after node vcpus: 119040 Hours x 0.042 USD = 4999.68 USD, 5A7D-6451-7F1D0 in europe-west3, complete
+  after node memory: 952320 GiB-Hours x 0.0056 USD = 5332.992 USD, 64AE-46F4-186F0 in europe-west3, complete
+  after premium on vcpus: 119040 Hours x 0.0042 USD = 499.968 USD, A283-B9B0-55E80 in europe-west3, complete
+  after premium on memory: 952320 GiB-Hours x 0.00056 USD = 533.2992 USD, D635-D829-04E60 in europe-west3, complete
+google_compute_node_template.dedicated
+  priced elsewhere nodes: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it.

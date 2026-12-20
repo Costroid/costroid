@@ -313,20 +313,29 @@ func referencesOf(expressions map[string]json.RawMessage) map[string][]string {
 func blockReferencesOf(expressions map[string]json.RawMessage) map[string][][]string {
 	out := map[string][][]string{}
 	for name, raw := range expressions {
-		var blocks []map[string]json.RawMessage
-		if json.Unmarshal(raw, &blocks) != nil {
-			continue
-		}
-		for _, block := range blocks {
-			for inner, rawInner := range block {
-				var e expression
-				if json.Unmarshal(rawInner, &e) == nil && len(e.References) > 0 {
-					out[name+"."+inner] = append(out[name+"."+inner], e.References)
-				}
-			}
-		}
+		blockReferences(out, name, raw)
 	}
 	return out
+}
+
+// blockReferences adds what each attribute of the blocks in raw refers to,
+// under the block's path, and walks the blocks inside them, as a VM's
+// network_interface.access_config.nat_ip.
+func blockReferences(out map[string][][]string, path string, raw json.RawMessage) {
+	var blocks []map[string]json.RawMessage
+	if json.Unmarshal(raw, &blocks) != nil {
+		return
+	}
+	for _, block := range blocks {
+		for inner, rawInner := range block {
+			var e expression
+			if json.Unmarshal(rawInner, &e) == nil && len(e.References) > 0 {
+				out[path+"."+inner] = append(out[path+"."+inner], e.References)
+				continue
+			}
+			blockReferences(out, path+"."+inner, rawInner)
+		}
+	}
 }
 
 // instanceKey matches the instance key of each step of an address, as [0] or

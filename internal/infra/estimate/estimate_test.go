@@ -104,7 +104,11 @@ func summary(r *Result) string {
 			}
 		}
 		for _, left := range resource.LeftOut {
-			fmt.Fprintf(&b, "  left out %s: %s\n", left.Component, left.Reason)
+			state := "left out"
+			if left.Elsewhere {
+				state = "priced elsewhere"
+			}
+			fmt.Fprintf(&b, "  %s %s: %s\n", state, left.Component, left.Reason)
 		}
 	}
 	return b.String()

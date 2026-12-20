@@ -4,3 +4,5 @@ CLAUDE.md
 CLAUDE.local.md
 /accuracy-inputs/
 /costroid
+# Test binaries that go test -c, -cpuprofile or -memprofile leave behind.
+*.test

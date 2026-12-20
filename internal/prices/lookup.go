@@ -94,18 +94,22 @@ type Refusal struct {
 	Starts *time.Time
 }
 
-// SetAsideNote says how many Spot and Low Priority prices a lookup left out
-// and how to ask for one; "" when it left out none.
-func SetAsideNote(n int) string {
+// SetAsideNote says how many Spot and Low Priority prices of a provider a
+// lookup left out and how to ask for one; "" when it left out none.
+func SetAsideNote(provider string, n int) string {
+	kind, named := "Spot or Low Priority", "meterName or skuName"
+	if provider == "google" {
+		kind, named = "Spot", "usageType or description"
+	}
 	switch {
 	case n == 0:
 		return ""
 	case n == 1:
-		return "1 Spot or Low Priority price matches and is left out: name meterName or skuName with --where to ask for it"
+		return fmt.Sprintf("1 %s price matches and is left out: name %s with --where to ask for it", kind, named)
 	case n > candidateCap:
-		return fmt.Sprintf("more than %d Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one", candidateCap)
+		return fmt.Sprintf("more than %d %s prices match and are left out: name %s with --where to ask for one", candidateCap, kind, named)
 	}
-	return fmt.Sprintf("%d Spot or Low Priority prices match and are left out: name meterName or skuName with --where to ask for one", n)
+	return fmt.Sprintf("%d %s prices match and are left out: name %s with --where to ask for one", n, kind, named)
 }
 
 // Match is one price an ambiguous lookup matched: its id and its values of
@@ -231,7 +235,7 @@ func (b *Bundle) lookup(q Query) (Answer, error) {
 	var refused *Refusal
 	switch {
 	case errors.As(err, &refused):
-		if note := SetAsideNote(setAside); note != "" {
+		if note := SetAsideNote(q.Provider, setAside); note != "" {
 			refused.Reason += "; " + note
 		}
 	case err == nil:
@@ -369,8 +373,11 @@ type groupIndex struct {
 	postings map[string][]int32
 	// values are the values of each key Values was asked for, in order.
 	values map[string][]string
-	// spot are the sets of Azure's Spot and Low Priority meters, in order.
-	spot []int32
+	// spot are the sets of Azure's Spot and Low Priority meters, or of
+	// Google's Spot SKUs, in order; spotNamed, the attributes that, named by
+	// a query, keep them, when not Azure's meterName and skuName.
+	spot      []int32
+	spotNamed []string
 }
 
 // group loads the attribute table of a provider's service in a region,
@@ -419,6 +426,12 @@ func (b *Bundle) group(provider, service, region string) (*groupIndex, error) {
 		slices.Sort(index.spot)
 		index.spot = slices.Compact(index.spot)
 	}
+	if provider == "google" {
+		// Google states a Spot VM's prices as SKUs of usage type
+		// Preemptible beside the on-demand ones.
+		index.spot = slices.Clone(index.postings["usageType=Preemptible"])
+		index.spotNamed = []string{"usageType", "description"}
+	}
 	b.groups[want] = index
 	return index, nil
 }
@@ -427,11 +440,15 @@ func (b *Bundle) group(provider, service, region string) (*groupIndex, error) {
 // reads and Azure's Spot and Low Priority meters, which it leaves out unless
 // the query names meterName or skuName: one size of virtual machine has a
 // Spot and a Low Priority price beside each of its Linux and Windows prices,
-// and a lookup by its armSkuName means the price most pay.
+// and a lookup by its armSkuName means the price most pay. Google's Spot
+// SKUs are set aside the same way unless the query names usageType or
+// description.
 func (g *groupIndex) setAside(sets []int32, q Query) (kept, aside []int32) {
-	_, meter := q.Attributes["meterName"]
-	_, sku := q.Attributes["skuName"]
-	if len(g.spot) == 0 || meter || sku {
+	named := g.spotNamed
+	if named == nil {
+		named = []string{"meterName", "skuName"}
+	}
+	if len(g.spot) == 0 || slices.ContainsFunc(named, func(key string) bool { _, ok := q.Attributes[key]; return ok }) {
 		return sets, nil
 	}
 	if sets == nil {

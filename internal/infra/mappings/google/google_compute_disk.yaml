@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_disk
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the description of the SKUs of disk capacity and IOPS
+    quote: 'Compute Engine "Storage PD Capacity in Frankfurt", "Balanced PD Capacity in Frankfurt", "Regional Balanced PD Capacity in Frankfurt", "Hyperdisk Balanced IOPS in Frankfurt", "Extreme PD IOPS in Frankfurt"'
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-20
+    for: Hyperdisk Balanced bills the IOPS and throughput provisioned above its baseline
+    quote: 'Hyperdisk Balanced and Hyperdisk Balanced High Availability charge a monthly rate for the provisioned IOPS and provisioned throughput (in MBps) in excess of the baseline values of 3,000 IOPS and 140 MBps throughput.'
+location: region()
+usage:
+  size_gb:
+    kind: number
+    unit: GiB
+    description: The disk's size, when the plan does not state it. A disk made from an image or a snapshot takes its size, which the plan does not know until apply.
+not_priced:
+  - name: disk type
+    when: '!(attr("type", "pd-standard") in table("disk_sku"))'
+    reason: The disk type is not one this release prices yet.
+  - name: hyperdisk balanced throughput
+    when: 'attr("type", "pd-standard") == "hyperdisk-balanced" && known("provisioned_throughput") && attr("provisioned_throughput", 0) > 140'
+    reason: The throughput a Hyperdisk Balanced disk is given above 140 MBps is billed by the month, and its unit is not yet checked against the live API. It is not priced.
+  - name: hyperdisk iops and throughput
+    when: 'attr("type", "pd-standard") in ["hyperdisk-extreme", "hyperdisk-throughput"]'
+    reason: The IOPS of a Hyperdisk Extreme disk and the throughput of a Hyperdisk Throughput disk are billed by the month, and are not priced yet. The capacity is.
+  - name: unknown provisioned performance
+    when: 'attr("type", "pd-standard") in ["hyperdisk-balanced", "pd-extreme"] && !known("provisioned_iops")'
+    reason: The disk's provisioned IOPS are not known until apply, so any IOPS above what the price includes are not priced.
+components:
+  - name: capacity
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("type", "pd-standard") in table("disk_sku")'
+    where_starts:
+      description: 'table("disk_sku")[attr("type", "pd-standard")]'
+    unsold: '"disk of type " + attr("type", "pd-standard")'
+    quantity: 'known("size") && attr("size", 0) > 0 ? attr("size", 0) : usage("size_gb")'
+  - name: hyperdisk balanced iops
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("type", "pd-standard") == "hyperdisk-balanced" && known("provisioned_iops") && attr("provisioned_iops", 0) > 3000'
+    where_starts:
+      description: '"Hyperdisk Balanced IOPS in"'
+    quantity: 'attr("provisioned_iops", 0) - 3000'
+  - name: extreme pd iops
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'attr("type", "pd-standard") == "pd-extreme" && known("provisioned_iops") && attr("provisioned_iops", 0) > 0'
+    where_starts:
+      description: '"Extreme PD IOPS in"'
+    quantity: 'attr("provisioned_iops", 0)'

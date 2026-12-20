@@ -1,0 +1,5 @@
+version: 1
+resources:
+  google_compute_router_nat.egress:
+    vm_count: 40
+    data_processed_gb: 2500

@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_router_nat
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/nat-gateway
+    retrieved: 2026-12-20
+    for: the Cloud NAT SKUs, which Google states for every region
+    quote: 'Networking "Networking Cloud Nat Gateway Uptime", "Networking Cloud Nat Data Processing", "Networking Cloud NAT IP Usage"'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: a NAT gateway is priced by the hour for each VM that uses it, up to 32
+    quote: 'An hourly price for the NAT gateway that is based on the number of VM instances that are using the gateway. The per-hour rate is capped at 32 VM instances.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: each IP address a NAT gateway uses is priced by the hour, and the data it processes by the GiB
+    quote: 'A per-GiB cost for data transfer that is processed by the gateway . ... An hourly price for each static or ephemeral external IP address that is used by a NAT gateway.'
+location: '"global"'
+usage:
+  vm_count:
+    kind: number
+    unit: VMs
+    description: The VMs that use the gateway. Google bills the gateway's hours for each, up to 32.
+  nat_ip_count:
+    kind: number
+    unit: addresses
+    description: The external IP addresses Google gives the gateway, when it picks them itself.
+  data_processed_gb:
+    kind: number
+    unit: GiB
+    description: The data the gateway processes in a month.
+not_priced:
+  - name: private nat
+    when: 'attr("type", "PUBLIC") == "PRIVATE"'
+    reason: A Private NAT gateway is priced by SKUs of its own, which are not priced yet.
+components:
+  - name: gateway
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("type", "PUBLIC") != "PRIVATE"'
+    where_starts:
+      description: '"Networking Cloud Nat Gateway Uptime"'
+    quantity: 'month_hours() * math.least(usage("vm_count"), 32)'
+  - name: ip addresses
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("type", "PUBLIC") != "PRIVATE"'
+    where_starts:
+      description: '"Networking Cloud NAT IP Usage"'
+    quantity: 'month_hours() * (attr("nat_ip_allocate_option", "AUTO_ONLY") == "MANUAL_ONLY" && known("nat_ips") ? attr("nat_ips", []).size() : usage("nat_ip_count", 1, "Google picks the addresses; one is assumed"))'
+  - name: data processing
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'attr("type", "PUBLIC") != "PRIVATE"'
+    where_starts:
+      description: '"Networking Cloud Nat Data Processing"'
+    quantity: usage("data_processed_gb")

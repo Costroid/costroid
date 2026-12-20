@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_forwarding_rule
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/networking
+    retrieved: 2026-12-20
+    for: the forwarding rule SKUs
+    quote: 'Networking "Cloud Load Balancer Forwarding Rule Minimum for Frankfurt (europe-west3)", "Cloud Load Balancer Forwarding Rule Additional for Frankfurt (europe-west3)", "Cloud Load Balancer Forwarding Rule Minimum Global", "Cloud Load Balancer Forwarding Rule Additional Global"'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: up to five forwarding rules of a project cost one price, and each rule past five a price of its own
+    quote: 'You can create up to 5 forwarding rules for the price of ... If you have 3 forwarding rules, you are still charged ...'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-20
+    for: global and regional forwarding rules are counted apart, and by project
+    quote: 'Google Cloud charges for global forwarding rules and regional forwarding rules separately, and also per project.'
+location: region()
+not_priced:
+  - name: proxy load balancer
+    when: 'attr("load_balancing_scheme", "EXTERNAL") in ["EXTERNAL_MANAGED", "INTERNAL_MANAGED"]'
+    reason: A rule of a regional proxy load balancer is priced by SKUs of its own, with charges for the proxies it runs, which are not priced yet.
+  - name: shared minimum
+    elsewhere: true
+    when: '!(attr("load_balancing_scheme", "EXTERNAL") in ["EXTERNAL_MANAGED", "INTERNAL_MANAGED"]) && rank_in_region() > 1 && rank_in_region() <= 5'
+    reason: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  - name: data processing
+    reason: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+components:
+  - name: first five rules
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!(attr("load_balancing_scheme", "EXTERNAL") in ["EXTERNAL_MANAGED", "INTERNAL_MANAGED"]) && rank_in_region() == 1'
+    where_starts:
+      description: '"Cloud Load Balancer Forwarding Rule Minimum for"'
+    quantity: month_hours()
+  - name: additional rule
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!(attr("load_balancing_scheme", "EXTERNAL") in ["EXTERNAL_MANAGED", "INTERNAL_MANAGED"]) && rank_in_region() > 5'
+    where_starts:
+      description: '"Cloud Load Balancer Forwarding Rule Additional for"'
+    quantity: month_hours()

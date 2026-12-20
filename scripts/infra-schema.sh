@@ -1,9 +1,9 @@
 #!/bin/sh
 # Writes internal/infra/mappings/<provider>/schema.json, the attribute paths
 # of each resource type a mapping prices, from the schema of the pinned
-# provider: hashicorp/aws for aws, hashicorp/azurerm for azure. A mapping's
-# attr() paths are checked against that file when the mappings load. Run it
-# from the repository's root:
+# provider: hashicorp/aws for aws, hashicorp/azurerm for azure and
+# hashicorp/google for google. A mapping's attr() paths are checked against
+# that file when the mappings load. Run it from the repository's root:
 #
 #   scripts/infra-schema.sh
 #   scripts/infra-schema.sh check
@@ -46,6 +46,8 @@ EOF
 	for mapping in internal/infra/mappings/"$directory"/*.yaml; do
 		[ -e "$mapping" ] || continue
 		name=${mapping##*/}
+		# tables.yaml holds the tables every mapping of the provider reads.
+		[ "$name" = tables.yaml ] && continue
 		types="${types:+$types }${name%.yaml}"
 	done
 	# shellcheck disable=SC2086 # the types are words
@@ -70,4 +72,7 @@ EOF
 # database its server's location.
 schema aws hashicorp/aws 6.75.0 aws_db_subnet_group
 schema azure hashicorp/azurerm 5.16.0 azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
+# A node pool reads its cluster's location and a node group its node
+# template's node type; both are mapped, so none is named here.
+schema google hashicorp/google 8.12.0
 exit $status

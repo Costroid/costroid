@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 1340.074
+google_compute_disk.extreme
+  after capacity: 500 GiB-Months x 0.155 USD = 77.5 USD, 71C4-C88D-CBC80 in europe-west3, complete
+  left out hyperdisk iops and throughput: The IOPS of a Hyperdisk Extreme disk and the throughput of a Hyperdisk Throughput disk are billed by the month, and are not priced yet. The capacity is.
+google_compute_disk.restored
+  after capacity: 250 GiB-Months x 0.125 USD = 31.25 USD, B1B5-0BAA-CB310 in europe-west3, assumed_usage: size_gb is 250, from the usage file's google_compute_disk.restored
+google_compute_instance.amd
+  after custom vcpus: 1488 Hours x 0.038 USD = 56.544 USD, 4BD7-1A01-048A0 in europe-west3, complete
+  after custom memory: 17856 GiB-Hours x 0.0052 USD = 92.8512 USD, 89BC-9DB5-3AB60 in europe-west3, complete
+  after boot disk: 10 GiB-Months x 0.125 USD = 1.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  left out sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out extended memory limit: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_compute_instance.newer
+  after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none, boot_disk_size_gb defaulted to 10: the image sets the size, which the plan does not know; 10 GiB is assumed
+  left out machine type: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and f1-micro and g1-small.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_compute_instance.trainer
+  after vcpus: 5952 Hours x 0.041 USD = 244.032 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after memory: 22320 GiB-Hours x 0.0052 USD = 116.064 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after boot disk: 100 GiB-Months x 0.21 USD = 21 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  after gpu: 1488 Hours x 0.41 USD = 610.08 USD, 9D8C-EC5C-97140 in europe-west3, complete
+  left out sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+google_compute_instance.windows
+  after vcpus: 1488 Hours x 0.036 USD = 53.568 USD, 18D3-E0E1-C1A10 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.0049 USD = 29.1648 USD, A57E-8491-5C530 in europe-west3, complete
+  after boot disk: 50 GiB-Months x 0.125 USD = 6.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  left out sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out premium image: A premium image, such as Windows Server, RHEL or SLES, carries a licence charge by the hour on top of the VM's price, which is not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.

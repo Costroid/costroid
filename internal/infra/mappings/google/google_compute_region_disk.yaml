@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_region_disk
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-vms
+    retrieved: 2026-12-20
+    for: the description of the SKUs of disk capacity and IOPS
+    quote: 'Compute Engine "Storage PD Capacity in Frankfurt", "Balanced PD Capacity in Frankfurt", "Regional Balanced PD Capacity in Frankfurt", "Hyperdisk Balanced IOPS in Frankfurt", "Extreme PD IOPS in Frankfurt"'
+location: region()
+usage:
+  size_gb:
+    kind: number
+    unit: GiB
+    description: The disk's size, when the plan does not state it. A disk made from an image or a snapshot takes its size, which the plan does not know until apply.
+not_priced:
+  - name: disk type
+    when: '!(attr("type", "pd-standard") in table("regional_disk_sku"))'
+    reason: The disk type is not one this release prices yet.
+components:
+  - name: capacity
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("type", "pd-standard") in table("regional_disk_sku")'
+    where_starts:
+      description: 'table("regional_disk_sku")[attr("type", "pd-standard")]'
+    unsold: '"regional disk of type " + attr("type", "pd-standard")'
+    quantity: 'known("size") && attr("size", 0) > 0 ? attr("size", 0) : usage("size_gb")'

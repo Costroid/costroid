@@ -55,7 +55,7 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 			unmatched++
 			continue
 		}
-		leftOut += len(resource.LeftOut)
+		leftOut += resource.Missed()
 		var before, after decimal.Decimal
 		for _, p := range resource.Before {
 			before = before.Add(p.Cost)
