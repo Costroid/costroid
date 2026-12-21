@@ -231,7 +231,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // the halves' figures before and after the change add up to the whole's.
 // Subnets, subnet groups and resource groups, which tell a resource's zone or
 // region and cost nothing, are in both. A cluster and its instances, whose
-// price reads the cluster's storage, stay in one half together, as do a read
+// price reads the cluster's storage, stay in one half together, as do an Auto
+// Scaling group and its launch template, whose instance type it reads, a read
 // replica and its source, whose engine it reads, an Azure cluster and its
 // node pools, whose region they read, a load balancer and its rules and
 // gateway chains, which it counts, a storage account and its shares, and a
@@ -278,7 +279,8 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_launch_template", "aws_rds_cluster",
+		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
 		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat"} {

@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_autoscaling_group.batch:
+    instances: 4
+  aws_autoscaling_group.reports:
+    operating_system: Windows
