@@ -1,0 +1,5 @@
+version: 1
+resources:
+  aws_s3_bucket.cooling:
+    storage_gb: 100
+    put_requests: 1000

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 2.506
+aws_s3_bucket.apart
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months; put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests; get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests; data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_s3_bucket.cooling
+  after standard storage: 100 GB-Months x 0.025 USD = 2.5 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_s3_bucket.cooling
+  after put requests: 1000 Requests x 0.000006 USD = 0.006 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 1000, from the usage file's aws_s3_bucket.cooling
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.
+  left out data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_s3_bucket.inline
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months; put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests; get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests; storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one; data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out storage in other classes: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.
+  left out data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_s3_bucket_lifecycle_configuration.cooling
+  unsupported: no mapping prices aws_s3_bucket_lifecycle_configuration of hashicorp/aws yet
+aws_s3_bucket_lifecycle_configuration.unknown
+  unsupported: no mapping prices aws_s3_bucket_lifecycle_configuration of hashicorp/aws yet
+terraform_data.region
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,233 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of storage by class, of requests, of retrieval and of Intelligent-Tiering's monitoring, and the quantity tiers from 51,200 and 512,000 GB
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://aws.amazon.com/s3/pricing/
+    retrieved: 2026-12-21
+    for: a bucket costs what it holds and serves, which a plan does not state, so every quantity comes from the usage file
+    quote: "Pay only for what you use. There is no minimum charge."
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/storage-class-intro.html
+    retrieved: 2026-12-21
+    for: data whose class no one states is in S3 Standard
+    quote: "Amazon S3 assigns the S3 Standard storage class when you don't specify a storage class on upload"
+  - url: https://aws.amazon.com/s3/pricing/
+    retrieved: 2026-12-21
+    for: requests are billed by their kind
+    quote: "You pay for requests made against your S3 buckets and objects."
+  - url: https://aws.amazon.com/s3/pricing/
+    retrieved: 2026-12-21
+    for: reading data from an infrequent access class is billed by the GB
+    quote: "You pay for retrievals when you GET an object stored in the S3 Standard – Infrequent Access"
+  - url: https://aws.amazon.com/s3/pricing/
+    retrieved: 2026-12-21
+    for: Intelligent-Tiering's fee for each object it monitors
+    quote: "You pay a monthly monitoring and automation charge per object stored in the S3 Intelligent-Tiering storage class"
+location: region()
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the bucket holds in S3 Standard on average in a month, older versions of its objects included.
+  put_requests:
+    kind: number
+    unit: requests
+    description: The PUT, COPY, POST and LIST requests to S3 Standard in a month.
+  get_requests:
+    kind: number
+    unit: requests
+    description: The GET, SELECT and other requests to S3 Standard in a month.
+  standard_ia_storage_gb:
+    kind: number
+    unit: GB
+    description: The data in S3 Standard-Infrequent Access on average in a month.
+  one_zone_ia_storage_gb:
+    kind: number
+    unit: GB
+    description: The data in S3 One Zone-Infrequent Access on average in a month.
+  intelligent_tiering_frequent_gb:
+    kind: number
+    unit: GB
+    description: The data in the Frequent Access tier of S3 Intelligent-Tiering on average in a month.
+  intelligent_tiering_infrequent_gb:
+    kind: number
+    unit: GB
+    description: The data in the Infrequent Access tier of S3 Intelligent-Tiering on average in a month.
+  intelligent_tiering_archive_instant_gb:
+    kind: number
+    unit: GB
+    description: The data in the Archive Instant Access tier of S3 Intelligent-Tiering on average in a month.
+  glacier_instant_storage_gb:
+    kind: number
+    unit: GB
+    description: The data in S3 Glacier Instant Retrieval on average in a month.
+  glacier_flexible_storage_gb:
+    kind: number
+    unit: GB
+    description: The data in S3 Glacier Flexible Retrieval on average in a month.
+  intelligent_tiering_objects:
+    kind: number
+    unit: objects
+    description: The objects S3 Intelligent-Tiering monitors in a month, which are those of 128 KB and above.
+  standard_ia_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data read from S3 Standard-Infrequent Access in a month.
+  one_zone_ia_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data read from S3 One Zone-Infrequent Access in a month.
+  glacier_instant_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data read from S3 Glacier Instant Retrieval in a month.
+not_priced:
+  - name: storage in other classes
+    when: '(configured("lifecycle_rule") || referred_by("aws_s3_bucket_lifecycle_configuration", "bucket", 0) > 0) && !(usage_stated("standard_ia_storage_gb") || usage_stated("one_zone_ia_storage_gb") || usage_stated("intelligent_tiering_frequent_gb") || usage_stated("intelligent_tiering_infrequent_gb") || usage_stated("intelligent_tiering_archive_instant_gb") || usage_stated("glacier_instant_storage_gb") || usage_stated("glacier_flexible_storage_gb"))'
+    reason: The bucket has lifecycle rules, which can move objects to a cheaper storage class, and the usage file states no storage in one.
+  - name: requests to other classes
+    when: 'usage_stated("standard_ia_storage_gb") || usage_stated("one_zone_ia_storage_gb") || usage_stated("intelligent_tiering_frequent_gb") || usage_stated("intelligent_tiering_infrequent_gb") || usage_stated("intelligent_tiering_archive_instant_gb") || usage_stated("glacier_instant_storage_gb") || usage_stated("glacier_flexible_storage_gb")'
+    reason: Requests to a class other than S3 Standard, the requests that move objects between classes, the charge for objects held for less than a class's minimum time or smaller than its minimum size, and restores from S3 Glacier Flexible Retrieval have prices of their own, which are not priced yet.
+  - name: data transfer
+    reason: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: standard storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"TimedStorage-ByteHrs"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "51200", name: standard storage next 450 tb}
+      - {from: "512000", name: standard storage over 500 tb}
+    quantity: usage("storage_gb")
+  - name: put requests
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Requests
+    where_ends:
+      usageType: '"Requests-Tier1"'
+    quantity: usage("put_requests")
+  - name: get requests
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Requests
+    where_ends:
+      usageType: '"Requests-Tier2"'
+    quantity: usage("get_requests")
+  - name: standard ia storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("standard_ia_storage_gb")
+    where_ends:
+      usageType: '"TimedStorage-SIA-ByteHrs"'
+    quantity: usage("standard_ia_storage_gb")
+  - name: one zone ia storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("one_zone_ia_storage_gb")
+    where_ends:
+      usageType: '"TimedStorage-ZIA-ByteHrs"'
+    quantity: usage("one_zone_ia_storage_gb")
+  - name: frequent access storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("intelligent_tiering_frequent_gb")
+    where_ends:
+      usageType: '"TimedStorage-INT-FA-ByteHrs"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "51200", name: frequent access storage next 450 tb}
+      - {from: "512000", name: frequent access storage over 500 tb}
+    quantity: usage("intelligent_tiering_frequent_gb")
+  - name: infrequent access storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("intelligent_tiering_infrequent_gb")
+    where_ends:
+      usageType: '"TimedStorage-INT-IA-ByteHrs"'
+    quantity: usage("intelligent_tiering_infrequent_gb")
+  - name: archive instant access storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("intelligent_tiering_archive_instant_gb")
+    where_ends:
+      usageType: '"TimedStorage-INT-AIA-ByteHrs"'
+    quantity: usage("intelligent_tiering_archive_instant_gb")
+  - name: glacier instant retrieval storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("glacier_instant_storage_gb")
+    where_ends:
+      usageType: '"TimedStorage-GIR-ByteHrs"'
+    quantity: usage("glacier_instant_storage_gb")
+  - name: glacier flexible retrieval storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: usage_stated("glacier_flexible_storage_gb")
+    where_ends:
+      usageType: '"TimedStorage-GlacierByteHrs"'
+    quantity: usage("glacier_flexible_storage_gb")
+  - name: object monitoring
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Objects
+    when: usage_stated("intelligent_tiering_objects")
+    where_ends:
+      usageType: '"Monitoring-Automation-INT"'
+    quantity: usage("intelligent_tiering_objects")
+  - name: standard ia retrieval
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: usage_stated("standard_ia_retrieval_gb")
+    where_ends:
+      usageType: '"Retrieval-SIA"'
+    quantity: usage("standard_ia_retrieval_gb")
+  - name: one zone ia retrieval
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: usage_stated("one_zone_ia_retrieval_gb")
+    where_ends:
+      usageType: '"Retrieval-ZIA"'
+    quantity: usage("one_zone_ia_retrieval_gb")
+  - name: glacier instant retrieval reads
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: usage_stated("glacier_instant_retrieval_gb")
+    where_ends:
+      usageType: '"Retrieval-GIR"'
+    quantity: usage("glacier_instant_retrieval_gb")
