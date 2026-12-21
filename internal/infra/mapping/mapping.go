@@ -21,6 +21,8 @@
 // assumed_usage. usage(key, default, reason) gives the default, at
 // defaulted_attribute with the reason, when the usage file states no value.
 // usage_stated(key) says whether the file states one, and lowers nothing.
+// values(path) lists what the blocks of a list hold at a path, as
+// metric_query[].metric[].period, and fails when the plan does not know one.
 // referred_by(type, path) counts the plan's resources of the type that refer
 // to this one, as a load balancer's rules, and referred_by(type, path,
 // default) gives the default, at defaulted_attribute, when the plan cannot
@@ -817,6 +819,10 @@ const (
 	// attribute's references name, as a NAT gateway's addresses in nat_ips.
 	refCountFunction = "ref_count"
 	refCountNumber   = "ref_count_number"
+	// values(path) lists what an attribute of the blocks of a list holds, as
+	// the periods of an alarm's metrics at metric_query[].metric[].period.
+	valuesFunction = "values"
+	valuesList     = "values_list"
 	// known(path) says whether the plan knows an attribute.
 	knownFunction = "known"
 	// configured(path) says whether the configuration sets an attribute.
@@ -906,6 +912,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalVarArgMacro(subnetsViaFunction, subnetsViaMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 3, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 4, refAttrMacro(schema, paths)),
+			cel.GlobalMacro(valuesFunction, 1, valuesMacro(paths)),
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
@@ -958,6 +965,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Function(subnetsZone,
 			cel.Overload("location_subnets_zone_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("location_subnets_zone_paths_default", []*cel.Type{cel.ListType(cel.StringType), cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(valuesList,
+			cel.Overload("values_list_path", []*cel.Type{cel.StringType}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
 		cel.Function(usageStated,
 			cel.Overload("usage_stated_bound", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(usageNumber,
@@ -1457,6 +1466,21 @@ func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory 
 	}
 }
 
+// valuesMacro checks that the path of values(path) reads a text, a number or
+// a bool in a list of blocks.
+func valuesMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, valuesFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind := paths[path]; !strings.Contains(path, "[].") || kind != "string" && kind != "number" && kind != "bool" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no text, number or bool in a list of blocks at "+path)
+		}
+		return eh.NewCall(valuesList, args...), nil
+	}
+}
+
 // knownMacro turns known(path) into whether the plan knows the attribute,
 // which lowers no quality.
 func knownMacro(paths map[string]string) cel.MacroFactory {
@@ -1679,6 +1703,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	functions := map[string]cel.LateBoundFunction{
 		usageNumber: e.usage,
 		usageText:   e.usage,
+		valuesList:  e.values,
 		usageStated: func(_ string, args ...ref.Val) ref.Val {
 			_, stated := e.in.Usage(string(args[0].(types.String)))
 			return types.Bool(stated)
@@ -1858,6 +1883,44 @@ func (e *evaluation) get(path string) (plan.Value, error) {
 // not know it, which lowers the quality to defaulted_attribute. An attribute
 // the plan does not know, or does not set, with no default leaves the part
 // unpriced, and the reason names it.
+// values lists what each block of a list holds at a path, in the plan's
+// order, and leaves out the blocks that do not set it. A block or a value
+// the plan does not know fails the part, as the list would be short of it.
+func (e *evaluation) values(_ string, args ...ref.Val) ref.Val {
+	var list []ref.Val
+	var walk func(at, rest string) bool
+	walk = func(at, rest string) bool {
+		block, after, inList := strings.Cut(rest, "[].")
+		value, err := e.get(at + block)
+		switch {
+		case err != nil:
+			e.failed = err.Error()
+			return false
+		case value.State == plan.Unknown:
+			e.failed = at + block + " is not known until apply, and the mapping gives no default"
+			return false
+		case value.State != plan.Known:
+			return true
+		}
+		e.sensitive = e.sensitive || value.Sensitive
+		if !inList {
+			list = append(list, native(value.Raw))
+			return true
+		}
+		blocks, _ := value.Raw.([]any)
+		for n := range blocks {
+			if !walk(fmt.Sprintf("%s%s[%d].", at, block, n), after) {
+				return false
+			}
+		}
+		return true
+	}
+	if !walk("", string(args[0].(types.String))) {
+		return errStop
+	}
+	return types.NewRefValList(types.DefaultTypeAdapter, list)
+}
+
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	path := string(args[0].(types.String))
 	value, err := e.get(path)

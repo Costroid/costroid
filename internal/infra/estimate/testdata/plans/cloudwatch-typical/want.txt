@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 210.08
+aws_cloudwatch_composite_alarm.page
+  after composite alarm: 1 Alarms x 0.6 USD = 0.6 USD, CWSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_cloudwatch_log_group.app
+  after log ingestion: 120.5 GB x 0.65 USD = 78.325 USD, CWSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 120.5, from the usage file's aws_cloudwatch_log_group.app
+  after log storage: 18 GB-Months x 0.035 USD = 0.63 USD, CWSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 18, from the usage file's aws_cloudwatch_log_group.app
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_log_group.audit
+  after infrequent access ingestion: 300 GB x 0.33 USD = 99 USD, CWSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 300, from the usage file's aws_cloudwatch_log_group.audit
+  after infrequent access storage: 95.25 GB-Months x 0.02 USD = 1.905 USD, CWSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 95.25, from the usage file's aws_cloudwatch_log_group.audit
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.errors
+  after alarm metrics: 2 Alarms x 0.12 USD = 0.24 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.fast
+  after high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_cloudwatch_metric_alarm.fast_ratio
+  after high resolution alarm metrics: 1 Alarms x 0.35 USD = 0.35 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_cloudwatch_metric_alarm.fleet
+  after metrics insights alarm metrics: 40 Alarms x 0.15 USD = 6 USD, CWSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metrics_analyzed is 40, from the usage file's aws_cloudwatch_metric_alarm.fleet
+aws_cloudwatch_metric_alarm.unusual
+  after alarm metrics: 3 Alarms x 0.12 USD = 0.36 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_lb.web
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.

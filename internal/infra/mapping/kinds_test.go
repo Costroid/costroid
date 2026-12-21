@@ -190,3 +190,30 @@ func TestANoteIsNeverPricedElsewhere(t *testing.T) {
 		}
 	}
 }
+
+// TestValuesListsWhatTheBlocksOfAListHold lists an attribute of each block
+// of a list in the plan's order, leaves out the blocks that do not set it,
+// and fails the part on a block or a value the plan does not know.
+func TestValuesListsWhatTheBlocksOfAListHold(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'values("block[].size").size() * 100 + (values("block[].size").exists(s, s < 10) ? 1 : 0)'`)
+	for _, tc := range []struct{ name, after, unknown, quantity, unsupported string }{
+		{"each block", `{"block": [{"size": 30}, {"size": 5}]}`, `{}`, "201", ""},
+		{"a block that sets none", `{"block": [{"size": 30}, {"size": null}, {}]}`, `{}`, "100", ""},
+		{"no blocks", `{}`, `{}`, "0", ""},
+		{"a value not known", `{"block": [{"size": 30}, {}]}`, `{"block": [{}, {"size": true}]}`, "", "block[1].size is not known until apply"},
+		{"a list not known", `{}`, `{"block": true}`, "", "block is not known until apply"},
+	} {
+		parts, err := m.Evaluate(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; tc.unsupported == "" && (part.Quantity.String() != tc.quantity || part.Quality != Complete) || !strings.Contains(part.Unsupported, tc.unsupported) {
+			t.Errorf("%s: %s at %s, %q; want %s, %q", tc.name, part.Quantity, part.Quality, part.Unsupported, tc.quantity, tc.unsupported)
+		}
+	}
+	for _, path := range []string{"size", "block[].nope", "mode[].kind"} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'values("`+path+`").size()'`)); err == nil || !strings.Contains(err.Error(), "in a list of blocks at "+path) {
+			t.Errorf("values(%q): %v", path, err)
+		}
+	}
+}

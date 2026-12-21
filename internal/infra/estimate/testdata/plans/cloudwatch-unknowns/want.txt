@@ -1,0 +1,34 @@
+month 2026-12, 744 hours; before 0, after 0.13
+aws_cloudwatch_log_group.class
+  unsupported: log ingestion: log_group_class is not known until apply, and the mapping gives no default; log storage: log_group_class is not known until apply, and the mapping gives no default; infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default; infrequent access storage: log_group_class is not known until apply, and the mapping gives no default; log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  left out log ingestion: log_group_class is not known until apply, and the mapping gives no default
+  left out log storage: log_group_class is not known until apply, and the mapping gives no default
+  left out infrequent access ingestion: log_group_class is not known until apply, and the mapping gives no default
+  left out infrequent access storage: log_group_class is not known until apply, and the mapping gives no default
+  left out log class: Only the Standard and the Infrequent Access class are priced yet.
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  note on free tier: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_log_group.delivery
+  unsupported: log class: Only the Standard and the Infrequent Access class are priced yet; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  left out log class: Only the Standard and the Infrequent Access class are priced yet.
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+aws_cloudwatch_metric_alarm.either
+  unsupported: alarm metrics: period is not known until apply, and the mapping gives no default; high resolution alarm metrics: period is not known until apply, and the mapping gives no default
+  left out alarm metrics: period is not known until apply, and the mapping gives no default
+  left out high resolution alarm metrics: period is not known until apply, and the mapping gives no default
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_cloudwatch_metric_alarm.fleet
+  unsupported: metrics insights alarm metrics: metrics_analyzed is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit Alarms
+  left out metrics insights alarm metrics: metrics_analyzed is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit Alarms
+aws_cloudwatch_metric_alarm.samples
+  after promql alarm: 1 Alarms x 0.13 USD = 0.13 USD, CWSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out promql samples: An alarm on a PromQL query is billed for the samples each evaluation scans too, which depends on the metrics it reads and is not priced yet.
+aws_cloudwatch_metric_alarm.unread
+  unsupported: alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default; high resolution alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default; metrics insights alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default; metrics of the alarm: The plan does not tell which metrics the alarm's expression reads, and each one is billed
+  left out alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default
+  left out high resolution alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default
+  left out metrics insights alarm metrics: metric_query[0].expression is not known until apply, and the mapping gives no default
+  left out metrics of the alarm: The plan does not tell which metrics the alarm's expression reads, and each one is billed.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
