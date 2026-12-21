@@ -25,6 +25,6 @@ azurerm_orchestrated_virtual_machine_scale_set.mixed
   left out size mix: A scale set with a size profile runs a mix of sizes, and the plan does not say how many VMs of each Azure picks. Its compute is not priced.
   left out spot mix: A scale set with a priority mix runs part of its VMs as Spot, and the share Azure keeps as Spot is not priced.
 azurerm_resource_group.later
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -52,7 +52,7 @@ var reasonSentences = map[string]string{
 	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
 	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
 	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
-	ReasonNothingPriced:  "no resource of the plan is one Costroid prices yet, as the job log says",
+	ReasonNothingPriced:  "each resource of the plan is free or is one Costroid does not price yet, as the job log says",
 }
 
 // Reason says whether a reason is on the closed list.
@@ -75,6 +75,10 @@ type EstimateNote struct {
 	// usage key's value, and More counts the rest.
 	Missing []MissingPart `json:"left_out,omitempty"`
 	More    int           `json:"more,omitempty"`
+	// ByUse counts the resources with no fixed monthly charge whose use no
+	// one stated, when there are several: the comment counts them in one
+	// line, and Missing leaves their parts out.
+	ByUse int `json:"by_use,omitempty"`
 }
 
 // MissingPart is a part an estimate left out because no one gave its
@@ -88,6 +92,9 @@ type MissingPart struct {
 	UnitPrice string `json:"unit_price"`
 	Unit      string `json:"unit"`
 }
+
+// maxCounted bounds a count a note states.
+const maxCounted = 1_000_000
 
 // Bounds of a missing part's texts: a resource address as an estimate's
 // row names it, and the names of a mapping's parts, keys and units.
@@ -106,9 +113,10 @@ var (
 )
 
 // LeftOut is the note of parts an estimate left out for want of their
-// quantities, the first MaxMissing of them named.
-func LeftOut(source string, parts []MissingPart) EstimateNote {
-	note := EstimateNote{Estimate: partsLeftOut, Source: source, Missing: parts}
+// quantities, the first MaxMissing of them named, and of the count of
+// resources whose use alone costs.
+func LeftOut(source string, parts []MissingPart, byUse int) EstimateNote {
+	note := EstimateNote{Estimate: partsLeftOut, Source: source, Missing: parts, ByUse: byUse}
 	if len(parts) > MaxMissing {
 		note.Missing, note.More = parts[:MaxMissing], len(parts)-MaxMissing
 	}
@@ -145,11 +153,12 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if note.Sentence() == "" {
 			return EstimateNote{}, errors.New("focusfile: the note states a reason this release does not know")
 		}
-		if len(note.Missing) > 0 || note.More != 0 {
+		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Missing) == 0 || len(note.Missing) > MaxMissing || note.More < 0 || note.More > 1_000_000 {
+		if note.Reason != "" || len(note.Missing) == 0 && note.ByUse == 0 || len(note.Missing) > MaxMissing ||
+			note.More < 0 || note.More > maxCounted || note.ByUse < 0 || note.ByUse > maxCounted {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {

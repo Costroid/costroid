@@ -46,12 +46,15 @@ EOF
 	for mapping in internal/infra/mappings/"$directory"/*.yaml; do
 		[ -e "$mapping" ] || continue
 		name=${mapping##*/}
-		# tables.yaml holds the tables every mapping of the provider reads.
-		[ "$name" = tables.yaml ] && continue
+		# tables.yaml holds the tables every mapping of the provider reads,
+		# and free.yaml the types with no charge of their own.
+		[ "$name" = tables.yaml ] || [ "$name" = free.yaml ] && continue
 		types="${types:+$types }${name%.yaml}"
 	done
+	free=internal/infra/mappings/$directory/free.yaml
+	[ -e "$free" ] || free=
 	# shellcheck disable=SC2086 # the types are words
-	go run ./scripts/infra-schema -provider "registry.terraform.io/$source" -version "$version" $types \
+	go run ./scripts/infra-schema -provider "registry.terraform.io/$source" -version "$version" -free "$free" $types \
 		<"$work/$directory/providers.json" >"$work/$directory/schema.json"
 	if [ "$mode" = check ]; then
 		if ! diff -u "$file" "$work/$directory/schema.json"; then

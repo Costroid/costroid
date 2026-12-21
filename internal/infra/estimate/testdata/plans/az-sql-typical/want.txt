@@ -37,6 +37,6 @@ azurerm_mssql_elasticpool.tenants
   after sql licence: 2976 Hours x 0.48 USD = 1428.48 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
   after storage: 256 GB-Months x 0.18416 USD = 47.14496 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
 azurerm_mssql_server.main
-  unsupported: no mapping prices azurerm_mssql_server of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

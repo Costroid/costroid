@@ -54,6 +54,10 @@
 // them. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 //
+// by_use, a CEL bool, says a resource has no fixed monthly charge, as a key
+// vault that pays for its operations alone. One whose usage no one stated is
+// then named with what its use adds, and is not counted as unsupported.
+//
 // let states an expression once, under a name every other expression of the
 // file may read, as the launch template's instance type a group's parts all
 // read. A name is read when an expression reaches it, once for each part, and
@@ -161,6 +165,11 @@ type Mapping struct {
 	// resource of the plan when its own value is not known until apply, as
 	// a read replica runs its source's engine.
 	Inherits map[string]Inherit `yaml:"inherits"`
+	// ByUse, a CEL bool, says a resource has no fixed monthly charge: what it
+	// costs is what its use adds. Without it, a resource whose only parts
+	// left wait for the usage file is not priced, as a fixed charge may be
+	// among what the file does not price.
+	ByUse string `yaml:"by_use"`
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
@@ -171,6 +180,7 @@ type Mapping struct {
 
 	file     string
 	location cel.Program
+	byUse    cel.Program
 	let      map[string]cel.Program
 	tables   map[string]ref.Val
 }
@@ -357,6 +367,8 @@ type Component struct {
 // Set is the mappings, by provider and type.
 type Set struct {
 	byType map[string]*Mapping
+	// free are the types with no charge of their own, by the same key.
+	free map[string]Free
 }
 
 // Lookup answers the mapping of a provider's resource type. Google's beta
@@ -429,7 +441,7 @@ var (
 // Load reads every mapping under dir of files: each provider's directory
 // holds schema.json and one YAML file per type.
 func Load(files fs.FS) (*Set, error) {
-	set := &Set{byType: map[string]*Mapping{}}
+	set := &Set{byType: map[string]*Mapping{}, free: map[string]Free{}}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {
 		return nil, err
@@ -455,7 +467,7 @@ func Load(files fs.FS) (*Set, error) {
 			return nil, err
 		}
 		for _, name := range names {
-			if path.Base(name) == SharedTables {
+			if base := path.Base(name); base == SharedTables || base == FreeTypes {
 				continue
 			}
 			text, err := fs.ReadFile(files, name)
@@ -471,6 +483,9 @@ func Load(files fs.FS) (*Set, error) {
 				return nil, fmt.Errorf("%s: a second mapping of %s", name, m.Type)
 			}
 			set.byType[key] = m
+		}
+		if err := set.readFree(files, dir.Name(), schema); err != nil {
+			return nil, err
 		}
 	}
 	return set, nil
@@ -604,6 +619,11 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 	}
 	if m.location, err = programs.compile(m.Location, cel.StringType); err != nil {
 		return nil, fail("location: %v", err)
+	}
+	if m.ByUse != "" {
+		if m.byUse, err = programs.compile(m.ByUse, cel.BoolType); err != nil {
+			return nil, fail("by_use: %v", err)
+		}
 	}
 	notPriced := map[string]bool{}
 	for n := range m.NotPriced {
@@ -2589,6 +2609,22 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 		out = append(out, u)
 	}
 	return out, nil
+}
+
+// OnlyByUse says a resource has no fixed monthly charge, as its mapping's
+// by_use states. It is false when the mapping states none, or the plan does
+// not know a value it reads.
+func (m *Mapping) OnlyByUse(in Input) (bool, error) {
+	if m.byUse == nil {
+		return false, nil
+	}
+	e := &evaluation{in: in, m: m}
+	vars, err := e.variables()
+	if err != nil {
+		return false, err
+	}
+	holds, _, err := m.byUse.Eval(vars)
+	return err == nil && e.failed == "" && e.notSet == "" && holds == types.True, nil
 }
 
 // Answer is the value a remedy gives its setting. Until, when set, is the

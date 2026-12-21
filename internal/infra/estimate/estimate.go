@@ -87,6 +87,15 @@ type Resource struct {
 	Before, After []Priced
 	// Unsupported, when set, says why no part of the resource is priced.
 	Unsupported string
+	// Free, when set, is the provider's page that says the type has no
+	// charge of its own. PartOf, when set beside it, is the type of the
+	// resource that pays for it.
+	Free, PartOf string
+	// ByUse says the resource has no fixed monthly charge: every part it
+	// has is priced by its use, which no one stated. It is neither
+	// unsupported nor a row, and LeftOut names each part with its usage key
+	// and its unit price.
+	ByUse bool
 	// LeftOut are its parts after the change that are not priced: those no
 	// price answered, and those its mapping names and does not price yet,
 	// such as data transfer.
@@ -126,6 +135,9 @@ type Priced struct {
 // LeftOut is a part of a resource's cost left out of the total.
 type LeftOut struct {
 	Component string
+	// Provider, Service, Category and Region are the part's, when its price
+	// was found and only its quantity is missing.
+	Provider, Service, Category, Region string
 	// Reason says why. A part whose quantity no one gave states its unit
 	// price, as "USD 0.045 per unit GB", so the person can weigh it.
 	Reason string
@@ -207,10 +219,25 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
+	if free, ok := o.Mappings.Free(resource.Provider, resource.Type); ok {
+		side := resource.After
+		if resource.Deletes() {
+			side = resource.Before
+		}
+		if name := free.Charged(side); name != "" {
+			out.Unsupported = fmt.Sprintf("%s is set, which has a charge Costroid does not price yet", name)
+			return out, nil
+		}
+		out.Free, out.PartOf = free.Source.URL, free.PartOf
+		return out, nil
+	}
 	if !mapped || !known {
 		out.Unsupported = fmt.Sprintf("no mapping prices %s of %s yet", resource.Type, resource.Provider)
 		return out, nil
 	}
+	// refused says a part after the change has no price for a reason other
+	// than a quantity no one gave.
+	refused, byUse := false, false
 	sides := []struct {
 		object plan.Object
 		into   *[]Priced
@@ -240,6 +267,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			switch {
 			case left != nil && side.after:
 				out.LeftOut = append(out.LeftOut, *left)
+				refused = refused || left.Missing == nil
 				if !left.starts.IsZero() {
 					r.Early++
 					if r.FirstStart.IsZero() || left.starts.Before(r.FirstStart) {
@@ -266,6 +294,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			for _, u := range unpriced {
 				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
 			}
+			if byUse, err = m.OnlyByUse(in); err != nil {
+				return Resource{}, err
+			}
 		}
 	}
 	// A resource whose cost another resource prices, as a node template
@@ -274,7 +305,11 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	// A note is no part of the cost, so it neither makes a resource
 	// unsupported nor stands among the reasons.
 	elsewhere := slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return left.Elsewhere })
-	if !resource.Deletes() && len(out.After) == 0 && out.Missed() > 0 && !elsewhere {
+	// A resource with no fixed charge, whose every price was found, costs
+	// nothing until it is used.
+	out.ByUse = byUse && len(out.After) == 0 && !refused && !elsewhere &&
+		slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return left.Missing != nil })
+	if !resource.Deletes() && len(out.After) == 0 && out.Missed() > 0 && !elsewhere && !out.ByUse {
 		var reasons []string
 		for _, left := range out.LeftOut {
 			if left.Note {
@@ -375,8 +410,8 @@ func googleRead(m *prices.Manifest) (oldest time.Time, regions, services []strin
 
 // regionOf answers the region of one side of a resource: the region the
 // resource states, as AWS's provider states one for each resource since its
-// version 6, else, for Google, the region of the zone it states, else its
-// provider configuration's.
+// version 6, else, for Google, the region of the zone or the location it
+// states, else its provider configuration's.
 func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string, error) {
 	if providers[resource.Provider] == "azure" {
 		// An Azure resource states its location, which its mapping reads.
@@ -388,6 +423,14 @@ func regionOf(p *plan.Plan, resource plan.Resource, object plan.Object) (string,
 	if providers[resource.Provider] == "google" {
 		if region := zoneRegion(knownText(object, "zone")); region != "" {
 			return region, nil
+		}
+		// A bucket, a cluster and a Cloud Run service state a location, which
+		// is a region, a zone or several regions.
+		if location := strings.ToLower(knownText(object, "location")); location != "" {
+			if region := zoneRegion(location); region != "" {
+				return region, nil
+			}
+			return location, nil
 		}
 	}
 	return p.Region(resource)
@@ -513,6 +556,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	}
 	if part.NotSet != "" {
 		_, left := leave(fmt.Sprintf("%s is not set in the usage file, so the quantity is not known; the price is %s %s per unit %s", part.NotSet, currency, unitPrice, row.PricingUnit))
+		left.Provider, left.Service, left.Category, left.Region = row.ServiceProviderName, part.Service, part.Category, location
 		left.Missing = &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
 		return Priced{}, left
 	}

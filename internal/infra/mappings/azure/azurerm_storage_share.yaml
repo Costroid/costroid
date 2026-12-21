@@ -25,6 +25,7 @@ sources:
     for: provisioned v2 shares pay for IOPS and throughput as provisioned
     quote: "provisioned IOPS and throughput are billed regardless of what you use"
 location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+by_use: "true"
 usage:
   storage_gb:
     kind: number
