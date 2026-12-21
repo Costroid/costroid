@@ -1,7 +1,7 @@
 # Sends one UTC day's rows to Datadog's Custom Costs, once a day. Copy to
 # .github/workflows/costroid-datadog.yml on the default branch, beside the
 # agent's recipe. Datadog counts a file sent twice twice, so never run it twice
-# for one day. docs/export.md says where the rows come from and what it needs.
+# for one day. https://docs.costroid.com/export says where the rows come from and what it needs.
 name: costroid-datadog
 
 on:

@@ -55,7 +55,7 @@ func TestJoinAttributes(t *testing.T) {
 				t.Fatalf("%s sets no %s", name, cicontext.ResourceAttributesVariable)
 			}
 			found := joinFindings(LintBytes(name, []byte(edited)).Findings)
-			if len(found) != 1 || !strings.HasSuffix(found[0].Message, "and vcs.repository.url.full in OTEL_RESOURCE_ATTRIBUTES, or its telemetry names no pull request: docs/adapters.md#join-attributes lists the values") {
+			if len(found) != 1 || !strings.HasSuffix(found[0].Message, "and vcs.repository.url.full in OTEL_RESOURCE_ATTRIBUTES, or its telemetry names no pull request: https://docs.costroid.com/adapters#join-attributes lists the values") {
 				t.Errorf("%s: %v", name, found)
 			}
 			if found := joinFindings(LintCustomer(name, []byte(edited)).Notes); len(found) != 1 || found[0].Severity != Note {

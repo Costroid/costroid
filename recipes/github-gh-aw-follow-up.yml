@@ -2,7 +2,7 @@
 # posts the costroid check on its pull request. gh-aw compiles its own workflow,
 # so this one runs after it and no gh-aw file is edited. Copy to
 # .github/workflows/costroid-gh-aw.yml on the default branch, and name your
-# gh-aw workflow below. docs/gh-aw.md says what it reads.
+# gh-aw workflow below. https://docs.costroid.com/gh-aw says what it reads.
 name: costroid-gh-aw
 
 on:
@@ -74,7 +74,7 @@ jobs:
   ingest:
     needs: read
     # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
-    # Platform when COSTROID_PLATFORM_URL is. docs/export.md says how.
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
     if: >-
       always() && needs.read.result != 'skipped'
       && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')

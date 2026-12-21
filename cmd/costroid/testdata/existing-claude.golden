@@ -89,6 +89,10 @@ says more. The patch adds --max-budget-usd 2.50 to the claude_args of the
 claude-code-action step, so Claude Code stops a run once its own estimate passes
 USD 2.50, and gives the read step and the report job that cap. To change the
 cap, change it in claude_args, in claude-args and in both budget-usd inputs.
+
+The pull request that adds this patch shows no figure. claude-code-action signs
+in as the Claude GitHub App here, and it skips a pull request that changes its
+own workflow. Merge the patch, and the next pull request shows one.
 == a subscription's token: exit 0
 -- stdout --
 --- a/.github/workflows/review.yml
@@ -136,8 +140,8 @@ says more. The patch adds --max-budget-usd 5 to the claude_args of the
 claude-code-action step, so Claude Code stops a run once its own estimate passes
 USD 5.00, and gives the read step and the report job that cap. To change the
 cap, change it in claude_args, in claude-args and in both budget-usd inputs.
-Figures will read List-equivalent, not billed. No subscription run has been
-recorded yet, so that reading is unverified.
+Figures will read List-equivalent, not billed: a subscription sends no bill for
+its tokens.
 == the platform: exit 0
 -- stdout --
 --- a/.github/workflows/review.yml
@@ -194,8 +198,8 @@ recorded yet, so that reading is unverified.
 +++ b/.github/workflows/costroid-connect.yml
 @@ -0,0 +1,36 @@
 +# Binds this repository's owner to its Costroid Platform tenant, so the ingest
-+# job of an agent recipe can send rows there. docs/connect.md says what the
-+# proof is and what it binds.
++# job of an agent recipe can send rows there. https://docs.costroid.com/connect
++# says what the proof is and what it binds.
 +name: costroid-connect
 +
 +on:

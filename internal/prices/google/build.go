@@ -45,7 +45,7 @@ const (
 
 // NeedsKey is the sentence a build prints, or fails with, when the key is not
 // set.
-const NeedsKey = "the Google Cloud prices need an API key: set " + KeyVariable + " to a key from a project with the Cloud Billing API enabled (see docs/infrastructure.md)"
+const NeedsKey = "the Google Cloud prices need an API key: set " + KeyVariable + " to a key from a project with the Cloud Billing API enabled (https://docs.costroid.com/infrastructure says how)"
 
 // Services are the services a build reads when none is named, by the
 // display name the API states for each.

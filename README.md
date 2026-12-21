@@ -47,6 +47,8 @@ git push --set-upstream origin try-costroid
 gh pr create --fill
 ```
 
+The first comment says `No budget set`: a budget in `costroid.yml` applies once the file is merged.
+
 ## Without installing anything
 
 1. Copy a recipe to `.github/workflows/costroid.yml`: [`github-claude-code-action.yml`](recipes/github-claude-code-action.yml), capped at USD 5 a run, or [`github-codex-action.yml`](recipes/github-codex-action.yml), uncapped.

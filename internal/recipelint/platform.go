@@ -105,7 +105,7 @@ func (l *linter) ingestPlatform(job entry, step *yaml.Node) {
 	}
 	for _, name := range platformInputs {
 		if strings.TrimSpace(scalarField(with, name)) == "" {
-			l.add(address, RuleIngestPlatform, "the ingest step sets platform-url and not %s, so its rows never reach Costroid Platform: set installation-id and platform-token as docs/export.md shows", name)
+			l.add(address, RuleIngestPlatform, "the ingest step sets platform-url and not %s, so its rows never reach Costroid Platform: set installation-id and platform-token as https://docs.costroid.com/export shows", name)
 			return
 		}
 	}

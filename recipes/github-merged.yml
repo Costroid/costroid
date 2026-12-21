@@ -1,7 +1,7 @@
 # Sends Costroid Platform one merge fact for each pull request a push to the
 # default branch closed, and a closure for each pull request closed without a
 # merge. Copy to .github/workflows/costroid-merged.yml on the default branch,
-# beside the connect workflow. docs/export.md says what a merge fact and a
+# beside the connect workflow. https://docs.costroid.com/export says what a merge fact and a
 # closure hold and what the run token proves.
 name: costroid-merged
 

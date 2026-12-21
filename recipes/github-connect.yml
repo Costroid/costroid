@@ -1,7 +1,7 @@
 # Binds this repository's owner to its Costroid Platform tenant, so the ingest
 # job of an agent recipe can send rows there. Copy to
 # .github/workflows/costroid-connect.yml on the default branch, beside the
-# agent's recipe. docs/connect.md says what the proof is and what it binds.
+# agent's recipe. https://docs.costroid.com/connect says what the proof is and what it binds.
 name: costroid-connect
 
 on:

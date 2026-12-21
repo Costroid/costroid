@@ -857,13 +857,13 @@ func TestInitRefusesWhatItCannotWrite(t *testing.T) {
 // is named.
 const noAgentOnGitHub = `costroid: name the agent with --agent
 Agents on github that read ANTHROPIC_API_KEY:
-  claude              Runs Claude Code on a pull request under a budget
+  claude              Runs Claude Code on a pull request under a cap
   claude-agent-sdk    Runs your Claude Agent SDK program on a pull request
   claude-code-action  Reads what a claude-code-action run cost
 Agents on github that read OPENAI_API_KEY:
-  codex         Runs Codex on a pull request under a budget
+  codex         Runs Codex on a pull request under a cap
   codex-action  Reads what an openai/codex-action run cost
-  codex-sdk     Runs your Codex SDK program on a pull request under a budget
+  codex-sdk     Runs your Codex SDK program on a pull request under a cap
 Example:
   costroid init github --agent claude
 Run costroid help init to see its usage.
@@ -938,6 +938,9 @@ func TestInitWithNoAgentListsEachAgentOnceWithAnExample(t *testing.T) {
 			}
 			if !strings.HasPrefix(stderr, "costroid: name the agent with --agent\n") || !strings.HasSuffix(stderr, "\nExample:\n  costroid init "+host+" --agent claude\nRun costroid help init to see its usage.\n") {
 				t.Errorf("the refusal does not open with what is missing and end on an example and the help:\n%s", stderr)
+			}
+			if host == gitlabHost && (!strings.Contains(stderr, "  claude  Runs Claude Code on") || !strings.Contains(stderr, "  codex  Runs Codex on")) {
+				t.Errorf("the one template's two agents read alike:\n%s", stderr)
 			}
 			listed := listedAgents(t, stderr)
 			if want := slices.Sorted(maps.Keys(agents)); len(listed) != 1 || !slices.Equal(slices.Sorted(slices.Values(listed[host])), want) {
@@ -1374,6 +1377,57 @@ func TestInitSwitchesToExistingForAnAgentWorkflow(t *testing.T) {
 	}
 }
 
+// The Claude GitHub App's installer writes two workflows, one that a mention
+// starts and one that a pull request starts. init reads the second, which the
+// report can post on.
+func TestInitReadsTheOneWorkflowAPullRequestStarts(t *testing.T) {
+	mention := strings.Replace(mentionWorkflow, "  pull_request:\n    types: [opened, synchronize]\n", "", 1)
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, workflowDir, "claude.yml"), mention)
+	writeFile(t, filepath.Join(root, workflowDir, "claude-code-review.yml"), existingReview)
+	code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github")
+	if code != 0 || !strings.HasPrefix(stdout, "--- a/.github/workflows/claude-code-review.yml\n") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+// claude-code-action signs in as the Claude GitHub App when its step holds no
+// github_token, and then skips the pull request that adds the patch.
+func TestInitExistingSaysWhenTheFirstPullRequestShowsNoFigure(t *testing.T) {
+	const token = "          github_token: ${{ github.token }}\n"
+	for label, test := range map[string]struct {
+		workflow string
+		says     bool
+	}{
+		"a token of the job's":              {existingReview, false},
+		"the App":                           {strings.Replace(existingReview, token, "", 1), true},
+		"the App, started by comments only": {strings.NewReplacer(token, "", "  pull_request:\n    types: [opened, synchronize]\n", "").Replace(mentionWorkflow), false},
+	} {
+		root := t.TempDir()
+		writeFile(t, filepath.Join(root, workflowDir, "review.yml"), test.workflow)
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--existing", workflowDir+"/review.yml")
+		if flat := strings.Join(strings.Fields(stderr), " "); code != 0 || strings.Contains(flat, appSkipsChange) != test.says {
+			t.Errorf("%s: exit %d, want the sentence %t:\n%s", label, code, test.says, stderr)
+		}
+	}
+}
+
+// The first comment names no budget whatever the recipe's cap, because the
+// check reads costroid.yml from the base branch. init says so when it writes
+// the file, and not in a repository that holds one.
+func TestInitSaysWhyTheFirstCommentNamesNoBudget(t *testing.T) {
+	for _, held := range []bool{false, true} {
+		root := t.TempDir()
+		if held {
+			writeFile(t, filepath.Join(root, configFile), "policy:\n  run_budget_usd: 5\n")
+		}
+		code, _, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", "claude")
+		if flat := strings.Join(strings.Fields(stderr), " "); code != 0 || strings.Contains(flat, firstComment) == held {
+			t.Errorf("costroid.yml there %t: exit %d, stderr:\n%s", held, code, stderr)
+		}
+	}
+}
+
 // stockCodexReview is a review workflow whose openai/codex-action step sets
 // openai-api-key and prompt, and nothing else.
 const stockCodexReview = `name: Codex pull request review
@@ -1535,7 +1589,7 @@ func TestInitNamesTheBasisForASubscriptionWorkflow(t *testing.T) {
 			}
 		})
 	}
-	if subscriptionBasis != "Figures will read List-equivalent, not billed. No subscription run has been recorded yet, so that reading is unverified." {
+	if subscriptionBasis != "Figures will read List-equivalent, not billed: a subscription sends no bill for its tokens." {
 		t.Errorf("the basis line reads %q", subscriptionBasis)
 	}
 }
@@ -1748,8 +1802,8 @@ func TestGitLabPrintedCommandsRun(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	flat := strings.Join(strings.Fields(stderr), " ")
-	if !strings.Contains(flat, "with a budget of USD 5.00 for each run") || strings.Contains(stderr, "COSTROID_BUDGET_USD") {
-		t.Errorf("stderr does not state the budget as an amount:\n%s", stderr)
+	if !strings.Contains(flat, "with a cap of USD 5.00 for each run") || strings.Contains(stderr, "COSTROID_BUDGET_USD") {
+		t.Errorf("stderr does not state the cap as an amount:\n%s", stderr)
 	}
 	script := "set -e\n" + strings.Join(printedCommands(t, stderr), "\n") + "\n"
 	command := exec.Command("sh", "-c", script)
@@ -1781,7 +1835,7 @@ func TestInitPrintsTheNoteAfterTheSteps(t *testing.T) {
 	}
 	note := strings.Index(stderr, "\nnote: .github/workflows/costroid.yml:")
 	last := strings.Index(stderr, "  gh pr create --fill\n")
-	label := strings.Index(stderr, "\nBefore a first contributor's pull request:\n  gh label create costroid-agent\n")
+	label := strings.Index(stderr, "\nBefore a first-time contributor's pull request:\n  gh label create costroid-agent\n")
 	if note < 0 || last < 0 || label < 0 || note < last || note < label {
 		t.Errorf("the note does not follow the steps:\n%s", stderr)
 	}
@@ -2670,7 +2724,7 @@ func TestInitPlatformURLWritesTheConnectWorkflow(t *testing.T) {
 				if got, want := actionPin.ReplaceAllString(string(writtenBody), "PIN"), actionPin.ReplaceAllString(string(shippedBody), "PIN"); got != want {
 					t.Errorf("the connect workflow differs from recipes/%s beyond its pin:\n%s", connectRecipeName, written)
 				}
-				if strings.Contains(header, "Copy ") || !strings.Contains(header, "docs/connect.md says what the proof is and what it binds.") {
+				if strings.Contains(header, "Copy ") || !strings.Contains(header, "https://docs.costroid.com/connect says what the proof is and what it binds.") {
 					t.Errorf("the connect workflow's header: %q", header)
 				}
 				if report := recipelint.LintBytes(connectWorkflow, []byte(written)); len(report.Findings) > 0 {

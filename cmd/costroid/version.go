@@ -211,7 +211,7 @@ func endedPrices(at time.Time) ([]finding, error) {
 	var lines []finding
 	for _, ended := range pinned.Ended(at) {
 		lines = append(lines, warn(endedFact(pinned.Version(), ended),
-			"install the newest release, as README.md#install shows; if this line remains, the provider states no later price"))
+			"install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price"))
 	}
 	return lines, nil
 }

@@ -87,7 +87,8 @@ claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab.
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
 		{Heading: "A workflow you already run", Body: []cli.Block{cli.Text(`With no --agent, a workflow that already runs anthropics/claude-code-action or
-openai/codex-action switches init to --existing, and init says so. --existing
+openai/codex-action switches init to --existing, and init says so. Of several,
+init takes the one a pull request starts, when there is just one. --existing
 reads such a workflow and prints a patch that adds a read step after the
 agent's step and a report job that runs on pull requests. It writes nothing.
 On a claude-code-action step, the patch adds --max-budget-usd 5 to claude_args
@@ -168,7 +169,7 @@ const (
 	pullRequestOnly = "always() && github.event_name == 'pull_request'"
 
 	// subscriptionBasis is what a run on a Claude subscription's token reads.
-	subscriptionBasis = "Figures will read List-equivalent, not billed. No subscription run has been recorded yet, so that reading is unverified."
+	subscriptionBasis = "Figures will read List-equivalent, not billed: a subscription sends no bill for its tokens."
 )
 
 // initRecipes names the shipped recipe for each host and agent.
@@ -221,6 +222,9 @@ var hostNames = map[string]string{githubHost: "GitHub", gitlabHost: "GitLab"}
 // gitlabKeys names the provider key each agent reads on GitLab, where the
 // template takes it from the job's environment.
 var gitlabKeys = map[string]string{"claude": "ANTHROPIC_API_KEY", "codex": "CODEX_API_KEY"}
+
+// gitlabPrograms names the program each agent of the one GitLab template runs.
+var gitlabPrograms = map[string]string{"claude": "Claude Code", "codex": "Codex"}
 
 // agentActions are the agents' own actions that --existing reads a run of,
 // each with the agent name init knows it by and the id it gives a step that
@@ -562,6 +566,13 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 		if err != nil {
 			return flags, false, err
 		}
+		if len(found) > 1 {
+			// The report posts on a pull request alone, so of several workflows
+			// the one a pull request starts is the one to report from.
+			if started := slices.DeleteFunc(slices.Clone(found), func(w existingWorkflow) bool { return !w.onPullRequest }); len(started) == 1 {
+				found = started
+			}
+		}
 		switch len(found) {
 		case 0:
 		case 1:
@@ -692,6 +703,9 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 			agents[key] = append(agents[key], agent)
 			does[agent] = recipeDoes(source)
+			if host == gitlabHost {
+				does[agent] = strings.Replace(does[agent], "Claude Code or Codex", gitlabPrograms[agent], 1)
+			}
 		}
 		for _, key := range keys {
 			lines = append(lines, fmt.Sprintf("Agents on %s that read %s:", host, key))
@@ -793,8 +807,9 @@ func untracked(root, file string) bool {
 
 // existingWorkflow is a workflow that runs an agent's own action.
 type existingWorkflow struct {
-	path   string
-	action agentAction
+	path          string
+	action        agentAction
+	onPullRequest bool
 }
 
 // existingWorkflows lists the workflows under .github/workflows that run one
@@ -827,7 +842,7 @@ func existingWorkflows(root string) ([]existingWorkflow, error) {
 		}
 		_, jobs := mappingPair(document.Content[0], "jobs")
 		if steps := agentSteps(jobs, ""); len(steps) > 0 {
-			found = append(found, existingWorkflow{path: filepath.Join(directory, name), action: steps[0].action})
+			found = append(found, existingWorkflow{path: filepath.Join(directory, name), action: steps[0].action, onPullRequest: startsOnPullRequest(source)})
 		}
 	}
 	return found, nil
@@ -991,7 +1006,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		if err := flow.run(); err != nil {
 			return cli.Fail(stderr, err)
 		}
-		printAfterSteps(said, flags, recipe)
+		printAfterSteps(said, flags, changed, recipe)
 	}
 	for _, note := range report.Notes {
 		fmt.Fprintf(said, "\nnote: %s\n", note)
@@ -1353,7 +1368,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	for _, command := range commands {
 		fmt.Fprintf(said, "  %s\n", command)
 	}
-	printAfterSteps(said, flags, recipe)
+	printAfterSteps(said, flags, changed, recipe)
 }
 
 // printSpend says what each push can spend, and on a subscription what the
@@ -1384,17 +1399,25 @@ func printProgram(said io.Writer, flags initFlags, recipe []byte) {
 	}
 }
 
-// printAfterSteps says what the platform needs beyond its variable, and when
-// the agent's label is needed.
-func printAfterSteps(said io.Writer, flags initFlags, recipe []byte) {
+// printAfterSteps says what the platform needs beyond its variable, when the
+// agent's label is needed, and why the first comment names no budget.
+func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe []byte) {
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap(connectNeeds, usageWidth))
 	}
 	if flags.host == githubHost && bytes.Contains(recipe, []byte(agentLabel)) {
-		fmt.Fprintf(said, "\nBefore a first contributor's pull request:\n  gh label create %s\n", agentLabel)
-		fmt.Fprint(said, wrap(fmt.Sprintf("The label %s lets a maintainer start the agent on a first contributor's pull request.", agentLabel), usageWidth))
+		fmt.Fprintf(said, "\nBefore a first-time contributor's pull request:\n  gh label create %s\n", agentLabel)
+		fmt.Fprint(said, wrap(fmt.Sprintf("The label %s lets a maintainer start the agent on a first-time contributor's pull request.", agentLabel), usageWidth))
+	}
+	if slices.Contains(changed, configFile) {
+		fmt.Fprint(said, "\n"+wrap(firstComment, usageWidth))
 	}
 }
+
+// firstComment is said beside a costroid.yml that init commits for the first
+// time: a recipe's cap gives the check no budget to state, and the check reads
+// the file at the base branch.
+const firstComment = "The first comment says No budget set. To hold each run to one, uncomment policy.run_budget_usd in " + configFile + ". The check reads the base branch's file, so it applies once merged."
 
 // secretNames lists the repository secrets a GitHub recipe needs, in order.
 // The integration token is left out: a recipe sends to Costroid Platform only
@@ -1478,8 +1501,8 @@ func configSchemaURL(release pin) string {
 
 // shownValues are values the costroid.yml init writes shows, commented out, for
 // keys that have no default, each with the sentence that says why. The run
-// budget is the one costroid demo holds its run to, so a first pull request
-// can read the budget line the demo's comment shows.
+// budget is the one costroid demo holds its run to, so once the file is merged
+// a pull request can read the budget line the demo's comment shows.
 var shownValues = map[string]struct{ value, note string }{
 	"policy.run_budget_usd": {
 		value: strconv.Quote(demoRunBudget),
@@ -1536,9 +1559,11 @@ type agentStep struct {
 
 // workflowPatch is what --existing adds to a workflow, and a sentence on what
 // it adds to the agent's step: the cap it states, or the codex-home it gives.
+// appSignIn says the step signs in as the Claude GitHub App.
 type workflowPatch struct {
-	edits []edit
-	note  string
+	edits     []edit
+	note      string
+	appSignIn bool
 }
 
 // addInputs adds post-review after a block's stage line when postReview is
@@ -1610,6 +1635,8 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	}
 	if !startsOnPullRequest(source) {
 		fmt.Fprint(said, "\n"+wrap(noPullRequestEvent, usageWidth))
+	} else if patch.appSignIn {
+		fmt.Fprint(said, "\n"+wrap(appSkipsChange, usageWidth))
 	}
 	if flags.platformURL != "" {
 		fmt.Fprint(said, "\n"+wrap("The ingest job holds id-token: write and reads the platform's address from a repository variable. Set it with:", usageWidth))
@@ -1622,6 +1649,12 @@ func printExistingPatch(repo repository, flags initFlags, release pin, recipes f
 	}
 	return 0
 }
+
+// appSkipsChange is what --existing says of a claude-code-action step with no
+// github_token: the token exchange behind the Claude GitHub App refuses a
+// workflow file that differs from the default branch's, and the action then
+// ends without a run.
+const appSkipsChange = "The pull request that adds this patch shows no figure. claude-code-action signs in as the Claude GitHub App here, and it skips a pull request that changes its own workflow. Merge the patch, and the next pull request shows one."
 
 // noPullRequestEvent is what --existing says of a workflow no pull_request
 // event starts: the patch applies, and its report job never runs.
@@ -1736,6 +1769,7 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 			return workflowPatch{}, err
 		}
 		patch.edits, patch.note = held.edits, held.note
+		patch.appSignIn = field(field(step.step, "with"), "github_token") == nil
 		if flags.budgetUSD != "" && len(held.edits) == 0 {
 			patch.note += fmt.Sprintf(" --budget-usd %s is not used, because init adds a cap only to claude_args it can read that hold none.", flags.budgetUSD)
 		}

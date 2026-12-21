@@ -439,7 +439,7 @@ func ingestRun(flags ingestRunFlags, stderr io.Writer) error {
 		return err
 	}
 	summarizeRows(stderr, flags.out, recordRunResult(io.Discard, stderr, record), pinned.Version(), result)
-	cli.Say(stderr, "costroid: %s\n", result.Enforcement.Note)
+	cli.Say(stderr, "costroid: enforcement %s\n", result.Enforcement.Note)
 	if stated := result.Report.AgentStated; stated != nil {
 		cli.Say(stderr, "costroid: %s stated %s AI credits for this run. Costroid does not convert credits.\n", stated.Source, stated.Quantity)
 	}

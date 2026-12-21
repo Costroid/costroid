@@ -362,7 +362,7 @@ func TestGhAwReadsTheInfoArtifactsCap(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("exit %d: %s", code, stderr)
 		}
-		const note = "costroid: none: a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid\n"
+		const note = "costroid: enforcement none: a cap of 10 AI credits that gh-aw checks, priced by gh-aw, not by Costroid\n"
 		if strings.Contains(stderr, note) != info {
 			t.Errorf("with the info artifact %t, ingest-run printed:\n%s", info, stderr)
 		}
@@ -426,7 +426,7 @@ func TestGhAwCommentStatesTheCreditsPastTheCap(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	for _, line := range []string{"costroid: gh-aw, 2 requests\n", "costroid: USD 0.1180342 at list (Measured)\n", "costroid: " + passed + "\n"} {
+	for _, line := range []string{"costroid: gh-aw, 2 requests\n", "costroid: USD 0.1180342 at list (Measured)\n", "costroid: enforcement " + passed + "\n"} {
 		if !strings.Contains(stderr, line) {
 			t.Errorf("ingest-run printed no %q:\n%s", line, stderr)
 		}

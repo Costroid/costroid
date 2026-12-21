@@ -1,9 +1,9 @@
 # Runs Claude Code on a pull request through your LiteLLM gateway, on a key made
 # for this run alone, then reports what it cost. Copy to .github/workflows/costroid.yml,
 # and recipes/github-gateway.yml, which mints and deletes the key, to
-# .github/workflows/costroid-gateway.yml on the default branch. docs/gateway.md
+# .github/workflows/costroid-gateway.yml on the default branch. https://docs.costroid.com/gateway
 # lists what both need and how the key reaches the agent. Each push to the pull
-# request runs the agent again, on a new key with a budget of USD 5.
+# request runs the agent again, on a new key with a cap of USD 5.
 name: costroid
 
 on:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   agent:
-    # Same-repository branches only. A first contributor needs the maintainer's label.
+    # Same-repository branches only. A first-time contributor needs the maintainer's label.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
       && (github.event.action != 'labeled' || github.event.label.name == 'costroid-agent')
@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Block mode: the job reaches only these hosts. docs/recipes.md says why each is here.
+      # Block mode: the job reaches only these hosts. https://docs.costroid.com/recipes says why each is here.
       - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: block
@@ -122,7 +122,7 @@ jobs:
   ingest:
     needs: agent
     # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
-    # Platform when COSTROID_PLATFORM_URL is. docs/export.md says how.
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
     if: >-
       always() && needs.agent.result != 'skipped'
       && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')

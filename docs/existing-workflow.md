@@ -100,6 +100,12 @@ The `report` job holds `checks: write` and `pull-requests: write`, and runs noth
 
 Your job wrote the rows, so the comment says the figures are unchecked.
 
+## The first pull request
+
+A `claude-code-action` step with no `github_token` signs in as the Claude GitHub App. The App's sign-in refuses a workflow file that differs from the one on the default branch, and the action then ends without starting Claude ([its source](https://github.com/anthropics/claude-code-action/blob/main/src/github/token.ts), read 2026-12-21). So the pull request that adds the two blocks shows no figure: its comment says no rows file reached the report. Merge it, and the next pull request shows one.
+
+The step above passes `github_token: ${{ github.token }}`, so it runs on that first pull request too. It then needs no `id-token: write`, which `costroid lint` flags on an agent's job, and its comments come from `github-actions[bot]`. They need `pull-requests: write` on the job.
+
 ## Hold each run to a cap
 
 `--max-budget-usd` in `claude_args` makes Claude Code stop a run once its own estimate of the run's cost passes that figure in USD. It checks between requests, so the request that crosses the cap still runs and is still paid. [`docs/adapters.md`](adapters.md#what-the-budget-means) says what each grade holds.

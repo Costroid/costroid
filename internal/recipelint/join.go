@@ -40,7 +40,7 @@ func missingJoinAttributes(value string) []string {
 // joinAttributesMessage says what the step or the job that starts an agent
 // lacks, and where the values are listed.
 func joinAttributesMessage(agent, holder string, missing []string) string {
-	return fmt.Sprintf("%s starts outside costroid run, so its %s must set %s in %s, or its telemetry names no pull request: docs/adapters.md#join-attributes lists the values",
+	return fmt.Sprintf("%s starts outside costroid run, so its %s must set %s in %s, or its telemetry names no pull request: https://docs.costroid.com/adapters#join-attributes lists the values",
 		agent, holder, andList(missing), cicontext.ResourceAttributesVariable)
 }
 

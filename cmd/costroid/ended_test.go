@@ -68,7 +68,7 @@ var endedOn = map[string][]string{
 const argonContributorLapsed = "catalog 0.4.6's price for gemini-4-argon on Google in the contributor service tier ended on 2026-12-15, so the fallback tier prices the model's requests in that service tier"
 
 // endedFix is the next step each line names.
-const endedFix = "install the newest release, as README.md#install shows; if this line remains, the provider states no later price"
+const endedFix = "install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price"
 
 func onDay(t *testing.T, day string) time.Time {
 	t.Helper()
