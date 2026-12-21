@@ -418,7 +418,7 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	}
 
 	unmapped := filepath.Join(t.TempDir(), "plan.json")
-	if err := os.WriteFile(unmapped, []byte(`{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`), 0o644); err != nil {
+	if err := os.WriteFile(unmapped, []byte(`{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_sqs_queue.logs","mode":"managed","type":"aws_sqs_queue","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := key(unmapped); got != "" {
@@ -426,7 +426,7 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	}
 	code, stdout, stderr = execute(t, "prices", "build", "--for-plan", unmapped, "--out", "none", "--price-list", server.URL)
 	if _, err := os.Stat("none"); code != 0 || stdout != "" || !os.IsNotExist(err) ||
-		!strings.Contains(stderr, "costroid: aws_s3_bucket.logs is not priced: no mapping prices aws_s3_bucket of hashicorp/aws yet\n") ||
+		!strings.Contains(stderr, "costroid: aws_sqs_queue.logs is not priced: no mapping prices aws_sqs_queue of hashicorp/aws yet\n") ||
 		!strings.Contains(stderr, "costroid: no resource of plan "+unmapped+" is one a mapping prices, so no prices were built\n") {
 		t.Errorf("a plan no mapping prices: exit %d, %v:\n%s\n%s", code, err, stdout, stderr)
 	}

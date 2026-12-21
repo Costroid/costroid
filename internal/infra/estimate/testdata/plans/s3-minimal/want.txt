@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_s3_bucket.logs
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months; put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests; get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests; data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out data transfer: Data the bucket sends out is priced as data transfer, which depends on traffic the plan does not state.

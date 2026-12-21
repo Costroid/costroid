@@ -68,11 +68,13 @@ EOF
 
 # An RDS instance reads the subnets of its aws_db_subnet_group. An instance
 # reads whether its aws_subnet gives it a public address, and it and an
-# Elastic IP address whether an aws_eip_association joins them. A load
+# Elastic IP address whether an aws_eip_association joins them. A bucket
+# reads whether an aws_s3_bucket_lifecycle_configuration can move its
+# objects to another storage class. A load
 # balancer counts its rules and the network interfaces chained to it, a node
 # pool reads its cluster's location, a scale set its autoscale setting, and a
 # database its server's location.
-schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_eip_association aws_subnet
+schema aws hashicorp/aws 6.75.0 aws_db_subnet_group aws_eip_association aws_s3_bucket_lifecycle_configuration aws_subnet
 schema azure hashicorp/azurerm 5.16.0 azurerm_lb_rule azurerm_lb_outbound_rule azurerm_network_interface azurerm_monitor_autoscale_setting azurerm_mssql_server azurerm_virtual_machine_data_disk_attachment
 # A node pool reads its cluster's location and a node group its node
 # template's node type; both are mapped, so none is named here.

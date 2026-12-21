@@ -327,8 +327,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // under Global, charges the hour whatever the gateway is attached to, and
 // prices its two SKUs alike. Google prices a global forwarding rule by its
 // place among the project's global rules, which its address sets, and by no
-// attribute.
-var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
+// attribute. A bucket's prices follow the storage classes and requests the
+// usage file states.
+var chosenByNothing = map[string]bool{"aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that

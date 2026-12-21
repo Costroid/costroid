@@ -1,0 +1,29 @@
+version: 1
+resources:
+  aws_s3_bucket.uploads:
+    storage_gb: 512.5
+    put_requests: 2000000
+    get_requests: 30000000
+  aws_s3_bucket.lake:
+    storage_gb: 600000
+    put_requests: 0
+    get_requests: 0
+  aws_s3_bucket.archive:
+    storage_gb: 100
+    put_requests: 50000
+    get_requests: 10000
+    standard_ia_storage_gb: 2000.25
+    standard_ia_retrieval_gb: 40
+    glacier_instant_storage_gb: 9000
+    glacier_instant_retrieval_gb: 15
+  aws_s3_bucket.mixed:
+    storage_gb: 0
+    put_requests: 1000
+    get_requests: 1000
+    one_zone_ia_storage_gb: 300
+    one_zone_ia_retrieval_gb: 5
+    intelligent_tiering_frequent_gb: 60000.5
+    intelligent_tiering_infrequent_gb: 8000
+    intelligent_tiering_archive_instant_gb: 4000
+    intelligent_tiering_objects: 250000
+    glacier_flexible_storage_gb: 7000
