@@ -254,12 +254,12 @@ func doctor(ctx context.Context, root string, build buildInfo, host doctorHost, 
 // alone. On GitLab it reads the templates that install
 // Costroid in place of the workflows, and never runs gh.
 func examine(ctx context.Context, root string, build buildInfo, host doctorHost, ci bool) ([]finding, bool, error) {
-	ended, err := endedPrices(host.now())
-	if err != nil {
-		return nil, false, err
-	}
 	root, outside := workingTree(ctx, root, host)
 	if outside {
+		ended, err := endedLines(root, nil, host.now())
+		if err != nil {
+			return nil, false, err
+		}
 		lines := append([]finding{releaseLine(build, nil, nil)}, ended...)
 		lines = append(lines, fail("this directory is in no git repository, so doctor checked only this machine", "run doctor at the root of your repository"))
 		return append(lines, machineLines(ctx, root, host, agentsRun(nil, nil))...), false, nil
@@ -269,6 +269,10 @@ func examine(ctx context.Context, root string, build buildInfo, host doctorHost,
 		return nil, false, err
 	}
 	templates, err := readGitLabTemplates(root)
+	if err != nil {
+		return nil, false, err
+	}
+	ended, err := endedLines(root, flows, host.now())
 	if err != nil {
 		return nil, false, err
 	}

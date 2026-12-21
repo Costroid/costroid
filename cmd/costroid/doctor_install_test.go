@@ -18,7 +18,7 @@ import (
 func installLines(stdout string) []string {
 	var lines []string
 	for line := range strings.SplitSeq(stdout, "\n") {
-		if strings.Contains(line, "a default install of Costroid reaches") {
+		if strings.Contains(line, "installing Costroid downloads from") || strings.Contains(line, "names the mirror") {
 			lines = append(lines, line)
 		}
 	}
@@ -27,14 +27,14 @@ func installLines(stdout string) []string {
 
 // TestDoctorNamesTheHostsAnInstallReaches runs doctor on what init writes for
 // GitHub and for GitLab, then with a mirror named in the workflow's step or the
-// template. Each time it prints one ok line: the hosts a default install
-// reaches, and whether a mirror is named, where, and which steps name none.
+// template. Each time it prints one ok line: the hosts an
+// install downloads from, or where a mirror is named and which steps name none.
 // It reads the files and sends no request. A repository whose files install
 // no Costroid gets no such line.
 func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 	const (
-		hosts  = "a default install of Costroid reaches github.com, release-assets.githubusercontent.com and tuf-repo-cdn.sigstore.dev"
-		docs   = "https://docs.costroid.com/mirror says how to install with no outbound access"
+		hosts  = "github.com, release-assets.githubusercontent.com and tuf-repo-cdn.sigstore.dev"
+		docs   = "https://docs.costroid.com/mirror shows how to use a mirror where a network blocks them"
 		mirror = "https://mirror.example.com/costroid"
 	)
 	run := func(t *testing.T, root string) []string {
@@ -65,12 +65,12 @@ func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 		change func(t *testing.T, root string)
 		want   string
 	}{
-		{name: "GitHub", host: "github", want: hosts + ", and no step of Costroid's action names a mirror: " + docs},
+		{name: "GitHub", host: "github", want: "installing Costroid downloads from " + hosts + ": " + docs},
 		{name: "GitHub with a mirror on the agent's step", host: "github", change: func(t *testing.T, root string) {
 			path := filepath.Join(root, ".github/workflows/costroid.yml")
 			writeFile(t, path, strings.Replace(readFile(t, path), "          stage: run\n", "          stage: run\n          mirror: "+mirror+"\n", 1))
 		}},
-		{name: "GitLab", host: "gitlab", want: hosts + ", and .gitlab/costroid.yml sets no COSTROID_MIRROR, nor does doctor read the CI/CD variables, where it can be set: " + docs},
+		{name: "GitLab", host: "gitlab", want: "installing Costroid downloads from " + hosts + ", unless a CI/CD variable sets COSTROID_MIRROR, which doctor cannot read: " + docs},
 		{name: "GitLab with a mirror", host: "gitlab", change: func(t *testing.T, root string) {
 			path := filepath.Join(root, ".gitlab/costroid.yml")
 			writeFile(t, path, strings.Replace(readFile(t, path), `  COSTROID_MIRROR: ""`, "  COSTROID_MIRROR: "+mirror, 1))
@@ -104,7 +104,7 @@ func TestDoctorNamesTheHostsAnInstallReaches(t *testing.T) {
 func mirrorLine(t *testing.T, root, host, hosts, mirror string) string {
 	t.Helper()
 	if host == "gitlab" {
-		return hosts + "; .gitlab/costroid.yml:" + lineNumber(t, filepath.Join(root, ".gitlab/costroid.yml"), "  COSTROID_MIRROR: ") + " names the mirror " + mirror
+		return ".gitlab/costroid.yml:" + lineNumber(t, filepath.Join(root, ".gitlab/costroid.yml"), "  COSTROID_MIRROR: ") + " names the mirror " + mirror
 	}
 	path := ".github/workflows/costroid.yml"
 	source := readFile(t, filepath.Join(root, path))
@@ -127,11 +127,11 @@ func mirrorLine(t *testing.T, root, host, hosts, mirror string) string {
 	if named < 0 || len(unnamed) == 0 {
 		t.Fatalf("the workflow holds no step that names the mirror and another that does not:\n%s", source)
 	}
-	verb := " names none"
+	verb := " names none, so it downloads from "
 	if len(unnamed) > 1 {
-		verb = " name none"
+		verb = " name none, so they download from "
 	}
-	return hosts + "; " + path + ":" + strconv.Itoa(named) + " names the mirror " + mirror + ", and " + joinNames(unnamed) + verb
+	return path + ":" + strconv.Itoa(named) + " names the mirror " + mirror + ", and " + joinNames(unnamed) + verb + hosts
 }
 
 // lineNumber is the number of the first line of a file that starts with prefix.

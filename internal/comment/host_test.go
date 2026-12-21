@@ -86,7 +86,7 @@ func TestTheNounFollowsTheHost(t *testing.T) {
 	skipped := asGitLab(states["no-figures-agent_skipped"])
 	for surface, want := range map[string]string{
 		"sentence": "No agent run: the workflow skipped the agent's job on this merge request, so there is no cost to report.",
-		"comment":  "The recipes skip the agent's job for a first-time contributor without the `costroid-agent` label and for a fork's merge request.",
+		"comment":  "The recipes skip the agent's job for a fork's merge request, and for a first-time contributor's until a maintainer adds the label `costroid-agent`.",
 	} {
 		if got := hostSurfaces(t, skipped)[surface]; !strings.Contains(got, want) {
 			t.Errorf("GitLab's %s of a skipped agent does not say %q:\n%s", surface, want, got)

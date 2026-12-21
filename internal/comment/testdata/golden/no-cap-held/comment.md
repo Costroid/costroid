@@ -16,7 +16,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 No cap held this run.
 
-No rule applied: `costroid.yml` on the base branch sets no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
+No rule applied: there is no `costroid.yml` on the base branch, and the defaults set no budget and no limit. Set `policy.run_budget_usd` to hold each run to a budget.
 
 Agents: `codex`. Models: `gpt-5.5`. 1 row, catalog `0.1.0`, prices read 2026-11-01.
 

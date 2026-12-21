@@ -102,7 +102,7 @@ Your job wrote the rows, so the comment says the figures are unchecked.
 
 ## The first pull request
 
-A `claude-code-action` step with no `github_token` signs in as the Claude GitHub App. The App's sign-in refuses a workflow file that differs from the one on the default branch, and the action then ends without starting Claude ([its source](https://github.com/anthropics/claude-code-action/blob/main/src/github/token.ts), read 2026-12-21). So the pull request that adds the two blocks shows no figure: its comment says no rows file reached the report. Merge it, and the next pull request shows one.
+A `claude-code-action` step with no `github_token` signs in as the Claude GitHub App. The App's sign-in refuses a workflow file that differs from the one on the default branch, and the action then ends without starting Claude ([its source](https://github.com/anthropics/claude-code-action/blob/main/src/github/token.ts), read 2026-12-21). So the pull request that adds the two blocks shows no figure, and its comment says that the App refused the run. Merge it, and the next pull request shows one.
 
 The step above passes `github_token: ${{ github.token }}`, so it runs on that first pull request too. It then needs no `id-token: write`, which `costroid lint` flags on an agent's job, and its comments come from `github-actions[bot]`. They need `pull-requests: write` on the job.
 

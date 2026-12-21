@@ -341,6 +341,9 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 	} else {
+		if input.Reason == comment.NoRowsFile && flags.agentResult == agentSucceeded && system == cicontext.GitHubActions {
+			input.AppRefused = appRefused(ctx, target.host, os.Getenv)
+		}
 		input = post(ctx, target, input, flags.rows, stderr)
 	}
 	publish(input, flags.json, stdout, stderr)

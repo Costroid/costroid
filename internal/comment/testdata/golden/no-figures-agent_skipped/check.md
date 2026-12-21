@@ -6,7 +6,7 @@ No agent run: the workflow skipped the agent's job on this pull request, so ther
 
 **No agent run: the workflow skipped the agent's job on this pull request, so there is no cost to report.**
 
-The recipes skip the agent's job for a first-time contributor without the `costroid-agent` label and for a fork's pull request.
+The recipes skip the agent's job for a fork's pull request, and for a first-time contributor's until a maintainer adds the label `costroid-agent`.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
