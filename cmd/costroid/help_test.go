@@ -926,13 +926,14 @@ var docsFile = regexp.MustCompile(`\bdocs/([a-z0-9-]+)\.md(#[a-z0-9-]+)?`)
 // and init outside a repository exited 2: each page now gives the command
 // line a row of its own. serve and keys named an owner by its login, which can
 // change hands, and name it by its id now. merged prints and sends closures
-// as well as facts, so what it said of facts alone is said of both now.
+// as well as facts, so what it said of facts alone is said of both now. The
+// row contract follows FOCUS 1.5 now, so focus-csv holds its 45 columns.
 var withdrawn = map[string][]string{
 	"validate":     {"A policy amount or approval.expires_days that YAML reads as a float, such as 5.0, is a problem too, because the check refuses it.", "costroid validate [costroid.yml]"},
 	"approve":      {"125 GitHub Actions was not detected, or an argument was given"},
 	"demo":         {"125 an argument or an unknown --state was given, or costroid could not build the comment"},
 	"egress":       {"125 costroid could not read the command line or the database"},
-	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it.", "focus-1.5-cr FOCUS 1.5's candidate release, with its token and credential columns and its metadata, under the directory --out names. Ratification may change it, and the format is then named focus-1.5"},
+	"export":       {"It reads GET /identity first and sends by integration/v0.4, or by v0.3 or v0.2 to a platform that states no later version, and names the version on standard error.", "On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it.", "focus-1.5-cr FOCUS 1.5's candidate release, with its token and credential columns and its metadata, under the directory --out names. Ratification may change it, and the format is then named focus-1.5", "focus-csv FOCUS 1.4 CSV: the row contract's 40 columns, the CSV the platform takes"},
 	"follow-up":    {"125 GitHub Actions was not detected, or the flags could not be read"},
 	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
 	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows", "Send default rows to Costroid Platform and costroid export.", "KEY is work_item, an issue key such as ENG-142; arm, an experiment's arm; or team."},

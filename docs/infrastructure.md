@@ -168,7 +168,7 @@ Every row states its quality, the worst of what its part rests on, in the tag `c
 
 A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment.
 
-The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.10). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS 1.4 asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
+The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
 ```text
 resource name aws_instance.app; Estimated from price bundle 26378b2bc5aa0356 (manifest sha256 de203175c386b64cffb735b25d99aaa48174059eba08d3ba74938da2fd4e60f8), quality assumed_usage: operating_system defaulted to Linux; prior monthly cost 76.8; monthly change -14.88
@@ -286,7 +286,7 @@ Every row of the file is read, whatever its resource, sub-account or project. Ro
 
 ## What a row says
 
-Each row follows the row contract [`focus-row/v0.5`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.5), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
+Each row follows the row contract [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11), as the agent's rows do. Its basis is `estimate`. The contract keeps an estimate in `ListCost`:
 
 | Column                                     | Value                                    |
 | ------------------------------------------ | ---------------------------------------- |

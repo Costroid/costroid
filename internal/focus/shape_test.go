@@ -146,9 +146,9 @@ func TestShapedRowsRefuseWhatTheyCannotShape(t *testing.T) {
 	}
 }
 
-// The strict example is focus-row/v0.4/examples/request-rows-strict.jsonl of
+// The strict example is focus-row/v0.11/examples/request-rows-strict.jsonl of
 // Costroid/costroid-schemas, copied. The digest is the file's there.
-const schemasStrictDigest = "ce29b976abd6dfbe0d4f95f1e54f805c5d5495fce24240e8cb6ee14628239604"
+const schemasStrictDigest = "ffc2bdb92076abb02038aaee0532949168e146db0290544ca7fe09d0f3ed2971"
 
 // TestStrictRowsMatchTheSchemasExample shapes the contract's default example
 // rows in the strict profile. The result is the contract's strict example,

@@ -114,8 +114,12 @@ type Price struct {
 // Charge holds the facts of one request's one token class. A nil Price means
 // an informational class, which never carries a cost. Its SkuPriceId takes the
 // shape of the catalog's fallback ids, provider:informational:class.
+//
+// RequestKey is the key RequestKey makes of the id the row id hashes, and
+// empty only where a sender's row stated none.
 type Charge struct {
 	RowID               string
+	RequestKey          string
 	Provider            string
 	ServiceProviderName string
 	Model               string
@@ -139,6 +143,7 @@ type Charge struct {
 func NewRow(c Charge) Row {
 	start, end := ChargePeriod(c.Start, c.End)
 	periodStart, periodEnd := BillingPeriod(start)
+	credential := CredentialID(c.Credential, c.Tags[TagSessionID])
 	row := Row{
 		BillingAccountID:    cmp.Or(c.Account, unknownAccount),
 		BillingCurrency:     currency,
@@ -150,20 +155,24 @@ func NewRow(c Charge) Row {
 		ChargePeriodEnd:     end.Format(InstantLayout),
 		ChargePeriodStart:   start.Format(InstantLayout),
 		ConsumedQuantity:    decimal.FromInt(c.Tokens),
+		CredentialID:        credential,
 		HostProviderName:    &c.ServiceProviderName,
 		InvoiceIssuerName:   c.ServiceProviderName,
-		PricingCategory:     "Standard",
+		PricingCategory:     PricingStandard,
+		RequesterDetails:    requesterDetails(credential),
 		ServiceCategory:     "AI and Machine Learning",
 		ServiceName:         c.ServiceProviderName + " API",
 		ServiceProviderName: c.ServiceProviderName,
 		ServiceSubcategory:  "Generative AI",
 		SkuID:               fmt.Sprintf("%s/%s/%s", c.Provider, c.Model, c.Class),
 		SkuMeter:            c.Class,
+		SkuPriceDetails:     skuPriceDetails(c.Model, c.Class),
 		SubAccountID:        optional(c.Credential),
 		SubAccountName:      SubAccountName(c.Credential),
 		Tags:                c.Tags,
 		CatalogVersion:      &c.CatalogVersion,
 		OvershootBound:      c.OvershootBound,
+		RequestKey:          optional(c.RequestKey),
 		RowID:               c.RowID,
 		ServiceTier:         optional(c.ServiceTier),
 	}
@@ -260,4 +269,12 @@ func BillingPeriod(at time.Time) (time.Time, time.Time) {
 func RowIdentity(requestID string, class TokenClass) string {
 	sum := sha256.Sum256([]byte(requestID + ":" + string(class)))
 	return hex.EncodeToString(sum[:])
+}
+
+// RequestKey is the row contract's name for the request a row belongs to: the
+// id the request's five-minute cache write takes, whether or not it has one.
+// id is the text the row id hashes before the token class, so every row of
+// one request, or of one stand-in for a coarser grain, carries one key.
+func RequestKey(id string) string {
+	return RowIdentity(id, CacheWrite5m)
 }

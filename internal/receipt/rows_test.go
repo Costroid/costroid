@@ -17,15 +17,14 @@ import (
 	"github.com/Costroid/costroid/internal/policy"
 )
 
-// The row contract copied: focus-row/v0.6 and the tag set 0.5 it names, each
-// held to its SHA-256 as the schemas' branch for those versions holds it,
-// before they are published.
+// The row contract copied: focus-row/v0.11 and the tag set 0.7 it names, each
+// held to its SHA-256 as Costroid/costroid-schemas publishes it.
 var (
-	rowSchemaPath    = filepath.Join("testdata", "rows", "row-v0.6.schema.json")
-	tagsSchemaPath   = filepath.Join("testdata", "rows", "tags-v0.5.schema.json")
-	rowSchemaSHA256  = "be932f546143c401a995138f44470b981544c5872957ed2ecb9128152283dcad"
-	tagsSchemaSHA256 = "db6c0be0ea4fcb809464d189aef1edd6fddadf21855ebef631f03bb835acceed"
-	tagsSchemaID     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.5/tags.schema.json"
+	rowSchemaPath    = filepath.Join("testdata", "rows", "row-v0.11.schema.json")
+	tagsSchemaPath   = filepath.Join("testdata", "rows", "tags-v0.7.schema.json")
+	rowSchemaSHA256  = "0982b929060089d93a0f454239e283062de566ff4ad6a93bfa671d40307df4a9"
+	tagsSchemaSHA256 = "50007a6c34604af75494d44f88fcdd73711208817ea5c36c174491b89a9f1d81"
+	tagsSchemaID     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
 )
 
 // pullTags are the tags a CI system states, and a CI run's id, which a row
@@ -76,7 +75,7 @@ func TestRowContractCopiesMatchTheirDigests(t *testing.T) {
 }
 
 // TestReceiptRowsHoldToTheRowContract builds the rows of a receipt and holds
-// each to focus-row/v0.6 and its tag set: costroid/origin developer_machine,
+// each to focus-row/v0.11 and its tag set: costroid/origin developer_machine,
 // the one value of each tag that goes with it, the session, the agent and the
 // model, the pull request from the CI system, and no CI run.
 func TestReceiptRowsHoldToTheRowContract(t *testing.T) {
@@ -104,7 +103,7 @@ func TestReceiptRowsHoldToTheRowContract(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := schema.Validate(instance); err != nil {
-			t.Errorf("row %d breaks focus-row/v0.6: %v\n%s", number+1, err, line)
+			t.Errorf("row %d breaks focus-row/v0.11: %v\n%s", number+1, err, line)
 		}
 	}
 	first, err := json.Marshal(rows[0])

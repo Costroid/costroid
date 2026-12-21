@@ -3,6 +3,7 @@ package focus
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
 	"maps"
@@ -14,10 +15,10 @@ import (
 	"testing"
 )
 
-// The two examples are focus-row/v0.3/examples/request-rows.jsonl and
+// The two examples are focus-row/v0.11/examples/request-rows.jsonl and
 // request-rows.csv of Costroid/costroid-schemas, copied. The digest is the
 // CSV's there, so a copy that drifts fails before it is compared.
-const schemasCSVDigest = "149b1b031f21348cdd5b48d7377945ab5d1b90493c91cd02ffe518547ce93b27"
+const schemasCSVDigest = "2ca9abe170ec37164b0df1f359491b21e7fd422ab6e59abd417934b042d19cc4"
 
 func readTestdata(t *testing.T, name string) []byte {
 	t.Helper()
@@ -52,6 +53,89 @@ func TestCSVMatchesTheSchemasExample(t *testing.T) {
 	}
 }
 
+// The same rows as an earlier release wrote them, focus-row/v0.3's examples of
+// Costroid/costroid-schemas, copied. The digest is the CSV's there.
+const schemasV03CSVDigest = "149b1b031f21348cdd5b48d7377945ab5d1b90493c91cd02ffe518547ce93b27"
+
+// TestFocus14CSVMatchesTheEarlierExample writes the rows of version 0.11 and
+// the same rows of version 0.3 in the columns of FOCUS 1.4. Each is version
+// 0.3's CSV, byte for byte, so a platform that reads an earlier version reads
+// the rows it always did.
+func TestFocus14CSVMatchesTheEarlierExample(t *testing.T) {
+	want := readTestdata(t, "request-rows-v0.3.csv")
+	if sum := sha256.Sum256(want); hex.EncodeToString(sum[:]) != schemasV03CSVDigest {
+		t.Fatalf("testdata/request-rows-v0.3.csv is not the schemas' example: sha256 %x", sum)
+	}
+	for _, name := range []string{"request-rows.jsonl", "request-rows-v0.3.jsonl"} {
+		var got bytes.Buffer
+		if rows, err := WriteFocus14CSV(&got, bytes.NewReader(readTestdata(t, name))); err != nil || rows != 11 {
+			t.Fatalf("%s: %d rows: %v", name, rows, err)
+		}
+		if !bytes.Equal(got.Bytes(), want) {
+			t.Errorf("%s: the CSV is not version 0.3's:\n%s", name, got.Bytes())
+		}
+	}
+}
+
+// TestCSVFillsAnEarlierRow writes the rows an earlier release wrote in version
+// 0.11's columns. Every cell is the one version 0.11's own rows hold, but for
+// the request key: an earlier row names no request, so its cell is blank.
+func TestCSVFillsAnEarlierRow(t *testing.T) {
+	var got bytes.Buffer
+	if _, err := WriteCSV(&got, bytes.NewReader(readTestdata(t, "request-rows-v0.3.jsonl"))); err != nil {
+		t.Fatal(err)
+	}
+	read := func(data []byte) [][]string {
+		records, err := csv.NewReader(bytes.NewReader(data)).ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return records
+	}
+	filled, want := read(got.Bytes()), read(readTestdata(t, "request-rows.csv"))
+	key := slices.Index(csvColumns, ColumnRequestKey)
+	for i, record := range want[1:] {
+		if record[key] == "" {
+			t.Fatalf("row %d of the example names no request", i+1)
+		}
+		record[key] = ""
+	}
+	if !slices.EqualFunc(filled, want, slices.Equal) {
+		t.Errorf("the filled rows:\n%v\nwant:\n%v", filled, want)
+	}
+}
+
+// TestCSVFillsNoEstimate writes an estimate row an earlier release wrote. Its
+// sub-account is an account and no credential, and it names no model, so
+// every column version 0.11 adds is blank.
+func TestCSVFillsNoEstimate(t *testing.T) {
+	var fields map[string]any
+	if err := json.Unmarshal(bytes.SplitN(readTestdata(t, "request-rows-v0.3.jsonl"), []byte("\n"), 2)[0], &fields); err != nil {
+		t.Fatal(err)
+	}
+	fields["Tags"] = map[string]string{TagCostBasis: "estimate", TagCostSource: "infrastructure"}
+	line, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got bytes.Buffer
+	if _, err := WriteCSV(&got, bytes.NewReader(line)); err != nil {
+		t.Fatal(err)
+	}
+	records, err := csv.NewReader(&got).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if records[1][slices.Index(csvColumns, "SubAccountId")] == "" {
+		t.Fatal("the row names no sub-account")
+	}
+	for _, column := range focus15Columns {
+		if cell := records[1][slices.Index(csvColumns, column)]; cell != "" {
+			t.Errorf("%s is %s", column, cell)
+		}
+	}
+}
+
 func TestCSVTakesTheRowsTheWriterWrites(t *testing.T) {
 	var lines bytes.Buffer
 	if err := NewWriter(&lines).Write(NewRow(sampleCharge())); err != nil {
@@ -63,7 +147,7 @@ func TestCSVTakesTheRowsTheWriterWrites(t *testing.T) {
 		t.Fatalf("%d rows: %v", rows, err)
 	}
 	header, record, _ := strings.Cut(out.String(), "\n")
-	if header != strings.Join(csvColumns, ",") || len(csvColumns) != 40 {
+	if header != strings.Join(csvColumns, ",") || len(csvColumns) != 45 {
 		t.Fatalf("header %s", header)
 	}
 	if !strings.Contains(record, `,"{""costroid/agent"":""claude-code""}",0.1.0,,`) {
@@ -74,12 +158,16 @@ func TestCSVTakesTheRowsTheWriterWrites(t *testing.T) {
 func TestCSVRefusesALineThatIsNotARow(t *testing.T) {
 	example := strings.SplitN(string(readTestdata(t, "request-rows.jsonl")), "\n", 2)[0]
 	for name, line := range map[string]string{
-		"an extra column":   strings.Replace(example, `{"BilledCost"`, `{"Provider":"x","BilledCost"`, 1),
-		"a missing column":  strings.Replace(example, `"BilledCost":"0",`, "", 1),
-		"a JSON number":     strings.Replace(example, `"ListUnitPrice":"3"`, `"ListUnitPrice":3`, 1),
-		"an empty string":   strings.Replace(example, `"SubAccountName":"CI"`, `"SubAccountName":""`, 1),
-		"tags not strings":  strings.Replace(example, `"costroid/pr":"1423"`, `"costroid/pr":1423`, 1),
-		"not a JSON object": "[]",
+		"an extra column":                strings.Replace(example, `{"BilledCost"`, `{"Provider":"x","BilledCost"`, 1),
+		"a missing column":               strings.Replace(example, `"BilledCost":"0",`, "", 1),
+		"a JSON number":                  strings.Replace(example, `"ListUnitPrice":"3"`, `"ListUnitPrice":3`, 1),
+		"an empty string":                strings.Replace(example, `"SubAccountName":"CI"`, `"SubAccountName":""`, 1),
+		"tags not strings":               strings.Replace(example, `"costroid/pr":"1423"`, `"costroid/pr":1423`, 1),
+		"not a JSON object":              "[]",
+		"some of version 0.11's columns": strings.Replace(example, `"PrincipalId":null,`, "", 1),
+		"a property no version names":    strings.Replace(example, `"SkuPriceDetails":{`, `"SkuPriceDetails":{"ModelFamily":"x",`, 1),
+		"details that are a string":      strings.Replace(example, `"SkuPriceDetails":{`, `"SkuPriceDetails":"x","y":{`, 1),
+		"requester details as an object": strings.Replace(example, `"RequesterDetails":[`, `"RequesterDetails":{},"y":[`, 1),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if line == example {

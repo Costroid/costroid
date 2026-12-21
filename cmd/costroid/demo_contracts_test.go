@@ -74,7 +74,7 @@ func breaks(t *testing.T, schema *jsonschema.Schema, value string) error {
 	return schema.Validate(instance)
 }
 
-// writtenRows compiles focus-row/v0.9 with tags/v0.7 beside it, the
+// writtenRows compiles focus-row/v0.11 with tags/v0.7 beside it, the
 // contracts run and ingest-run write rows under: tags/v0.7 keeps
 // costroid/origin as tags/v0.6 defines it, and adds the uncached price each
 // cache row states.
@@ -87,7 +87,7 @@ func writtenRows(t *testing.T) *jsonschema.Schema {
 }
 
 // TestEachRowDemoWritesHoldsToTheRowContract writes each recorded run with
-// demo --out and holds every row of the file to focus-row/v0.9, whose tag set
+// demo --out and holds every row of the file to focus-row/v0.11, whose tag set
 // defines costroid/origin recording and the uncached price. The same row with
 // its catalog version taken out breaks the contract, which requires one of
 // every recorded row, and so does the row under a value of costroid/origin

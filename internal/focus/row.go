@@ -1,4 +1,4 @@
-// Package focus holds the Costroid FOCUS row, version 0.3, and its writer.
+// Package focus holds the Costroid FOCUS row, version 0.11, and its writer.
 package focus
 
 import (
@@ -17,7 +17,7 @@ const cacheWritePrefix = "cache_write_"
 // the catalog's rate, which is Standard. An infrastructure estimate priced
 // from a price the provider varies, such as a Spot price, is Dynamic, as
 // FOCUS 1.4 requires of "pricing [that] is determined by the service
-// provider and may change over time"; focus-row/v0.10 allows Dynamic on an
+// provider and may change over time"; the row contract allows Dynamic on an
 // estimate's row alone.
 const (
 	PricingStandard = "Standard"
@@ -99,46 +99,55 @@ const (
 // Row is one model request, or the finest grain an agent reports, for one
 // token class. In JSON lines every column is present and an absent value is null.
 type Row struct {
-	BilledCost          decimal.Decimal   `json:"BilledCost"`
-	BillingAccountID    string            `json:"BillingAccountId"`
-	BillingAccountName  *string           `json:"BillingAccountName"`
-	BillingCurrency     string            `json:"BillingCurrency"`
-	BillingPeriodEnd    string            `json:"BillingPeriodEnd"`
-	BillingPeriodStart  string            `json:"BillingPeriodStart"`
-	ChargeCategory      string            `json:"ChargeCategory"`
-	ChargeClass         *string           `json:"ChargeClass"`
-	ChargeDescription   string            `json:"ChargeDescription"`
-	ChargeFrequency     string            `json:"ChargeFrequency"`
-	ChargePeriodEnd     string            `json:"ChargePeriodEnd"`
-	ChargePeriodStart   string            `json:"ChargePeriodStart"`
-	ConsumedQuantity    decimal.Decimal   `json:"ConsumedQuantity"`
-	ConsumedUnit        string            `json:"ConsumedUnit"`
-	ContractedCost      decimal.Decimal   `json:"ContractedCost"`
-	ContractedUnitPrice decimal.Decimal   `json:"ContractedUnitPrice"`
-	EffectiveCost       decimal.Decimal   `json:"EffectiveCost"`
-	HostProviderName    *string           `json:"HostProviderName"`
-	InvoiceIssuerName   string            `json:"InvoiceIssuerName"`
-	ListCost            decimal.Decimal   `json:"ListCost"`
-	ListUnitPrice       decimal.Decimal   `json:"ListUnitPrice"`
-	PricingCategory     string            `json:"PricingCategory"`
-	PricingQuantity     decimal.Decimal   `json:"PricingQuantity"`
-	PricingUnit         string            `json:"PricingUnit"`
+	BilledCost          decimal.Decimal `json:"BilledCost"`
+	BillingAccountID    string          `json:"BillingAccountId"`
+	BillingAccountName  *string         `json:"BillingAccountName"`
+	BillingCurrency     string          `json:"BillingCurrency"`
+	BillingPeriodEnd    string          `json:"BillingPeriodEnd"`
+	BillingPeriodStart  string          `json:"BillingPeriodStart"`
+	ChargeCategory      string          `json:"ChargeCategory"`
+	ChargeClass         *string         `json:"ChargeClass"`
+	ChargeDescription   string          `json:"ChargeDescription"`
+	ChargeFrequency     string          `json:"ChargeFrequency"`
+	ChargePeriodEnd     string          `json:"ChargePeriodEnd"`
+	ChargePeriodStart   string          `json:"ChargePeriodStart"`
+	ConsumedQuantity    decimal.Decimal `json:"ConsumedQuantity"`
+	ConsumedUnit        string          `json:"ConsumedUnit"`
+	ContractedCost      decimal.Decimal `json:"ContractedCost"`
+	ContractedUnitPrice decimal.Decimal `json:"ContractedUnitPrice"`
+	CredentialID        *string         `json:"CredentialId"`
+	EffectiveCost       decimal.Decimal `json:"EffectiveCost"`
+	HostProviderName    *string         `json:"HostProviderName"`
+	InvoiceIssuerName   string          `json:"InvoiceIssuerName"`
+	ListCost            decimal.Decimal `json:"ListCost"`
+	ListUnitPrice       decimal.Decimal `json:"ListUnitPrice"`
+	PricingCategory     string          `json:"PricingCategory"`
+	PricingQuantity     decimal.Decimal `json:"PricingQuantity"`
+	PricingUnit         string          `json:"PricingUnit"`
+	// PrincipalID is null on every row: no row names a principal.
+	PrincipalID         *string           `json:"PrincipalId"`
 	RegionID            *string           `json:"RegionId"`
 	RegionName          *string           `json:"RegionName"`
+	RequesterDetails    []RequesterEntry  `json:"RequesterDetails"`
 	ServiceCategory     string            `json:"ServiceCategory"`
 	ServiceName         string            `json:"ServiceName"`
 	ServiceProviderName string            `json:"ServiceProviderName"`
 	ServiceSubcategory  string            `json:"ServiceSubcategory"`
 	SkuID               string            `json:"SkuId"`
 	SkuMeter            TokenClass        `json:"SkuMeter"`
+	SkuPriceDetails     *SkuPriceDetails  `json:"SkuPriceDetails"`
 	SkuPriceID          string            `json:"SkuPriceId"`
 	SubAccountID        *string           `json:"SubAccountId"`
 	SubAccountName      *string           `json:"SubAccountName"`
 	Tags                map[string]string `json:"Tags"`
 	CatalogVersion      *string           `json:"x_CostroidCatalogVersion"`
 	OvershootBound      *decimal.Decimal  `json:"x_CostroidOvershootBound"`
-	RowID               string            `json:"x_CostroidRowId"`
-	ServiceTier         *string           `json:"x_CostroidServiceTier"`
+	// RequestKey names the request or stand-in the row id hashes. It is null
+	// on a row that is not a model request's, and on a row whose sender
+	// stated none.
+	RequestKey  *string `json:"x_CostroidRequestKey"`
+	RowID       string  `json:"x_CostroidRowId"`
+	ServiceTier *string `json:"x_CostroidServiceTier"`
 }
 
 // Check refuses a row the contract's arithmetic rules out. Rounding to fit is

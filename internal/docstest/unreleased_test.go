@@ -23,6 +23,7 @@ var unreleased = []struct{ page, line string }{
 	{"configuration.md", "| `policy.infrastructure_budget` |"},
 	{"configuration.md", "| `workload` |"},
 	{"configuration.md", "`workload` takes 1 to 128"},
+	{"export.md", "### The FOCUS 1.5 columns and the request key"},
 	{"export.md", "#### Closures and sweeps"},
 	{"infrastructure.md", "## Estimate a Terraform plan"},
 	{"infrastructure.md", "## An HCP Terraform cost estimate"},

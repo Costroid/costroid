@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.10/row.schema.json",
-  "title": "Costroid FOCUS row, version 0.10",
-  "description": "One FOCUS 1.4 Cost and Usage row: one model request, one token class. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell and Tags is a serialized JSON object.",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.11/row.schema.json",
+  "title": "Costroid FOCUS row, version 0.11",
+  "description": "One FOCUS 1.5 Cost and Usage row: one model request, one token class, or one part of an infrastructure estimate. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell, and Tags, RequesterDetails and SkuPriceDetails are serialized JSON.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,6 +22,7 @@
     "ConsumedUnit",
     "ContractedCost",
     "ContractedUnitPrice",
+    "CredentialId",
     "EffectiveCost",
     "HostProviderName",
     "InvoiceIssuerName",
@@ -30,20 +31,24 @@
     "PricingCategory",
     "PricingQuantity",
     "PricingUnit",
+    "PrincipalId",
     "RegionId",
     "RegionName",
+    "RequesterDetails",
     "ServiceCategory",
     "ServiceName",
     "ServiceProviderName",
     "ServiceSubcategory",
     "SkuId",
     "SkuMeter",
+    "SkuPriceDetails",
     "SkuPriceId",
     "SubAccountId",
     "SubAccountName",
     "Tags",
     "x_CostroidCatalogVersion",
     "x_CostroidOvershootBound",
+    "x_CostroidRequestKey",
     "x_CostroidRowId",
     "x_CostroidServiceTier"
   ],
@@ -64,6 +69,10 @@
     "ConsumedUnit": { "$ref": "#/$defs/text" },
     "ContractedCost": { "$ref": "#/$defs/nonNegativeDecimal" },
     "ContractedUnitPrice": { "$ref": "#/$defs/nonNegativeDecimal" },
+    "CredentialId": {
+      "description": "The credential the row's SubAccountId states, as FOCUS 1.5's CredentialId. Null where the row names no credential: where SubAccountId is the session id, and on every row that is not a model request's. Never a value that authenticates a request.",
+      "$ref": "#/$defs/nullableText"
+    },
     "EffectiveCost": { "$ref": "#/$defs/nonNegativeDecimal" },
     "HostProviderName": { "$ref": "#/$defs/nullableText" },
     "InvoiceIssuerName": { "$ref": "#/$defs/text" },
@@ -75,6 +84,10 @@
     },
     "PricingQuantity": { "$ref": "#/$defs/nonNegativeDecimal" },
     "PricingUnit": { "$ref": "#/$defs/text" },
+    "PrincipalId": {
+      "description": "No row names a principal, so the column is null on every row.",
+      "type": "null"
+    },
     "RegionId": {
       "description": "The region the request was held to. Null on default routing, which is no distinct region.",
       "type": ["string", "null"],
@@ -82,6 +95,35 @@
       "not": { "const": "global" }
     },
     "RegionName": { "$ref": "#/$defs/nullableText" },
+    "RequesterDetails": {
+      "description": "FOCUS 1.5's Requester Details: one Credential entry beside a CredentialId, and null where CredentialId is null. Its value states Type \"API Key\" for a gateway key's id, the one credential Costroid knows the kind of, and otherwise x_CredentialBasis \"stated\": a name the rows state, whose kind Costroid does not know.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "value"],
+            "properties": {
+              "key": { "const": "Credential" },
+              "value": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "maxProperties": 1,
+                "properties": {
+                  "Type": { "const": "API Key" },
+                  "x_CredentialBasis": { "const": "stated" }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
     "ServiceCategory": {
       "enum": [
         "AI and Machine Learning",
@@ -110,6 +152,18 @@
     "ServiceSubcategory": { "$ref": "#/$defs/text" },
     "SkuId": { "$ref": "#/$defs/text" },
     "SkuMeter": { "$ref": "#/$defs/text" },
+    "SkuPriceDetails": {
+      "description": "FOCUS 1.5's SKU Price Details as a model request's row states them: ModelId, the model the row is priced as, which its SkuId names; TokenDirection and TokenCacheAction of its token class; and x_CacheWriteLifetime, the lifetime of a cache write, which FOCUS 1.5 gives no value of its own. Null on every row that is not a model request's.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "ModelId": { "$ref": "#/$defs/text" },
+        "TokenCacheAction": { "enum": ["Uncached", "Read", "Write"] },
+        "TokenDirection": { "enum": ["Input", "Output"] },
+        "x_CacheWriteLifetime": { "enum": ["5m", "1h", "30m", "12h"] }
+      }
+    },
     "SkuPriceId": { "$ref": "#/$defs/text" },
     "SubAccountId": { "$ref": "#/$defs/nullableText" },
     "SubAccountName": { "$ref": "#/$defs/nullableText" },
@@ -128,6 +182,11 @@
     "x_CostroidOvershootBound": {
       "description": "The bound on budget overshoot for the run, in BillingCurrency: concurrency times max_tokens times price.",
       "oneOf": [{ "$ref": "#/$defs/nonNegativeDecimal" }, { "type": "null" }]
+    },
+    "x_CostroidRequestKey": {
+      "description": "SHA-256 of the UTF-8 text <id>:cache_write_5m, in lower-case hexadecimal, where <id> is the text x_CostroidRowId hashes before its token class: the provider's request id, or the adapter's stated stand-in for a coarser grain. The same on every row of one request or stand-in, and required on every model request's row. Null on every row that is not a model request's. This changes version 0.8, which required the key on a cache write alone and called it null on a row that sums more than one request.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
     },
     "x_CostroidServiceTier": {
       "description": "The service tier as the catalog names it: standard, batch, priority, fast or a provider's own. Null when the source states none.",
@@ -362,6 +421,232 @@
             }
           }
         ]
+      }
+    },
+    {
+      "description": "RequesterDetails is null exactly when CredentialId is null, as FOCUS 1.5 requires of a Credential entry.",
+      "if": { "properties": { "CredentialId": { "type": "null" } } },
+      "then": { "properties": { "RequesterDetails": { "type": "null" } } },
+      "else": { "properties": { "RequesterDetails": { "type": "array" } } }
+    },
+    {
+      "description": "Only a gateway key's id, 64 hexadecimal characters, is known to be an API key. Any other credential is stated.",
+      "if": {
+        "properties": { "CredentialId": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
+        "required": ["CredentialId"]
+      },
+      "then": {
+        "properties": {
+          "RequesterDetails": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": { "value": { "type": "object", "required": ["Type"] } }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "RequesterDetails": {
+            "type": ["array", "null"],
+            "items": {
+              "type": "object",
+              "properties": { "value": { "type": "object", "required": ["x_CredentialBasis"] } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "A model request names the model it is priced as, and the request or stand-in its row id hashes. Any other row names neither, nor a credential.",
+      "if": { "properties": { "ServiceCategory": { "const": "AI and Machine Learning" } } },
+      "then": {
+        "properties": {
+          "SkuPriceDetails": { "type": "object", "required": ["ModelId"] },
+          "x_CostroidRequestKey": { "type": "string" }
+        }
+      },
+      "else": {
+        "properties": {
+          "CredentialId": { "type": "null" },
+          "SkuPriceDetails": { "type": "null" },
+          "x_CostroidRequestKey": { "type": "null" }
+        }
+      }
+    },
+    {
+      "description": "Uncached input is input that no cache served or took.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "input_uncached" } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "properties": {
+          "SkuPriceDetails": {
+            "type": "object",
+            "required": ["TokenDirection", "TokenCacheAction"],
+            "properties": {
+              "TokenDirection": { "const": "Input" },
+              "TokenCacheAction": { "const": "Uncached" },
+              "x_CacheWriteLifetime": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "A cache read is input a cache served.",
+      "if": { "properties": { "SkuMeter": { "const": "cache_read" } }, "required": ["SkuMeter"] },
+      "then": {
+        "properties": {
+          "SkuPriceDetails": {
+            "type": "object",
+            "required": ["TokenDirection", "TokenCacheAction"],
+            "properties": {
+              "TokenDirection": { "const": "Input" },
+              "TokenCacheAction": { "const": "Read" },
+              "x_CacheWriteLifetime": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "A 5m cache write is input placed in a cache, with its lifetime.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "cache_write_5m" } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "SkuPriceDetails": {
+                "type": "object",
+                "required": ["TokenDirection", "TokenCacheAction", "x_CacheWriteLifetime"],
+                "properties": {
+                  "TokenDirection": { "const": "Input" },
+                  "TokenCacheAction": { "const": "Write" },
+                  "x_CacheWriteLifetime": { "const": "5m" }
+                }
+              }
+            }
+          },
+          { "properties": { "x_CostroidRequestKey": { "type": "string" } } }
+        ]
+      }
+    },
+    {
+      "description": "A 1h cache write is input placed in a cache, with its lifetime.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "cache_write_1h" } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "SkuPriceDetails": {
+                "type": "object",
+                "required": ["TokenDirection", "TokenCacheAction", "x_CacheWriteLifetime"],
+                "properties": {
+                  "TokenDirection": { "const": "Input" },
+                  "TokenCacheAction": { "const": "Write" },
+                  "x_CacheWriteLifetime": { "const": "1h" }
+                }
+              }
+            }
+          },
+          { "properties": { "x_CostroidRequestKey": { "type": "string" } } }
+        ]
+      }
+    },
+    {
+      "description": "A 30m cache write is input placed in a cache, with its lifetime.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "cache_write_30m" } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "SkuPriceDetails": {
+                "type": "object",
+                "required": ["TokenDirection", "TokenCacheAction", "x_CacheWriteLifetime"],
+                "properties": {
+                  "TokenDirection": { "const": "Input" },
+                  "TokenCacheAction": { "const": "Write" },
+                  "x_CacheWriteLifetime": { "const": "30m" }
+                }
+              }
+            }
+          },
+          { "properties": { "x_CostroidRequestKey": { "type": "string" } } }
+        ]
+      }
+    },
+    {
+      "description": "A 12h cache write is input placed in a cache, with its lifetime.",
+      "if": {
+        "properties": { "SkuMeter": { "const": "cache_write_12h" } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "SkuPriceDetails": {
+                "type": "object",
+                "required": ["TokenDirection", "TokenCacheAction", "x_CacheWriteLifetime"],
+                "properties": {
+                  "TokenDirection": { "const": "Input" },
+                  "TokenCacheAction": { "const": "Write" },
+                  "x_CacheWriteLifetime": { "const": "12h" }
+                }
+              }
+            }
+          },
+          { "properties": { "x_CostroidRequestKey": { "type": "string" } } }
+        ]
+      }
+    },
+    {
+      "description": "Output meters tokens generated in a response, so it carries no TokenCacheAction.",
+      "if": { "properties": { "SkuMeter": { "const": "output" } }, "required": ["SkuMeter"] },
+      "then": {
+        "properties": {
+          "SkuPriceDetails": {
+            "type": "object",
+            "required": ["TokenDirection"],
+            "properties": {
+              "TokenDirection": { "const": "Output" },
+              "TokenCacheAction": false,
+              "x_CacheWriteLifetime": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "An informational class repeats tokens a billed row counts, so it states neither token property.",
+      "if": {
+        "properties": { "SkuMeter": { "enum": ["reasoning_output", "cached_input_reported"] } },
+        "required": ["SkuMeter"]
+      },
+      "then": {
+        "properties": {
+          "SkuPriceDetails": {
+            "type": "object",
+            "required": [],
+            "properties": {
+              "TokenDirection": false,
+              "TokenCacheAction": false,
+              "x_CacheWriteLifetime": false
+            }
+          }
+        }
       }
     }
   ],

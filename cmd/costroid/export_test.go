@@ -41,11 +41,14 @@ const (
 // waits as a CI job would.
 var testPace = verdictPace{interval: time.Millisecond, limit: 5 * time.Second}
 
-// exampleRows and exampleCSV are focus-row/v0.3's examples, which the focus
-// package's tests hold to the schemas' copy.
+// exampleRows and exampleCSV are focus-row/v0.11's examples, and earlierRows
+// and earlierCSV the same rows as an earlier release wrote them, which the
+// focus package's tests hold to the schemas' copies.
 var (
 	exampleRows = filepath.Join("..", "..", "internal", "focus", "testdata", "request-rows.jsonl")
 	exampleCSV  = filepath.Join("..", "..", "internal", "focus", "testdata", "request-rows.csv")
+	earlierRows = filepath.Join("..", "..", "internal", "focus", "testdata", "request-rows-v0.3.jsonl")
+	earlierCSV  = filepath.Join("..", "..", "internal", "focus", "testdata", "request-rows-v0.3.csv")
 )
 
 // platformStub answers as Costroid Platform and as GitHub's OIDC token
@@ -116,11 +119,19 @@ func speaksEvery() map[string]contract {
 	return states
 }
 
+// speaksBefore10 states each version export sends by from before
+// integration/v0.10, the first that takes rows as this binary writes them.
+func speaksBefore10() map[string]contract {
+	states := speaksEvery()
+	delete(states, contractV10.path())
+	return states
+}
+
 // speaksBefore06 states each version export sends by from before
 // integration/v0.6, as a platform that speaks no statement path of 0.6 or
 // later does.
 func speaksBefore06() map[string]contract {
-	states := speaksEvery()
+	states := speaksBefore10()
 	delete(states, contractV07.path())
 	delete(states, contractV06.path())
 	return states
@@ -261,7 +272,7 @@ func TestExportSendsTheContractHeaders(t *testing.T) {
 	if code != 0 || len(stub.exports) != 1 {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
 	}
-	want := exampleWithWindowedUnverified(t)
+	want := withWindowedUnverified(t, exampleCSV)
 	sum := sha256.Sum256(want)
 	request, body := stub.exports[0], stub.bodies[0]
 	if !bytes.Equal(body, want) {
@@ -271,7 +282,7 @@ func TestExportSendsTheContractHeaders(t *testing.T) {
 		"Authorization":            "Bearer " + testIntegrationToken,
 		"Costroid-Installation-Id": testInstallation,
 		"Costroid-Content-SHA256":  hex.EncodeToString(sum[:]),
-		"Costroid-Focus-Version":   "1.4",
+		"Costroid-Focus-Version":   "1.5",
 		"Costroid-Run-Token":       testRunToken,
 		"Content-Type":             "text/csv",
 	} {
@@ -299,7 +310,7 @@ func TestExportSendsTheContractHeaders(t *testing.T) {
 // answer states it, naming that version on stderr. A platform that states
 // none gets nothing.
 func TestExportSendsTheContractThePlatformStates(t *testing.T) {
-	if !slices.Equal(exportContracts, []contract{contractV07, contractV06, contractV04, contractV03, contractV02}) {
+	if !slices.Equal(exportContracts, []contract{contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}) {
 		t.Fatalf("export sends by %v", exportContracts)
 	}
 	v04, v03, v02 := contractV04, contractV03, contractV02
@@ -308,7 +319,8 @@ func TestExportSendsTheContractThePlatformStates(t *testing.T) {
 		want   contract
 		asked  int
 	}{
-		"a platform that states v0.7":                       {speaksEvery(), contractV07, 1},
+		"a platform that states v0.10":                      {speaksEvery(), contractV10, 1},
+		"a platform that states v0.7":                       {speaksBefore10(), contractV07, 1},
 		"a platform that states v0.4":                       {speaksBefore06(), v04, 1},
 		"a platform that states only v0.2":                  {map[string]contract{v02.path(): v02}, v02, 1},
 		"a platform whose v0.4 path states another version": {map[string]contract{v04.path(): v03, v03.path(): v03}, v03, 2},
@@ -378,7 +390,7 @@ func TestExportFallsBackToV02WhenIdentityIsRefused(t *testing.T) {
 			if len(stub.verdict) != 1 || stub.verdict[0] != batch {
 				t.Errorf("the verdict was asked at %q, want %s", stub.verdict, batch)
 			}
-			if want := []string{contractV07.path() + "/identity", contractV06.path() + "/identity", contractV04.path() + "/identity", contractV03.path() + "/identity", contractV02.path() + "/identity"}; !slices.Equal(stub.identity, want) {
+			if want := []string{contractV10.path() + "/identity", contractV07.path() + "/identity", contractV06.path() + "/identity", contractV04.path() + "/identity", contractV03.path() + "/identity", contractV02.path() + "/identity"}; !slices.Equal(stub.identity, want) {
 				t.Errorf("GET /identity was asked at %q, want %q", stub.identity, want)
 			}
 			want := "costroid: warning: Costroid Platform refused the identity request: " + name + ", so export could not read the platform's contract and sends the batch by integration/v0.2, as it did before. Give the token identity:read to send by the newest version\n"
@@ -410,9 +422,9 @@ func TestExportFallsBackToV02WhenIdentityIsRefused(t *testing.T) {
 // exampleWithWindowedUnverified is the schemas' CSV example as export sends
 // it from the run the rows name: byte for byte, but for the Tags cells of the
 // two windowed rows, which read unverified and unattributed in their place.
-func exampleWithWindowedUnverified(t *testing.T) []byte {
+func withWindowedUnverified(t *testing.T, path string) []byte {
 	t.Helper()
-	example, err := os.ReadFile(exampleCSV)
+	example, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
