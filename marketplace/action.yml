@@ -115,9 +115,10 @@ inputs:
   platform-url:
     description: >-
       For stages ingest and report, Costroid Platform's https origin, such as
-      https://app.costroid.com. Stage ingest sends the rows there, and stage report points the
-      comment's account link at it. Empty sends nothing there. docs/export.md says how to connect
-      a repository.
+      https://app.costroid.com. Stage ingest sends the rows there. Stage report points the
+      comment's account link at it and, with platform-token, asks it which savings opportunities
+      name a resource the plan changes. Empty sends nothing there. docs/export.md says how to
+      connect a repository.
     default: ""
   installation-id:
     description: >-
@@ -127,8 +128,10 @@ inputs:
     default: ""
   platform-token:
     description: >-
-      For stage ingest with platform-url, an integration token from a secret, with the rows:write
-      and identity:read scopes. It reaches the ingest step and no other.
+      With platform-url, an integration token from a secret. Stage ingest needs one with the
+      rows:write and identity:read scopes, and stage report one with opportunities:read alone,
+      where the job estimates the cost of a plan. It reaches the steps of those two stages and no
+      other, so never the agent. docs/infrastructure.md says what the report asks.
     default: ""
   post-review:
     description: >-

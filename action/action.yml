@@ -110,9 +110,10 @@ inputs:
   platform-url:
     description: >-
       For stages ingest and report, Costroid Platform's https origin, such as
-      https://app.costroid.com. Stage ingest sends the rows there, and stage report points the
-      comment's account link at it. Empty sends nothing there. docs/export.md says how to connect
-      a repository.
+      https://app.costroid.com. Stage ingest sends the rows there. Stage report points the
+      comment's account link at it and, with platform-token, asks it which savings opportunities
+      name a resource the plan changes. Empty sends nothing there. docs/export.md says how to
+      connect a repository.
     default: ""
   installation-id:
     description: >-
@@ -122,8 +123,10 @@ inputs:
     default: ""
   platform-token:
     description: >-
-      For stage ingest with platform-url, an integration token from a secret, with the rows:write
-      and identity:read scopes. It reaches the ingest step and no other.
+      With platform-url, an integration token from a secret. Stage ingest needs one with the
+      rows:write and identity:read scopes, and stage report one with opportunities:read alone,
+      where the job estimates the cost of a plan. It reaches the steps of those two stages and no
+      other, so never the agent. docs/infrastructure.md says what the report asks.
     default: ""
   post-review:
     description: >-
@@ -407,12 +410,14 @@ runs:
       with:
         name: costroid-rows
         # The run's result object rides with the rows, so the report can say
-        # why a run wrote none, and so does the note of an estimate that was
-        # not there.
+        # why a run wrote none. So do the note of an estimate that was not
+        # there, and the note of the resources a plan changes, which the report
+        # asks Costroid Platform about.
         path: |
           ${{ runner.temp }}/costroid-rows.jsonl
           ${{ runner.temp }}/costroid-rows.run.json
           ${{ runner.temp }}/costroid-rows.infrastructure.json
+          ${{ runner.temp }}/costroid-rows.opportunities.json
           ${{ inputs.post-review == 'true' && format('{0}/costroid-review.md', runner.temp) || '' }}
         if-no-files-found: warn
         retention-days: 7
@@ -432,6 +437,7 @@ runs:
         COSTROID_ARTIFACT_REFUSED: ${{ steps.install.outputs.refused }}
         COSTROID_ARTIFACT_REFUSED_COUNT: ${{ steps.install.outputs.refused_count }}
         COSTROID_PLATFORM_URL: ${{ inputs.platform-url }}
+        COSTROID_PLATFORM_TOKEN: ${{ inputs.platform-token }}
         COSTROID_RECEIPTS: ${{ inputs.receipts }}
       run: |
         touch "$COSTROID_ROWS"

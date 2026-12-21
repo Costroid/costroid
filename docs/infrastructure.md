@@ -477,6 +477,7 @@ costroid:claude:
       - costroid-rows.jsonl
       - costroid-rows.run.json
       - costroid-rows.infrastructure.json
+      - costroid-rows.opportunities.json
 ```
 
 `./scripts/estimate-infrastructure` stands for your own estimator step. The `costroid:report` job needs no change.
@@ -601,6 +602,66 @@ Infrastructure estimate: not available (the step that writes it did not run or w
 ```
 
 The note holds a reason from a closed list and the source, and nothing else. The reasons are `no_file`, and the action's own for a plan, which [Price a plan in the action](#price-a-plan-in-the-action) lists. The run's result object beside the rows does not carry it. The report's machine block states it as the last entry of `estimates`, `{"source": "infrastructure", "reason": "no_file"}`, with no amount. A later command that reads the file removes the note. The GitLab template keeps `costroid-rows.infrastructure.json` in the agent job's `artifacts`, beside the other two files.
+
+## Savings opportunities
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
+Costroid Platform finds costs in your bill that a setting can end, such as RDS Extended Support, and keeps each kind as an opportunity. When a pull request's plan changes a resource that an open opportunity names, the report can say so, on the pull request where the setting is one line away.
+
+No resource type has it yet. The report has to name a resource by the id the bill writes for it, and a mapping states that id only once a real bill has confirmed it. The rule for `aws_db_instance` is written and off, so today a report asks nothing, and its result says `no_resource`.
+
+It takes three steps:
+
+1. The step that runs `costroid infra estimate --out` leaves a second note beside the rows, `costroid-rows.opportunities.json` beside `costroid-rows.jsonl`. It names each resource the plan changes, its id on the bill, and whether the change keeps, ends or never had the cost. It names at most 200, and counts the rest. A resource the plan creates has no id on the bill yet, and one the plan leaves as it is is not named: both are counted.
+2. The report job sends those ids, and nothing else, to `POST /opportunity-matches` of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11). The platform answers with the opportunities that name them, and with no amount. The agent's job never holds the token.
+3. The comment says what the change does.
+
+When the change keeps the cost, the comment names the setting that ends it and what the resource would cost less:
+
+```markdown
+`module.db.aws_db_instance.orders` is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `engine_version` to `15` would cost USD 297.60 a month less at list price (estimated for 2026-12, prices of 2026-12-15). Standard support for `15` ends on 2028-02-29.
+```
+
+The figure is Costroid's own estimate. It prices the planned resource twice from the same bundle, with that one setting changed, and states the difference. It is a list price, never a verified saving, and it is in no total. Where a part has no price, or rests on a value the plan does not state, the comment names the setting and gives no figure. Costroid checks the price of a setting, not whether your database or your application can take it: a new major version of an engine is a migration to plan and test.
+
+When the change ends the cost, the comment gives a line to add to the pull request's description:
+
+```markdown
+Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
+```
+
+Costroid never edits the description, and never accepts or closes an opportunity. When an opportunity names a resource and Costroid knows no setting for it, the comment says only that. When the plan shows that the resource does not have the cost, the finding is older than the resource, and only the machine block counts it.
+
+The comment holds at most five such paragraphs, and the machine block 20 entries. The block's `opportunities` states them, as [`docs/agents.md`](agents.md#savings-opportunities) describes. The check's verdict never reads them: it is the same whatever the platform answers, and when it does not answer within 5 seconds.
+
+### Turn it on
+
+Create an integration token on Costroid Platform with the scope `opportunities:read` and no other, and keep it as a secret of its own, apart from the `ingest` job's. Then give the `report` step both platform inputs:
+
+```yaml
+      - uses: Costroid/costroid/action@<commit>
+        with:
+          stage: report
+          platform-url: ${{ vars.COSTROID_PLATFORM_URL }}
+          platform-token: ${{ secrets.COSTROID_OPPORTUNITIES_TOKEN }}
+```
+
+The report job in one call, [`report.yml`](../.github/workflows/report.yml), takes no secret, so it asks nothing: use the job with one step. On GitLab, the `costroid:report` job reads `COSTROID_PLATFORM_URL` and `COSTROID_PLATFORM_TOKEN`. Scope the token's variable to the environment `costroid-report`, so no agent's job can read it, and keep `costroid-rows.opportunities.json` in the agent job's `artifacts`, as the template does.
+
+A report that read no opportunity says why in its result:
+
+| `not_read`    | Why |
+| ------------- | --- |
+| `fork`        | The pull request comes from a fork, whose author could ask about any resource |
+| `no_resource` | The plan changes no resource whose id on the bill is known |
+| `no_token`    | The report has no integration token, or one of another form |
+| `withheld`    | `comment.opportunities` is off, or is not set and the repository is not known to be private |
+| `scope`       | The token does not hold `opportunities:read`, or the platform refused it |
+| `version`     | The platform does not speak `integration/v0.11` yet |
+| `unreachable` | No platform is named, or it did not answer in time or in the contract's form |
+
+A comment that names an opportunity says that your bill holds that cost, so on a public repository nothing is asked unless [`comment.opportunities`](configuration.md) is `true`. There the note names no resource either, since anyone can read a public run's artifact and an id can hold an account number. With `comment.opportunities: true` it does name them.
 
 ## Where the rows go
 

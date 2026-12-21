@@ -86,3 +86,29 @@ func TestConfigKeysMatchTheSchema(t *testing.T) {
 		}
 	}
 }
+
+// TestOpportunitiesFollowTheRepositoryUntilTheFileSaysOtherwise reads
+// comment.opportunities unset, set each way, and set to no switch.
+func TestOpportunitiesFollowTheRepositoryUntilTheFileSaysOtherwise(t *testing.T) {
+	for document, want := range map[string]struct {
+		private, public bool
+		warnings        int
+	}{
+		"":                                    {true, false, 0},
+		"comment:\n":                          {true, false, 0},
+		"comment:\n  show_cost: false\n":      {true, false, 0},
+		"comment:\n  opportunities: true\n":   {true, true, 0},
+		"comment:\n  opportunities: false\n":  {false, false, 0},
+		"comment:\n  opportunities: yes\n":    {true, true, 1},
+		"comment:\n  opportunities: maybe\n":  {false, false, 1},
+		"comment:\n  opportunities: [true]\n": {false, false, 1},
+	} {
+		config, warnings, err := ParseConfig([]byte(document))
+		if err != nil {
+			t.Fatalf("%q: %v", document, err)
+		}
+		if private, public := config.OpportunitiesOn(true), config.OpportunitiesOn(false); private != want.private || public != want.public || len(warnings) != want.warnings {
+			t.Errorf("%q: private %t, public %t, warnings %q; want %+v", document, private, public, warnings, want)
+		}
+	}
+}

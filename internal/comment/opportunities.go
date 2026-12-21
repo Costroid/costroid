@@ -1,0 +1,133 @@
+package comment
+
+import (
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/opportunity"
+)
+
+// maxOpportunities bounds the paragraphs the comment gives opportunities. The
+// machine block states up to 20 entries.
+const maxOpportunities = 5
+
+// wasteWords are the words the comment has for a waste a remedy ends: what
+// the cost is called, and what keeps a value free of it until its last day.
+// The list is closed, so the comment never carries the words of a note.
+var wasteWords = map[string]struct{ cost, until string }{
+	"AWS RDS Extended Support": {"Extended Support", "Standard support for %s ends on %s."},
+}
+
+// changeReasons say why an offer has no figure.
+var changeReasons = map[string]string{
+	"unsupported":         "Costroid states no figure for it, because a part of the resource has no price.",
+	"defaulted_attribute": "Costroid states no figure for it, because the plan does not state a value the price needs.",
+	"not_lower":           "At list price the resource would cost no less in all.",
+}
+
+// opportunityParagraphs say, a paragraph each, what the change does about the
+// savings opportunities that name its resources. Nothing is said of a report
+// that read none, and never that there is none.
+func (i Input) opportunityParagraphs(shown bool) []string {
+	if i.Opportunities == nil {
+		return nil
+	}
+	var paragraphs []string
+	told, past := map[string]bool{}, 0
+	for _, entry := range i.Opportunities.Entries {
+		if entry.State == opportunity.Acts && told[entry.OpportunityID] {
+			continue
+		}
+		if len(paragraphs) == maxOpportunities {
+			past++
+			continue
+		}
+		switch entry.State {
+		case opportunity.Offer:
+			paragraphs = append(paragraphs, offered(entry, shown))
+		case opportunity.Acts:
+			// One line in the description serves every resource the
+			// opportunity names.
+			told[entry.OpportunityID] = true
+			paragraphs = append(paragraphs, i.actedOn(entry))
+		default:
+			paragraphs = append(paragraphs, fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform.", span(entry.Address), span(entry.Name)))
+		}
+	}
+	if past += *orZero(i.Opportunities.EntriesOmitted); past > 0 {
+		paragraphs = append(paragraphs, fmt.Sprintf("The machine block holds more of the resources that opportunities name: %d are not listed here.", past))
+	}
+	return paragraphs
+}
+
+func orZero(count *int) *int {
+	if count == nil {
+		return new(int)
+	}
+	return count
+}
+
+// span writes a text the result object cleaned as a code span. Its allowlist
+// holds no backtick.
+func span(text string) string { return "`" + text + "`" }
+
+func offered(entry opportunity.Entry, shown bool) string {
+	words, known := wasteWords[entry.Pattern]
+	text := fmt.Sprintf("%s is named by the opportunity %s on Costroid Platform", span(entry.Address), span(entry.Name))
+	if known {
+		text += ", and this change leaves it in " + words.cost + "."
+	} else {
+		text += ", and this change leaves the cost the opportunity is about."
+	}
+	setting := fmt.Sprintf(" Setting %s to %s would", span(entry.Setting), span(entry.Value))
+	switch change := entry.Change; {
+	case change == nil:
+		text += setting + " end that cost. " + changeReasons[entry.ChangeReason]
+	case !shown:
+		text += setting + " end that cost."
+	default:
+		text += fmt.Sprintf("%s cost %s a month less at list price (%s).", setting, Money(change.Currency, change.ListCostDecrease), basisOf(entry))
+	}
+	if until, err := time.Parse(focus.InstantLayout, entry.ValueUntil); err == nil && known {
+		text += " " + fmt.Sprintf(words.until, span(entry.Value), until.Add(-time.Second).Format(time.DateOnly))
+	}
+	return text
+}
+
+// basisOf says what an offer's figure rests on.
+func basisOf(entry opportunity.Entry) string {
+	text := "estimated"
+	if entry.Change.Quality == opportunity.AssumedUsage {
+		text += " with assumed usage"
+	}
+	if start, err := time.Parse(focus.InstantLayout, entry.Change.ChargePeriodStart); err == nil {
+		text += " for " + start.Format("2006-01")
+	}
+	if entry.PricesFrom != "" {
+		text += ", prices of " + entry.PricesFrom
+	}
+	return text
+}
+
+// actedOn says that the change ends the cost an opportunity is about, on
+// each resource of the report's it names, and what line has the platform
+// measure it.
+func (i Input) actedOn(first opportunity.Entry) string {
+	var addresses []string
+	for _, entry := range i.Opportunities.Entries {
+		if entry.State == opportunity.Acts && entry.OpportunityID == first.OpportunityID && !slices.Contains(addresses, span(entry.Address)) {
+			addresses = append(addresses, span(entry.Address))
+		}
+	}
+	cost := "the cost"
+	if words, known := wasteWords[first.Pattern]; known {
+		cost = words.cost
+	}
+	text := fmt.Sprintf("This change ends %s on %s, which the opportunity %s names.", cost, listed(addresses, 0), span(first.Name))
+	if slices.Contains(i.StatedOpportunities, first.OpportunityID) {
+		return text + " Costroid Platform measures the saving after the merge."
+	}
+	return text + fmt.Sprintf(" To have Costroid Platform measure the saving after the merge, add this line to the %s's description:\n\n```\n%s%s\n```", i.request(), opportunity.LineKey, first.OpportunityID)
+}

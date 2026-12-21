@@ -25,6 +25,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/reason"
 	"github.com/Costroid/costroid/internal/vcs"
@@ -209,6 +210,11 @@ type Input struct {
 	Platform    string
 	Repository  string
 	PullRequest int
+	// Opportunities is what Costroid Platform answered about the resources
+	// the change touches, nil when no plan was priced. StatedOpportunities
+	// are the ids of it the pull request's description names already.
+	Opportunities       *opportunity.Found
+	StatedOpportunities []string
 	// CheckRunID names the posted check, nil when the post failed.
 	CheckRunID *int64
 	// IDInCheck says the check run's own text names CheckRunID. The id exists
@@ -596,6 +602,9 @@ type view struct {
 	// Subscription says a figure's rows all note a subscription login, and
 	// what that means for the figure. The figure's cell carries the mark.
 	Subscription string
+	// Opportunities say which savings opportunities name a resource the
+	// change touches, a paragraph each.
+	Opportunities []string
 	// CacheLines say how well the prompt cache worked on the models that
 	// took most of the input's cost, and Cache folds every figure in a table.
 	CacheLines []string
@@ -682,6 +691,7 @@ func (i Input) view() view {
 		result.besideHolds, estimate = append(result.besideHolds, "infrastructure figures"), ""
 	}
 	result.setBeside(estimate, i.estimateUnavailable())
+	result.Opportunities = i.opportunityParagraphs(shown)
 	result.Receipt = i.receiptLine(shown)
 	result.setBeside(receiptHolds, result.Receipt)
 	if shown && i.capCheck().passed() {

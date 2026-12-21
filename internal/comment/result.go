@@ -14,6 +14,7 @@ import (
 	"github.com/Costroid/costroid/internal/adapter/opencode"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/reason"
 )
@@ -84,6 +85,10 @@ type Block struct {
 	// a result/0.17 object holds them, and it holds both.
 	Cache        []BlockCache `json:"cache,omitempty"`
 	CacheOmitted *int         `json:"cache_omitted,omitempty"`
+	// Opportunities are the savings opportunities on Costroid Platform that
+	// name a resource the pull request changes, or why none was read. Only a
+	// result/0.19 object holds them, and it always does.
+	Opportunities *opportunity.Found `json:"opportunities,omitempty"`
 }
 
 // BlockCache is one entry of a result/0.17 object's cache. Each figure is a
@@ -251,6 +256,8 @@ func Result(input Input) (string, error) {
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case block.Opportunities != nil:
+		block.Schema = schemaV019
 	case unavailableAsV018(block):
 		block.Schema = schemaV018
 	case len(block.Cache) > 0:
@@ -330,10 +337,16 @@ func (i Input) fields() Block {
 			block.AgentStated = &BlockAgentStated{Unit: stated.Unit, Quantity: stated.Quantity, Source: stated.Source}
 		}
 	}
+	block.Opportunities = i.Opportunities
+	if !shown {
+		block.Opportunities = i.Opportunities.WithoutAmounts()
+	}
 	block.Policy = blockVerdict(i.Verdict, shown)
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case block.Opportunities != nil:
+		block.Schema = schemaV019
 	case unavailableAsV018(block):
 		block.Schema = schemaV018
 	case len(block.Cache) > 0:
@@ -457,6 +470,10 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // not available for either reason. ParseResult reads a 0.17 object an
 // earlier release wrote with prices_not_built, and refuses
 // price_key_not_set in one.
+//
+// 0.19 holds the fields of 0.18 and opportunities. This release writes it for
+// every report that priced a Terraform plan, whatever else the object holds,
+// and ParseResult refuses one whose rows are a recording, as it refuses 0.15.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -470,18 +487,19 @@ const (
 	schemaV016 = "costroid.result/0.16"
 	schemaV017 = "costroid.result/0.17"
 	schemaV018 = "costroid.result/0.18"
+	schemaV019 = "costroid.result/0.19"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018, schemaV019}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -555,7 +573,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018, schemaV019:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -659,10 +677,10 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018 || block.Schema == schemaV019) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
-	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017} {
+	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV019} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
@@ -713,6 +731,7 @@ var (
 		{"rows_sha256", schemaV06}, {"rows_file_sha256", schemaV06}, {"lifetime", schemaV06}, {"agent_stated", schemaV07},
 		{"recorded", schemaV08}, {"estimates", schema}, {"estimates_omitted", schema}, {"receipts", schemaV013},
 		{"rows_origin", schemaV015}, {"cache", schemaV017}, {"cache_omitted", schemaV017},
+		{"opportunities", schemaV019},
 	}
 )
 
@@ -870,6 +889,7 @@ func (b Block) withoutAmounts() Block {
 	}
 	b.Cap, b.Lifetime, b.AgentStated = nil, nil, nil
 	b.Policy = blockVerdict(b.Policy, false)
+	b.Opportunities = b.Opportunities.WithoutAmounts()
 	b.Receipts = withoutReceiptAmounts(b.Receipts)
 	b.Cache = slices.Clone(b.Cache)
 	for index := range b.Cache {

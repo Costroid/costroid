@@ -31,6 +31,7 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/reason"
 	receipts "github.com/Costroid/costroid/internal/receipt"
@@ -453,19 +454,9 @@ func readEstimateNote(rows rowsFile, stderr io.Writer) *focusfile.EstimateNote {
 		return nil
 	}
 	path := estimateNotePath(rows.path)
-	info, err := os.Lstat(path)
+	data, err := readNoteFile(path, focusfile.MaxEstimateNoteBytes)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
-	}
-	if err == nil && !info.Mode().IsRegular() {
-		err = errors.New("not a regular file")
-	}
-	if err == nil && info.Size() > focusfile.MaxEstimateNoteBytes {
-		err = fmt.Errorf("larger than %d bytes", focusfile.MaxEstimateNoteBytes)
-	}
-	var data []byte
-	if err == nil {
-		data, err = os.ReadFile(path)
 	}
 	var note focusfile.EstimateNote
 	if err == nil {
@@ -798,6 +789,10 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Platform, input.Repository, input.PullRequest = target.platform, target.repository, pull.pullRequest
 	shown, settings := resolveSettings(ctx, host, pull.settingsRef(), stderr)
 	input.Amounts = shown
+	found := func() *opportunity.Found { return nil }
+	if input.Refused == nil && input.Recorded == nil {
+		found = askOpportunities(ctx, target, pull, settings, readOpportunityNote(rows, stderr), stderr)
+	}
 	commits := policy.Commits{Base: pull.settingsRef(), Head: pull.head, PullRequest: pull.pullRequest > 0}
 	base := readBaseConfig(ctx, host, commits)
 	prices := sync.OnceValues(catalog.Load)
@@ -829,6 +824,8 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 		}, stderr)
 		input.Approval = reportApproval(ctx, host, pull, input.Verdict, stderr)
 	}
+	input.Opportunities = found()
+	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
 	input = postInputCheck(ctx, host, input, stderr)
 	if pull.pullRequest > 0 {
 		postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)

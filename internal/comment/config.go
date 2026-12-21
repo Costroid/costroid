@@ -17,6 +17,20 @@ type Config struct {
 	// ReceiptsOff is true when comment.receipts turns receipts off, or is
 	// not a switch, so a report reads none whatever the workflow asks.
 	ReceiptsOff bool
+	// Opportunities is comment.opportunities, nil when the file does not set
+	// it, and false when its value is not a switch.
+	Opportunities *bool
+}
+
+// OpportunitiesOn says whether a report states the savings opportunities that
+// name a resource the pull request changes. Unset, it does on a repository
+// known to be private: to name one says that the organization's bill holds
+// that cost.
+func (c Config) OpportunitiesOn(private bool) bool {
+	if c.Opportunities == nil {
+		return private
+	}
+	return *c.Opportunities
 }
 
 // reservedKeys are named by the schema and read by nothing yet.
@@ -31,7 +45,7 @@ var reservedKeys = map[string]bool{
 // The policy's own parser names its keys, so the two never drift apart.
 var knownKeys = map[string]map[string]bool{
 	"":         {"comment": true, "policy": true, "approval": true, policy.PackKey: true, "prices": true, "workload": true},
-	"comment":  {"show_cost": true, "receipts": true},
+	"comment":  {"show_cost": true, "receipts": true, "opportunities": true},
 	"prices":   {"models": true},
 	"policy":   keySet(policy.Keys()),
 	"approval": keySet(policy.ApprovalKeys()),
@@ -80,14 +94,23 @@ func ParseConfig(data []byte) (Config, []string, error) {
 	if err != nil {
 		warnings = append(warnings, fmt.Sprintf("costroid: warning: no receipt is read: %s", strings.TrimPrefix(err.Error(), "comment: ")))
 	}
-	return Config{ShowCost: showCost, ReceiptsOff: !receipts || err != nil}, warnings, nil
+	config := Config{ShowCost: showCost, ReceiptsOff: !receipts || err != nil}
+	// An opportunities value that is not a switch turns them off.
+	if section := child(&root, "comment"); section != nil && child(section, "opportunities") != nil {
+		opportunities, word, err := readSwitch(&root, "opportunities")
+		warnings = append(warnings, word...)
+		if err != nil {
+			warnings = append(warnings, fmt.Sprintf("costroid: warning: no savings opportunity is read: %s", strings.TrimPrefix(err.Error(), "comment: ")))
+		}
+		config.Opportunities = &opportunities
+	}
+	return config, warnings, nil
 }
 
-// readSwitch reads comment.show_cost or comment.receipts, each true when
-// absent. A YAML 1.1 word such as yes or no keeps its meaning and comes back
-// with a warning, because YAML 1.2 reads it as a string. Any other value is
-// an error. The error never repeats the value, which is the repository's own
-// text.
+// readSwitch reads one of the comment's switches, true when absent. A YAML
+// 1.1 word such as yes or no keeps its meaning and comes back with a warning,
+// because YAML 1.2 reads it as a string. Any other value is an error. The
+// error never repeats the value, which is the repository's own text.
 func readSwitch(root *yaml.Node, key string) (on bool, warnings []string, err error) {
 	section := child(root, "comment")
 	if section == nil || section.Tag == "!!null" {

@@ -1143,12 +1143,17 @@ func (p platform) request(ctx context.Context, method, path string, body io.Read
 // carrying the code the platform sent. No other part of a refusal's body is
 // read, so nothing the platform says reaches the log but its code.
 func (p platform) do(request *http.Request, what string) (*http.Response, []byte, error) {
+	return p.doUpTo(request, what, maxPlatformAnswer)
+}
+
+// doUpTo is do for an answer of at most limit bytes.
+func (p platform) doUpTo(request *http.Request, what string, limit int64) (*http.Response, []byte, error) {
 	response, err := p.client.Do(request)
 	if err != nil {
 		return nil, nil, fmt.Errorf("send %s to Costroid Platform: %w", what, err)
 	}
 	defer response.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(response.Body, maxPlatformAnswer))
+	data, err := io.ReadAll(io.LimitReader(response.Body, limit))
 	if err != nil {
 		return nil, nil, fmt.Errorf("read Costroid Platform's answer to %s: %w", what, err)
 	}

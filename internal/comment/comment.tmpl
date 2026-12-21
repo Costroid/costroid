@@ -15,6 +15,10 @@
 {{- define "evidence" -}}
 {{.RunLine}}
 {{- if .NoFigures}}
+{{- range .Opportunities}}
+
+{{.}}
+{{- end}}
 {{- if .BesideSummary}}
 
 {{template "beside" .}}
@@ -64,6 +68,10 @@
 {{end -}}
 {{if .FiguresOmitted -}}
 {{.FiguresOmitted}} more lines are left out of this table.
+
+{{end -}}
+{{range .Opportunities -}}
+{{.}}
 
 {{end -}}
 {{if .AmountsOff -}}

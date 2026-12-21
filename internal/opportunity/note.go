@@ -1,0 +1,184 @@
+package opportunity
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focus"
+)
+
+// MaxNoteBytes bounds the note a report reads: MaxAsked resources, each id
+// at its longest, and room for what the note says of each.
+const MaxNoteBytes = 1 << 20
+
+// Note is what infra estimate leaves beside the rows for the report: the
+// resources the pull request changes, the ids the bill writes for them, and
+// what the change does about each waste a mapping knows. The job that
+// estimates holds no key to the platform, and the report holds no plan, so
+// the note is where the two meet. The agent's job writes it, so ParseNote
+// takes each field in its one form.
+type Note struct {
+	// PriceBundle, Currency, Start, End and PricesFrom say how the figures
+	// were made: the bundle and its manifest's digest, the month priced with
+	// End exclusive, and the day the oldest price list was published.
+	PriceBundle string `json:"price_bundle"`
+	Currency    string `json:"currency"`
+	Start       string `json:"charge_period_start"`
+	End         string `json:"charge_period_end"`
+	PricesFrom  string `json:"prices_from,omitempty"`
+	// Withheld says the note names no resource, because the repository is
+	// not known to be private and does not turn opportunities on.
+	Withheld  bool      `json:"withheld,omitempty"`
+	Resources Resources `json:"resources"`
+	Changed   []Changed `json:"changed,omitempty"`
+}
+
+// Changed is one resource the pull request changes.
+type Changed struct {
+	Address string  `json:"address"`
+	BillID  string  `json:"bill_id"`
+	Wastes  []Waste `json:"wastes,omitempty"`
+}
+
+// The values of a Waste's Change.
+const (
+	Absent = "absent"
+	Kept   = "kept"
+	Ended  = "ended"
+)
+
+// Waste is what the change does about one kind of waste, and the setting
+// that ends one it keeps.
+type Waste struct {
+	Pattern    string `json:"pattern"`
+	Change     string `json:"change"`
+	Setting    string `json:"setting,omitempty"`
+	Value      string `json:"value,omitempty"`
+	ValueUntil string `json:"value_until,omitempty"`
+	// Less is the figure and Quality its quality, or Reason is why there is
+	// none.
+	Less    string `json:"list_cost_decrease,omitempty"`
+	Quality string `json:"quality,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+}
+
+// The qualities a figure can have, as costroid/estimate_quality names them.
+const (
+	Complete     = "complete"
+	AssumedUsage = "assumed_usage"
+)
+
+var (
+	bundlePattern   = regexp.MustCompile(`^[0-9a-f]{16}@sha256:[0-9a-f]{64}$`)
+	currencyPattern = regexp.MustCompile(`^[A-Z]{3}$`)
+	instantPattern  = regexp.MustCompile(`^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$`)
+	settingPattern  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,62}$`)
+	lessPattern     = regexp.MustCompile(`^[0-9]{1,26}(\.[0-9]{1,12})?$`)
+	qualities       = []string{Complete, AssumedUsage}
+	reasons         = []string{"unsupported", "defaulted_attribute", "not_lower"}
+)
+
+// maxBillID is the longest id a query names, in characters.
+const maxBillID = 2048
+
+// ParseNote reads a note and refuses one with a field out of its form.
+func ParseNote(data []byte) (Note, error) {
+	if len(data) > MaxNoteBytes {
+		return Note{}, fmt.Errorf("it is over %d bytes", MaxNoteBytes)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	var note Note
+	if err := decoder.Decode(&note); err != nil {
+		return Note{}, err
+	}
+	return note, note.check()
+}
+
+func (n Note) check() error {
+	if !bundlePattern.MatchString(n.PriceBundle) || !currencyPattern.MatchString(n.Currency) {
+		return errors.New("it names no price bundle or no currency")
+	}
+	if !instantPattern.MatchString(n.Start) || !instantPattern.MatchString(n.End) || n.Start >= n.End {
+		return errors.New("it states no charge period")
+	}
+	if _, err := time.Parse(time.DateOnly, n.PricesFrom); n.PricesFrom != "" && err != nil {
+		return errors.New("its prices are from no day")
+	}
+	r := n.Resources
+	for _, count := range []int{r.Asked, r.NoBillID, r.NoRule, r.PastBound, r.Unchanged} {
+		if count < 0 || count > 1_000_000 {
+			return errors.New("it states a count out of range")
+		}
+	}
+	if r.Asked > MaxAsked || n.Withheld && len(n.Changed) > 0 || !n.Withheld && len(n.Changed) != r.Asked {
+		return errors.New("it does not name the resources it counts")
+	}
+	for _, resource := range n.Changed {
+		if !bounded(resource.Address, maxAddress) || !bounded(resource.BillID, maxBillID) {
+			return errors.New("a resource has no address or no id")
+		}
+		for _, waste := range resource.Wastes {
+			if err := waste.check(); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (w Waste) check() error {
+	if !bounded(w.Pattern, maxPattern) || !slices.Contains([]string{Absent, Kept, Ended}, w.Change) {
+		return errors.New("a waste has no name, or a change the report does not know")
+	}
+	if w.Setting == "" {
+		if w != (Waste{Pattern: w.Pattern, Change: w.Change}) {
+			return errors.New("a waste with no setting states a figure")
+		}
+		return nil
+	}
+	if w.Change != Kept || !settingPattern.MatchString(w.Setting) || len(w.Value) > focus.MaxDataLength || !focus.DataPattern.MatchString(w.Value) {
+		return errors.New("a setting is not one a remedy gives")
+	}
+	if w.ValueUntil != "" && !instantPattern.MatchString(w.ValueUntil) {
+		return errors.New("a value holds until no instant")
+	}
+	if w.Reason != "" {
+		if !slices.Contains(reasons, w.Reason) || w.Less != "" || w.Quality != "" {
+			return errors.New("a figure is refused for no reason the report knows")
+		}
+		return nil
+	}
+	less, err := decimal.Parse(w.Less)
+	if err != nil || !lessPattern.MatchString(w.Less) || less.Sign() <= 0 || !slices.Contains(qualities, w.Quality) {
+		return errors.New("a figure is no amount above zero of a quality the report knows")
+	}
+	return nil
+}
+
+// Instant writes a moment as the note and the result do.
+func Instant(at time.Time) string {
+	return at.UTC().Format(focus.InstantLayout)
+}
+
+// Encode writes the note, one line.
+func (n Note) Encode() (string, error) {
+	if err := n.check(); err != nil {
+		return "", err
+	}
+	text, err := json.Marshal(n)
+	if err != nil {
+		return "", err
+	}
+	if len(text)+1 > MaxNoteBytes {
+		return "", fmt.Errorf("it is over %d bytes", MaxNoteBytes)
+	}
+	return strings.TrimSpace(string(text)) + "\n", nil
+}

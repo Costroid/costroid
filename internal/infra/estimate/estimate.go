@@ -91,6 +91,10 @@ type Resource struct {
 	// price answered, and those its mapping names and does not price yet,
 	// such as data transfer.
 	LeftOut []LeftOut
+
+	// unpricedBefore names its parts before the change that no price
+	// answered.
+	unpricedBefore []string
 }
 
 // Missed counts the parts left out of the resource's figure, leaving aside
@@ -243,6 +247,7 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 					}
 				}
 			case left != nil:
+				out.unpricedBefore = append(out.unpricedBefore, left.Component)
 			case priced.Quantity.Sign() == 0:
 				// A part of no quantity costs nothing and is no row; a
 				// price of zero, as AWS states for an instance on a

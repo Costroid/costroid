@@ -30,6 +30,11 @@ type pullContext struct {
 	baseBranch  string
 	baseHead    string
 	pullRequest int
+	// fork says the pull request's head is in another repository, or in one
+	// the event no longer names.
+	fork bool
+	// description is the pull request's body when the run started.
+	description string
 }
 
 // readPullContext prefers the event file. On a pull request GITHUB_SHA names
@@ -47,25 +52,37 @@ func readPullContext() (pullContext, error) {
 		pull.pullRequest = event.PullRequest.Number
 		pull.head = cmp.Or(event.PullRequest.Head.SHA, pull.head)
 		pull.base = event.PullRequest.Base.SHA
-		pull.baseBranch = readBaseBranch(os.Getenv("GITHUB_EVENT_PATH"))
+		pull.baseBranch, pull.description, pull.fork = readPullEvent(os.Getenv("GITHUB_EVENT_PATH"))
 	}
 	return pull, nil
 }
 
-// readBaseBranch reads pull_request.base.ref, which cicontext.Event does not
-// carry. A file that cannot be read names no branch.
-func readBaseBranch(path string) string {
+// readPullEvent reads what cicontext.Event does not carry of a pull request:
+// the base branch's name, the description, and whether the head is a fork's. A
+// file that cannot be read names no branch and no fork.
+func readPullEvent(path string) (baseBranch, description string, fork bool) {
+	type side struct {
+		Ref  string `json:"ref"`
+		Repo *struct {
+			ID int64 `json:"id"`
+		} `json:"repo"`
+	}
 	var event struct {
 		PullRequest *struct {
-			Base struct {
-				Ref string `json:"ref"`
-			} `json:"base"`
+			Body *string `json:"body"`
+			Head side    `json:"head"`
+			Base side    `json:"base"`
 		} `json:"pull_request"`
 	}
 	if readJSON(path, &event) != nil || event.PullRequest == nil {
-		return ""
+		return "", "", false
 	}
-	return event.PullRequest.Base.Ref
+	pull := event.PullRequest
+	if pull.Body != nil {
+		description = *pull.Body
+	}
+	fork = pull.Base.Repo != nil && (pull.Head.Repo == nil || pull.Head.Repo.ID != pull.Base.Repo.ID)
+	return pull.Base.Ref, description, fork
 }
 
 // settingsRef is the commit costroid.yml is read from. On a pull request that
@@ -132,7 +149,10 @@ type reportTarget struct {
 	installation string
 	accountHost  string
 	platform     string
-	repository   string
+	// platformToken is the integration token of the step, empty when it has
+	// none.
+	platformToken string
+	repository    string
 }
 
 // targetFromEnvironment selects the adapter. A job on a known CI system gets an
@@ -148,11 +168,12 @@ func targetFromEnvironment(system cicontext.System, flags reportFlags, stderr io
 	}
 	host, err := hostFromEnvironment(pull)
 	return reportTarget{
-		host:         host,
-		pull:         pull,
-		installation: flags.installation,
-		platform:     os.Getenv(platformVariable),
-		repository:   checkedRepository(),
+		host:          host,
+		pull:          pull,
+		installation:  flags.installation,
+		platform:      os.Getenv(platformVariable),
+		platformToken: os.Getenv(platformTokenVariable),
+		repository:    checkedRepository(),
 	}, err
 }
 
@@ -232,12 +253,13 @@ func gitLabTarget() (reportTarget, error) {
 		return reportTarget{}, err
 	}
 	return reportTarget{
-		host:         host,
-		pull:         pullContext{head: run.Head, base: run.Base, baseBranch: os.Getenv("CI_MERGE_REQUEST_TARGET_BRANCH_NAME"), pullRequest: number},
-		installation: gitLabInstallation(),
-		accountHost:  comment.AccountGitLab,
-		platform:     os.Getenv(platformVariable),
-		repository:   run.Repository,
+		host:          host,
+		pull:          pullContext{head: run.Head, base: run.Base, baseBranch: os.Getenv("CI_MERGE_REQUEST_TARGET_BRANCH_NAME"), pullRequest: number, description: os.Getenv("CI_MERGE_REQUEST_DESCRIPTION")},
+		installation:  gitLabInstallation(),
+		accountHost:   comment.AccountGitLab,
+		platform:      os.Getenv(platformVariable),
+		platformToken: os.Getenv(platformTokenVariable),
+		repository:    run.Repository,
 	}, nil
 }
 
