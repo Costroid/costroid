@@ -90,5 +90,12 @@
   {"id": "9E41-CEC8-4C4C", "description": "Nvidia Tesla P100 GPU running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "2.07"]], "family": "Compute", "group": "GPU"},
   {"id": "0D62-739D-40FC", "description": "Nvidia Tesla P4 GPU running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.83"]], "family": "Compute", "group": "GPU"},
   {"id": "9F7C-A991-8475", "description": "N1 Predefined Instance Core running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0453"]], "family": "Compute", "group": "CPU"},
-  {"id": "EBE1-B0A8-9215", "description": "N1 Predefined Instance Ram running in Israel", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0061"]], "family": "Compute", "group": "RAM"}
+  {"id": "EBE1-B0A8-9215", "description": "N1 Predefined Instance Ram running in Israel", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0061"]], "family": "Compute", "group": "RAM"},
+  {"id": "92D2-8A8F-DF54", "description": "Licensing Fee for Windows Server 2022 Datacenter Edition on VM", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.052"]], "family": "License", "group": "Google"},
+  {"id": "9597-C24E-C305", "description": "Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.053"]], "family": "License", "group": "Google"},
+  {"id": "7CF3-62F6-084E", "description": "Licensing Fee for Windows Server 2025 Datacenter Edition on VM", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.054"]], "family": "License", "group": "Google"},
+  {"id": "2E1C-D3AE-C60A", "description": "Licensing Fee for Windows Server 2022 Datacenter Edition on g1-small", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.027"]], "family": "License", "group": "Google"},
+  {"id": "7F71-9220-B699", "description": "Licensing Fee for SUSE Linux Enterprise Server 15 on VM with 4 to 5 VCPU", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.13"]], "family": "License", "group": "Google"},
+  {"id": "2CE4-B944-0699", "description": "Licensing Fee for SUSE Linux Enterprise Server 15 on VM with up to 3 VCPU", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.12"]], "family": "License", "group": "Google"},
+  {"id": "93A9-7DBD-E030", "description": "Licensing Fee for SUSE Linux Enterprise 12 on VM with 6 or more VCPU", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.14"]], "family": "License", "group": "Google"}
 ]}

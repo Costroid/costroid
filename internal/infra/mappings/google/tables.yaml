@@ -44,6 +44,26 @@ sources:
     retrieved: 2026-12-21
     for: the descriptions of the GPU SKUs of the P4, P100 and V100, and, on the on-demand-g2-vms, on-demand-a2-vms, spot-preemptible-g2-vms, spot-preemptible-a2-vms, spot-preemptible-t4-gpus and spot-preemptible-v100-gpus pages beside it, of the L4, of A2 and G2 vCPUs and memory and of GPUs on Spot VMs
     quote: 'Compute Engine "Nvidia Tesla P100 GPU running in Israel", "Nvidia L4 GPU running in Frankfurt", "G2 Instance Core running in Frankfurt", "A2 Instance Ram running in Frankfurt", "Nvidia Tesla T4 GPU attached to Spot Preemptible VMs running in Frankfurt"'
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a Windows Server licence is charged for each vCPU, and on f1-micro and g1-small for the VM
+    quote: "f1-micro and g1-small machine types: $0.023 USD/hour. All other machine types: $0.046 USD/hour per visible vCPU."
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a SUSE Linux Enterprise Server licence is charged for the VM, not for each vCPU
+    quote: "$0.02 USD/hour for f1-micro and g1-small machine types $0.11 USD/hour for all other machine types"
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a licence costs the same in every region and on a Spot VM
+    quote: "The prices for premium images are the same worldwide ... Spot VMs (and preemptible VMs) don't reduce the costs of premium images"
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-21
+    for: an E2 shared-core VM shows two vCPUs, though its price takes a fraction of one
+    quote: "e2-micro 2 1 GiB ... e2-small 2 2 GiB ... e2-medium 2 4 GiB"
+  - url: https://cloud.google.com/skus/sku-groups/microsoft-windows-licenses
+    retrieved: 2026-12-21
+    for: the descriptions of the Windows Server SKUs, and on the premium-linux-licenses-e-g-suse-red-hat page beside it those of SUSE Linux Enterprise Server
+    quote: 'Compute Engine "Licensing Fee for Windows Server 2022 Datacenter Edition on VM", "Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)", "Licensing Fee for SUSE Linux Enterprise Server 15 on VM with 4 to 5 VCPU"'
 tables:
   shapes:
     description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
@@ -360,3 +380,23 @@ tables:
       a2-ultragpu-2g: "750"
       a2-ultragpu-4g: "1500"
       a2-ultragpu-8g: "3000"
+  shared_vcpus:
+    description: The vCPUs a shared-core VM shows, for each of which a Windows Server licence is charged. Its own price takes a fraction of them.
+    values:
+      f1-micro: "1"
+      g1-small: "1"
+      e2-micro: "2"
+      e2-small: "2"
+      e2-medium: "2"
+  windows_licence:
+    description: The description of the SKU that prices an hour of a vCPU's Windows Server licence, by the year an image's name states. On f1-micro and g1-small a SKU of the type's own prices the VM's hour, whose description ends " on f1-micro" or " on g1-small" in place of the last words here.
+    values:
+      "2016": Licensing Fee for Windows Server 2016 Datacenter Edition (CPU cost)
+      "2019": Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)
+      "2022": Licensing Fee for Windows Server 2022 Datacenter Edition on VM
+      "2025": Licensing Fee for Windows Server 2025 Datacenter Edition on VM
+  suse_licence:
+    description: The start of the description of the SKU that prices an hour of a VM's SUSE Linux Enterprise Server licence, by the version an image's name states. It goes on " on f1-micro", " on g1-small", or the VM's vCPUs, as " on VM with up to 3 VCPU".
+    values:
+      "12": Licensing Fee for SUSE Linux Enterprise 12
+      "15": Licensing Fee for SUSE Linux Enterprise Server 15

@@ -64,6 +64,9 @@ not_priced:
     note: true
     when: 'known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && !((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false))) && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t.startsWith("n1-") || t.startsWith("custom-"))'
     reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  - name: windows server licences
+    when: 'known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
+    reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
 components:
