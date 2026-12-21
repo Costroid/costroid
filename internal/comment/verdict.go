@@ -293,7 +293,7 @@ func (i Input) policyNotes() string {
 	}
 	var notes []string
 	if unruled(*i.Verdict) {
-		notes = append(notes, noRuleApplied(i.configRead(), i.Preview && i.Verdict.Config == policy.ConfigAbsent))
+		notes = append(notes, noRuleApplied(i.configRead(), i.Verdict.Config == policy.ConfigAbsent))
 	}
 	notes = append(notes, passNotes(*i.Verdict, i.forkRows)...)
 	if attribution := i.attributionNote(); attribution != "" {
@@ -374,10 +374,9 @@ func unruled(verdict policy.Verdict) bool {
 }
 
 // noRuleApplied says why no rule applied, and names the key that sets a run
-// budget: the costroid.yml named sets nothing a rule reads. noFile says an
-// offline verdict found no file where config names one, and then the
-// defaults are what set no budget and no limit: costroid validate says of
-// the same directory that no file is there, and this line agrees with it.
+// budget: the costroid.yml named sets nothing a rule reads. noFile says the
+// verdict found no file where config names one, as on the pull request that
+// adds it, and then the defaults are what set no budget and no limit.
 func noRuleApplied(config string, noFile bool) string {
 	if noFile {
 		return "No rule applied: there is no " + config + ", and the defaults set no budget and no limit. " + setBudget

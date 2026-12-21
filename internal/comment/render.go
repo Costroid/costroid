@@ -245,6 +245,11 @@ type Input struct {
 	// AgentSkipped says whether the CI system skipped the agent's job, nil
 	// when the report was not told. The reason agent_skipped says it too.
 	AgentSkipped *bool
+	// AppRefused is the path of the workflow file whose difference from the
+	// default branch's made the Claude GitHub App refuse the agent's step,
+	// empty when the report found no such difference. It is read beside the
+	// reason no_rows_file alone.
+	AppRefused string
 	// CIRun is the CI run as the environment states it, nil when it states
 	// none. A run whose id or attempt is below 1 is dropped.
 	CIRun *BlockCIRun
@@ -995,7 +1000,9 @@ func (i Input) why() string {
 	case i.refused():
 		said = append(said, i.refusedLine())
 	case i.Reason == AgentSkipped:
-		said = append(said, "The recipes skip the agent's job for a first-time contributor without the `costroid-agent` label and for a fork's "+i.request()+".")
+		said = append(said, "The recipes skip the agent's job for a fork's "+i.request()+", and for a first-time contributor's until a maintainer adds the label `costroid-agent`.")
+	case i.Reason == NoRowsFile && i.AppRefused != "":
+		said = append(said, fmt.Sprintf(appRefusedLine, i.AppRefused, i.request(), i.request()))
 	case i.Reason == ForkNoRows:
 		said = append(said, "The recipes run no agent on a fork's "+i.request()+". A neutral check does not block a merge.")
 	case i.Reason == InvalidRow && i.OriginRow && i.Ledger.Recording:
@@ -1009,6 +1016,11 @@ func (i Input) why() string {
 	}
 	return strings.Join(said, " ")
 }
+
+// appRefusedLine says why claude-code-action wrote nothing on a pull request
+// that changes its workflow. It names the workflow file, then the request
+// twice.
+const appRefusedLine = "claude-code-action ran no agent: it signs in as the Claude GitHub App, which refuses a run whose `%s` differs from the default branch's. Once this %s is merged, the next %s can show a figure."
 
 // originRowLine says why a rows file that holds a row from a developer's
 // machine is read whole as no figure.

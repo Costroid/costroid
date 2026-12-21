@@ -13,7 +13,8 @@ import (
 // and that the defaults set no budget, and never that a file sets none. With
 // a file that sets nothing a rule reads, they name the file. A file --config
 // names is named by its path in both. A report in a job reads the base
-// branch's file and keeps its sentence.
+// branch's file, and says so of that branch: on the pull request that adds
+// the file, the branch holds none yet.
 func TestAnOfflineVerdictSaysWhetherTheFileIsThere(t *testing.T) {
 	const (
 		budget = " Set `policy.run_budget_usd` to hold each run to a budget."
@@ -42,7 +43,8 @@ func TestAnOfflineVerdictSaysWhetherTheFileIsThere(t *testing.T) {
 	}{
 		"a preview with no file":           {absent, true, none},
 		"a preview of a file with no rule": {found, true, unset},
-		"a job with no file on the base":   {absent, false, "No rule applied: `costroid.yml` on the base branch sets no budget and no limit." + budget},
+		"a job with no file on the base":   {absent, false, "No rule applied: there is no `costroid.yml` on the base branch, and the defaults set no budget and no limit." + budget},
+		"a job with a file with no rule":   {found, false, "No rule applied: `costroid.yml` on the base branch sets no budget and no limit." + budget},
 	} {
 		check.input.Preview = check.preview
 		body, err := Comment(check.input)

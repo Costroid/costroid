@@ -15,7 +15,7 @@ import (
 const defaultInstallHosts = "github.com, release-assets.githubusercontent.com and tuf-repo-cdn.sigstore.dev"
 
 // mirrorDocs is the page that installs with no outbound access.
-const mirrorDocs = "https://docs.costroid.com/mirror says how to install with no outbound access"
+const mirrorDocs = "https://docs.costroid.com/mirror shows how to use a mirror where a network blocks them"
 
 // mirrorNamed is one place a file installs Costroid, and the mirror it names
 // there, or none.
@@ -57,21 +57,17 @@ func installHostsLine(flows []workflow, templates []gitlabTemplate, gitlab bool)
 	}
 	if len(named) == 0 {
 		if gitlab {
-			verb := "sets"
-			if len(unnamed) > 1 {
-				verb = "set"
-			}
-			return []finding{ok("a default install of Costroid reaches %s, and %s %s no COSTROID_MIRROR, nor does doctor read the CI/CD variables, where it can be set: %s", defaultInstallHosts, joinNames(unnamed), verb, mirrorDocs)}
+			return []finding{ok("installing Costroid downloads from %s, unless a CI/CD variable sets COSTROID_MIRROR, which doctor cannot read: %s", defaultInstallHosts, mirrorDocs)}
 		}
-		return []finding{ok("a default install of Costroid reaches %s, and no step of Costroid's action names a mirror: %s", defaultInstallHosts, mirrorDocs)}
+		return []finding{ok("installing Costroid downloads from %s: %s", defaultInstallHosts, mirrorDocs)}
 	}
-	line := fmt.Sprintf("a default install of Costroid reaches %s; %s", defaultInstallHosts, strings.Join(named, ", "))
+	line := strings.Join(named, ", ")
 	switch len(unnamed) {
 	case 0:
 	case 1:
-		line += ", and " + unnamed[0] + " names none"
+		line += ", and " + unnamed[0] + " names none, so it downloads from " + defaultInstallHosts
 	default:
-		line += ", and " + joinNames(unnamed) + " name none"
+		line += ", and " + joinNames(unnamed) + " name none, so they download from " + defaultInstallHosts
 	}
 	return []finding{ok("%s", line)}
 }

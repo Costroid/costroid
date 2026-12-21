@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -120,16 +122,38 @@ func TestVersionWarnsOfEachPriceThatEnded(t *testing.T) {
 	}
 }
 
-// TestDoctorWarnsOfEachPriceThatEnded runs doctor on a repository with
-// nothing to fix, on a day on each side of each end in catalog 0.4.6. Each
-// model whose every price ended by the day is a warn line under the binary's
-// own, never a fail, so doctor still exits 0.
+// nameModels adds a workflow that names each model to the repository.
+func nameModels(t *testing.T, root string, models ...string) {
+	t.Helper()
+	workflow := "on: workflow_dispatch\njobs:\n"
+	for index, model := range models {
+		workflow += fmt.Sprintf("  job%d:\n    runs-on: ubuntu-24.04\n    env:\n      ANTHROPIC_MODEL: %s\n    steps:\n      - run: make\n", index, model)
+	}
+	writeFile(t, filepath.Join(root, workflowDir, "models.yml"), workflow)
+}
+
+// endedModel is the model an ended line names.
+var endedModel = regexp.MustCompile(`price for (\S+) on `)
+
+// TestDoctorWarnsOfEachPriceThatEnded runs doctor on a day on each side of
+// each end in catalog 0.4.6, in a repository with nothing to fix. Where the
+// workflows name the models, each whose every price ended by the day is a
+// warn line under the binary's own, never a fail, so doctor still exits 0.
+// Where they name none, one ok line counts them in place of the warnings.
 func TestDoctorWarnsOfEachPriceThatEnded(t *testing.T) {
 	if catalogdata.Version != "0.4.6" {
 		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", catalogdata.Version)
 	}
 	clearCI(t)
-	root := initialized(t, "github")
+	root, silent := initialized(t, "github"), initialized(t, "github")
+	var models []string
+	for _, lines := range endedOn {
+		for _, line := range lines {
+			models = append(models, endedModel.FindStringSubmatch(line)[1])
+		}
+	}
+	slices.Sort(models)
+	nameModels(t, root, slices.Compact(models)...)
 	for day, lines := range endedOn {
 		host := ghHost("ANTHROPIC_API_KEY\n", "").host()
 		host.now = func() time.Time { return onDay(t, day) }
@@ -149,6 +173,20 @@ func TestDoctorWarnsOfEachPriceThatEnded(t *testing.T) {
 		}
 		if count := strings.Count(stdout.String(), "\nwarn: "); count != len(lines) || strings.Contains(stdout.String(), "fail: ") {
 			t.Errorf("%s: %d warn lines, want %d and no fail:\n%s", day, count, len(lines), stdout.String())
+		}
+
+		want := map[int]string{
+			0: "",
+			1: "ok: 1 price of catalog 0.4.6 ended, for a model no workflow here names: costroid version --verbose names it",
+		}[min(len(lines), 2)]
+		if len(lines) > 1 {
+			want = fmt.Sprintf("ok: %d prices of catalog 0.4.6 ended, each for a model no workflow here names: costroid version --verbose names them", len(lines))
+		}
+		stdout.Reset()
+		code = doctor(context.Background(), silent, releaseBuild, host, nil, &stdout, &stderr)
+		second := strings.Split(stdout.String(), "\n")[1]
+		if code != 0 || strings.Contains(stdout.String(), "warn: ") || want != "" && second != want || want == "" && strings.Contains(stdout.String(), " ended, ") {
+			t.Errorf("%s, no model named: exit %d, want the line %q and no warning:\n%s", day, code, want, stdout.String())
 		}
 	}
 }
@@ -196,6 +234,7 @@ func TestDoctorAndVersionNameALapsedTier(t *testing.T) {
 
 	clearCI(t)
 	root := initialized(t, "github")
+	nameModels(t, root, "gemini-4-argon")
 	line := "warn: " + argonContributorLapsed + ": " + endedFix
 	doctorOn := func(on string, args ...string) (int, string) {
 		host := ghHost("ANTHROPIC_API_KEY\n", "").host()
@@ -240,6 +279,34 @@ func TestDoctorAndVersionNameALapsedTier(t *testing.T) {
 		}
 		if len(rows) != 1 {
 			t.Errorf("docs/troubleshooting.md quotes %d price lines that %q fills, want one: %q", len(rows), printed, rows)
+		}
+	}
+}
+
+// TestDoctorReadsAnEndedModelByItsStatedName names the ended model as
+// OpenCode does, by its provider and its name, and by the name of a gateway
+// that prices.models states. A name stated as another model is not warned of.
+func TestDoctorReadsAnEndedModelByItsStatedName(t *testing.T) {
+	clearCI(t)
+	for name, test := range map[string]struct {
+		model, config string
+		warned        bool
+	}{
+		"provider and model": {"google/gemini-4-argon", "", true},
+		"a gateway's name":   {"team-argon", "prices:\n  models:\n    - name: team-argon\n      price_as: google/gemini-4-argon\n", true},
+		"another model":      {"gemini-4-argon", "prices:\n  models:\n    - name: gemini-4-argon\n      price_as: google/gemini-3.8-flash\n", false},
+	} {
+		root := initialized(t, "github")
+		nameModels(t, root, test.model)
+		if test.config != "" {
+			writeFile(t, filepath.Join(root, configFile), test.config)
+		}
+		host := ghHost("ANTHROPIC_API_KEY\n", "").host()
+		host.now = func() time.Time { return onDay(t, "2026-12-15") }
+		var stdout, stderr bytes.Buffer
+		doctor(context.Background(), root, releaseBuild, host, nil, &stdout, &stderr)
+		if strings.Contains(stdout.String(), "warn: "+argonContributorLapsed) != test.warned {
+			t.Errorf("%s: want the warning %t:\n%s%s", name, test.warned, stdout.String(), stderr.String())
 		}
 	}
 }

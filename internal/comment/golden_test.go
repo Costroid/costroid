@@ -340,6 +340,9 @@ func goldenStates(t *testing.T) map[string]Input {
 	for _, reason := range []Reason{NoRowsFile, NotAFile, UnreadRowsFile, ForkNoRows} {
 		states["no-figures-"+string(reason)] = noFigures(Unreadable, reason)
 	}
+	app := noFigures(Unreadable, NoRowsFile)
+	app.AppRefused = ".github/workflows/claude-code-review.yml"
+	states["no-figures-"+string(NoRowsFile)+"-app"] = app
 	invalid := noFigures(Unreadable, InvalidRow)
 	invalid.ReasonLine = 3
 	states["no-figures-"+string(InvalidRow)] = invalid

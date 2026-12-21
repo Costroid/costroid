@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/config"
@@ -67,6 +68,51 @@ func modelLines(root string, flows []workflow) ([]finding, error) {
 		}
 		lines = append(lines, warn(fmt.Sprintf("%s names the model %s, which no sheet of catalog %s prices and no entry of prices.models in %s names, so its requests are priced at the sheet's fallback",
 			model.path, model.name, pinned.Version(), configFile), fix))
+	}
+	return lines, nil
+}
+
+// endedLines warn of each price of the embedded catalog that ended by at's day
+// for a model a workflow names, by its own name or by what prices.models says
+// it is. The others are one ok line that counts them: doctor cannot see the
+// model an agent picks when no workflow names one, and a team can do nothing
+// about the price of a model it does not run.
+func endedLines(root string, flows []workflow, at time.Time) ([]finding, error) {
+	pinned, err := catalog.Load()
+	if err != nil {
+		return nil, err
+	}
+	all := pinned.Ended(at)
+	if len(all) == 0 {
+		return nil, nil
+	}
+	named := workflowModels(flows)
+	var names catalog.Names
+	if len(named) > 0 {
+		if names, err = repositoryNames(root, pinned); err != nil {
+			return nil, err
+		}
+	}
+	var lines []finding
+	others := 0
+	for _, ended := range all {
+		if !slices.ContainsFunc(named, func(model workflowModel) bool {
+			if target, stated := names.PriceAs(model.name); stated {
+				return target.Provider == ended.Provider && target.Model == ended.Model
+			}
+			return model.name == ended.Model || model.name == ended.Provider+"/"+ended.Model
+		}) {
+			others++
+			continue
+		}
+		lines = append(lines, endedLine(pinned.Version(), ended))
+	}
+	switch others {
+	case 0:
+	case 1:
+		lines = append(lines, ok("1 price of catalog %s ended, for a model no workflow here names: costroid version --verbose names it", pinned.Version()))
+	default:
+		lines = append(lines, ok("%d prices of catalog %s ended, each for a model no workflow here names: costroid version --verbose names them", others, pinned.Version()))
 	}
 	return lines, nil
 }

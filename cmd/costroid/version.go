@@ -210,10 +210,15 @@ func endedPrices(at time.Time) ([]finding, error) {
 	}
 	var lines []finding
 	for _, ended := range pinned.Ended(at) {
-		lines = append(lines, warn(endedFact(pinned.Version(), ended),
-			"install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price"))
+		lines = append(lines, endedLine(pinned.Version(), ended))
 	}
 	return lines, nil
+}
+
+// endedLine is the warn line for one model or service tier that ended.
+func endedLine(version string, ended catalog.Ended) finding {
+	return warn(endedFact(version, ended),
+		"install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price")
 }
 
 // endedFact says what ended, on which day, and what prices it since.

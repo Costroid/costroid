@@ -458,7 +458,7 @@ func TestWhatAReviewerNeedsStaysAboveTheFold(t *testing.T) {
 		"neutral-withheld":           {"Amounts are off on this public repository"},
 		"withheld-unsettled":         {"Amounts are withheld, because"},
 		"no-figures-fork_no_rows":    {"No figure (fork_no_rows): this pull request comes from a fork, and its workflow run left no rows."},
-		"no-figures-agent_skipped":   {"No agent run: the workflow skipped the agent's job", "The recipes skip the agent's job for a first-time contributor"},
+		"no-figures-agent_skipped":   {"No agent run: the workflow skipped the agent's job", "until a maintainer adds the label `costroid-agent`."},
 		"reconciliation":             {"Last reconciliation of `apikey_02Example`: 2026-11-05, a token class missed"},
 		"subscription":               {"| USD 0.0302309, subscription |", "This run signed in on a subscription: list-equivalent, no provider report to reconcile."},
 		"gh-aw-stated-credits":       {"gh-aw stated 7.47 AI credits for this run."},
