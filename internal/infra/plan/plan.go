@@ -447,6 +447,28 @@ func (o Object) Get(path string) (Value, error) {
 	return Value{State: Known, Raw: value, Sensitive: marked(sensitive)}, nil
 }
 
+// With answers the attributes with one top-level attribute set to a text the
+// plan then knows and does not mark sensitive. The object itself is not
+// changed.
+func (o Object) With(name, text string) Object {
+	set := func(side, to any) any {
+		attributes, isMap := side.(map[string]any)
+		if !isMap && side != nil {
+			// One mark that covers the whole resource stays as it is.
+			return side
+		}
+		copied := make(map[string]any, len(attributes)+1)
+		maps.Copy(copied, attributes)
+		if to == nil {
+			delete(copied, name)
+		} else {
+			copied[name] = to
+		}
+		return copied
+	}
+	return Object{value: set(o.value, text), unknown: set(o.unknown, nil), sensitive: set(o.sensitive, nil)}
+}
+
 // marked says a sensitivity mark covers the value or any part of it.
 func marked(mark any) bool {
 	switch m := mark.(type) {

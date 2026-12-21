@@ -50,6 +50,18 @@
 // price list states in quantity tiers. The
 // tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
+//
+// remedies names, for a kind of waste, the one setting that ends it: the
+// waste's pattern, the components that are its cost, the attribute to
+// change and, as a CEL text, the value to give it. An empty text says no
+// value ends the cost. first_later(table, prefix) reads a table of moments:
+// of the keys that start with the prefix it answers the rest of the one whose
+// moment comes first after at(), or "" when none does, as the oldest major
+// version still in standard support.
+//
+// bill_id is a CEL text over the resource's attributes before the change: the
+// id the provider writes for the resource on the bill, FOCUS's ResourceId. A
+// rule with off states why it answers nothing yet.
 package mapping
 
 import (
@@ -136,10 +148,40 @@ type Mapping struct {
 	// NotPriced names the parts of the type's cost the file does not price.
 	NotPriced  []NotPriced `yaml:"not_priced"`
 	Components []Component `yaml:"components"`
+	// Remedies are the settings that end a kind of waste, by name.
+	Remedies map[string]Remedy `yaml:"remedies"`
+	// BillID, when set, is the id the bill writes for the resource.
+	BillID *BillID `yaml:"bill_id"`
 
 	file     string
 	location cel.Program
 	tables   map[string]ref.Val
+}
+
+// Remedy is one setting that ends one kind of waste.
+type Remedy struct {
+	// Pattern is the waste's name, as AWS RDS Extended Support.
+	Pattern string `yaml:"pattern"`
+	// Parts are the components the waste's cost is: a resource with none of
+	// them has nothing to remedy.
+	Parts []string `yaml:"parts"`
+	// Setting is the top-level text attribute to change.
+	Setting string `yaml:"setting"`
+	// Value, a CEL text, is the value to give it, empty when none ends the
+	// cost.
+	Value string `yaml:"value"`
+
+	value cel.Program
+}
+
+// BillID is how the bill names a resource.
+type BillID struct {
+	// Value, a CEL text, reads the resource's attributes before the change.
+	Value string `yaml:"value"`
+	// Off, when set, says why the rule answers nothing yet.
+	Off string `yaml:"off"`
+
+	value cel.Program
 }
 
 // Inherit names the resource an attribute comes from: the one of Type that
@@ -341,11 +383,13 @@ type schemaFile struct {
 }
 
 var (
-	nameText   = regexp.MustCompile(`^[a-z][a-z0-9 ]{0,39}$`)
-	usageName  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
-	indexes    = regexp.MustCompile(`\[[0-9]+\]`)
-	classNames = []string{"ondemand"}
-	unitKinds  = []string{"number", "text"}
+	nameText = regexp.MustCompile(`^[a-z][a-z0-9 ]{0,39}$`)
+	// patternText is the characters a report may state a pattern in.
+	patternText = regexp.MustCompile(`^[A-Za-z0-9 .,:;()'=_/+?-]{1,128}$`)
+	usageName   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+	indexes     = regexp.MustCompile(`\[[0-9]+\]`)
+	classNames  = []string{"ondemand"}
+	unitKinds   = []string{"number", "text"}
 )
 
 // Load reads every mapping under dir of files: each provider's directory
@@ -624,6 +668,29 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 		// A later component's sku_attr may read this one's price.
 		declared = append(declared, c.Name)
 	}
+	for _, name := range slices.Sorted(maps.Keys(m.Remedies)) {
+		remedy := m.Remedies[name]
+		switch {
+		case !usageName.MatchString(name) || !patternText.MatchString(remedy.Pattern) || len(remedy.Parts) == 0:
+			return nil, fail("remedy %q needs a name in lower-case words joined by _, the pattern it remedies and the parts that are its cost", name)
+		case resource.Paths[remedy.Setting] != "string" || strings.ContainsAny(remedy.Setting, ".["):
+			return nil, fail("remedy %s changes %q, which is no top-level text attribute of %s", name, remedy.Setting, m.Type)
+		}
+		for _, part := range remedy.Parts {
+			if !names[part] {
+				return nil, fail("remedy %s ends the part %q, and no component has that name", name, part)
+			}
+		}
+		if remedy.value, err = compile(env, remedy.Value, cel.StringType); err != nil {
+			return nil, fail("remedy %s, value: %v", name, err)
+		}
+		m.Remedies[name] = remedy
+	}
+	if m.BillID != nil {
+		if m.BillID.value, err = compile(env, m.BillID.Value, cel.StringType); err != nil {
+			return nil, fail("bill_id: %v", err)
+		}
+	}
 	return m, nil
 }
 
@@ -673,8 +740,12 @@ const (
 	tableFunction = "table"
 	tableOf       = "table_of"
 	atFunction    = "at"
-	usageNumber   = "usage_number"
-	usageText     = "usage_text"
+	// first_later(table, prefix) is, of the table's keys that start with the
+	// prefix, the rest of the one whose moment comes first after at().
+	firstLaterFunction = "first_later"
+	firstLaterOf       = "first_later_of"
+	usageNumber        = "usage_number"
+	usageText          = "usage_text"
 	// location's own steps: whether the plan knows the zone, whether the
 	// prices hold a Local Zone of the region, and the place a zone is
 	// priced in.
@@ -803,6 +874,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
+			cel.GlobalMacro(firstLaterFunction, 2, firstLaterMacro(tables)),
 		),
 		cel.Function(refText,
 			cel.Overload("ref_attr_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
@@ -833,6 +905,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("sku_attr_number_component_column", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(tableOf,
 			cel.Overload("table_of_name", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.StringType), cel.LateFunctionBinding())),
+		cel.Function(firstLaterOf,
+			cel.Overload("first_later_of_table_prefix", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(atFunction,
 			cel.Overload("at", nil, cel.TimestampType, cel.LateFunctionBinding())),
 		cel.Function(subnetsKnown,
@@ -985,6 +1059,44 @@ func tableMacro(tables map[string]Table) cel.MacroFactory {
 		}
 		return eh.NewCall(tableOf, args...), nil
 	}
+}
+
+// firstLaterMacro checks that the file states the table first_later(table,
+// prefix) names and that every value of it is a moment, so a reading never
+// meets one that is not.
+func firstLaterMacro(tables map[string]Table) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		name, err := literal(eh, firstLaterFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		table, ok := tables[name]
+		if !ok {
+			return nil, eh.NewError(args[0].ID(), "the file states no table "+name)
+		}
+		for _, key := range slices.Sorted(maps.Keys(table.Values)) {
+			if _, err := time.Parse(time.RFC3339, table.Values[key]); err != nil {
+				return nil, eh.NewError(args[0].ID(), fmt.Sprintf("%s of the table %s is no moment: write it as 2026-03-01T00:00:00Z", key, name))
+			}
+		}
+		return eh.NewCall(firstLaterOf, args...), nil
+	}
+}
+
+// firstLater answers the key of the moment that comes first after at, among
+// the keys that start with the prefix, without the prefix. Two keys of one
+// moment answer the lesser, so the answer never depends on the map's order.
+func firstLater(table Table, prefix string, at time.Time) string {
+	var first string
+	var when time.Time
+	for _, key := range slices.Sorted(maps.Keys(table.Values)) {
+		rest, ok := strings.CutPrefix(key, prefix)
+		moment, err := time.Parse(time.RFC3339, table.Values[key])
+		if ok && err == nil && moment.After(at) && (first == "" || moment.Before(when)) {
+			first, when = rest, moment
+		}
+	}
+	return first
 }
 
 // subnetsMacro turns location_of_subnets(path, ...) into reads of the zone
@@ -1541,6 +1653,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		},
 		tableOf: func(_ string, args ...ref.Val) ref.Val {
 			return e.m.tables[string(args[0].(types.String))]
+		},
+		firstLaterOf: func(_ string, args ...ref.Val) ref.Val {
+			return types.String(firstLater(e.m.Tables[string(args[0].(types.String))], string(args[1].(types.String)), e.in.At))
 		},
 		zonesCount: func(_ string, args ...ref.Val) ref.Val {
 			if e.in.Subnets == nil {
@@ -2142,6 +2257,56 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 		out = append(out, u)
 	}
 	return out, nil
+}
+
+// RemedyValue answers the value the named remedy gives its setting for one
+// resource, or why it names none: a value the plan does not know or marks
+// sensitive, which the answer would tell, or no value that ends the cost.
+func (m *Mapping) RemedyValue(name string, in Input) (value, why string, err error) {
+	remedy, ok := m.Remedies[name]
+	if !ok {
+		return "", "", fmt.Errorf("%s names no remedy %s", m.file, name)
+	}
+	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
+}
+
+// BillIDOf answers the id the bill writes for one resource, or why there is
+// none. In holds the resource's attributes before the change.
+func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
+	switch {
+	case m.BillID == nil:
+		return "", "no rule gives the id the bill writes for " + m.Type, nil
+	case m.BillID.Off != "":
+		return "", m.BillID.Off, nil
+	}
+	return m.text(m.BillID.value, in, "the plan states an empty id")
+}
+
+// text runs a program that answers a text a report may state. It answers why
+// there is none when the plan does not know a value the program reads or
+// marks one sensitive, and empty when the text is.
+func (m *Mapping) text(program cel.Program, in Input, empty string) (text, why string, err error) {
+	e := &evaluation{in: in, m: m}
+	vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+	if err != nil {
+		return "", "", err
+	}
+	out, _, err := program.Eval(vars)
+	switch {
+	case e.sensitive:
+		return "", "the plan marks a value it depends on sensitive", nil
+	case e.failed != "":
+		return "", e.failed, nil
+	case e.notSet != "":
+		return "", e.notSet + " is not set in the usage file", nil
+	case err != nil:
+		return "", fmt.Sprintf("the mapping %s could not evaluate it: %v", m.file, err), nil
+	}
+	answer, _ := out.(types.String)
+	if answer == "" {
+		return "", empty, nil
+	}
+	return string(answer), "", nil
 }
 
 func keysOf(m map[string]cel.Program) func(func(string) bool) {
