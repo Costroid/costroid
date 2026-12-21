@@ -283,7 +283,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_eks_node_group", "aws_launch_template", "aws_rds_cluster",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_eks_node_group", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
@@ -336,7 +336,7 @@ var chosenByNothing = map[string]bool{"aws_s3_bucket": true, "azurerm_nat_gatewa
 // refer to them, both of which the plan tells though it knows no value. A
 // value the configuration sets and the plan does not know leaves the part
 // unpriced: the unknowns goldens hold each type to that.
-var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true}
+var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

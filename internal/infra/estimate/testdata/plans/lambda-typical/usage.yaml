@@ -1,0 +1,20 @@
+version: 1
+resources:
+  aws_lambda_function.hook:
+    requests: 1234567
+    average_duration_ms: 133
+  aws_lambda_function.resize:
+    requests: 3000000
+    average_duration_ms: 420
+  aws_lambda_function.stream:
+    requests: 8000000000
+    average_duration_ms: 1000
+  aws_lambda_function.scan:
+    requests: 5000000000
+    average_duration_ms: 1000
+  aws_lambda_function.api:
+    requests: 0
+    average_duration_ms: 0
+  aws_lambda_provisioned_concurrency_config.live:
+    requests: 40000000
+    average_duration_ms: 80

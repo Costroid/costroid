@@ -352,6 +352,38 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 	}
 }
 
+// TestReferencedFollowsTheSameAttributeOfAResourceBetween reads the function
+// a provisioned concurrency is for when it names it through the function's
+// alias, as the provider's own example does: the alias's function_name is
+// the function's. Another attribute of the alias, and an alias of a function
+// the plan does not hold, name none.
+func TestReferencedFollowsTheSameAttributeOfAResourceBetween(t *testing.T) {
+	p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [
+ {"address": "aws_lambda_function.api", "mode": "managed", "type": "aws_lambda_function", "name": "api", "change": {"actions": ["create"], "after": {"memory_size": 512}}},
+ {"address": "aws_lambda_alias.live", "mode": "managed", "type": "aws_lambda_alias", "name": "live", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_alias.elsewhere", "mode": "managed", "type": "aws_lambda_alias", "name": "elsewhere", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.live", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "live", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.other", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "other", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.elsewhere", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "elsewhere", "change": {"actions": ["create"], "after": {}}}
+], "configuration": {"root_module": {"resources": [
+ {"address": "aws_lambda_function.api", "expressions": {"function_name": {"constant_value": "api"}}},
+ {"address": "aws_lambda_alias.live", "expressions": {"function_name": {"references": ["aws_lambda_function.api.arn", "aws_lambda_function.api"]}, "name": {"constant_value": "live"}}},
+ {"address": "aws_lambda_alias.elsewhere", "expressions": {"function_name": {"constant_value": "made-elsewhere"}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.live", "expressions": {"function_name": {"references": ["aws_lambda_alias.live.function_name", "aws_lambda_alias.live"]}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.other", "expressions": {"function_name": {"references": ["aws_lambda_alias.live.name", "aws_lambda_alias.live"]}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.elsewhere", "expressions": {"function_name": {"references": ["aws_lambda_alias.elsewhere.function_name", "aws_lambda_alias.elsewhere"]}}}
+]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"live": true, "other": false, "elsewhere": false} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "aws_lambda_provisioned_concurrency_config."+name })
+		if _, ok := p.Referenced(p.Resources[i], "function_name", "aws_lambda_function"); ok != want {
+			t.Errorf("%s: resolved %t, want %t", name, ok, want)
+		}
+	}
+}
+
 // TestConfiguredTellsWhatTheConfigurationSets reads the attributes each
 // resource's configuration sets, known or not, and follows references to
 // another resource's configuration and, hop by hop, to its subnets.

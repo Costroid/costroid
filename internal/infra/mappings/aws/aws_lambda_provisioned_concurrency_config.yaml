@@ -1,0 +1,60 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambda_provisioned_concurrency_config
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the groups of the hours of provisioned concurrency and of the duration run on it, on x86_64 and on Arm
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: the concurrency is billed for as long as it is configured, used or not
+    quote: "Provisioned Concurrency is calculated from the time you enable it on your function until it is disabled"
+  - url: https://docs.aws.amazon.com/lambda/latest/api/API_CreateFunction.html
+    retrieved: 2026-12-21
+    for: a function that states no architecture runs on x86_64
+    quote: "The default value is `x86_64`."
+location: region()
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The runs in a month that the provisioned concurrency serves. Those above it are stated on the function.
+  average_duration_ms:
+    kind: number
+    unit: milliseconds
+    description: How long such a run is billed for on average, in whole milliseconds.
+components:
+  - name: provisioned concurrency
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    where:
+      Group: '"AWS-Lambda-Provisioned-Concurrency" + ((ref_state("function_name", "aws_lambda_function", "architectures") != "unset" && "arm64" in ref_attr("function_name", "aws_lambda_function", "architectures")) ? "-ARM" : "")'
+      Region Code: region()
+    quantity: '(attr("provisioned_concurrent_executions") * ref_attr("function_name", "aws_lambda_function", "memory_size") * month_hours() * 3600 + 1023) / 1024'
+  - name: requests
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: Requests
+    where:
+      Group: '"AWS-Lambda-Requests" + ((ref_state("function_name", "aws_lambda_function", "architectures") != "unset" && "arm64" in ref_attr("function_name", "aws_lambda_function", "architectures")) ? "-ARM" : "")'
+      Region Code: region()
+    quantity: 'usage("requests")'
+  - name: duration
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    where:
+      Group: '"AWS-Lambda-Duration-Provisioned" + ((ref_state("function_name", "aws_lambda_function", "architectures") != "unset" && "arm64" in ref_attr("function_name", "aws_lambda_function", "architectures")) ? "-ARM" : "")'
+      Region Code: region()
+    quantity: '(usage("requests") * usage("average_duration_ms") * ref_attr("function_name", "aws_lambda_function", "memory_size") + 1023999) / 1024000'
