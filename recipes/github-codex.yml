@@ -45,7 +45,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install Codex
-        run: npm install --global @openai/codex@0.164.0-alpha.11.1
+        # npm runs no install script: Codex needs none.
+        run: npm install --global --ignore-scripts @openai/codex@0.164.0-alpha.11.1
       - name: Write the pull request's diff
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

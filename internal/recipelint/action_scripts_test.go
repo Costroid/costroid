@@ -392,15 +392,20 @@ func (s *shell) runBare(script string, env ...string) (int, string) {
 	return command.ProcessState.ExitCode(), output.String()
 }
 
-// stubNpm installs an agent stub that reports the version npm was asked for.
+// stubNpm installs an agent stub that reports the version npm was asked for,
+// and a node that records the script it was asked to run. npm root names the
+// stub's own directory of global packages.
 func (s *shell) stubNpm() {
 	s.t.Helper()
-	s.stub("npm", `printf '%s\n' "$@" > "`+s.root+`/npm"
-version=${3##*@}
+	s.stub("npm", `if [[ $1 == root ]]; then echo "`+s.root+`/lib/node_modules"; exit 0; fi
+printf '%s\n' "$@" > "`+s.root+`/npm"
+package=${@: -1}
+version=${package##*@}
 name=claude
-case $3 in @openai/codex@*) name=codex ;; esac
+case $package in @openai/codex@*) name=codex ;; esac
 printf '#!/usr/bin/env bash\necho "%s"\n' "$version" > "`+s.bin+`/$name"
 chmod +x "`+s.bin+`/$name"`)
+	s.stub("node", `printf '%s\n' "$@" > "`+s.root+`/node"`)
 	s.stub("costroid", `printf '%s\n' "$@" > "`+s.root+`/argv"`)
 }
 
@@ -417,17 +422,22 @@ func skipWhereAnAgentIsInstalled(t *testing.T) {
 	}
 }
 
+// TestRunAgentInstallsTheAgentAtItsVersionWhenItIsAbsent installs an agent
+// the runner lacks, at the recipes' version or the one asked for, with npm
+// running no install script. Claude Code's own script, which places its
+// native binary, is then run by its path; Codex needs none.
 func TestRunAgentInstallsTheAgentAtItsVersionWhenItIsAbsent(t *testing.T) {
 	skipWhereAnAgentIsInstalled(t)
+	claudeScript := "/lib/node_modules/@anthropic-ai/claude-code/install.cjs\n"
 	for name, check := range map[string]struct {
-		env  []string
-		want string
+		env        []string
+		want, node string
 	}{
-		"claude at the recipes' version": {nil, "install\n--global\n@anthropic-ai/claude-code@2.1.316\n"},
-		"claude at the version asked":    {[]string{"COSTROID_AGENT_VERSION=2.1.400"}, "install\n--global\n@anthropic-ai/claude-code@2.1.400\n"},
+		"claude at the recipes' version": {nil, "install\n--global\n--ignore-scripts\n@anthropic-ai/claude-code@2.1.316\n", claudeScript},
+		"claude at the version asked":    {[]string{"COSTROID_AGENT_VERSION=2.1.400"}, "install\n--global\n--ignore-scripts\n@anthropic-ai/claude-code@2.1.400\n", claudeScript},
 		"codex at the recipes' version": {
 			[]string{"COSTROID_AGENT=codex", "COSTROID_MINIMUM_AGENT_VERSION=0.164.0-alpha.11.1"},
-			"install\n--global\n@openai/codex@0.164.0-alpha.11.1\n",
+			"install\n--global\n--ignore-scripts\n@openai/codex@0.164.0-alpha.11.1\n", "",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -439,6 +449,10 @@ func TestRunAgentInstallsTheAgentAtItsVersionWhenItIsAbsent(t *testing.T) {
 			}
 			if got := read(t, filepath.Join(s.root, "npm")); got != check.want {
 				t.Fatalf("npm argv:\n%s\nwant:\n%s", got, check.want)
+			}
+			ran, _ := os.ReadFile(filepath.Join(s.root, "node"))
+			if want := strings.ReplaceAll(check.node, "/lib/", s.root+"/lib/"); string(ran) != want {
+				t.Fatalf("node ran %q, want %q", ran, want)
 			}
 			if _, err := os.Stat(filepath.Join(s.root, "argv")); err != nil {
 				t.Fatal("the agent did not run after its install")

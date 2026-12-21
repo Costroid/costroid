@@ -422,11 +422,23 @@ func TestGitLabJobsRunTheAgentUnderTheBudget(t *testing.T) {
 		t.Run(job, func(t *testing.T) {
 			s := newShell(t)
 			s.stubAgents()
-			s.stub("npm", "exit 0")
+			s.stub("npm", `if [ "$1" = root ]; then echo /global; exit 0; fi
+printf '%s\n' "$@" > "`+s.root+`/npm"`)
+			s.stub("node", `printf '%s\n' "$@" > "`+s.root+`/node"`)
 			s.stub("git", "exit 0")
 			env := []string{"MINIMUM_AGENT_VERSION=" + floor, "COSTROID_BUDGET_USD=5", "COSTROID_PROMPT=Read the diff."}
 			if code, output := s.gitlabScript(job, env...); code != 0 {
 				t.Fatalf("exit %d: %s", code, output)
+			}
+			// npm runs no install script. Claude Code's own places its native
+			// binary, and is run by its path; Codex needs none.
+			if npm := read(t, filepath.Join(s.root, "npm")); !strings.HasPrefix(npm, "install\n--global\n--ignore-scripts\n") {
+				t.Errorf("npm ran with:\n%s", npm)
+			}
+			ran, _ := os.ReadFile(filepath.Join(s.root, "node"))
+			want := map[string]string{"costroid:claude": "/global/@anthropic-ai/claude-code/install.cjs\n", "costroid:codex": ""}[job]
+			if string(ran) != want {
+				t.Errorf("node ran %q, want %q", ran, want)
 			}
 			argv := read(t, filepath.Join(s.root, "argv"))
 			if !strings.Contains(argv, "--budget-usd\n5\n--out\ncostroid-rows.jsonl\n--\n") || !strings.HasSuffix(argv, "\nRead the diff.\n") {

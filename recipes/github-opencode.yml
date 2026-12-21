@@ -47,7 +47,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install OpenCode
-        run: npm install --global opencode-ai@1.19.4
+        # npm runs no install script. OpenCode's own, which places its native
+        # binary, is run by its path.
+        run: |
+          npm install --global --ignore-scripts opencode-ai@1.19.4
+          node "$(npm root --global)/opencode-ai/postinstall.mjs"
       - name: Install costroid
         uses: Costroid/costroid/action@29118a8b07775c07c253860ab3e69c2e945eda7c # v1.0.0-alpha.48
         with:

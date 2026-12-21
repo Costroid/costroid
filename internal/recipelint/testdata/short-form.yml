@@ -67,8 +67,11 @@ jobs:
           ./scripts/estimate-infrastructure >"$RUNNER_TEMP/infrastructure.csv"
       - name: Install Claude Code
         id: install
+        # npm runs no install script. Claude Code's own, which places its
+        # native binary, is run by its path.
         run: |
-          npm install --global @anthropic-ai/claude-code@2.1.316
+          npm install --global --ignore-scripts @anthropic-ai/claude-code@2.1.316
+          node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
           echo "path=$(command -v claude)" >>"$GITHUB_OUTPUT"
       - name: Review with Claude
         id: claude
