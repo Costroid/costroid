@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_application_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Application%20Gateway%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick a v2 gateway's fixed and capacity unit prices, read from the API
+    quote: 'productName "Application Gateway Standard v2", "Application Gateway WAF v2" and "Application Gateway Basic v2"; meterName "Standard Fixed Cost", "Standard Capacity Units", "Basic Fixed Cost" and "Basic Capacity Units"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/understanding-pricing.md
+    retrieved: 2026-12-21
+    for: a v2 gateway pays its fixed price every hour, whatever its instances
+    quote: "The fixed costs of running a Standard_V2 (or WAF_V2) are the same per hour, regardless of the number of instances running within the same Azure region."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/understanding-pricing.md
+    retrieved: 2026-12-21
+    for: each instance of a manual count or of the autoscale minimum reserves 10 capacity units, billed whatever the traffic, and units used above them are billed too
+    quote: "The manually set scale for instance count and the minimum instance count in autoscale config reserves 10 capacity units/instance. These reserved capacity units are billed as long as the application gateway is active regardless of the actual resource consumption. If actual consumption crosses the 10 capacity units/instance threshold, additional capacity units are billed under the variable component."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/understanding-pricing.md
+    retrieved: 2026-12-21
+    for: the units billed are the higher of those used and those reserved
+    quote: "Total capacity units are calculated based on the higher of the capacity units by utilization or by instance count."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/application-gateway-autoscaling-zone-redundant.md
+    retrieved: 2026-12-21
+    for: a Basic gateway has no instance count that reserves capacity units, so it pays only for the units it uses
+    quote: "These scaling modes don’t apply for Application Gateway Basic."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/v1-retirement.md
+    retrieved: 2026-12-21
+    for: a v1 gateway is retired, and one made before may still be in the state
+    quote: "Application Gateway V1 retired on April 28, 2026, and Microsoft no longer supports V1 resources."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  capacity_units:
+    kind: number
+    unit: capacity units
+    description: The capacity units the gateway uses in an average hour of the month. Azure bills the higher of these and the 10 it reserves for each instance of the count or the autoscale minimum. A Basic gateway reserves none.
+not_priced:
+  - name: v1 gateway
+    when: '!(attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"])'
+    reason: Microsoft retired Application Gateway v1 on 28 April 2026; a v1 gateway made before then may still be in the state, and Costroid does not price it.
+  - name: data transfer
+    reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: fixed hours
+    service: Application Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"]'
+    where:
+      productName: '{"Standard_v2": "Application Gateway Standard v2", "WAF_v2": "Application Gateway WAF v2", "Basic": "Application Gateway Basic v2"}[attr("sku[0].name")]'
+      meterName: '(attr("sku[0].name") == "Basic" ? "Basic" : "Standard") + " Fixed Cost"'
+    quantity: month_hours()
+  - name: capacity units
+    service: Application Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"]'
+    where:
+      productName: '{"Standard_v2": "Application Gateway Standard v2", "WAF_v2": "Application Gateway WAF v2", "Basic": "Application Gateway Basic v2"}[attr("sku[0].name")]'
+      meterName: '(attr("sku[0].name") == "Basic" ? "Basic" : "Standard") + " Capacity Units"'
+    quantity: 'cel.bind(r, attr("sku[0].name") == "Basic" ? 0 : 10 * (attr("autoscale_configuration", []).size() > 0 ? attr("autoscale_configuration[0].min_capacity") : attr("sku[0].capacity")), r > 0 ? month_hours() * math.greatest(r, usage("capacity_units", r, "the gateway reserves 10 capacity units for each instance; units used above them are not counted until the usage file gives capacity_units")) : month_hours() * usage("capacity_units"))'

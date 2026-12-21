@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_application_gateway.shop:
+    capacity_units: 35
+  azurerm_application_gateway.api:
+    capacity_units: 4
+  azurerm_application_gateway.admin:
+    capacity_units: 3
