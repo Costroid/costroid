@@ -175,6 +175,7 @@ echo '`+pathMark+`' >> "$STUB_ROOT/urls"`)
 fi
 printf '%s\n' "$@" > "$STUB_ROOT/cosign"
 echo '`+pathMark+`' >> "$STUB_ROOT/urls"
+if [ -n "$STUB_COSIGN_SAYS" ]; then echo "$STUB_COSIGN_SAYS" >&2; fi
 exit ${STUB_COSIGN_EXIT:-0}`)
 	}
 	system := filepath.Join(r.root, "system")
@@ -314,6 +315,9 @@ func TestInstallScriptChecksTheSums(t *testing.T) {
 	}{
 		{name: "a signature cosign refuses", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, env: []string{"STUB_COSIGN_EXIT=1"},
 			cause: "costroid: the signature on SHA256SUMS of v" + installVersion + " does not verify, so nothing was installed", fetched: pathMark},
+		{name: "a cosign that cannot read Sigstore's trusted root", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"},
+			env:   []string{"STUB_COSIGN_EXIT=1", "STUB_COSIGN_SAYS=Error: trusted root is required when using new bundle format"},
+			cause: "costroid: cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v" + installVersion + " was not checked and nothing was installed", fetched: pathMark},
 		{name: "a binary off its line", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, swap: "a swapped binary",
 			cause: "costroid: costroid-linux-amd64 does not match its line in the signed SHA256SUMS of v" + installVersion + ", so nothing was installed", fetched: releaseBase + "costroid-linux-amd64"},
 		{name: "sums with no line for this machine", run: installRun{script: stamped, machine: "x86_64", cosign: "v3.0.6"}, sums: otherLine,

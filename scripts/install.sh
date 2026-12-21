@@ -175,11 +175,22 @@ if [ -n "$mirror" ]; then
     fail "trusted_root.json from $release/ is not the Sigstore trusted root whose SHA-256 this script holds, so nothing was installed"
   set -- --trusted-root "$scratch/trusted_root.json"
 fi
-"$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
+verified=yes
+said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "$@" \
   --certificate-identity "$repository/.github/workflows/release.yml@refs/tags/v$version" \
   --certificate-oidc-issuer "$issuer" \
-  --certificate-github-workflow-sha "$commit" "$scratch/SHA256SUMS" >&2 ||
+  --certificate-github-workflow-sha "$commit" "$scratch/SHA256SUMS" 2>&1) || verified=
+if [ -n "$said" ]; then printf '%s\n' "$said" >&2; fi
+if [ -z "$verified" ]; then
+  # Without Sigstore's trusted root cosign checks nothing, so the release is
+  # not at fault: a network that blocks Sigstore's host reads so.
+  case $mirror:$said in
+    :*"trusted root is required"*)
+      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v$version was not checked and nothing was installed: let this machine reach that host, or install from a mirror as $repository/blob/main/docs/mirror.md shows"
+      ;;
+  esac
   fail "the signature on SHA256SUMS of v$version does not verify, so nothing was installed"
+fi
 
 expected=$(awk -v name="$binary" '$2 == name { print $1 }' "$scratch/SHA256SUMS")
 [ -n "$expected" ] || fail "SHA256SUMS of v$version holds no line for $binary"
