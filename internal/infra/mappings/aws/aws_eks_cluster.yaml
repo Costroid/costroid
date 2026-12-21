@@ -44,6 +44,34 @@ sources:
     retrieved: 2026-12-15
     for: the tiers a control plane scales to
     quote: "standard | tier-xl | tier-2xl | tier-4xl | tier-8xl"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the hourly price of managing an instance of each type under EKS Auto Mode, by InstanceType
+    sha256: b6281952b74242b2afac2228c1eb12093e60662aacde7ff338f1273a895d8203
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the attribute names and values that pick an Auto Mode instance's own hourly price
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/eks/pricing/
+    retrieved: 2026-12-21
+    for: Auto Mode is billed for each instance it runs, by its type
+    quote: "EKS Auto Mode charges a management fee that varies based on the EC2 instance type launched"
+  - url: https://aws.amazon.com/eks/pricing/
+    retrieved: 2026-12-21
+    for: the instance itself is billed too
+    quote: "The EKS Auto Mode prices below are in addition to the Amazon EC2 instance price"
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/automode.html
+    retrieved: 2026-12-21
+    for: Auto Mode's instances run Bottlerocket, a Linux
+    quote: "The nodes use variants of Bottlerocket AMIs that are optimized to run containers."
+usage:
+  auto_mode_instances:
+    kind: number
+    unit: instances
+    description: The On-Demand instances EKS Auto Mode runs on average in a month.
+  auto_mode_instance_type:
+    kind: text
+    description: The type of the instances EKS Auto Mode runs, such as m7i.large.
 tables:
   standard_support_ends:
     description: The moment each Kubernetes version's standard support ends on Amazon EKS, in UTC.
@@ -71,8 +99,11 @@ not_priced:
     when: 'attr("version", "latest") in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[attr("version", "latest")])) > 0'
     reason: The version's extended support has ended, and AWS upgrades such a cluster to a version it supports, whose fee the plan does not state.
   - name: auto mode
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") == ""'
+    reason: EKS Auto Mode is billed for each instance it launches and manages, which the plan does not name. The usage file's auto_mode_instance_type and auto_mode_instances price them.
+  - name: auto mode volumes
     when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false)'
-    reason: EKS Auto Mode is billed for each instance it launches and manages, which the plan does not name.
+    reason: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
   - name: hybrid nodes
     when: attr("remote_network_config", []).size() > 0
     reason: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state.
@@ -121,3 +152,29 @@ components:
     where_ends:
       usageType: '"AmazonEKS-Local-Outposts-Hours:perCluster"'
     quantity: month_hours()
+  - name: auto mode instances
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != ""'
+    where:
+      Instance Type: usage("auto_mode_instance_type")
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: month_hours() * usage("auto_mode_instances")
+  - name: auto mode management
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != ""'
+    where:
+      operation: '"EKSAutoUsage"'
+      EKSProductType: '"AutoMode"'
+      InstanceType: usage("auto_mode_instance_type")
+    quantity: month_hours() * usage("auto_mode_instances")

@@ -1,0 +1,10 @@
+version: 1
+resources:
+  aws_eks_node_group.general:
+    node_volume_type: gp3
+    public_ipv4_addresses: 3
+  aws_eks_node_group.windows:
+    node_volume_type: gp2
+  aws_eks_cluster.auto:
+    auto_mode_instances: 4
+    auto_mode_instance_type: m7g.large

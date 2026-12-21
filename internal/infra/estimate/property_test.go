@@ -232,19 +232,19 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // Subnets, subnet groups and resource groups, which tell a resource's zone or
 // region and cost nothing, are in both. A cluster and its instances, whose
 // price reads the cluster's storage, stay in one half together, as do an Auto
-// Scaling group and its launch template, whose instance type it reads, a read
-// replica and its source, whose engine it reads, an Azure cluster and its
-// node pools, whose region they read, a load balancer and its rules and
-// gateway chains, which it counts, a storage account and its shares, and a
-// SQL server and its databases and pools, whose region and settings they
-// read, and a scale set, VM or App Service plan and the autoscale settings
-// and disk attachments that refer to it. Google's forwarding rules, which are
-// priced by their place among the plan's rules, stay together with the
-// addresses and VMs whose use of an address prices it, as do a node group and
-// its template, a GKE cluster and its node pools, an instance group and its
-// template, and a NAT gateway and the addresses it counts. In a plan with an
-// Elastic IP address, so do AWS's instances, NAT gateways and load balancers,
-// whose use of the address prices it.
+// Scaling group or an EKS node group and its launch template, whose instance
+// type it reads, a read replica and its source, whose engine it reads, an
+// Azure cluster and its node pools, whose region they read, a load balancer
+// and its rules and gateway chains, which it counts, a storage account and
+// its shares, and a SQL server and its databases and pools, whose region and
+// settings they read, and a scale set, VM or App Service plan and the
+// autoscale settings and disk attachments that refer to it. Google's
+// forwarding rules, which are priced by their place among the plan's rules,
+// stay together with the addresses and VMs whose use of an address prices it,
+// as do a node group and its template, a GKE cluster and its node pools, an
+// instance group and its template, and a NAT gateway and the addresses it
+// counts. In a plan with an Elastic IP address, so do AWS's instances, NAT
+// gateways and load balancers, whose use of the address prices it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -283,7 +283,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_launch_template", "aws_rds_cluster",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_eks_node_group", "aws_launch_template", "aws_rds_cluster",
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
