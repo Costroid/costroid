@@ -1,16 +1,19 @@
-month 2026-12, 744 hours; before 0, after 23076.2975
+month 2026-12, 744 hours; before 0, after 23085.2255
 aws_elb.legacy
   after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data processed: 250 GB x 0.009 USD = 2.25 USD, ELBSKU0113.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 250, from the usage file's aws_elb.legacy
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
 aws_lb.api
   after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after capacity units: 372.5 LCU-Hours x 0.007 USD = 2.6075 USD, ELBSKU0104.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 372.5, from the usage file's aws_lb.api
   after reserved capacity units: 4092000 LCU-Hours x 0.0056 USD = 22915.2 USD, ELBSKU0105.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
 aws_lb.edge
   after hours: 744 Hours x 0.033 USD = 24.552 USD, ISTSKU0200.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   after capacity units: 1488 LCU-Hours x 0.011 USD = 16.368 USD, ISTSKU0201.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: capacity_unit_hours is 1488, from the usage file's aws_lb
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit Hours
   left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
 aws_lb.inspect
   after hours: 1488 Hours x 0.015 USD = 22.32 USD, ELBSKU0106.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -19,6 +22,7 @@ aws_lb.inspect
 aws_lb.web
   after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after capacity units: 1488 LCU-Hours x 0.01 USD = 14.88 USD, ELBSKU0101.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 1488, from the usage file's aws_lb
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
 aws_subnet.edge
   unsupported: no mapping prices aws_subnet of hashicorp/aws yet

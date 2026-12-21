@@ -20,12 +20,32 @@ sources:
     retrieved: 2026-12-15
     for: a Classic Load Balancer is billed by the hour and by the gigabytes it processes
     quote: "for each GB of data transferred through your load balancer"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: a load balancer that does not say it is internal faces the internet
+    quote: "The default is an Internet-facing load balancer."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: the nodes of one that faces the internet have public addresses
+    quote: "The nodes of an Internet-facing load balancer have public IP addresses."
 location: location_of_subnets("subnets")
 usage:
   data_processed_gb:
     kind: number
     unit: GB
     description: The gigabytes the load balancer processes in a month.
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses an internet-facing Classic Load Balancer has on average in a month. It has at least one in each of its zones, and more as it scales.
 not_priced:
   - name: data transfer
     reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
@@ -50,3 +70,14 @@ components:
     where_ends:
       usageType: '"DataProcessing-Bytes"'
     quantity: usage("data_processed_gb")
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '(configured("internal") ? !attr("internal") : true)'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * usage("public_ipv4_addresses")'

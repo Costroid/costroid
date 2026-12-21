@@ -1,0 +1,78 @@
+month 2026-12, 744 hours; before 0, after 681.222
+aws_eip.edge
+  after idle address: 744 Hours x 0.0045 USD = 3.348 USD, VPCSKU0101.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+aws_eip.fixed
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip.mail
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip.nat
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip.regional[0]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip.regional[1]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip.vpn
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_eip_association.vpn
+  unsupported: no mapping prices aws_eip_association of hashicorp/aws yet
+aws_elb.legacy
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 10 GB x 0.009 USD = 0.09 USD, ELBSKU0113.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 10, from the usage file's aws_elb.legacy
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_elb.legacy
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_instance.bastion
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  after public ipv4 address: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_instance.mail
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_instance.vpn
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_instance.web
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  after public ipv4 address: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_instance.worker
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_lb.fixed
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity units: 744 LCU-Hours x 0.007 USD = 5.208 USD, ELBSKU0104.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 744, from the usage file's aws_lb
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_lb.internal
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity units: 744 LCU-Hours x 0.01 USD = 7.44 USD, ELBSKU0101.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 744, from the usage file's aws_lb
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_lb.tcp
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity units: 744 LCU-Hours x 0.007 USD = 5.208 USD, ELBSKU0104.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 744, from the usage file's aws_lb
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_lb.web
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity units: 744 LCU-Hours x 0.01 USD = 7.44 USD, ELBSKU0101.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 744, from the usage file's aws_lb
+  after public ipv4 addresses: 2232 Hours x 0.006 USD = 13.392 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 3, from the usage file's aws_lb.web
+  left out data transfer: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_nat_gateway.egress
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_nat_gateway.regional
+  after zone hours: 1488 Hours x 0.045 USD = 66.96 USD, EUC1SKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out regional data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+aws_subnet.edge
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.private
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.public[0]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.public[1]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet

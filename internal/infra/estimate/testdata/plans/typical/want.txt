@@ -1,14 +1,14 @@
-month 2026-12, 744 hours; before 0, after 379.06
+month 2026-12, 744 hours; before 0, after 383.524
 aws_ebs_volume.data
   after storage: 100 GB-Months x 0.125 USD = 12.5 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after io2 iops: 4000 IOPS-Months x 0.065 USD = 260 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_eip.nat
-  unsupported: no mapping prices aws_eip of hashicorp/aws yet
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_instance.web
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system is Linux, from the usage file's aws_instance.web, tenancy defaulted to default
   after root volume: 30 GB-Months x 0.08 USD = 2.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out data transfer: Data transfer depends on traffic the plan does not state.
-  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
 aws_nat_gateway.main
   after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB

@@ -32,6 +32,26 @@ sources:
     retrieved: 2026-12-15
     for: a gateway load balancer's hours are billed for each Availability Zone it is in, as the page's Gateway Load Balancer example adds its hourly charge once for each zone; the application and network load balancers' examples bill one hourly charge for each load balancer
     quote: "per Availability Zone, the total Gateway Load Balancer costs are"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: a load balancer that does not say it is internal faces the internet
+    quote: "The default is an Internet-facing load balancer."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: the nodes of one that faces the internet have public addresses
+    quote: "The nodes of an Internet-facing load balancer have public IP addresses."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html
+    retrieved: 2026-12-21
+    for: a network load balancer has one public IPv4 address for each subnet, its own or an Elastic IP address, which the aws_eip prices
+    quote: "you can specify an Elastic IP address for each subnet. If you don't, Elastic Load Balancing allocates a public IPv4 address for the subnet"
 location: location_of_subnets("subnets", "subnet_mapping[].subnet_id")
 usage:
   capacity_unit_hours:
@@ -42,6 +62,10 @@ usage:
     kind: number
     unit: zones
     description: The Availability Zones of a gateway load balancer whose subnets the plan does not tell, each billed its own hours.
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses an internet-facing load balancer has on average in a month. An application load balancer has at least one in each of its zones, and more as it scales. A network one has one in each zone, and this is read only when the plan does not tell its subnets.
 not_priced:
   - name: data transfer
     reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
@@ -77,3 +101,14 @@ components:
     where_ends:
       usageType: '"ReservedLCUUsage"'
     quantity: month_hours() * attr("minimum_load_balancer_capacity[0].capacity_units")
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("load_balancer_type", "application") != "gateway" && (configured("internal") ? !attr("internal") : true) && !configured("customer_owned_ipv4_pool") && (configured("ip_address_type") ? attr("ip_address_type") : "ipv4") != "dualstack-without-public-ipv4" && ref_count("subnet_mapping[].allocation_id", "aws_eip") == 0'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * (attr("load_balancer_type", "application") == "network" && zones_of_subnets("subnets", "subnet_mapping[].subnet_id") > 0 ? zones_of_subnets("subnets", "subnet_mapping[].subnet_id") : usage("public_ipv4_addresses"))'

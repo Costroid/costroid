@@ -106,8 +106,8 @@ func TestRefCountCountsTheResourcesAnAttributeNames(t *testing.T) {
 }
 
 // TestReferredByCountsTheItemsOfAList loads referred_by over a list of
-// texts, as a NAT gateway's nat_ips, and refuses one over a list inside a
-// block or over an attribute that is no list.
+// texts, as a NAT gateway's nat_ips, and refuses one over an attribute that
+// is no list, in a block or not.
 func TestReferredByCountsTheItemsOfAList(t *testing.T) {
 	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'referred_by("example_pool", "disks[]", 0)'`)
 	parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,

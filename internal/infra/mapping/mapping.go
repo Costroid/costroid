@@ -1333,9 +1333,10 @@ func referredByMacro(schema schemaFile, function, call string) cel.MacroFactory 
 			return nil, err
 		}
 		// A path that ends in [] is a list of texts, each of which may refer
-		// to a resource, as a NAT gateway's nat_ips.
+		// to a resource, as a NAT gateway's nat_ips, or a list inside a
+		// block, as availability_zone_address[].allocation_ids[].
 		list, isList := strings.CutSuffix(path, "[]")
-		if !(resource.Paths[path] == "string" || isList && !strings.ContainsAny(list, ".[") && resource.Paths[list] == "list") {
+		if !(resource.Paths[path] == "string" || isList && resource.Paths[list] == "list") {
 			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
 		}
 		return eh.NewCall(call, args...), nil

@@ -259,7 +259,9 @@ func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
 	for _, match := range regexp.MustCompile(`costroid: reading (.+?), `).FindAllStringSubmatch(stderr, -1) {
 		files = append(files, match[1])
 	}
-	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
+	// Two services of one region are read at once, so in either order.
+	slices.Sort(files)
+	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	storage := slices.IndexFunc(retail.Requests, func(r string) bool { return strings.Contains(r, "Storage") })
@@ -384,7 +386,8 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	for _, match := range read {
 		files = append(files, match[1])
 	}
-	if want := []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1"}; !slices.Equal(files, want) {
+	slices.Sort(files)
+	if want := []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	estimates := map[string]string{}

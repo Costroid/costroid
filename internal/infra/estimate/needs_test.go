@@ -92,9 +92,11 @@ func readGolden(t *testing.T, dir string) (*plan.Plan, *usage.File) {
 // TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames reads the groups
 // two plans need. The load balancers of lb-typical need Elastic Load
 // Balancing in Frankfurt and, for the one on a subnet in Istanbul, there.
-// The minimal plan's instance states no zone, so it needs EC2 in Frankfurt
-// and the region's Local Zones, which tell whether its zone could change
-// its price. A subnet of the plan in Istanbul needs EC2 there by name.
+// Balancers that face the internet need VPC's price of a public address too.
+// The minimal plan's instance states no zone, so it needs EC2, and VPC for
+// the public address it may have, in Frankfurt and the region's Local Zones,
+// which tell whether its zone could change its price. A subnet of the plan
+// in Istanbul needs both there by name.
 func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	f := newFixture(t)
 	needs := func(p *plan.Plan, file *usage.File) []string {
@@ -114,7 +116,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 		return got
 	}
 	p, file := readGolden(t, filepath.Join("testdata", "plans", "lb-typical"))
-	if got, want := needs(p, file), []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("lb-typical needs %q, want %q", got, want)
 	}
 	_, unmapped, err := Needs(p, f.mappings, file, estimatetest.At)
@@ -124,7 +126,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 
 	minimal := readDocument(t, filepath.Join("testdata", "plans", "minimal"))
 	p, file = readGolden(t, filepath.Join("testdata", "plans", "minimal"))
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonVPC eu-central-1 and its Local Zones"}; !slices.Equal(got, want) {
 		t.Errorf("minimal needs %q, want %q", got, want)
 	}
 	var edge map[string]any
@@ -140,7 +142,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1-ist-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1 and its Local Zones", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("minimal with a subnet in Istanbul needs %q, want %q", got, want)
 	}
 }
