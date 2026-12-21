@@ -129,6 +129,10 @@ type Result struct {
 	Report      adapter.Report
 	Rows        int
 	ListTotal   decimal.Decimal
+	// FallbackModels are the models the catalog's fallback tier priced, in the
+	// order the rows first name them. The tier is the sheet's highest price, so
+	// the total can read several times too high.
+	FallbackModels []FallbackModel
 	// Reason is set when the run wrote no rows.
 	Reason reason.Reason
 	// AgentError is the class of error the agent ended in, empty when it
@@ -449,6 +453,7 @@ func (o Options) record(result *Result, builder rowBuilder, report adapter.Repor
 	}
 	result.Rows = len(rows)
 	result.ListTotal = listTotal(rows)
+	result.FallbackModels = fallbackModels(rows)
 	result.RowsSHA256 = rowsDigest(rows)
 	result.RowsFileSHA256 = hex.EncodeToString(written.Sum(nil))
 	return nil

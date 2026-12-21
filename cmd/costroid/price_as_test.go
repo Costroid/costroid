@@ -17,6 +17,7 @@ import (
 	"github.com/Costroid/costroid/internal/comment"
 	"github.com/Costroid/costroid/internal/config"
 	"github.com/Costroid/costroid/internal/policy"
+	"github.com/Costroid/costroid/internal/run"
 	"github.com/Costroid/costroid/internal/scm/scmtest"
 )
 
@@ -555,5 +556,64 @@ func TestAReportThatCannotHoldItsRowsSaysSoInTheComment(t *testing.T) {
 	}
 	if verdict.Conclusion != policy.Neutral {
 		t.Errorf("the verdict concludes %s", verdict.Conclusion)
+	}
+}
+
+// TestIngestRunWarnsOfAModelTheFallbackPriced holds that the job's log says a
+// figure rests on the sheet's highest price, names the model, and says nothing
+// of it once prices.models names the model it is priced as.
+func TestIngestRunWarnsOfAModelTheFallbackPriced(t *testing.T) {
+	clearCI(t)
+	data, err := os.ReadFile(recordedExecution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned, err := loadedCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	warning := "costroid: warning: catalog " + pinned.Version() + " holds no price for " + renamedModel + " in a tier and token class it used, so the sheet's highest price priced it"
+	execution := filepath.Join(t.TempDir(), "claude-execution-output.json")
+	if err := os.WriteFile(execution, bytes.ReplaceAll(data, []byte(`"claude-opus-5-5"`), []byte(`"`+renamedModel+`"`)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(t.TempDir())
+	run := func(quiet ...string) string {
+		t.Helper()
+		code, _, stderr := execute(t, append([]string{"ingest-run", "--from", "execution-file=" + execution, "--out", "rows.jsonl"}, quiet...)...)
+		if code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		return stderr
+	}
+	for _, said := range []string{run(), run("--quiet")} {
+		if strings.Count(said, warning) != 1 {
+			t.Errorf("want one line %q, got:\n%s", warning, said)
+		}
+	}
+	stated := "prices:\n  models:\n    - name: " + renamedModel + "\n      price_as: anthropic/claude-opus-5-5\n"
+	if err := os.WriteFile(configFile, []byte(stated), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if said := run(); strings.Contains(said, "highest price") {
+		t.Errorf("a model priced as another still warns:\n%s", said)
+	}
+	// The shape a reader writes first: names as keys. It prices nothing.
+	if err := os.WriteFile(configFile, []byte("prices:\n  models:\n    "+renamedModel+": claude-opus-5-5\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if said, want := run(), "costroid: warning: costroid.yml: prices.models is not applied: /prices/models: must be a list of entries, each with a name and a price_as"; !strings.Contains(said, want) {
+		t.Errorf("want %q, got:\n%s", want, said)
+	}
+}
+
+// TestAnEndedPriceWarnsWithItsDay holds that a price that ended reads as that
+// in the job's log, and never as a name to state under prices.models.
+func TestAnEndedPriceWarnsWithItsDay(t *testing.T) {
+	var said strings.Builder
+	warnFallback(&said, "0.1.0", run.FallbackModel{Name: "gpt-5.6-sol", EndedOn: "2026-12-01"})
+	want := "costroid: warning: catalog 0.1.0's price for gpt-5.6-sol ended on 2026-12-01, so the sheet's highest price priced it and the cost can read several times too high: install the newest release\n"
+	if said.String() != want {
+		t.Errorf("got %q, want %q", said.String(), want)
 	}
 }

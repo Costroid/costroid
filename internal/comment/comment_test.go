@@ -59,6 +59,14 @@ func fallbackFields() rowFields {
 	return fields
 }
 
+// secondFallbackFields is a row of the same model that another fallback row
+// priced.
+func secondFallbackFields() rowFields {
+	fields := fallbackFields()
+	fields.priceID = "openai:fallback:cache_read"
+	return fields
+}
+
 // endedFields is a row of a model whose price the catalog states until a day
 // before the request, priced by the fallback row the way the run writes it.
 func endedFields(model, on string) rowFields {
@@ -1346,12 +1354,15 @@ func TestAnEndedPriceIsNamedWithTheDayItEnded(t *testing.T) {
 		figures int
 	}{
 		{"one model whose price ended, beside one the catalog does not name", []rowFields{endedFields("gpt-5.6-sol", "2026-12-01"), fallbackFields(), sampleFields()}, []string{
-			"Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it. " +
-				"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-12-01 for `gpt-5.6-sol`, so `openai:fallback:output` priced it.",
+			"Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold. " +
+				"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-12-01 for `gpt-5.6-sol`, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold.",
 		}, `"gpt-5.6-sol",` + "\n" + `      "gpt-9-preview"`, 2},
 		{"three models whose prices ended on two days", []rowFields{endedFields("gpt-5.6-sol", "2026-12-01"), endedFields("gemini-4-argon", "2026-12-01"), endedFields("gpt-5.5-terra", "2026-11-22")}, []string{
-			"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-11-22 for `gpt-5.5-terra`, and on 2026-12-01 for `gemini-4-argon`, `gpt-5.6-sol`, so `openai:fallback:output` priced them.",
+			"Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-11-22 for `gpt-5.5-terra`, and on 2026-12-01 for `gemini-4-argon`, `gpt-5.6-sol`, so the sheet's highest price, `openai:fallback:output`, priced them and can overstate the cost severalfold.",
 		}, `"gemini-4-argon",`, 3},
+		{"two fallback prices", []rowFields{fallbackFields(), secondFallbackFields()}, []string{
+			"Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest prices, `openai:fallback:cache_read`, `openai:fallback:output`, priced it and can overstate the cost severalfold.",
+		}, `"gpt-9-preview"`, 2},
 	}
 	for _, tc := range cases {
 		ledger := ledgerOf(t, tc.rows...)
@@ -1381,7 +1392,7 @@ func TestAFallbackPricedFigureIsMarkedAndExplainedInTheOpen(t *testing.T) {
 	if len(ledger.Figures) != 1 || ledger.Figures[0].FallbackRows != 1 {
 		t.Fatalf("figures = %+v", ledger.Figures)
 	}
-	sentence := "Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it."
+	sentence := "Fallback price: `gpt-9-preview` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold."
 	marks := map[Amounts]string{AmountsShown: "| USD 180.10, fallback price |", AmountsOff: "| Measured, fallback price |"}
 	for amounts, mark := range marks {
 		input := Input{Ledger: ledger, State: Reported, HeadSHA: sampleHead, Amounts: amounts}
@@ -1417,7 +1428,7 @@ func TestTheFallbackSentenceCountsEveryModel(t *testing.T) {
 		rows = append(rows, fields)
 	}
 	body := visiblePart(commentOf(t, Input{Ledger: ledgerOf(t, rows...), State: Reported, Amounts: AmountsShown}))
-	if !strings.Contains(body, "`model-09` and 2 more are not in catalog `0.1.0`") || !strings.Contains(body, "priced them.") {
+	if !strings.Contains(body, "`model-09` and 2 more are not in catalog `0.1.0`") || !strings.Contains(body, "priced them and can") {
 		t.Errorf("the sentence drops a count:\n%s", body)
 	}
 }

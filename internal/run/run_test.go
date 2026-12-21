@@ -1139,6 +1139,15 @@ func TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure(t *testing.T) {
 			t.Errorf("%s on %s: the row says the sheet does not name a model it prices until 2026-12-01: %q", tc.model, tc.on.Format(time.DateOnly), row.ChargeDescription)
 		}
 	}
+	rows, err := builder.rows(adapter.Report{CostBasis: focus.ListEquivalent, CostSource: "agent_stream", Requests: []adapter.Request{
+		turn("promoted", lastDay), turn("unknown", ended), turn("promoted", ended), turn("unknown", ended.Add(time.Hour)),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := fallbackModels(rows), []FallbackModel{{Name: "unknown"}, {Name: "promoted", EndedOn: "2026-12-01"}}; !slices.Equal(got, want) {
+		t.Errorf("the fallback priced %v, want %v", got, want)
+	}
 }
 
 func TestACodexCacheWriteReadsCacheWrite30mWithTheAssumedTag(t *testing.T) {

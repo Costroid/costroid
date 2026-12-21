@@ -16,7 +16,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 600.10 at list (Measured), USD 595.10 and 1000000 tokens over the cap.
 
-Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-12-01 for `gpt-5.6-sol`, so `openai:fallback:output` priced it.
+Fallback price: in catalog `0.1.0`, the price for the tier and token class used ended on 2026-12-01 for `gpt-5.6-sol`, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold.
 
 <details>
 <summary>Policy, agents, models and catalog</summary>

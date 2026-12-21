@@ -369,3 +369,25 @@ func listTotal(rows []focus.Row) decimal.Decimal {
 	}
 	return total
 }
+
+// FallbackModel is a model with tokens the catalog's fallback tier priced.
+type FallbackModel struct {
+	Name string
+	// EndedOn is the day the catalog's own price ended, empty when the catalog
+	// states none for the model, tier and class.
+	EndedOn string
+}
+
+// fallbackModels are the models the rows name whose tokens the fallback tier
+// priced, each once for each reason, in the rows' order.
+func fallbackModels(rows []focus.Row) []FallbackModel {
+	var models []FallbackModel
+	for _, row := range rows {
+		noted, ended := focus.FallbackNoted(row.ChargeDescription)
+		model := FallbackModel{Name: row.Tags[focus.TagModel], EndedOn: ended}
+		if noted && !slices.Contains(models, model) {
+			models = append(models, model)
+		}
+	}
+	return models
+}

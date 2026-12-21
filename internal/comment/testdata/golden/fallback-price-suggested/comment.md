@@ -13,7 +13,7 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 
 Cap: USD 5.00 (the wrapper stops the process at the cap). Cost: USD 180.10 at list (Measured), USD 175.10 and 1000000 tokens over the cap.
 
-Fallback price: `us.openai.gpt-6.1-sol` is not in catalog `0.1.0` for the tier and token class used, so `openai:fallback:output` priced it. If `us.openai.gpt-6.1-sol` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`. It reads as `openai/gpt-6.1-sol`.
+Fallback price: `us.openai.gpt-6.1-sol` is not in catalog `0.1.0` for the tier and token class used, so the sheet's highest price, `openai:fallback:output`, priced it and can overstate the cost severalfold. If `us.openai.gpt-6.1-sol` is a name your gateway or cloud gives a model, say which model it is under [`prices.models`](https://docs.costroid.com/configuration#name-a-model-a-gateway-or-a-cloud-renames) in `costroid.yml`. It reads as `openai/gpt-6.1-sol`.
 
 <details>
 <summary>Policy, agents, models and catalog</summary>
