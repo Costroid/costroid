@@ -17,6 +17,7 @@ import (
 
 	costroid "github.com/Costroid/costroid"
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/configdoc"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
@@ -47,14 +48,17 @@ func Validate(data []byte) ([]Problem, error) {
 	if err != nil {
 		return nil, err
 	}
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
+	root, err := configdoc.Parse(data)
+	if errors.Is(err, configdoc.ErrSeveral) {
+		return []Problem{{Message: err.Error()}}, nil
+	}
+	if err != nil {
 		return []Problem{{Message: "not YAML: " + firstLine(err.Error())}}, nil
 	}
 	literalMergeKeys(&root)
 	var document any
 	if err := root.Decode(&document); err != nil {
-		return []Problem{{Message: "not YAML: " + firstLine(err.Error())}}, nil
+		return decodeProblems(err), nil
 	}
 	if document == nil {
 		return nil, nil
@@ -94,6 +98,21 @@ func Validate(data []byte) ([]Problem, error) {
 		return []Problem{{Message: err.Error()}}, nil
 	}
 	return withForms(problemsOf(schema.Validate(instance)), forms), nil
+}
+
+// decodeProblems names each fault YAML found in a document it could parse, such
+// as a key a mapping states twice, one problem to a fault. The first line of
+// the error YAML gives for them names none.
+func decodeProblems(err error) []Problem {
+	var faults *yaml.TypeError
+	if !errors.As(err, &faults) || len(faults.Errors) == 0 {
+		return []Problem{{Message: "not YAML: " + firstLine(err.Error())}}
+	}
+	problems := make([]Problem, len(faults.Errors))
+	for index, fault := range faults.Errors {
+		problems[index] = Problem{Message: "not YAML: " + firstLine(fault)}
+	}
+	return problems
 }
 
 // literalMergeKeys makes each YAML merge key, <<, a key of that name. The

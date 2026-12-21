@@ -7,6 +7,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/Costroid/costroid/internal/catalog"
+	"github.com/Costroid/costroid/internal/configdoc"
 )
 
 // embedded is the catalog this binary carries, parsed once and only for a
@@ -18,8 +19,8 @@ var embedded = sync.OnceValues(catalog.Load)
 // problems name each entry that is not applied, and why. A file that is not
 // YAML is an error, and a file that states no prices.models states nothing.
 func Names(data []byte, load func() (*catalog.Catalog, error)) (catalog.Names, []Problem, error) {
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
+	root, err := configdoc.Parse(data)
+	if err != nil {
 		return catalog.Names{}, nil, fmt.Errorf("config: parse costroid.yml: %w", err)
 	}
 	entries, problems := priceEntries(&root)

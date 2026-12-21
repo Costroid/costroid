@@ -367,5 +367,5 @@ func budgetResult(t *testing.T, rows string, trust Trust) Result {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return result(t, evaluate(t, Request{Usage: usage, Trust: trust, Config: config(usdBudget500 + "  enforce: true\n")}), RuleInfrastructureBudget)
+	return result(t, evaluate(t, Request{Usage: usage, Trust: trust, Config: config(usdBudget500)}), RuleInfrastructureBudget)
 }

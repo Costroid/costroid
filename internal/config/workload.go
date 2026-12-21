@@ -5,6 +5,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/configdoc"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
@@ -16,8 +17,8 @@ const keyWorkload = "workload"
 // names follows, comes back empty with a problem that never repeats it: it can
 // be a key pasted by mistake. A file that is not YAML is an error.
 func Workload(data []byte) (string, *Problem, error) {
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
+	root, err := configdoc.Parse(data)
+	if err != nil {
 		return "", nil, fmt.Errorf("config: parse costroid.yml: %w", err)
 	}
 	if root.Kind != yaml.DocumentNode || len(root.Content) == 0 {

@@ -9,6 +9,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/configdoc"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -87,8 +88,8 @@ var printableKey = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 // them: the report job's log is where a reader of costroid.yml looks, and a
 // service's log has a form of its own.
 func ParseConfig(data []byte) (Config, []string, error) {
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
+	root, err := configdoc.Parse(data)
+	if err != nil {
 		return Config{}, nil, fmt.Errorf("comment: parse costroid.yml: %w", err)
 	}
 	if root.Kind == yaml.DocumentNode && len(root.Content) > 0 && root.Content[0].Kind != yaml.MappingNode && root.Content[0].Tag != "!!null" {
@@ -97,6 +98,9 @@ func ParseConfig(data []byte) (Config, []string, error) {
 	var warnings []string
 	for _, unread := range unreadKeys(&root) {
 		warnings = append(warnings, fmt.Sprintf("costroid: warning: costroid.yml: %s", unread))
+	}
+	if err := statedOnce(&root); err != nil {
+		return Config{}, warnings, err
 	}
 	showCost, word, err := readSwitch(&root, "show_cost")
 	warnings = append(warnings, word...)
@@ -171,6 +175,22 @@ func readExcept(root *yaml.Node) (except []string, warnings []string, err error)
 		except = append(except, entry.Value)
 	}
 	return except, nil, nil
+}
+
+// statedOnce refuses a file that states comment, or a key under it, twice: the
+// one passed over could be the show_cost that withholds the amounts.
+func statedOnce(root *yaml.Node) error {
+	if len(root.Content) == 0 {
+		return nil
+	}
+	err := configdoc.Once(root.Content[0], "comment")
+	if err == nil {
+		err = configdoc.Once(child(root, "comment"))
+	}
+	if err != nil {
+		return fmt.Errorf("comment: %w", err)
+	}
+	return nil
 }
 
 // readSwitch reads one of the comment's switches, true when absent. A YAML

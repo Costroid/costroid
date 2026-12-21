@@ -785,3 +785,47 @@ func TestValidateNamesTheNearestKey(t *testing.T) {
 		})
 	}
 }
+
+// TestAFileYAMLLeavesPartlyUnreadIsRefusedByEveryReader holds validate and the
+// report's readers to one answer on a file whose budget or whose show_cost
+// stands where a reader of YAML would pass over it: under a section or a key
+// stated twice, or in a second document.
+func TestAFileYAMLLeavesPartlyUnreadIsRefusedByEveryReader(t *testing.T) {
+	const comments, rules, approvals = "comment", "policy", "approval"
+	cases := map[string]struct {
+		body    string
+		refused []string
+		names   string
+	}{
+		"policy stated twice":                {"policy:\n  run_budget_usd: 50\npolicy:\n  run_budget_usd: 5\n", []string{rules}, `line 3: mapping key "policy" already defined at line 1`},
+		"a budget stated twice":              {"policy:\n  run_budget_usd: 5\n  run_budget_usd: 50\n", []string{rules}, `"run_budget_usd" already defined`},
+		"policy_pack stated twice":           {"policy_pack: a.rego\npolicy_pack: b.rego\n", []string{rules}, `"policy_pack" already defined`},
+		"comment stated twice":               {"comment:\n  show_cost: true\ncomment:\n  show_cost: false\n", []string{comments}, `"comment" already defined`},
+		"show_cost stated twice":             {"comment:\n  show_cost: false\n  show_cost: true\n", []string{comments}, `"show_cost" already defined`},
+		"allow_author stated twice":          {"approval:\n  allow_author: false\n  allow_author: true\n", []string{approvals}, `"allow_author" already defined`},
+		"a budget in a second document":      {"comment:\n  show_cost: true\n---\npolicy:\n  run_budget_usd: 5\n", []string{comments, rules, approvals}, "more than one YAML document"},
+		"a budget after an empty document":   {"---\n---\npolicy:\n  run_budget_usd: 5\n", []string{comments, rules, approvals}, "more than one YAML document"},
+		"a second document that is not YAML": {"policy:\n  run_budget_usd: 5\n---\npolicy: [\n", []string{comments, rules, approvals}, "not YAML"},
+		"a closing marker":                   {"policy:\n  run_budget_usd: 5\n---\n", nil, ""},
+		"a list":                             {"- policy\n", []string{comments, rules, approvals}, "want object"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			problems, err := Validate([]byte(tc.body))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if named := fmt.Sprint(problems); (len(problems) > 0) != (tc.names != "") || !strings.Contains(named, tc.names) {
+				t.Errorf("validate names %s, want %q", named, tc.names)
+			}
+			_, _, commentErr := comment.ParseConfig([]byte(tc.body))
+			_, policyErr := policy.ParseSettings([]byte(tc.body))
+			_, approvalErr := policy.ParseApproval([]byte(tc.body))
+			for reader, refusal := range map[string]error{comments: commentErr, rules: policyErr, approvals: approvalErr} {
+				if (refusal != nil) != slices.Contains(tc.refused, reader) {
+					t.Errorf("the %s reader answers %v", reader, refusal)
+				}
+			}
+		})
+	}
+}

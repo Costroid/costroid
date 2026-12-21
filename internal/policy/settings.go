@@ -14,6 +14,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/Costroid/costroid/internal/configdoc"
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/scm"
@@ -110,9 +111,9 @@ func Keys() []string {
 // default. A policy key with no value sets no rule, as an absent one does.
 // Other keys outside policy are not the policy's to judge.
 func ParseSettings(data []byte) (Settings, error) {
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		return Settings{}, fmt.Errorf("policy: parse costroid.yml: %w", err)
+	root, err := readSections(data, "policy", PackKey)
+	if err != nil {
+		return Settings{}, err
 	}
 	pack, err := readPackPath(&root)
 	if err != nil {
@@ -124,6 +125,9 @@ func ParseSettings(data []byte) (Settings, error) {
 	}
 	if mapping.Kind != yaml.MappingNode {
 		return Settings{}, errors.New("policy: policy in costroid.yml is not a mapping")
+	}
+	if err := configdoc.Once(mapping); err != nil {
+		return Settings{}, fmt.Errorf("policy: %w", err)
 	}
 	settings := Settings{Amounts: map[string]decimal.Decimal{}, Pack: pack}
 	for i := 0; i+1 < len(mapping.Content); i += 2 {
@@ -174,6 +178,26 @@ func ParseSettings(data []byte) (Settings, error) {
 		}
 	}
 	return settings, nil
+}
+
+// readSections parses costroid.yml for a reader of the top-level keys named.
+// A file that is not one mapping, or that states one of those keys twice, is
+// refused, so no part of a section is left unread without a word.
+func readSections(data []byte, keys ...string) (yaml.Node, error) {
+	root, err := configdoc.Parse(data)
+	if err != nil {
+		return yaml.Node{}, fmt.Errorf("policy: parse costroid.yml: %w", err)
+	}
+	if len(root.Content) == 0 {
+		return root, nil
+	}
+	if document := root.Content[0]; document.Kind != yaml.MappingNode && document.Tag != "!!null" {
+		return yaml.Node{}, errors.New("policy: costroid.yml is not a mapping")
+	}
+	if err := configdoc.Once(root.Content[0], keys...); err != nil {
+		return yaml.Node{}, fmt.Errorf("policy: %w", err)
+	}
+	return root, nil
 }
 
 func policyMapping(root *yaml.Node) *yaml.Node {
@@ -263,9 +287,9 @@ func ApprovalKeys() []string {
 // who can approve.
 func ParseApproval(data []byte) (ApprovalSettings, error) {
 	settings := ApprovalSettings{ExpiresDays: DefaultApprovalDays}
-	var root yaml.Node
-	if err := yaml.Unmarshal(data, &root); err != nil {
-		return ApprovalSettings{}, fmt.Errorf("policy: parse costroid.yml: %w", err)
+	root, err := readSections(data, "approval")
+	if err != nil {
+		return ApprovalSettings{}, err
 	}
 	mapping := section(&root, "approval")
 	if mapping == nil || mapping.Tag == "!!null" {
@@ -273,6 +297,9 @@ func ParseApproval(data []byte) (ApprovalSettings, error) {
 	}
 	if mapping.Kind != yaml.MappingNode {
 		return ApprovalSettings{}, errors.New("policy: approval in costroid.yml is not a mapping")
+	}
+	if err := configdoc.Once(mapping); err != nil {
+		return ApprovalSettings{}, fmt.Errorf("policy: %w", err)
 	}
 	for i := 0; i+1 < len(mapping.Content); i += 2 {
 		key, value := resolved(mapping.Content[i]).Value, resolved(mapping.Content[i+1])
@@ -674,8 +701,8 @@ func (p Pack) ChangedAtHead(ctx context.Context, files FileReader, config Config
 	if err != nil {
 		return PackUnchanged
 	}
-	var root yaml.Node
-	if !found || yaml.Unmarshal(headConfig, &root) != nil {
+	root, err := readSections(headConfig, PackKey)
+	if !found || err != nil {
 		return PackKeyChanged
 	}
 	if path, err := readPackPath(&root); err != nil || path != p.path {
