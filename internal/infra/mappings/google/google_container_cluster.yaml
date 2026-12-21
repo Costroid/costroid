@@ -44,15 +44,28 @@ sources:
     retrieved: 2026-12-20
     for: sustained use discounts apply to sole-tenant nodes and to GPUs on N1 machines
     quote: 'The vCPUs and memory for sole-tenant nodes ... GPU types that are attached to N1 general-purpose machines.'
+  - url: https://cloud.google.com/kubernetes-engine/pricing
+    retrieved: 2026-12-21
+    for: an Autopilot cluster bills the CPU, memory and ephemeral storage its general-purpose pods request, and pods on Spot or on a compute class at other prices
+    quote: 'In the Pod-based billing model, you are charged in one-second increments for the CPU, memory, and ephemeral storage resources that your running Pods request'
+  - url: https://cloud.google.com/skus/sku-groups/gke-autopilot-pods
+    retrieved: 2026-12-21
+    for: the SKUs of the memory and CPU of Autopilot pods
+    quote: 'Kubernetes Engine "Autopilot Pod Memory Requests (europe-west3)", "Autopilot Pod mCPU Requests (europe-west3)"'
 location: 'cel.bind(l, known("location") ? attr("location", "") : region(), l.split("-").size() == 3 ? l.substring(0, l.lastIndexOf("-")) : l)'
+usage:
+  pod_memory_gb:
+    kind: number
+    unit: GiB
+    description: The memory an Autopilot cluster's general-purpose pods request, on average over the month, in whole GiB.
 not_priced:
   - name: free tier credit
     when: 'attr("enable_autopilot", false) || (known("location") && attr("location", "").split("-").size() == 3)'
     note: true
     reason: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
-  - name: autopilot pods
+  - name: autopilot pod storage and other pods
     when: 'attr("enable_autopilot", false)'
-    reason: An Autopilot cluster bills the vCPU, memory and ephemeral storage its pods request, which depend on workloads the plan does not state, and the unit of those SKUs is not yet checked against the live API. They are not priced.
+    reason: The ephemeral storage Autopilot pods request is not priced. Neither are pods on Spot, on the Balanced, Scale-Out or Performance compute classes or on accelerators, which have prices of their own.
   - name: node pools in the cluster
     when: configured("node_pool")
     reason: A node pool declared inside the cluster is not priced. Declare it as google_container_node_pool to price it.
@@ -97,6 +110,26 @@ components:
     where_starts:
       description: 'attr("enable_autopilot", false) ? "Autopilot Kubernetes Clusters" : (known("location") && attr("location", "").split("-").size() == 3) ? "Zonal Kubernetes Clusters" : "Regional Kubernetes Clusters"'
     quantity: month_hours()
+  - name: autopilot pod memory
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'attr("enable_autopilot", false)'
+    where_starts:
+      description: '"Autopilot Pod Memory Requests ("'
+    unsold: '"Autopilot pods at this price"'
+    quantity: 'month_hours() * usage("pod_memory_gb")'
+  - name: autopilot pod vcpus
+    service: Kubernetes Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("enable_autopilot", false)'
+    where_starts:
+      description: '"Autopilot Pod mCPU Requests ("'
+    left_out: Google's price list names this price by the thousandth of a vCPU and its price page states one by the vCPU, and which of them the figure is for is not yet checked against the live API
+    unsold: '"Autopilot pods at this price"'
   - name: default pool vcpus
     service: Compute Engine
     class: ondemand
