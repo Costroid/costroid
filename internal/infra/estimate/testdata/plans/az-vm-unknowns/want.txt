@@ -1,20 +1,23 @@
 month 2026-12, 744 hours; before 0, after 7.664
 azurerm_linux_virtual_machine.batch
-  unsupported: spot compute: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours; os disk: os_disk[0].disk_size_gb is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: spot compute: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours; os disk: os_disk[0].disk_size_gb is not known until apply, and the mapping gives no default; internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
   left out spot compute: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours
   left out os disk: os_disk[0].disk_size_gb is not known until apply, and the mapping gives no default
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_linux_virtual_machine.sized_later
-  unsupported: compute: size is not known until apply, and the mapping gives no default; ultra disk compatibility: size is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state; ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk
+  unsupported: compute: size is not known until apply, and the mapping gives no default; ultra disk compatibility: size is not known until apply, and the mapping gives no default; internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it; ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk
   left out compute: size is not known until apply, and the mapping gives no default
   left out ultra disk compatibility: size is not known until apply, and the mapping gives no default
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
   left out ephemeral os disk: An ephemeral OS disk is kept on the VM's own storage, and is not priced as a managed disk.
 azurerm_linux_virtual_machine.unsold
   after os disk: 1 Months x 7.664 USD = 7.664 USD, a5bfa12e-99af-49c0-8450-0337941f4b06/DZH0ACE29033/5E0F/E6 LRS Disk/Consumption/0 in westeurope, complete
   left out compute: westeurope sells no VM of size Standard_D2s_v9
   left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_resource_group.later
   unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
 azurerm_resource_group.main

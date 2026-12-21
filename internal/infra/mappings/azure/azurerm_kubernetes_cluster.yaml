@@ -48,8 +48,24 @@ sources:
     retrieved: 2026-12-16
     for: AKS creates one public IP for egress unless the plan names addresses, a prefix or a count
     quote: "By default, one public IP is automatically created in the same resource group as the AKS cluster if no public IP, public IP prefix, or number of IPs is specified."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
+    quote: 'productName "Rtn Preference: MGN", meterName "Standard Data Transfer Out" by 1 GB; productName "Bandwidth - Routing Preference: Internet" beside it'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-overview.md
+    retrieved: 2026-12-21
+    for: the price of data out depends on how it is routed, and over the Microsoft global network it is the ordinary one
+    quote: "Routing via **Microsoft global network** data transfer price is the same as the current internet egress price."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-portal.md
+    retrieved: 2026-12-21
+    for: the Microsoft global network is the default
+    quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data all the cluster's node pools send to the internet in a month, through a load balancer or gateway or not.
   egress_public_ips:
     kind: number
     unit: addresses
@@ -86,8 +102,8 @@ not_priced:
   - name: egress load balancer rules
     when: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer"'
     reason: AKS creates a Standard load balancer with an outbound rule for the cluster's egress, and adds a rule for each Kubernetes service of type LoadBalancer. It is billed by its rules, which the plan does not state, so it is not priced.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 components:
   - name: standard tier
     service: Azure Kubernetes Service
@@ -140,3 +156,13 @@ components:
       productName: '"IP Addresses"'
       meterName: '"Standard IPv4 Static Public IP"'
     quantity: 'month_hours() * usage("egress_public_ips", cel.bind(p, attr("network_profile[0].load_balancer_profile", []), p.size() == 0 ? 1 : attr("network_profile[0].load_balancer_profile[0].managed_outbound_ip_count", 1)), "AKS creates the public IPs of the cluster''s egress, one unless the plan sets a count")'
+  - name: internet data transfer
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Rtn Preference: MGN"'
+      meterName: '"Standard Data Transfer Out"'
+    tier_minimum: "100"
+    quantity: usage("internet_egress_gb")

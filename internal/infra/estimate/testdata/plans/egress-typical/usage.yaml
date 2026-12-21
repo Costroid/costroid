@@ -1,0 +1,21 @@
+version: 1
+resources:
+  google_compute_instance.site:
+    internet_egress_gb: 900
+    internet_egress_to: Americas
+  google_compute_instance.mirror:
+    internet_egress_gb: 1500
+  google_compute_instance.private:
+    internet_egress_gb: 12.5
+    internet_egress_to: Western Europe
+  google_compute_instance.israel:
+    internet_egress_gb: 80
+    internet_egress_to: Western Europe
+  google_compute_region_instance_group_manager.web:
+    internet_egress_gb: 2000
+    internet_egress_to: Western Europe
+  google_compute_region_instance_group_manager.cheap:
+    internet_egress_gb: 600
+  google_container_node_pool.main:
+    internet_egress_gb: 300
+    internet_egress_to: Western Europe

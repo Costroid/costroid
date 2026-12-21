@@ -259,7 +259,7 @@ func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
 	for _, match := range regexp.MustCompile(`costroid: reading (.+?), `).FindAllStringSubmatch(stderr, -1) {
 		files = append(files, match[1])
 	}
-	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
+	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	storage := slices.IndexFunc(retail.Requests, func(r string) bool { return strings.Contains(r, "Storage") })

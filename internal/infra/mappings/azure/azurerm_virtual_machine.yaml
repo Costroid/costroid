@@ -48,8 +48,24 @@ sources:
     retrieved: 2026-12-16
     for: a Linux VM may pay its image publisher's support rate on top of the compute price, and Canonical's Ubuntu images are patched at no extra charge
     quote: "The total charge for running a Linux virtual machine is the support rate (if applicable) plus the Linux compute rate."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
+    quote: 'productName "Rtn Preference: MGN", meterName "Standard Data Transfer Out" by 1 GB; productName "Bandwidth - Routing Preference: Internet" beside it'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-overview.md
+    retrieved: 2026-12-21
+    for: the price of data out depends on how it is routed, and over the Microsoft global network it is the ordinary one
+    quote: "Routing via **Microsoft global network** data transfer price is the same as the current internet egress price."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-portal.md
+    retrieved: 2026-12-21
+    for: the Microsoft global network is the default
+    quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the VM sends to the internet in a month, through a load balancer or gateway or not.
   os_disk_transactions:
     kind: number
     unit: transactions
@@ -90,8 +106,8 @@ not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(attr("storage_data_disk", []).size() == 0 && referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
     reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
   - name: unmanaged os disk
     when: attr("storage_os_disk[0].vhd_uri", "") != ""
     reason: An unmanaged OS disk is a page blob in a storage account, which is not priced yet.
@@ -148,3 +164,13 @@ components:
       skuName: '"Ultra LRS"'
       meterName: '"Ultra LRS Reservation per vCPU Provisioned"'
     quantity: '1 * cel.bind(n, attr("vm_size").split("_")[1], cel.bind(p, n.matches("^[A-Z][0-9]") ? 1 : n.matches("^[A-Z]{2}[0-9]") ? 2 : 3, cel.bind(l, (n.substring(p).matches("^[0-9]{3}") ? 3 : n.substring(p).matches("^[0-9]{2}") ? 2 : 1), n.substring(p + l).startsWith("-") ? cel.bind(q, p + l + 1, int(n.substring(q, q + (n.substring(q).matches("^[0-9]{3}") ? 3 : n.substring(q).matches("^[0-9]{2}") ? 2 : 1)))) : int(n.substring(p, p + l))))) * month_hours()'
+  - name: internet data transfer
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Rtn Preference: MGN"'
+      meterName: '"Standard Data Transfer Out"'
+    tier_minimum: "100"
+    quantity: usage("internet_egress_gb")

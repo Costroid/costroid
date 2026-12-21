@@ -38,7 +38,7 @@ not_priced:
     when: attr("sku", "Basic") == "Basic"
     reason: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it.
   - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+    reason: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 components:
   - name: rules
     service: Load Balancer

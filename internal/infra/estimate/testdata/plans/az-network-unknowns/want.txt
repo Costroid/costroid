@@ -1,16 +1,16 @@
 month 2026-12, 744 hours; before 0, after 51.30624
 azurerm_lb.idle
-  unsupported: data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB; data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_lb.old
-  unsupported: basic load balancer: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: basic load balancer: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it; data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced
   left out basic load balancer: Microsoft retired the Basic load balancer on 30 September 2025, and the price list states no price for it.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_nat_gateway.v2
   after hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.06928 per unit GB
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_public_ip.v6
   unsupported: ipv6 address: The price list read for this estimate states no price for a public IPv6 address
   left out ipv6 address: The price list read for this estimate states no price for a public IPv6 address.

@@ -36,7 +36,24 @@ sources:
     retrieved: 2026-12-20
     for: sustained use discounts apply to sole-tenant nodes and to GPUs on N1 machines
     quote: 'The vCPUs and memory for sole-tenant nodes ... GPU types that are attached to N1 general-purpose machines.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-21
+    for: data out to the internet is priced by its destination on the Premium Tier, the default, from 1 GiB a month, and by its source alone on the Standard Tier, from 200 GiB, each counted over the billing account
+    quote: 'Premium Tier is the default tier for all Google Cloud data transfer. To use Standard Tier, you must specify it explicitly. ... 0 gibibyte to 1 gibibyte $0.00 (Free) / 1 gibibyte, per 1 month / account ... First 200 GiB per month free (per account, across all regions)'
+  - url: https://cloud.google.com/skus/sku-groups/network-premium-gce-internet-egress
+    retrieved: 2026-12-21
+    for: the SKUs of data out to the internet, by source and destination, and on the network-standard-egress page beside it by source alone
+    quote: 'Compute Engine "Network Internet Data Transfer Out from Frankfurt to Western Europe", "Network Internet Data Transfer Out from Israel to Americas", "Network Standard Data Transfer Out to Internet from Frankfurt"'
 location: 'cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), l.split("-").size() == 3 ? l.substring(0, l.lastIndexOf("-")) : l)'
+usage:
+  internet_egress_gb:
+    kind: number
+    unit: GiB
+    description: The data the pool's nodes send to the internet in a month.
+  internet_egress_to:
+    kind: text
+    values: [Western Europe, Eastern Europe, Americas, Middle East, Africa]
+    description: Where that data goes, as Google's price list names it.
 not_priced:
   - name: autoscaling
     when: 'attr("autoscaling", []).size() > 0'
@@ -47,15 +64,31 @@ not_priced:
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: machine type
     when: 'true && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in ["f1-micro", "g1-small"]) && !(t in table("shapes")) && !((p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
-    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and f1-micro and g1-small.
+    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
   - name: extended memory
     when: 'true && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("extended_ram_sku")) && s in table("custom_memory_limit") && (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))) > 0)))'
     reason: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
   - name: extended memory limit
     when: 'true && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("custom_memory_limit")))))'
     reason: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: gpu
+    when: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), !(t in table("machine_gpus")) && known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && (attr("node_config[0].guest_accelerator", []).size() > 1 || !(attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "") in table("gpu_sku"))))'
+    reason: The GPU is not priced. This release prices one kind of GPU on a VM, of the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  - name: virtual workstation licence
+    when: 'known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && attr("node_config[0].guest_accelerator[0].type", "").endsWith("-vws")'
+    reason: An NVIDIA RTX Virtual Workstation carries a licence charge for each GPU on top of the GPU, which is not priced yet.
+  - name: gpu sustained use discount
+    note: true
+    when: 'known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && !((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false))) && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t.startsWith("n1-") || t.startsWith("custom-"))'
+    reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  - name: boot disk performance
+    when: 'cel.bind(d, attr("node_config[0].disk_type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
+    reason: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
+  - name: windows server licences
+    when: 'known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
+    reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
+  - name: other data transfer
+    reason: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 components:
   - name: vcpus
     service: Compute Engine
@@ -129,3 +162,34 @@ components:
     where_starts:
       description: 'table("disk_sku")[attr("node_config[0].disk_type", "pd-balanced", "GKE makes pd-balanced boot disks when the plan names no type")]'
     quantity: 'attr("node_config[0].disk_size_gb", 100, "GKE makes 100 GiB boot disks when the plan names no size") * (attr("autoscaling", []).size() > 0 ? (attr("autoscaling[0].total_min_node_count", 0) > 0 ? attr("autoscaling[0].total_min_node_count", 0) : attr("autoscaling[0].min_node_count", 0) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3))))) : (known("node_count") ? attr("node_count", 1) : attr("initial_node_count", 1, "the plan does not state the node count; one node in each zone is assumed")) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3)))))'
+  - name: local ssds
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") || ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) > 0)'
+    where_starts:
+      description: '(known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"'
+    quantity: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") ? int(table("machine_ssd")[t]) : ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) * 375) * (attr("autoscaling", []).size() > 0 ? (attr("autoscaling[0].total_min_node_count", 0) > 0 ? attr("autoscaling[0].total_min_node_count", 0) : attr("autoscaling[0].min_node_count", 0) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3))))) : (known("node_count") ? attr("node_count", 1) : attr("initial_node_count", 1, "the plan does not state the node count; one node in each zone is assumed")) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3)))))'
+  - name: gpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") || known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() == 1 && attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "") in table("gpu_sku"))'
+    where_starts:
+      description: 'table("gpu_sku")[cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", ""))] + ((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? " attached to Spot Preemptible VMs" : " running in")'
+    unsold: '((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "Spot " : "") + cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "")) + " GPU"'
+    quantity: 'month_hours() * cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? int(table("machine_gpus")[t].split(" ")[1]) : attr("node_config[0].guest_accelerator[0].count")) * (attr("autoscaling", []).size() > 0 ? (attr("autoscaling[0].total_min_node_count", 0) > 0 ? attr("autoscaling[0].total_min_node_count", 0) : attr("autoscaling[0].min_node_count", 0) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3))))) : (known("node_count") ? attr("node_count", 1) : attr("initial_node_count", 1, "the plan does not state the node count; one node in each zone is assumed")) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3)))))'
+  - name: internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    where_starts:
+      description: '"Network Internet Data Transfer Out from "'
+    where_ending:
+      description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    tier_minimum: "1"
+    unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    quantity: usage("internet_egress_gb")

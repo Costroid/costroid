@@ -585,3 +585,41 @@ func TestAScaleSetsPublicIPIsPricedWhenItsSKUIsStated(t *testing.T) {
 		t.Errorf("a uniform scale set's public IP named %q", left["azurerm_linux_virtual_machine_scale_set.cache public ip"])
 	}
 }
+
+// TestAnApplicationGatewayPaysTheHigherOfItsReservedAndUsedCapacityUnits
+// prices a gateway's capacity units at the 10 Azure reserves for each
+// instance of its count or autoscale minimum, or at the units used when they
+// are more, and a Basic gateway's, which reserves none, at the units used. A
+// v1 gateway, which azurerm no longer creates, is named.
+func TestAnApplicationGatewayPaysTheHigherOfItsReservedAndUsedCapacityUnits(t *testing.T) {
+	priced, left := azureParts(t, "az-appgw-typical", nil)
+	for key, want := range map[string]string{
+		"azurerm_application_gateway.shop fixed hours":     "744 Hours complete",
+		"azurerm_application_gateway.shop capacity units":  "26040 Hours assumed_usage",
+		"azurerm_application_gateway.api capacity units":   "7440 Hours assumed_usage",
+		"azurerm_application_gateway.admin fixed hours":    "744 Hours complete",
+		"azurerm_application_gateway.admin capacity units": "2232 Hours assumed_usage",
+	} {
+		if priced[key] != want {
+			t.Errorf("%s is %q, want %q (%s)", key, priced[key], want, left[key])
+		}
+	}
+	priced, _ = azureParts(t, "az-appgw-minimal", nil)
+	if got := priced["azurerm_application_gateway.web capacity units"]; got != "14880 Hours defaulted_attribute" {
+		t.Errorf("two instances with no usage given: %q", got)
+	}
+	priced, left = azureParts(t, "az-appgw-minimal", func(change map[string]any) {
+		if change["address"] == "azurerm_application_gateway.web" {
+			after := change["change"].(map[string]any)["after"].(map[string]any)
+			after["sku"] = []any{map[string]any{"name": "Standard_Medium", "tier": "Standard", "capacity": 2}}
+		}
+	})
+	for key := range priced {
+		if strings.HasPrefix(key, "azurerm_application_gateway.") {
+			t.Errorf("a v1 gateway's %s is priced", key)
+		}
+	}
+	if reason := left["azurerm_application_gateway.web v1 gateway"]; !strings.Contains(reason, "retired") {
+		t.Errorf("a v1 gateway is named %q", reason)
+	}
+}

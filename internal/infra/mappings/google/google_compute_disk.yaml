@@ -26,15 +26,12 @@ not_priced:
   - name: disk type
     when: '!(attr("type", "pd-standard") in table("disk_sku"))'
     reason: The disk type is not one this release prices yet.
-  - name: hyperdisk balanced throughput
-    when: 'attr("type", "pd-standard") == "hyperdisk-balanced" && known("provisioned_throughput") && attr("provisioned_throughput", 0) > 140'
-    reason: The throughput a Hyperdisk Balanced disk is given above 140 MBps is billed by the month, and its unit is not yet checked against the live API. It is not priced.
-  - name: hyperdisk iops and throughput
-    when: 'attr("type", "pd-standard") in ["hyperdisk-extreme", "hyperdisk-throughput"]'
-    reason: The IOPS of a Hyperdisk Extreme disk and the throughput of a Hyperdisk Throughput disk are billed by the month, and are not priced yet. The capacity is.
   - name: unknown provisioned performance
-    when: 'attr("type", "pd-standard") in ["hyperdisk-balanced", "pd-extreme"] && !known("provisioned_iops")'
-    reason: The disk's provisioned IOPS are not known until apply, so any IOPS above what the price includes are not priced.
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && !known("provisioned_iops") || t in table("throughput_sku") && !known("provisioned_throughput"))'
+    reason: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
+  - name: storage pool
+    when: configured("storage_pool")
+    reason: The disk is made in a Hyperdisk Storage Pool, which Google bills by prices of its own that this release does not hold. The disk is priced here as one outside a pool.
 components:
   - name: capacity
     service: Compute Engine
@@ -46,21 +43,23 @@ components:
       description: 'table("disk_sku")[attr("type", "pd-standard")]'
     unsold: '"disk of type " + attr("type", "pd-standard")'
     quantity: 'known("size") && attr("size", 0) > 0 ? attr("size", 0) : usage("size_gb")'
-  - name: hyperdisk balanced iops
+  - name: provisioned iops
     service: Compute Engine
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("type", "pd-standard") == "hyperdisk-balanced" && known("provisioned_iops") && attr("provisioned_iops", 0) > 3000'
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && known("provisioned_iops") && attr("provisioned_iops", 0) > (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
     where_starts:
-      description: '"Hyperdisk Balanced IOPS in"'
-    quantity: 'attr("provisioned_iops", 0) - 3000'
-  - name: extreme pd iops
+      description: 'table("iops_sku")[attr("type", "pd-standard")] + " in"'
+    unsold: '"provisioned iops for a disk of type " + attr("type", "pd-standard")'
+    quantity: 'cel.bind(t, attr("type", "pd-standard"), attr("provisioned_iops", 0) - (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
+  - name: provisioned throughput
     service: Compute Engine
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("type", "pd-standard") == "pd-extreme" && known("provisioned_iops") && attr("provisioned_iops", 0) > 0'
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("throughput_sku") && known("provisioned_throughput") && attr("provisioned_throughput", 0) > (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'
     where_starts:
-      description: '"Extreme PD IOPS in"'
-    quantity: 'attr("provisioned_iops", 0)'
+      description: 'table("throughput_sku")[attr("type", "pd-standard")] + " in"'
+    unsold: '"provisioned throughput for a disk of type " + attr("type", "pd-standard")'
+    quantity: 'cel.bind(t, attr("type", "pd-standard"), attr("provisioned_throughput", 0) - (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'

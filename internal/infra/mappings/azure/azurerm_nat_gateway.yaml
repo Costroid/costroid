@@ -28,7 +28,7 @@ usage:
     description: The gigabytes the gateway processes in a month, outbound and return.
 not_priced:
   - name: data transfer
-    reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+    reason: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 components:
   - name: hours
     service: NAT Gateway

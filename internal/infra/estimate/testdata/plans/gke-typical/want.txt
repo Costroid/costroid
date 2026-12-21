@@ -6,11 +6,13 @@ google_container_node_pool.batch
   after vcpus: 8928 Hours x 0.0071 USD = 63.3888 USD, D4FD-4F7D-737D0 in europe-west3, complete
   after memory: 35712 GiB-Hours x 0.0009 USD = 32.1408 USD, 4BCC-93EF-03580 in europe-west3, complete
   after boot disks: 300 GiB-Months x 0.125 USD = 37.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   left out autoscaling: The pool scales with load. It is priced at its minimum node count, and nodes added past it are not priced.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_container_node_pool.general
   after vcpus: 35712 Hours x 0.039 USD = 1392.768 USD, 53BB-FF1B-0C910 in europe-west3, complete
   after memory: 142848 GiB-Hours x 0.0051 USD = 728.5248 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
   after boot disks: 1200 GiB-Months x 0.21 USD = 252 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

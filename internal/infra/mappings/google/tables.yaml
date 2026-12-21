@@ -36,10 +36,59 @@ sources:
     retrieved: 2026-12-20
     for: the description of the SKUs of disk capacity, local SSD and GPUs
     quote: 'Compute Engine "Storage PD Capacity in Frankfurt", "Balanced PD Capacity in Frankfurt", "SSD backed PD Capacity in Frankfurt", "Extreme PD Capacity in Frankfurt", "Hyperdisk Balanced Capacity in Frankfurt", "Regional Balanced PD Capacity in Frankfurt", "SSD backed Local Storage in Frankfurt", "Nvidia Tesla T4 GPU running in Frankfurt", "Nvidia Tesla A100 80GB GPU running in Frankfurt"'
+  - url: https://cloud.google.com/products/compute/pricing/accelerator-optimized
+    retrieved: 2026-12-21
+    for: the vCPUs, memory, GPUs and local SSD of each A2 and G2 machine type, all billed
+    quote: "The GPU-accelerated machines are billed for their attached GPUs, predefined vCPU, memory, and bundled Local SSD storage (if applicable)."
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-gpus
+    retrieved: 2026-12-21
+    for: the descriptions of the GPU SKUs of the P4, P100 and V100, and, on the on-demand-g2-vms, on-demand-a2-vms, spot-preemptible-g2-vms, spot-preemptible-a2-vms, spot-preemptible-t4-gpus and spot-preemptible-v100-gpus pages beside it, of the L4, of A2 and G2 vCPUs and memory and of GPUs on Spot VMs
+    quote: 'Compute Engine "Nvidia Tesla P100 GPU running in Israel", "Nvidia L4 GPU running in Frankfurt", "G2 Instance Core running in Frankfurt", "A2 Instance Ram running in Frankfurt", "Nvidia Tesla T4 GPU attached to Spot Preemptible VMs running in Frankfurt"'
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a Windows Server licence is charged for each vCPU, and on f1-micro and g1-small for the VM
+    quote: "f1-micro and g1-small machine types: $0.023 USD/hour. All other machine types: $0.046 USD/hour per visible vCPU."
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a SUSE Linux Enterprise Server licence is charged for the VM, not for each vCPU
+    quote: "$0.02 USD/hour for f1-micro and g1-small machine types $0.11 USD/hour for all other machine types"
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: a licence costs the same in every region and on a Spot VM
+    quote: "The prices for premium images are the same worldwide ... Spot VMs (and preemptible VMs) don't reduce the costs of premium images"
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-21
+    for: an E2 shared-core VM shows two vCPUs, though its price takes a fraction of one
+    quote: "e2-micro 2 1 GiB ... e2-small 2 2 GiB ... e2-medium 2 4 GiB"
+  - url: https://cloud.google.com/skus/sku-groups/microsoft-windows-licenses
+    retrieved: 2026-12-21
+    for: the descriptions of the Windows Server SKUs, and on the premium-linux-licenses-e-g-suse-red-hat page beside it those of SUSE Linux Enterprise Server
+    quote: 'Compute Engine "Licensing Fee for Windows Server 2022 Datacenter Edition on VM", "Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)", "Licensing Fee for SUSE Linux Enterprise Server 15 on VM with 4 to 5 VCPU"'
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: Hyperdisk Balanced and its high availability type bill the IOPS and throughput above a baseline, and Hyperdisk Extreme and Throughput all they are given
+    quote: "Hyperdisk Balanced and Hyperdisk Balanced High Availability charge a monthly rate for the provisioned IOPS and provisioned throughput (in MBps) in excess of the baseline values of 3,000 IOPS and 140 MBps throughput."
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: one provisioned MBps is priced by time alone, as one provisioned IOPS is, on Hyperdisk ML too
+    quote: "Hyperdisk Balanced provisioned IOPS $0.000006849 / 1 hour ... Hyperdisk Balanced provisioned throughput $0.000054795 / 1 hour ... Hyperdisk ML provisioned throughput $0.000164384 / 1 hour"
+  - url: https://cloud.google.com/skus/sku-groups/hyperdisk-balanced-throughput
+    retrieved: 2026-12-21
+    for: the descriptions of the Hyperdisk SKUs, and on the hyperdisk-extreme-iops, hyperdisk-throughput-throughput, hyperdisk-ml-capacity, hyperdisk-ml-throughput and hyperdisk-balanced-high-availability-capacity, -iops and -throughput pages beside it
+    quote: 'Compute Engine "Hyperdisk Balanced Throughput in Frankfurt", "Hyperdisk Extreme IOPS in Frankfurt", "Hyperdisk ML Capacity in Frankfurt", "Hyperdisk Balanced High Availability Iops in Frankfurt"'
 tables:
   shapes:
     description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
     values:
+      a2-highgpu-1g: "1200 8500"
+      a2-highgpu-2g: "2400 17000"
+      a2-highgpu-4g: "4800 34000"
+      a2-highgpu-8g: "9600 68000"
+      a2-megagpu-16g: "9600 136000"
+      a2-ultragpu-1g: "1200 17000"
+      a2-ultragpu-2g: "2400 34000"
+      a2-ultragpu-4g: "4800 68000"
+      a2-ultragpu-8g: "9600 136000"
       c2-standard-4: "400 1600"
       c2-standard-8: "800 3200"
       c2-standard-16: "1600 6400"
@@ -101,6 +150,14 @@ tables:
       e2-standard-8: "800 3200"
       e2-standard-16: "1600 6400"
       e2-standard-32: "3200 12800"
+      g2-standard-4: "400 1600"
+      g2-standard-8: "800 3200"
+      g2-standard-12: "1200 4800"
+      g2-standard-16: "1600 6400"
+      g2-standard-24: "2400 9600"
+      g2-standard-32: "3200 12800"
+      g2-standard-48: "4800 19200"
+      g2-standard-96: "9600 38400"
       n1-highcpu-2: "200 180"
       n1-highcpu-4: "400 360"
       n1-highcpu-8: "800 720"
@@ -224,6 +281,8 @@ tables:
       t2d: T2D AMD Instance Core
       c3: C3 Instance Core
       n4: N4 Instance Core
+      a2: A2 Instance Core
+      g2: G2 Instance Core
   ram_sku:
     description: The start of the description of the SKU that prices a GiB of memory of a predefined machine type, by series.
     values:
@@ -236,6 +295,8 @@ tables:
       t2d: T2D AMD Instance Ram
       c3: C3 Instance Ram
       n4: N4 Instance Ram
+      a2: A2 Instance Ram
+      g2: G2 Instance Ram
   custom_core_sku:
     description: The start of the description of the SKU that prices a vCPU of a custom machine type, by series. N1's custom types name no series.
     values:
@@ -288,15 +349,92 @@ tables:
       hyperdisk-balanced: Hyperdisk Balanced Capacity
       hyperdisk-extreme: Hyperdisk Extreme Capacity
       hyperdisk-throughput: Hyperdisk Throughput Capacity
+      hyperdisk-ml: Hyperdisk ML Capacity
   regional_disk_sku:
     description: The start of the description of the SKU that prices a GiB of a regional disk's capacity a month, by disk type.
     values:
       pd-standard: Regional Storage PD Capacity
       pd-balanced: Regional Balanced PD Capacity
       pd-ssd: Regional SSD backed PD Capacity
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability Capacity
+  iops_sku:
+    description: The start of the description of the SKU that prices one provisioned IOPS a month, by disk type.
+    values:
+      pd-extreme: Extreme PD IOPS
+      hyperdisk-balanced: Hyperdisk Balanced IOPS
+      hyperdisk-extreme: Hyperdisk Extreme IOPS
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS
+  throughput_sku:
+    description: The start of the description of the SKU that prices one provisioned MBps a month, by disk type.
+    values:
+      hyperdisk-balanced: Hyperdisk Balanced Throughput
+      hyperdisk-throughput: Hyperdisk Throughput Throughput
+      hyperdisk-ml: Hyperdisk ML Throughput
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability Throughput
+  included_iops:
+    description: The IOPS a disk holds before provisioned ones are charged, by disk type.
+    values:
+      hyperdisk-balanced: "3000"
+      hyperdisk-balanced-high-availability: "3000"
+  included_throughput:
+    description: The MBps a disk holds before provisioned ones are charged, by disk type.
+    values:
+      hyperdisk-balanced: "140"
+      hyperdisk-balanced-high-availability: "140"
   gpu_sku:
-    description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type.
+    description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type. A SKU of a GPU on a Spot VM goes on " attached to Spot Preemptible VMs", and another " running in".
     values:
       nvidia-tesla-t4: Nvidia Tesla T4 GPU
       nvidia-tesla-a100: Nvidia Tesla A100 GPU
       nvidia-a100-80gb: Nvidia Tesla A100 80GB GPU
+      nvidia-l4: Nvidia L4 GPU
+      nvidia-tesla-p4: Nvidia Tesla P4 GPU
+      nvidia-tesla-p100: Nvidia Tesla P100 GPU
+      nvidia-tesla-v100: Nvidia Tesla V100 GPU
+  machine_gpus:
+    description: The GPUs each accelerator-optimized machine type holds, as "nvidia-l4 2" for two NVIDIA L4. They are billed beside its vCPUs and memory.
+    values:
+      a2-highgpu-1g: "nvidia-tesla-a100 1"
+      a2-highgpu-2g: "nvidia-tesla-a100 2"
+      a2-highgpu-4g: "nvidia-tesla-a100 4"
+      a2-highgpu-8g: "nvidia-tesla-a100 8"
+      a2-megagpu-16g: "nvidia-tesla-a100 16"
+      a2-ultragpu-1g: "nvidia-a100-80gb 1"
+      a2-ultragpu-2g: "nvidia-a100-80gb 2"
+      a2-ultragpu-4g: "nvidia-a100-80gb 4"
+      a2-ultragpu-8g: "nvidia-a100-80gb 8"
+      g2-standard-4: "nvidia-l4 1"
+      g2-standard-8: "nvidia-l4 1"
+      g2-standard-12: "nvidia-l4 1"
+      g2-standard-16: "nvidia-l4 1"
+      g2-standard-24: "nvidia-l4 2"
+      g2-standard-32: "nvidia-l4 1"
+      g2-standard-48: "nvidia-l4 4"
+      g2-standard-96: "nvidia-l4 8"
+  machine_ssd:
+    description: The local SSD each machine type holds without naming it, in GiB. Google's page writes 275 GiB for a2-ultragpu-1g, and sells local SSD in disks of 375 GiB, the size its larger types hold for each GPU.
+    values:
+      a2-ultragpu-1g: "375"
+      a2-ultragpu-2g: "750"
+      a2-ultragpu-4g: "1500"
+      a2-ultragpu-8g: "3000"
+  shared_vcpus:
+    description: The vCPUs a shared-core VM shows, for each of which a Windows Server licence is charged. Its own price takes a fraction of them.
+    values:
+      f1-micro: "1"
+      g1-small: "1"
+      e2-micro: "2"
+      e2-small: "2"
+      e2-medium: "2"
+  windows_licence:
+    description: The description of the SKU that prices an hour of a vCPU's Windows Server licence, by the year an image's name states. On f1-micro and g1-small a SKU of the type's own prices the VM's hour, whose description ends " on f1-micro" or " on g1-small" in place of the last words here.
+    values:
+      "2016": Licensing Fee for Windows Server 2016 Datacenter Edition (CPU cost)
+      "2019": Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)
+      "2022": Licensing Fee for Windows Server 2022 Datacenter Edition on VM
+      "2025": Licensing Fee for Windows Server 2025 Datacenter Edition on VM
+  suse_licence:
+    description: The start of the description of the SKU that prices an hour of a VM's SUSE Linux Enterprise Server licence, by the version an image's name states. It goes on " on f1-micro", " on g1-small", or the VM's vCPUs, as " on VM with up to 3 VCPU".
+    values:
+      "12": Licensing Fee for SUSE Linux Enterprise 12
+      "15": Licensing Fee for SUSE Linux Enterprise Server 15

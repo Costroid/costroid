@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 291.38632
+azurerm_linux_virtual_machine_scale_set.counted_later
+  after internet data transfer: 700 GB x 0.0611 USD = 42.77 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 700, from the usage file's azurerm_linux_virtual_machine_scale_set.counted_later
+  left out compute: instances is not known until apply, and the mapping gives no default
+  left out os disk: instances is not known until apply, and the mapping gives no default
+  left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_resource_group.later
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_service_plan.placed_later
+  unsupported: instance hours: location is not known until apply, and the mapping gives no default; internet data transfer: location is not known until apply, and the mapping gives no default; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
+  left out instance hours: location is not known until apply, and the mapping gives no default
+  left out internet data transfer: location is not known until apply, and the mapping gives no default
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_windows_virtual_machine.office
+  after compute: 744 Hours x 0.29328 USD = 218.20032 USD, 115ce755-184c-4465-806f-1b3838cda32c/DZH127A88577/41F9/D2s v5/Consumption/0 in westeurope, complete
+  after os disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.

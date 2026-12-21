@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 352.5264
+google_compute_instance.app
+  after vcpus: 2976 Hours x 0.039 USD = 116.064 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.0051 USD = 60.7104 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after boot disk: 100 GiB-Months x 0.21 USD = 21 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  after windows server licence: 2976 Hours x 0.052 USD = 154.752 USD, 92D2-8A8F-DF540 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

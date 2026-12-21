@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 75.85
+google_compute_disk.data
+  after capacity: 500 GiB-Months x 0.098 USD = 49 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after provisioned iops: 3000 Months x 0.0061 USD = 18.3 USD, 8783-CC5A-76B90 in europe-west3, complete
+  after provisioned throughput: 150 Months x 0.057 USD = 8.55 USD, C7CA-77FA-DB040 in europe-west3, complete

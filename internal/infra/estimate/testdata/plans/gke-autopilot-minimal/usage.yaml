@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_container_cluster.apps:
+    pod_memory_gb: 32

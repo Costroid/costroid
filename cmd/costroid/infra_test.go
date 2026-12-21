@@ -155,7 +155,7 @@ func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 	for _, want := range []string{
 		"google_compute_node_template.dedicated  nodes",
 		"priced elsewhere\n",
-		"1 part is left out, and no figure here holds its cost: stderr names it.",
+		"2 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("no %q in:\n%s", want, stdout)
@@ -164,13 +164,13 @@ func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 	for _, want := range []string{
 		"costroid: google_compute_instance.tenant, sole tenant node, is priced on another resource: An instance on a sole-tenant node is billed through the node",
 		"costroid: google_compute_node_template.dedicated, nodes, is priced on another resource: ",
-		"costroid: google_compute_instance.tenant, data transfer, is left out: ",
+		"costroid: google_compute_instance.tenant, other data transfer, is left out: ",
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in:\n%s", want, stderr)
 		}
 	}
-	if strings.Contains(stderr, "is not priced") {
+	if strings.Contains(stderr, " is not priced: ") {
 		t.Errorf("a resource is named as not priced:\n%s", stderr)
 	}
 }

@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 378.63648
+azurerm_application_gateway.web
+  after fixed hours: 744 Hours x 0.3112 USD = 231.5328 USD, c0ce9247-e2a8-479c-bf2e-0499e720ae0d/DZH318Z0BSD1/0004/Standard Fixed Cost/Consumption/0 in westeurope, complete
+  after capacity units: 14880 Hours x 0.00951 USD = 141.5088 USD, 49bc1895-a428-4065-8128-ed6d1f198677/DZH318Z0BSD1/0004/Standard Capacity Units/Consumption/0 in westeurope, defaulted_attribute: capacity_units defaulted to 20: the gateway reserves 10 capacity units for each instance; units used above them are not counted until the usage file gives capacity_units
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
+azurerm_public_ip.web
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_subnet.gateways
+  unsupported: no mapping prices azurerm_subnet of hashicorp/azurerm yet
+azurerm_virtual_network.main
+  unsupported: no mapping prices azurerm_virtual_network of hashicorp/azurerm yet

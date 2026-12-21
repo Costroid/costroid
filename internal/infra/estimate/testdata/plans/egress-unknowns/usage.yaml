@@ -1,0 +1,7 @@
+version: 1
+resources:
+  google_compute_instance.undirected:
+    internet_egress_gb: 120
+  google_compute_instance.unsold:
+    internet_egress_gb: 120
+    internet_egress_to: Africa

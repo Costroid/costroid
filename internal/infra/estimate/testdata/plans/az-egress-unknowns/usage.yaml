@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_service_plan.placed_later:
+    internet_egress_gb: 200
+  azurerm_linux_virtual_machine_scale_set.counted_later:
+    internet_egress_gb: 700

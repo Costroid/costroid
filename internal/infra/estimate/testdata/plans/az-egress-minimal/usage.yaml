@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_linux_virtual_machine.site:
+    internet_egress_gb: 900

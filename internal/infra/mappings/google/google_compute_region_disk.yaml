@@ -22,6 +22,9 @@ not_priced:
   - name: disk type
     when: '!(attr("type", "pd-standard") in table("regional_disk_sku"))'
     reason: The disk type is not one this release prices yet.
+  - name: unknown provisioned performance
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && !known("provisioned_iops") || t in table("throughput_sku") && !known("provisioned_throughput"))'
+    reason: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
 components:
   - name: capacity
     service: Compute Engine
@@ -33,3 +36,23 @@ components:
       description: 'table("regional_disk_sku")[attr("type", "pd-standard")]'
     unsold: '"regional disk of type " + attr("type", "pd-standard")'
     quantity: 'known("size") && attr("size", 0) > 0 ? attr("size", 0) : usage("size_gb")'
+  - name: provisioned iops
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("iops_sku") && known("provisioned_iops") && attr("provisioned_iops", 0) > (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
+    where_starts:
+      description: 'table("iops_sku")[attr("type", "pd-standard")] + " in"'
+    unsold: '"provisioned iops for a disk of type " + attr("type", "pd-standard")'
+    quantity: 'cel.bind(t, attr("type", "pd-standard"), attr("provisioned_iops", 0) - (t in table("included_iops") ? int(table("included_iops")[t]) : 0))'
+  - name: provisioned throughput
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'cel.bind(t, attr("type", "pd-standard"), t in table("throughput_sku") && known("provisioned_throughput") && attr("provisioned_throughput", 0) > (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'
+    where_starts:
+      description: 'table("throughput_sku")[attr("type", "pd-standard")] + " in"'
+    unsold: '"provisioned throughput for a disk of type " + attr("type", "pd-standard")'
+    quantity: 'cel.bind(t, attr("type", "pd-standard"), attr("provisioned_throughput", 0) - (t in table("included_throughput") ? int(table("included_throughput")[t]) : 0))'
