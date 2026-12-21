@@ -1,5 +1,7 @@
 # Build cloud price shards on your own machine
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 `costroid prices build` reads a cloud provider's public price list and writes it as Parquet shards, one for each service, region and class, beside one table of product attributes for each service and region, with a manifest that states each shard's SHA-256 and where every price came from. `costroid prices verify` checks a bundle against its manifest with no network, and `costroid prices lookup` answers the one price a description matches. Costroid publishes no prices: you build the shards from the provider's own list, and they stay where you build them.
 
 This release builds the list prices of AWS, Azure and Google Cloud. AWS's and Azure's price lists need no account and no key. Google's Cloud Billing Catalog API needs an API key of your own, as [Build Google's prices](#build-googles-prices) describes.

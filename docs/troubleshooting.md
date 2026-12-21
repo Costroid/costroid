@@ -189,6 +189,8 @@ Costroid reads an agent error's class from the agent's own fields, never from it
 
 ## A low prompt-cache hit rate
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 The comment states each model's prompt-cache hit rate and cost efficiency, as [`docs/prompt-cache.md`](prompt-cache.md) defines them. A cache serves only a prompt whose beginning it has seen, on the same model, before the entry expires. These are the usual reasons a coding agent's hit rate is low.
 
 | What the run did | Why the cache missed | What to change |
@@ -364,6 +366,8 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: ask GitHub which pull requests commit <sha> closed: <error>` | GitHub refused the list, or could not be reached. Nothing was sent. The command exits 125 | Give the job `pull-requests: read`, then run it again |
 
 ## Sending closures to Costroid Platform
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 After the merge facts, `costroid merged` sends the merge fact of each merged pull request of the span that the push did not send, a closure for each pull request that closed without a merge, and withdraws the closure of one that is open again. It ends with a sweep, which tells the platform that every closure from one instant to another was sent. [`docs/export.md`](export.md#closures-and-sweeps) says what each holds.
 
@@ -788,6 +792,8 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 
 ## Building price shards
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 `costroid prices`, which builds a cloud provider's list prices into a bundle of shards, checks one and looks up a price in it. [`docs/prices.md`](prices.md) describes it. A build that ends on any line below leaves no shard and no manifest, and `CURRENT` names the bundle it named before.
 
 | Line | Meaning | Fix |
@@ -844,6 +850,8 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 `lookup` prints `no price:` and the reason on standard output, and exits 1, when no one price matches: the bundle holds no shard for the service, region and class, no price states an attribute asked for, several prices match, none holds at `--at`, or the one price's unit is not mapped. An Azure lookup leaves out Spot and Low Priority prices unless `--where` names `meterName` or `skuName`, and the reason, or a `left out:` line under a price, counts them. When several match, a table under the reason gives each of up to ten of them with its value of the attributes that tell them apart: name one of those values with `--where`, or with `--term` for a column that opens `term`. When more than 1,000 prices match, the reason opens `more than 1000 prices match, and a lookup reads no more` and names attributes that would narrow the query: add `--where` or `--term` for them.
 
 ## Estimating a Terraform plan
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 `costroid infra estimate`, which prices a Terraform or OpenTofu plan from a price bundle, prints the lines below. [`docs/infrastructure.md`](infrastructure.md#estimate-a-terraform-plan) describes it. Each resource no price matched, and each part left out of the figure, gets a line of its own, and the command still exits 0.
 

@@ -21,7 +21,7 @@ Every row's `Tags` then holds the three tags beside the ones Costroid writes:
 | `work_item` | `costroid/work_item` | An issue key: an upper-case project key, a hyphen and a number from 1, as in `ENG-142`. At most 64 characters |
 | `arm`       | `costroid/arm`       | The arm of an experiment, as in `control` or `b`                                                              |
 | `team`      | `costroid/team`      | The team the run is counted to                                                                                |
-| `workload`  | `costroid/workload`  | The workload the run serves, as in `payments-assist`. Unset, a run is counted to its agent                    |
+| `workload`  | `costroid/workload`  | The workload the run serves, as in `payments-assist`. Unset, a run is counted to its agent. In no release yet: this is on `main`, after 1.0.0-alpha.48. |
 
 `work_item` matches `^[A-Z][A-Z0-9_]*-[1-9][0-9]*$`, and nothing else. `arm`, `team` and `workload` take 1 to 128 letters, digits and `.`, `_`, `:`, `/`, `+` and `-`, opening with a letter or a digit: the allowlist every string from a pull request passes before Costroid prints it.
 
@@ -35,6 +35,8 @@ The command prints why before it writes a row, and exits 2 under `costroid inges
 - one key given twice.
 
 ## Name a workload for every run
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 A repository names its workload once, as `workload` in [`costroid.yml`](configuration.md):
 

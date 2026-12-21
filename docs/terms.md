@@ -1,5 +1,7 @@
 # Read Costroid's figures in the Tokenomics Foundation's terms
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 The Tokenomics Foundation publishes names and definitions for the figures of AI spend, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Where Costroid shows a figure or a fact the Foundation names, these docs use the Foundation's name and definition. Each definition below states its source and what Costroid changed. Every source was read on 2026-12-15.
 
 Three of Costroid's terms stay its own, each a closed list of values: the cost basis ([`docs/bases.md`](bases.md)), the attribution grade, `exact`, `windowed` or `unattributed` ([`docs/serve.md`](serve.md#what-the-token-decides)), and the enforcement grade ([`docs/adapters.md`](adapters.md#what-the-budget-means)).
