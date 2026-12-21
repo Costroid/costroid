@@ -74,26 +74,47 @@ func breaks(t *testing.T, schema *jsonschema.Schema, value string) error {
 	return schema.Validate(instance)
 }
 
+// recordedRowContract is the row version the demo's recorded runs wrote. A
+// recording stays as its run wrote it, so its rows keep that version when run
+// and ingest-run move to a later one.
+const (
+	recordedRowContract       = "focus-row/v0.9"
+	recordedRowContractSHA256 = "1eeca62b9282810bed1b5f8f5ff15437fefe8b7dc60205720a73e207a9bdb7a6"
+)
+
+// demoRowsSchema compiles focus-row/v0.9 with tags/v0.7 beside it, the
+// contracts the demo's rows follow.
+func demoRowsSchema(t *testing.T) *jsonschema.Schema {
+	t.Helper()
+	return rowsUnder(t, "testdata/focus-row-v0.9.schema.json", recordedRowContractSHA256)
+}
+
 // writtenRows compiles focus-row/v0.11 with tags/v0.7 beside it, the
-// contracts run and ingest-run write rows under: tags/v0.7 keeps
-// costroid/origin as tags/v0.6 defines it, and adds the uncached price each
-// cache row states.
+// contracts run and ingest-run write rows under.
 func writtenRows(t *testing.T) *jsonschema.Schema {
 	t.Helper()
+	return rowsUnder(t, workloadRowContract, workloadRowContractSHA256)
+}
+
+// rowsUnder compiles a row contract with tags/v0.7 beside it, which keeps
+// costroid/origin as tags/v0.6 defines it, and adds the uncached price each
+// cache row states.
+func rowsUnder(t *testing.T, path, sha256 string) *jsonschema.Schema {
+	t.Helper()
 	return publishedContract{
-		path: workloadRowContract, sha256: workloadRowContractSHA256,
+		path: path, sha256: sha256,
 		beside: map[string]publishedContract{workloadTagSetAddress: {path: workloadTagSet, sha256: workloadTagSetSHA256}},
 	}.compile(t)
 }
 
 // TestEachRowDemoWritesHoldsToTheRowContract writes each recorded run with
-// demo --out and holds every row of the file to focus-row/v0.11, whose tag set
+// demo --out and holds every row of the file to focus-row/v0.9, whose tag set
 // defines costroid/origin recording and the uncached price. The same row with
 // its catalog version taken out breaks the contract, which requires one of
 // every recorded row, and so does the row under a value of costroid/origin
 // the tag set does not list.
 func TestEachRowDemoWritesHoldsToTheRowContract(t *testing.T) {
-	contract := writtenRows(t)
+	contract := demoRowsSchema(t)
 	for _, state := range []string{demoNeutral, demoCapped} {
 		path := filepath.Join(t.TempDir(), "rows.jsonl")
 		if code, _, stderr := execute(t, "demo", "--state", state, "--out", path); code != 0 {
@@ -105,7 +126,7 @@ func TestEachRowDemoWritesHoldsToTheRowContract(t *testing.T) {
 		}
 		for index, row := range rows {
 			if err := breaks(t, contract, row); err != nil {
-				t.Errorf("%s: line %d breaks %s: %v", state, index+1, writtenRowContract, err)
+				t.Errorf("%s: line %d breaks %s: %v", state, index+1, recordedRowContract, err)
 			}
 		}
 		var fields map[string]json.RawMessage
