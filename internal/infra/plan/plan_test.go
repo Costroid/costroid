@@ -643,3 +643,39 @@ func TestAListOfReferencesIsCountedItemByItem(t *testing.T) {
 		}
 	}
 }
+
+// TestEachQuestionOfWhatRefersKeepsItsOwnAnswer asks one plan the same
+// question of each side of the change and of another type: the gateway that
+// lists address a is new and the one that lists only b is deleted, so each
+// counts on its own side, and none lists a network. A deposed object of address a, which has its address, does not
+// count the gateway twice.
+func TestEachQuestionOfWhatRefersKeepsItsOwnAnswer(t *testing.T) {
+	const network = ` {"address": "google_compute_network.main", "mode": "managed", "type": "google_compute_network", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "main"}}},
+ {"address": "google_compute_address.a", "deposed": "00000001", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["delete"], "before": {"name": "a"}}},
+ {"address": "google_compute_address.b"`
+	text := strings.Replace(routerNATPlan, `"local.addresses"`, `"google_compute_address.b.self_link", "google_compute_address.b"`, 1)
+	text = strings.Replace(text, `{"actions": ["create"], "after": {"name": "local"}, "after_unknown": {"nat_ips": true}}`, `{"actions": ["delete"], "before": {"name": "local"}}`, 1)
+	p, err := Parse([]byte(strings.Replace(text, ` {"address": "google_compute_address.b"`, network, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		address string
+		after   bool
+		want    int
+	}{
+		{"google_compute_address.a", true, 1},
+		{"google_compute_address.a", false, 0},
+		{"google_compute_address.b", true, 1},
+		{"google_compute_address.b", false, 1},
+		{"google_compute_network.main", true, 0},
+		{"google_compute_address.a", true, 1},
+	} {
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == c.address })]
+		if got, known := p.Referring(r, "google_compute_router_nat", "nat_ips[]", c.after); got != c.want || !known {
+			t.Errorf("%s counts %d gateways, %v, want %d, on the side after the change: %v", c.address, got, known, c.want, c.after)
+		}
+	}
+}
