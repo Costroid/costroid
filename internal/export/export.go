@@ -148,14 +148,13 @@ func Write(format Format, lines io.Reader, options Options) (Export, error) {
 	if count == 0 {
 		return Export{}, ErrNoRows
 	}
-	if format == FocusCSV {
-		return Export{Files: []File{{Body: contract.Bytes(), Rows: count}}}, nil
-	}
 	rows, err := readTable(contract.Bytes())
 	if err != nil {
 		return Export{}, err
 	}
 	switch format {
+	case FocusCSV:
+		return writeFocusCSV(rows, count)
 	case Vantage:
 		return writeVantage(rows)
 	case Datadog:
@@ -170,6 +169,52 @@ func Write(format Format, lines io.Reader, options Options) (Export, error) {
 		return writeFocus15(rows, profiles)
 	}
 	return Export{}, fmt.Errorf("export writes no format %q", format)
+}
+
+// formulaStarts are the characters a spreadsheet reads a cell as a formula
+// by, when the cell begins with one: =, +, -, @, a tab and a carriage return.
+const formulaStarts = "=+-@\t\r"
+
+// asText is a cell of words as focus-csv writes it. A cell whose text, after
+// any apostrophes it begins with, starts with one of formulaStarts is written
+// behind one more apostrophe, which a spreadsheet reads as text. Every other
+// cell is written as it is. A reader gets the row's text back by removing one
+// apostrophe from a cell that begins with one and, after its apostrophes,
+// starts with one of formulaStarts: an apostrophe the row's own text began
+// with is kept, so the rule loses nothing.
+func asText(cell string) string {
+	if rest := strings.TrimLeft(cell, "'"); rest != "" && strings.ContainsRune(formulaStarts, rune(rest[0])) {
+		return "'" + cell
+	}
+	return cell
+}
+
+// writeFocusCSV is the row contract's CSV, with every cell of words that a
+// spreadsheet would run as a formula written as asText says. An amount is
+// written as the row states it: WriteCSV took it as a plain non-negative
+// decimal, which no spreadsheet runs.
+func writeFocusCSV(rows table, count int) (Export, error) {
+	var out bytes.Buffer
+	writer := csv.NewWriter(&out)
+	if err := writer.Write(rows.header); err != nil {
+		return Export{}, fmt.Errorf("write the CSV header: %w", err)
+	}
+	for _, record := range rows.records {
+		cells := slices.Clone(record)
+		for i, column := range rows.header {
+			if !focus.IsAmountColumn(column) {
+				cells[i] = asText(cells[i])
+			}
+		}
+		if err := writer.Write(cells); err != nil {
+			return Export{}, fmt.Errorf("write a CSV record: %w", err)
+		}
+	}
+	writer.Flush()
+	if err := writer.Error(); err != nil {
+		return Export{}, fmt.Errorf("write the CSV: %w", err)
+	}
+	return Export{Files: []File{{Body: out.Bytes(), Rows: count}}}, nil
 }
 
 // rowProfile is the profile of one row and, on a strict row, the figure its
