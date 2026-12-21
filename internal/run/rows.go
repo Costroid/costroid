@@ -192,6 +192,7 @@ func (b rowBuilder) row(report adapter.Report, request adapter.Request, reported
 	}
 	charge := focus.Charge{
 		RowID:               focus.RowIdentity(request.ID, count.Class),
+		RequestKey:          focus.RequestKey(request.ID),
 		Provider:            request.Provider,
 		ServiceProviderName: provider,
 		Model:               request.Model,

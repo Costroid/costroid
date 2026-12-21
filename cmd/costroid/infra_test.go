@@ -379,7 +379,7 @@ func TestTheInfraHelpKeepsItsTablesAndNamesOnlyWhatTheCommandReads(t *testing.T)
 }
 
 // TestExportLeavesTheEstimateTagsOut sends an infra estimate's rows, beside
-// the agent's, by the newest integration version export speaks. Its tag set
+// the agent's, by integration/v0.7. Its tag set
 // defines neither costroid/estimate_quality nor costroid/price_bundle, so no
 // row goes with either, every other tag goes as the row states it, and export
 // says how many rows lost each.
@@ -398,6 +398,7 @@ func TestExportLeavesTheEstimateTagsOut(t *testing.T) {
 		t.Fatal("the estimate wrote no row with its quality")
 	}
 	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	stub.states = speaksBefore10()
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
 	if code != 0 || len(stub.exports) != 1 {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
@@ -417,7 +418,7 @@ func TestExportLeavesTheEstimateTagsOut(t *testing.T) {
 		t.Errorf("%d estimate rows went, of %d", bases, estimated)
 	}
 	for _, key := range []string{focus.TagEstimateQuality, focus.TagPriceBundle} {
-		line := fmt.Sprintf("costroid: the batch leaves %s out of %d rows: integration %s does not define it\n", key, estimated, exportContracts[0].Version)
+		line := fmt.Sprintf("costroid: the batch leaves %s out of %d rows: integration %s does not define it\n", key, estimated, contractV07.Version)
 		if !strings.Contains(stderr, line) {
 			t.Errorf("stderr lacks %q:\n%s", line, stderr)
 		}
@@ -425,7 +426,7 @@ func TestExportLeavesTheEstimateTagsOut(t *testing.T) {
 }
 
 // TestExportStatesStandardForASpotRow sends the rows of a plan whose worker
-// runs on Spot by the newest integration version export speaks. Its row
+// runs on Spot by integration/v0.7. Its row
 // contract fixes PricingCategory as Standard, so each Dynamic row goes as
 // Standard, its ChargeDescription still says the day its price was read,
 // and export says how many rows it restated.
@@ -444,6 +445,7 @@ func TestExportStatesStandardForASpotRow(t *testing.T) {
 		t.Fatal("the estimate wrote no Dynamic row")
 	}
 	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	stub.states = speaksBefore10()
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
 	if code != 0 || len(stub.exports) != 1 {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
@@ -465,7 +467,7 @@ func TestExportStatesStandardForASpotRow(t *testing.T) {
 	if spot != dynamic {
 		t.Errorf("%d rows went saying when their Spot price was read, of %d", spot, dynamic)
 	}
-	line := fmt.Sprintf("costroid: the batch states PricingCategory Standard for %d rows that read Dynamic: integration %s does not define Dynamic\n", dynamic, exportContracts[0].Version)
+	line := fmt.Sprintf("costroid: the batch states PricingCategory Standard for %d rows that read Dynamic: integration %s does not define Dynamic\n", dynamic, contractV07.Version)
 	if !strings.Contains(stderr, line) {
 		t.Errorf("stderr lacks %q:\n%s", line, stderr)
 	}

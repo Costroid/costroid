@@ -543,7 +543,7 @@ func (s *reconcileSender) contract(ctx context.Context, stderr io.Writer) (strin
 		return "", err
 	}
 	earlier := s.target
-	if latest, _, statedErr := earlier.statedContract(ctx); statedErr == nil {
+	if latest, _, statedErr := earlier.statedContract(ctx, exportContracts); statedErr == nil {
 		return "", fmt.Errorf("the latest version Costroid Platform states is integration/v%s, and reconcile --export sends by integration/v0.5 or later, the first that carries reconciliation rows, so nothing was sent", latest.Version)
 	}
 	return "", err

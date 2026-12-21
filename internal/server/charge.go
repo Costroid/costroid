@@ -67,9 +67,12 @@ var classes = map[focus.TokenClass]bool{
 // charge is one row's raw facts, as either ingest path read them. It holds no
 // cost and no price: those exist only on the row this package builds.
 type charge struct {
-	rowID    string
-	provider string
-	model    string
+	rowID string
+	// requestKey is the row's x_CostroidRequestKey, empty when the row
+	// states none, as a row of an earlier release does.
+	requestKey string
+	provider   string
+	model      string
 	// reported is the model name the row's costroid/model states when the
 	// repository's prices.models priced the row as model, empty otherwise.
 	reported    string
@@ -259,6 +262,7 @@ func (s *Server) price(c *charge, joined joinResult) (store.Record, error) {
 	}
 	priced := focus.Charge{
 		RowID:               c.rowID,
+		RequestKey:          c.requestKey,
 		Provider:            c.provider,
 		ServiceProviderName: provider,
 		Model:               c.model,

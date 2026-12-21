@@ -78,6 +78,7 @@ func identitiesOf(other ...int) [][2]string {
 // never holds a token_verified row of another pull request than the token's.
 func TestExportSendsByVersion07WhenThePlatformStatesIt(t *testing.T) {
 	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	stub.states = speaksBefore10()
 	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", otherPullRequest(t))
 	if code != 0 || len(stub.exports) != 1 || !strings.HasPrefix(stderr, versionLine(contractV07)) {
 		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
@@ -132,6 +133,7 @@ func TestATokenNamesAPullRequestOnlyOnAPullRequestRun(t *testing.T) {
 	for _, event := range []string{"workflow_run", "push", ""} {
 		t.Run("event "+event, func(t *testing.T) {
 			stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+			stub.states = speaksBefore10()
 			env := pullRequestRun(stub)
 			env["GITHUB_EVENT_NAME"] = event
 			code, stderr := exportBy(t, stub, env, "--rows", otherPullRequest(t))
@@ -184,7 +186,8 @@ func TestExportFallsBackFromVersion07(t *testing.T) {
 	}
 }
 
-// attemptPlatform is a platform of integration/v0.7 that keeps each batch's
+// attemptPlatform is a platform of one version, integration/v0.7 unless a test
+// sets another, that keeps each batch's
 // bytes and the attempt whose run token sent them, and answers a batch as the
 // contract's table of a batch id does. The same bytes again answer 200 and
 // change nothing, whichever attempt's token carries them. Other bytes replace
@@ -192,8 +195,9 @@ func TestExportFallsBackFromVersion07(t *testing.T) {
 // names another attempt: that is EXPORT_BATCH_RUN_BOUND, and nothing is
 // stored. The token GitHub issues names the attempt of the job that sends.
 type attemptPlatform struct {
-	server *httptest.Server
-	env    map[string]string
+	server  *httptest.Server
+	env     map[string]string
+	version contract
 
 	mu      sync.Mutex
 	attempt string
@@ -216,7 +220,7 @@ type heldBatch struct {
 // 903114, as the contract's restatement vectors name it.
 func newAttemptPlatform(t *testing.T) *attemptPlatform {
 	t.Helper()
-	p := &attemptPlatform{batches: map[string]heldBatch{}}
+	p := &attemptPlatform{version: contractV07, batches: map[string]heldBatch{}}
 	p.server = httptest.NewTLSServer(http.HandlerFunc(p.serve))
 	t.Cleanup(p.server.Close)
 	p.env = map[string]string{
@@ -230,12 +234,12 @@ func newAttemptPlatform(t *testing.T) *attemptPlatform {
 func (p *attemptPlatform) serve(w http.ResponseWriter, r *http.Request) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	batch, put := strings.CutPrefix(r.URL.Path, contractV07.path()+"/exports/")
+	batch, put := strings.CutPrefix(r.URL.Path, p.version.path()+"/exports/")
 	switch {
 	case r.URL.Path == "/oidc":
 		w.Write([]byte(`{"value":"run-token-of-attempt-` + p.attempt + `"}`))
-	case r.URL.Path == contractV07.path()+"/identity":
-		stated, _ := json.Marshal(contractV07)
+	case r.URL.Path == p.version.path()+"/identity":
+		stated, _ := json.Marshal(p.version)
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `"}}`))
 	case put && r.Method == http.MethodPut:
 		p.sent = append(p.sent, batch)

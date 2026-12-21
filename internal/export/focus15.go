@@ -77,38 +77,11 @@ func withColumn(columns []focus15Column, added focus15Column) []focus15Column {
 	return slices.Insert(slices.Clone(columns), at, added)
 }
 
-// skuPriceDetails holds the properties a row states. ModelId is the model
-// the row is priced as, the one its SkuId names: the details of one
-// SkuPriceId are one on every row of it, and a repository's prices.models can
-// price two names as one model. The name the agent reported stays in the
-// row's costroid/model tag. The row states no model developer, family or
-// version, so the file names none. TokenCacheAction has no lifetime, and FOCUS 1.5 says
-// cache retention duration is not one of its values, so a cache write keeps
-// its lifetime in x_CacheWriteLifetime. x_CatalogSkuPriceId is the catalog's
-// id of a row the file gives an id of its own.
+// skuPriceDetails are a row's SkuPriceDetails, with x_CatalogSkuPriceId, the
+// catalog's id of a row the file gives an id of its own.
 type skuPriceDetails struct {
-	ModelID            string `json:"ModelId,omitempty"`
-	TokenCacheAction   string `json:"TokenCacheAction,omitempty"`
-	TokenDirection     string `json:"TokenDirection,omitempty"`
-	CacheWriteLifetime string `json:"x_CacheWriteLifetime,omitempty"`
-	CatalogSkuPriceID  string `json:"x_CatalogSkuPriceId,omitempty"`
-}
-
-// tokenProperties are FOCUS 1.5's TokenDirection and TokenCacheAction of a
-// class, and a cache write's lifetime. A class this version does not know
-// carries neither property.
-func tokenProperties(class focus.TokenClass) skuPriceDetails {
-	switch {
-	case class == focus.InputUncached:
-		return skuPriceDetails{TokenDirection: "Input", TokenCacheAction: "Uncached"}
-	case class == focus.CacheRead:
-		return skuPriceDetails{TokenDirection: "Input", TokenCacheAction: "Read"}
-	case class.Lifetime() != "":
-		return skuPriceDetails{TokenDirection: "Input", TokenCacheAction: "Write", CacheWriteLifetime: class.Lifetime()}
-	case class == focus.Output:
-		return skuPriceDetails{TokenDirection: "Output"}
-	}
-	return skuPriceDetails{}
+	focus.SkuPriceDetails
+	CatalogSkuPriceID string `json:"x_CatalogSkuPriceId,omitempty"`
 }
 
 // columnDefinition is one column of the schema metadata. NumberScale is the
@@ -245,20 +218,11 @@ func fileProfile(sources []row, profiles []rowProfile) (focus.Profile, error) {
 // focus15Record is a row's cells in the file's columns. measured is a strict
 // row's figure, which x_CostroidMeasuredCost holds.
 func focus15Record(source row, columns []focus15Column, measured string) ([]string, error) {
-	_, tags, err := orderedTags(source.cell("Tags"))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", source.name(), err)
-	}
-	credential, err := credentialOf(source, tags)
-	if err != nil {
+	if err := checkCredential(source); err != nil {
 		return nil, err
 	}
 	priceID, catalogID := skuPriceIDOf(source)
-	details, err := skuPriceDetailsOf(source, tags, catalogID)
-	if err != nil {
-		return nil, err
-	}
-	requester, err := requesterDetailsOf(source, credential)
+	details, err := skuPriceDetailsOf(source, catalogID)
 	if err != nil {
 		return nil, err
 	}
@@ -267,12 +231,6 @@ func focus15Record(source row, columns []focus15Column, measured string) ([]stri
 		switch column.name {
 		case focus.ColumnMeasuredCost:
 			record[i] = measured
-		case "CredentialId":
-			record[i] = credential
-		case "PrincipalId":
-			// No row states a principal, so PrincipalId is null.
-		case "RequesterDetails":
-			record[i] = requester
 		case "SkuPriceDetails":
 			record[i] = details
 		case "SkuPriceId":
@@ -284,55 +242,21 @@ func focus15Record(source row, columns []focus15Column, measured string) ([]stri
 	return record, nil
 }
 
-// credentialOf is a row's CredentialId: the credential its SubAccountId
-// states. FOCUS 1.5 states CredentialId "MUST NOT contain a credential value
-// that authenticates a request", so a SubAccountId that reads like a key
-// refuses the export, and the value is never repeated. So does a
-// SubAccountName that reads like a key, because the name stands for the same
-// credential. A SubAccountId that is the session id names no credential, so
-// CredentialId is null.
-func credentialOf(source row, tags map[string]string) (string, error) {
-	stated := source.cell("SubAccountId")
-	if focus.ReadsLikeKey(stated) {
-		return "", &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: "SubAccountId reads like a key, and a CredentialId never holds a value that authenticates a request"}
+// checkCredential refuses a row that names its credential by a value that
+// reads like a key. FOCUS 1.5 states CredentialId "MUST NOT contain a
+// credential value that authenticates a request", and a name stands for the
+// same credential. The value is never repeated.
+func checkCredential(source row) error {
+	for _, named := range []struct{ column, reason string }{
+		{"SubAccountId", "a CredentialId never holds a value that authenticates a request"},
+		{"CredentialId", "it never holds a value that authenticates a request"},
+		{"SubAccountName", "a credential's name never holds a value that authenticates a request"},
+	} {
+		if focus.ReadsLikeKey(source.cell(named.column)) {
+			return &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: named.column + " reads like a key, and " + named.reason}
+		}
 	}
-	if focus.ReadsLikeKey(source.cell("SubAccountName")) {
-		return "", &RowsError{Format: Focus15, Rows: []string{source.name()}, Reason: "SubAccountName reads like a key, and a credential's name never holds a value that authenticates a request"}
-	}
-	if stated == tags[focus.TagSessionID] {
-		return "", nil
-	}
-	return stated, nil
-}
-
-// credentialDetails are the properties of the Credential entry of
-// RequesterDetails. FOCUS 1.5 requires the entry's value to hold at least one
-// property. Type is the kind of credential, stated only where Costroid knows
-// it: a gateway key's id names an API key. Any other credential is a name the
-// rows state, which Costroid did not issue and whose kind it does not know,
-// so the entry says only that: x_CredentialBasis "stated".
-type credentialDetails struct {
-	Type  string `json:"Type,omitempty"`
-	Basis string `json:"x_CredentialBasis,omitempty"`
-}
-
-// requesterEntry is one entry of RequesterDetails.
-type requesterEntry struct {
-	Key   string            `json:"key"`
-	Value credentialDetails `json:"value"`
-}
-
-// requesterDetailsOf is a row's RequesterDetails: one Credential entry beside
-// a CredentialId, and null where the row names no credential.
-func requesterDetailsOf(source row, credential string) (string, error) {
-	if credential == "" {
-		return "", nil
-	}
-	details := credentialDetails{Basis: "stated"}
-	if focus.IsGatewayKeyID(credential) {
-		details = credentialDetails{Type: "API Key"}
-	}
-	return compactJSON(source, "RequesterDetails", []requesterEntry{{Key: "Credential", Value: details}})
+	return nil
 }
 
 // skuPriceIDOf is a row's SkuPriceId in the file, and the catalog's id where
@@ -355,50 +279,32 @@ func skuPriceIDOf(source row) (id, catalogID string) {
 		return id, ""
 	}
 	region := cmp.Or(source.cell("RegionId"), focus.RegionGlobal)
-	return strings.Join([]string{id, region, skuModel(source.cell("SkuId"))}, ":"), id
+	return strings.Join([]string{id, region, focus.SkuModel(source.cell("SkuId"))}, ":"), id
 }
 
-// skuModel is the model a SkuId names: what lies between the first and the
-// last slash of provider/model/class. A SkuId of another shape is its own
-// model.
-func skuModel(skuID string) string {
-	_, rest, _ := strings.Cut(skuID, "/")
-	if end := strings.LastIndex(rest, "/"); end >= 0 {
-		return rest[:end]
-	}
-	return skuID
-}
-
-// skuPriceDetailsOf is a row's SkuPriceDetails, null where the row has no
-// SkuPriceId or states no property. Where the file gives a fallback row an id
+// skuPriceDetailsOf is a row's SkuPriceDetails as the row states them, null
+// where the row has no SkuPriceId. Where the file gives a fallback row an id
 // of its own, x_CatalogSkuPriceId keeps the catalog's id, so the row can be
 // joined back to the sheet's fallback row.
-func skuPriceDetailsOf(source row, tags map[string]string, catalogID string) (string, error) {
+func skuPriceDetailsOf(source row, catalogID string) (string, error) {
+	stated := source.cell("SkuPriceDetails")
 	if source.cell("SkuPriceId") == "" {
 		return "", nil
 	}
-	details := tokenProperties(focus.TokenClass(source.cell("SkuMeter")))
-	details.ModelID = tags[focus.TagModel]
-	if sku := source.cell("SkuId"); details.ModelID != "" && strings.Count(sku, "/") >= 2 {
-		details.ModelID = skuModel(sku)
+	if catalogID == "" {
+		return stated, nil
 	}
-	details.CatalogSkuPriceID = catalogID
-	if details == (skuPriceDetails{}) {
-		return "", nil
+	details := skuPriceDetails{CatalogSkuPriceID: catalogID}
+	if stated != "" {
+		if err := json.Unmarshal([]byte(stated), &details.SkuPriceDetails); err != nil {
+			return "", fmt.Errorf("%s: read SkuPriceDetails: %w", source.name(), err)
+		}
 	}
-	return compactJSON(source, "SkuPriceDetails", details)
-}
-
-// compactJSON is a JSON cell of a row's column, on one line, its strings as
-// written.
-func compactJSON(source row, column string, value any) (string, error) {
-	var cell bytes.Buffer
-	encoder := json.NewEncoder(&cell)
-	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(value); err != nil {
-		return "", fmt.Errorf("%s: write %s: %w", source.name(), column, err)
+	cell, err := focus.CompactJSON(details)
+	if err != nil {
+		return "", fmt.Errorf("%s: write SkuPriceDetails: %w", source.name(), err)
 	}
-	return string(bytes.TrimSpace(cell.Bytes())), nil
+	return string(cell), nil
 }
 
 // focus15SchemaOf is the schema of the file's columns. Its id is derived from

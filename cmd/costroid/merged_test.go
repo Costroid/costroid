@@ -35,7 +35,8 @@ const (
 
 // contractCopy is a version's openapi.json of Costroid/costroid-schemas,
 // copied: integration/v0.5 at 4cf76ee, integration/v0.6 at 338c5ec,
-// integration/v0.7 at 4f1bc81, and integration/v0.9 at c27a64f.
+// integration/v0.7 at 4f1bc81, integration/v0.9 at c27a64f, and
+// integration/v0.10.
 func contractCopy(version contract) string {
 	return filepath.Join("testdata", "integration-v"+version.Version+".openapi.json")
 }

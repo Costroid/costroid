@@ -31,7 +31,7 @@ const currency = "USD"
 // The row contract and the tag set the rows follow, as Costroid/costroid-schemas
 // publishes them.
 const (
-	RowContract = "focus-row/v0.10"
+	RowContract = "focus-row/v0.11"
 	TagSet      = "tags/v0.7"
 )
 
