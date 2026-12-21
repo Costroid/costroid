@@ -1,0 +1,187 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecs_service
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths of the service and of the task definition it runs, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECS/20261210175500/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of Fargate's vCPU, memory and storage hours, on x86 and Arm and on Windows, whose licence has one of its own
+    sha256: 615a5a1e711373f6d758f15ef8164b631f80da49b0e1a9af87506e43d6165878
+  - url: https://aws.amazon.com/ecs/pricing/
+    retrieved: 2026-12-21
+    for: a service costs nothing by itself; tasks on a cluster's own instances are paid for as the instances
+    quote: "There is no additional charge for Amazon ECS orchestration."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateService.html
+    retrieved: 2026-12-21
+    for: a service that names no launch type and no strategy runs where its cluster's default says
+    quote: "If no `capacityProviderStrategy` or `launchType` is specified, the `defaultCapacityProviderStrategy` for the cluster is used."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CreateService.html
+    retrieved: 2026-12-21
+    for: Spot tasks run only through a capacity provider strategy, and the launch type FARGATE is On-Demand
+    quote: "The `FARGATE` launch type runs your tasks on AWS Fargate On-Demand infrastructure."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    retrieved: 2026-12-21
+    for: a task's CPU is stated in units of 1,024 a vCPU or in vCPUs, and its memory in MiB or in GB of 1,024 MiB
+    quote: "you can specify a CPU value either as `1024` in CPU units or `1 vCPU` in vCPUs"
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_definition_parameters.html
+    retrieved: 2026-12-21
+    for: a task definition that states no architecture runs on x86, and one that states no operating system on Linux
+    quote: "If the parameter is left as `null`, the default value is automatically assigned upon the initiation of a task hosted on Fargate."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-21
+    for: the first 20 GB of a task's storage cost nothing
+    quote: "20 GB of ephemeral storage is available for all Fargate Tasks and Pods by default"
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/cluster-regions-zones.html
+    retrieved: 2026-12-21
+    for: a task on Fargate is always in the region's own zones, so its price is the region's
+    quote: "Amazon ECS on AWS Fargate workloads aren't supported in Local Zones, Wavelength Zones, or on AWS Outposts at this time."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a task is billed
+    quote: "You will also incur a charge for the public IPv4 addresses associated with your Amazon ECS Tasks or Amazon EKS Pod."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: data sent out from Istanbul has a price of its own
+    sha256: 087e2ca27b70db9118271aaec3d8e8f0c044ce71dc0bd758edfc74150d8385a8
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+usage:
+  fargate_tasks:
+    kind: number
+    unit: tasks
+    description: The On-Demand Fargate tasks the service runs on average in a month. It takes the place of the plan's desired_count, for a service that scales, and states the count for one whose capacity providers or cluster decide where its tasks run.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the service's Fargate tasks send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
+let:
+  # The FARGATE provider is On-Demand and FARGATE_SPOT is Spot. Every other
+  # provider is the cluster's own instances.
+  providers: 'configured("capacity_provider_strategy") ? values("capacity_provider_strategy[].capacity_provider") : []'
+  runs_on: 'configured("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
+  on_fargate: 'runs_on in ["fargate", "several"] || runs_on == "cluster default" && usage_stated("fargate_tasks")'
+  task_known: 'ref_state("task_definition", "aws_ecs_task_definition", "cpu") != "unresolved"'
+  tasks: 'runs_on == "fargate" && !usage_stated("fargate_tasks") && known("desired_count") ? attr("desired_count") : usage("fargate_tasks")'
+  cpu: 'ref_attr("task_definition", "aws_ecs_task_definition", "cpu").lowerAscii().replace(" ", "")'
+  cpu_units: 'cpu.endsWith("vcpu") ? (cpu in ["0.25vcpu", ".25vcpu"] ? 256 : cpu in ["0.5vcpu", ".5vcpu"] ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
+  memory: 'ref_attr("task_definition", "aws_ecs_task_definition", "memory").lowerAscii().replace(" ", "")'
+  memory_mib: 'memory.endsWith("gb") ? (memory in ["0.5gb", ".5gb"] ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
+  system: 'ref_state("task_definition", "aws_ecs_task_definition", "runtime_platform[0].operating_system_family") == "unset" ? "LINUX" : ref_attr("task_definition", "aws_ecs_task_definition", "runtime_platform[0].operating_system_family")'
+  architecture: 'ref_state("task_definition", "aws_ecs_task_definition", "runtime_platform[0].cpu_architecture") == "unset" ? "X86_64" : ref_attr("task_definition", "aws_ecs_task_definition", "runtime_platform[0].cpu_architecture")'
+  platform: 'system.startsWith("WINDOWS") ? "Fargate-Windows-" : architecture == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
+  storage_gib: 'ref_state("task_definition", "aws_ecs_task_definition", "ephemeral_storage[0].size_in_gib") == "unset" ? 20 : ref_attr("task_definition", "aws_ecs_task_definition", "ephemeral_storage[0].size_in_gib")'
+location: region()
+by_use: 'runs_on == "fargate" && attr("desired_count", 1) == 0'
+not_priced:
+  - name: tasks on instances
+    elsewhere: true
+    when: runs_on == "instances"
+    reason: The service's tasks run on its cluster's own instances, which are priced as instances. AWS adds no charge for the service.
+  - name: tasks where the cluster says
+    elsewhere: true
+    when: 'runs_on == "cluster default" && !usage_stated("fargate_tasks")'
+    reason: The service names no launch type and no capacity provider, so its cluster's default says where its tasks run. On the cluster's own instances they are priced as instances. On Fargate, the usage file's fargate_tasks prices them.
+  - name: spot tasks
+    when: runs_on in ["spot", "several"]
+    reason: Fargate Spot tasks are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  - name: task volumes
+    when: on_fargate && configured("volume_configuration")
+    reason: An EBS volume the service attaches to each task is billed as a volume, which is not priced here yet.
+  - name: free data transfer
+    note: true
+    when: on_fargate && usage_stated("internet_egress_gb")
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  - name: other data transfer
+    when: on_fargate
+    reason: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+components:
+  - name: vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_fargate
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: cpu_units * tasks * month_hours()
+    times: "0.0009765625"
+  - name: memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_fargate
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: memory_mib * tasks * month_hours()
+    times: "0.0009765625"
+  - name: windows licence
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: on_fargate && task_known && system.startsWith("WINDOWS")
+    where_ends:
+      usageType: '"Fargate-Windows-OS-Hours:perCPU"'
+    quantity: cpu_units * tasks * month_hours()
+    times: "0.0009765625"
+  - name: storage past 20 gb
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: on_fargate && task_known && storage_gib > 20
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: (storage_gib - 20) * tasks * month_hours()
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: on_fargate && attr("network_configuration[0].assign_public_ip", false)
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: tasks * month_hours()
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: on_fargate
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: usage("internet_egress_gb")

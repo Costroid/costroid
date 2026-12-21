@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_ecs_service.api:
+    internet_egress_gb: 200000
+  aws_ecs_service.worker:
+    fargate_tasks: 4
+  aws_ecs_service.batch:
+    fargate_tasks: 2
+  aws_ecs_service.admin:
+    fargate_tasks: 1
+  aws_eks_fargate_profile.jobs:
+    fargate_vcpu_hours: 372
+    fargate_memory_gb_hours: 744.5
+    fargate_storage_gb_hours: 1000
