@@ -1095,6 +1095,34 @@ func TestUnknownModelRowSaysItWasPricedAtTheFallback(t *testing.T) {
 	}
 }
 
+// TestANewVersionTakesItsEarlierVersionsPrice holds a run on a model the
+// catalog does not name yet to the price of the version before it: the row
+// keeps the model's own name, holds the id of the price that stood in and says
+// so, and the run's warning names both models.
+func TestANewVersionTakesItsEarlierVersionsPrice(t *testing.T) {
+	builder := rowBuilder{catalog: pinned(t), agent: "codex", enforcement: adapter.Enforcement{Grade: adapter.GradeWrapperWatchdog, Note: "note"}}
+	start := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+	rows, err := builder.rows(adapter.Report{CostBasis: focus.ListEquivalent, CostSource: "agent_stream", Requests: []adapter.Request{{
+		ID: "t:turn:1", Provider: "openai", Model: "gpt-6.99-astra", Grain: adapter.PerTurn,
+		ServiceTier: catalog.TierStandard, Region: catalog.RegionGlobal,
+		Start: start, End: start.Add(time.Second), Tokens: adapter.Tokens{Output: 1000000},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	models := fallbackModels(rows)
+	if len(models) != 1 || models[0].Name != "gpt-6.99-astra" || !strings.HasPrefix(models[0].StandIn, "gpt-6.") || !strings.HasSuffix(models[0].StandIn, "-astra") {
+		t.Fatalf("models %+v", models)
+	}
+	row, earlier := rows[0], models[0].StandIn
+	if row.SkuID != "openai/gpt-6.99-astra/output" || row.SkuPriceID != "openai:"+earlier+":global:standard:to-272000:output" || row.ListCost.String() == "600" {
+		t.Errorf("%s at %s, %s", row.SkuID, row.SkuPriceID, row.ListCost)
+	}
+	if !strings.Contains(row.ChargeDescription, "is priced as "+earlier+", the nearest version the sheet prices") {
+		t.Errorf("description %q", row.ChargeDescription)
+	}
+}
+
 // TestARowWhosePriceEndedSaysSoAtTheFallbacksFigure prices one turn of a
 // model whose only price, a promotion, ends on 2026-12-01, on each side of
 // that day, and an unknown model beside it. On 2026-11-30 the model's own row

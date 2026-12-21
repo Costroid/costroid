@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Costroid/costroid/internal/catalog"
 	"github.com/Costroid/costroid/internal/decimal"
@@ -454,5 +455,39 @@ func TestAGlobalIdNeverMatchesAnotherTier(t *testing.T) {
 	}
 	if _, ok := heldTo(tiers, []string{global, "anthropic:claude-haiku-5-5:global:standard:over-100000:output"}, "us"); ok {
 		t.Error("rows at both tiers were held to one price")
+	}
+}
+
+// TestANewVersionIsHeldToItsEarlierVersionsPrice walks usage of a model the
+// catalog names only an earlier version of. Each tier it priced for that
+// version prices the new one. A tier it did not keeps the standard price and a
+// note, not the sheet's highest price, and the check names the price held to.
+func TestANewVersionIsHeldToItsEarlierVersionsPrice(t *testing.T) {
+	release, err := catalog.Release("0.4.6")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := walker{catalog: release, source: SourceAnthropic, at: time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)}
+	const model, earlier = "claude-opus-5-6", "claude-opus-5-5"
+	for _, tc := range []struct{ tier, asked string }{{catalog.TierStandard, catalog.TierStandard}, {"batch", "batch"}, {"a-tier-no-sheet-names", catalog.TierStandard}} {
+		want, err := w.unitPrice(earlier, focus.Output, tc.asked, catalog.RegionGlobal)
+		if err != nil || want.Fallback {
+			t.Fatalf("%s %s: %+v, %v", earlier, tc.asked, want, err)
+		}
+		got, err := w.price([]Usage{{Model: model, Tier: tc.tier, Tokens: map[focus.TokenClass]decimal.Decimal{focus.Output: decimal.FromInt(1000000)}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.tiered.Cmp(want.ListUnitPrice) != 0 || (len(got.notes) == 1) != (tc.tier != tc.asked) {
+			t.Errorf("%s at %s: %s, notes %q; want %s", model, tc.tier, got.tiered, got.notes, want.ListUnitPrice)
+		}
+	}
+	price, err := w.unitPrice(model, focus.Output, catalog.TierStandard, catalog.RegionGlobal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := why(&PriceCheck{Model: model, Class: focus.Output, Tier: catalog.TierStandard}, price, nil, decimal.Decimal{}, decimal.Decimal{})
+	if want := "the catalog has no price for claude-opus-5-6, so it is held to anthropic:claude-opus-5-5:global:standard:all:output, the price of the nearest version it prices"; said != want {
+		t.Errorf("%q, want %q", said, want)
 	}
 }

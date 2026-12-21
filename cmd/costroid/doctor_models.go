@@ -34,9 +34,10 @@ type workflowModel struct {
 
 // modelLines warn of each model a workflow names that no sheet of the
 // catalog prices and no entry of costroid.yml's prices.models names, since
-// its requests are then priced at the sheet's fallback. The fix says where
-// to name the model, and the entry to write when a cloud's shape of the name
-// reads as one.
+// its requests then take a fallback price. The fix says where to name the
+// model, and the entry to write when a cloud's shape of the name reads as one.
+// A name that shows an earlier version of a model a sheet prices is the
+// provider's own, so the fix is a newer release.
 func modelLines(root string, flows []workflow) ([]finding, error) {
 	named := workflowModels(flows)
 	if len(named) == 0 {
@@ -53,6 +54,11 @@ func modelLines(root string, flows []workflow) ([]finding, error) {
 	var lines []finding
 	for _, model := range named {
 		if _, stated := names.PriceAs(model.name); stated || !pinned.Unpriced(model.name) {
+			continue
+		}
+		if pinned.Earlier(model.name) {
+			lines = append(lines, warn(fmt.Sprintf("%s names the model %s, which no sheet of catalog %s prices, so its requests take the price of the nearest version a sheet does",
+				model.path, model.name, pinned.Version()), "install the newest release, whose catalog may price it"))
 			continue
 		}
 		fix := fmt.Sprintf("if %s is a name your gateway or cloud gives a model, say which model it is under prices.models in %s, as %s shows", model.name, configFile, namesPage)

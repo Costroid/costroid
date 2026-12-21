@@ -569,12 +569,16 @@ func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.R
 	}
 }
 
-// warnFallback says a model's cost rests on the sheet's highest price, and
-// what gives it its own. A warning, so --quiet keeps it.
+// warnFallback says whose price a model's cost rests on when the catalog holds
+// none for it, and what gives it its own. A warning, so --quiet keeps it.
 func warnFallback(w io.Writer, catalogVersion string, model run.FallbackModel) {
 	const cost = "so the sheet's highest price priced it and the cost can read several times too high: install the newest release"
 	if model.EndedOn != "" {
 		fmt.Fprintf(w, "costroid: warning: catalog %s's price for %s ended on %s, %s\n", catalogVersion, model.Name, model.EndedOn, cost)
+		return
+	}
+	if model.StandIn != "" {
+		fmt.Fprintf(w, "costroid: warning: catalog %s holds no price for %s, so it is priced as %s, the nearest version it has a price for, and the provider can charge more or less: install the newest release\n", catalogVersion, model.Name, model.StandIn)
 		return
 	}
 	fmt.Fprintf(w, "costroid: warning: catalog %s holds no price for %s in a tier and token class it used, %s, or, if the name is your gateway's or cloud's own, say which model it is under prices.models in %s\n", catalogVersion, model.Name, cost, configFile)

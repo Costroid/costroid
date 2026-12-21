@@ -107,10 +107,12 @@ type Ledger struct {
 	FallbackPrices        []Data
 	FallbackPricesOmitted int
 	FallbackCatalogs      []Data
-	// NotNamed and Ended split the fallback rows by why the fallback tier
-	// priced them: the sheet never named the model, tier and class, or the
-	// sheet's own price for them had ended.
+	// NotNamed, StoodIn and Ended split the fallback rows by why the fallback
+	// tier priced them: the sheet never named the model, tier and class, or it
+	// named an earlier version whose price stood in, or its own price for them
+	// had ended.
 	NotNamed FallbackRows
+	StoodIn  FallbackRows
 	Ended    FallbackRows
 	// Infrastructure is what the rows that are not an agent's say. Rows and
 	// every field above count an agent's rows alone.
@@ -142,12 +144,14 @@ type FallbackRows struct {
 }
 
 // FallbackModel is a model the fallback tier priced, and the day the sheet's
-// own price for it ended, empty when the sheet never named it. Suggested is
+// own price for it ended, empty when the sheet never named it. StandIn is the
+// earlier version whose price stood in for it, empty when none did. Suggested is
 // the model a cloud's shape of a name the sheet never named reads as, as
 // provider/model, empty when it reads as none.
 type FallbackModel struct {
 	Name      Data
 	EndedOn   string
+	StandIn   Data
 	Suggested Data
 }
 
@@ -208,7 +212,7 @@ func (r row) proxyCap() string {
 // fallback reports whether the writer noted the fallback tier. The note is
 // matched, never shown.
 func (r row) fallback() bool {
-	noted, _ := focus.FallbackNoted(r.ChargeDescription)
+	_, noted := focus.FallbackNoted(r.ChargeDescription)
 	return noted
 }
 
@@ -276,19 +280,19 @@ type requestLog struct {
 }
 
 type tally struct {
-	rows             int
-	figures          map[figureKey]*figureTally
-	requests         map[spendKey]*requestLog
-	agents           map[Data]struct{}
-	models           map[Data]struct{}
-	catalogs         map[Data]struct{}
-	fallbackModels   map[Data]struct{}
-	fallbackPrices   map[Data]struct{}
-	fallbackCatalogs map[Data]struct{}
-	notNamed, ended  fallbackTally
-	infrastructure   infrastructureTally
-	ran              []agentProvider
-	cache            map[cacheKey]*cacheTally
+	rows                     int
+	figures                  map[figureKey]*figureTally
+	requests                 map[spendKey]*requestLog
+	agents                   map[Data]struct{}
+	models                   map[Data]struct{}
+	catalogs                 map[Data]struct{}
+	fallbackModels           map[Data]struct{}
+	fallbackPrices           map[Data]struct{}
+	fallbackCatalogs         map[Data]struct{}
+	notNamed, stoodIn, ended fallbackTally
+	infrastructure           infrastructureTally
+	ran                      []agentProvider
+	cache                    map[cacheKey]*cacheTally
 	// recording follows whether the file is the demo's recorded run, and
 	// fromJob says a job wrote the file, where a recorded row refuses it.
 	recording policy.Recording
@@ -328,6 +332,7 @@ func readRows(source io.Reader, fromJob bool) (Ledger, error) {
 		fallbackPrices:   map[Data]struct{}{},
 		fallbackCatalogs: map[Data]struct{}{},
 		notNamed:         newFallbackTally(),
+		stoodIn:          newFallbackTally(),
 		ended:            newFallbackTally(),
 		infrastructure:   infrastructureTally{figures: map[infrastructureKey]*InfrastructureFigure{}},
 		cache:            map[cacheKey]*cacheTally{},
@@ -618,11 +623,15 @@ func (t *tally) noteFallback(parsed row) {
 		t.fallbackCatalogs[catalog] = struct{}{}
 	}
 	why := &t.notNamed
-	_, ended := focus.FallbackNoted(parsed.ChargeDescription)
-	if ended != "" {
+	noted, _ := focus.FallbackNoted(parsed.ChargeDescription)
+	fallback := FallbackModel{Name: name, EndedOn: noted.EndedOn}
+	switch {
+	case noted.EndedOn != "":
 		why = &t.ended
+	case noted.StandIn != "":
+		why, fallback.StandIn = &t.stoodIn, Clean(noted.StandIn)
 	}
-	why.models[FallbackModel{Name: name, EndedOn: ended}] = struct{}{}
+	why.models[fallback] = struct{}{}
 	why.prices[price] = struct{}{}
 	sheet, _, _ := strings.Cut(parsed.SkuPriceID, ":")
 	if why.sheets[name] == nil {
@@ -649,7 +658,7 @@ func newFallbackTally() fallbackTally {
 // priced on.
 func (f fallbackTally) rows() FallbackRows {
 	models, modelsOmitted := cappedBy(f.models, func(a, b FallbackModel) int {
-		return cmp.Or(cmp.Compare(a.EndedOn, b.EndedOn), cmp.Compare(a.Name, b.Name))
+		return cmp.Or(cmp.Compare(a.EndedOn, b.EndedOn), cmp.Compare(a.Name, b.Name), cmp.Compare(a.StandIn, b.StandIn))
 	})
 	for index := range models {
 		models[index].Suggested = suggested(models[index].Name, f.sheets[models[index].Name])
@@ -696,6 +705,7 @@ func (t *tally) ledger() Ledger {
 		FallbackPricesOmitted: fallbackPricesOmitted,
 		FallbackCatalogs:      fallbackCatalogs,
 		NotNamed:              t.notNamed.rows(),
+		StoodIn:               t.stoodIn.rows(),
 		Ended:                 t.ended.rows(),
 		Infrastructure:        t.infrastructure.infrastructure(),
 		requests:              t.requests,

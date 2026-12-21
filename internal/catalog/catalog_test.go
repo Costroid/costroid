@@ -739,8 +739,8 @@ func TestRerouteDayPricesTheSuccessor(t *testing.T) {
 // write 16 and cache read 0.20; fast input 16 and output 80. Fast-mode cache
 // writes are the fast input times the sheet's cache write multipliers, 20 and
 // 32, and they set the sheet's fallback for those classes, as the fast input
-// and output set it for theirs. Release 0.3.0 named neither model, and priced
-// both at its fallback of 15 input and 75 output.
+// and output set it for theirs. Release 0.3.0 named neither model, and bounds
+// both by its fallback of 15 input and 75 output.
 func TestFable52PricesAtItsOwnRows(t *testing.T) {
 	prices := []struct {
 		tier  string
@@ -783,7 +783,9 @@ func TestFable52PricesAtItsOwnRows(t *testing.T) {
 			}
 		}
 		for class, price := range map[focus.TokenClass]string{focus.InputUncached: "15", focus.Output: "75"} {
-			got, err := before.Lookup(query(ProviderAnthropic, model, class))
+			q := query(ProviderAnthropic, model, class)
+			q.Bound = true
+			got, err := before.Lookup(q)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1055,8 +1057,8 @@ func TestAnEndedTierFallsToTheFallback(t *testing.T) {
 // and 16.00, 60.00 and 0.80 above; GPT-6.2 Sol is 2.00, 10.00 and 0.10, then
 // 4.00, 15.00 and 0.20. Gemini 4 Neon is 3.00, 15.00 and 0.15 on Google,
 // GitHub Copilot and Cursor. MAI Code 2 is 0.50, 2.50 and 0.025 on GitHub
-// Copilot. None is the fallback. Release 0.4.2 named none of them, and priced
-// each at its sheet's fallback.
+// Copilot. None is the fallback. Release 0.4.2 named none of them, and bounds
+// each by its sheet's fallback.
 func TestTheModelsOfCatalog043PriceAtTheirOwnRows(t *testing.T) {
 	type prices struct{ input, output, cacheRead string }
 	cases := []struct {
@@ -1090,6 +1092,7 @@ func TestTheModelsOfCatalog043PriceAtTheirOwnRows(t *testing.T) {
 			if got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(price)) != 0 {
 				t.Errorf("%s %s %s: %s at %s, fallback %t; want %s at %s", tc.provider, tc.model, class, got.SkuPriceID, got.ListUnitPrice, got.Fallback, id, price)
 			}
+			q.Bound = true
 			old, err := before.Lookup(q)
 			if err != nil {
 				t.Fatal(err)
@@ -1430,8 +1433,8 @@ func TestAPriceThatEndedWithNothingAfterItSaysSo(t *testing.T) {
 			t.Fatal(err)
 		}
 		id := tc.provider + ":fallback:" + string(tc.class)
-		if !got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(tc.fallback)) != 0 || focus.FallbackNote(got.EndedOn) != ended+tc.end {
-			t.Errorf("%s %s %s %s on %s: %s at %s, fallback %t, note %q; want %s at %s, noted %q", tc.provider, tc.model, tc.tier, tc.class, tc.end, got.SkuPriceID, got.ListUnitPrice, got.Fallback, focus.FallbackNote(got.EndedOn), id, tc.fallback, ended+tc.end)
+		if !got.Fallback || got.SkuPriceID != id || got.ListUnitPrice.Cmp(decimal.MustParse(tc.fallback)) != 0 || got.FallbackNote() != ended+tc.end {
+			t.Errorf("%s %s %s %s on %s: %s at %s, fallback %t, note %q; want %s at %s, noted %q", tc.provider, tc.model, tc.tier, tc.class, tc.end, got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.FallbackNote(), id, tc.fallback, ended+tc.end)
 		}
 	}
 	q := query(ProviderAnthropic, "claude-opus-4-8", focus.InputUncached)
@@ -1826,8 +1829,8 @@ func TestATierARouteDoesNotCarryTakesTheFallbackFromTheDay(t *testing.T) {
 					t.Fatal(err)
 				}
 				want := "google:fallback:" + string(p.class)
-				if !got.Fallback || got.FallbackBasis == "" || got.SkuPriceID != want || got.ListUnitPrice.Cmp(decimal.MustParse(p.fallback)) != 0 || focus.FallbackNote(got.EndedOn) != ended {
-					t.Errorf("%s contributor %s on %s: %s at %s, fallback %t, basis %q, note %q; want %s at %s, noted %q", order, p.class, at.Format(time.DateTime), got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.FallbackBasis, focus.FallbackNote(got.EndedOn), want, p.fallback, ended)
+				if !got.Fallback || got.FallbackBasis == "" || got.SkuPriceID != want || got.ListUnitPrice.Cmp(decimal.MustParse(p.fallback)) != 0 || got.FallbackNote() != ended {
+					t.Errorf("%s contributor %s on %s: %s at %s, fallback %t, basis %q, note %q; want %s at %s, noted %q", order, p.class, at.Format(time.DateTime), got.SkuPriceID, got.ListUnitPrice, got.Fallback, got.FallbackBasis, got.FallbackNote(), want, p.fallback, ended)
 				}
 			}
 		}
@@ -1952,7 +1955,7 @@ func TestAPriceThatReturnsAfterAGapLeavesTheGapToTheFallback(t *testing.T) {
 				}
 				note := ""
 				if got.Fallback {
-					note = focus.FallbackNote(got.EndedOn)
+					note = got.FallbackNote()
 				}
 				if got.Fallback != (on.note != "") || note != on.note || got.SkuPriceID != on.id || got.ListUnitPrice.Cmp(decimal.MustParse(on.price)) != 0 {
 					t.Errorf("%s %s on %s: %s at %s, fallback %t, note %q; want %s at %s, noted %q", order, p.class, on.at.Format(time.DateTime), got.SkuPriceID, got.ListUnitPrice, got.Fallback, note, on.id, on.price, on.note)

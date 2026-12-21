@@ -1037,6 +1037,9 @@ func fallbackSentence(ledger Ledger) string {
 		sentences = append(sentences, fmt.Sprintf("Fallback price: %s %s not in %s for the tier and token class used, so the sheet's highest %s and can overstate the cost severalfold.",
 			spans(rows.names())+more(rows.ModelsOmitted), verb, catalog, rows.priced()))
 	}
+	if rows := ledger.StoodIn; len(rows.Models) > 0 {
+		sentences = append(sentences, fmt.Sprintf("Fallback price: %s the nearest version there is a price for. The provider can charge more or less.", rows.stoodIn(catalog)))
+	}
 	if rows := ledger.Ended; len(rows.Models) > 0 {
 		sentences = append(sentences, fmt.Sprintf("Fallback price: in %s, the price for the tier and token class used ended %s, so the sheet's highest %s and can overstate the cost severalfold.",
 			catalog, rows.endedOn(), rows.priced()))
@@ -1060,6 +1063,19 @@ func (f FallbackRows) priced() string {
 		object = "them"
 	}
 	return fmt.Sprintf("%s, %s, priced %s", noun, f.prices(), object)
+}
+
+// stoodIn names each model with the version whose price stood in for it, as in
+// "`gpt-9.1` is not in catalog `0.4.8`, so it is priced as `gpt-9`,".
+func (f FallbackRows) stoodIn(catalog string) string {
+	if !f.several() {
+		return fmt.Sprintf("%s is not in %s, so it is priced as %s,", f.Models[0].Name.Code(), catalog, f.Models[0].StandIn.Code())
+	}
+	pairs := make([]string, len(f.Models))
+	for index, model := range f.Models {
+		pairs[index] = model.Name.Code() + " as " + model.StandIn.Code()
+	}
+	return fmt.Sprintf("%s holds no price for some models, so it prices %s, each", catalog, strings.Join(pairs, ", ")+more(f.ModelsOmitted))
 }
 
 func (f FallbackRows) names() []Data {

@@ -289,7 +289,7 @@ func (b rowBuilder) credentialID() string {
 func priceNotes(price catalog.Price, request adapter.Request, class focus.TokenClass) []string {
 	var notes []string
 	if price.Fallback {
-		notes = append(notes, focus.FallbackNote(price.EndedOn))
+		notes = append(notes, price.FallbackNote())
 	}
 	if price.CacheMultiplier != nil {
 		notes = append(notes, price.CacheMultiplier.CacheNote(class))
@@ -376,6 +376,9 @@ type FallbackModel struct {
 	// EndedOn is the day the catalog's own price ended, empty when the catalog
 	// states none for the model, tier and class.
 	EndedOn string
+	// StandIn is the earlier version whose price stood in, empty when the
+	// sheet's highest price did.
+	StandIn string
 }
 
 // fallbackModels are the models the rows name whose tokens the fallback tier
@@ -383,8 +386,8 @@ type FallbackModel struct {
 func fallbackModels(rows []focus.Row) []FallbackModel {
 	var models []FallbackModel
 	for _, row := range rows {
-		noted, ended := focus.FallbackNoted(row.ChargeDescription)
-		model := FallbackModel{Name: row.Tags[focus.TagModel], EndedOn: ended}
+		why, noted := focus.FallbackNoted(row.ChargeDescription)
+		model := FallbackModel{Name: row.Tags[focus.TagModel], EndedOn: why.EndedOn, StandIn: why.StandIn}
 		if noted && !slices.Contains(models, model) {
 			models = append(models, model)
 		}

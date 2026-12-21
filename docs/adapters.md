@@ -320,7 +320,7 @@ Every row's `SkuPriceId` has one of two shapes. Both open with the provider and 
 | Shape                                                  | Rows                                                                                                                                                                                                                         |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<provider>:<model>:<region>:<tier>:<context>:<class>` | A row priced by a catalog unit price, for example `openai:gpt-5.6-sol:global:standard:to-272000:input_uncached`. `<context>` is the context tier: `all`, `to-<tokens>` or `over-<tokens>`                                    |
-| `<provider>:<kind>:<class>`                            | A row with no unit price of its own. `<kind>` is `fallback` when the catalog's fallback row priced a model, tier or class the sheet does not name, and `informational` for a class that repeats tokens a billed class counts |
+| `<provider>:<kind>:<class>`                            | A row with no unit price of its own. `<kind>` is `fallback` when the catalog's fallback row priced a model, tier or class the sheet does not name. A model an [earlier version's price](catalog.md#the-fallback-tier) stood in for holds that version's unit price id instead. `<kind>` is `informational` for a class that repeats tokens a billed class counts |
 
 Releases up to `1.0.0-alpha.5` wrote an informational row's id as `<provider>/<model>/<class>/informational`.
 
