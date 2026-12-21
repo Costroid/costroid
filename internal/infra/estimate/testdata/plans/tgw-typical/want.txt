@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 239.055
+aws_ec2_transit_gateway.hub
+  priced elsewhere attachments: A transit gateway costs nothing by itself. Each attachment to it is billed by the hour and for the data it sends, and is priced on its own resource.
+aws_ec2_transit_gateway_connect.branch
+  after attachment hours: 744 Hours x 0.055 USD = 40.92 USD, VPCSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  priced elsewhere data processed: The data of a Connect attachment is billed on the VPC or Direct Connect attachment that carries it, and not again here.
+aws_ec2_transit_gateway_peering_attachment.abroad
+  after attachment hours: 744 Hours x 0.065 USD = 48.36 USD, VPCSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out the other end: The owner of the transit gateway at the other end is billed for the attachment too, in its own Region. When both are yours, the bill has those hours a second time.
+  left out data transfer between regions: Data sent over the peering to another Region is priced as data transfer between the two, which depends on traffic the plan does not state.
+aws_ec2_transit_gateway_vpc_attachment.app["prod"]
+  after attachment hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 1500.5 GB x 0.03 USD = 45.015 USD, VPCSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 1500.5, from the usage file's aws_ec2_transit_gateway_vpc_attachment.app["prod"]
+aws_ec2_transit_gateway_vpc_attachment.app["test"]
+  after attachment hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 20 GB x 0.03 USD = 0.6 USD, VPCSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 20, from the usage file's aws_ec2_transit_gateway_vpc_attachment.app["test"]

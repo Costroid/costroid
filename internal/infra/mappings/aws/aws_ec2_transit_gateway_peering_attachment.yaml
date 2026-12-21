@@ -1,0 +1,40 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_transit_gateway_peering_attachment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type and the operation of the hours of a peering attachment
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-21
+    for: both ends pay, so this end's hours are priced here
+    quote: "For peering attachments, each Transit Gateway owner is billed hourly"
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-21
+    for: the data that arrives over the peering is not billed as processed
+    quote: "Data processing charges do not apply for data sent from a peering attachment to a Transit Gateway."
+location: region()
+not_priced:
+  - name: the other end
+    reason: The owner of the transit gateway at the other end is billed for the attachment too, in its own Region. When both are yours, the bill has those hours a second time.
+  - name: data transfer between regions
+    reason: Data sent over the peering to another Region is priced as data transfer between the two, which depends on traffic the plan does not state.
+components:
+  - name: attachment hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"AWSTransitGateway"'
+      operation: '"TransitGatewayPeering"'
+    where_ends:
+      usageType: '"TransitGateway-Hours"'
+    quantity: month_hours()

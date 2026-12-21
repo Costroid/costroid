@@ -432,6 +432,89 @@
         "volume_initialization_rate": "number"
       }
     },
+    "aws_ec2_transit_gateway": {
+      "schema_version": 0,
+      "paths": {
+        "amazon_side_asn": "number",
+        "arn": "string",
+        "association_default_route_table_id": "string",
+        "auto_accept_shared_attachments": "string",
+        "default_route_table_association": "string",
+        "default_route_table_propagation": "string",
+        "description": "string",
+        "dns_support": "string",
+        "encryption_support": "string",
+        "id": "string",
+        "multicast_support": "string",
+        "owner_id": "string",
+        "propagation_default_route_table_id": "string",
+        "region": "string",
+        "security_group_referencing_support": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "transit_gateway_cidr_blocks": "list",
+        "vpn_ecmp_support": "string"
+      }
+    },
+    "aws_ec2_transit_gateway_connect": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "protocol": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "transit_gateway_default_route_table_association": "bool",
+        "transit_gateway_default_route_table_propagation": "bool",
+        "transit_gateway_id": "string",
+        "transport_attachment_id": "string"
+      }
+    },
+    "aws_ec2_transit_gateway_peering_attachment": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "id": "string",
+        "options": "list",
+        "options[].dynamic_routing": "string",
+        "peer_account_id": "string",
+        "peer_region": "string",
+        "peer_transit_gateway_id": "string",
+        "region": "string",
+        "state": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "transit_gateway_id": "string"
+      }
+    },
+    "aws_ec2_transit_gateway_vpc_attachment": {
+      "schema_version": 0,
+      "paths": {
+        "appliance_mode_support": "string",
+        "arn": "string",
+        "dns_support": "string",
+        "id": "string",
+        "ipv6_support": "string",
+        "region": "string",
+        "security_group_referencing_support": "string",
+        "subnet_ids": "list",
+        "tags": "map",
+        "tags_all": "map",
+        "transit_gateway_default_route_table_association": "bool",
+        "transit_gateway_default_route_table_propagation": "bool",
+        "transit_gateway_id": "string",
+        "vpc_id": "string",
+        "vpc_owner_id": "string"
+      }
+    },
     "aws_eip": {
       "schema_version": 0,
       "paths": {
