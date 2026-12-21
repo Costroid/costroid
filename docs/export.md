@@ -324,6 +324,10 @@ costroid export --rows rows.jsonl --format vantage --out costs.csv
 
 Every amount is written as the row states it. None is converted, rounded or added up, and each row keeps its own currency.
 
+Every format reads an amount as `costroid policy` does: a plain decimal of at most 64 characters and 12 fractional digits, with no sign and no exponent. A rows file with an amount such as `-5`, `1e3` or `NaN` is refused at its line, and no file is written. The CSV that `costroid export` sends to Costroid Platform is held to the same rule.
+
+A spreadsheet runs a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return as a formula. So in the file `focus-csv` writes, a cell of words whose text starts with one of those six, after any apostrophes it begins with, is written behind one more apostrophe, which a spreadsheet reads as text. A reader gets the row's text back by removing one apostrophe from a cell that starts with one and, after its apostrophes, starts with one of the six. An apostrophe the row's own text began with stays, so the rule loses nothing. An amount never needs it, since no amount starts with any of the six. The CSV sent to Costroid Platform is written as the rows state it, with no apostrophe added.
+
 | `--format` | The file |
 | ---------- | -------- |
 | `focus-csv` | FOCUS 1.4 CSV: the row contract's 40 columns, the CSV Costroid Platform takes, with every credential named as [A credential's name](#a-credentials-name) says. 36 are FOCUS 1.4 columns, and 4 are Costroid's own, each named with the `x_` prefix FOCUS requires of a custom column |
