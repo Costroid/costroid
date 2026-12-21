@@ -48,8 +48,24 @@ sources:
     retrieved: 2026-12-20
     for: a group runs target_size VMs made from the instance template of its version, as the provider's schema describes target_size and version.instance_template
     quote: 'The target number of running instances for this managed instance group. This value should always be explicitly set unless this resource is attached to an autoscaler, in which case it should never be set. ... The full URL to an instance template from which all new instances of this version will be created.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-21
+    for: data out to the internet is priced by its destination on the Premium Tier, the default, from 1 GiB a month, and by its source alone on the Standard Tier, from 200 GiB, each counted over the billing account
+    quote: 'Premium Tier is the default tier for all Google Cloud data transfer. To use Standard Tier, you must specify it explicitly. ... 0 gibibyte to 1 gibibyte $0.00 (Free) / 1 gibibyte, per 1 month / account ... First 200 GiB per month free (per account, across all regions)'
+  - url: https://cloud.google.com/skus/sku-groups/network-premium-gce-internet-egress
+    retrieved: 2026-12-21
+    for: the SKUs of data out to the internet, by source and destination, and on the network-standard-egress page beside it by source alone
+    quote: 'Compute Engine "Network Internet Data Transfer Out from Frankfurt to Western Europe", "Network Internet Data Transfer Out from Israel to Americas", "Network Standard Data Transfer Out to Internet from Frankfurt"'
 location: region()
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GiB
+    description: The data the group's VMs send to the internet in a month.
+  internet_egress_to:
+    kind: text
+    values: [Western Europe, Eastern Europe, Americas, Middle East, Africa]
+    description: Where that data goes, as Google's price list names it.
   instance_count:
     kind: number
     unit: VMs
@@ -114,8 +130,8 @@ not_priced:
     note: true
     when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config", []).size() > 0 && !((ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].provisioning_model", "STANDARD") == "SPOT" || ref_state("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "scheduling[0].preemptible", false)))'
     reason: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 components:
   - name: vcpus
     service: Compute Engine
@@ -239,3 +255,27 @@ components:
     where:
       description: 'cel.bind(i, (ref_state("version[].instance_template", "google_compute_instance_template", "disk[0].source_image") == "known" ? ref_attr("version[].instance_template", "google_compute_instance_template", "disk[0].source_image", "").lowerAscii() : ""), table("suse_licence")[cel.bind(k, i.lastIndexOf("sles-"), k < 0 ? "" : i.substring(k).split("-", 3)[1])]) + cel.bind(t, ref_attr("version[].instance_template", "google_compute_instance_template", "machine_type", ""), t == "f1-micro" || t == "g1-small" ? " on " + t : cel.bind(v, (t in table("shared_vcpus") ? int(table("shared_vcpus")[t]) : t in table("shapes") ? int(table("shapes")[t].split(" ")[0]) / 100 : cel.bind(n, numbers(t, "-"), n.size() == 2 ? n[0] : 0)), v < 4 ? " on VM with up to 3 VCPU" : v < 6 ? " on VM with 4 to 5 VCPU" : " on VM with 6 or more VCPU"))'
     quantity: 'month_hours() * (known("target_size") ? attr("target_size", 0) : usage("instance_count"))'
+  - name: internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && !(ref_state("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier", "PREMIUM") == "STANDARD")'
+    where_starts:
+      description: 'ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier", "PREMIUM") != "PREMIUM" ? "" : "Network Internet Data Transfer Out from "'
+    where_ending:
+      description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    tier_minimum: "1"
+    unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    quantity: usage("internet_egress_gb")
+  - name: standard tier internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'ref_state("version[].instance_template", "google_compute_instance_template", "machine_type") == "known" && ref_state("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier") == "known" && ref_attr("version[].instance_template", "google_compute_instance_template", "network_interface[0].access_config[0].network_tier", "PREMIUM") == "STANDARD"'
+    where_starts:
+      description: '"Network Standard Data Transfer Out to Internet from "'
+    tier_minimum: "200"
+    unsold: '"Standard Tier data transfer to the internet"'
+    quantity: usage("internet_egress_gb")

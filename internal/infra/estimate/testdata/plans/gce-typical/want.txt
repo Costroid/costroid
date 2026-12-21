@@ -10,29 +10,33 @@ google_compute_instance.app
   after memory: 11904 GiB-Hours x 0.0051 USD = 60.7104 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
   after boot disk: 50 GiB-Months x 0.125 USD = 6.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
   after local ssd: 375 GiB-Months x 0.105 USD = 39.375 USD, 0D18-A9AA-6DB30 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance.legacy
   after custom vcpus: 1488 Hours x 0.043 USD = 63.984 USD, 47BE-44D0-C86F0 in europe-west3, complete
   after custom memory: 9672 GiB-Hours x 0.0055 USD = 53.196 USD, 6971-C36E-2B520 in europe-west3, complete
   after extended memory: 1488 GiB-Hours x 0.011 USD = 16.368 USD, 4816-A0E6-FF7E0 in europe-west3, complete
   after boot disk: 10 GiB-Months x 0.21 USD = 2.1 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance.small
   after vcpus: 186 Hours x 0.027 USD = 5.022 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 744 GiB-Hours x 0.0036 USD = 2.6784 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, complete
   after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance.worker
   after custom vcpus: 2976 Hours x 0.0099 USD = 29.4624 USD, C50B-D7ED-13240 in europe-west3, complete
   after custom memory: 23808 GiB-Hours x 0.0014 USD = 33.3312 USD, 2A9D-7CA9-3AD90 in europe-west3, complete
   after extended memory: 5952 GiB-Hours x 0.0027 USD = 16.0704 USD, 2EAB-F481-A0910 in europe-west3, complete
   after boot disk: 20 GiB-Months x 0.052 USD = 1.04 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
   after external ip address: 744 Hours x 0.0023 USD = 1.7112 USD, 4AF8-7C1F-39C40 in global, complete
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance_template.web
   priced on google_compute_region_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
 google_compute_region_disk.shared
@@ -42,5 +46,6 @@ google_compute_region_instance_group_manager.web
   after memory: 17856 GiB-Hours x 0.0036 USD = 64.2816 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after first disks: 60 GiB-Months x 0.125 USD = 7.5 USD, B1B5-0BAA-CB310 in europe-west3, complete
   after external ip addresses: 2232 Hours x 0.0047 USD = 10.4904 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

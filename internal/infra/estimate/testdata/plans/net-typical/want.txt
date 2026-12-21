@@ -38,8 +38,9 @@ google_compute_instance.web
   after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
   after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_router_nat.egress
   after gateway: 23808 Hours x 0.0017 USD = 40.4736 USD, 32E2-4EFC-EF9F0 in global, assumed_usage: vm_count is 40, from the usage file's google_compute_router_nat.egress
   after ip addresses: 1488 Hours x 0.0061 USD = 9.0768 USD, 8515-9425-D2CE0 in global, complete

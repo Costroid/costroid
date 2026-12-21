@@ -1,0 +1,5 @@
+version: 1
+resources:
+  google_compute_instance.app:
+    internet_egress_gb: 400
+    internet_egress_to: Western Europe

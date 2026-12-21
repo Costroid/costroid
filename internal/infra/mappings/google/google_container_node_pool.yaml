@@ -36,7 +36,24 @@ sources:
     retrieved: 2026-12-20
     for: sustained use discounts apply to sole-tenant nodes and to GPUs on N1 machines
     quote: 'The vCPUs and memory for sole-tenant nodes ... GPU types that are attached to N1 general-purpose machines.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-21
+    for: data out to the internet is priced by its destination on the Premium Tier, the default, from 1 GiB a month, and by its source alone on the Standard Tier, from 200 GiB, each counted over the billing account
+    quote: 'Premium Tier is the default tier for all Google Cloud data transfer. To use Standard Tier, you must specify it explicitly. ... 0 gibibyte to 1 gibibyte $0.00 (Free) / 1 gibibyte, per 1 month / account ... First 200 GiB per month free (per account, across all regions)'
+  - url: https://cloud.google.com/skus/sku-groups/network-premium-gce-internet-egress
+    retrieved: 2026-12-21
+    for: the SKUs of data out to the internet, by source and destination, and on the network-standard-egress page beside it by source alone
+    quote: 'Compute Engine "Network Internet Data Transfer Out from Frankfurt to Western Europe", "Network Internet Data Transfer Out from Israel to Americas", "Network Standard Data Transfer Out to Internet from Frankfurt"'
 location: 'cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), l.split("-").size() == 3 ? l.substring(0, l.lastIndexOf("-")) : l)'
+usage:
+  internet_egress_gb:
+    kind: number
+    unit: GiB
+    description: The data the pool's nodes send to the internet in a month.
+  internet_egress_to:
+    kind: text
+    values: [Western Europe, Eastern Europe, Americas, Middle East, Africa]
+    description: Where that data goes, as Google's price list names it.
 not_priced:
   - name: autoscaling
     when: 'attr("autoscaling", []).size() > 0'
@@ -70,8 +87,8 @@ not_priced:
   - name: windows server licences
     when: 'known("node_config[0].image_type") && attr("node_config[0].image_type", "").upperAscii().startsWith("WINDOWS")'
     reason: A Windows Server node carries a licence charge for each vCPU on top of the VM's price, which is not priced yet on GKE.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 components:
   - name: vcpus
     service: Compute Engine
@@ -164,3 +181,15 @@ components:
       description: 'table("gpu_sku")[cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", ""))] + ((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? " attached to Spot Preemptible VMs" : " running in")'
     unsold: '((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "Spot " : "") + cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "")) + " GPU"'
     quantity: 'month_hours() * cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? int(table("machine_gpus")[t].split(" ")[1]) : attr("node_config[0].guest_accelerator[0].count")) * (attr("autoscaling", []).size() > 0 ? (attr("autoscaling[0].total_min_node_count", 0) > 0 ? attr("autoscaling[0].total_min_node_count", 0) : attr("autoscaling[0].min_node_count", 0) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3))))) : (known("node_count") ? attr("node_count", 1) : attr("initial_node_count", 1, "the plan does not state the node count; one node in each zone is assumed")) * (known("node_locations") && attr("node_locations", []).size() > 0 ? attr("node_locations", []).size() : cel.bind(l, known("location") ? attr("location", "") : ref_attr("cluster", "google_container_cluster", "location", region()), cel.bind(n, ref_state("cluster", "google_container_cluster", "node_locations") == "known" ? ref_attr("cluster", "google_container_cluster", "node_locations", []).size() : 0, l.split("-").size() == 3 ? 1 + n : (n > 0 ? n : 3)))))'
+  - name: internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    where_starts:
+      description: '"Network Internet Data Transfer Out from "'
+    where_ending:
+      description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    tier_minimum: "1"
+    unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    quantity: usage("internet_egress_gb")

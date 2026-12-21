@@ -48,8 +48,24 @@ sources:
     retrieved: 2026-12-20
     for: a local SSD disk is 375 GiB unless the machine type takes 3,000 GiB disks
     quote: 'Local SSD disks can only be purchased in 375 GiB or 3,000 GiB increments, depending on the machine family type.'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-21
+    for: data out to the internet is priced by its destination on the Premium Tier, the default, from 1 GiB a month, and by its source alone on the Standard Tier, from 200 GiB, each counted over the billing account
+    quote: 'Premium Tier is the default tier for all Google Cloud data transfer. To use Standard Tier, you must specify it explicitly. ... 0 gibibyte to 1 gibibyte $0.00 (Free) / 1 gibibyte, per 1 month / account ... First 200 GiB per month free (per account, across all regions)'
+  - url: https://cloud.google.com/skus/sku-groups/network-premium-gce-internet-egress
+    retrieved: 2026-12-21
+    for: the SKUs of data out to the internet, by source and destination, and on the network-standard-egress page beside it by source alone
+    quote: 'Compute Engine "Network Internet Data Transfer Out from Frankfurt to Western Europe", "Network Internet Data Transfer Out from Israel to Americas", "Network Standard Data Transfer Out to Internet from Frankfurt"'
 location: region()
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GiB
+    description: The data the VM sends to the internet in a month.
+  internet_egress_to:
+    kind: text
+    values: [Western Europe, Eastern Europe, Americas, Middle East, Africa]
+    description: Where that data goes, as Google's price list names it.
   boot_disk_size_gb:
     kind: number
     unit: GiB
@@ -111,8 +127,8 @@ not_priced:
     elsewhere: true
     when: attr("attached_disk", []).size() > 0
     reason: An attached disk is priced on its own google_compute_disk or google_compute_region_disk resource.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 components:
   - name: vcpus
     service: Compute Engine
@@ -237,3 +253,27 @@ components:
     where:
       description: 'cel.bind(i, attr("boot_disk[0].initialize_params[0].image", "").lowerAscii(), table("suse_licence")[cel.bind(k, i.lastIndexOf("sles-"), k < 0 ? "" : i.substring(k).split("-", 3)[1])]) + cel.bind(t, attr("machine_type"), t == "f1-micro" || t == "g1-small" ? " on " + t : cel.bind(v, (t in table("shared_vcpus") ? int(table("shared_vcpus")[t]) : t in table("shapes") ? int(table("shapes")[t].split(" ")[0]) / 100 : cel.bind(n, numbers(t, "-"), n.size() == 2 ? n[0] : 0)), v < 4 ? " on VM with up to 3 VCPU" : v < 6 ? " on VM with 4 to 5 VCPU" : " on VM with 6 or more VCPU"))'
     quantity: 'month_hours()'
+  - name: internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: '!(known("network_interface[0].access_config[0].network_tier") && attr("network_interface[0].access_config[0].network_tier", "PREMIUM") == "STANDARD")'
+    where_starts:
+      description: 'attr("network_interface[0].access_config[0].network_tier", "PREMIUM", "Google sends data on the project''s network tier, Premium unless the project sets another") != "PREMIUM" ? "" : "Network Internet Data Transfer Out from "'
+    where_ending:
+      description: '" to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    tier_minimum: "1"
+    unsold: '"data transfer from there to " + usage("internet_egress_to", "Western Europe", "the usage file does not say where the data goes")'
+    quantity: usage("internet_egress_gb")
+  - name: standard tier internet data transfer
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'known("network_interface[0].access_config[0].network_tier") && attr("network_interface[0].access_config[0].network_tier", "PREMIUM") == "STANDARD"'
+    where_starts:
+      description: '"Network Standard Data Transfer Out to Internet from "'
+    tier_minimum: "200"
+    unsold: '"Standard Tier data transfer to the internet"'
+    quantity: usage("internet_egress_gb")
