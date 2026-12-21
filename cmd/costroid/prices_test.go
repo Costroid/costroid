@@ -261,7 +261,7 @@ func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
 	}
 	// Two services of one region are read at once, so in either order.
 	slices.Sort(files)
-	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
+	if want := []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	storage := slices.IndexFunc(retail.Requests, func(r string) bool { return strings.Contains(r, "Storage") })
@@ -366,8 +366,9 @@ func TestAnAmbiguousLookupPrintsADashForAnAttributeAMatchDoesNotState(t *testing
 }
 
 // TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds builds the prices of the
-// lb-typical golden from the fixture price list: Elastic Load Balancing in
-// Frankfurt and Istanbul, and no EC2 or EKS file. The estimate from it
+// lb-typical golden from the fixture price list: Elastic Load Balancing, its
+// addresses and its data transfer in Frankfurt and Istanbul, and no EC2 or
+// EKS file. The estimate from it
 // prices the plan as the estimate from the whole fixture bundle does. The
 // cache key is the same for the same needs and another for another plan's,
 // and a plan no mapping prices builds nothing and says so.
@@ -387,7 +388,7 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 		files = append(files, match[1])
 	}
 	slices.Sort(files)
-	if want := []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(files, want) {
+	if want := []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	estimates := map[string]string{}

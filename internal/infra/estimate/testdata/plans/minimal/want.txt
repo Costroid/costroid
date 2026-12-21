@@ -3,4 +3,5 @@ aws_instance.app
   after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
   left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.

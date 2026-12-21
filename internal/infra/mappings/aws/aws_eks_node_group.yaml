@@ -52,6 +52,22 @@ sources:
     retrieved: 2026-12-21
     for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
     quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: data sent out from Istanbul has a price of its own
+    sha256: 087e2ca27b70db9118271aaec3d8e8f0c044ce71dc0bd758edfc74150d8385a8
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
 usage:
   public_ipv4_addresses:
     kind: number
@@ -65,6 +81,10 @@ usage:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
     description: The operating system the nodes run, as the price list names it, when the plan does not know ami_type or it is CUSTOM.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the group's nodes send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
 location: location_of_subnets("subnet_ids")
 not_priced:
   - name: spot nodes
@@ -89,8 +109,12 @@ not_priced:
   - name: warm pool
     when: 'configured("warm_pool_config")'
     reason: Nodes in a warm pool are billed for their volumes while stopped and for their hours while running, which the plan does not state.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  - name: other data transfer
+    reason: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   - name: unlimited cpu credits
     when: '(configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type"))) == "unset" ? "t3.medium" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type"))) : "t3.medium").startsWith("t")'
     reason: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
@@ -215,3 +239,19 @@ components:
     where_ends:
       usageType: '"PublicIPv4:InUseAddress"'
     quantity: 'month_hours() * (configured("launch_template") && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "true" ? attr("scaling_config[0].desired_size") : usage("public_ipv4_addresses"))'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: usage("internet_egress_gb")
