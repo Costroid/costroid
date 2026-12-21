@@ -17,6 +17,11 @@ const (
 	maxJWKSBytes   = 1 << 20
 	minRSABits     = 2048
 	keySetLifetime = time.Hour
+	// maxKeyAge bounds how long a key read once verifies while its issuer's
+	// set cannot be read again. Past it, a token of that key answers that the
+	// set cannot be read, so a key the issuer withdrew during an outage does
+	// not verify for the whole of it.
+	maxKeyAge = 24 * time.Hour
 	// ReadInterval is the least time between two reads of one issuer's key
 	// set, whatever the first read gave. A token whose key the set read last
 	// does not hold waits for the next read, so no stream of tokens, forged or
@@ -31,7 +36,10 @@ const (
 // issuerKeys caches one issuer's key set. A key the set holds is used for
 // keySetLifetime. A key it does not hold, or a stale one, reads the set again,
 // at most once per ReadInterval. A read that fails is remembered for the same
-// interval, and the keys of the last set read are used meanwhile.
+// interval, and the keys of the last set read are used meanwhile, for at most
+// maxKeyAge from that read. A read runs outside the lock: a token whose key is
+// fresh never waits for it, and a token that needs it waits for the one read
+// in flight.
 type issuerKeys struct {
 	issuer Issuer
 	client *http.Client
@@ -40,43 +48,67 @@ type issuerKeys struct {
 	mu   sync.Mutex
 	keys map[string]*rsa.PublicKey
 	// fetched is when keys was read, and tried when the set was last asked
-	// for. failure is why that read failed, nil when it gave a set.
+	// for. failure is why that read failed, nil when it gave a set. reading
+	// is closed when the read in flight ends, and nil when none is.
 	fetched time.Time
 	tried   time.Time
 	failure error
+	reading chan struct{}
 }
 
 // key answers the key with this id, ErrKeySetUnavailable when the set cannot
-// be read and no set read before holds the key, and ErrUnknownKeyID when the
-// set read last holds no such key.
+// be read and no set read in the last maxKeyAge holds the key, and
+// ErrUnknownKeyID when the set read last holds no such key. The sender that
+// starts a read waits for it whatever its context does. Another sender that
+// hangs up while it waits for that read is answered its context's error.
 func (i *issuerKeys) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
 	i.mu.Lock()
-	defer i.mu.Unlock()
 	now := i.now()
-	key, known := i.keys[id]
-	if known && now.Sub(i.fetched) < keySetLifetime {
+	if key, known := i.keys[id]; known && now.Sub(i.fetched) < keySetLifetime {
+		i.mu.Unlock()
 		return key, nil
 	}
-	if i.tried.IsZero() || now.Sub(i.tried) >= ReadInterval {
-		i.read(ctx, now)
-		key, known = i.keys[id]
+	done, start := i.reading, false
+	if done == nil && (i.tried.IsZero() || now.Sub(i.tried) >= ReadInterval) {
+		done, start = make(chan struct{}), true
+		i.reading, i.tried = done, now
 	}
+	i.mu.Unlock()
 	switch {
-	case known:
+	case start:
+		i.read(ctx, now, done)
+	case done != nil:
+		select {
+		case <-done:
+		case <-ctx.Done():
+			return nil, fmt.Errorf("oidc: the sender hung up while the key set was read: %w", ctx.Err())
+		}
+	}
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	key, known := i.keys[id]
+	switch {
+	case known && now.Sub(i.fetched) < maxKeyAge:
 		return key, nil
 	case i.failure != nil:
 		return nil, i.failure
+	case known:
+		return nil, fmt.Errorf("%w: the set was last read more than %s ago", ErrKeySetUnavailable, maxKeyAge)
 	}
 	return nil, fmt.Errorf("%w: kid %q", ErrUnknownKeyID, id)
 }
 
-// read asks for the set once. It reads on after the request that asked for it
-// has gone, so a sender that hangs up cannot make the set read as down.
-func (i *issuerKeys) read(ctx context.Context, now time.Time) {
-	i.tried = now
+// read asks for the set once, outside the lock, and closes done when the
+// answer is kept. It reads on after the request that asked for it has gone,
+// so a sender that hangs up cannot make the set read as down.
+func (i *issuerKeys) read(ctx context.Context, now time.Time, done chan struct{}) {
 	bounded, cancel := context.WithTimeout(context.WithoutCancel(ctx), maxReadTime)
 	defer cancel()
 	keys, err := i.fetch(bounded)
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	defer close(done)
+	i.reading = nil
 	if err != nil {
 		i.failure = err
 		return

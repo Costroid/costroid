@@ -183,3 +183,77 @@ func TestASenderThatHangsUpCannotMakeTheKeySetReadAsDown(t *testing.T) {
 		t.Fatalf("the next sender: %v after %d reads", err, s.Hits())
 	}
 }
+
+// TestAKeyReadOnceStopsVerifyingAtItsMaximumAge reads the set once, then
+// takes it down. A token of the key read keeps verifying while the set
+// cannot be read, until maxKeyAge has passed since that read, and from then
+// on answers that the set cannot be read.
+func TestAKeyReadOnceStopsVerifyingAtItsMaximumAge(t *testing.T) {
+	s := newStubIssuer(t)
+	clock := testNow
+	v := s.clocked(s.Server.Client(), &clock)
+	at := func(offset time.Duration) error {
+		clock = testNow.Add(offset)
+		claims := s.claims()
+		claims["exp"] = clock.Add(5 * time.Minute).Unix()
+		_, err := v.Verify(context.Background(), s.Token(claims))
+		return err
+	}
+	if err := at(0); err != nil {
+		t.Fatal(err)
+	}
+	s.Answer(status(http.StatusServiceUnavailable))
+	if err := at(2 * keySetLifetime); err != nil {
+		t.Fatalf("a key read %s ago, with the set down: %v", 2*keySetLifetime, err)
+	}
+	if err := at(maxKeyAge - time.Second); err != nil {
+		t.Fatalf("a key read a second inside its maximum age: %v", err)
+	}
+	if err := at(maxKeyAge); !errors.Is(err, ErrKeySetUnavailable) {
+		t.Fatalf("a key read %s ago, with the set down: %v", maxKeyAge, err)
+	}
+	s.Answer(nil)
+	if err := at(maxKeyAge + ReadInterval); err != nil {
+		t.Fatalf("once the set answers again: %v", err)
+	}
+}
+
+// TestATokenOfAFreshKeyDoesNotWaitForARead holds a read of the set open, one
+// that a token of an unknown key id started. A token of a key the last read
+// gave verifies meanwhile, without waiting for the read to end.
+func TestATokenOfAFreshKeyDoesNotWaitForARead(t *testing.T) {
+	s := newStubIssuer(t)
+	clock := testNow
+	v := s.clocked(s.Server.Client(), &clock)
+	if _, err := v.Verify(context.Background(), s.Token(s.claims())); err != nil {
+		t.Fatal(err)
+	}
+	release := make(chan struct{})
+	asked := make(chan struct{}, 1)
+	s.Answer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked <- struct{}{}
+		select {
+		case <-release:
+		case <-r.Context().Done():
+		}
+		oidctest.WriteKeySet(w, map[string]*rsa.PublicKey{oidctest.KeyID: &s.Key.PublicKey})
+	}))
+	defer close(release)
+	clock = clock.Add(ReadInterval)
+	forged := signedAs(t, oidctest.NewKey(t), "unknown", s.claims())
+	go func() { _, _ = v.Verify(context.Background(), forged) }()
+	<-asked
+	verified := make(chan error, 1)
+	go func() {
+		_, err := v.Verify(context.Background(), s.Token(s.claims()))
+		verified <- err
+	}()
+	select {
+	case err := <-verified:
+		if err != nil {
+			t.Fatalf("a token of a fresh key: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("a token of a fresh key waited for the read of the set")
+	}
+}
