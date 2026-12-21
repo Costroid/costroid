@@ -229,6 +229,40 @@ func TestAColumnAddedAfterProductFamilyIsCarriedAndOneAmongTheTermColumnsRefuses
 			t.Errorf("the new column is not carried: %s", rows[0].SkuAttributes)
 		}
 	})
+	without := func(columns ...string) (*prices.Manifest, string, error) {
+		drop := func(record []string) []string {
+			var kept []string
+			for i, value := range record {
+				if !slices.Contains(columns, awstest.Header[i]) {
+					kept = append(kept, value)
+				}
+			}
+			return kept
+		}
+		record := func(region string, n int) []string { return drop(awstest.Record(region, n)) }
+		list := awstest.NewPriceList(map[[2]string][]byte{{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 8, drop(awstest.Header), record)})
+		out := t.TempDir()
+		m, err := runBuild(t, testOptions(awstest.Client(list), awstest.Base, "eu-central-1"), out)
+		return m, out, err
+	}
+	t.Run("no family", func(t *testing.T) {
+		m, out, err := without("Product Family")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "aws/AmazonEC2/eu-central-1/ondemand.parquet"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := rows[0].SkuAttributes; !strings.Contains(got, `"serviceCode":"AmazonEC2"`) || strings.Contains(got, "Product Family") {
+			t.Errorf("a file with no families gives the attributes %s", got)
+		}
+	})
+	t.Run("no product", func(t *testing.T) {
+		if _, _, err := without("Product Family", "serviceCode"); err == nil || !strings.Contains(err.Error(), `neither a "Product Family" nor a "serviceCode" column`) {
+			t.Fatalf("a header with no product gave %v", err)
+		}
+	})
 	t.Run("term", func(t *testing.T) {
 		at := slices.Index(awstest.Header, "Product Family")
 		header := slices.Insert(slices.Clone(awstest.Header), at, "RateMultiplier")
