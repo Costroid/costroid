@@ -83,6 +83,7 @@ func (o openAI) Fetch(ctx context.Context, days Range, credentials []string) (Re
 			return Report{}, err
 		}
 	}
+	report.withholdBilledFigures()
 	return report, nil
 }
 
@@ -195,16 +196,31 @@ func openAICredential(grain string, key, project *string) string {
 	return text(key)
 }
 
-// openAICostResult holds the amount as json.Number because the report sends a
-// JSON number, and a float would move its digits.
+// openAIAmount holds the value as json.Number because the report sends a JSON
+// number, and a float would move its digits.
+type openAIAmount struct {
+	Value    json.Number `json:"value"`
+	Currency string      `json:"currency"`
+}
+
+func (a openAIAmount) stated() (Stated, error) {
+	if !strings.EqualFold(a.Currency, currency) {
+		return Stated{}, fmt.Errorf("currency %q: reports are read in USD", a.Currency)
+	}
+	return stated(a.Value.String(), 0)
+}
+
+// openAICostResult is one line of the costs report. ListAmount is the line
+// "at the list prices in effect when the usage occurred, before discounts and
+// incentives", and null on days before 2026-12-17
+// (https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs
+// retrieved 2026-12-20).
 type openAICostResult struct {
-	APIKeyID  *string `json:"api_key_id"`
-	ProjectID *string `json:"project_id"`
-	LineItem  *string `json:"line_item"`
-	Amount    struct {
-		Value    json.Number `json:"value"`
-		Currency string      `json:"currency"`
-	} `json:"amount"`
+	APIKeyID   *string       `json:"api_key_id"`
+	ProjectID  *string       `json:"project_id"`
+	LineItem   *string       `json:"line_item"`
+	Amount     openAIAmount  `json:"amount"`
+	ListAmount *openAIAmount `json:"list_amount"`
 }
 
 func (o openAI) costs(ctx context.Context, grain string, span window, report *Report) error {
@@ -225,22 +241,27 @@ func (o openAI) costs(ctx context.Context, grain string, span window, report *Re
 
 // cost reads every line as a token line. The report's line_item is a free
 // string, so a tool's charge stays in the amount and reads as residual. The
-// report states one amount, so the price proof reads it as the list figure,
-// and the line item names its model and class.
+// line item names the line's model and class. A line that states no
+// list_amount is proven from its amount, the only figure it has.
 func (r openAICostResult) cost(grain, day string) (Cost, error) {
-	if !strings.EqualFold(r.Amount.Currency, currency) {
-		return Cost{}, fmt.Errorf("currency %q: reports are read in USD", r.Amount.Currency)
-	}
-	figure, err := stated(r.Amount.Value.String(), 0)
+	billed, err := r.Amount.stated()
 	if err != nil {
 		return Cost{}, fmt.Errorf("amount: %w", err)
 	}
 	cost := Cost{
 		Credential: openAICredential(grain, r.APIKeyID, r.ProjectID),
 		Day:        day,
-		Amount:     figure.Value,
+		Amount:     billed.Value,
 		Tokens:     true,
-		ListFigure: &figure,
+		ListFigure: &billed,
+	}
+	if r.ListAmount != nil {
+		list, err := r.ListAmount.stated()
+		if err != nil {
+			return Cost{}, fmt.Errorf("list_amount: %w", err)
+		}
+		cost.List = &list.Value
+		cost.ListFigure = &list
 	}
 	if r.LineItem != nil {
 		cost.Label = *r.LineItem
@@ -250,4 +271,23 @@ func (r openAICostResult) cost(grain, day string) (Cost, error) {
 		}
 	}
 	return cost, nil
+}
+
+// withholdBilledFigures takes the billed amount back as the list figure of a
+// line that states no list price, on a credential's day where another line
+// states one. There the billed amount can hold a discount, and a price proven
+// from it would read as a miss that is not one.
+func (r *Report) withholdBilledFigures() {
+	type credentialDay struct{ credential, day string }
+	listed := map[credentialDay]bool{}
+	for _, cost := range r.Costs {
+		if cost.List != nil {
+			listed[credentialDay{cost.Credential, cost.Day}] = true
+		}
+	}
+	for i, cost := range r.Costs {
+		if cost.List == nil && listed[credentialDay{cost.Credential, cost.Day}] {
+			r.Costs[i].ListFigure = nil
+		}
+	}
 }

@@ -93,7 +93,7 @@ func TestEffectiveAmount(t *testing.T) {
 
 	openAI := only(t, pass(t, readRows(t, openAIRows(), ""), openAIReplay(t, "usage.json", "costs-at-list.json"), settledNow))
 	if openAI.Dollars.ProviderList != nil || openAI.Dollars.Rounding != nil {
-		t.Errorf("OpenAI states one amount, yet list %v, rounding %+v", openAI.Dollars.ProviderList, openAI.Dollars.Rounding)
+		t.Errorf("the report states no list_amount, yet list %v, rounding %+v", openAI.Dollars.ProviderList, openAI.Dollars.Rounding)
 	}
 	data, err = json.Marshal(openAI)
 	if err != nil {
