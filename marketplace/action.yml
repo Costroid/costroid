@@ -181,17 +181,19 @@ inputs:
     description: >-
       For stages run, read and all, the change's Terraform or OpenTofu plan: a saved plan file, as
       terraform plan -out writes it, or its terraform show -json output. The action prices the
-      plan's resources from AWS's public price list, and their rows join the agent's as
-      infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show -json,
-      in its own directory, where init ran. Name infrastructure-file or this, not both. Empty reads
-      none. docs/infrastructure.md describes it.
+      plan's resources from AWS's and Azure's public price lists, and from Google Cloud's with an API
+      key in COSTROID_GCP_API_KEY, and their rows join the agent's as infrastructure-file's do. A
+      saved plan is read with terraform show -json, or tofu show -json, in its own directory, where
+      init ran. Name infrastructure-file or this, not both. Empty reads none. docs/infrastructure.md
+      describes it.
     default: ""
   infrastructure-prices:
     description: >-
       With infrastructure-plan, where its prices come from: build, which builds only the prices the
-      plan needs from AWS's price list and keeps them in the Actions cache for the day, or the path
-      of a bundle costroid prices build wrote, for a runner that does not reach AWS. A pull
-      request reads the prices its own earlier runs or its base branch kept, and builds the rest.
+      plan needs from each provider's price list and keeps them in the Actions cache for the day, or
+      the path of a bundle costroid prices build wrote, for a runner that reaches no price list.
+      Without COSTROID_GCP_API_KEY, Google Cloud's prices are set aside and the comment says so. A
+      pull request reads the prices its own earlier runs or its base branch kept, and builds the rest.
       docs/infrastructure.md says when a build runs.
     default: build
 

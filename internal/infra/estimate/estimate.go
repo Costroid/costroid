@@ -17,6 +17,7 @@ import (
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
 	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/google"
 )
 
 // Options are what one estimate reads.
@@ -65,6 +66,9 @@ type Result struct {
 	// Google's, as one prices build --for-plan wrote for a plan of several,
 	// so the command that builds it again builds them all.
 	GoogleWithOthers bool
+	// WaitForKey counts the resources not priced because the build set
+	// their prices aside for want of a key.
+	WaitForKey int
 
 	// ranks keeps the sorted addresses of each group rank counts among.
 	ranks map[rankKey][]string
@@ -271,6 +275,12 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			reasons = append(reasons, left.Component+": "+strings.TrimSuffix(left.Reason, "."))
 		}
 		out.Unsupported = strings.Join(reasons, "; ")
+		// Prices set aside for want of a key are the one cause the person
+		// can act on, so the resource names it alone.
+		if slices.ContainsFunc(out.LeftOut, func(left LeftOut) bool { return !left.Note && left.Reason == google.NeedsKey }) {
+			out.Unsupported = google.NeedsKey
+			r.WaitForKey++
+		}
 	}
 	return out, nil
 }
@@ -461,7 +471,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 	case errors.As(err, &refusal) && part.Sensitive:
 		return leave("no one price matches, and the attributes that pick it are sensitive, so none is named")
 	case errors.As(err, &refusal) && refusal.Kind == prices.NoShard:
-		return leave(refusal.Reason + built(provider, part.Service, location))
+		return leave(noShard(o, refusal, provider, part.Service, location))
 	case errors.As(err, &refusal) && refusal.Starts != nil:
 		priced, left := leave(refusal.Reason)
 		left.starts = *refusal.Starts
@@ -532,7 +542,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		values, err := o.Bundle.Values(provider, part.Service, location, key)
 		var refusal *prices.Refusal
 		if errors.As(err, &refusal) {
-			return query, refusal.Reason + built(provider, part.Service, location)
+			return query, noShard(o, refusal, provider, part.Service, location)
 		}
 		if err != nil {
 			return query, err.Error()
@@ -553,7 +563,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
 		var refusal *prices.Refusal
 		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
-			return query, refusal.Reason + built(provider, part.Service, location)
+			return query, noShard(o, refusal, provider, part.Service, location)
 		}
 		if errors.As(err, &refusal) && part.Unsold != "" {
 			return query, unsold(o, provider, location, part)
@@ -589,7 +599,7 @@ func queryOf(o Options, provider, location string, part mapping.Part) (prices.Qu
 		values, err := o.Bundle.ValuesWhere(provider, part.Service, location, key, query.Attributes)
 		var refusal *prices.Refusal
 		if errors.As(err, &refusal) && refusal.Kind == prices.NoShard {
-			return query, refusal.Reason + built(provider, part.Service, location)
+			return query, noShard(o, refusal, provider, part.Service, location)
 		}
 		if errors.As(err, &refusal) && part.Unsold != "" {
 			return query, unsold(o, provider, location, part)
@@ -720,6 +730,24 @@ const maxScale = 12
 
 // built is the command that builds a group's prices, after a refusal that
 // says the bundle does not hold them.
+// noShard says why a part has no shard to be priced from: the build set its
+// prices aside for want of a key, as the bundle's manifest says, or the
+// bundle was not built for them, with the command that builds them.
+func noShard(o Options, refusal *prices.Refusal, provider, service, region string) string {
+	if waitsForKey(o.Bundle, provider, service, region) {
+		return google.NeedsKey
+	}
+	return refusal.Reason + built(provider, service, region)
+}
+
+// waitsForKey says the build set a service's prices in a region aside for
+// want of a key.
+func waitsForKey(bundle *prices.Bundle, provider, service, region string) bool {
+	return slices.ContainsFunc(bundle.Manifest.NeedsKey, func(set prices.Absent) bool {
+		return set.Provider == provider && set.Service == service && set.Region == region
+	})
+}
+
 func built(provider, service, region string) string {
 	return fmt.Sprintf(": build them with costroid prices build --provider %s --service %s --region %s", provider, service, region)
 }

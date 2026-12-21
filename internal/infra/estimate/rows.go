@@ -31,7 +31,7 @@ const currency = "USD"
 // The row contract and the tag set the rows follow, as Costroid/costroid-schemas
 // publishes them.
 const (
-	RowContract = "focus-row/v0.9"
+	RowContract = "focus-row/v0.10"
 	TagSet      = "tags/v0.7"
 )
 
@@ -119,6 +119,9 @@ func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes f
 		Tags:  r.tags(o, part),
 		RowID: focus.RowIdentity(standIn+":"+address+":"+part.Component, focus.TokenClass(part.Component)),
 	}.Row()
+	if part.Spot {
+		row.PricingCategory = focus.PricingDynamic
+	}
 	if part.Unit != "" {
 		row.ListUnitPrice, row.ContractedUnitPrice = part.UnitPrice, part.UnitPrice
 		row.PricingQuantity, row.ConsumedQuantity = part.Quantity, part.Quantity

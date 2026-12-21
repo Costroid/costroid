@@ -241,7 +241,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		}
 		if *cacheKey {
 			if len(needs) > 0 {
-				fmt.Fprintln(stdout, needsKey(needs))
+				fmt.Fprintln(stdout, needsKey(needs, os.Getenv(google.KeyVariable) != ""))
 			}
 			return nil
 		}
@@ -347,15 +347,20 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		plans = []*providerBuild{{provider: *provider, services: serviceList, regions: regionList, classes: classList}}
 	}
 	var sources []prices.Source
-	var absent []prices.Absent
+	var absent, needsKey []prices.Absent
 	var providers []string
 	for _, b := range plans {
 		if b.provider == google.Provider && os.Getenv(google.KeyVariable) == "" {
-			if len(plans) == 1 {
-				return errors.New(google.NeedsKey)
-			}
-			// A plan's Google resources wait for a key; the rest is built.
+			// A plan's Google resources wait for a key: the bundle names
+			// each service and region it set aside, so the estimate names
+			// the key, and the rest is built. Only --for-plan comes here:
+			// --provider google without the key is refused above.
 			cli.Say(stderr, "costroid: %s; the plan's Google resources are left out of this bundle\n", google.NeedsKey)
+			for _, pair := range slices.SortedFunc(maps.Keys(b.only), func(a, b [2]string) int {
+				return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
+			}) {
+				needsKey = append(needsKey, prices.Absent{Provider: google.Provider, Service: pair[0], Region: pair[1]})
+			}
 			continue
 		}
 		providers = append(providers, b.provider)
@@ -412,6 +417,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		Request:   prices.Request{Provider: strings.Join(providers, ","), Services: slices.Sorted(slices.Values(serviceList)), Regions: slices.Sorted(slices.Values(regionList)), Classes: slices.Sorted(slices.Values(classList))},
 		Sources:   sources,
 		Absent:    absent,
+		NeedsKey:  needsKey,
 	}, key)
 	if err != nil {
 		return err
@@ -488,6 +494,9 @@ func printBuilt(stdout io.Writer, out string, m *prices.Manifest, signKey string
 	}
 	for _, absent := range m.Absent {
 		table = append(table, []string{m.ProviderOf(absent.Provider), absent.Service, absent.Region, "-", "no price list for this region"})
+	}
+	for _, set := range m.NeedsKey {
+		table = append(table, []string{set.Provider, set.Service, set.Region, "-", "set aside: the prices need an API key"})
 	}
 	printTable(stdout, table)
 	fmt.Fprintf(stdout, "wrote %d %s and %d attribute %s, %d rows, %s, to %s in %s\n", shards, plural("shard", shards), tables, plural("table", tables), rows, size(bytes), filepath.Join(out, m.BundleID), took.Round(time.Second))
@@ -842,11 +851,17 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 }
 
 // needsKey names this release and the prices a plan needs, for a cache: the
-// same key on the same day is the same bundle.
-func needsKey(needs []estimate.Need) string {
+// same key on the same day is the same bundle. A plan with Google resources
+// is built without their prices when COSTROID_GCP_API_KEY is not set, so
+// whether it is set, never its value, is part of the key: a bundle built
+// without it is never the one a later run with it reads.
+func needsKey(needs []estimate.Need, googleKey bool) string {
 	sum := sha256.New()
 	for _, need := range needs {
 		fmt.Fprintf(sum, "%s\t%s\t%s\t%s\t%t\n", need.Provider, need.Service, need.Location, need.Class, need.LocalZones)
+	}
+	if !googleKey && slices.ContainsFunc(needs, func(need estimate.Need) bool { return need.Provider == google.Provider }) {
+		fmt.Fprintln(sum, "without "+google.KeyVariable)
 	}
 	return fmt.Sprintf("costroid-prices-v1-%s-%x", version, sum.Sum(nil)[:8])
 }

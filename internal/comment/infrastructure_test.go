@@ -311,12 +311,12 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 }
 
 // TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence renders the note of
-// each reason on the closed list, and finds that reason's sentence, and only
-// a missing file's names a fork.
+// each reason on the closed list, and finds that reason's sentence. Only a
+// missing file's and a missing key's name a fork, which gets no secret.
 func TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence(t *testing.T) {
 	seen := map[string]bool{}
 	for _, reason := range []string{focusfile.ReasonNoFile, focusfile.ReasonNotAPlanFile, focusfile.ReasonPlanUnreadable, focusfile.ReasonNoTerraform,
-		focusfile.ReasonShowFailed, focusfile.ReasonNoPriceBundle, focusfile.ReasonPricesNotBuilt, focusfile.ReasonNothingPriced} {
+		focusfile.ReasonShowFailed, focusfile.ReasonNoPriceBundle, focusfile.ReasonPricesNotBuilt, focusfile.ReasonPriceKeyNotSet, focusfile.ReasonNothingPriced} {
 		note := focusfile.NotAvailableFor(estimateSource, reason)
 		input := realInput(t)
 		input.EstimateNote = &note
@@ -329,7 +329,10 @@ func TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence(t *testing.T) {
 			t.Errorf("%s: the comment reads:\n%s", reason, readable(body))
 		}
 		seen[note.Sentence()] = true
-		if strings.Contains(note.Sentence(), "fork") != (reason == focusfile.ReasonNoFile) {
+		if strings.Contains(note.Sentence(), "fork") != (reason == focusfile.ReasonNoFile || reason == focusfile.ReasonPriceKeyNotSet) {
+			t.Errorf("%s: %q", reason, note.Sentence())
+		}
+		if strings.Contains(note.Sentence(), "AWS") {
 			t.Errorf("%s: %q", reason, note.Sentence())
 		}
 	}

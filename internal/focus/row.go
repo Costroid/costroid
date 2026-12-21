@@ -13,6 +13,17 @@ const MaxScale = 12
 
 const cacheWritePrefix = "cache_write_"
 
+// The values of PricingCategory a row states. A model request is priced at
+// the catalog's rate, which is Standard. An infrastructure estimate priced
+// from a price the provider varies, such as a Spot price, is Dynamic, as
+// FOCUS 1.4 requires of "pricing [that] is determined by the service
+// provider and may change over time"; focus-row/v0.10 allows Dynamic on an
+// estimate's row alone.
+const (
+	PricingStandard = "Standard"
+	PricingDynamic  = "Dynamic"
+)
+
 // TokenClass is a value of SkuMeter.
 type TokenClass string
 

@@ -268,6 +268,14 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		printEstimate(stdout, result)
 		return nil
 	}
+	if result.WaitForKey > 0 && !pricedAny(result) {
+		// The key is the one cause the person can act on, so it is the
+		// reason, though resources no mapping prices may stand beside.
+		note := focusfile.NotAvailableFor(*source, focusfile.ReasonPriceKeyNotSet)
+		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
+		writeEstimateNote(flags, note, stderr)
+		return nil
+	}
 	if unmatched, _ := countLeftOut(result); unmatched > 0 && unmatched == len(result.Resources) {
 		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
@@ -295,6 +303,14 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		writeEstimateNote(flags, focusfile.LeftOut(*source, missing), stderr)
 	}
 	return nil
+}
+
+// pricedAny says a part of some resource is priced, before or after the
+// change.
+func pricedAny(r *estimate.Result) bool {
+	return slices.ContainsFunc(r.Resources, func(resource estimate.Resource) bool {
+		return len(resource.Before) > 0 || len(resource.After) > 0
+	})
 }
 
 // missingParts are the parts left out for want of a usage key's value, each
