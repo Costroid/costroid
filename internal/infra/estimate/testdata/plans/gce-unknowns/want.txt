@@ -13,7 +13,7 @@ google_compute_instance.amd
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_compute_instance.newer
   after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none, boot_disk_size_gb defaulted to 10: the image sets the size, which the plan does not know; 10 GiB is assumed
-  left out machine type: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and f1-micro and g1-small.
+  left out machine type: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_compute_instance.trainer
   after vcpus: 5952 Hours x 0.041 USD = 244.032 USD, A9C0-BADB-1C340 in europe-west3, complete

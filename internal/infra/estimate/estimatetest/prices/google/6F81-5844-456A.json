@@ -76,5 +76,19 @@
   {"id": "C054-7F72-A02E", "description": "External IP Charge on a Standard VM", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0047"]], "family": "Network", "group": "IpAddress"},
   {"id": "4AF8-7C1F-39C4", "description": "External IP Charge on a Spot Preemptible VM", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0023"]], "family": "Network", "group": "IpAddress"},
   {"id": "DC8F-9C09-0D8C", "description": "Static Ip Charge in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.012"]], "family": "Network", "group": "IpAddress"},
-  {"id": "66A2-68EA-56BE", "description": "Static Ip Charge", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.012"]], "family": "Network", "group": "IpAddress"}
+  {"id": "66A2-68EA-56BE", "description": "Static Ip Charge", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.012"]], "family": "Network", "group": "IpAddress"},
+  {"id": "AFF4-6DF9-A774", "description": "G2 Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0311"]], "family": "Compute", "group": "CPU"},
+  {"id": "10AA-7064-F09F", "description": "G2 Instance Ram running in Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00371"]], "family": "Compute", "group": "RAM"},
+  {"id": "D8F8-12AA-CE07", "description": "Nvidia L4 GPU running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.691"]], "family": "Compute", "group": "GPU"},
+  {"id": "7133-941A-A06A", "description": "A2 Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0397"]], "family": "Compute", "group": "CPU"},
+  {"id": "116F-A071-C2FA", "description": "A2 Instance Ram running in Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00533"]], "family": "Compute", "group": "RAM"},
+  {"id": "67E8-B538-5DA1", "description": "Nvidia L4 GPU attached to Spot Preemptible VMs running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "Preemptible", "tiers": [["0", "0.281"]], "family": "Compute", "group": "GPU"},
+  {"id": "201B-3CA3-8702", "description": "Spot Preemptible G2 Instance Core running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "Preemptible", "tiers": [["0", "0.0121"]], "family": "Compute", "group": "CPU"},
+  {"id": "4C2C-FD67-AF5F", "description": "Spot Preemptible G2 Instance Ram running in Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "Preemptible", "tiers": [["0", "0.00142"]], "family": "Compute", "group": "RAM"},
+  {"id": "1C8B-EF6A-1FF4", "description": "Nvidia Tesla T4 GPU attached to Spot Preemptible VMs running in Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "Preemptible", "tiers": [["0", "0.171"]], "family": "Compute", "group": "GPU"},
+  {"id": "0AC5-C084-1BE4", "description": "Nvidia Tesla V100 GPU running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "3.41"]], "family": "Compute", "group": "GPU"},
+  {"id": "9E41-CEC8-4C4C", "description": "Nvidia Tesla P100 GPU running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "2.07"]], "family": "Compute", "group": "GPU"},
+  {"id": "0D62-739D-40FC", "description": "Nvidia Tesla P4 GPU running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.83"]], "family": "Compute", "group": "GPU"},
+  {"id": "9F7C-A991-8475", "description": "N1 Predefined Instance Core running in Israel", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0453"]], "family": "Compute", "group": "CPU"},
+  {"id": "EBE1-B0A8-9215", "description": "N1 Predefined Instance Ram running in Israel", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0061"]], "family": "Compute", "group": "RAM"}
 ]}

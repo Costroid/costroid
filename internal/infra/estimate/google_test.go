@@ -165,25 +165,28 @@ func TestANoteIsNoReasonAResourceIsNotPriced(t *testing.T) {
 	}
 }
 
-// TestASpotPriceIsDynamic writes the rows of gce-typical, whose worker runs
-// on Spot: each of its Spot rows states PricingCategory Dynamic, as FOCUS
+// TestASpotPriceIsDynamic writes the rows of gce-typical and gpu-typical,
+// which each run VMs on Spot, the second with GPUs: each of its Spot rows states PricingCategory Dynamic, as FOCUS
 // requires of a price the provider varies, and keeps the day its price was
 // read; every other row states Standard.
 func TestASpotPriceIsDynamic(t *testing.T) {
-	result, data := newFixture(t).run(t, "testdata/plans/gce-typical")
-	dynamic := 0
-	for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
-		spot := strings.Contains(row.ChargeDescription, "Spot price read on 2026-12-15")
-		want := "Standard"
-		if spot {
-			want, dynamic = "Dynamic", dynamic+1
+	f := newFixture(t)
+	for dir, want := range map[string]int{"testdata/plans/gce-typical": 3, "testdata/plans/gpu-typical": 4} {
+		result, data := f.run(t, dir)
+		dynamic := 0
+		for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+			spot := strings.Contains(row.ChargeDescription, "Spot price read on 2026-12-15")
+			want := "Standard"
+			if spot {
+				want, dynamic = "Dynamic", dynamic+1
+			}
+			if row.PricingCategory != want {
+				t.Errorf("%s %s states %s, want %s", row.ChargeDescription[:60], row.SkuMeter, row.PricingCategory, want)
+			}
 		}
-		if row.PricingCategory != want {
-			t.Errorf("%s %s states %s, want %s", row.ChargeDescription[:60], row.SkuMeter, row.PricingCategory, want)
+		if dynamic != want {
+			t.Errorf("%s: %d rows are priced at a Spot price, want %d", dir, dynamic, want)
 		}
-	}
-	if dynamic == 0 {
-		t.Error("no row is priced at a Spot price")
 	}
 }
 

@@ -36,10 +36,27 @@ sources:
     retrieved: 2026-12-20
     for: the description of the SKUs of disk capacity, local SSD and GPUs
     quote: 'Compute Engine "Storage PD Capacity in Frankfurt", "Balanced PD Capacity in Frankfurt", "SSD backed PD Capacity in Frankfurt", "Extreme PD Capacity in Frankfurt", "Hyperdisk Balanced Capacity in Frankfurt", "Regional Balanced PD Capacity in Frankfurt", "SSD backed Local Storage in Frankfurt", "Nvidia Tesla T4 GPU running in Frankfurt", "Nvidia Tesla A100 80GB GPU running in Frankfurt"'
+  - url: https://cloud.google.com/products/compute/pricing/accelerator-optimized
+    retrieved: 2026-12-21
+    for: the vCPUs, memory, GPUs and local SSD of each A2 and G2 machine type, all billed
+    quote: "The GPU-accelerated machines are billed for their attached GPUs, predefined vCPU, memory, and bundled Local SSD storage (if applicable)."
+  - url: https://cloud.google.com/skus/sku-groups/on-demand-gpus
+    retrieved: 2026-12-21
+    for: the descriptions of the GPU SKUs of the P4, P100 and V100, and, on the on-demand-g2-vms, on-demand-a2-vms, spot-preemptible-g2-vms, spot-preemptible-a2-vms, spot-preemptible-t4-gpus and spot-preemptible-v100-gpus pages beside it, of the L4, of A2 and G2 vCPUs and memory and of GPUs on Spot VMs
+    quote: 'Compute Engine "Nvidia Tesla P100 GPU running in Israel", "Nvidia L4 GPU running in Frankfurt", "G2 Instance Core running in Frankfurt", "A2 Instance Ram running in Frankfurt", "Nvidia Tesla T4 GPU attached to Spot Preemptible VMs running in Frankfurt"'
 tables:
   shapes:
     description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
     values:
+      a2-highgpu-1g: "1200 8500"
+      a2-highgpu-2g: "2400 17000"
+      a2-highgpu-4g: "4800 34000"
+      a2-highgpu-8g: "9600 68000"
+      a2-megagpu-16g: "9600 136000"
+      a2-ultragpu-1g: "1200 17000"
+      a2-ultragpu-2g: "2400 34000"
+      a2-ultragpu-4g: "4800 68000"
+      a2-ultragpu-8g: "9600 136000"
       c2-standard-4: "400 1600"
       c2-standard-8: "800 3200"
       c2-standard-16: "1600 6400"
@@ -101,6 +118,14 @@ tables:
       e2-standard-8: "800 3200"
       e2-standard-16: "1600 6400"
       e2-standard-32: "3200 12800"
+      g2-standard-4: "400 1600"
+      g2-standard-8: "800 3200"
+      g2-standard-12: "1200 4800"
+      g2-standard-16: "1600 6400"
+      g2-standard-24: "2400 9600"
+      g2-standard-32: "3200 12800"
+      g2-standard-48: "4800 19200"
+      g2-standard-96: "9600 38400"
       n1-highcpu-2: "200 180"
       n1-highcpu-4: "400 360"
       n1-highcpu-8: "800 720"
@@ -224,6 +249,8 @@ tables:
       t2d: T2D AMD Instance Core
       c3: C3 Instance Core
       n4: N4 Instance Core
+      a2: A2 Instance Core
+      g2: G2 Instance Core
   ram_sku:
     description: The start of the description of the SKU that prices a GiB of memory of a predefined machine type, by series.
     values:
@@ -236,6 +263,8 @@ tables:
       t2d: T2D AMD Instance Ram
       c3: C3 Instance Ram
       n4: N4 Instance Ram
+      a2: A2 Instance Ram
+      g2: G2 Instance Ram
   custom_core_sku:
     description: The start of the description of the SKU that prices a vCPU of a custom machine type, by series. N1's custom types name no series.
     values:
@@ -295,8 +324,39 @@ tables:
       pd-balanced: Regional Balanced PD Capacity
       pd-ssd: Regional SSD backed PD Capacity
   gpu_sku:
-    description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type.
+    description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type. A SKU of a GPU on a Spot VM goes on " attached to Spot Preemptible VMs", and another " running in".
     values:
       nvidia-tesla-t4: Nvidia Tesla T4 GPU
       nvidia-tesla-a100: Nvidia Tesla A100 GPU
       nvidia-a100-80gb: Nvidia Tesla A100 80GB GPU
+      nvidia-l4: Nvidia L4 GPU
+      nvidia-tesla-p4: Nvidia Tesla P4 GPU
+      nvidia-tesla-p100: Nvidia Tesla P100 GPU
+      nvidia-tesla-v100: Nvidia Tesla V100 GPU
+  machine_gpus:
+    description: The GPUs each accelerator-optimized machine type holds, as "nvidia-l4 2" for two NVIDIA L4. They are billed beside its vCPUs and memory.
+    values:
+      a2-highgpu-1g: "nvidia-tesla-a100 1"
+      a2-highgpu-2g: "nvidia-tesla-a100 2"
+      a2-highgpu-4g: "nvidia-tesla-a100 4"
+      a2-highgpu-8g: "nvidia-tesla-a100 8"
+      a2-megagpu-16g: "nvidia-tesla-a100 16"
+      a2-ultragpu-1g: "nvidia-a100-80gb 1"
+      a2-ultragpu-2g: "nvidia-a100-80gb 2"
+      a2-ultragpu-4g: "nvidia-a100-80gb 4"
+      a2-ultragpu-8g: "nvidia-a100-80gb 8"
+      g2-standard-4: "nvidia-l4 1"
+      g2-standard-8: "nvidia-l4 1"
+      g2-standard-12: "nvidia-l4 1"
+      g2-standard-16: "nvidia-l4 1"
+      g2-standard-24: "nvidia-l4 2"
+      g2-standard-32: "nvidia-l4 1"
+      g2-standard-48: "nvidia-l4 4"
+      g2-standard-96: "nvidia-l4 8"
+  machine_ssd:
+    description: The local SSD each machine type holds without naming it, in GiB. Google's page writes 275 GiB for a2-ultragpu-1g, and sells local SSD in disks of 375 GiB, the size its larger types hold for each GPU.
+    values:
+      a2-ultragpu-1g: "375"
+      a2-ultragpu-2g: "750"
+      a2-ultragpu-4g: "1500"
+      a2-ultragpu-8g: "3000"

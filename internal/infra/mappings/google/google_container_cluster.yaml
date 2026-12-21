@@ -62,13 +62,23 @@ not_priced:
     reason: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: default pool machine type
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], !(t in ["f1-micro", "g1-small"]) && !(t in table("shapes")) && !((p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku")))))'
-    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, and f1-micro and g1-small.
+    reason: The machine type is not one this release prices yet. It prices the predefined and custom types of the N1, N2, N2D, E2, C2, C2D, T2D, C3 and N4 series, the A2 and G2 series, and f1-micro and g1-small.
   - name: default pool extended memory
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("extended_ram_sku")) && s in table("custom_memory_limit") && (cel.bind(v, numbers(t, "-"), cel.bind(mem, v[1] * 100 / 1024, cel.bind(lim, s in table("custom_memory_limit") ? int(table("custom_memory_limit")[s]) * v[0] : mem, mem > lim ? mem - lim : 0)))) > 0)))'
     reason: The memory above the custom type's maximum per vCPU is priced as extended memory, which this release does not price for the series.
   - name: default pool extended memory limit
     when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), cel.bind(p, t.split("-"), cel.bind(s, p[0] == "custom" ? "n1" : p[0], (p[0] == "custom" || p.size() > 1 && p[1] == "custom") && numbers(t, "-").size() == 2 && s in table("custom_core_sku") && !(s in table("custom_memory_limit")))))'
     reason: The pages read do not state how much memory a custom type of this series holds before extended memory is charged. All its memory is priced at the custom rate, and any part above that limit may cost more.
+  - name: default pool gpu
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), !(t in table("machine_gpus")) && known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && (attr("node_config[0].guest_accelerator", []).size() > 1 || !(attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "") in table("gpu_sku"))))'
+    reason: The GPU is not priced. This release prices one kind of GPU on a VM, of the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  - name: default pool virtual workstation licence
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && attr("node_config[0].guest_accelerator[0].type", "").endsWith("-vws")'
+    reason: An NVIDIA RTX Virtual Workstation carries a licence charge for each GPU on top of the GPU, which is not priced yet.
+  - name: default pool gpu sustained use discount
+    note: true
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() > 0 && !((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false))) && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t.startsWith("n1-") || t.startsWith("custom-"))'
+    reason: Google takes a discount off a GPU on an N1 VM when it runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
 components:
@@ -154,3 +164,22 @@ components:
     where_starts:
       description: 'table("disk_sku")[attr("node_config[0].disk_type", "pd-balanced", "GKE makes pd-balanced boot disks when the plan names no type")]'
     quantity: 'attr("node_config[0].disk_size_gb", 100, "GKE makes 100 GiB boot disks when the plan names no size") * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'
+  - name: default pool local ssds
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") || ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) > 0)'
+    where_starts:
+      description: '(known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "SSD backed Local Storage attached to Spot Preemptible VMs in" : "SSD backed Local Storage in"'
+    quantity: 'cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_ssd") ? int(table("machine_ssd")[t]) : ((known("node_config[0].local_ssd_count") ? attr("node_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count") ? attr("node_config[0].local_nvme_ssd_block_config[0].local_ssd_count", 0) : 0) + (known("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count") ? attr("node_config[0].ephemeral_storage_local_ssd_config[0].local_ssd_count", 0) : 0)) * 375) * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'
+  - name: default pool gpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!(attr("enable_autopilot", false)) && !attr("remove_default_node_pool", false) && !configured("node_pool") && cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") || known("node_config[0].guest_accelerator") && attr("node_config[0].guest_accelerator", []).size() == 1 && attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "") in table("gpu_sku"))'
+    where_starts:
+      description: 'table("gpu_sku")[cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", ""))] + ((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? " attached to Spot Preemptible VMs" : " running in")'
+    unsold: '((known("node_config[0].spot") && attr("node_config[0].spot", false) || known("node_config[0].preemptible") && attr("node_config[0].preemptible", false)) ? "Spot " : "") + cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? table("machine_gpus")[t].split(" ")[0] : attr("node_config[0].guest_accelerator[0].type", "").replace("-vws", "")) + " GPU"'
+    quantity: 'month_hours() * cel.bind(t, attr("node_config[0].machine_type", "e2-medium", "GKE makes e2-medium nodes when the plan names no machine type"), t in table("machine_gpus") ? int(table("machine_gpus")[t].split(" ")[1]) : attr("node_config[0].guest_accelerator[0].count")) * (attr("initial_node_count", 1) * cel.bind(n, known("node_locations") ? attr("node_locations", []).size() : 0, (known("location") && attr("location", "").split("-").size() == 3) ? 1 + n : (n > 0 ? n : 3)))'
