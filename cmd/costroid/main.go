@@ -564,6 +564,20 @@ func summarizeRows(w io.Writer, out, object, catalogVersion string, result run.R
 	if result.Rows > 0 {
 		cli.Say(w, "costroid: %s at list (%s)\n", comment.Money(runCurrency, result.ListTotal.String()), labels[report.CostBasis])
 	}
+	for _, model := range result.FallbackModels {
+		warnFallback(w, catalogVersion, model)
+	}
+}
+
+// warnFallback says a model's cost rests on the sheet's highest price, and
+// what gives it its own. A warning, so --quiet keeps it.
+func warnFallback(w io.Writer, catalogVersion string, model run.FallbackModel) {
+	const cost = "so the sheet's highest price priced it and the cost can read several times too high: install the newest release"
+	if model.EndedOn != "" {
+		fmt.Fprintf(w, "costroid: warning: catalog %s's price for %s ended on %s, %s\n", catalogVersion, model.Name, model.EndedOn, cost)
+		return
+	}
+	fmt.Fprintf(w, "costroid: warning: catalog %s holds no price for %s in a tier and token class it used, %s, or, if the name is your gateway's or cloud's own, say which model it is under prices.models in %s\n", catalogVersion, model.Name, cost, configFile)
 }
 
 // warnAccount says the rows name no billing account: as a warning in CI, and
