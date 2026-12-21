@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
@@ -300,6 +301,81 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 		if code, _, stderr := execute(t, append([]string{"infra", "estimate"}, args...)...); code != 2 {
 			t.Errorf("%q: exit %d: %s", args, code, stderr)
 		}
+	}
+}
+
+// TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines estimates a plan of
+// two buckets no one stated the use of, beside free resources and one billed
+// as part of another. The log counts the free ones by type and names each
+// bucket's usage keys on one line, the rows hold one row at zero, and the
+// note counts the two buckets. With one bucket alone the note names its
+// parts, and with none the note says nothing is priced. The lines are the
+// ones docs/infrastructure.md shows.
+func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	resource := func(kind, name, after string) string {
+		return `{"address":"` + kind + "." + name + `","mode":"managed","type":"` + kind + `","provider_name":"registry.terraform.io/hashicorp/google","change":{"actions":["create"],"before":null,"after":` + after + `,"after_unknown":{}}}`
+	}
+	run := func(resources ...string) (table, stderr, rows string, note focusfile.EstimateNote) {
+		t.Helper()
+		p := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[`+strings.Join(resources, ",")+`]}`)
+		out := filepath.Join(t.TempDir(), "rows.jsonl")
+		code, table, _ := execute(t, "infra", "estimate", "--plan", p, "--prices", bundle)
+		if code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+		if code, _, stderr = execute(t, "infra", "estimate", "--plan", p, "--prices", bundle, "--out", out); code != 0 {
+			t.Fatalf("exit %d: %s", code, stderr)
+		}
+		note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		written, err := os.ReadFile(out)
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		return table, stderr, string(written), note
+	}
+	bucket := `{"location":"EUROPE-WEST3","storage_class":"STANDARD"}`
+	free := []string{
+		resource("google_service_account", "a", `{}`), resource("google_service_account", "b", `{}`),
+		resource("google_project_service", "run", `{}`), resource("google_storage_bucket_iam_member", "a", `{}`),
+	}
+
+	table, stderr, rows, note := run(append(free, resource("google_storage_bucket", "a", bucket), resource("google_storage_bucket", "b", bucket))...)
+	var lines []string
+	for _, block := range docstest.Blocks(t, repositoryRoot) {
+		if block.Page == "docs/infrastructure.md" && block.Heading == "What it prices" && block.Language == "text" {
+			lines = append(lines, strings.Split(strings.TrimSpace(block.Body), "\n")...)
+		}
+	}
+	if len(lines) != 3 {
+		t.Errorf("docs/infrastructure.md shows %d lines of such a plan, want 3", len(lines))
+	}
+	for _, line := range lines {
+		if strings.Count(stderr, line+"\n") != 1 {
+			t.Errorf("docs/infrastructure.md shows %q, and stderr reads:\n%s", line, stderr)
+		}
+	}
+	if strings.Contains(stderr, "is not priced") || strings.Contains(stderr, "storage_gb is not set") {
+		t.Errorf("stderr says a part twice, or that a free resource has no price:\n%s", stderr)
+	}
+	if n := strings.Count(table, "fixed monthly charge"); n != 2 {
+		t.Errorf("the table states %d fixed monthly charges, want 2:\n%s", n, table)
+	}
+	if strings.Count(rows, "\n") != 1 || !strings.Contains(rows, `"SkuMeter":"fixed monthly charge"`) || !strings.Contains(rows, "unmatched resources 0 of 6") {
+		t.Errorf("the rows are:\n%s", rows)
+	}
+	if note.Reason != "" || note.ByUse != 2 || len(note.Missing) != 0 {
+		t.Errorf("the note of two buckets is %+v", note)
+	}
+
+	if _, _, _, note = run(append(free, resource("google_storage_bucket", "a", bucket))...); note.ByUse != 0 || len(note.Missing) != 3 || note.Missing[0].Key != "storage_gb" {
+		t.Errorf("the note of one bucket is %+v", note)
+	}
+	if _, _, rows, note = run(free...); rows != "" || note.Reason != focusfile.ReasonNothingPriced {
+		t.Errorf("a plan of free resources: note %+v, rows:\n%s", note, rows)
 	}
 }
 

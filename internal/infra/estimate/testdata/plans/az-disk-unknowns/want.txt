@@ -14,6 +14,6 @@ azurerm_managed_disk.scratch
 azurerm_managed_disk.source
   after disk: 1 Months x 15.776 USD = 15.776 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
 azurerm_resource_group.later
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

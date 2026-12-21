@@ -91,6 +91,12 @@ func summary(r *Result) string {
 		if resource.Unsupported != "" {
 			fmt.Fprintf(&b, "  unsupported: %s\n", resource.Unsupported)
 		}
+		if resource.Free != "" {
+			fmt.Fprintf(&b, "  free: %s\n", strings.TrimSpace(resource.Free+" "+resource.PartOf))
+		}
+		if resource.ByUse {
+			b.WriteString("  no fixed monthly charge\n")
+		}
 		for _, side := range []struct {
 			name  string
 			parts []Priced

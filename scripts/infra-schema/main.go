@@ -6,6 +6,9 @@
 //	    aws_alb aws_ebs_volume aws_eks_cluster aws_elb aws_instance aws_lb \
 //	    aws_nat_gateway > internal/infra/mappings/aws/schema.json
 //
+// With -free FILE, it also checks that the provider defines each resource
+// type the file lists as free, and each attribute that turns a charge on.
+//
 // A mapping's attr() paths are checked against this file when the mappings
 // load, so a path the provider does not define fails a test.
 package main
@@ -16,6 +19,8 @@ import (
 	"fmt"
 	"os"
 	"slices"
+
+	"go.yaml.in/yaml/v3"
 )
 
 type block struct {
@@ -60,6 +65,7 @@ type Type struct {
 func main() {
 	provider := flag.String("provider", "", "the provider's address in the schema, as registry.terraform.io/hashicorp/aws")
 	version := flag.String("version", "", "the provider's version")
+	free := flag.String("free", "", "the provider's free.yaml, whose types and attributes are checked")
 	flag.Parse()
 	if *provider == "" || *version == "" || flag.NArg() == 0 {
 		fmt.Fprintln(os.Stderr, "infra-schema: give -provider, -version and the resource types")
@@ -75,6 +81,15 @@ func main() {
 		fmt.Fprintf(os.Stderr, "infra-schema: the schema holds no provider %s\n", *provider)
 		os.Exit(1)
 	}
+	if *free != "" {
+		if err := checkFree(*free, func(name string) (block, bool) {
+			resource, ok := resources.ResourceSchemas[name]
+			return resource.Block, ok
+		}); err != nil {
+			fmt.Fprintln(os.Stderr, "infra-schema:", err)
+			os.Exit(1)
+		}
+	}
 	out := Output{Provider: *provider, Version: *version, Types: map[string]Type{}}
 	for _, name := range slices.Sorted(slices.Values(flag.Args())) {
 		resource, ok := resources.ResourceSchemas[name]
@@ -88,6 +103,40 @@ func main() {
 	}
 	text, _ := json.MarshalIndent(out, "", "  ")
 	fmt.Println(string(text))
+}
+
+// checkFree checks the types and the attributes a free.yaml names against
+// the provider's.
+func checkFree(file string, resource func(name string) (block, bool)) error {
+	text, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	var free struct {
+		Groups []struct {
+			Unless []string `yaml:"unless"`
+			Types  []string `yaml:"types"`
+		} `yaml:"groups"`
+	}
+	if err := yaml.Unmarshal(text, &free); err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	for _, group := range free.Groups {
+		for _, name := range group.Types {
+			b, ok := resource(name)
+			if !ok {
+				return fmt.Errorf("%s: the provider defines no resource type %s", file, name)
+			}
+			for _, attribute := range group.Unless {
+				_, isAttribute := b.Attributes[attribute]
+				_, isBlock := b.BlockTypes[attribute]
+				if !isAttribute && !isBlock {
+					return fmt.Errorf("%s: %s has no attribute %s", file, name, attribute)
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func walk(paths map[string]string, prefix string, b block) {

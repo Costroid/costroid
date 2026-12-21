@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -276,7 +277,7 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		writeEstimateNote(flags, note, stderr)
 		return nil
 	}
-	if unmatched, _ := countLeftOut(result); unmatched > 0 && unmatched == len(result.Resources) {
+	if unmatched, _ := countLeftOut(result); len(result.Resources) > 0 && unmatched+withoutCharge(result) == len(result.Resources) {
 		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
 		writeEstimateNote(flags, note, stderr)
@@ -299,8 +300,8 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		return err
 	}
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
-	if missing := missingParts(result); len(missing) > 0 {
-		writeEstimateNote(flags, focusfile.LeftOut(*source, missing), stderr)
+	if missing, byUse := missingParts(result); len(missing) > 0 || byUse > 0 {
+		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse), stderr)
 	}
 	return nil
 }
@@ -314,10 +315,22 @@ func pricedAny(r *estimate.Result) bool {
 }
 
 // missingParts are the parts left out for want of a usage key's value, each
-// with its unit price, for the comment's list.
-func missingParts(r *estimate.Result) []focusfile.MissingPart {
-	var parts []focusfile.MissingPart
+// with its unit price, for the comment's list. A plan with several resources
+// that cost only what their use adds counts them, and their parts are not
+// in the list, so it stays short.
+func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int) {
+	for _, resource := range r.Resources {
+		if resource.ByUse {
+			byUse++
+		}
+	}
+	if byUse == 1 {
+		byUse = 0
+	}
 	for _, resource := range r.Sorted() {
+		if resource.ByUse && byUse > 0 {
+			continue
+		}
 		for _, left := range resource.LeftOut {
 			if left.Missing == nil {
 				continue
@@ -328,7 +341,41 @@ func missingParts(r *estimate.Result) []focusfile.MissingPart {
 			})
 		}
 	}
-	return parts
+	return parts, byUse
+}
+
+// withoutCharge counts the resources with no charge of their own.
+func withoutCharge(r *estimate.Result) int {
+	n := 0
+	for _, resource := range r.Resources {
+		if resource.Free != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// noCharge counts the resources with no charge of their own, those another
+// resource pays for or those that are free, and lists them by type, as
+// "2 azurerm_subnet, 1 azurerm_virtual_network".
+func noCharge(r *estimate.Result, partOf bool) (n int, types string) {
+	counts := map[string]int{}
+	for _, resource := range r.Resources {
+		if resource.Free == "" || (resource.PartOf != "") != partOf {
+			continue
+		}
+		n++
+		name := resource.Type
+		if partOf {
+			name += " of " + resource.PartOf
+		}
+		counts[name]++
+	}
+	var listed []string
+	for _, name := range slices.Sorted(maps.Keys(counts)) {
+		listed = append(listed, fmt.Sprintf("%d %s", counts[name], name))
+	}
+	return n, strings.Join(listed, ", ")
 }
 
 // readUsage reads the usage file named, or the one in the working directory
@@ -357,14 +404,28 @@ func readUsage(name string, set *mapping.Set) (*usagefile.File, error) {
 }
 
 // sayLeftOut names, on stderr, each resource no price matched and each
-// part left out of the figure, with the reason.
+// part left out of the figure, with the reason. It counts the free
+// resources by type, and says on one line what the use of a resource with no
+// fixed charge adds.
 func sayLeftOut(stderr io.Writer, r *estimate.Result) {
+	if free, types := noCharge(r, false); free > 0 {
+		cli.Say(stderr, "costroid: %s free by the provider's own pages: %s\n", count(free, "resource is", "resources are"), types)
+	}
+	if parts, types := noCharge(r, true); parts > 0 {
+		cli.Say(stderr, "costroid: %s billed as part of another: %s\n", count(parts, "resource is", "resources are"), types)
+	}
 	for _, resource := range r.Sorted() {
 		if resource.Unsupported != "" {
 			cli.Say(stderr, "costroid: %s is not priced: %s\n", resource.Address, resource.Unsupported)
 			continue
 		}
+		if resource.ByUse {
+			cli.Say(stderr, "costroid: %s has no fixed monthly charge, and its use adds what the usage file states: %s\n", resource.Address, strings.Join(usageAdds(resource), ", "))
+		}
 		for _, left := range resource.LeftOut {
+			if resource.ByUse && left.Missing != nil {
+				continue
+			}
 			if left.Elsewhere && left.On != "" {
 				cli.Say(stderr, "costroid: %s, %s, is priced on %s: %s\n", resource.Address, left.Component, left.On, left.Reason)
 				continue
@@ -382,6 +443,19 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 	}
 }
 
+// usageAdds are the parts a resource's use adds, each with its usage key and
+// unit price, as "secret operations (secret_operations, USD 0.03 per 10K)".
+func usageAdds(resource estimate.Resource) []string {
+	var adds []string
+	for _, left := range resource.LeftOut {
+		if left.Missing != nil {
+			adds = append(adds, fmt.Sprintf("%s (%s, %s per %s)", left.Component, left.Missing.Key,
+				comment.Money(left.Missing.Currency, left.Missing.UnitPrice.String()), left.Missing.Unit))
+		}
+	}
+	return adds
+}
+
 // printEstimate writes the estimate as a table: each part after the change,
 // priced or left out, then the month's figure before and after it.
 func printEstimate(stdout io.Writer, r *estimate.Result) {
@@ -392,11 +466,17 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 			fmt.Fprintf(w, "%s\t\t\t\tnot priced\n", resource.Address)
 			continue
 		}
+		if resource.ByUse {
+			fmt.Fprintf(w, "%s\tfixed monthly charge\t\t\t%s\tby use\n", resource.Address, comment.Money("USD", "0"))
+		}
 		for _, part := range resource.After {
 			fmt.Fprintf(w, "%s\t%s\t%s %s\t%s\t%s\t%s\n", resource.Address, part.Component, part.Quantity, part.Unit,
 				comment.Money("USD", part.UnitPrice.String()), comment.Money("USD", part.Cost.String()), part.Quality)
 		}
 		for _, left := range resource.LeftOut {
+			if resource.ByUse && left.Missing != nil {
+				continue
+			}
 			state := "left out"
 			switch {
 			case left.Elsewhere && left.On != "":

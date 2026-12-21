@@ -6,4 +6,4 @@ azurerm_mysql_flexible_server.erp
   left out geo redundant backup copy: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
   left out provisioned iops: IOPS set above what a server includes are billed, and Microsoft's pages read for this estimate do not state the amount included. They are not priced yet.
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
