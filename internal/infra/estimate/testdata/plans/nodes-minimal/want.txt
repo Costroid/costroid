@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 74.4
+aws_eks_node_group.default
+  after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out unlimited cpu credits: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
+aws_subnet.app[0]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.app[1]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet

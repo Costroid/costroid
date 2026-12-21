@@ -1,0 +1,91 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_log_group
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of the data a log group takes in and keeps, in the Standard and the Infrequent Access class
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/AmazonCloudWatchLogs/latest/APIReference/API_CreateLogGroup.html
+    retrieved: 2026-12-21
+    for: a log group that states no class is a Standard one
+    quote: "If you omit this parameter, the default of `STANDARD` is used."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: the data kept is billed as compressed
+    quote: "Monthly log archival charges (assume log data compresses to 30 TB)"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: the free tier is the account's, so it is said beside the price and not taken off
+    quote: "5 GB Data (ingestion, archive storage, and data scanned by Logs Insights queries)"
+location: region()
+usage:
+  ingested_gb:
+    kind: number
+    unit: GB
+    description: The log data your own systems send to the group in a month, before compression.
+  stored_gb:
+    kind: number
+    unit: GB
+    description: The log data the group keeps on average in a month, as CloudWatch compresses it.
+not_priced:
+  - name: log class
+    when: '!((configured("log_group_class") ? attr("log_group_class") : "STANDARD") in ["STANDARD", "INFREQUENT_ACCESS"])'
+    reason: Only the Standard and the Infrequent Access class are priced yet.
+  - name: queries and aws service logs
+    reason: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+  - name: free tier
+    note: true
+    when: usage_stated("ingested_gb") || usage_stated("stored_gb")
+    reason: AWS gives each account 5 GB a month of log data free, shared by all its log groups. The estimate states the list price and takes nothing off for it.
+components:
+  - name: log ingestion
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"DataProcessing-Bytes"'
+    quantity: usage("ingested_gb")
+  - name: log storage
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB-Months
+    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "STANDARD"'
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"TimedStorage-ByteHrs"'
+    quantity: usage("stored_gb")
+  - name: infrequent access ingestion
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"DataProcessingIA-Bytes"'
+    quantity: usage("ingested_gb")
+  - name: infrequent access storage
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB-Months
+    when: '(configured("log_group_class") ? attr("log_group_class") : "STANDARD") == "INFREQUENT_ACCESS"'
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"TimedStorage-IA-ByteHrs"'
+    quantity: usage("stored_gb")

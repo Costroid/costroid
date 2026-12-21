@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 0.6
+aws_lambda_function.either
+  unsupported: requests: architectures is not known until apply, and the mapping gives no default; duration: architectures is not known until apply, and the mapping gives no default; arm duration: architectures is not known until apply, and the mapping gives no default; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  left out requests: architectures is not known until apply, and the mapping gives no default
+  left out duration: architectures is not known until apply, and the mapping gives no default
+  left out arm duration: architectures is not known until apply, and the mapping gives no default
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.java
+  unsupported: requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests; duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds; ephemeral storage: ephemeral_storage[0].size is not known until apply, and the mapping gives no default; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  left out ephemeral storage: ephemeral_storage[0].size is not known until apply, and the mapping gives no default
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.managed
+  unsupported: managed instances: A function on Lambda Managed Instances pays for the EC2 instances of its capacity provider and a fee for managing them, which are not priced yet; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  left out managed instances: A function on Lambda Managed Instances pays for the EC2 instances of its capacity provider and a fee for managing them, which are not priced yet.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.quick
+  unsupported: requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests; duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds; snapstart: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet; tenant isolation: A function that isolates its tenants pays for each environment it makes for one, which depends on its traffic; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  left out snapstart: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet.
+  left out tenant isolation: A function that isolates its tenants pays for each environment it makes for one, which depends on its traffic.
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.sized
+  after requests: 1000000 Requests x 0.0000003 USD = 0.3 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_lambda_function.sized
+  left out duration: memory_size is not known until apply, and the mapping gives no default
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.steps
+  after requests: 1000000 Requests x 0.0000003 USD = 0.3 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_lambda_function.steps
+  left out duration: average_duration_ms is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  left out durable execution: A durable function pays for its operations and for the data it writes and keeps, which depend on what it does.
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_provisioned_concurrency_config.elsewhere
+  unsupported: provisioned concurrency: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default; requests: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default; duration: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default
+  left out provisioned concurrency: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default
+  left out requests: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default
+  left out duration: the plan does not tell the aws_lambda_function that function_name refers to, and the mapping gives no default
+aws_lambda_provisioned_concurrency_config.sized
+  unsupported: provisioned concurrency: memory_size of the aws_lambda_function that function_name refers to is not known until apply, and the mapping gives no default; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests; duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000011 per unit GB-Seconds
+  left out provisioned concurrency: memory_size of the aws_lambda_function that function_name refers to is not known until apply, and the mapping gives no default
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000011 per unit GB-Seconds
+terraform_data.sizing
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

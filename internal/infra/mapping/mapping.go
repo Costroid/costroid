@@ -20,6 +20,9 @@
 // when the plan does not tell the subnets' zone, and usage(key) gives
 // assumed_usage. usage(key, default, reason) gives the default, at
 // defaulted_attribute with the reason, when the usage file states no value.
+// usage_stated(key) says whether the file states one, and lowers nothing.
+// values(path) lists what the blocks of a list hold at a path, as
+// metric_query[].metric[].period, and fails when the plan does not know one.
 // referred_by(type, path) counts the plan's resources of the type that refer
 // to this one, as a load balancer's rules, and referred_by(type, path,
 // default) gives the default, at defaulted_attribute, when the plan cannot
@@ -47,8 +50,8 @@
 // table(name) is a map of texts the file states, and at() the moment the
 // estimate prices, which the person names: no program reads the clock.
 // tier_minimum, a decimal and no program, picks the price of a part the
-// price list states in quantity tiers. The
-// tags are ordered: complete, assumed_usage, defaulted_attribute, then
+// price list states in quantity tiers, and tiers splits one quantity over
+// them. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 //
 // by_use, a CEL bool, says a resource has no fixed monthly charge, as a key
@@ -260,6 +263,16 @@ type NotPriced struct {
 	when, pricedOn cel.Program
 }
 
+// Tier is one quantity tier of a component's price past its first.
+type Tier struct {
+	// From, a decimal in the price's unit, is where the tier starts.
+	From string `yaml:"from"`
+	// Name is the name of the part in the tier, in lower-case words.
+	Name string `yaml:"name"`
+
+	from decimal.Decimal
+}
+
 // Component is one part of a resource's cost: one price, picked by its
 // attributes, times a quantity a month.
 type Component struct {
@@ -311,6 +324,13 @@ type Component struct {
 	// price list states two tiers is not priced, and the reason names the
 	// tiers.
 	TierMinimum string `yaml:"tier_minimum"`
+	// Tiers, when set, splits the quantity over the price list's quantity
+	// tiers, as S3 states one price for the first 51,200 GB a month and
+	// another past them. What is past a tier's from, up to the next one's,
+	// is a part of its own at that tier's price, and the component keeps
+	// what is below the first. A quantity not known has the component's own
+	// part alone.
+	Tiers []Tier `yaml:"tiers"`
 	// LeftOut, when set, says why the part is left out of the total even
 	// though its price is known: the estimate states the price and this
 	// reason, and no quantity.
@@ -646,6 +666,19 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 				return nil, fail("%s: %q is not a decimal of 0 or above", what("tier_minimum"), c.TierMinimum)
 			}
 		}
+		if len(c.Tiers) > 0 && c.TierMinimum != "0" {
+			return nil, fail("%s: the component's own tier starts at 0, so it needs tier_minimum: \"0\"", what("tiers"))
+		}
+		for i := range c.Tiers {
+			tier := &c.Tiers[i]
+			if !nameText.MatchString(tier.Name) || names[tier.Name] {
+				return nil, fail("%s: %q is not a name of its own, in lower-case words", what("tiers"), tier.Name)
+			}
+			names[tier.Name] = true
+			if tier.from, err = decimal.Parse(tier.From); err != nil || tier.from.Sign() <= 0 || i > 0 && tier.from.Cmp(c.Tiers[i-1].from) <= 0 {
+				return nil, fail("%s: %q is not a decimal above the tier before it", what("tiers"), tier.From)
+			}
+		}
 		if c.When != "" {
 			if c.when, err = compile(env, c.When, cel.BoolType); err != nil {
 				return nil, fail("%s: %v", what("when"), err)
@@ -770,6 +803,12 @@ const (
 	firstLastingOf       = "first_lasting_of"
 	usageNumber          = "usage_number"
 	usageText            = "usage_text"
+	// usage_stated(key) says whether the usage file states the key, for a
+	// part a resource has only when its owner says so, as a bucket's
+	// storage in a class past Standard. It lowers no quality: the part's
+	// quantity reads the value.
+	usageStatedFunction = "usage_stated"
+	usageStated         = "usage_stated_key"
 	// location's own steps: whether the plan knows the zone, whether the
 	// prices hold a Local Zone of the region, and the place a zone is
 	// priced in.
@@ -800,6 +839,10 @@ const (
 	// attribute's references name, as a NAT gateway's addresses in nat_ips.
 	refCountFunction = "ref_count"
 	refCountNumber   = "ref_count_number"
+	// values(path) lists what an attribute of the blocks of a list holds, as
+	// the periods of an alarm's metrics at metric_query[].metric[].period.
+	valuesFunction = "values"
+	valuesList     = "values_list"
 	// known(path) says whether the plan knows an attribute.
 	knownFunction = "known"
 	// configured(path) says whether the configuration sets an attribute.
@@ -882,12 +925,14 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(usageFunction, 1, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 2, usageMacro(usage)),
 			cel.GlobalMacro(usageFunction, 3, usageMacro(usage)),
+			cel.GlobalMacro(usageStatedFunction, 1, usageStatedMacro(usage)),
 			cel.GlobalMacro(locationFunction, 1, locationMacro(paths)),
 			cel.GlobalVarArgMacro(subnetsFunction, subnetsMacro(paths)),
 			cel.GlobalVarArgMacro(zonesFunction, zonesMacro(paths)),
 			cel.GlobalVarArgMacro(subnetsViaFunction, subnetsViaMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 3, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 4, refAttrMacro(schema, paths)),
+			cel.GlobalMacro(valuesFunction, 1, valuesMacro(paths)),
 			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
@@ -940,6 +985,10 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 		cel.Function(subnetsZone,
 			cel.Overload("location_subnets_zone_paths", []*cel.Type{cel.ListType(cel.StringType)}, cel.StringType, cel.LateFunctionBinding()),
 			cel.Overload("location_subnets_zone_paths_default", []*cel.Type{cel.ListType(cel.StringType), cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(valuesList,
+			cel.Overload("values_list_path", []*cel.Type{cel.StringType}, cel.ListType(cel.DynType), cel.LateFunctionBinding())),
+		cel.Function(usageStated,
+			cel.Overload("usage_stated_bound", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(usageNumber,
 			cel.Overload("usage_number_key", []*cel.Type{cel.StringType}, cel.IntType, cel.LateFunctionBinding()),
 			cel.Overload("usage_number_key_fallback", []*cel.Type{cel.StringType, cel.IntType}, cel.IntType, cel.LateFunctionBinding()),
@@ -1034,6 +1083,21 @@ func usageMacro(usage map[string]UsageKey) cel.MacroFactory {
 			return eh.NewCall(usageNumber, args...), nil
 		}
 		return eh.NewCall(usageText, args...), nil
+	}
+}
+
+// usageStatedMacro checks that the file declares the key of
+// usage_stated(key).
+func usageStatedMacro(usage map[string]UsageKey) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		key, err := literal(eh, usageStatedFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := usage[key]; !ok {
+			return nil, eh.NewError(args[0].ID(), "the file declares no usage key "+key)
+		}
+		return eh.NewCall(usageStated, args...), nil
 	}
 }
 
@@ -1353,9 +1417,10 @@ func referredByMacro(schema schemaFile, function, call string) cel.MacroFactory 
 			return nil, err
 		}
 		// A path that ends in [] is a list of texts, each of which may refer
-		// to a resource, as a NAT gateway's nat_ips.
+		// to a resource, as a NAT gateway's nat_ips, or a list inside a
+		// block, as availability_zone_address[].allocation_ids[].
 		list, isList := strings.CutSuffix(path, "[]")
-		if !(resource.Paths[path] == "string" || isList && !strings.ContainsAny(list, ".[") && resource.Paths[list] == "list") {
+		if !(resource.Paths[path] == "string" || isList && resource.Paths[list] == "list") {
 			return nil, eh.NewError(args[1].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s that refers to a resource", path, other))
 		}
 		return eh.NewCall(call, args...), nil
@@ -1418,6 +1483,21 @@ func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory 
 			return nil, eh.NewError(args[2].ID(), fmt.Sprintf("the provider's schema defines no attribute %s of %s", attribute, other))
 		}
 		return eh.NewCall(refStateText, args...), nil
+	}
+}
+
+// valuesMacro checks that the path of values(path) reads a text, a number or
+// a bool in a list of blocks.
+func valuesMacro(paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, valuesFunction, args)
+		if err != nil {
+			return nil, err
+		}
+		if kind := paths[path]; !strings.Contains(path, "[].") || kind != "string" && kind != "number" && kind != "bool" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no text, number or bool in a list of blocks at "+path)
+		}
+		return eh.NewCall(valuesList, args...), nil
 	}
 }
 
@@ -1643,6 +1723,11 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	functions := map[string]cel.LateBoundFunction{
 		usageNumber: e.usage,
 		usageText:   e.usage,
+		valuesList:  e.values,
+		usageStated: func(_ string, args ...ref.Val) ref.Val {
+			_, stated := e.in.Usage(string(args[0].(types.String)))
+			return types.Bool(stated)
+		},
 		regionFunction: func(string, ...ref.Val) ref.Val {
 			return types.String(e.in.Region)
 		},
@@ -1818,6 +1903,44 @@ func (e *evaluation) get(path string) (plan.Value, error) {
 // not know it, which lowers the quality to defaulted_attribute. An attribute
 // the plan does not know, or does not set, with no default leaves the part
 // unpriced, and the reason names it.
+// values lists what each block of a list holds at a path, in the plan's
+// order, and leaves out the blocks that do not set it. A block or a value
+// the plan does not know fails the part, as the list would be short of it.
+func (e *evaluation) values(_ string, args ...ref.Val) ref.Val {
+	var list []ref.Val
+	var walk func(at, rest string) bool
+	walk = func(at, rest string) bool {
+		block, after, inList := strings.Cut(rest, "[].")
+		value, err := e.get(at + block)
+		switch {
+		case err != nil:
+			e.failed = err.Error()
+			return false
+		case value.State == plan.Unknown:
+			e.failed = at + block + " is not known until apply, and the mapping gives no default"
+			return false
+		case value.State != plan.Known:
+			return true
+		}
+		e.sensitive = e.sensitive || value.Sensitive
+		if !inList {
+			list = append(list, native(value.Raw))
+			return true
+		}
+		blocks, _ := value.Raw.([]any)
+		for n := range blocks {
+			if !walk(fmt.Sprintf("%s%s[%d].", at, block, n), after) {
+				return false
+			}
+		}
+		return true
+	}
+	if !walk("", string(args[0].(types.String))) {
+		return errStop
+	}
+	return types.NewRefValList(types.DefaultTypeAdapter, list)
+}
+
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	path := string(args[0].(types.String))
 	value, err := e.get(path)
@@ -2250,8 +2373,28 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 		}
 		finish()
+		if e.failed == "" && e.notSet == "" {
+			parts = append(parts[:len(parts)-1], inTiers(part, c.Tiers)...)
+		}
 	}
 	return parts, nil
+}
+
+// inTiers splits a part's quantity over the tiers it reaches.
+func inTiers(part Part, tiers []Tier) []Part {
+	parts := []Part{part}
+	for _, tier := range tiers {
+		past := part.Quantity.Sub(tier.from)
+		if past.Sign() <= 0 {
+			break
+		}
+		last := &parts[len(parts)-1]
+		last.Quantity = last.Quantity.Sub(past)
+		next := part
+		next.Component, next.TierMinimum, next.Quantity = tier.Name, tier.from.String(), past
+		parts = append(parts, next)
+	}
+	return parts
 }
 
 // Unpriced is a part of a resource's cost the mapping names and does not

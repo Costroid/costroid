@@ -1,0 +1,33 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_composite_alarm
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the group and the kind of a composite alarm's price
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: a composite alarm costs the same whatever it combines
+    quote: "regardless of the number of metric alarms it combines."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm is billed by the hour, and its price is of a whole month
+    quote: "will be pro-rated based on the number of hours that your alarm exists in a month."
+location: region()
+components:
+  - name: composite alarm
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    where:
+      Group: '"Alarm"'
+      Alarm Type: '"Composite"'
+    quantity: '1'

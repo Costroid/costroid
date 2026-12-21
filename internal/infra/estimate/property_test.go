@@ -231,29 +231,34 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // the halves' figures before and after the change add up to the whole's.
 // Subnets, subnet groups and resource groups, which tell a resource's zone or
 // region and cost nothing, are in both. A cluster and its instances, whose
-// price reads the cluster's storage, stay in one half together, as do a read
-// replica and its source, whose engine it reads, an Azure cluster and its
-// node pools, whose region they read, a load balancer and its rules and
-// gateway chains, which it counts, a storage account and its shares, and a
-// SQL server and its databases and pools, whose region and settings they
-// read, and a scale set, VM or App Service plan and the autoscale settings
-// and disk attachments that refer to it. Google's forwarding rules, which are
-// priced by their place among the plan's rules, stay together with the
-// addresses and VMs whose use of an address prices it, as do a node group and
-// its template, a GKE cluster and its node pools, an instance group and its
-// template, and a NAT gateway and the addresses it counts.
+// price reads the cluster's storage, stay in one half together, as do an Auto
+// Scaling group or an EKS node group and its launch template, whose instance
+// type it reads, a read replica and its source, whose engine it reads, an
+// Azure cluster and its node pools, whose region they read, a load balancer
+// and its rules and gateway chains, which it counts, a storage account and
+// its shares, and a SQL server and its databases and pools, whose region and
+// settings they read, and a scale set, VM or App Service plan and the
+// autoscale settings and disk attachments that refer to it. Google's
+// forwarding rules, which are priced by their place among the plan's rules,
+// stay together with the addresses and VMs whose use of an address prices it,
+// as do a node group and its template, a GKE cluster and its node pools, an
+// instance group and its template, and a NAT gateway and the addresses it
+// counts. In a plan with an Elastic IP address, so do AWS's instances, NAT
+// gateways and load balancers, whose use of the address prices it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		replicated := doc.replicated()
+		addressed := slices.ContainsFunc(doc.changes(), func(change map[string]any) bool { return change["type"] == "aws_eip" })
 		var changes [][]map[string]any
 		var context, clusters []map[string]any
 		for _, change := range doc.changes() {
 			switch {
 			case slices.Contains([]any{"aws_subnet", "aws_db_subnet_group", "azurerm_resource_group"}, change["type"]):
 				context = append(context, change)
-			case together(change["type"].(string)) || replicated[change["address"].(string)]:
+			case together(change["type"].(string)) || replicated[change["address"].(string)] ||
+				addressed && slices.Contains([]any{"aws_alb", "aws_eip", "aws_eip_association", "aws_instance", "aws_lb", "aws_nat_gateway"}, change["type"]):
 				clusters = append(clusters, change)
 			default:
 				changes = append(changes, []map[string]any{change})
@@ -278,7 +283,8 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_eks_node_group", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
+		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
 		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat"} {
@@ -322,13 +328,24 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // under Global, charges the hour whatever the gateway is attached to, and
 // prices its two SKUs alike. Google prices a global forwarding rule by its
 // place among the project's global rules, which its address sets, and by no
-// attribute.
-var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
+// attribute. A bucket's prices follow the storage classes and requests the
+// usage file states, a transit gateway attachment's its kind alone, and a
+// composite alarm has one price.
+var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
+	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
+
+// chosenByConfiguration names the types whose prices are chosen by what
+// their configuration sets, read with configured(), or by the resources that
+// refer to them, both of which the plan tells though it knows no value. A
+// value the configuration sets and the plan does not know leaves the part
+// unpriced: the unknowns goldens hold each type to that.
+var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default
-// or not priced, never complete and never on usage alone, unless no attribute
-// chooses the resource's prices.
+// or not priced, never complete and never on usage alone, unless no value of
+// an attribute chooses the resource's prices.
 func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -354,7 +371,7 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 		}
 		result := estimateOf(t, f, doc.with(changes), file)
 		for _, resource := range result.Resources {
-			if chosenByNothing[resource.Type] {
+			if chosenByNothing[resource.Type] || chosenByConfiguration[resource.Type] {
 				continue
 			}
 			for _, part := range resource.After {

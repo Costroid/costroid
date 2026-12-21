@@ -1,0 +1,13 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSDataTransfer
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Transfer Type,From Location,From Location Type,To Location,To Location Type,usageType,operation,From Region Code,To Region Code
+DTSKU0200,JRTCKXETXF,DTSKU0200.JRTCKXETXF.6YS6EN2CT7,OnDemand,"data transfer out to the internet, invented",2026-11-01,0,10240,GB,0.0780000000,USD,Data Transfer,AWSDataTransfer,AWS Outbound,US East (N. Virginia),AWS Region,External,Other,DataTransfer-Out-Bytes,,us-east-1,
+DTSKU0200,JRTCKXETXF,DTSKU0200.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"data transfer out to the internet, invented",2026-11-01,10240,51200,GB,0.0730000000,USD,Data Transfer,AWSDataTransfer,AWS Outbound,US East (N. Virginia),AWS Region,External,Other,DataTransfer-Out-Bytes,,us-east-1,
+DTSKU0200,JRTCKXETXF,DTSKU0200.JRTCKXETXF.D42MF2PVJS,OnDemand,"data transfer out to the internet, invented",2026-11-01,51200,153600,GB,0.0580000000,USD,Data Transfer,AWSDataTransfer,AWS Outbound,US East (N. Virginia),AWS Region,External,Other,DataTransfer-Out-Bytes,,us-east-1,
+DTSKU0200,JRTCKXETXF,DTSKU0200.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"data transfer out to the internet, invented",2026-11-01,153600,Inf,GB,0.0380000000,USD,Data Transfer,AWSDataTransfer,AWS Outbound,US East (N. Virginia),AWS Region,External,Other,DataTransfer-Out-Bytes,,us-east-1,
+DTSKU0201,JRTCKXETXF,DTSKU0201.JRTCKXETXF.6YS6EN2CT7,OnDemand,"data transfer in from the internet, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Data Transfer,AWSDataTransfer,AWS Inbound,External,Other,US East (N. Virginia),AWS Region,DataTransfer-In-Bytes,,,us-east-1
+DTSKU0202,JRTCKXETXF,DTSKU0202.JRTCKXETXF.6YS6EN2CT7,OnDemand,"data transfer between Availability Zones, invented",2026-11-01,0,Inf,GB,0.0110000000,USD,Data Transfer,AWSDataTransfer,IntraRegion,US East (N. Virginia),AWS Region,US East (N. Virginia),AWS Region,DataTransfer-Regional-Bytes,,us-east-1,us-east-1
+DTSKU0203,JRTCKXETXF,DTSKU0203.JRTCKXETXF.6YS6EN2CT7,OnDemand,"data transfer out under the monthly free tier, invented",2026-11-01,0,100,GB,0.0000000000,USD,Data Transfer,AWSDataTransfer,AWS Outbound,Global,Other,External,Other,Global-DataTransfer-Out-Bytes,,,

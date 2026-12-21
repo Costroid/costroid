@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 37.2
+aws_eks_node_group.custom
+  after compute: 744 Hours x 0.05 USD = 37.2 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template maps no block device, so each node's root volume is the AMI's, whose type and size the plan does not state.
+  left out warm pool: Nodes in a warm pool are billed for their volumes while stopped and for their hours while running, which the plan does not state.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out unlimited cpu credits: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
+aws_eks_node_group.elsewhere
+  unsupported: compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; public ipv4 addresses: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet; unlimited cpu credits: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state
+  left out compute: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
+  left out public ipv4 addresses: the plan does not tell the aws_launch_template that launch_template[].id refers to, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out unlimited cpu credits: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
+aws_eks_node_group.later
+  unsupported: compute: scaling_config[0].desired_size is not known until apply, and the mapping gives no default; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it; other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out compute: scaling_config[0].desired_size is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_eks_node_group.spot
+  unsupported: public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; spot nodes: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list; node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it; other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot nodes: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out node volume: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_launch_template.custom
+  priced on aws_eks_node_group.custom, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_subnet.app[0]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.app[1]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+terraform_data.size
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

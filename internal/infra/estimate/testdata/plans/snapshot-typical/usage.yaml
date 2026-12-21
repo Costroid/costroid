@@ -1,0 +1,11 @@
+version: 1
+resources:
+  aws_ebs_snapshot.daily:
+    storage_gb: 12.5
+  aws_ebs_snapshot.yearly:
+    storage_gb: 400
+    archive_retrieval_gb: 50
+  aws_ebs_snapshot_copy.nearby:
+    storage_gb: 300
+  aws_ebs_snapshot_copy.yearly:
+    storage_gb: 90

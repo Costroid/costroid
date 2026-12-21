@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_elb.either:
+    data_processed_gb: 10
+    internet_egress_gb: 10
+  aws_instance.anywhere:
+    public_ipv4_addresses: 0
+    internet_egress_gb: 5

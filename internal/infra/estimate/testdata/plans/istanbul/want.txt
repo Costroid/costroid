@@ -7,12 +7,14 @@ aws_ebs_volume.edge_data
 aws_instance.edge
   after compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
   after root volume: 40 GB-Months x 0.104 USD = 4.16 USD, IST1SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
-  left out data transfer: Data transfer depends on traffic the plan does not state.
-  left out public ipv4 address: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_nat_gateway.edge
-  unsupported: hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there; data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state
+  unsupported: hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB; other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet
   left out hours: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Hours, so the price list sells no such part there
   left out data processed: the prices of AmazonEC2 in eu-central-1-ist-1 state no usageType NatGateway-Bytes, so the price list sells no such part there
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_subnet.edge
   unsupported: no mapping prices aws_subnet of hashicorp/aws yet

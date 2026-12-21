@@ -1,0 +1,10 @@
+version: 1
+resources:
+  aws_vpc_endpoint.ecr["ecr.dkr"]:
+    data_processed_gb: 340.5
+  aws_vpc_endpoint.ecr["ecr.api"]:
+    data_processed_gb: 2
+  aws_vpc_endpoint.kinesis:
+    data_processed_gb: 6000000
+  aws_vpc_endpoint.inspect:
+    data_processed_gb: 900

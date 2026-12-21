@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ebs_snapshot
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of snapshot storage, archive storage and archive retrieval, and that a snapshot on an Outpost has a usage type of its own
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-21
+    for: a snapshot is billed for the blocks changed since the one before, which a plan does not state, so its size comes from the usage file
+    quote: "For each incremental snapshot, only the changed part of your Amazon EBS volume is saved."
+  - url: https://docs.aws.amazon.com/ebs/latest/userguide/snapshot-archive.html
+    retrieved: 2026-12-21
+    for: a snapshot with no storage_tier is in the standard tier
+    quote: "By default, when you create a snapshot, it is stored in the Amazon EBS Snapshot Standard tier (standard tier)."
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-21
+    for: an archived snapshot is billed for a full copy, not for the changed blocks
+    quote: "When you archive an EBS snapshot, a full copy of the snapshot is stored in the EBS Snapshots Archive tier."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the snapshot is billed for on average in a month. In the standard tier that is the blocks changed since the snapshot before it, and in the archive tier the full snapshot.
+  archive_retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data restored from the archive tier in a month.
+location: region()
+not_priced:
+  - name: snapshot on an outpost
+    when: configured("outpost_arn")
+    reason: A snapshot kept on an Outpost is billed at a price of its own, which is not priced yet.
+components:
+  - name: storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!configured("outpost_arn") && (configured("storage_tier") ? attr("storage_tier") : "standard") != "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotUsage"'
+    quantity: usage("storage_gb")
+  - name: archive storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!configured("outpost_arn") && (configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotArchiveStorage"'
+    quantity: usage("storage_gb")
+  - name: archive retrieval
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: '!configured("outpost_arn") && (configured("storage_tier") ? attr("storage_tier") : "standard") == "archive"'
+    where_ends:
+      usageType: '"EBS:SnapshotArchiveRetrieval"'
+    quantity: usage("archive_retrieval_gb")

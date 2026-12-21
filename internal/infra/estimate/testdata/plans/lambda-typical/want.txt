@@ -1,0 +1,51 @@
+month 2026-12, 744 hours; before 0, after 586801.22466035
+aws_lambda_alias.live
+  unsupported: no mapping prices aws_lambda_alias of hashicorp/aws yet
+aws_lambda_function.api
+  unsupported: data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.hook
+  after requests: 1234567 Requests x 0.0000003 USD = 0.3703701 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1234567, from the usage file's aws_lambda_function.hook
+  after duration: 20525 GB-Seconds x 0.00002 USD = 0.4105 USD, LMBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1234567, from the usage file's aws_lambda_function.hook, average_duration_ms is 133, from the usage file's aws_lambda_function.hook
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.resize
+  after requests: 3000000 Requests x 0.00000025 USD = 0.75 USD, LMBSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 3000000, from the usage file's aws_lambda_function.resize
+  after arm duration: 2176700 GB-Seconds x 0.000015 USD = 32.6505 USD, LMBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 3000000, from the usage file's aws_lambda_function.resize, average_duration_ms is 420, from the usage file's aws_lambda_function.resize
+  after ephemeral storage: 1890000 GB-Seconds x 0.000000045 USD = 0.08505 USD, LMBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 3000000, from the usage file's aws_lambda_function.resize, average_duration_ms is 420, from the usage file's aws_lambda_function.resize
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.scan
+  after requests: 5000000000 Requests x 0.00000025 USD = 1250 USD, LMBSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 5000000000, from the usage file's aws_lambda_function.scan
+  after arm duration: 7500000000 GB-Seconds x 0.000015 USD = 112500 USD, LMBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 5000000000, from the usage file's aws_lambda_function.scan, average_duration_ms is 1000, from the usage file's aws_lambda_function.scan
+  after arm duration second tier: 11250000000 GB-Seconds x 0.000014 USD = 157500 USD, LMBSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 5000000000, from the usage file's aws_lambda_function.scan, average_duration_ms is 1000, from the usage file's aws_lambda_function.scan
+  after arm duration third tier: 1250000000 GB-Seconds x 0.000012 USD = 15000 USD, LMBSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: requests is 5000000000, from the usage file's aws_lambda_function.scan, average_duration_ms is 1000, from the usage file's aws_lambda_function.scan
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.small
+  after requests: 8000001 Requests x 0.00000025 USD = 2.00000025 USD, LMBSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000001, from the usage file's aws_lambda_function.small
+  after arm duration: 1000001 GB-Seconds x 0.000015 USD = 15.000015 USD, LMBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000001, from the usage file's aws_lambda_function.small, average_duration_ms is 1000, from the usage file's aws_lambda_function.small
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.stream
+  after requests: 8000000000 Requests x 0.0000003 USD = 2400 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000000000, from the usage file's aws_lambda_function.stream
+  after duration: 6000000000 GB-Seconds x 0.00002 USD = 120000 USD, LMBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000000000, from the usage file's aws_lambda_function.stream, average_duration_ms is 1000, from the usage file's aws_lambda_function.stream
+  after duration second tier: 9000000000 GB-Seconds x 0.000018 USD = 162000 USD, LMBSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 8000000000, from the usage file's aws_lambda_function.stream, average_duration_ms is 1000, from the usage file's aws_lambda_function.stream
+  after duration third tier: 1000000000 GB-Seconds x 0.000016 USD = 16000 USD, LMBSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: requests is 8000000000, from the usage file's aws_lambda_function.stream, average_duration_ms is 1000, from the usage file's aws_lambda_function.stream
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_function.unpack
+  after requests: 250000 Requests x 0.0000003 USD = 0.075 USD, LMBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 250000, from the usage file's aws_lambda_function.unpack
+  after duration: 225000 GB-Seconds x 0.00002 USD = 4.5 USD, LMBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 250000, from the usage file's aws_lambda_function.unpack, average_duration_ms is 900, from the usage file's aws_lambda_function.unpack
+  after ephemeral storage: 112500 GB-Seconds x 0.00000005 USD = 0.005625 USD, LMBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 250000, from the usage file's aws_lambda_function.unpack, average_duration_ms is 900, from the usage file's aws_lambda_function.unpack
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_lambda_provisioned_concurrency_config.hook
+  after provisioned concurrency: 669600 GB-Seconds x 0.000006 USD = 4.0176 USD, LMBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000011 per unit GB-Seconds
+aws_lambda_provisioned_concurrency_config.live
+  after provisioned concurrency: 13392000 GB-Seconds x 0.000005 USD = 66.96 USD, LMBSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000000 Requests x 0.00000025 USD = 10 USD, LMBSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000000, from the usage file's aws_lambda_provisioned_concurrency_config.live
+  after duration: 1600000 GB-Seconds x 0.000009 USD = 14.4 USD, LMBSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000000, from the usage file's aws_lambda_provisioned_concurrency_config.live, average_duration_ms is 80, from the usage file's aws_lambda_provisioned_concurrency_config.live

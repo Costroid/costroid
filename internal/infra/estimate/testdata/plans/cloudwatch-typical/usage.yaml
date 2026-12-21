@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_cloudwatch_metric_alarm.fleet:
+    metrics_analyzed: 40
+  aws_cloudwatch_log_group.app:
+    ingested_gb: 120.5
+    stored_gb: 18
+  aws_cloudwatch_log_group.build:
+    ingested_gb: 3
+  aws_cloudwatch_log_group.audit:
+    ingested_gb: 300
+    stored_gb: 95.25

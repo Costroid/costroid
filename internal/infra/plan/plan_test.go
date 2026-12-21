@@ -352,6 +352,38 @@ func TestReferencedFollowsAReferenceToOneResourceAndNeverGuesses(t *testing.T) {
 	}
 }
 
+// TestReferencedFollowsTheSameAttributeOfAResourceBetween reads the function
+// a provisioned concurrency is for when it names it through the function's
+// alias, as the provider's own example does: the alias's function_name is
+// the function's. Another attribute of the alias, and an alias of a function
+// the plan does not hold, name none.
+func TestReferencedFollowsTheSameAttributeOfAResourceBetween(t *testing.T) {
+	p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [
+ {"address": "aws_lambda_function.api", "mode": "managed", "type": "aws_lambda_function", "name": "api", "change": {"actions": ["create"], "after": {"memory_size": 512}}},
+ {"address": "aws_lambda_alias.live", "mode": "managed", "type": "aws_lambda_alias", "name": "live", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_alias.elsewhere", "mode": "managed", "type": "aws_lambda_alias", "name": "elsewhere", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.live", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "live", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.other", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "other", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.elsewhere", "mode": "managed", "type": "aws_lambda_provisioned_concurrency_config", "name": "elsewhere", "change": {"actions": ["create"], "after": {}}}
+], "configuration": {"root_module": {"resources": [
+ {"address": "aws_lambda_function.api", "expressions": {"function_name": {"constant_value": "api"}}},
+ {"address": "aws_lambda_alias.live", "expressions": {"function_name": {"references": ["aws_lambda_function.api.arn", "aws_lambda_function.api"]}, "name": {"constant_value": "live"}}},
+ {"address": "aws_lambda_alias.elsewhere", "expressions": {"function_name": {"constant_value": "made-elsewhere"}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.live", "expressions": {"function_name": {"references": ["aws_lambda_alias.live.function_name", "aws_lambda_alias.live"]}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.other", "expressions": {"function_name": {"references": ["aws_lambda_alias.live.name", "aws_lambda_alias.live"]}}},
+ {"address": "aws_lambda_provisioned_concurrency_config.elsewhere", "expressions": {"function_name": {"references": ["aws_lambda_alias.elsewhere.function_name", "aws_lambda_alias.elsewhere"]}}}
+]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"live": true, "other": false, "elsewhere": false} {
+		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "aws_lambda_provisioned_concurrency_config."+name })
+		if _, ok := p.Referenced(p.Resources[i], "function_name", "aws_lambda_function"); ok != want {
+			t.Errorf("%s: resolved %t, want %t", name, ok, want)
+		}
+	}
+}
+
 // TestConfiguredTellsWhatTheConfigurationSets reads the attributes each
 // resource's configuration sets, known or not, and follows references to
 // another resource's configuration and, hop by hop, to its subnets.
@@ -608,6 +640,42 @@ func TestAListOfReferencesIsCountedItemByItem(t *testing.T) {
 	for address, want := range map[string]int{"google_compute_address.a": 2, "google_compute_address.b": 1, "google_compute_address.spare": 0} {
 		if got, known := p.Referring(at(address), "google_compute_router_nat", "nat_ips[]", true); got != want || !known {
 			t.Errorf("%s counts %d gateways, %v, want %d", address, got, known, want)
+		}
+	}
+}
+
+// TestEachQuestionOfWhatRefersKeepsItsOwnAnswer asks one plan the same
+// question of each side of the change and of another type: the gateway that
+// lists address a is new and the one that lists only b is deleted, so each
+// counts on its own side, and none lists a network. A deposed object of address a, which has its address, does not
+// count the gateway twice.
+func TestEachQuestionOfWhatRefersKeepsItsOwnAnswer(t *testing.T) {
+	const network = ` {"address": "google_compute_network.main", "mode": "managed", "type": "google_compute_network", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "after": {"name": "main"}}},
+ {"address": "google_compute_address.a", "deposed": "00000001", "mode": "managed", "type": "google_compute_address", "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["delete"], "before": {"name": "a"}}},
+ {"address": "google_compute_address.b"`
+	text := strings.Replace(routerNATPlan, `"local.addresses"`, `"google_compute_address.b.self_link", "google_compute_address.b"`, 1)
+	text = strings.Replace(text, `{"actions": ["create"], "after": {"name": "local"}, "after_unknown": {"nat_ips": true}}`, `{"actions": ["delete"], "before": {"name": "local"}}`, 1)
+	p, err := Parse([]byte(strings.Replace(text, ` {"address": "google_compute_address.b"`, network, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		address string
+		after   bool
+		want    int
+	}{
+		{"google_compute_address.a", true, 1},
+		{"google_compute_address.a", false, 0},
+		{"google_compute_address.b", true, 1},
+		{"google_compute_address.b", false, 1},
+		{"google_compute_network.main", true, 0},
+		{"google_compute_address.a", true, 1},
+	} {
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == c.address })]
+		if got, known := p.Referring(r, "google_compute_router_nat", "nat_ips[]", c.after); got != c.want || !known {
+			t.Errorf("%s counts %d gateways, %v, want %d, on the side after the change: %v", c.address, got, known, c.want, c.after)
 		}
 	}
 }

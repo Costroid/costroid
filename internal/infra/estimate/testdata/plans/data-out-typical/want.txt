@@ -1,0 +1,86 @@
+month 2026-12, 744 hours; before 0, after 93312.55
+aws_alb.older
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_alb.older
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_alb.older
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_alb.older
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_alb.older
+  after internet egress over 150 tb: 6400 GB x 0.04 USD = 256 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_alb.older
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.relay
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_autoscaling_group.relay
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 190000, from the usage file's aws_autoscaling_group.relay
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 190000, from the usage file's aws_autoscaling_group.relay
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 190000, from the usage file's aws_autoscaling_group.relay
+  after internet egress over 150 tb: 36400 GB x 0.04 USD = 1456 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 190000, from the usage file's aws_autoscaling_group.relay
+  left out root volume: The launch template maps no block device, so each instance's root volume is the AMI's, whose type and size the plan does not state.
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_eks_node_group.relay
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after node volume: 40 GB-Months x 0.08 USD = 3.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: node_volume_type is gp3, from the usage file's aws_eks_node_group.relay, operating_system defaulted to Linux
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_eks_node_group.relay
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 210000, from the usage file's aws_eks_node_group.relay
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 210000, from the usage file's aws_eks_node_group.relay
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 210000, from the usage file's aws_eks_node_group.relay
+  after internet egress over 150 tb: 56400 GB x 0.04 USD = 2256 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 210000, from the usage file's aws_eks_node_group.relay
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_elb.oldest
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_elb.oldest
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 170000, from the usage file's aws_elb.oldest
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 170000, from the usage file's aws_elb.oldest
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 170000, from the usage file's aws_elb.oldest
+  after internet egress over 150 tb: 16400 GB x 0.04 USD = 656 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 170000, from the usage file's aws_elb.oldest
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_instance.edge
+  after compute: 744 Hours x 0.13 USD = 96.72 USD, IST1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 20 GB-Months x 0.104 USD = 2.08 USD, IST1SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
+  after internet egress: 10240 GB x 0.095 USD = 972.8 USD, DTSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: internet_egress_gb is 180000, from the usage file's aws_instance.edge
+  after internet egress next 40 tb: 40960 GB x 0.088 USD = 3604.48 USD, DTSKU0100.JRTCKXETXF.PGHJ3S3EYE in eu-central-1-ist-1, assumed_usage: internet_egress_gb is 180000, from the usage file's aws_instance.edge
+  after internet egress next 100 tb: 102400 GB x 0.072 USD = 7372.8 USD, DTSKU0100.JRTCKXETXF.D42MF2PVJS in eu-central-1-ist-1, assumed_usage: internet_egress_gb is 180000, from the usage file's aws_instance.edge
+  after internet egress over 150 tb: 26400 GB x 0.052 USD = 1372.8 USD, DTSKU0100.JRTCKXETXF.VF6T3GAUKQ in eu-central-1-ist-1, assumed_usage: internet_egress_gb is 180000, from the usage file's aws_instance.edge
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_launch_template.relay
+  priced on aws_autoscaling_group.relay, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_lb.inside
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_lb.video
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: public_ipv4_addresses is 2, from the usage file's aws_lb.video
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_lb.video
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_lb.video
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_lb.video
+  after internet egress over 150 tb: 46400 GB x 0.04 USD = 1856 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_lb.video
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_nat_gateway.out
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal
+  after data processed: 900 GB x 0.04 USD = 36 USD, EUC1SKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, data_processed_gb is 900, from the usage file's aws_nat_gateway.out
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, internet_egress_gb is 153700.5, from the usage file's aws_nat_gateway.out
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, internet_egress_gb is 153700.5, from the usage file's aws_nat_gateway.out
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, internet_egress_gb is 153700.5, from the usage file's aws_nat_gateway.out
+  after internet egress over 150 tb: 100.5 GB x 0.04 USD = 4.02 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, internet_egress_gb is 153700.5, from the usage file's aws_nat_gateway.out
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_s3_bucket.site
+  after standard storage: 10 GB-Months x 0.025 USD = 0.25 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 10, from the usage file's aws_s3_bucket.site
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 220000, from the usage file's aws_s3_bucket.site
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 220000, from the usage file's aws_s3_bucket.site
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 220000, from the usage file's aws_s3_bucket.site
+  after internet egress over 150 tb: 66400 GB x 0.04 USD = 2656 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 220000, from the usage file's aws_s3_bucket.site
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+aws_subnet.frankfurt[0]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.frankfurt[1]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.istanbul
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet

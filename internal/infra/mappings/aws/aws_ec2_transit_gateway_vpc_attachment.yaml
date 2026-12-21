@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_transit_gateway_vpc_attachment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types and the operation of the hours of a VPC attachment and of the data it sends
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-21
+    for: an attachment is billed by the hour, once for the VPC whatever its subnets
+    quote: "The VPC account owner is billed hourly for each hour that their Amazon VPCs are attached to an AWS Transit Gateway."
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-21
+    for: an hour begun is billed as a whole one, and a month is priced for all of its hours
+    quote: "Each partial VPC Transit Gateway hour consumed is billed as a full hour."
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-21
+    for: the data a VPC sends to the transit gateway is billed by the GB
+    quote: "Data processing charges apply for each gigabyte sent from a VPC"
+location: region()
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the VPC sends to the transit gateway in a month. The data it receives is not billed to it.
+components:
+  - name: attachment hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"AWSTransitGateway"'
+      operation: '"TransitGatewayVPC"'
+    where_ends:
+      usageType: '"TransitGateway-Hours"'
+    quantity: month_hours()
+  - name: data processed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Group: '"AWSTransitGateway"'
+      operation: '"TransitGatewayVPC"'
+    where_ends:
+      usageType: '"TransitGateway-Bytes"'
+    quantity: usage("data_processed_gb")

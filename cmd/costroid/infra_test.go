@@ -33,7 +33,7 @@ func goldenPlan(t *testing.T, name string) string {
 }
 
 func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
-	bundle, plan := estimatetest.Bundle(t), goldenPlan(t, "typical")
+	bundle, plan, notPriced := estimatetest.Bundle(t), goldenPlan(t, "typical"), goldenPlan(t, "snapshot-unknowns")
 	t.Chdir(t.TempDir())
 	code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
 	if code != 0 {
@@ -41,24 +41,31 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	}
 	for _, want := range []string{
 		"aws_ebs_volume.data   io2 iops             4000 IOPS-Months  USD 0.065   USD 260.00  complete\n",
-		"aws_eip.nat                                                              not priced\n",
+		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
 		"aws_instance.web      public ipv4 address                                left out\n",
-		"USD 379.06 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
-		"1 resource and 4 parts are left out, and no figure here holds their cost: stderr names each.",
+		"USD 383.524 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
+		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("no %q in:\n%s", want, stdout)
 		}
 	}
 	for _, want := range []string{
-		"costroid: aws_eip.nat is not priced: no mapping prices aws_eip of hashicorp/aws yet",
+		"costroid: aws_instance.web, public ipv4 address, is left out: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours",
 		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB",
-		"costroid: aws_nat_gateway.main, data transfer, is left out: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.",
+		"costroid: aws_nat_gateway.main, internet egress, is left out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB",
 		"costroid: note: the prices come from an unsigned bundle",
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in:\n%s", want, stderr)
 		}
+	}
+	// A resource with no priced part has one line, and the last line counts it
+	// apart from the parts.
+	code, stdout, stderr = execute(t, "infra", "estimate", "--plan", notPriced, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if code != 0 || !strings.Contains(stdout, "terraform_data.tier") || !strings.Contains(stdout, "5 resources and 9 parts are left out, and") ||
+		!strings.Contains(stderr, "costroid: terraform_data.tier is not priced: no mapping prices terraform_data of builtin/terraform yet\n") {
+		t.Errorf("exit %d, and a resource with no priced part is not named so:\n%s%s", code, stdout, stderr)
 	}
 }
 
@@ -69,8 +76,8 @@ func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	want := "costroid: --at 2026-10-15T00:00:00Z is before 1 price of price bundle "
-	if strings.Count(stderr, want) != 1 || !strings.Contains(stderr, " starts, the first on 2026-11-01: those parts are left out. Build the bundle from an older price list, or move --at\n") {
+	want := "costroid: --at 2026-10-15T00:00:00Z is before 3 prices of price bundle "
+	if strings.Count(stderr, want) != 1 || !strings.Contains(stderr, " start, the first on 2026-11-01: those parts are left out. Build the bundle from an older price list, or move --at\n") {
 		t.Errorf("stderr does not say once that --at is before the prices:\n%s", stderr)
 	}
 	code, _, stderr = execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
@@ -279,7 +286,7 @@ func TestInfraEstimateNotesThePartsLeftOutForWantOfUsage(t *testing.T) {
 		t.Errorf("the note is %+v, %v", note, err)
 	}
 
-	unmapped := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
+	unmapped := writeTemp(t, "plan.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_sqs_queue.logs","mode":"managed","type":"aws_sqs_queue","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
 	out = filepath.Join(t.TempDir(), "rows.jsonl")
 	code, _, stderr = execute(t, "infra", "estimate", "--plan", unmapped, "--prices", bundle, "--out", out)
 	if note, err := focusfile.ParseEstimateNote([]byte(readFile(t, estimateNotePath(out)))); code != 0 || err != nil || note.Reason != focusfile.ReasonNothingPriced {

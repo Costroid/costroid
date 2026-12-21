@@ -259,7 +259,9 @@ func TestPricesBuildForAPlanOfTwoCloudsReadsEachFromItsList(t *testing.T) {
 	for _, match := range regexp.MustCompile(`costroid: reading (.+?), `).FindAllStringSubmatch(stderr, -1) {
 		files = append(files, match[1])
 	}
-	if want := []string{"AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
+	// Two services of one region are read at once, so in either order.
+	slices.Sort(files)
+	if want := []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AmazonEC2 eu-central-1", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1", "Bandwidth westeurope", "Storage westeurope", "Virtual Machines westeurope"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	storage := slices.IndexFunc(retail.Requests, func(r string) bool { return strings.Contains(r, "Storage") })
@@ -364,8 +366,9 @@ func TestAnAmbiguousLookupPrintsADashForAnAttributeAMatchDoesNotState(t *testing
 }
 
 // TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds builds the prices of the
-// lb-typical golden from the fixture price list: Elastic Load Balancing in
-// Frankfurt and Istanbul, and no EC2 or EKS file. The estimate from it
+// lb-typical golden from the fixture price list: Elastic Load Balancing, its
+// addresses and its data transfer in Frankfurt and Istanbul, and no EC2 or
+// EKS file. The estimate from it
 // prices the plan as the estimate from the whole fixture bundle does. The
 // cache key is the same for the same needs and another for another plan's,
 // and a plan no mapping prices builds nothing and says so.
@@ -384,7 +387,8 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	for _, match := range read {
 		files = append(files, match[1])
 	}
-	if want := []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1"}; !slices.Equal(files, want) {
+	slices.Sort(files)
+	if want := []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(files, want) {
 		t.Errorf("the build read %q, want %q:\n%s\n%s", files, want, stdout, stderr)
 	}
 	estimates := map[string]string{}
@@ -415,7 +419,7 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	}
 
 	unmapped := filepath.Join(t.TempDir(), "plan.json")
-	if err := os.WriteFile(unmapped, []byte(`{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`), 0o644); err != nil {
+	if err := os.WriteFile(unmapped, []byte(`{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_sqs_queue.logs","mode":"managed","type":"aws_sqs_queue","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if got := key(unmapped); got != "" {
@@ -423,7 +427,7 @@ func TestPricesBuildForAPlanReadsOnlyWhatThePlanNeeds(t *testing.T) {
 	}
 	code, stdout, stderr = execute(t, "prices", "build", "--for-plan", unmapped, "--out", "none", "--price-list", server.URL)
 	if _, err := os.Stat("none"); code != 0 || stdout != "" || !os.IsNotExist(err) ||
-		!strings.Contains(stderr, "costroid: aws_s3_bucket.logs is not priced: no mapping prices aws_s3_bucket of hashicorp/aws yet\n") ||
+		!strings.Contains(stderr, "costroid: aws_sqs_queue.logs is not priced: no mapping prices aws_sqs_queue of hashicorp/aws yet\n") ||
 		!strings.Contains(stderr, "costroid: no resource of plan "+unmapped+" is one a mapping prices, so no prices were built\n") {
 		t.Errorf("a plan no mapping prices: exit %d, %v:\n%s\n%s", code, err, stdout, stderr)
 	}

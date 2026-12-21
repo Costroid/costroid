@@ -1,0 +1,98 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_metric_alarm
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the groups and the kinds of an alarm's price, standard and high-resolution, and of an alarm on a Metrics Insights or a PromQL query
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm on metric math is billed for each metric it reads
+    quote: "Metric alarms incur costs for each metric that you list in the alarm metric expression"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm on an anomaly band is billed for the two metrics of the band too
+    quote: "plus two additional alarm-metric costs to account for the upper and lower band metrics"
+  - url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html
+    retrieved: 2026-12-21
+    for: the periods that make an alarm a high-resolution one
+    quote: "Specifying 10, 20, or 30 also sets this alarm as a high-resolution alarm, which has a higher charge than other alarms."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm on a Metrics Insights query is billed for the metrics the query reads, which the plan does not state
+    quote: "Metrics Insights query alarms incur costs for each metric analyzed by the query."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm on a PromQL query is billed as one alarm and for the samples it scans
+    quote: "PromQL query alarms incur a standard alarm cost plus query charges based on the number of samples scanned per evaluation."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: an alarm is billed by the hour, and its price is of a whole month
+    quote: "will be pro-rated based on the number of hours that your alarm exists in a month."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: the free tier is the account's, so it is said beside the price and not taken off
+    quote: "10 Alarm metrics (only applicable to Standard resolution alarms that list metrics directly"
+location: region()
+usage:
+  metrics_analyzed:
+    kind: number
+    unit: metrics
+    description: The metrics the Metrics Insights query of the alarm reads, on average in a month.
+not_priced:
+  - name: metrics of the alarm
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) == 0'
+    reason: The plan does not tell which metrics the alarm's expression reads, and each one is billed.
+  - name: promql samples
+    when: attr("evaluation_criteria", []).size() > 0
+    reason: An alarm on a PromQL query is billed for the samples each evaluation scans too, which depends on the metrics it reads and is not priced yet.
+  - name: free tier
+    note: true
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60))'
+    reason: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+components:
+  - name: alarm metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && !((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
+    where:
+      Group: '"Alarm"'
+      Alarm Type: '"Standard"'
+    quantity: '(attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) + (configured("threshold_metric_id") ? 2 : 0)'
+  - name: high resolution alarm metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    when: '!(attr("evaluation_criteria", []).size() > 0) && !values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT ")) && ((configured("period") ? attr("period") : 60) < 60 || values("metric_query[].period").exists(p, p < 60) || values("metric_query[].metric[].period").exists(p, p < 60)) && (attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) > 0'
+    where:
+      Group: '"Alarm"'
+      Alarm Type: '"High Resolution"'
+    quantity: '(attr("metric_query", []).size() == 0 ? 1 : values("metric_query[].metric[].metric_name").size()) + (configured("threshold_metric_id") ? 2 : 0)'
+  - name: metrics insights alarm metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    when: 'values("metric_query[].expression").exists(e, e.upperAscii().contains("SELECT "))'
+    where:
+      Group: '"Metrics Insights Alarms"'
+    quantity: 'usage("metrics_analyzed")'
+  - name: promql alarm
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    when: 'attr("evaluation_criteria", []).size() > 0'
+    where:
+      Group: '"PromQL Alarm"'
+    quantity: '1'

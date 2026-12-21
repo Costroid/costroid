@@ -1,0 +1,41 @@
+month 2026-12, 744 hours; before 0, after 29640.6595
+aws_s3_bucket.archive
+  after standard storage: 100 GB-Months x 0.025 USD = 2.5 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_s3_bucket.archive
+  after put requests: 50000 Requests x 0.000006 USD = 0.3 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 50000, from the usage file's aws_s3_bucket.archive
+  after get requests: 10000 Requests x 0.0000005 USD = 0.005 USD, S3SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: get_requests is 10000, from the usage file's aws_s3_bucket.archive
+  after standard ia storage: 2000.25 GB-Months x 0.014 USD = 28.0035 USD, S3SKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: standard_ia_storage_gb is 2000.25, from the usage file's aws_s3_bucket.archive
+  after glacier instant retrieval storage: 9000 GB-Months x 0.007 USD = 63 USD, S3SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: glacier_instant_storage_gb is 9000, from the usage file's aws_s3_bucket.archive
+  after standard ia retrieval: 40 GB x 0.012 USD = 0.48 USD, S3SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: standard_ia_retrieval_gb is 40, from the usage file's aws_s3_bucket.archive
+  after glacier instant retrieval reads: 15 GB x 0.035 USD = 0.525 USD, S3SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: glacier_instant_retrieval_gb is 15, from the usage file's aws_s3_bucket.archive
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out requests to other classes: Requests to a class other than S3 Standard, the requests that move objects between classes, the charge for objects held for less than a class's minimum time or smaller than its minimum size, and restores from S3 Glacier Flexible Retrieval have prices of their own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+aws_s3_bucket.lake
+  after standard storage: 51200 GB-Months x 0.025 USD = 1280 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 600000, from the usage file's aws_s3_bucket.lake
+  after standard storage next 450 tb: 460800 GB-Months x 0.024 USD = 11059.2 USD, S3SKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 600000, from the usage file's aws_s3_bucket.lake
+  after standard storage over 500 tb: 88000 GB-Months x 0.023 USD = 2024 USD, S3SKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: storage_gb is 600000, from the usage file's aws_s3_bucket.lake
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+aws_s3_bucket.mixed
+  after put requests: 1000 Requests x 0.000006 USD = 0.006 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 1000, from the usage file's aws_s3_bucket.mixed
+  after get requests: 1000 Requests x 0.0000005 USD = 0.0005 USD, S3SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: get_requests is 1000, from the usage file's aws_s3_bucket.mixed
+  after one zone ia storage: 300 GB-Months x 0.011 USD = 3.3 USD, S3SKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: one_zone_ia_storage_gb is 300, from the usage file's aws_s3_bucket.mixed
+  after frequent access storage: 51200 GB-Months x 0.026 USD = 1331.2 USD, S3SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: intelligent_tiering_frequent_gb is 600000.5, from the usage file's aws_s3_bucket.mixed
+  after frequent access storage next 450 tb: 460800 GB-Months x 0.025 USD = 11520 USD, S3SKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: intelligent_tiering_frequent_gb is 600000.5, from the usage file's aws_s3_bucket.mixed
+  after frequent access storage over 500 tb: 88000.5 GB-Months x 0.024 USD = 2112.012 USD, S3SKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: intelligent_tiering_frequent_gb is 600000.5, from the usage file's aws_s3_bucket.mixed
+  after infrequent access storage: 8000 GB-Months x 0.015 USD = 120 USD, S3SKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: intelligent_tiering_infrequent_gb is 8000, from the usage file's aws_s3_bucket.mixed
+  after archive instant access storage: 4000 GB-Months x 0.006 USD = 24 USD, S3SKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: intelligent_tiering_archive_instant_gb is 4000, from the usage file's aws_s3_bucket.mixed
+  after glacier flexible retrieval storage: 7000 GB-Months x 0.0045 USD = 31.5 USD, S3SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: glacier_flexible_storage_gb is 7000, from the usage file's aws_s3_bucket.mixed
+  after object monitoring: 250000 Objects x 0.000003 USD = 0.75 USD, S3SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: intelligent_tiering_objects is 250000, from the usage file's aws_s3_bucket.mixed
+  after one zone ia retrieval: 5 GB x 0.013 USD = 0.065 USD, S3SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: one_zone_ia_retrieval_gb is 5, from the usage file's aws_s3_bucket.mixed
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out requests to other classes: Requests to a class other than S3 Standard, the requests that move objects between classes, the charge for objects held for less than a class's minimum time or smaller than its minimum size, and restores from S3 Glacier Flexible Retrieval have prices of their own, which are not priced yet.
+  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+aws_s3_bucket.uploads
+  after standard storage: 512.5 GB-Months x 0.025 USD = 12.8125 USD, S3SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 512.5, from the usage file's aws_s3_bucket.uploads
+  after put requests: 2000000 Requests x 0.000006 USD = 12 USD, S3SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_requests is 2000000, from the usage file's aws_s3_bucket.uploads
+  after get requests: 30000000 Requests x 0.0000005 USD = 15 USD, S3SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: get_requests is 30000000, from the usage file's aws_s3_bucket.uploads
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the bucket sends to another Region is billed at prices of its own, which are not priced yet.
+aws_s3_bucket_lifecycle_configuration.archive
+  unsupported: no mapping prices aws_s3_bucket_lifecycle_configuration of hashicorp/aws yet

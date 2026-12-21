@@ -20,15 +20,59 @@ sources:
     retrieved: 2026-12-15
     for: a Classic Load Balancer is billed by the hour and by the gigabytes it processes
     quote: "for each GB of data transferred through your load balancer"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: a load balancer that does not say it is internal faces the internet
+    quote: "The default is an Internet-facing load balancer."
+  - url: https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_CreateLoadBalancer.html
+    retrieved: 2026-12-21
+    for: the nodes of one that faces the internet have public addresses
+    quote: "The nodes of an Internet-facing load balancer have public IP addresses."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: data sent out from Istanbul has a price of its own
+    sha256: 087e2ca27b70db9118271aaec3d8e8f0c044ce71dc0bd758edfc74150d8385a8
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
 location: location_of_subnets("subnets")
 usage:
   data_processed_gb:
     kind: number
     unit: GB
     description: The gigabytes the load balancer processes in a month.
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses an internet-facing Classic Load Balancer has on average in a month. It has at least one in each of its zones, and more as it scales.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the load balancer sends out to the internet in a month.
 not_priced:
-  - name: data transfer
-    reason: Data the load balancer sends out is priced as data transfer, which depends on traffic the plan does not state.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  - name: other data transfer
+    reason: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 components:
   - name: hours
     service: AWSELB
@@ -50,3 +94,31 @@ components:
     where_ends:
       usageType: '"DataProcessing-Bytes"'
     quantity: usage("data_processed_gb")
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '(configured("internal") ? !attr("internal") : true)'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * usage("public_ipv4_addresses")'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: '(configured("internal") ? !attr("internal") : true)'
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: usage("internet_egress_gb")

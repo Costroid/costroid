@@ -430,11 +430,11 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	// A plan with nothing to price is no refusal: no prices are built and
 	// no rows added, the plan's resources are named, and the note says so.
 	unmapped := filepath.Join(s.root, "unmapped.json")
-	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_s3_bucket.logs","mode":"managed","type":"aws_s3_bucket","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
+	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_sqs_queue.logs","mode":"managed","type":"aws_sqs_queue","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
 	run := newPlanRun(t, s, unmapped, "build")
 	code, output, outputs := run.both("", "")
 	if code != 0 || outputs["plan.cache-key"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
-		!strings.Contains(output, "costroid: aws_s3_bucket.logs is not priced: no mapping prices aws_s3_bucket of hashicorp/aws yet") ||
+		!strings.Contains(output, "costroid: aws_sqs_queue.logs is not priced: no mapping prices aws_sqs_queue of hashicorp/aws yet") ||
 		slices.Contains(strings.Fields(output), "reading") ||
 		!strings.Contains(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")), `"reason":"nothing_priced"`) {
 		t.Errorf("a plan with nothing to price: exit %d, outputs %v:\n%s", code, outputs, output)
