@@ -64,6 +64,33 @@ func TestALetNameNoExpressionReachesLowersNoQuality(t *testing.T) {
 	}
 }
 
+// TestByUseReadsALetName states by_use through a name: it answers as the
+// expression written out would, it counts as reading the name, and a value
+// the plan does not know says no.
+func TestByUseReadsALetName(t *testing.T) {
+	text := strings.Replace(letMapping([]string{`idle: 'attr("kind") == "idle"'`}, `where: {Kind: '"x"'}`, `quantity: '1'`),
+		"let:\n", "by_use: idle\nlet:\n", 1)
+	set, err := load(t, text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for _, tc := range []struct {
+		after, unknown string
+		want           bool
+	}{
+		{`{"kind": "idle"}`, `{}`, true},
+		{`{"kind": "busy"}`, `{}`, false},
+		{`{}`, `{"kind": true}`, false},
+	} {
+		got, err := m.OnlyByUse(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), MonthHours: 744,
+			Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil || got != tc.want {
+			t.Errorf("%s, unknown %s: %v, %v; want %v", tc.after, tc.unknown, got, err, tc.want)
+		}
+	}
+}
+
 // TestALetNameOfAUsageKeyKeepsItsFraction reads a usage number with a
 // fraction through a name, and through a name of that name, as a quantity on
 // its own, and leaves a key no one gave out by its name.
