@@ -1,0 +1,20 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonCloudWatch
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Alarm Type,Logs Destination,Region Code,Version
+CWSKU0000,JRTCKXETXF,CWSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"standard alarm metric, invented",2026-11-01,0,Inf,Alarms,0.1200000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,Alarm,EUC1-CW:AlarmMonitorUsage,,Standard,,eu-central-1,
+CWSKU0001,JRTCKXETXF,CWSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"high-resolution alarm metric, invented",2026-11-01,0,Inf,Alarms,0.3500000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,Alarm,EUC1-CW:HighResAlarmMonitorUsage,,High Resolution,,eu-central-1,
+CWSKU0002,JRTCKXETXF,CWSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"composite alarm, invented",2026-11-01,0,Inf,Alarms,0.6000000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,Alarm,EUC1-CW:CompositeAlarmMonitorUsage,,Composite,,eu-central-1,
+CWSKU0003,JRTCKXETXF,CWSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Metrics Insights alarm metric, invented",2026-11-01,0,Inf,Alarms,0.1500000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,Metrics Insights Alarms,EUC1-CW:MetricInsightAlarmUsage,,Standard,,eu-central-1,
+CWSKU0004,JRTCKXETXF,CWSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"PromQL alarm, invented",2026-11-01,0,Inf,Alarms,0.1300000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,PromQL Alarm,EUC1-CW:PromQLAlarmMonitorUsage,,Standard,,eu-central-1,
+CWSKU0005,JRTCKXETXF,CWSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log alarm, invented",2026-11-01,0,Inf,Alarms,0.1100000000,USD,Alarm,AmazonCloudWatch,EU (Frankfurt),AWS Region,Log Alarm,EUC1-CW:LogAlarmMonitorUsage,,Standard,,eu-central-1,
+CWSKU0006,JRTCKXETXF,CWSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log data ingested, invented",2026-11-01,0,Inf,GB,0.6500000000,USD,Data Payload,AmazonCloudWatch,EU (Frankfurt),AWS Region,Ingested Logs,EUC1-DataProcessing-Bytes,PutLogEvents,,Amazon CloudWatch Logs,eu-central-1,
+CWSKU0007,JRTCKXETXF,CWSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log data ingested, Infrequent Access, invented",2026-11-01,0,Inf,GB,0.3300000000,USD,Data Payload,AmazonCloudWatch,EU (Frankfurt),AWS Region,IA Custom ingested Logs,EUC1-DataProcessingIA-Bytes,PutLogEvents,,Amazon CloudWatch Logs,eu-central-1,
+CWSKU0008,JRTCKXETXF,CWSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"OpenTelemetry log data ingested, invented",2026-11-01,0,Inf,GB,0.6600000000,USD,Data Payload,AmazonCloudWatch,EU (Frankfurt),AWS Region,Ingested Log - Otel,EUC1-DataProcessingOtel-Bytes,PutLogEvents,,Amazon CloudWatch Logs,eu-central-1,
+CWSKU0009,JRTCKXETXF,CWSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log storage, invented",2026-11-01,0,Inf,GB-Mo,0.0350000000,USD,Storage Snapshot,AmazonCloudWatch,EU (Frankfurt),AWS Region,Amazon CloudWatch Standard Storage pricing current,EUC1-TimedStorage-ByteHrs,,,,eu-central-1,Current
+CWSKU0010,JRTCKXETXF,CWSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access log storage, invented",2026-11-01,0,Inf,GB-Mo,0.0200000000,USD,Storage Snapshot,AmazonCloudWatch,EU (Frankfurt),AWS Region,,EUC1-TimedStorage-IA-ByteHrs,,,,eu-central-1,Current
+CWSKU0011,JRTCKXETXF,CWSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"alarms under the monthly free tier, invented",2026-11-01,0,10,Alarms,0.0000000000,USD,Bundle,AmazonCloudWatch,Any,AWS Region,CW-MonthlyFree-Alarm,Global-CW:AlarmMonitorUsage,,,,,
+CWSKU0012,JRTCKXETXF,CWSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log data under the monthly free tier, invented",2026-11-01,0,5,GB,0.0000000000,USD,Bundle,AmazonCloudWatch,Any,AWS Region,CW-MonthlyFree-DataProcessing,Global-DataProcessing-Bytes,PutLogEvents,,,,
+CWSKU0013,JRTCKXETXF,CWSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"log storage under the monthly free tier, invented",2026-11-01,0,5,GB-Mo,0.0000000000,USD,Bundle,AmazonCloudWatch,Any,AWS Region,CW-MonthlyFree-Archival,Global-TimedStorage-ByteHrs,,,,,

@@ -1,0 +1,8 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonVPC
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Endpoint Type,Group,usageType,operation,Attachment Type,Region Code
+VPCSKU0200,JRTCKXETXF,VPCSKU0200.JRTCKXETXF.6YS6EN2CT7,OnDemand,"in-use public IPv4 address hour, invented",2026-11-01,0,Inf,Hrs,0.0055000000,USD,,AmazonVPC,US East (N. Virginia),AWS Region,,VPCPublicIPv4Address,USE1-PublicIPv4:InUseAddress,,,us-east-1
+VPCSKU0201,JRTCKXETXF,VPCSKU0201.JRTCKXETXF.6YS6EN2CT7,OnDemand,"idle public IPv4 address hour, invented",2026-11-01,0,Inf,Hrs,0.0035000000,USD,,AmazonVPC,US East (N. Virginia),AWS Region,,VPCPublicIPv4Address,USE1-PublicIPv4:IdleAddress,,,us-east-1

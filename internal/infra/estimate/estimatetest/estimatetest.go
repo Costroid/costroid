@@ -1,9 +1,10 @@
 // Package estimatetest builds a price bundle for tests from price list files
 // in the shape of AWS's: EC2 in eu-central-1, its Istanbul Local Zone and
-// us-east-1, Elastic Load Balancing and RDS in eu-central-1 and Istanbul, and
-// EKS in eu-central-1; from pages in the shape of the Azure Retail Prices
-// API's, for West Europe and North Europe; and from SKUs in the shape of the
-// Cloud Billing Catalog API's, for europe-west3 and Google's global prices.
+// us-east-1, VPC and data transfer in the same three, Elastic Load Balancing
+// and RDS in eu-central-1 and Istanbul, and CloudWatch, EKS, Lambda and S3 in
+// eu-central-1; from pages in the shape of the Azure Retail Prices API's, for
+// West Europe and North Europe; and from SKUs in the shape of the Cloud
+// Billing Catalog API's, for europe-west3 and Google's global prices.
 // Every price in them is invented.
 package estimatetest
 
@@ -38,7 +39,7 @@ var files embed.FS
 // bundle says so.
 var (
 	Regions  = []string{"eu-central-1", "eu-central-1-ist-1", "us-east-1"}
-	Services = []string{"AWSELB", "AmazonEC2", "AmazonEKS", "AmazonRDS"}
+	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AmazonCloudWatch", "AmazonEC2", "AmazonEKS", "AmazonRDS", "AmazonS3", "AmazonVPC"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Global", "northeurope", "westeurope"}
