@@ -85,29 +85,48 @@ usage:
     kind: number
     unit: GB
     description: The data the group's nodes send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
+let:
+  # A group names its launch template by id or by name.
+  by_name: 'ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved"'
+  template_known: 'configured("launch_template") && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name")) != "unresolved"'
+  template_type: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type")) == "unset" ? "t3.medium" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type")'
+  capacity_type: 'configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND"'
+  monitored: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
+  devices: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
+  mapped_volume: 'template_known && devices.size() > 0 ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) : ""'
+  volume_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type")'
+  volume_size: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size")'
+  iops_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000)'
+  iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")'
+  throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125)'
+  throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput")'
+  public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
+  node_type: 'configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
+  node_system: 'configured("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
+  nodes: 'attr("scaling_config[0].desired_size")'
 location: location_of_subnets("subnet_ids")
 not_priced:
   - name: spot nodes
-    when: '(configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND") == "SPOT"'
+    when: 'capacity_type == "SPOT"'
     reason: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
   - name: capacity block nodes
-    when: '(configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND") == "CAPACITY_BLOCK"'
+    when: 'capacity_type == "CAPACITY_BLOCK"'
     reason: Nodes in a Capacity Block for ML are paid for up front with the block, whose price is not in the price list.
   - name: instance types past the first
     note: true
-    when: 'configured("instance_types") && attr("instance_types").size() > 1 && (configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND") == "ON_DEMAND"'
+    when: 'configured("instance_types") && attr("instance_types").size() > 1 && capacity_type == "ON_DEMAND"'
     reason: The nodes are priced as the first type of the list, which EKS launches On-Demand nodes as while AWS has it to give. The others, launched when it has not, may cost more or less.
   - name: node volume
     when: '!configured("launch_template") && usage("node_volume_type", "") == ""'
     reason: Each node has a volume of the group's disk_size, whose type AWS's pages do not state. The usage file's node_volume_type prices it.
   - name: root volume
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() == 0'
+    when: 'template_known && devices.size() == 0'
     reason: The launch template maps no block device, so each node's root volume is the AMI's, whose type and size the plan does not state.
   - name: block devices past the first
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 1'
+    when: 'template_known && devices.size() > 1'
     reason: Only the template's first block device mapping is priced, as each node's volume. The others are not priced yet.
   - name: magnetic volume requests
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "standard"'
+    when: 'mapped_volume == "standard"'
     reason: Each node's volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool
     when: 'configured("warm_pool_config")'
@@ -119,10 +138,10 @@ not_priced:
   - name: other data transfer
     reason: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   - name: unlimited cpu credits
-    when: '(configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type"))) == "unset" ? "t3.medium" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type"))) : "t3.medium").startsWith("t")'
+    when: 'node_type.startsWith("t")'
     reason: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
   - name: detailed monitoring
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled"))) == "unset" ? false : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")))'
+    when: 'template_known && monitored'
     reason: Detailed monitoring is billed as CloudWatch metrics, which are not priced yet.
 components:
   - name: compute
@@ -130,16 +149,16 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: '(configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND") == "ON_DEMAND"'
+    when: 'capacity_type == "ON_DEMAND"'
     where:
-      Instance Type: 'configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "instance_type") : ref_state("launch_template[].id", "aws_launch_template", "instance_type"))) == "unset" ? "t3.medium" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "instance_type") : ref_attr("launch_template[].id", "aws_launch_template", "instance_type"))) : "t3.medium"'
-      Operating System: 'configured("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
+      Instance Type: node_type
+      Operating System: node_system
       Tenancy: '"Shared"'
       CapacityStatus: '"Used"'
       Pre Installed S/W: '"NA"'
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
-    quantity: 'attr("scaling_config[0].desired_size") * month_hours()'
+    quantity: 'nodes * month_hours()'
   - name: node volume
     service: AmazonEC2
     class: ondemand
@@ -151,97 +170,97 @@ components:
       Volume API Name: 'usage("node_volume_type")'
     where_ends:
       usageType: '"EBS:VolumeUsage." + usage("node_volume_type")'
-    quantity: '(configured("disk_size") ? attr("disk_size") : (configured("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")) == "Windows" ? 50 : 20) * attr("scaling_config[0].desired_size")'
+    quantity: '(configured("disk_size") ? attr("disk_size") : node_system == "Windows" ? 50 : 20) * nodes'
   - name: volume
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0'
+    when: 'template_known && devices.size() > 0'
     where:
       Product Family: '"Storage"'
-      Volume API Name: 'cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type"))'
+      Volume API Name: volume_type
     where_ends:
-      usageType: 'cel.bind(t, cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type")), t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
-    quantity: 'cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size")) * attr("scaling_config[0].desired_size")'
+      usageType: 'cel.bind(t, volume_type, t == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (t == "io1" ? "piops" : t))'
+    quantity: 'volume_size * nodes'
   - name: volume gp3 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "gp3" && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000)) > 3000'
+    when: 'mapped_volume == "gp3" && iops_or_included > 3000'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.gp3"'
-    quantity: '(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) - 3000) * attr("scaling_config[0].desired_size")'
+    quantity: '(iops - 3000) * nodes'
   - name: volume gp3 throughput
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GiBps-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "gp3" && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125)) > 125'
+    when: 'mapped_volume == "gp3" && throughput_or_included > 125'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-Throughput.gp3"'
-    quantity: '(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput")) - 125) * attr("scaling_config[0].desired_size")'
+    quantity: '(throughput - 125) * nodes'
     times: "0.0009765625"
   - name: volume io1 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "io1"'
+    when: 'mapped_volume == "io1"'
     where:
       Volume API Name: '"io1"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.piops"'
-    quantity: 'cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) * attr("scaling_config[0].desired_size")'
+    quantity: 'iops * nodes'
   - name: volume io2 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "io2"'
+    when: 'mapped_volume == "io2"'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2"'
-    quantity: 'math.least(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")), 32000) * attr("scaling_config[0].desired_size")'
+    quantity: 'math.least(iops, 32000) * nodes'
   - name: volume io2 iops tier 2
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "io2" && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) > 32000'
+    when: 'mapped_volume == "io2" && iops > 32000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
-    quantity: 'math.least(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) - 32000, 32000) * attr("scaling_config[0].desired_size")'
+    quantity: 'math.least(iops - 32000, 32000) * nodes'
   - name: volume io2 iops tier 3
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'configured("launch_template") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings"))) == "unset" ? [] : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings"))).size() > 0 && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) == "io2" && cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) > 64000'
+    when: 'mapped_volume == "io2" && iops > 64000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
-    quantity: '(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) - 64000) * attr("scaling_config[0].desired_size")'
+    quantity: '(iops - 64000) * nodes'
   - name: public ipv4 addresses
     service: AmazonVPC
     class: ondemand
     category: Networking
     unit: Hours
-    when: '!configured("launch_template") || ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) != "false"'
+    when: '!configured("launch_template") || public_address != "false"'
     where:
       Group: '"VPCPublicIPv4Address"'
     where_ends:
       usageType: '"PublicIPv4:InUseAddress"'
-    quantity: 'month_hours() * (configured("launch_template") && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "true" ? attr("scaling_config[0].desired_size") : usage("public_ipv4_addresses"))'
+    quantity: 'month_hours() * (configured("launch_template") && public_address == "true" ? nodes : usage("public_ipv4_addresses"))'
   - name: internet egress
     service: AWSDataTransfer
     class: ondemand

@@ -122,6 +122,8 @@ Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are fre
 
 `usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
+A mapping states an expression that several of its parts read once, under `let`, and the parts read it by name. An Auto Scaling group's mapping states `instances: 'known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "...")'`, and each volume's quantity is `volume_size * instances`. A name can read other names, in any order. It is read only when a part comes to it, so a value the plan does not know lowers the quality of the parts that use it and of no other. A name that reads itself, a name no expression reads, and a name a `cel.bind` or a list macro would hide are refused when the mappings load.
+
 Each `attr()` and `usage()` has the kind the provider's schema or the usage key declares: text, a whole number, true or false, or a list. A mapping that uses one as another kind is refused when the mappings load, before any plan is read.
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
