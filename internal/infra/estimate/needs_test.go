@@ -119,9 +119,13 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	if got, want := needs(p, file), []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("lb-typical needs %q, want %q", got, want)
 	}
-	_, unmapped, err := Needs(p, f.mappings, file, estimatetest.At)
-	if err != nil || !slices.ContainsFunc(unmapped, func(u Unmapped) bool { return u.Type == "aws_subnet" }) {
-		t.Errorf("unmapped %+v, %v: want the plan's subnets", unmapped, err)
+	// Its subnets are free, so no resource of it waits for a mapping.
+	if _, unmapped, err := Needs(p, f.mappings, file, estimatetest.At); err != nil || len(unmapped) != 0 {
+		t.Errorf("unmapped %+v, %v, want none", unmapped, err)
+	}
+	p, file = readGolden(t, filepath.Join("testdata", "plans", "nodes-unknowns"))
+	if _, unmapped, err := Needs(p, f.mappings, file, estimatetest.At); err != nil || !slices.ContainsFunc(unmapped, func(u Unmapped) bool { return u.Type == "terraform_data" }) {
+		t.Errorf("unmapped %+v, %v: want the plan's terraform_data", unmapped, err)
 	}
 
 	minimal := readDocument(t, filepath.Join("testdata", "plans", "minimal"))
@@ -138,7 +142,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	if edge == nil {
 		t.Fatal("the istanbul golden makes no aws_subnet.edge")
 	}
-	p, err = plan.Parse(minimal.with(append(minimal.changes(), edge)))
+	p, err := plan.Parse(minimal.with(append(minimal.changes(), edge)))
 	if err != nil {
 		t.Fatal(err)
 	}

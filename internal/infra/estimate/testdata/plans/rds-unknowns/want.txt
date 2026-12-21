@@ -60,4 +60,4 @@ aws_db_instance.watched
   left out enhanced monitoring: Enhanced Monitoring is billed as log data sent to CloudWatch Logs, whose size the plan does not state.
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.data
-  unsupported: no mapping prices aws_db_subnet_group of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance

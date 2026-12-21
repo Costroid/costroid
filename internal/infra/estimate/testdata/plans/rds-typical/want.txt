@@ -63,8 +63,8 @@ aws_db_instance.warehouse
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.data
-  unsupported: no mapping prices aws_db_subnet_group of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance
 aws_subnet.data[0]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.data[1]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

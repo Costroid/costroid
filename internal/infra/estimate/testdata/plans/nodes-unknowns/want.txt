@@ -31,8 +31,8 @@ aws_eks_node_group.spot
 aws_launch_template.custom
   priced on aws_eks_node_group.custom, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_subnet.app[0]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app[1]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 terraform_data.size
   unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 
@@ -29,7 +30,8 @@ type freeFile struct {
 
 // freeGroup is the types one page says are free, or, with PartOf, are billed
 // on a resource of the type it names, which a mapping prices. Unless names
-// the top-level attributes that turn a charge on.
+// the attributes that turn a charge on: one alone does at any value that is
+// not empty, and one written as path=value only at that value.
 type freeGroup struct {
 	Source Source   `yaml:"source"`
 	PartOf string   `yaml:"part_of"`
@@ -45,13 +47,21 @@ type Free struct {
 	unless []string
 }
 
-// Charged answers the attribute that turns a charge on for a resource with
-// these attributes, or "" when none does. One known only after apply is one
+// Charged says which attribute turns a charge on for a resource with these
+// attributes, as "log_config is set" or, when only one value does, "tier is
+// Advanced". It answers "" when none does. One known only after apply is one
 // the provider fills in, and turns nothing on.
 func (f Free) Charged(object plan.Object) string {
 	for _, name := range f.unless {
-		value, err := object.Get(name)
+		path, only, oneValue := strings.Cut(name, "=")
+		value, err := object.Get(path)
 		if err != nil || value.State != plan.Known {
+			continue
+		}
+		if oneValue {
+			if value.Raw == only {
+				return path + " is " + only
+			}
 			continue
 		}
 		switch raw := value.Raw.(type) {
@@ -68,7 +78,7 @@ func (f Free) Charged(object plan.Object) string {
 				continue
 			}
 		}
-		return name
+		return path + " is set"
 	}
 	return ""
 }

@@ -18,7 +18,9 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"regexp"
 	"slices"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -105,6 +107,9 @@ func main() {
 	fmt.Println(string(text))
 }
 
+// element is one element of a list, which a schema path writes as [].
+var element = regexp.MustCompile(`\[[0-9]+\]`)
+
 // checkFree checks the types and the attributes a free.yaml names against
 // the provider's.
 func checkFree(file string, resource func(name string) (block, bool)) error {
@@ -127,10 +132,11 @@ func checkFree(file string, resource func(name string) (block, bool)) error {
 			if !ok {
 				return fmt.Errorf("%s: the provider defines no resource type %s", file, name)
 			}
-			for _, attribute := range group.Unless {
-				_, isAttribute := b.Attributes[attribute]
-				_, isBlock := b.BlockTypes[attribute]
-				if !isAttribute && !isBlock {
+			paths := map[string]string{}
+			walk(paths, "", b)
+			for _, unless := range group.Unless {
+				attribute, _, _ := strings.Cut(unless, "=")
+				if _, ok := paths[element.ReplaceAllString(attribute, "[]")]; !ok {
 					return fmt.Errorf("%s: %s has no attribute %s", file, name, attribute)
 				}
 			}
