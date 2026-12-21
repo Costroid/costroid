@@ -30,7 +30,12 @@ type Manifest struct {
 	// Absent lists each service and region asked for that the provider
 	// publishes no price list for.
 	Absent []Absent `json:"absent"`
-	Shards []Shard  `json:"shards"`
+	// NeedsKey lists each service and region a plan needs whose prices the
+	// build set aside, because they are read only with a key the build did
+	// not have: Google Cloud's, without COSTROID_GCP_API_KEY. It is left out
+	// when empty, so a bundle that set nothing aside reads as before.
+	NeedsKey []Absent `json:"needs_key,omitempty"`
+	Shards   []Shard  `json:"shards"`
 	// Signer is null when the bundle is unsigned.
 	Signer *Signer `json:"signer"`
 }

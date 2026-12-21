@@ -257,6 +257,33 @@ func TestActionPricesAPlanIntoTheRows(t *testing.T) {
 	}
 }
 
+// TestActionLeavesTheKeyNoteForAGooglePlanWithoutIt prices the gce-minimal
+// golden through the action's own steps with no COSTROID_GCP_API_KEY, as on
+// a fork's pull request that gets no secret. The job goes on: the build sets
+// Google's prices aside, no rows are added, and the note's reason is the key,
+// which the comment states without naming another provider's price list.
+func TestActionLeavesTheKeyNoteForAGooglePlanWithoutIt(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	planFile := filepath.Join(s.root, "plan.json")
+	write(t, planFile, goldenPlan(t, "gce-minimal"))
+	rows := filepath.Join(s.root, "costroid-rows.jsonl")
+	note := filepath.Join(s.root, "costroid-rows.infrastructure.json")
+
+	run := newPlanRun(t, s, planFile, "build")
+	run.extra = []string{"COSTROID_PRICE_LIST=http://127.0.0.1:9", "COSTROID_GCP_API_KEY="}
+	code, output, outputs := run.both("", "")
+	if code != 0 || estimateRows(t, rows) != 0 || outputs["plan.cache-key"] == "" {
+		t.Fatalf("exit %d, %d rows, outputs %v:\n%s", code, estimateRows(t, rows), outputs, output)
+	}
+	if !strings.Contains(read(t, note), `"reason":"price_key_not_set"`) {
+		t.Errorf("the note does not name the key:\n%s", read(t, note))
+	}
+	if strings.Contains(output, "AWS") || strings.Contains(output, "costroid: reading") {
+		t.Errorf("the job read or named another provider's price list:\n%s", output)
+	}
+}
+
 // TestActionReadsASavedPlanWithShowInItsDirectory gives the plan step a saved
 // plan, which starts with PK as a zip does, and a terraform on PATH that
 // writes the golden's JSON only when run in the plan's directory. A wrapper

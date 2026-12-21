@@ -12,7 +12,7 @@ Any tool that reads newline-delimited JSON reads this file. Load amounts as deci
 
 ### The row contract
 
-The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run` and `costroid ingest-run` write rows of [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9) with tags of [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7). `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
+The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run` and `costroid ingest-run` write rows of [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9) with tags of [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7). The rows of an infrastructure estimate follow [`focus-row/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.10), which adds `Dynamic` to `PricingCategory` for a part priced at a Spot price. `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
 
 | Integration contract | Rows | Tags |
 | -------------------- | ---- | ---- |
@@ -25,6 +25,8 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
 No version in the table names `tags/v0.7`, so a batch leaves out `costroid/workload`, which only that tag set defines. Export says on how many rows it did, and sends every other tag as the rows state it.
+
+Each row contract in the table fixes `PricingCategory` as `Standard`. An infrastructure estimate's row priced at a Spot price states `Dynamic`, as [`focus-row/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.10#pricing-category) allows, so a batch states `Standard` for it. Export says on how many rows it did. The row's `ChargeDescription`, which says the day the Spot price was read, goes as it is, and the rows file keeps `Dynamic`.
 
 A row that names a credential in `SubAccountId` states its name in `SubAccountName`, as [A credential's name](#a-credentials-name) says. Every version of the row contract takes text or null there, so the versions above stay as they are.
 

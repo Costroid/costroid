@@ -9,6 +9,8 @@ import (
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
+	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/google"
 )
 
 // TestAGoogleBetaResourceIsPricedAsTheGoogleOne prices two VMs alike but
@@ -160,5 +162,56 @@ func TestANoteIsNoReasonAResourceIsNotPriced(t *testing.T) {
 	}
 	if !slices.ContainsFunc(odd.LeftOut, func(left LeftOut) bool { return left.Note && left.Component == "sustained use discount" }) {
 		t.Errorf("the note is not named: %+v", odd.LeftOut)
+	}
+}
+
+// TestASpotPriceIsDynamic writes the rows of gce-typical, whose worker runs
+// on Spot: each of its Spot rows states PricingCategory Dynamic, as FOCUS
+// requires of a price the provider varies, and keeps the day its price was
+// read; every other row states Standard.
+func TestASpotPriceIsDynamic(t *testing.T) {
+	result, data := newFixture(t).run(t, "testdata/plans/gce-typical")
+	dynamic := 0
+	for _, row := range result.Rows(RowOptions{Source: "infrastructure", Plan: data}) {
+		spot := strings.Contains(row.ChargeDescription, "Spot price read on 2026-12-15")
+		want := "Standard"
+		if spot {
+			want, dynamic = "Dynamic", dynamic+1
+		}
+		if row.PricingCategory != want {
+			t.Errorf("%s %s states %s, want %s", row.ChargeDescription[:60], row.SkuMeter, row.PricingCategory, want)
+		}
+	}
+	if dynamic == 0 {
+		t.Error("no row is priced at a Spot price")
+	}
+}
+
+// TestAGoogleResourceWhosePricesWaitForAKeySaysSo estimates gce-minimal from
+// a bundle of AWS's prices alone whose manifest names the Google prices the
+// build set aside for want of a key: its VM is not priced for the key, in
+// the one sentence that names what to set, not once for each part, and no
+// command that fails without it, and the result counts it. From a bundle that never set them aside, the same VM is
+// not priced for want of their shards, and nothing is counted.
+func TestAGoogleResourceWhosePricesWaitForAKeySaysSo(t *testing.T) {
+	f := newFixture(t)
+	dir := estimatetest.BundleOf(t, estimatetest.Services, estimatetest.Regions, nil, nil)
+	for _, key := range []bool{true, false} {
+		bundle, err := prices.Open(dir, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if key {
+			bundle.Manifest.NeedsKey = []prices.Absent{{Provider: "google", Service: "Compute Engine", Region: "europe-west3"}}
+		}
+		f.bundle = bundle
+		result, _ := f.run(t, "testdata/plans/gce-minimal")
+		vm := result.Resources[0]
+		if key && vm.Unsupported != google.NeedsKey || !key && (!strings.Contains(vm.Unsupported, "--provider google") || strings.Contains(vm.Unsupported, google.NeedsKey)) {
+			t.Errorf("set aside %t: the VM is not priced for %q", key, vm.Unsupported)
+		}
+		if want := map[bool]int{true: 1, false: 0}[key]; result.WaitForKey != want {
+			t.Errorf("set aside %t: %d resources wait for a key, want %d", key, result.WaitForKey, want)
+		}
 	}
 }

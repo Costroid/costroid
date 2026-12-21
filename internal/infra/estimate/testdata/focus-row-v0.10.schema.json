@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.9/row.schema.json",
-  "title": "Costroid FOCUS row, version 0.9",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/focus-row/v0.10/row.schema.json",
+  "title": "Costroid FOCUS row, version 0.10",
   "description": "One FOCUS 1.4 Cost and Usage row: one model request, one token class. In JSON lines every column is present and an absent value is null, except x_CostroidMeasuredCost, which a strict row alone carries. In CSV an absent value is an empty cell and Tags is a serialized JSON object.",
   "type": "object",
   "additionalProperties": false,
@@ -69,7 +69,10 @@
     "InvoiceIssuerName": { "$ref": "#/$defs/text" },
     "ListCost": { "$ref": "#/$defs/nonNegativeDecimal" },
     "ListUnitPrice": { "$ref": "#/$defs/nonNegativeDecimal" },
-    "PricingCategory": { "const": "Standard" },
+    "PricingCategory": {
+      "description": "Standard, or Dynamic on an estimate priced from a price the provider varies, such as a Spot price.",
+      "enum": ["Standard", "Dynamic"]
+    },
     "PricingQuantity": { "$ref": "#/$defs/nonNegativeDecimal" },
     "PricingUnit": { "$ref": "#/$defs/text" },
     "RegionId": {
@@ -138,6 +141,22 @@
     }
   },
   "allOf": [
+    {
+      "description": "Dynamic is an estimate's alone: a request's tokens are priced at the catalog's rate, which is Standard.",
+      "if": {
+        "properties": { "PricingCategory": { "const": "Dynamic" } },
+        "required": ["PricingCategory"]
+      },
+      "then": {
+        "properties": {
+          "Tags": {
+            "type": "object",
+            "properties": { "costroid/cost_basis": { "const": "estimate" } },
+            "required": ["costroid/cost_basis"]
+          }
+        }
+      }
+    },
     {
       "description": "RegionName is null exactly when RegionId is null, as FOCUS requires.",
       "if": { "properties": { "RegionId": { "type": "null" } } },

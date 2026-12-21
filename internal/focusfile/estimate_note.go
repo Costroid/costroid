@@ -36,6 +36,7 @@ const (
 	ReasonShowFailed     = "show_failed"
 	ReasonNoPriceBundle  = "no_price_bundle"
 	ReasonPricesNotBuilt = "prices_not_built"
+	ReasonPriceKeyNotSet = "price_key_not_set"
 	ReasonNothingPriced  = "nothing_priced"
 )
 
@@ -49,7 +50,8 @@ var reasonSentences = map[string]string{
 	ReasonNoTerraform:    "the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it",
 	ReasonShowFailed:     "terraform show -json could not read the saved plan, as the job log says",
 	ReasonNoPriceBundle:  "the prices the workflow names hold no price bundle",
-	ReasonPricesNotBuilt: "the prices could not be built from AWS's price list, and the cache kept none",
+	ReasonPricesNotBuilt: "the prices the plan needs could not be built, as the job log says, and the cache kept none",
+	ReasonPriceKeyNotSet: "the plan's Google Cloud resources need an API key to be priced, and the step had none, as on a fork's pull request that gets no secret",
 	ReasonNothingPriced:  "no resource of the plan is one Costroid prices yet, as the job log says",
 }
 

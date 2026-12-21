@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -8,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -418,5 +421,52 @@ func TestExportLeavesTheEstimateTagsOut(t *testing.T) {
 		if !strings.Contains(stderr, line) {
 			t.Errorf("stderr lacks %q:\n%s", line, stderr)
 		}
+	}
+}
+
+// TestExportStatesStandardForASpotRow sends the rows of a plan whose worker
+// runs on Spot by the newest integration version export speaks. Its row
+// contract fixes PricingCategory as Standard, so each Dynamic row goes as
+// Standard, its ChargeDescription still says the day its price was read,
+// and export says how many rows it restated.
+func TestExportStatesStandardForASpotRow(t *testing.T) {
+	out := agentRows(t)
+	if code, _, stderr := execute(t, "infra", "estimate", "--plan", goldenPlan(t, "gce-typical"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z", "--out", out); code != 0 {
+		t.Fatalf("infra estimate: exit %d: %s", code, stderr)
+	}
+	dynamic := 0
+	for _, row := range readRows(t, out) {
+		if row["PricingCategory"] == focus.PricingDynamic {
+			dynamic++
+		}
+	}
+	if dynamic == 0 {
+		t.Fatal("the estimate wrote no Dynamic row")
+	}
+	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	code, stderr := exportBy(t, stub, pullRequestRun(stub), "--rows", out)
+	if code != 0 || len(stub.exports) != 1 {
+		t.Fatalf("exit %d, %d exports: %s", code, len(stub.exports), stderr)
+	}
+	records, err := csv.NewReader(bytes.NewReader(stub.bodies[0])).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	category, description := slices.Index(records[0], "PricingCategory"), slices.Index(records[0], "ChargeDescription")
+	spot := 0
+	for n, record := range records[1:] {
+		if record[category] != focus.PricingStandard {
+			t.Errorf("row %d went as %s", n+1, record[category])
+		}
+		if strings.Contains(record[description], "Spot price read on 2026-12-15") {
+			spot++
+		}
+	}
+	if spot != dynamic {
+		t.Errorf("%d rows went saying when their Spot price was read, of %d", spot, dynamic)
+	}
+	line := fmt.Sprintf("costroid: the batch states PricingCategory Standard for %d rows that read Dynamic: integration %s does not define Dynamic\n", dynamic, exportContracts[0].Version)
+	if !strings.Contains(stderr, line) {
+		t.Errorf("stderr lacks %q:\n%s", line, stderr)
 	}
 }

@@ -251,6 +251,8 @@ func Result(input Input) (string, error) {
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
+	case unavailableAsV018(block):
+		block.Schema = schemaV018
 	case len(block.Cache) > 0:
 		block.Schema = schemaV017
 	case addedIn(addedValues("", block), schemaV016):
@@ -332,6 +334,8 @@ func (i Input) fields() Block {
 	block.Estimates = i.blockEstimates(shown)
 	block.EstimatesOmitted = i.Ledger.Infrastructure.FiguresOmitted
 	switch added := addedValues("", block); {
+	case unavailableAsV018(block):
+		block.Schema = schemaV018
 	case len(block.Cache) > 0:
 		block.Schema = schemaV017
 	case addedIn(added, schemaV016):
@@ -446,6 +450,13 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // prompt cache worked per agent, model, currency and basis. This release
 // writes it for every object that holds a cache figure, and ParseResult
 // refuses one whose rows are a recording, as it refuses 0.15.
+//
+// 0.18 holds the fields of 0.17, the reason price_key_not_set, and
+// prices_not_built in words that name no provider, where 0.17's name AWS's
+// price list. This release writes it for every object whose estimate was
+// not available for either reason. ParseResult reads a 0.17 object an
+// earlier release wrote with prices_not_built, and refuses
+// price_key_not_set in one.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -458,18 +469,19 @@ const (
 	schemaV015 = "costroid.result/0.15"
 	schemaV016 = "costroid.result/0.16"
 	schemaV017 = "costroid.result/0.17"
+	schemaV018 = "costroid.result/0.18"
 )
 
 var (
 	// postedSchemas are the versions this release writes into a check run.
-	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017}
+	postedSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017, schemaV018}
 	// readSchemas are the versions ParseResult reads, oldest first: every
 	// version a check run can carry.
 	readSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, postedSchemas...)
 	// writtenSchemas are the versions this release writes, oldest first: the
 	// posted ones and 0.15, the object of a recording, which is printed and
 	// never posted.
-	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017}
+	writtenSchemas = []string{schemaV09, schema, schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018}
 	// knownSchemas order every version this release names, oldest first.
 	knownSchemas = append([]string{schemaV05, schemaV06, schemaV07, schemaV08}, writtenSchemas...)
 )
@@ -543,7 +555,7 @@ func (b Block) encode() (string, error) {
 		object = blockV07{Block: b}
 	case schemaV08, schemaV09:
 		object = blockV09{Block: b}
-	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017:
+	case schemaV011, schemaV012, schemaV013, schemaV014, schemaV015, schemaV016, schemaV017, schemaV018:
 		if len(b.Estimates) == 0 {
 			object = blockV09{Block: b}
 		}
@@ -647,13 +659,16 @@ func ParseResult(text string) (Block, error) {
 	if block.Schema == schema && len(block.Estimates) == 0 {
 		return Block{}, fmt.Errorf("comment: the result object states no estimate, and a release writes %s only for an object that states one", schema)
 	}
-	if (block.Schema == schemaV016 || block.Schema == schemaV017) && block.RowsOrigin != "" {
+	if (block.Schema == schemaV016 || block.Schema == schemaV017 || block.Schema == schemaV018) && block.RowsOrigin != "" {
 		return Block{}, fmt.Errorf("comment: the result object states rows_origin %q, and no job posts the object of a recording", string(Clean(block.RowsOrigin)))
 	}
 	for _, version := range []string{schemaV011, schemaV012, schemaV013, schemaV014, schemaV016, schemaV017} {
 		if block.Schema == version && !addedIn(added, version) {
 			return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", version, version)
 		}
+	}
+	if block.Schema == schemaV018 && !unavailableAsV018(block) {
+		return Block{}, fmt.Errorf("comment: the result object holds nothing only %s defines, and a release writes %s only for an object that does", schemaV018, schemaV018)
 	}
 	if again, err := block.encode(); err == nil && again == object {
 		return block, nil
@@ -701,6 +716,19 @@ var (
 	}
 )
 
+// reasonsWrittenAsV018 are the reasons an estimate is not available that
+// make an object result/0.18: the one it added, and the one whose words it
+// changed.
+var reasonsWrittenAsV018 = []string{focusfile.ReasonPriceKeyNotSet, focusfile.ReasonPricesNotBuilt}
+
+// unavailableAsV018 reports an object whose estimate was not available for
+// a reason this release writes as result/0.18.
+func unavailableAsV018(block Block) bool {
+	return slices.ContainsFunc(block.Estimates, func(estimate BlockEstimate) bool {
+		return slices.Contains(reasonsWrittenAsV018, estimate.Reason)
+	})
+}
+
 // newerValue is the first of the values an object holds that only a version
 // after its own defines. An object holding one was not written by a release
 // of its version, so ParseResult names the value it refuses for.
@@ -739,6 +767,11 @@ func addedValues(object string, block Block) []addedValue {
 	}
 	if block.AgentStated != nil && slices.Contains(statedAddedIn09, block.AgentStated.Source) {
 		found = append(found, addedValue{"the agent_stated source " + string(Clean(block.AgentStated.Source)), schemaV09})
+	}
+	for _, estimate := range block.Estimates {
+		if estimate.Reason == focusfile.ReasonPriceKeyNotSet {
+			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV018})
+		}
 	}
 	if block.Policy == nil {
 		return found

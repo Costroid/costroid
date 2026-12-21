@@ -708,6 +708,9 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 			cli.Say(stderr, "costroid: the batch leaves %s out of %d %s: integration %s does not define it\n", key, count, plural("row", count), target.version.Version)
 		}
 	}
+	if count := stamped.unsent[restatedDynamic]; count > 0 {
+		cli.Say(stderr, "costroid: the batch states PricingCategory Standard for %d %s that read Dynamic: integration %s does not define Dynamic\n", count, plural("row", count), target.version.Version)
+	}
 	sent := sentBatch{batch: batch, rows: stamped.rows, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls}
 	request, err := target.request(ctx, http.MethodPut, "/exports/"+batch, bytes.NewReader(stamped.body))
 	if err != nil {
@@ -1138,13 +1141,18 @@ type pullRequest struct {
 // out, and export says how many rows lost one.
 var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
 
+// restatedDynamic counts, among the unsent, the rows whose PricingCategory
+// Dynamic went as Standard.
+const restatedDynamic = "PricingCategory Dynamic"
+
 // stampRows sets costroid/run_identity on each row: token_verified on a row
 // the claim names, unverified on every other. It leaves out the unsentTags.
 // An unverified row's attribution_grade reads unattributed, as tags/v0.2
 // requires. A row already stamped so keeps its bytes. A line that is not a
 // row is left as it is, so the CSV writer refuses it with its line number.
-// It returns the rows, how many went as token_verified, the pull requests
-// they name and, by key, how many rows lost an unsent tag.
+// A Dynamic row goes as Standard. It returns the rows, how many went as
+// token_verified, the pull requests they name and, by key, how many rows
+// lost an unsent tag, with restatedDynamic for the rows restated.
 func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[string]int) {
 	lines := bytes.Split(data, []byte("\n"))
 	verified, unsent := 0, map[string]int{}
@@ -1175,6 +1183,14 @@ func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[str
 				unsent[key]++
 				changed = true
 			}
+		}
+		// Every row contract an integration version export speaks names
+		// fixes PricingCategory as Standard. A Spot row keeps its
+		// ChargeDescription, which says the day its price was read.
+		if string(fields["PricingCategory"]) == `"`+focus.PricingDynamic+`"` {
+			fields["PricingCategory"] = json.RawMessage(`"` + focus.PricingStandard + `"`)
+			unsent[restatedDynamic]++
+			changed = true
 		}
 		if !changed {
 			continue

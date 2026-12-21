@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -440,10 +441,13 @@ func TestV013ObjectsReadAndWriteAgain(t *testing.T) {
 // byte for byte.
 func TestEveryVersionAReleasePostsIsRead(t *testing.T) {
 	states := goldenStates(t)
+	keyless := states["prompt-cache-measured"]
+	note := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonPriceKeyNotSet)
+	keyless.EstimateNote = &note
 	examples := map[string]Input{
 		schemaV09: states["neutral-shown"], schema: states["infrastructure"], schemaV011: states["p95-over"],
 		schemaV012: states["pack-rule-warns"], schemaV013: states["receipt"], schemaV014: states["demoted-run-budget"],
-		schemaV016: states["infrastructure-budget-over"], schemaV017: states["prompt-cache-measured"],
+		schemaV016: states["infrastructure-budget-over"], schemaV017: states["prompt-cache-measured"], schemaV018: keyless,
 	}
 	for _, version := range PostedSchemas() {
 		input, known := examples[version]
