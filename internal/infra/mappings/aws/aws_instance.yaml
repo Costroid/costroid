@@ -52,6 +52,22 @@ sources:
     retrieved: 2026-12-21
     for: an instance with an Elastic IP address keeps no other public address, so the aws_eip is what is billed
     quote: "that public IPv4 address is released back into Amazon's pool"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: data sent out from Istanbul has a price of its own
+    sha256: 087e2ca27b70db9118271aaec3d8e8f0c044ce71dc0bd758edfc74150d8385a8
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
+    quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
 usage:
   public_ipv4_addresses:
     kind: number
@@ -61,13 +77,21 @@ usage:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
     description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the instance sends out to the internet in a month. What it sends through a NAT gateway or a load balancer belongs on that resource.
 location: location("availability_zone")
 not_priced:
   - name: ebs block devices
     when: attr("ebs_block_device", []).size() > 0
     reason: Volumes declared in ebs_block_device are not priced yet. Declare them as aws_ebs_volume to price them.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: free data transfer
+    note: true
+    when: usage_stated("internet_egress_gb")
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  - name: other data transfer
+    reason: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   - name: dedicated host
     when: attr("tenancy", "default") == "host"
     reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
@@ -184,3 +208,19 @@ components:
     where_ends:
       usageType: '"PublicIPv4:InUseAddress"'
     quantity: 'month_hours() * ((known("associate_public_ip_address") || ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" && !configured("launch_template")) ? 1 : usage("public_ipv4_addresses"))'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: usage("internet_egress_gb")

@@ -43,7 +43,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 		"aws_eip.nat           address in use       744 Hours         USD 0.006   USD 4.464   complete\n",
 		"aws_instance.web      public ipv4 address                                left out\n",
 		"USD 383.524 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle ",
-		"4 parts are left out, and no figure here holds their cost: stderr names each.",
+		"6 parts are left out, and no figure here holds their cost: stderr names each.",
 	} {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("no %q in:\n%s", want, stdout)
@@ -52,7 +52,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	for _, want := range []string{
 		"costroid: aws_instance.web, public ipv4 address, is left out: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours",
 		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB",
-		"costroid: aws_nat_gateway.main, data transfer, is left out: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.",
+		"costroid: aws_nat_gateway.main, internet egress, is left out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB",
 		"costroid: note: the prices come from an unsigned bundle",
 	} {
 		if !strings.Contains(stderr, want) {
@@ -75,7 +75,7 @@ func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	want := "costroid: --at 2026-10-15T00:00:00Z is before 2 prices of price bundle "
+	want := "costroid: --at 2026-10-15T00:00:00Z is before 3 prices of price bundle "
 	if strings.Count(stderr, want) != 1 || !strings.Contains(stderr, " start, the first on 2026-11-01: those parts are left out. Build the bundle from an older price list, or move --at\n") {
 		t.Errorf("stderr does not say once that --at is before the prices:\n%s", stderr)
 	}

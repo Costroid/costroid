@@ -1,0 +1,17 @@
+version: 1
+resources:
+  aws_nat_gateway.out:
+    data_processed_gb: 900
+    internet_egress_gb: 850.5
+  aws_lb.video:
+    capacity_unit_hours: 0
+    public_ipv4_addresses: 2
+    internet_egress_gb: 200000
+  aws_instance.edge:
+    public_ipv4_addresses: 0
+    internet_egress_gb: 12000
+  aws_s3_bucket.site:
+    storage_gb: 10
+    put_requests: 0
+    get_requests: 0
+    internet_egress_gb: 40

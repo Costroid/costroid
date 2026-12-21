@@ -9,10 +9,12 @@ aws_instance.worker
   after compute: 744 Hours x 0.15 USD = 111.6 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux
   after root volume: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1
   left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
 aws_nat_gateway.regional
   after zone hours: 1488 Hours x 0.045 USD = 66.96 USD, EUC1SKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: availability_zones is 2, from the usage file's aws_nat_gateway.regional
   after regional data processed: 500 GB x 0.04 USD = 20 USD, EUC1SKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 500, from the usage file's aws_nat_gateway
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out public ipv4 addresses: AWS allocates the public IPv4 addresses of a regional gateway that lists no zones, as it expands, and the plan does not say how many. An address the plan allocates is priced on its aws_eip.
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.

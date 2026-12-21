@@ -116,7 +116,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 		return got
 	}
 	p, file := readGolden(t, filepath.Join("testdata", "plans", "lb-typical"))
-	if got, want := needs(p, file), []string{"AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AWSDataTransfer eu-central-1", "AWSDataTransfer eu-central-1-ist-1", "AWSELB eu-central-1", "AWSELB eu-central-1-ist-1", "AmazonVPC eu-central-1", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("lb-typical needs %q, want %q", got, want)
 	}
 	_, unmapped, err := Needs(p, f.mappings, file, estimatetest.At)
@@ -126,7 +126,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 
 	minimal := readDocument(t, filepath.Join("testdata", "plans", "minimal"))
 	p, file = readGolden(t, filepath.Join("testdata", "plans", "minimal"))
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonVPC eu-central-1 and its Local Zones"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AWSDataTransfer eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1 and its Local Zones", "AmazonVPC eu-central-1 and its Local Zones"}; !slices.Equal(got, want) {
 		t.Errorf("minimal needs %q, want %q", got, want)
 	}
 	var edge map[string]any
@@ -142,7 +142,7 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := needs(p, file), []string{"AmazonEC2 eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1 and its Local Zones", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
+	if got, want := needs(p, file), []string{"AWSDataTransfer eu-central-1 and its Local Zones", "AWSDataTransfer eu-central-1-ist-1", "AmazonEC2 eu-central-1 and its Local Zones", "AmazonEC2 eu-central-1-ist-1", "AmazonVPC eu-central-1 and its Local Zones", "AmazonVPC eu-central-1-ist-1"}; !slices.Equal(got, want) {
 		t.Errorf("minimal with a subnet in Istanbul needs %q, want %q", got, want)
 	}
 }
