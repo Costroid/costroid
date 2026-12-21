@@ -206,7 +206,8 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 		earlier := q
 		earlier.Model = standIn
 		answer, err := c.Lookup(earlier)
-		if err != nil || !answer.Fallback {
+		// A model the provider gives away says nothing about what the next version costs.
+		if err != nil || (!answer.Fallback && answer.ListUnitPrice.Sign() > 0) {
 			answer.Fallback, answer.StandIn = true, standIn
 			return answer, err
 		}

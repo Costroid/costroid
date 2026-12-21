@@ -66,6 +66,7 @@ func lineCatalog(t *testing.T) *Catalog {
 		unit("gpt-6.1-sol", TierStandard, "10", seen, &ended),
 		unit("gpt-6-sol", TierStandard, "12", seen, nil),
 		unit("gpt-5.5-pro", TierStandard, "600", seen, nil),
+		unit("gpt-6-nano", TierStandard, "0", seen, nil),
 		{RowType: "fallback", SkuPriceID: "openai:fallback:output", TokenClass: "output", ListUnitPrice: "600", PricingUnit: "1000000 Tokens", EffectiveStart: seen, FallbackBasis: "highest"},
 	}}
 	return &Catalog{version: "0.0.0", sheets: map[string]*sheet{"openai": s}}
@@ -89,6 +90,7 @@ func TestAnEarlierVersionsPriceStandsInForAModelTheSheetDoesNotName(t *testing.T
 		{name: "older than every version the sheet names", model: "gpt-5.9-astra", id: sheets, price: "600"},
 		{name: "the earlier version's price holds that day", model: "gpt-6.2-sol", at: "2026-12-19", id: "openai:gpt-6.1-sol:global:standard:all:output", price: "10", standIn: "gpt-6.1-sol"},
 		{name: "the earlier version's price has ended", model: "gpt-6.2-sol", at: "2026-12-20", id: sheets, price: "600"},
+		{name: "a free earlier version", model: "gpt-6.1-nano", id: sheets, price: "600"},
 		{name: "a name that shows no version", model: "gemini-helium", id: sheets, price: "600"},
 		{name: "a bound is never an earlier version's price", model: "gpt-6.3-astra", bound: true, id: sheets, price: "600"},
 	} {
@@ -112,6 +114,10 @@ func TestAnEarlierVersionsPriceStandsInForAModelTheSheetDoesNotName(t *testing.T
 	named, err := lineCatalog(t).Lookup(Query{Provider: "openai", Model: "gpt-6-astra", Class: focus.Output, ServiceTier: TierStandard, At: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
 	if err != nil || named.Fallback || named.ListUnitPrice.String() != "50" {
 		t.Errorf("a model the sheet names: %+v, %v", named, err)
+	}
+	free, err := lineCatalog(t).Lookup(Query{Provider: "openai", Model: "gpt-6-nano", Class: focus.Output, ServiceTier: TierStandard, At: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
+	if err != nil || free.Fallback || free.ListUnitPrice.Sign() != 0 {
+		t.Errorf("a model the sheet names as free: %+v, %v", free, err)
 	}
 	_, err = lineCatalog(t).Lookup(Query{Provider: "openai", Model: "gpt-6.3-astra", Class: focus.CacheRead, ServiceTier: TierStandard, At: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)})
 	if !errors.Is(err, ErrNoPrice) {
