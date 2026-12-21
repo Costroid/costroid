@@ -994,7 +994,7 @@ func readBaseConfig(ctx context.Context, host scm.Reporter, commits policy.Commi
 // statedNames is what costroid.yml, as the base holds it, states of model
 // names under prices.models. A file that could not be read or parsed states
 // nothing, and the verdict's own warning names it. Each entry that is not
-// applied is a warning.
+// applied is a warning, and so is a value that is no list.
 func statedNames(settings policy.ConfigFile, prices func() (*catalog.Catalog, error), stderr io.Writer) catalog.Names {
 	if settings.Unread != nil || !settings.Found {
 		return catalog.Names{}
@@ -1004,7 +1004,11 @@ func statedNames(settings policy.ConfigFile, prices func() (*catalog.Catalog, er
 		return catalog.Names{}
 	}
 	for _, problem := range problems {
-		fmt.Fprintf(stderr, "costroid: warning: %s: an entry of prices.models is not applied: %s\n", configFile, problem)
+		refused := "an entry of prices.models"
+		if problem.Path == config.ModelsPath {
+			refused = "prices.models"
+		}
+		fmt.Fprintf(stderr, "costroid: warning: %s: %s is not applied: %s\n", configFile, refused, problem)
 	}
 	return names
 }
