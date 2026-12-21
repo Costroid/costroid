@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -86,6 +88,12 @@ func TestAReRunsAttestationNamesItsAttempt(t *testing.T) {
 	t.Setenv("GITHUB_EVENT_NAME", "pull_request")
 	t.Setenv("GITHUB_RUN_ID", gatewayRunID)
 	t.Setenv("GITHUB_RUN_ATTEMPT", "2")
+	// Attempt 2's job runs on a runner of its own, whose temp holds no key.
+	for _, name := range []string{keyFileName, gateway.RequestFile} {
+		if err := os.Remove(filepath.Join(job.dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	second := job.request(t)
 	job.triggered(t, func(followed map[string]any) {
 		followed["run_attempt"] = 2

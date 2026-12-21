@@ -271,6 +271,33 @@ func TestGatewayRequestRefusesWhatItCannotSealFor(t *testing.T) {
 	}
 }
 
+// TestGatewayRequestReplacesNoKey runs gateway request a second time into the
+// directory of the first, and into one that holds a sealed request alone.
+// Each is refused with exit 125 and a line that names the file in the way,
+// and the first key and its request stay as they were: a key replaced would
+// no longer match the request already sealed with the first.
+func TestGatewayRequestReplacesNoKey(t *testing.T) {
+	job := newGatewayJob(t)
+	key := job.request(t)
+	sealed := readFile(t, filepath.Join(job.dir, gateway.RequestFile))
+	code, stdout, stderr := execute(t, "gateway", "request", "--out", job.dir)
+	if path := filepath.Join(job.dir, keyFileName); code != exitFailure || stdout != "" || !strings.HasPrefix(stderr, "costroid: "+path+" is there already") || strings.Contains(stderr, key) {
+		t.Errorf("a second request: exit %d, %q, %s", code, stdout, stderr)
+	}
+	if readFile(t, filepath.Join(job.dir, keyFileName)) != key || readFile(t, filepath.Join(job.dir, gateway.RequestFile)) != sealed {
+		t.Error("a second request changed the first key or its request")
+	}
+	alone := t.TempDir()
+	writeFile(t, filepath.Join(alone, gateway.RequestFile), sealed)
+	code, _, stderr = execute(t, "gateway", "request", "--out", alone)
+	if code != exitFailure || !strings.Contains(stderr, filepath.Join(alone, gateway.RequestFile)+" is there already") {
+		t.Errorf("a directory with a request alone: exit %d, %s", code, stderr)
+	}
+	if _, err := os.Stat(filepath.Join(alone, keyFileName)); err == nil {
+		t.Error("a refused request left a key behind")
+	}
+}
+
 func TestGatewayMintRegistersTheKeyWithEveryFlagAndTheEventsAuthor(t *testing.T) {
 	job := newGatewayJob(t)
 	key := job.request(t)

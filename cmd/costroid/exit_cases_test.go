@@ -79,6 +79,17 @@ func TestEachCaseExitsAsTheExitCodesPageSays(t *testing.T) {
 			}
 		})
 	}
+	t.Run("gateway request into a directory that holds a key", func(t *testing.T) {
+		const words = "a file in the way, such as the key `costroid gateway request` would write"
+		if row := codeRow(t, page, 125); !strings.Contains(row, words) {
+			t.Fatalf("the page's row for 125 does not say %q:\n%s", words, row)
+		}
+		job := newGatewayJob(t)
+		job.request(t)
+		if code, _, stderr := execute(t, "gateway", "request", "--out", job.dir); code != 125 || !strings.Contains(stderr, "is there already") {
+			t.Errorf("exit %d, want 125:\n%s", code, stderr)
+		}
+	})
 	t.Run("run ended by SIGTERM", func(t *testing.T) {
 		const section = "exits with the agent's code: 143 when the agent ended on that SIGTERM"
 		if !strings.Contains(page, section) {
