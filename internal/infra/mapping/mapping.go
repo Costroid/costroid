@@ -54,10 +54,13 @@
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
-// value ends the cost. first_later(table, prefix) reads a table of moments:
-// of the keys that start with the prefix it answers the rest of the one whose
-// moment comes first after at(), or "" when none does, as the oldest major
-// version still in standard support.
+// value ends the cost. first_lasting(table, prefix, months) reads a table
+// of moments: of the keys that start with the prefix it answers the rest of
+// the one whose moment comes first among those at least the months after the
+// day of at(), as the oldest major version with a year of standard support
+// left. When none lasts so long it answers the one that lasts longest, and
+// "" when every moment has passed. The remedy states the moment beside the
+// value.
 //
 // bill_id is a CEL text over the resource's attributes before the change: the
 // id the provider writes for the resource on the bill, FOCUS's ResourceId. A
@@ -740,12 +743,13 @@ const (
 	tableFunction = "table"
 	tableOf       = "table_of"
 	atFunction    = "at"
-	// first_later(table, prefix) is, of the table's keys that start with the
-	// prefix, the rest of the one whose moment comes first after at().
-	firstLaterFunction = "first_later"
-	firstLaterOf       = "first_later_of"
-	usageNumber        = "usage_number"
-	usageText          = "usage_text"
+	// first_lasting(table, prefix, months) is, of the table's keys that start
+	// with the prefix, the rest of the one whose moment comes first at least
+	// the months after the day of at(), or the one that lasts longest.
+	firstLastingFunction = "first_lasting"
+	firstLastingOf       = "first_lasting_of"
+	usageNumber          = "usage_number"
+	usageText            = "usage_text"
 	// location's own steps: whether the plan knows the zone, whether the
 	// prices hold a Local Zone of the region, and the place a zone is
 	// priced in.
@@ -874,7 +878,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
-			cel.GlobalMacro(firstLaterFunction, 2, firstLaterMacro(tables)),
+			cel.GlobalMacro(firstLastingFunction, 3, firstLastingMacro(tables)),
 		),
 		cel.Function(refText,
 			cel.Overload("ref_attr_text_path_type_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding()),
@@ -905,8 +909,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("sku_attr_number_component_column", []*cel.Type{cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(tableOf,
 			cel.Overload("table_of_name", []*cel.Type{cel.StringType}, cel.MapType(cel.StringType, cel.StringType), cel.LateFunctionBinding())),
-		cel.Function(firstLaterOf,
-			cel.Overload("first_later_of_table_prefix", []*cel.Type{cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
+		cel.Function(firstLastingOf,
+			cel.Overload("first_lasting_of_table_prefix_months", []*cel.Type{cel.StringType, cel.StringType, cel.IntType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(atFunction,
 			cel.Overload("at", nil, cel.TimestampType, cel.LateFunctionBinding())),
 		cel.Function(subnetsKnown,
@@ -1061,12 +1065,12 @@ func tableMacro(tables map[string]Table) cel.MacroFactory {
 	}
 }
 
-// firstLaterMacro checks that the file states the table first_later(table,
-// prefix) names and that every value of it is a moment, so a reading never
-// meets one that is not.
-func firstLaterMacro(tables map[string]Table) cel.MacroFactory {
+// firstLastingMacro checks that the file states the table
+// first_lasting(table, prefix, months) names and that every value of it is a
+// moment, so a reading never meets one that is not.
+func firstLastingMacro(tables map[string]Table) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		name, err := literal(eh, firstLaterFunction, args)
+		name, err := literal(eh, firstLastingFunction, args)
 		if err != nil {
 			return nil, err
 		}
@@ -1079,24 +1083,37 @@ func firstLaterMacro(tables map[string]Table) cel.MacroFactory {
 				return nil, eh.NewError(args[0].ID(), fmt.Sprintf("%s of the table %s is no moment: write it as 2026-03-01T00:00:00Z", key, name))
 			}
 		}
-		return eh.NewCall(firstLaterOf, args...), nil
+		return eh.NewCall(firstLastingOf, args...), nil
 	}
 }
 
-// firstLater answers the key of the moment that comes first after at, among
-// the keys that start with the prefix, without the prefix. Two keys of one
-// moment answer the lesser, so the answer never depends on the map's order.
-func firstLater(table Table, prefix string, at time.Time) string {
-	var first string
-	var when time.Time
+// firstLasting answers, of the keys that start with the prefix, the one whose
+// moment comes first among those at least the months after the start of at's
+// day in UTC, without the prefix, and that moment. When none lasts so long it
+// answers the one that lasts longest after at, and with none after at, "".
+// Two keys of one moment answer the lesser, so the answer never depends on
+// the map's order.
+func firstLasting(table Table, prefix string, months int, at time.Time) (string, time.Time) {
+	enough := time.Date(at.UTC().Year(), at.UTC().Month(), at.UTC().Day(), 0, 0, 0, 0, time.UTC).AddDate(0, months, 0)
+	var first, longest string
+	var firstEnds, longestEnds time.Time
 	for _, key := range slices.Sorted(maps.Keys(table.Values)) {
 		rest, ok := strings.CutPrefix(key, prefix)
 		moment, err := time.Parse(time.RFC3339, table.Values[key])
-		if ok && err == nil && moment.After(at) && (first == "" || moment.Before(when)) {
-			first, when = rest, moment
+		if !ok || err != nil || !moment.After(at) {
+			continue
+		}
+		if !moment.Before(enough) && (first == "" || moment.Before(firstEnds)) {
+			first, firstEnds = rest, moment
+		}
+		if longest == "" || moment.After(longestEnds) {
+			longest, longestEnds = rest, moment
 		}
 	}
-	return first
+	if first == "" {
+		return longest, longestEnds
+	}
+	return first, firstEnds
 }
 
 // subnetsMacro turns location_of_subnets(path, ...) into reads of the zone
@@ -1584,6 +1601,8 @@ type evaluation struct {
 	// value it read, which may hold a fraction.
 	alone string
 	exact *decimal.Decimal
+	// until is the moment first_lasting read for the key it answered.
+	until time.Time
 	// done are the resource's parts evaluated before this one, which
 	// sku_attr reads.
 	done []Part
@@ -1654,8 +1673,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		tableOf: func(_ string, args ...ref.Val) ref.Val {
 			return e.m.tables[string(args[0].(types.String))]
 		},
-		firstLaterOf: func(_ string, args ...ref.Val) ref.Val {
-			return types.String(firstLater(e.m.Tables[string(args[0].(types.String))], string(args[1].(types.String)), e.in.At))
+		firstLastingOf: func(_ string, args ...ref.Val) ref.Val {
+			key, until := firstLasting(e.m.Tables[string(args[0].(types.String))], string(args[1].(types.String)), int(args[2].(types.Int)), e.in.At)
+			e.until = until
+			return types.String(key)
 		},
 		zonesCount: func(_ string, args ...ref.Val) ref.Val {
 			if e.in.Subnets == nil {
@@ -2259,13 +2280,21 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 	return out, nil
 }
 
+// Answer is the value a remedy gives its setting. Until, when set, is the
+// moment from which the value ends the cost no longer, as the moment after a
+// version's last day of standard support: the table's own entry for the value.
+type Answer struct {
+	Value string
+	Until time.Time
+}
+
 // RemedyValue answers the value the named remedy gives its setting for one
 // resource, or why it names none: a value the plan does not know or marks
 // sensitive, which the answer would tell, or no value that ends the cost.
-func (m *Mapping) RemedyValue(name string, in Input) (value, why string, err error) {
+func (m *Mapping) RemedyValue(name string, in Input) (answer Answer, why string, err error) {
 	remedy, ok := m.Remedies[name]
 	if !ok {
-		return "", "", fmt.Errorf("%s names no remedy %s", m.file, name)
+		return Answer{}, "", fmt.Errorf("%s names no remedy %s", m.file, name)
 	}
 	return m.text(remedy.value, in, "no value of "+remedy.Setting+" ends the cost")
 }
@@ -2279,34 +2308,35 @@ func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
 	case m.BillID.Off != "":
 		return "", m.BillID.Off, nil
 	}
-	return m.text(m.BillID.value, in, "the plan states an empty id")
+	answer, why, err := m.text(m.BillID.value, in, "the plan states an empty id")
+	return answer.Value, why, err
 }
 
 // text runs a program that answers a text a report may state. It answers why
 // there is none when the plan does not know a value the program reads or
 // marks one sensitive, and empty when the text is.
-func (m *Mapping) text(program cel.Program, in Input, empty string) (text, why string, err error) {
+func (m *Mapping) text(program cel.Program, in Input, empty string) (answer Answer, why string, err error) {
 	e := &evaluation{in: in, m: m}
 	vars, err := cel.FunctionVars(map[string]any{}, e.functions())
 	if err != nil {
-		return "", "", err
+		return Answer{}, "", err
 	}
 	out, _, err := program.Eval(vars)
 	switch {
 	case e.sensitive:
-		return "", "the plan marks a value it depends on sensitive", nil
+		return Answer{}, "the plan marks a value it depends on sensitive", nil
 	case e.failed != "":
-		return "", e.failed, nil
+		return Answer{}, e.failed, nil
 	case e.notSet != "":
-		return "", e.notSet + " is not set in the usage file", nil
+		return Answer{}, e.notSet + " is not set in the usage file", nil
 	case err != nil:
-		return "", fmt.Sprintf("the mapping %s could not evaluate it: %v", m.file, err), nil
+		return Answer{}, fmt.Sprintf("the mapping %s could not evaluate it: %v", m.file, err), nil
 	}
-	answer, _ := out.(types.String)
-	if answer == "" {
-		return "", empty, nil
+	text, _ := out.(types.String)
+	if text == "" {
+		return Answer{}, empty, nil
 	}
-	return string(answer), "", nil
+	return Answer{Value: string(text), Until: e.until}, "", nil
 }
 
 func keysOf(m map[string]cel.Program) func(func(string) bool) {
