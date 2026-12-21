@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 4.836
+aws_dynamodb_table.carts
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.0002 USD = 1.488 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after write capacity: 3720 WriteCapacityUnit-Hours x 0.0009 USD = 3.348 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.events
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000009 per unit WriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.

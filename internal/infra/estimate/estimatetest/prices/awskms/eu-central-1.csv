@@ -1,0 +1,11 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,awskms
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Region Code
+KMSSKU0000,JRTCKXETXF,KMSSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"KMS key, invented",2026-11-01,0,Inf,Keys,1.2000000000,USD,Encryption Key,awskms,EU (Frankfurt),AWS Region,,eu-central-1-KMS-Keys,,eu-central-1
+KMSSKU0001,JRTCKXETXF,KMSSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"KMS requests, invented",2026-11-01,0,Inf,Requests,0.0000040000,USD,API Request,awskms,EU (Frankfurt),AWS Region,awskms-APIRequest-All,eu-central-1-KMS-Requests,,eu-central-1
+KMSSKU0002,JRTCKXETXF,KMSSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"KMS asymmetric requests, invented",2026-11-01,0,Inf,Requests,0.0000200000,USD,,awskms,EU (Frankfurt),AWS Region,awskms-Requests-Asymmetric,eu-central-1-KMS-Requests-Asymmetric,,eu-central-1
+KMSSKU0003,JRTCKXETXF,KMSSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"KMS RSA 2048 requests, invented",2026-11-01,0,Inf,Requests,0.0000050000,USD,,awskms,EU (Frankfurt),AWS Region,aws-kms-Requests-Asymmetric-RSA_2048,eu-central-1-KMS-Requests-Asymmetric-RSA_2048,,eu-central-1
+KMSSKU0004,JRTCKXETXF,KMSSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"KMS free requests, invented",2026-11-01,0,20000,Requests,0.0000000000,USD,Bundle,awskms,Any,AWS Region,awskms-Requests,Global-KMS-Requests,,

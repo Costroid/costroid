@@ -1,0 +1,173 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sns_topic
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSNS/20261215164132/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the groups of requests and of what a FIFO topic is billed for, the endpoint types of deliveries, and that the free amounts are the first quantity tier of each
+    sha256: 066ea7468b2d18962b11d57a7e8f2f064a2727fbf54eefb1dd698f32e65251aa
+  - url: https://aws.amazon.com/sns/pricing/
+    retrieved: 2026-12-21
+    for: a topic costs nothing by itself
+    quote: "no upfront fees, no required minimum commitments, and no long-term contracts"
+  - url: https://aws.amazon.com/sns/pricing/
+    retrieved: 2026-12-21
+    for: a large message counts as several requests
+    quote: "Each 64KB chunk of published data is billed as 1 request."
+  - url: https://aws.amazon.com/sns/pricing/
+    retrieved: 2026-12-21
+    for: deliveries to queues and functions have no price of their own
+    quote: "Amazon SNS does not charge for per-message notification delivery when delivering messages to Amazon SQS and AWS Lambda,"
+  - url: https://aws.amazon.com/sns/pricing/
+    retrieved: 2026-12-21
+    for: a FIFO topic is billed for the messages published and for those its subscriptions receive
+    quote: "Amazon SNS FIFO topic pricing is based on the number of published messages."
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The messages published to the topic in a month. On a standard topic each 64 KB of a message counts as one.
+  published_gb:
+    kind: number
+    unit: GB
+    description: The data published to a FIFO topic in a month.
+  subscription_messages:
+    kind: number
+    unit: messages
+    description: The messages a FIFO topic delivers in a month, which are those published times the subscriptions each reaches.
+  delivered_gb:
+    kind: number
+    unit: GB
+    description: The data a FIFO topic delivers to its subscriptions in a month.
+  archived_gb:
+    kind: number
+    unit: GB
+    description: The messages the archive of a FIFO topic keeps on average in a month.
+  archive_processed_gb:
+    kind: number
+    unit: GB
+    description: The messages written to the archive of a FIFO topic in a month.
+  http_deliveries:
+    kind: number
+    unit: notifications
+    description: The messages a standard topic delivers to HTTP and HTTPS endpoints in a month.
+  email_deliveries:
+    kind: number
+    unit: notifications
+    description: The messages a standard topic delivers by email in a month.
+  firehose_deliveries:
+    kind: number
+    unit: messages
+    description: The messages a standard topic delivers to Amazon Data Firehose in a month.
+let:
+  fifo: attr("fifo_topic")
+location: region()
+by_use: "true"
+not_priced:
+  - name: free requests and deliveries
+    note: true
+    when: '!fifo && usage_stated("requests")'
+    reason: AWS gives each account 1 million requests, 100,000 HTTP deliveries and 1,000 emails a month free over all its standard topics. The estimate states the list price and takes nothing off for it.
+  - name: other deliveries
+    when: '!fifo'
+    reason: Text messages, which each country prices, mobile push notifications, message filtering by payload and message data protection have prices of their own, which are not priced yet.
+components:
+  - name: requests
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Requests
+    when: '!fifo'
+    where:
+      Group: '"SNS-Requests-Tier1"'
+    tier_minimum: "1000000"
+    quantity: usage("requests")
+  - name: http deliveries
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Notifications
+    when: 'usage_stated("http_deliveries") && !fifo'
+    where:
+      Endpoint Type: '"HTTP"'
+    tier_minimum: "100000"
+    quantity: usage("http_deliveries")
+  - name: email deliveries
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Notifications
+    when: 'usage_stated("email_deliveries") && !fifo'
+    where:
+      Endpoint Type: '"SMTP"'
+    tier_minimum: "1000"
+    quantity: usage("email_deliveries")
+  - name: firehose deliveries
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Messages
+    when: 'usage_stated("firehose_deliveries") && !fifo'
+    where:
+      Endpoint Type: '"Amazon Kinesis Data Firehose"'
+    quantity: usage("firehose_deliveries")
+  - name: fifo requests
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Requests
+    when: fifo
+    where:
+      Group: '"SNS-FIFO-Requests"'
+    quantity: usage("requests")
+  - name: fifo published data
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB
+    when: fifo
+    where:
+      Group: '"SNS-Publish-Payload"'
+    quantity: usage("published_gb")
+  - name: fifo deliveries
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: Messages
+    when: fifo
+    where:
+      Group: '"SNS-FIFO-Subscription-Messages"'
+    quantity: usage("subscription_messages")
+  - name: fifo delivered data
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB
+    when: fifo
+    where:
+      Group: '"SNS-FIFO-Subscription-Messages-Payload"'
+    quantity: usage("delivered_gb")
+  - name: archive storage
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB-Months
+    when: configured("archive_policy") && fifo
+    where:
+      Group: '"SNS-FIFO-Storage"'
+    quantity: usage("archived_gb")
+  - name: archive processing
+    service: AmazonSNS
+    class: ondemand
+    category: Integration
+    unit: GB
+    when: configured("archive_policy") && fifo
+    where:
+      Group: '"SNS-FIFO-ArchiveProcessing"'
+    quantity: usage("archive_processed_gb")

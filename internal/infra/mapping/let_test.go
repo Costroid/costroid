@@ -64,6 +64,30 @@ func TestALetNameNoExpressionReachesLowersNoQuality(t *testing.T) {
 	}
 }
 
+// TestAFixedChargeThePlanDoesNotTellIsNotCostByUse asks whether a disk of a
+// size of 0 costs by its use alone: a size the plan does not know may be
+// another, though the expression gives a default for it.
+func TestAFixedChargeThePlanDoesNotTellIsNotCostByUse(t *testing.T) {
+	set, err := load(t, strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: usage("hours")`), "components:\n", "by_use: 'attr(\"size\", 0) == 0'\ncomponents:\n", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, _ := set.Lookup("example/cloud", "example_disk")
+	for _, tc := range []struct {
+		after, unknown string
+		want           bool
+	}{
+		{`{"size": 0}`, `{}`, true},
+		{`{}`, `{}`, true},
+		{`{"size": 5}`, `{}`, false},
+		{`{}`, `{"size": true}`, false},
+	} {
+		if got, err := m.OnlyByUse(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, tc.after, tc.unknown), Usage: func(string) (Value, bool) { return Value{}, false }}); err != nil || got != tc.want {
+			t.Errorf("%s, unknown %s: %v, %v", tc.after, tc.unknown, got, err)
+		}
+	}
+}
+
 // TestByUseReadsALetName states by_use through a name: it answers as the
 // expression written out would, it counts as reading the name, and a value
 // the plan does not know says no.

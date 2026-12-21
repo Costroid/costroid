@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 3.6
+aws_kms_external_key.kind
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: key_spec is not known until apply, and the mapping gives no default
+aws_kms_key.kind
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: customer_master_key_spec is not known until apply, and the mapping gives no default
+aws_kms_key.rotated
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out rotated key material: enable_key_rotation is not known until apply, and the mapping gives no default
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000004 per unit Requests
+terraform_data.rotate
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.spec
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

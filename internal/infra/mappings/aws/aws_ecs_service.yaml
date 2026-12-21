@@ -72,7 +72,7 @@ usage:
   fargate_tasks:
     kind: number
     unit: tasks
-    description: The On-Demand Fargate tasks the service runs on average in a month. It takes the place of the plan's desired_count, for a service that scales, and states the count for one whose capacity providers or cluster decide where its tasks run.
+    description: The On-Demand Fargate tasks the service runs on average in a month, a whole number. It takes the place of the plan's desired_count, for a service that scales, and states the count for one whose capacity providers or cluster decide where its tasks run.
   internet_egress_gb:
     kind: number
     unit: GB

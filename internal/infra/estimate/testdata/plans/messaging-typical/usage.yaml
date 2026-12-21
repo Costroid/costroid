@@ -1,0 +1,30 @@
+version: 1
+resources:
+  aws_sqs_queue.jobs:
+    requests: 250000000000
+  aws_sqs_queue.shared:
+    requests: 80000000
+    fair_requests: 60000000
+  aws_sqs_queue.payments:
+    requests: 210000000000
+    fair_requests: 5
+  aws_sns_topic.alerts:
+    requests: 30000000
+    http_deliveries: 4000000
+    email_deliveries: 20000
+    firehose_deliveries: 30000000
+  aws_sns_topic.orders:
+    requests: 9000000
+    published_gb: 18.5
+    subscription_messages: 27000000
+    delivered_gb: 55.5
+    http_deliveries: 7
+    email_deliveries: 7
+    firehose_deliveries: 7
+  aws_sns_topic.ledger:
+    requests: 1000000
+    published_gb: 2
+    subscription_messages: 1000000
+    delivered_gb: 2
+    archived_gb: 2.5
+    archive_processed_gb: 2
