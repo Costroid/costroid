@@ -206,8 +206,8 @@ func TestAnEarlierVersionsPriceIsNearerOverTheReleases(t *testing.T) {
 		}
 		before = after
 	}
-	if models < 13 {
-		t.Errorf("an earlier version's price stood in for %d models, want the 13 rows of models that releases 0.2.0 to 0.4.6 add", models)
+	if models < 23 {
+		t.Errorf("an earlier version's price stood in for %d models, want the 23 models that releases 0.2.0 to 0.4.8 add, one for each sheet that names one", models)
 	}
 	slices.Sort(farther)
 	if want := []string{"openai gpt-6-cyber input_uncached"}; !slices.Equal(farther, want) {

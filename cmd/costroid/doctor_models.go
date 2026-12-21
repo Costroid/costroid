@@ -78,7 +78,7 @@ func modelLines(root string, flows []workflow) ([]finding, error) {
 // model an agent picks when no workflow names one, and a team can do nothing
 // about the price of a model it does not run.
 func endedLines(root string, flows []workflow, at time.Time) ([]finding, error) {
-	pinned, err := catalog.Load()
+	pinned, err := catalogCarried()
 	if err != nil {
 		return nil, err
 	}

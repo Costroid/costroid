@@ -282,8 +282,8 @@ jobs:
       - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - name: Verify the catalog release's signed manifest and its sheets
         run: |
-          cosign verify-blob --bundle catalog/0.4.6/SHA256SUMS.sigstore.json --certificate-identity https://github.com/Costroid/costroid-catalog/.github/workflows/release.yml@refs/tags/v0.4.6 --certificate-github-workflow-sha 5b9f4073339321319d3e36975787a2cc1c9c47ad --certificate-oidc-issuer https://token.actions.githubusercontent.com catalog/0.4.6/SHA256SUMS
-          cd catalog/0.4.6
+          cosign verify-blob --bundle catalog/0.4.8/SHA256SUMS.sigstore.json --certificate-identity https://github.com/Costroid/costroid-catalog/.github/workflows/release.yml@refs/tags/v0.4.8 --certificate-github-workflow-sha 9b449922d3b5d69ada98f73b9de077a01f1430d4 --certificate-oidc-issuer https://token.actions.githubusercontent.com catalog/0.4.8/SHA256SUMS
+          cd catalog/0.4.8
           sha256sum --check --strict SHA256SUMS
 
   # Runs the release workflow's check of SHA256SUMS under the pinned trusted

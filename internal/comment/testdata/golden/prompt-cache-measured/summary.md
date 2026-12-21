@@ -8,7 +8,7 @@ Unchecked: the agent's own job wrote these figures, and nothing outside it check
 | --- | --- | --- |
 | USD 0.0391529 | Measured | no cap held the run |
 
-Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.6`).
+Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.8`).
 
 <details>
 <summary>Cap, policy, agents, models, catalog and tokens</summary>
@@ -17,7 +17,7 @@ No cap held this run.
 
 No policy ran on this change.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.6`, prices read 2026-12-06.
+Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.8`, prices read 2026-12-21.
 
 Tokens: 1204 uncached input, 28767 cache read, 5959 cache write and 190 output.
 
