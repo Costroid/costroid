@@ -31,6 +31,9 @@ usage:
     unit: zones
     description: The Availability Zones a regional gateway that lists none will expand to.
 not_priced:
+  - name: public ipv4 addresses
+    when: 'attr("availability_mode", "zonal") == "regional" && attr("connectivity_type", "public") == "public" && attr("availability_zone_address", []).size() == 0'
+    reason: AWS allocates the public IPv4 addresses of a regional gateway that lists no zones, as it expands, and the plan does not say how many. An address the plan allocates is priced on its aws_eip.
   - name: data transfer
     reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
 components:

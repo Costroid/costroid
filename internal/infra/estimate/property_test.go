@@ -242,19 +242,23 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // priced by their place among the plan's rules, stay together with the
 // addresses and VMs whose use of an address prices it, as do a node group and
 // its template, a GKE cluster and its node pools, an instance group and its
-// template, and a NAT gateway and the addresses it counts.
+// template, and a NAT gateway and the addresses it counts. In a plan with an
+// Elastic IP address, so do AWS's instances, NAT gateways and load balancers,
+// whose use of the address prices it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		replicated := doc.replicated()
+		addressed := slices.ContainsFunc(doc.changes(), func(change map[string]any) bool { return change["type"] == "aws_eip" })
 		var changes [][]map[string]any
 		var context, clusters []map[string]any
 		for _, change := range doc.changes() {
 			switch {
 			case slices.Contains([]any{"aws_subnet", "aws_db_subnet_group", "azurerm_resource_group"}, change["type"]):
 				context = append(context, change)
-			case together(change["type"].(string)) || replicated[change["address"].(string)]:
+			case together(change["type"].(string)) || replicated[change["address"].(string)] ||
+				addressed && slices.Contains([]any{"aws_alb", "aws_eip", "aws_eip_association", "aws_instance", "aws_lb", "aws_nat_gateway"}, change["type"]):
 				clusters = append(clusters, change)
 			default:
 				changes = append(changes, []map[string]any{change})
@@ -327,11 +331,11 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
-// their configuration sets, read with configured(), which the plan tells
-// though it knows no value. A value the configuration sets and the plan does
-// not know leaves the part unpriced: the unknowns goldens hold each type to
-// that.
-var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true}
+// their configuration sets, read with configured(), or by the resources that
+// refer to them, both of which the plan tells though it knows no value. A
+// value the configuration sets and the plan does not know leaves the part
+// unpriced: the unknowns goldens hold each type to that.
+var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

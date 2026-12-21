@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_lb:
+    capacity_unit_hours: 744
+  aws_lb.web:
+    public_ipv4_addresses: 3
+  aws_elb.legacy:
+    public_ipv4_addresses: 2
+    data_processed_gb: 10

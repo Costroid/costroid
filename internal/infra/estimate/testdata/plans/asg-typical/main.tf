@@ -124,6 +124,10 @@ resource "aws_launch_template" "edge" {
       volume_type = "gp3"
     }
   }
+
+  network_interfaces {
+    associate_public_ip_address = false
+  }
 }
 
 resource "aws_autoscaling_group" "edge" {

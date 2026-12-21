@@ -672,9 +672,9 @@ func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]R
 		}
 		if isList {
 			// Each item of a list of texts may name a resource, as a NAT
-			// gateway's nat_ips names its addresses: count each item that
-			// names r.
-			targets, ok := p.targets(other, list)
+			// gateway's nat_ips names its addresses, in a block or not:
+			// count each item that names r.
+			targets, ok := p.targets(other, strings.ReplaceAll(list, "[].", "."))
 			if !ok {
 				return nil, false
 			}

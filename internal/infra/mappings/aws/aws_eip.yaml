@@ -1,0 +1,70 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_eip
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of the hour of a public IPv4 address, one in use and one idle
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1-ist-1/index.csv
+    retrieved: 2026-12-21
+    for: Istanbul states prices of its own for the same two usage types
+    sha256: 706ed6789e1f8e1c793028559f8e789045559144c42e5f49c2239282889b44f3
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: an address attached to nothing is billed by the hour too
+    quote: "charged as idle public IPv4 address"
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: an address the customer brought, and a customer-owned address of an Outpost, cost nothing
+    quote: "These public IPv4 addresses are not charged."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_AllocateAddress.html
+    retrieved: 2026-12-21
+    for: public_ipv4_pool names a pool the customer owns, unless it is amazon
+    quote: "The ID of an address pool that you own."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_AllocateAddress.html
+    retrieved: 2026-12-21
+    for: network_border_group is the Region or the Local Zone the address belongs to, whose price it takes
+    quote: "A unique set of Availability Zones, Local Zones, or Wavelength Zones from which AWS advertises IP addresses."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_AllocateAddress.html
+    retrieved: 2026-12-21
+    for: an IPAM pool can hold addresses of either kind, so the price of an address from one is not known
+    quote: "The ID of an IPAM pool which has an Amazon-provided or BYOIP public IPv4 CIDR provisioned to it."
+location: 'configured("network_border_group") ? attr("network_border_group") : region()'
+not_priced:
+  - name: address from an ipam pool
+    when: configured("ipam_pool_id")
+    reason: An IPAM pool holds either addresses the customer brought, which cost nothing, or a contiguous block from Amazon, which has a price of its own, and the plan does not say which.
+components:
+  - name: address in use
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!configured("customer_owned_ipv4_pool") && !configured("ipam_pool_id") && (!configured("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && (configured("instance") || configured("network_interface") || referred_by("aws_eip_association", "allocation_id", 0) + referred_by("aws_nat_gateway", "allocation_id", 0) + referred_by("aws_nat_gateway", "secondary_allocation_ids[]", 0) + referred_by("aws_nat_gateway", "availability_zone_address[].allocation_ids[]", 0) + referred_by("aws_lb", "subnet_mapping[].allocation_id", 0) + referred_by("aws_alb", "subnet_mapping[].allocation_id", 0) > 0)'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours()'
+  - name: idle address
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!configured("customer_owned_ipv4_pool") && !configured("ipam_pool_id") && (!configured("public_ipv4_pool") || attr("public_ipv4_pool") == "amazon") && !(configured("instance") || configured("network_interface") || referred_by("aws_eip_association", "allocation_id", 0) + referred_by("aws_nat_gateway", "allocation_id", 0) + referred_by("aws_nat_gateway", "secondary_allocation_ids[]", 0) + referred_by("aws_nat_gateway", "availability_zone_address[].allocation_ids[]", 0) + referred_by("aws_lb", "subnet_mapping[].allocation_id", 0) + referred_by("aws_alb", "subnet_mapping[].allocation_id", 0) > 0)'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:IdleAddress"'
+    quantity: 'month_hours()'

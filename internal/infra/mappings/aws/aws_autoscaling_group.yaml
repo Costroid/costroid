@@ -32,11 +32,23 @@ sources:
     retrieved: 2026-12-21
     for: a group costs nothing by itself; its instances and their volumes are billed as any instance is
     quote: "Amazon EC2 Auto Scaling features have no additional fees beyond the service fees for Amazon EC2"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
 usage:
   instances:
     kind: number
     unit: instances
     description: The instances the group runs on average in a month, when the plan does not know its desired capacity, as for a group a scaling policy sizes.
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses the group's instances have in all, on average in a month, when the launch template does not say whether each gets one and their subnets decide.
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
@@ -63,9 +75,6 @@ not_priced:
     reason: Instances in a warm pool are billed for their volumes while stopped and for their hours while running, which the plan does not state.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
-  - name: public ipv4 address
-    when: '!configured("launch_configuration") && !configured("mixed_instances_policy") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "true"'
-    reason: A public IPv4 address is billed by the hour for each instance that has one. It is not priced yet.
   - name: dedicated host
     when: '!configured("launch_configuration") && !configured("mixed_instances_policy") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_state("launch_template[].id", "aws_launch_template", "placement[0].tenancy"))) == "unset" ? "default" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "placement[0].tenancy") : ref_attr("launch_template[].id", "aws_launch_template", "placement[0].tenancy"))) == "host"'
     reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
@@ -173,3 +182,14 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: '(cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")) - 64000) * (known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "AWS starts a group with no desired capacity at its minimum size"))'
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!configured("launch_configuration") && !configured("mixed_instances_policy") && (cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "name") : ref_state("launch_template[].id", "aws_launch_template", "name"))) != "unresolved" && ((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) != "false"'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * (((cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "unset" ? "" : cel.bind(byName, ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved", byName ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address"))) == "true" ? (known("desired_capacity") ? attr("desired_capacity") : usage("instances", attr("min_size"), "AWS starts a group with no desired capacity at its minimum size")) : usage("public_ipv4_addresses"))'

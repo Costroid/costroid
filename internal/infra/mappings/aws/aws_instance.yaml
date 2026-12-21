@@ -32,7 +32,31 @@ sources:
     retrieved: 2026-12-15
     for: the tenancy values
     quote: "Valid Values: default | dedicated | host"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the hour of a public IPv4 address in use
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-21
+    for: a public IPv4 address of a resource in a VPC is billed by the hour as one in use
+    quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html
+    retrieved: 2026-12-21
+    for: an instance that does not say takes its subnet's setting
+    quote: "the subnet has an attribute that determines whether instances launched into that subnet receive a public IP address"
+  - url: https://docs.aws.amazon.com/vpc/latest/userguide/subnet-public-ip.html
+    retrieved: 2026-12-21
+    for: a subnet the plan makes without the setting gives its instances none
+    quote: "By default, nondefault subnets have the IPv4 public addressing attribute set to `false`"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html
+    retrieved: 2026-12-21
+    for: an instance with an Elastic IP address keeps no other public address, so the aws_eip is what is billed
+    quote: "that public IPv4 address is released back into Amazon's pool"
 usage:
+  public_ipv4_addresses:
+    kind: number
+    unit: addresses
+    description: The public IPv4 addresses the instance has, 1 or 0, when neither it nor its subnet in the plan says whether AWS gives it one.
   operating_system:
     kind: text
     values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
@@ -44,9 +68,6 @@ not_priced:
     reason: Volumes declared in ebs_block_device are not priced yet. Declare them as aws_ebs_volume to price them.
   - name: data transfer
     reason: Data transfer depends on traffic the plan does not state.
-  - name: public ipv4 address
-    when: attr("associate_public_ip_address")
-    reason: A public IPv4 address is billed by the hour, and the plan may not know until apply whether the instance gets one. It is not priced yet.
   - name: dedicated host
     when: attr("tenancy", "default") == "host"
     reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
@@ -152,3 +173,14 @@ components:
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
     quantity: attr("root_block_device[0].iops") - 64000
+  - name: public ipv4 address
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '(known("associate_public_ip_address") ? attr("associate_public_ip_address") : configured("launch_template") ? true : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "unset" ? false : ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" ? ref_attr("subnet_id", "aws_subnet", "map_public_ip_on_launch") : !configured("network_interface") && !configured("primary_network_interface")) && referred_by("aws_eip", "instance", 0) + referred_by("aws_eip_association", "instance_id", 0) == 0'
+    where:
+      Group: '"VPCPublicIPv4Address"'
+    where_ends:
+      usageType: '"PublicIPv4:InUseAddress"'
+    quantity: 'month_hours() * ((known("associate_public_ip_address") || ref_state("subnet_id", "aws_subnet", "map_public_ip_on_launch") == "known" && !configured("launch_template")) ? 1 : usage("public_ipv4_addresses"))'

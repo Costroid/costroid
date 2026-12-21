@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_instance.told:
+    public_ipv4_addresses: 1
+  aws_lb.tcp:
+    public_ipv4_addresses: 2
+  aws_nat_gateway.regional:
+    availability_zones: 2

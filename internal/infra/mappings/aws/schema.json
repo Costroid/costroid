@@ -432,6 +432,51 @@
         "volume_initialization_rate": "number"
       }
     },
+    "aws_eip": {
+      "schema_version": 0,
+      "paths": {
+        "address": "string",
+        "allocation_id": "string",
+        "arn": "string",
+        "associate_with_private_ip": "string",
+        "association_id": "string",
+        "carrier_ip": "string",
+        "customer_owned_ip": "string",
+        "customer_owned_ipv4_pool": "string",
+        "domain": "string",
+        "id": "string",
+        "instance": "string",
+        "ipam_pool_id": "string",
+        "network_border_group": "string",
+        "network_interface": "string",
+        "private_dns": "string",
+        "private_ip": "string",
+        "ptr_record": "string",
+        "public_dns": "string",
+        "public_ip": "string",
+        "public_ipv4_pool": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_eip_association": {
+      "schema_version": 0,
+      "paths": {
+        "allocation_id": "string",
+        "allow_reassociation": "bool",
+        "id": "string",
+        "instance_id": "string",
+        "network_interface_id": "string",
+        "private_ip_address": "string",
+        "public_ip": "string",
+        "region": "string"
+      }
+    },
     "aws_eks_cluster": {
       "schema_version": 1,
       "paths": {
@@ -1148,6 +1193,42 @@
         "timeouts.update": "string",
         "warning_event_categories": "list",
         "writer": "bool"
+      }
+    },
+    "aws_subnet": {
+      "schema_version": 1,
+      "paths": {
+        "arn": "string",
+        "assign_ipv6_address_on_creation": "bool",
+        "availability_zone": "string",
+        "availability_zone_id": "string",
+        "cidr_block": "string",
+        "customer_owned_ipv4_pool": "string",
+        "enable_dns64": "bool",
+        "enable_lni_at_device_index": "number",
+        "enable_resource_name_dns_a_record_on_launch": "bool",
+        "enable_resource_name_dns_aaaa_record_on_launch": "bool",
+        "id": "string",
+        "ipv4_ipam_pool_id": "string",
+        "ipv4_netmask_length": "number",
+        "ipv6_cidr_block": "string",
+        "ipv6_cidr_block_association_id": "string",
+        "ipv6_ipam_pool_id": "string",
+        "ipv6_native": "bool",
+        "ipv6_netmask_length": "number",
+        "map_customer_owned_ip_on_launch": "bool",
+        "map_public_ip_on_launch": "bool",
+        "network_firewall_connectivity_type": "string",
+        "outpost_arn": "string",
+        "owner_id": "string",
+        "private_dns_hostname_type_on_launch": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "vpc_id": "string"
       }
     }
   }
