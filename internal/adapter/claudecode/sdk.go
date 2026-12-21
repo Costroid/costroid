@@ -213,7 +213,7 @@ type sdkRead struct {
 // other one is reported under its own session id. A session that wrote
 // inside the run and fails a rule is named in a warning, with the reason.
 func (s *SDKSession) Finish() (adapter.Report, error) {
-	files, err := filepath.Glob(filepath.Join(s.configDir, "projects", "*", "*.jsonl"))
+	files, err := globUnder(s.configDir, "projects", "*", "*.jsonl")
 	if err != nil {
 		return adapter.Report{}, fmt.Errorf("claude-code-sdk: find session files: %w", err)
 	}

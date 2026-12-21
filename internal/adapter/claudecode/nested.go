@@ -88,11 +88,11 @@ func (s *Session) nestedSessions(run transcript) ([]adapter.Report, []string) {
 	if run.path == "" {
 		return nil, nil
 	}
-	pattern := filepath.Join(filepath.Dir(run.path), "*.jsonl")
+	project := filepath.Dir(run.path)
+	files, err := globUnder(project, "*.jsonl")
 	if s.oneJob {
-		pattern = filepath.Join(filepath.Dir(filepath.Dir(run.path)), "*", "*.jsonl")
+		files, err = globUnder(filepath.Dir(project), "*", "*.jsonl")
 	}
-	files, err := filepath.Glob(pattern)
 	if err != nil {
 		return nil, []string{fmt.Sprintf("find nested sessions: %v", err)}
 	}
@@ -177,7 +177,7 @@ func (s *Session) nestedSession(file, id, cwd string, counted map[string]bool) (
 // readSubagents adds a nested session's subagent files and returns the last
 // event across them and the session's own file.
 func readSubagents(builder *requestBuilder, file string, last time.Time) (time.Time, error) {
-	files, err := filepath.Glob(filepath.Join(strings.TrimSuffix(file, ".jsonl"), "subagents", "*.jsonl"))
+	files, err := globUnder(strings.TrimSuffix(file, ".jsonl"), "subagents", "*.jsonl")
 	if err != nil {
 		return last, fmt.Errorf("find subagent files: %w", err)
 	}

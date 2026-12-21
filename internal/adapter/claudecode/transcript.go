@@ -160,8 +160,18 @@ func (s *Session) readSessionFiles() (transcript, error) {
 	return run, nil
 }
 
+// globMeta escapes what filepath.Glob reads as a pattern.
+var globMeta = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`)
+
+// globUnder lists the files the pattern's elements match under dir. dir is a
+// path and never a pattern: a config directory's own name can hold a [, and
+// its sessions would then go unread.
+func globUnder(dir string, elements ...string) ([]string, error) {
+	return filepath.Glob(filepath.Join(globMeta.Replace(dir), filepath.Join(elements...)))
+}
+
 func (s *Session) sessionFiles() ([]string, error) {
-	main, err := filepath.Glob(filepath.Join(s.configDir, "projects", "*", s.sessionID+".jsonl"))
+	main, err := globUnder(s.configDir, "projects", "*", s.sessionID+".jsonl")
 	if err != nil {
 		return nil, fmt.Errorf("find session file: %w", err)
 	}
@@ -169,7 +179,7 @@ func (s *Session) sessionFiles() ([]string, error) {
 		return nil, nil
 	}
 	directory := strings.TrimSuffix(main[0], ".jsonl")
-	subagents, err := filepath.Glob(filepath.Join(directory, "subagents", "*.jsonl"))
+	subagents, err := globUnder(directory, "subagents", "*.jsonl")
 	if err != nil {
 		return nil, fmt.Errorf("find subagent files: %w", err)
 	}

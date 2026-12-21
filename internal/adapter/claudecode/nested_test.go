@@ -405,3 +405,23 @@ func TestANestedSessionTakesTheRunsBillingBasis(t *testing.T) {
 		})
 	}
 }
+
+// TestAConfigDirectoryNamedLikeAPatternIsReadAsAPath reads the same requests,
+// the subagent's and a nested session's included, wherever the config
+// directory stands.
+func TestAConfigDirectoryNamedLikeAPatternIsReadAsAPath(t *testing.T) {
+	for _, name := range []string{"plain", "work[1]", "a*b", `back\slash`, "why?"} {
+		t.Run(name, func(t *testing.T) {
+			config, project := agentTree(t)
+			nestedAt(inside, inside.Add(time.Second)).write(t, filepath.Join(project, nestedSession+".jsonl"))
+			moved := filepath.Join(t.TempDir(), name)
+			if err := os.Rename(config, moved); err != nil {
+				t.Fatal(err)
+			}
+			report := finishTree(t, moved)
+			if report.CostSource != SourceSessionFile || len(report.Requests) != 4 || len(report.Nested) != 1 {
+				t.Errorf("read from %s: %d requests and %d nested sessions, want 4 from the session files and 1", report.CostSource, len(report.Requests), len(report.Nested))
+			}
+		})
+	}
+}

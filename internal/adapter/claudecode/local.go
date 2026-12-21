@@ -62,7 +62,7 @@ func ReadLocalSessions(configDir string, roots []string) (LocalSessions, error) 
 		if !entry.IsDir() || !projectOf(entry.Name(), roots) {
 			continue
 		}
-		files, err := filepath.Glob(filepath.Join(projects, entry.Name(), "*.jsonl"))
+		files, err := globUnder(filepath.Join(projects, entry.Name()), "*.jsonl")
 		if err != nil {
 			return LocalSessions{}, err
 		}
