@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Costroid/costroid/internal/agenttest"
 	"github.com/Costroid/costroid/internal/catalog"
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/gateway"
 	"github.com/Costroid/costroid/internal/oidc"
@@ -49,17 +51,22 @@ const (
 
 var testNow = time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC)
 
-// TestMain runs the test binary as a customer pack's child when serve's
-// runner starts it as one, and records otherwise, as costroid's main does,
-// that this executable hands such a child to the pack. That child runs under
-// the tests' bound of time in place of the product's, so no test meets it on
-// a slow runner.
+// TestMain runs the test binary as serve, under the signal handling every
+// command shares, when a test starts it so. It runs it as a customer pack's
+// child when serve's runner starts it as one, and records otherwise, as
+// costroid's main does, that this executable hands such a child to the pack.
+// That child runs under the tests' bound of time in place of the product's,
+// so no test meets it on a slow runner. The agents' stubs stand first on PATH,
+// since a test here starts a process.
 func TestMain(m *testing.M) {
+	if os.Getenv(servesMain) != "" {
+		os.Exit(cli.Main(func(ctx context.Context) int { return Main(ctx, os.Args[1:], os.Stdout, os.Stderr) }))
+	}
 	if code, child := policy.PackChild(); child {
 		os.Exit(code)
 	}
 	policy.WidenPackTimeForTests()
-	os.Exit(storetest.Main(m))
+	os.Exit(agenttest.Main(func() int { return storetest.Main(m) }))
 }
 
 func tenantID(t testing.TB, text string) store.TenantID {

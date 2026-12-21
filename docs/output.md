@@ -182,4 +182,4 @@ A run of Claude Code leaves one more file that no line names: `costroid-run.lock
 
 Ctrl-C ends a command, and Costroid exits 130. `costroid run` first stops the agent and every process it started: it sends them SIGTERM, and SIGKILL 5 seconds later to any that is left. It then writes the rows of what the agent spent, and exits 130. `costroid serve` stops as it does on SIGTERM: it finishes the requests it holds, and exits 0.
 
-SIGTERM ends a command too, and so does SIGHUP, which a terminal or an SSH session sends when it closes. `costroid run` stops the agent in the same way and writes the rows. Costroid started under `nohup` ignores SIGHUP and runs on.
+SIGTERM ends a command too, and so does SIGHUP, which a terminal or an SSH session sends when it closes. `costroid run` stops the agent in the same way and writes the rows. `costroid serve` finishes the requests it holds and exits 0. Costroid started under `nohup` ignores SIGHUP and runs on.
