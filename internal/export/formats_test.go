@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/Costroid/costroid/internal/focus"
 )
 
 // focus11Spec and focus12Spec are the Column IDs of FOCUS 1.1 and 1.2, one
@@ -421,6 +423,35 @@ func sourceRows(lines []map[string]any) map[string]map[string]any {
 		rows[fields["x_CostroidRowId"].(string)] = fields
 	}
 	return rows
+}
+
+// TestOnlyFocusCSVHoldsTheRequestKey tells the two files that state FOCUS 1.5's
+// columns apart by their headers, for a reader that takes off the apostrophes
+// focus-csv adds: focus-csv has x_CostroidRequestKey, and focus-1.5, which
+// adds none, does not, in either profile.
+func TestOnlyFocusCSVHoldsTheRequestKey(t *testing.T) {
+	for name, tc := range map[string]struct {
+		format Format
+		rows   string
+		file   string
+		want   bool
+	}{
+		"focus-csv":                 {FocusCSV, exampleRows, "", true},
+		"focus-1.5":                 {Focus15, exampleRows, "data/cost-and-usage.csv", false},
+		"focus-1.5, strict profile": {Focus15, exampleStrictRows, "data/cost-and-usage.csv", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			header, _ := parsedCSV(t, focus15File(t, write(t, tc.format, readFile(t, tc.rows)))[tc.file].Body)
+			for _, column := range []string{"x_CostroidRowId", "HostProviderName", "RequesterDetails"} {
+				if !slices.Contains(header, column) {
+					t.Errorf("the header lacks %s", column)
+				}
+			}
+			if got := slices.Contains(header, focus.ColumnRequestKey); got != tc.want {
+				t.Errorf("the header holds %s: %t, want %t", focus.ColumnRequestKey, got, tc.want)
+			}
+		})
+	}
 }
 
 // TestFocus15FillsTheTokenColumns holds the FOCUS 1.5 file to v1.5: its
