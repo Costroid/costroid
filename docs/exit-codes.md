@@ -6,15 +6,19 @@ Every `costroid` command ends in one of the ways below, and each way has one exi
 | ---- | --------------------- | ----------- |
 | 0 | It did its work, and a verdict is `success` or `neutral` | `costroid policy` on a run within its budget |
 | 1 | It did its work, and the answer is a failure | A `failure` verdict of `costroid policy`, a finding of `costroid lint` or `costroid validate`, a miss of `costroid reconcile`, a failed check of `costroid doctor` |
-| 2 | The command line is wrong | No command, a command or a subcommand that does not exist, a flag the command does not have, a flag that stands before the command or after an argument, a flag without its value, a value of the wrong form, a required flag or argument left out, an argument too many |
+| 2 | The command line is wrong | No command, a command or a subcommand that does not exist, a flag the command does not have, a flag that stands before the command or after an argument, a flag without its value, a value of the wrong form such as a `--repo` that is no OWNER/NAME or a `--budget-usd` of 0, a required flag or argument left out such as `--history` without `--baseline` where a rule reads a baseline, a flag the `costroid.yml` given cannot take such as `--pack` beside a file that names no pack, an argument too many |
 | 124 | `costroid run` stopped the agent at the cap | A run whose cost reached `--budget-usd` |
-| 125 | Costroid could not do its work | A file that is not there or cannot be read, a host or a service that did not answer, a directory that is no repository, a command that needs a CI job and has none, `costroid receipt` in one |
+| 125 | Costroid could not do its work | A file that is not there or cannot be read, a file in the way, such as the key `costroid gateway request` would write, a host or a service that did not answer, a directory that is no repository, a command that needs a CI job and has none, `costroid receipt` in one |
 
-A command that exits 2 or 125 says why on standard error. The first line opens with `costroid:` and says what is wrong. Where a line follows it, the last one says what to do next: it names a command, a file or a page of this documentation. [`troubleshooting.md`](troubleshooting.md) lists the lines.
+A command that exits 2 or 125 says why on standard error. `costroid` with no command prints its usage there and exits 2; `costroid help` prints the same usage on standard output and exits 0. Every other such command's first line opens with `costroid:` and says what is wrong. Where a line follows it, the last one says what to do next: it names a command, a file or a page of this documentation. [`troubleshooting.md`](troubleshooting.md) lists the lines.
 
 ## Ctrl-C is exit 130
 
 A command that Ctrl-C ends exits 130, whatever it was doing, as a shell reports a process that SIGINT ended. `costroid run` stops the agent first and writes the rows of what it spent, and `costroid serve` finishes its requests and exits 0. [`output.md`](output.md#ctrl-c) says more.
+
+## SIGTERM and SIGHUP end a command
+
+SIGTERM, which a supervisor sends, and SIGHUP, which a terminal or an SSH session sends when it closes, end a command as Ctrl-C does, and the command exits with its own code. `costroid run` stops the agent with SIGTERM, writes the rows of what it spent, and exits with the agent's code: 143 when the agent ended on that SIGTERM, as a shell reports a process SIGTERM ended. `costroid serve` finishes the requests it holds and exits 0. Costroid started under `nohup` ignores SIGHUP and runs on. [`output.md`](output.md#ctrl-c) says more.
 
 ## `costroid run` exits with the agent's own code
 

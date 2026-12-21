@@ -72,6 +72,18 @@ type resultTarget struct {
 // githubPath is an owner/name a remote's address ends with.
 var githubPath = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
 
+// repositoryFlag refuses a --repo the command line gives that names no
+// OWNER/NAME, before anything is read. GITHUB_REPOSITORY, the flag's
+// default, is a job's to state, and a wrong one is refused where it is read.
+func repositoryFlag(set *flag.FlagSet, value string) error {
+	given := false
+	set.Visit(func(f *flag.Flag) { given = given || f.Name == "repo" })
+	if given && !githubPath.MatchString(value) {
+		return fmt.Errorf("--repo is %q, and it takes OWNER/NAME, such as example/api", value)
+	}
+	return nil
+}
+
 // remoteRepository is the GitHub repository the remote of the working
 // directory's repository names, origin's or the only one's, with that
 // remote's name.
@@ -169,6 +181,9 @@ func resultCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 	}
 	if *number < 1 || set.NArg() > 0 {
 		return cli.Fail(stderr, cli.Mistaken("result", errResultArguments))
+	}
+	if err := repositoryFlag(set, *repository); err != nil {
+		return cli.Fail(stderr, cli.Mistaken("result", err))
 	}
 	posted, err := resultTarget{repository: *repository, said: stderr}.newest(ctx, *number)
 	if errors.Is(err, history.ErrNoCheck) {

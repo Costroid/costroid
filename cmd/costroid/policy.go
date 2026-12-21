@@ -85,6 +85,9 @@ func policyCommand(ctx context.Context, args []string, std stdio) int {
 	if err := flags.besideRecording(); err != nil {
 		return cli.Fail(stderr, cli.Mistaken("policy", err))
 	}
+	if err := flags.besideConfig(); err != nil {
+		return cli.Fail(stderr, cli.Mistaken("policy", err))
+	}
 	verdict, runs, recording, err := offlineCheck(ctx, flags)
 	if err != nil {
 		return cli.Fail(stderr, cli.Without("policy", cli.File(err)))
@@ -127,6 +130,33 @@ func (f policyFlags) heldToConfig() rowsFile {
 	rows := f.rows
 	rows.priced = held
 	return rows
+}
+
+// besideConfig refuses a flag the costroid.yml given cannot take: --history
+// without --baseline beside a rule that reads a baseline, and --pack beside a
+// file that names no policy pack. Each is a wrong command line, found before
+// the rows are judged. A file that is not there or cannot be read is left to
+// the reading that says why.
+func (f policyFlags) besideConfig() error {
+	if f.history == "" && f.pack == "" {
+		return nil
+	}
+	config := policy.ConfigFromFile(f.config)
+	if config.Unread != nil || !config.Found {
+		return nil
+	}
+	if f.history != "" && f.baseline == "" && readsBaseline(config) {
+		return errHistoryIsNoBaseline
+	}
+	if f.pack != "" && config.PackPath() == "" {
+		return errPackNamesNone(f.config)
+	}
+	return nil
+}
+
+// errPackNamesNone refuses --pack beside a costroid.yml that names no pack.
+func errPackNamesNone(config string) error {
+	return fmt.Errorf("--pack names a policy pack, and %s names none in %s", config, policy.PackKey)
 }
 
 // besideRecording refuses --history and --baseline beside the demo's recorded
@@ -205,7 +235,7 @@ func offlinePack(flags policyFlags, config policy.ConfigFile) (policy.Pack, erro
 	path := config.PackPath()
 	switch {
 	case flags.pack != "" && path == "":
-		return policy.Pack{}, fmt.Errorf("--pack names a policy pack, and %s names none in %s", flags.config, policy.PackKey)
+		return policy.Pack{}, errPackNamesNone(flags.config)
 	case path == "":
 		return policy.Pack{}, nil
 	case flags.pack != "":

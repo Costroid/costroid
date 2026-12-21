@@ -91,6 +91,9 @@ func mcpCommand(ctx context.Context, args []string, std stdio) int {
 	if set.NArg() > 0 {
 		return cli.Fail(std.stderr, cli.Mistaken("mcp", errMCPArguments))
 	}
+	if err := repositoryFlag(set, *repository); err != nil {
+		return cli.Fail(std.stderr, cli.Mistaken("mcp", err))
+	}
 	root, err := workingRoot()
 	if err != nil {
 		return cli.Fail(std.stderr, err)

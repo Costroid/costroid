@@ -134,7 +134,11 @@ func TestCustomerPackFromBase(t *testing.T) {
 		if code != exitRejected || !strings.Contains(stdout, "- base_rule failed with on_every_run\n") || !strings.HasPrefix(lastLine(stdout), "Pack rule failed (base_rule): ") {
 			t.Errorf("exit %d: %s%s", code, stdout, stderr)
 		}
-		if code, _, stderr := execute(t, "policy", "--rows", realRows, "--config", filepath.Join(directory, "none.yml"), "--pack", pack); code != exitFailure || !strings.Contains(stderr, "--pack names a policy pack, and") {
+		none := filepath.Join(directory, "none.yml")
+		if err := os.WriteFile(none, []byte(overBudget), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, _, stderr := execute(t, "policy", "--rows", realRows, "--config", none, "--pack", pack); code != exitUsage || !strings.Contains(stderr, "--pack names a policy pack, and") {
 			t.Errorf("a --pack beside a costroid.yml that names none: exit %d, %s", code, stderr)
 		}
 	})
