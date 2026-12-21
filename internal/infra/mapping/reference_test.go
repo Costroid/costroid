@@ -453,6 +453,68 @@ func TestWhereEndingReachesThePart(t *testing.T) {
 	}
 }
 
+// TestAPartOnlyWhenTheUsageFileStatesIt gives a part its quantity, with a
+// fraction, when the usage file states the key, and no part when it does
+// not.
+func TestAPartOnlyWhenTheUsageFileStatesIt(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `when: usage_stated("hours")`, `quantity: usage("hours")`)
+	half := decimal.MustParse("2.5")
+	for _, stated := range []bool{true, false} {
+		parts, err := m.Evaluate(Input{After: object(t, `{}`, `{}`), MonthHours: 744, Usage: func(string) (Value, bool) {
+			return Value{Number: &half, From: "example_disk"}, stated
+		}})
+		switch {
+		case err != nil:
+			t.Fatal(err)
+		case !stated && len(parts) != 0:
+			t.Errorf("a key no one stated: %+v", parts)
+		case stated && (len(parts) != 1 || parts[0].Quantity.String() != "2.5" || parts[0].Quality != AssumedUsage || len(parts[0].Reasons) != 1):
+			t.Errorf("a key the file states: %+v", parts)
+		}
+	}
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `when: usage_stated("nope")`, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), "the file declares no usage key nope") {
+		t.Errorf("a key the file does not declare: %v", err)
+	}
+}
+
+// TestTiersSplitAQuantity prices each tier's share of a quantity at that
+// tier, exactly at its bounds and with a fraction. A quantity not known
+// has the component's own part alone.
+func TestTiersSplitAQuantity(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: usage("hours")`, `tier_minimum: "0"`, `tiers: [{from: "10", name: next}, {from: "30", name: rest}]`)
+	for hours, want := range map[string]string{
+		"0":    "disk from 0: 0",
+		"10":   "disk from 0: 10",
+		"10.5": "disk from 0: 10, next from 10: 0.5",
+		"30":   "disk from 0: 10, next from 10: 20",
+		"42.5": "disk from 0: 10, next from 10: 20, rest from 30: 12.5",
+		"":     "disk from 0: not set",
+	} {
+		in := Input{After: object(t, `{}`, `{}`), MonthHours: 744, Usage: func(string) (Value, bool) {
+			if hours == "" {
+				return Value{}, false
+			}
+			n := decimal.MustParse(hours)
+			return Value{Number: &n, From: "example_disk"}, true
+		}}
+		parts, err := m.Evaluate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, part := range parts {
+			quantity := part.Quantity.String()
+			if part.NotSet != "" {
+				quantity = "not set"
+			}
+			got = append(got, part.Component+" from "+part.TierMinimum+": "+quantity)
+		}
+		if strings.Join(got, ", ") != want {
+			t.Errorf("%q hours: %q, want %q", hours, got, want)
+		}
+	}
+}
+
 // TestATierMinimumGoesWithThePart carries the tier a component names to
 // the part, for the estimate's query; a component that names none asks for
 // no tier.
