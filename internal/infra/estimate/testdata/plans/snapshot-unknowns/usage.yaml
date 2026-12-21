@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_ebs_snapshot.outpost:
+    storage_gb: 10
+  aws_ebs_snapshot_copy.abroad:
+    storage_gb: 80
+  aws_ebs_snapshot.later:
+    storage_gb: 20

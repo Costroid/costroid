@@ -352,6 +352,59 @@
         "vpc_id": "string"
       }
     },
+    "aws_ebs_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "data_encryption_key_id": "string",
+        "description": "string",
+        "encrypted": "bool",
+        "id": "string",
+        "kms_key_id": "string",
+        "outpost_arn": "string",
+        "owner_alias": "string",
+        "owner_id": "string",
+        "permanent_restore": "bool",
+        "region": "string",
+        "storage_tier": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "temporary_restore_days": "number",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "volume_id": "string",
+        "volume_size": "number"
+      }
+    },
+    "aws_ebs_snapshot_copy": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "completion_duration_minutes": "number",
+        "data_encryption_key_id": "string",
+        "description": "string",
+        "encrypted": "bool",
+        "id": "string",
+        "kms_key_id": "string",
+        "outpost_arn": "string",
+        "owner_alias": "string",
+        "owner_id": "string",
+        "permanent_restore": "bool",
+        "region": "string",
+        "source_region": "string",
+        "source_snapshot_id": "string",
+        "storage_tier": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "temporary_restore_days": "number",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "volume_id": "string",
+        "volume_size": "number"
+      }
+    },
     "aws_ebs_volume": {
       "schema_version": 0,
       "paths": {

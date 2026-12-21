@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 3.2
+aws_ebs_snapshot.archived
+  unsupported: archive storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.011 per unit GB-Months; archive retrieval: archive_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB
+  left out archive storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.011 per unit GB-Months
+  left out archive retrieval: archive_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB
+aws_ebs_snapshot.later
+  unsupported: storage: storage_tier is not known until apply, and the mapping gives no default; archive storage: storage_tier is not known until apply, and the mapping gives no default; archive retrieval: storage_tier is not known until apply, and the mapping gives no default
+  left out storage: storage_tier is not known until apply, and the mapping gives no default
+  left out archive storage: storage_tier is not known until apply, and the mapping gives no default
+  left out archive retrieval: storage_tier is not known until apply, and the mapping gives no default
+aws_ebs_snapshot.outpost
+  unsupported: snapshot on an outpost: A snapshot kept on an Outpost is billed at a price of its own, which is not priced yet
+  left out snapshot on an outpost: A snapshot kept on an Outpost is billed at a price of its own, which is not priced yet.
+aws_ebs_snapshot_copy.abroad
+  after storage: 80 GB-Months x 0.04 USD = 3.2 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 80, from the usage file's aws_ebs_snapshot_copy.abroad
+  left out timed copy: A copy that must complete within a set time is billed for each GB copied, at a price that depends on the time and size, which is not priced yet.
+  left out data transfer: A copy from another Region pays for the data transferred between the two, which depends on the size of the snapshot and is not priced yet.
+terraform_data.tier
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

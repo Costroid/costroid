@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 8
+aws_ebs_snapshot.data
+  unsupported: storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+aws_ebs_volume.data
+  after storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

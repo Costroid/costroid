@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 19.14
+aws_ebs_snapshot.daily
+  after storage: 12.5 GB-Months x 0.04 USD = 0.5 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 12.5, from the usage file's aws_ebs_snapshot.daily
+aws_ebs_snapshot.yearly
+  after archive storage: 400 GB-Months x 0.011 USD = 4.4 USD, EUC1SKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 400, from the usage file's aws_ebs_snapshot.yearly
+  after archive retrieval: 50 GB x 0.025 USD = 1.25 USD, EUC1SKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_retrieval_gb is 50, from the usage file's aws_ebs_snapshot.yearly
+aws_ebs_snapshot_copy.nearby
+  after storage: 300 GB-Months x 0.04 USD = 12 USD, EUC1SKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_ebs_snapshot_copy.nearby
+aws_ebs_snapshot_copy.yearly
+  after archive storage: 90 GB-Months x 0.011 USD = 0.99 USD, EUC1SKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 90, from the usage file's aws_ebs_snapshot_copy.yearly
+  left out archive retrieval: archive_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB
