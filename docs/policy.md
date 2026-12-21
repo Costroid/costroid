@@ -75,6 +75,8 @@ policy:
 
 ## The infrastructure budget
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 `infrastructure_budget` holds the estimates a workflow adds beside the agent's rows, as [`docs/infrastructure.md`](infrastructure.md) shows, to an amount a month. The setting states the amount and its currency together, because an estimate's currency is whatever its estimator or the workflow stated:
 
 ```yaml

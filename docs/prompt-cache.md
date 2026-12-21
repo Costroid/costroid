@@ -1,5 +1,7 @@
 # Read the prompt-cache figures
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 A coding agent sends most of its context again on every request. A provider that caches prompts bills the part it has seen before at a lower price, and bills writing it to the cache at a higher one. The comment states two figures for each model a run used, so you can see whether the cache paid for itself.
 
 ## The two figures

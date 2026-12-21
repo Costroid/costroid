@@ -2,6 +2,8 @@
 
 One page per task, in the order a team meets them.
 
+The pages follow `main`. A part marked as on `main` is not in the release the recipes pin yet: it needs a build of `main` until the next release.
+
 ## Try it
 
 - [`comment-example.md`](comment-example.md): the comment a pull request gets, as `costroid demo --markdown` prints it.
@@ -38,11 +40,11 @@ One page per task, in the order a team meets them.
 
 - [`bases.md`](bases.md): what Measured, List-equivalent and Billed promise.
 - [`catalog.md`](catalog.md): where each price comes from, and the day it was read.
-- [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine.
+- [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine. In no release yet: this is on `main`, after 1.0.0-alpha.48.
 - [`accuracy.md`](accuracy.md): Costroid's figures beside the provider's reports, one UTC day at a time.
-- [`prompt-cache.md`](prompt-cache.md): how well a run's prompt cache worked, and what it saved.
+- [`prompt-cache.md`](prompt-cache.md): how well a run's prompt cache worked, and what it saved. In no release yet: this is on `main`, after 1.0.0-alpha.48.
 - [`agents.md`](agents.md): read a run's result object from an agent or a script.
-- [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack.
+- [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack. In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 ## Export
 

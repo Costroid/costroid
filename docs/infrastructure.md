@@ -6,6 +6,8 @@ Costroid can also make the estimate itself. `costroid infra estimate` prices a T
 
 ## Estimate a Terraform plan
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 ```sh
 terraform plan -out=plan.bin
 terraform show -json plan.bin > plan.json
@@ -376,6 +378,8 @@ Write the cost the resources will have. The row contract holds no negative amoun
 
 ## An HCP Terraform cost estimate
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 HCP Terraform and Terraform Enterprise estimate the monthly cost of a run's plan when cost estimation is turned on for the organization, as HashiCorp's [cost estimation overview](https://developer.hashicorp.com/terraform/cloud-docs/cost-estimation) describes. `costroid ingest-run --from hcp-terraform=FILE` adds that estimate as one row, from the answer an earlier step of your workflow saved.
 
 ```sh
@@ -478,8 +482,8 @@ On GitHub Actions, give the file to the action's `run` or `read` step, which add
 | Input                     | What it does                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------- |
 | `infrastructure-file`     | The file an earlier step of the job wrote. Empty reads none                                        |
-| `infrastructure-format`   | `focus`, the default, for a FOCUS cost file, or `hcp-terraform` for an HCP Terraform cost estimate |
-| `infrastructure-currency` | `--currency`, required with `hcp-terraform` and refused with `focus`                               |
+| `infrastructure-format`   | `focus`, the default, for a FOCUS cost file, or `hcp-terraform` for an HCP Terraform cost estimate. In no release yet: this is on `main`, after 1.0.0-alpha.48. |
+| `infrastructure-currency` | `--currency`, required with `hcp-terraform` and refused with `focus`. In no release yet: this is on `main`, after 1.0.0-alpha.48. |
 | `infrastructure-source`   | `--source`: what the estimate came from. Empty names it after the format: `infrastructure` or `hcp-terraform` |
 | `infrastructure-optional` | `true` is `--optional`. `false`, the default, fails the step when the file is not there            |
 
@@ -499,6 +503,8 @@ For an HCP Terraform estimate, the step that saves it comes before the action's 
 The step needs no permission the agent's job does not hold. [`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) runs an estimator before `claude-code-action` and gives the `read` step its file. The report job does not change. `costroid lint-recipes` and `costroid lint` name an estimate input that does nothing or fails its step under `infrastructure-file`.
 
 ## Price a plan in the action
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 On GitHub Actions, name the plan your job saved, and the action prices it:
 

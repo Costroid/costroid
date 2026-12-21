@@ -276,6 +276,8 @@ On GitLab CI, `costroid merged` sends nothing and exits 125: it reads the pull r
 
 #### Closures and sweeps
 
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
 A merge fact says a pull request ended in a merge. A closure says one ended without: this pull request of this repository closed at this instant, and did not merge. With both, the platform can tell what share of the pull requests that ended in a span merged, and what the others cost. By [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure), after the merge facts, `costroid merged` sends a closure by `PUT /closures/{closure_id}` for each pull request that closed without a merge:
 
 ```json
