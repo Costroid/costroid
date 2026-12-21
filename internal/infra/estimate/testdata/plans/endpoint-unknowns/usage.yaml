@@ -1,0 +1,5 @@
+version: 1
+resources:
+  aws_vpc_endpoint.told:
+    availability_zones: 2
+    data_processed_gb: 10

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 29.136
+aws_subnet.istanbul
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_vpc_endpoint.abroad
+  after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+  left out data transfer between regions: The endpoint names the Region of its service, and an endpoint for a service in another Region pays for the data transferred between the two, which is not priced yet.
+aws_vpc_endpoint.database
+  unsupported: resource endpoint: An endpoint for a resource is billed by the hour for each resource it reaches and by the GB, at prices that depend on the kind of resource, which the plan does not state
+  left out resource endpoint: An endpoint for a resource is billed by the hour for each resource it reaches and by the GB, at prices that depend on the kind of resource, which the plan does not state.
+aws_vpc_endpoint.istanbul
+  unsupported: endpoint hours: the prices of AmazonVPC in eu-central-1-ist-1 state no usageType VpcEndpoint-Hours, so the price list sells no such part there; data processed: the prices of AmazonVPC in eu-central-1-ist-1 state no usageType VpcEndpoint-Bytes, so the price list sells no such part there
+  left out endpoint hours: the prices of AmazonVPC in eu-central-1-ist-1 state no usageType VpcEndpoint-Hours, so the price list sells no such part there
+  left out data processed: the prices of AmazonVPC in eu-central-1-ist-1 state no usageType VpcEndpoint-Bytes, so the price list sells no such part there
+aws_vpc_endpoint.network
+  unsupported: service network endpoint: An endpoint for a VPC Lattice service network is billed through the network and the resources it reaches, which are not priced yet
+  left out service network endpoint: An endpoint for a VPC Lattice service network is billed through the network and the resources it reaches, which are not priced yet.
+aws_vpc_endpoint.not_told
+  unsupported: endpoint hours: availability_zones is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit Hours; data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+  left out endpoint hours: availability_zones is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit Hours
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+aws_vpc_endpoint.told
+  after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, availability_zones is 2, from the usage file's aws_vpc_endpoint.told
+  after data processed: 10 GB x 0.012 USD = 0.12 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, data_processed_gb is 10, from the usage file's aws_vpc_endpoint.told
+terraform_data.subnets
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

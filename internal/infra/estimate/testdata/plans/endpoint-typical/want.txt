@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 44300.68
+aws_subnet.app["a"]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.app["b"]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_subnet.app["c"]
+  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+aws_vpc_endpoint.ecr["ecr.api"]
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 2 GB x 0.012 USD = 0.024 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 2, from the usage file's aws_vpc_endpoint.ecr["ecr.api"]
+aws_vpc_endpoint.ecr["ecr.dkr"]
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 340.5 GB x 0.012 USD = 4.086 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 340.5, from the usage file's aws_vpc_endpoint.ecr["ecr.dkr"]
+aws_vpc_endpoint.inspect
+  after gateway load balancer endpoint hours: 744 Hours x 0.014 USD = 10.416 USD, VPCSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gateway load balancer endpoint data: 900 GB x 0.0045 USD = 4.05 USD, VPCSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 900, from the usage file's aws_vpc_endpoint.inspect
+aws_vpc_endpoint.kinesis
+  after endpoint hours: 744 Hours x 0.013 USD = 9.672 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 1048576 GB x 0.012 USD = 12582.912 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
+  after data processed next 4 pb: 4194304 GB x 0.007 USD = 29360.128 USD, VPCSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis
+  after data processed over 5 pb: 757120 GB x 0.003 USD = 2271.36 USD, VPCSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_vpc_endpoint.kinesis

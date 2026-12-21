@@ -1556,6 +1556,49 @@
         "timeouts.delete": "string",
         "vpc_id": "string"
       }
+    },
+    "aws_vpc_endpoint": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "auto_accept": "bool",
+        "cidr_blocks": "list",
+        "dns_entry": "list",
+        "dns_options": "list",
+        "dns_options[].dns_record_ip_type": "string",
+        "dns_options[].private_dns_only_for_inbound_resolver_endpoint": "bool",
+        "dns_options[].private_dns_preference": "string",
+        "dns_options[].private_dns_specified_domains": "list",
+        "id": "string",
+        "ip_address_type": "string",
+        "network_interface_ids": "list",
+        "owner_id": "string",
+        "policy": "string",
+        "prefix_list_id": "string",
+        "private_dns_enabled": "bool",
+        "region": "string",
+        "requester_managed": "bool",
+        "resource_configuration_arn": "string",
+        "route_table_ids": "list",
+        "security_group_ids": "list",
+        "service_name": "string",
+        "service_network_arn": "string",
+        "service_region": "string",
+        "state": "string",
+        "subnet_configuration": "list",
+        "subnet_configuration[].ipv4": "string",
+        "subnet_configuration[].ipv6": "string",
+        "subnet_configuration[].subnet_id": "string",
+        "subnet_ids": "list",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "vpc_endpoint_type": "string",
+        "vpc_id": "string"
+      }
     }
   }
 }
