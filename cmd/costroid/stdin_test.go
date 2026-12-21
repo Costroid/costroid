@@ -241,7 +241,7 @@ func TestFollowUpHoldsStandardInputToItsCap(t *testing.T) {
 // TestTheMCPServerReadsNoRowsFromItsOwnStandardInput holds the policy tool to
 // a file: the server's standard input carries the session.
 func TestTheMCPServerReadsNoRowsFromItsOwnStandardInput(t *testing.T) {
-	_, err := policyAnswer(context.Background(), mcpserver.PolicyRequest{Rows: standardInput})
+	_, err := policyAnswer(context.Background(), string(filepath.Separator), mcpserver.PolicyRequest{Rows: standardInput})
 	if err == nil || !strings.Contains(err.Error(), "rows names a file") {
 		t.Errorf("the policy tool on a dash: %v", err)
 	}

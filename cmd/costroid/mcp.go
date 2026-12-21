@@ -4,8 +4,12 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/Costroid/costroid/internal/cli"
@@ -52,7 +56,10 @@ names, or the only remote. ledger_pull sends COSTROID_LEDGER_TOKEN, an ingest
 key or a CI job's OIDC token, as its bearer, and asks for
 github.com/OWNER/NAME unless the agent names another repository. --ledger must
 be https, or http on a loopback address. The agent names a pull request and
-never a host, so no token goes anywhere the command line did not name.`)}},
+never a host, so no token goes anywhere the command line did not name.
+policy_check reads files inside the repository mcp was started in, or inside
+its directory outside a repository: a rows file, a costroid.yml or a policy
+pack anywhere else is refused, through a symbolic link too.`)}},
 		{Heading: "In Claude Code", Body: []cli.Block{
 			cli.Text("To add it to Claude Code:"),
 			cli.Lines{"claude mcp add costroid -- costroid mcp"},
@@ -84,11 +91,17 @@ func mcpCommand(ctx context.Context, args []string, std stdio) int {
 	if set.NArg() > 0 {
 		return cli.Fail(std.stderr, cli.Mistaken("mcp", errMCPArguments))
 	}
+	root, err := workingRoot()
+	if err != nil {
+		return cli.Fail(std.stderr, err)
+	}
 	options := mcpserver.Options{
 		Version: version,
 		Getenv:  os.Getenv,
 		Result:  resultTarget{repository: *repository}.newest,
-		Policy:  policyAnswer,
+		Policy: func(ctx context.Context, request mcpserver.PolicyRequest) (policy.Verdict, error) {
+			return policyAnswer(ctx, root, request)
+		},
 	}
 	if *ledgerURL != "" {
 		ledger, err := mcpserver.NewLedger(*ledgerURL, os.Getenv(ledgerTokenVariable), ledgerRepository(*repository))
@@ -97,7 +110,7 @@ func mcpCommand(ctx context.Context, args []string, std stdio) int {
 		}
 		options.Ledger = ledger
 	}
-	err := mcpserver.Serve(ctx, options, std.stdin, std.stdout)
+	err = mcpserver.Serve(ctx, options, std.stdin, std.stdout)
 	if err != nil && !errors.Is(err, context.Canceled) {
 		return cli.Fail(std.stderr, err)
 	}
@@ -112,9 +125,51 @@ func ledgerRepository(repository string) string {
 	return "github.com/" + strings.ToLower(repository)
 }
 
+// workingRoot is the root of the git working tree the current directory is
+// in, or the current directory outside one, with every symbolic link
+// resolved: the directory policy_check reads files inside.
+func workingRoot() (string, error) {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "", fmt.Errorf("read the current directory: %w", err)
+	}
+	command := exec.Command("git", "rev-parse", "--show-toplevel")
+	command.Dir = dir
+	if output, err := command.Output(); err == nil {
+		dir = strings.TrimSpace(string(output))
+	}
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", fmt.Errorf("read the repository's root: %w", err)
+	}
+	return root, nil
+}
+
+// inside refuses a path whose file, once every symbolic link is resolved,
+// is outside root. A file that does not exist is judged by its directory, so
+// the reading that follows can say it does not exist.
+func inside(root, what, path string) error {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("read the path %s names: %w", what, err)
+	}
+	resolved, err := filepath.EvalSymlinks(absolute)
+	if errors.Is(err, fs.ErrNotExist) {
+		resolved, err = filepath.EvalSymlinks(filepath.Dir(absolute))
+		resolved = filepath.Join(resolved, filepath.Base(absolute))
+	}
+	if err != nil {
+		return fmt.Errorf("read the path %s names: %w", what, err)
+	}
+	if relative, err := filepath.Rel(root, resolved); err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("policy_check reads files inside %s, and %s names %s, which is outside it", root, what, path)
+	}
+	return nil
+}
+
 // policyAnswer gives the verdict costroid policy gives, by reading the same
-// flags through the same parser.
-func policyAnswer(ctx context.Context, request mcpserver.PolicyRequest) (policy.Verdict, error) {
+// flags through the same parser. It reads no file outside root.
+func policyAnswer(ctx context.Context, root string, request mcpserver.PolicyRequest) (policy.Verdict, error) {
 	args := []string{"--rows", request.Rows}
 	for _, option := range []struct{ name, value string }{
 		{"--config", request.Config},
@@ -132,6 +187,18 @@ func policyAnswer(ctx context.Context, request mcpserver.PolicyRequest) (policy.
 	// The server's standard input carries the protocol, so it holds no rows.
 	if flags.rows.onStandardInput() {
 		return policy.Verdict{}, errors.New("rows names a file: standard input carries the MCP session")
+	}
+	if err := inside(root, "rows", flags.rows.path); err != nil {
+		return policy.Verdict{}, err
+	}
+	if err := inside(root, "config", flags.config); err != nil {
+		return policy.Verdict{}, err
+	}
+	if pack := policy.ConfigFromFile(flags.config).PackPath(); pack != "" {
+		path := filepath.Join(filepath.Dir(flags.config), filepath.FromSlash(pack))
+		if err := inside(root, "policy_pack in "+flags.config, path); err != nil {
+			return policy.Verdict{}, err
+		}
 	}
 	flags.rows = flags.heldToConfig()
 	return offlineVerdict(ctx, flags)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -178,8 +179,22 @@ func TestMCPHelpNamesTheRepositoryResultReads(t *testing.T) {
 	}
 }
 
+// inRepository makes a git repository the working directory, as costroid
+// mcp is started in one, and copies the run's rows into it: policy_check
+// reads files inside that repository alone. It returns the root and the
+// rows file's path.
+func inRepository(t *testing.T) (root, rows string) {
+	t.Helper()
+	root = gitRepository(t)
+	t.Chdir(root)
+	rows = filepath.Join(root, "rows.jsonl")
+	writeFile(t, rows, string(readFile(t, filepath.Join(sourceDir, realRows))))
+	return root, rows
+}
+
 func TestPolicyCheckMatchesPolicyCommand(t *testing.T) {
 	const at = "2026-11-06T00:00:00Z"
+	root, repositoryRows := inRepository(t)
 	for name, test := range map[string]struct {
 		config, added, conclusion string
 	}{
@@ -191,10 +206,15 @@ func TestPolicyCheckMatchesPolicyCommand(t *testing.T) {
 		"a rows file that does not read": {overBudget, "", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
-			config := writeBaseConfig(t, test.config)
-			rows := realRows
+			dir, err := os.MkdirTemp(root, "base-")
+			if err != nil {
+				t.Fatal(err)
+			}
+			config := filepath.Join(dir, "base.yml")
+			writeFile(t, config, test.config)
+			rows := repositoryRows
 			if test.conclusion == "" {
-				rows = filepath.Join(t.TempDir(), "absent.jsonl")
+				rows = filepath.Join(root, "absent.jsonl")
 			}
 			args := []string{"policy", "--rows", rows, "--config", config, "--at", at, "--json"}
 			arguments := map[string]any{"rows": rows, "config": config, "at": at}
@@ -327,12 +347,14 @@ func TestAmountsAreDecimalStrings(t *testing.T) {
 	}
 	t.Setenv(status.FileVariable, statusPath)
 	t.Setenv(ledgerTokenVariable, ledgerKey)
+	root, rows := inRepository(t)
 	session := serveMCP(t, "--ledger", serveLedger(t))
-	config := writeBaseConfig(t, "policy:\n  run_budget_usd: \"0.001\"\n  max_run_cost_usd: \"1\"\n")
+	config := filepath.Join(root, "base.yml")
+	writeFile(t, config, "policy:\n  run_budget_usd: \"0.001\"\n  max_run_cost_usd: \"1\"\n")
 	for tool, arguments := range map[string]map[string]any{
 		mcpserver.RunStatus:   {},
 		mcpserver.PullResult:  {"pull_request": 7},
-		mcpserver.PolicyCheck: {"rows": realRows, "config": config},
+		mcpserver.PolicyCheck: {"rows": rows, "config": config},
 		mcpserver.LedgerPull:  {"pull_request": 7},
 	} {
 		decoder := json.NewDecoder(strings.NewReader(callText(t, session, tool, arguments)))
@@ -344,5 +366,62 @@ func TestAmountsAreDecimalStrings(t *testing.T) {
 		if found := checkAmounts(t, tool, answer); found == 0 {
 			t.Errorf("%s answered no amount, so the test proves nothing about it", tool)
 		}
+	}
+}
+
+// TestPolicyCheckReadsNoFileOutsideTheRepository names a rows file, a
+// costroid.yml and a policy pack outside the repository costroid mcp was
+// started in: by an absolute path, by a relative one that climbs out, and
+// through a symbolic link inside the repository. Each is refused, and the
+// answer names the file and no part of it. The same rows inside are answered.
+func TestPolicyCheckReadsNoFileOutsideTheRepository(t *testing.T) {
+	root, rows := inRepository(t)
+	outside := t.TempDir()
+	outsideRows := filepath.Join(outside, "rows.jsonl")
+	writeFile(t, outsideRows, string(readFile(t, rows)))
+	outsideConfig := filepath.Join(outside, "costroid.yml")
+	writeFile(t, outsideConfig, overBudget)
+	writeFile(t, filepath.Join(outside, "pack", "policy.rego"), "package costroid\n")
+	climbing, err := filepath.Rel(root, outsideRows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	linkedRows := filepath.Join(root, "linked.jsonl")
+	if err := os.Symlink(outsideRows, linkedRows); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "pack"), filepath.Join(root, ".costroid")); err != nil {
+		t.Fatal(err)
+	}
+	packConfig := filepath.Join(root, "costroid.yml")
+	writeFile(t, packConfig, overBudget+"policy_pack: .costroid/policy.rego\n")
+	session := serveMCP(t)
+	for name, test := range map[string]struct{ rows, config, names string }{
+		"rows by an absolute path":           {outsideRows, "", outsideRows},
+		"rows by a relative path":            {climbing, "", climbing},
+		"rows through a link":                {linkedRows, "", linkedRows},
+		"a costroid.yml outside":             {rows, outsideConfig, outsideConfig},
+		"a policy pack through a link":       {rows, packConfig, ".costroid/policy.rego"},
+		"a missing file by a relative climb": {filepath.Join(filepath.Dir(climbing), "absent.jsonl"), "", "absent.jsonl"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			arguments := map[string]any{"rows": test.rows}
+			if test.config != "" {
+				arguments["config"] = test.config
+			}
+			result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: mcpserver.PolicyCheck, Arguments: arguments})
+			if err != nil {
+				t.Fatal(err)
+			}
+			answer := result.Content[0].(*mcp.TextContent).Text
+			if !result.IsError || !strings.Contains(answer, "which is outside it") || !strings.Contains(answer, test.names) || strings.Contains(answer, "BilledCost") {
+				t.Errorf("policy_check answered %v: %s", result.IsError, answer)
+			}
+		})
+	}
+	writeFile(t, packConfig, overBudget)
+	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: mcpserver.PolicyCheck, Arguments: map[string]any{"rows": "rows.jsonl"}})
+	if err != nil || result.IsError {
+		t.Errorf("the rows inside the repository: %v %v", err, result.Content)
 	}
 }

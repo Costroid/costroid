@@ -190,12 +190,15 @@ func TestAReportInAJobRefusesTheDemosRecordedRun(t *testing.T) {
 // that says what the rows are, since the answer has no place to say so. The
 // same question about a run's rows is answered.
 func TestAVerdictWithNoLineBesideItRefusesTheDemosRecordedRun(t *testing.T) {
+	// The files are read from anywhere: what the test proves is the refusal
+	// of a recording, not where policy_check reads.
+	anywhere := string(filepath.Separator)
 	t.Chdir(t.TempDir())
-	_, err := policyAnswer(context.Background(), mcpserver.PolicyRequest{Rows: demoOut(t)})
+	_, err := policyAnswer(context.Background(), anywhere, mcpserver.PolicyRequest{Rows: demoOut(t)})
 	if err == nil || "costroid: "+err.Error()+"\n" != refusalAt(1) {
 		t.Errorf("the demo's recorded run: %v", err)
 	}
-	if _, err := policyAnswer(context.Background(), mcpserver.PolicyRequest{Rows: recordedRows}); err != nil {
+	if _, err := policyAnswer(context.Background(), anywhere, mcpserver.PolicyRequest{Rows: recordedRows}); err != nil {
 		t.Errorf("a run's rows: %v", err)
 	}
 }
