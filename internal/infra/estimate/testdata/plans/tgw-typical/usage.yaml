@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_ec2_transit_gateway_vpc_attachment.app["prod"]:
+    data_processed_gb: 1500.5
+  aws_ec2_transit_gateway_vpc_attachment.app["test"]:
+    data_processed_gb: 20

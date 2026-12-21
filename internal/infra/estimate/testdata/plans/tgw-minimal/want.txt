@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 52.08
+aws_ec2_transit_gateway.hub
+  priced elsewhere attachments: A transit gateway costs nothing by itself. Each attachment to it is billed by the hour and for the data it sends, and is priced on its own resource.
+aws_ec2_transit_gateway_vpc_attachment.app
+  after attachment hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB

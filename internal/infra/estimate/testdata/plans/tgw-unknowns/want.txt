@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 52.08
+aws_ec2_transit_gateway_vpc_attachment.shared
+  after attachment hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB
+aws_ec2_transit_gateway_vpc_attachment.virginia
+  unsupported: attachment hours: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Hours, so the price list sells no such part there; data processed: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Bytes, so the price list sells no such part there
+  left out attachment hours: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Hours, so the price list sells no such part there
+  left out data processed: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Bytes, so the price list sells no such part there
+terraform_data.vpc
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
