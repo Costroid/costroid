@@ -1,0 +1,115 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpc_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of the hours and the data of an interface endpoint and of a Gateway Load Balancer endpoint, and the quantity tiers from 1,048,576 and 5,242,880 GB
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVpcEndpoint.html
+    retrieved: 2026-12-21
+    for: an endpoint that states no type is a gateway one
+    quote: "Default: Gateway"
+  - url: https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html
+    retrieved: 2026-12-21
+    for: a gateway endpoint costs nothing
+    quote: "There is no additional charge for using gateway endpoints."
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-21
+    for: an interface endpoint is billed for each Availability Zone it is in
+    quote: "You will be billed for each hour that your VPC endpoint remains provisioned in each Availability Zone"
+  - url: https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html
+    retrieved: 2026-12-21
+    for: an endpoint takes one subnet a zone, so its subnets count its zones
+    quote: "You can't select multiple subnets from the same Availability Zone."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_CreateVpcEndpoint.html
+    retrieved: 2026-12-21
+    for: a Gateway Load Balancer endpoint is in one zone
+    quote: "For a Gateway Load Balancer endpoint, you can specify only one subnet."
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-21
+    for: the data an endpoint processes is billed by the GB
+    quote: "Data processing charges apply for each Gigabyte processed through the VPC endpoint"
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-21
+    for: the tiers count the data of all of an account's interface endpoints in a Region together
+    quote: "Below pricing tiers apply on the total data processed by all Interface Endpoints in an AWS Region"
+  - url: https://aws.amazon.com/privatelink/pricing/
+    retrieved: 2026-12-21
+    for: an endpoint for a service in another Region also pays for data transfer between the two
+    quote: "The Interface endpoint owner will be charged for each Gigabyte transferred inter-region"
+location: 'attr("vpc_endpoint_type", "Gateway") in ["Interface", "GatewayLoadBalancer"] ? location_of_subnets("subnet_ids", "subnet_configuration[].subnet_id") : region()'
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the endpoint processes in a month, in both directions.
+  availability_zones:
+    kind: number
+    unit: zones
+    description: The Availability Zones of an interface endpoint whose subnets the plan does not tell, each billed its own hours.
+not_priced:
+  - name: resource endpoint
+    when: attr("vpc_endpoint_type", "Gateway") == "Resource"
+    reason: An endpoint for a resource is billed by the hour for each resource it reaches and by the GB, at prices that depend on the kind of resource, which the plan does not state.
+  - name: service network endpoint
+    when: attr("vpc_endpoint_type", "Gateway") == "ServiceNetwork"
+    reason: An endpoint for a VPC Lattice service network is billed through the network and the resources it reaches, which are not priced yet.
+  - name: data transfer between regions
+    when: 'attr("vpc_endpoint_type", "Gateway") == "Interface" && configured("service_region")'
+    reason: The endpoint names the Region of its service, and an endpoint for a service in another Region pays for the data transferred between the two, which is not priced yet.
+components:
+  - name: endpoint hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("vpc_endpoint_type", "Gateway") == "Interface"'
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-Hours"'
+    quantity: 'month_hours() * (zones_of_subnets("subnet_ids", "subnet_configuration[].subnet_id") > 0 ? zones_of_subnets("subnet_ids", "subnet_configuration[].subnet_id") : known("subnet_ids") && attr("subnet_ids", []).size() > 0 ? attr("subnet_ids", []).size() : usage("availability_zones"))'
+  - name: data processed
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'attr("vpc_endpoint_type", "Gateway") == "Interface"'
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1048576", name: data processed next 4 pb}
+      - {from: "5242880", name: data processed over 5 pb}
+    quantity: 'usage("data_processed_gb")'
+  - name: gateway load balancer endpoint hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("vpc_endpoint_type", "Gateway") == "GatewayLoadBalancer"'
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-GWLBE-Hours"'
+    quantity: 'month_hours()'
+  - name: gateway load balancer endpoint data
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'attr("vpc_endpoint_type", "Gateway") == "GatewayLoadBalancer"'
+    where:
+      Group: '"VPCE:VpcEndpoint"'
+    where_ends:
+      usageType: '"VpcEndpoint-GWLBE-Bytes"'
+    quantity: 'usage("data_processed_gb")'

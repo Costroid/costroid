@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 19.344
+aws_vpc_endpoint.logs
+  after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+aws_vpc_endpoint.s3
