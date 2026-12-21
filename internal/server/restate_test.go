@@ -25,6 +25,9 @@ import (
 // states them when it gives no split.
 const otlpRequest = "req_otlp"
 
+// keyedRequest is a provider request whose rows state its key.
+const keyedRequest = "req_keyed"
+
 // anotherPull is a pull request of the same repository as the fixtures'.
 const anotherPull = "1424"
 
@@ -73,6 +76,23 @@ func haikuRow(request string, class focus.TokenClass, tokens int) map[string]any
 // states at class.
 func writeRow(request string, class focus.TokenClass) map[string]any {
 	return haikuRow(request, class, 100)
+}
+
+// keyedWrite is writeRow with the key of its request, as costroid run writes
+// the row.
+func keyedWrite(request string, class focus.TokenClass) map[string]any {
+	r := writeRow(request, class)
+	r[focus.ColumnRequestKey] = focus.RequestKey(request)
+	return r
+}
+
+// sendsAKeyedWrite sends the run's rows, and a request's cache writes at class
+// with its key.
+func sendsAKeyedWrite(class focus.TokenClass) func(t *testing.T, w restateWorld) {
+	return func(t *testing.T, w restateWorld) {
+		sendsRun(t, w)
+		w.rows(w.token(), lines(t, keyedWrite(keyedRequest, class))).want(t, http.StatusOK)
+	}
 }
 
 // streamedRequest is the result stream's rows of the request apiRequest
@@ -288,6 +308,20 @@ func entranceRestatements() map[string]restated {
 				w.telemetry(t, w.token(), otlpRequest)
 			},
 		},
+		"a cache write at another lifetime, by the result stream both times": {
+			first: sendsAKeyedWrite(focus.CacheWrite1h),
+			again: func(t *testing.T, w restateWorld) {
+				w.rows(w.token(), lines(t, keyedWrite(keyedRequest, focus.CacheWrite5m))).want(t, http.StatusOK)
+			},
+		},
+		"a cache write under another row id, naming its request": {
+			first: sendsAKeyedWrite(focus.CacheWrite1h),
+			again: func(t *testing.T, w restateWorld) {
+				r := keyedWrite(keyedRequest, focus.CacheWrite1h)
+				r["x_CostroidRowId"] = focus.RowIdentity("another writer's id", focus.CacheWrite1h)
+				w.rows(w.token(), lines(t, r)).want(t, http.StatusOK)
+			},
+		},
 	}
 }
 
@@ -411,6 +445,29 @@ func TestADifferentChargeStillCounts(t *testing.T) {
 				return r["x_CostroidRowId"].(string)
 			},
 		},
+		"another key's cache write": {first: sendsAKeyedWrite(focus.CacheWrite1h), send: func(t *testing.T, w restateWorld) string {
+			r := keyedWrite("req_other", focus.CacheWrite5m)
+			w.rows(w.token(), lines(t, r)).want(t, http.StatusOK)
+			return r["x_CostroidRowId"].(string)
+		}},
+		"the same key's cache write in another run": {first: sendsAKeyedWrite(focus.CacheWrite1h), send: func(t *testing.T, w restateWorld) string {
+			token := w.pullToken(func(claims map[string]any) { claims["run_id"] = "16873409998" })
+			r := keyedWrite(keyedRequest, focus.CacheWrite1h)
+			got := w.rows(token, lines(t, r)).want(t, http.StatusOK)
+			var counts struct{ Accepted, Contested int }
+			if err := json.Unmarshal(got.body, &counts); err != nil {
+				t.Fatal(err)
+			}
+			if counts.Accepted != 1 || counts.Contested != 1 {
+				t.Fatalf("the other run's write: %s, want it accepted and contested", got.body)
+			}
+			return r["x_CostroidRowId"].(string)
+		}},
+		"a cache write at another lifetime, stating no key": {first: sendsAKeyedWrite(focus.CacheWrite5m), send: func(t *testing.T, w restateWorld) string {
+			r := writeRow(keyedRequest, focus.CacheWrite1h)
+			w.rows(w.token(), lines(t, r)).want(t, http.StatusOK)
+			return r["x_CostroidRowId"].(string)
+		}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newRestateWorld(t)

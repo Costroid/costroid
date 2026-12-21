@@ -19,13 +19,30 @@ import (
 // restatedRun is the run whose rows every restatement below sends again.
 const restatedRun = "7"
 
-// The provider requests of the run's two cache writes. The first reached the
+// The provider requests of the run's three cache writes. The first reached the
 // ledger as the telemetry path writes a row, naming its request. The second
-// reached it as the result stream writes one, naming none.
+// reached it as the result stream of an earlier release writes one, naming
+// none. The third states the key of its request, as the result stream writes
+// one now.
 const (
 	namedRequest   = "req_named"
 	unnamedRequest = "req_unnamed"
+	keyedRequest   = "req_keyed"
 )
+
+// keyed is a request's row as the result stream writes it, with the key of
+// its request in place of the request's id.
+func keyed(r store.Record) store.Record {
+	key := focus.RequestKey(r.RequestID)
+	r.Row.RequestKey, r.RequestID = &key, ""
+	return r
+}
+
+// under is r with another row id.
+func under(id string, r store.Record) store.Record {
+	r.Row.RowID = id
+	return r
+}
 
 // ledger is a store with one tenant, and the key the run's exact rows name,
 // attested for the run, with the gateway's count on it.
@@ -53,7 +70,7 @@ func newLedger(t *testing.T) ledger {
 }
 
 // runRecords is the run's rows: two exact rows on the attested key, a
-// windowed row, and two cache writes, one from each path.
+// windowed row, and three cache writes, one of each kind.
 func (l ledger) runRecords() []store.Record {
 	exact := runRow(rowID(11), "0.25", l.key, restatedRun, "1")
 	exact.Row.Tags[focus.TagTeam] = "platform"
@@ -67,7 +84,8 @@ func (l ledger) runRecords() []store.Record {
 	named := priced(requestRow(namedRequest, focus.CacheWrite1h, restatedRun), "0.125")
 	unnamed := priced(requestRow(unnamedRequest, focus.CacheWrite5m, restatedRun), "0.0625")
 	unnamed.RequestID = ""
-	return []store.Record{exact, second, windowed, named, unnamed}
+	stated := keyed(priced(requestRow(keyedRequest, focus.CacheWrite1h, restatedRun), "0.03125"))
+	return []store.Record{exact, second, windowed, named, unnamed, stated}
 }
 
 // priced sets a record's costs to amount.
@@ -245,6 +263,32 @@ var restatements = map[string]restatement{
 	"a cache write at another lifetime, naming its request": func(*testing.T, ledger, []store.Record) [][]store.Record {
 		return [][]store.Record{{requestRow(unnamedRequest, focus.CacheWrite1h, restatedRun)}}
 	},
+	"a cache write at another lifetime, by the result stream both times": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		return [][]store.Record{
+			{keyed(requestRow(keyedRequest, focus.CacheWrite5m, restatedRun))},
+			{keyed(requestRow(keyedRequest, focus.CacheWrite12h, restatedRun))},
+		}
+	},
+	"a cache write under another row id, naming its request": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		return [][]store.Record{
+			{under(rowID(14), keyed(requestRow(keyedRequest, focus.CacheWrite1h, restatedRun)))},
+			{under(rowID(15), keyed(requestRow(keyedRequest, focus.CacheWrite5m, restatedRun)))},
+		}
+	},
+	"a cache write by telemetry after the result stream stated its key": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		return [][]store.Record{{requestRow(keyedRequest, focus.CacheWrite30m, restatedRun)}}
+	},
+	"a cache write stating its key after telemetry": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		return [][]store.Record{{under(rowID(14), keyed(requestRow(namedRequest, focus.CacheWrite12h, restatedRun)))}}
+	},
+	"a cache write stating its key after a five-minute one that states none": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		return [][]store.Record{{keyed(requestRow(unnamedRequest, focus.CacheWrite1h, restatedRun))}}
+	},
+	"a five-minute cache write stating no key after one that states it": func(*testing.T, ledger, []store.Record) [][]store.Record {
+		restated := requestRow(keyedRequest, focus.CacheWrite5m, restatedRun)
+		restated.RequestID = ""
+		return [][]store.Record{{restated}}
+	},
 }
 
 // TestARestatedRowNeverCountsTwice sends a run's rows, then sends them again
@@ -294,15 +338,30 @@ func TestADifferentChargeStillCounts(t *testing.T) {
 			r.RequestID = ""
 			return r
 		},
+		"another key's cache write": func(ledger) store.Record {
+			return priced(keyed(requestRow("req_other", focus.CacheWrite1h, restatedRun)), "0.75")
+		},
+		"the same key's cache write in another run": func(ledger) store.Record {
+			return priced(keyed(requestRow(keyedRequest, focus.CacheWrite1h, "8")), "0.75")
+		},
+		// The ledger cannot know the row for the keyed request's: an id names
+		// no request, and only the five-minute write's id is the key.
+		"a cache write at another lifetime, stating no key": func(ledger) store.Record {
+			r := priced(requestRow(keyedRequest, focus.CacheWrite12h, restatedRun), "0.75")
+			r.RequestID = ""
+			return r
+		},
 	}
+	// Two runs that state one row id contest it.
+	contested := map[string]int{"the same key's cache write in another run": 1}
 	for name, another := range cases {
 		t.Run(name, func(t *testing.T) {
 			l := newLedger(t)
 			ingest(t, l.s, l.tenant, l.runRecords())
 			listBefore, monthBefore, rowsBefore := l.totals(t)
 			added := another(l)
-			if receipt := ingest(t, l.s, l.tenant, []store.Record{added}); receipt.Inserted != 1 {
-				t.Fatalf("another charge was left out: %+v", receipt)
+			if receipt := ingest(t, l.s, l.tenant, []store.Record{added}); receipt != (store.Receipt{Inserted: 1, Contested: contested[name]}) {
+				t.Fatalf("another charge: %+v, want it kept, and contested by %d", receipt, contested[name])
 			}
 			list, month, rows := l.totals(t)
 			want := listBefore.Add(added.Row.ListCost).String()

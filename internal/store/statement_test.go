@@ -183,6 +183,12 @@ func TestARunsStatementOutranksAnUnverifiedOne(t *testing.T) {
 			"the run's rows, then the sender named the request": {
 				first: unnamed(writeOf(focus.CacheWrite5m)), later: unverified(writeOf(focus.CacheWrite1h)), run: focus.CacheWrite5m,
 			},
+			"the sender's rows stated the key, then the run's did": {
+				first: under(rowID(62), keyed(unverified(writeOf(focus.CacheWrite1h)))), later: under(rowID(63), keyed(writeOf(focus.CacheWrite12h))), run: focus.CacheWrite12h, kept: true,
+			},
+			"the run's rows stated the key, then the sender's did": {
+				first: under(rowID(63), keyed(writeOf(focus.CacheWrite12h))), later: under(rowID(62), keyed(unverified(writeOf(focus.CacheWrite1h)))), run: focus.CacheWrite12h,
+			},
 		} {
 			t.Run(name, func(t *testing.T) {
 				l := newLedger(t)
@@ -235,6 +241,43 @@ func TestAnUnverifiedClaimNeverSkipsARunsCacheWrite(t *testing.T) {
 				t.Fatalf("the run's write: %+v, want it kept", receipt)
 			}
 		})
+	}
+}
+
+// TestNoSenderTiesARunsRowToAnotherRequest has an ingest key's sender state
+// the id of a row the run stored, under the key of a request the run has not
+// written yet. The run's later write of that request is kept: the tie is the
+// sender's word, and the run's own row stated another request, or none.
+func TestNoSenderTiesARunsRowToAnotherRequest(t *testing.T) {
+	for name, stored := range map[string]store.Record{
+		"the run's row stated another key": keyed(requestRow("req_first", focus.CacheWrite1h, restatedRun)),
+		"the run's row stated no key":      unnamed(requestRow("req_first", focus.CacheWrite1h, restatedRun)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := newLedger(t)
+			ingest(t, l.s, l.tenant, []store.Record{stored})
+			ingest(t, l.s, l.tenant, []store.Record{under(stored.Row.RowID, keyed(unverified(writeOf(focus.CacheWrite1h))))})
+			if receipt := ingest(t, l.s, l.tenant, []store.Record{keyed(writeOf(focus.CacheWrite1h))}); receipt.Inserted != 1 {
+				t.Fatalf("the run's write of another request: %+v, want it kept", receipt)
+			}
+		})
+	}
+}
+
+// TestAWriteLeftOutKeepsNothingOut has a run state a stored row's id again
+// under another request's key. The row is a duplicate, so the ledger holds no
+// write of that request for the run, even once another run stores one. The
+// run's own write of the request is then the first, and is kept.
+func TestAWriteLeftOutKeepsNothingOut(t *testing.T) {
+	l := newLedger(t)
+	first := keyed(requestRow("req_first", focus.CacheWrite1h, restatedRun))
+	ingest(t, l.s, l.tenant, []store.Record{first})
+	if receipt := ingest(t, l.s, l.tenant, []store.Record{under(first.Row.RowID, keyed(writeOf(focus.CacheWrite1h)))}); receipt.Inserted != 0 {
+		t.Fatalf("the stored id under another key: %+v, want a duplicate", receipt)
+	}
+	ingest(t, l.s, l.tenant, []store.Record{keyed(requestRow("req_written", focus.CacheWrite5m, "8"))})
+	if receipt := ingest(t, l.s, l.tenant, []store.Record{keyed(writeOf(focus.CacheWrite1h))}); receipt.Inserted != 1 {
+		t.Fatalf("the run's own write of the request: %+v, want it kept", receipt)
 	}
 }
 

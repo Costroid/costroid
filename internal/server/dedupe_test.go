@@ -77,16 +77,26 @@ func TestOneRequestInTwoBatchesStoresOneWriteRow(t *testing.T) {
 	}
 }
 
-// A request that carries no provider id is counted as it was before: its
-// stand-in id matches no other batch's writes.
-func TestARequestWithNoIDInTwoBatchesKeepsBothWriteRows(t *testing.T) {
+// A request that carries no provider id is known by the stand-in made of its
+// record. The same record in two batches is one request, so its writes are
+// stored once, as its input and output rows are. Another record's writes are
+// another request's, and count.
+func TestARequestWithNoIDIsKnownByItsStandIn(t *testing.T) {
 	w := postgresWorld(t)
 	resource := map[string]string{"service.name": "claude-code"}
-	for _, split := range []bool{true, false} {
-		body := claudeLogs(t, resource, apiRequest("", split))
-		w.send(http.MethodPost, "/otlp/v1/logs", w.token(), "application/json", body).want(t, http.StatusOK)
+	send := func(event map[string]string) {
+		t.Helper()
+		w.send(http.MethodPost, "/otlp/v1/logs", w.token(), "application/json", claudeLogs(t, resource, event)).want(t, http.StatusOK)
 	}
+	send(apiRequest("", true))
+	send(apiRequest("", false))
+	if got, want := w.storedWrites(t), map[string]string{"cache_write_5m": "100.000000000000"}; !maps.Equal(got, want) {
+		t.Fatalf("write rows %v, want the first batch's %v", got, want)
+	}
+	other := apiRequest("", false)
+	other["output_tokens"] = "3"
+	send(other)
 	if got := w.storedWrites(t); len(got) != 2 {
-		t.Fatalf("write rows %v, want both lifetimes", got)
+		t.Fatalf("write rows %v, want the other record's beside the first's", got)
 	}
 }
