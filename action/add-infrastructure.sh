@@ -109,7 +109,9 @@ usable() {
 
 estimate() {
   local json=$COSTROID_PLAN_JSON prices=${COSTROID_INFRASTRUCTURE_PRICES:-build} dir=$COSTROID_PRICES_DIR mirror=() status=0
-  trap 'rm -f "$COSTROID_PLAN_JSON"' EXIT
+  # A build that fails can leave part of a bundle in $dir.new. The trap
+  # removes it, so no later step or job on the runner finds it.
+  trap 'rm -f "$COSTROID_PLAN_JSON"; [[ -z $COSTROID_PRICES_DIR ]] || rm -rf "$COSTROID_PRICES_DIR.new"' EXIT
   if [[ -n ${COSTROID_UNAVAILABLE:-} ]]; then
     unavailable "$COSTROID_UNAVAILABLE"
     return

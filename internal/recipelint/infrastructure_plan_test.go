@@ -2,6 +2,7 @@ package recipelint
 
 import (
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -437,5 +438,35 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		slices.Contains(strings.Fields(output), "reading") ||
 		!strings.Contains(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")), `"reason":"nothing_priced"`) {
 		t.Errorf("a plan with nothing to price: exit %d, outputs %v:\n%s", code, outputs, output)
+	}
+}
+
+// TestAFailedPriceBuildLeavesNoPartialBundle has the estimate step build
+// prices from a price list that answers with no price file, as a list that
+// is down or moved does. The build fails, and the step leaves nothing of it
+// in the runner's temp: the next step that keeps the prices, and any later
+// job on a runner that is not wiped, finds no half-built bundle there.
+func TestAFailedPriceBuildLeavesNoPartialBundle(t *testing.T) {
+	s := newShell(t)
+	costroidOnPath(t, s)
+	planFile := filepath.Join(s.root, "plan.json")
+	write(t, planFile, goldenPlan(t, "lb-typical"))
+	server := httptest.NewServer(http.NotFoundHandler())
+	defer server.Close()
+	for _, optional := range []string{"false", "true"} {
+		run := newPlanRun(t, s, planFile, "build")
+		run.inputs["inputs.infrastructure-optional"] = optional
+		run.extra = []string{"COSTROID_PRICE_LIST=" + server.URL}
+		code, output, _ := run.both("", "")
+		if want := map[string]int{"false": 125, "true": 0}[optional]; code != want {
+			t.Errorf("infrastructure-optional %s: exit %d, want %d:\n%s", optional, code, want, output)
+		}
+		left, err := filepath.Glob(filepath.Join(s.root, "costroid-prices*"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(left) > 0 {
+			t.Errorf("infrastructure-optional %s: the failed build left %v in the runner's temp", optional, left)
+		}
 	}
 }
