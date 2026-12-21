@@ -1,0 +1,14 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonECS
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Tenancy,CPU Architecture,Operating System,Region Code
+ECSSKU0000,JRTCKXETXF,ECSSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate vCPU hour, invented",2026-11-01,0,Inf,hours,0.0500000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-vCPU-Hours:perCPU,,Shared,,,eu-central-1
+ECSSKU0001,JRTCKXETXF,ECSSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate memory hour, invented",2026-11-01,0,Inf,hours,0.0060000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-GB-Hours,,Shared,,,eu-central-1
+ECSSKU0002,JRTCKXETXF,ECSSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate storage hour, invented",2026-11-01,0,Inf,GB-Hours,0.0002000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-EphemeralStorage-GB-Hours,,,,,eu-central-1
+ECSSKU0003,JRTCKXETXF,ECSSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate Arm vCPU hour, invented",2026-11-01,0,Inf,hours,0.0400000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-ARM-vCPU-Hours:perCPU,,Shared,ARM,,eu-central-1
+ECSSKU0004,JRTCKXETXF,ECSSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate Arm memory hour, invented",2026-11-01,0,Inf,hours,0.0048000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-ARM-GB-Hours,,Shared,ARM,,eu-central-1
+ECSSKU0005,JRTCKXETXF,ECSSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate Windows vCPU hour, invented",2026-11-01,0,Inf,hours,0.0600000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-Windows-vCPU-Hours:perCPU,,Shared,,Windows,eu-central-1
+ECSSKU0006,JRTCKXETXF,ECSSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate Windows memory hour, invented",2026-11-01,0,Inf,hours,0.0070000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-Windows-GB-Hours,,Shared,,Windows,eu-central-1
+ECSSKU0007,JRTCKXETXF,ECSSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fargate Windows licence hour, invented",2026-11-01,0,Inf,hours,0.0520000000,USD,Compute,AmazonECS,EU (Frankfurt),AWS Region,,EUC1-Fargate-Windows-OS-Hours:perCPU,,Shared,,Windows,eu-central-1

@@ -233,7 +233,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // region and cost nothing, are in both. A cluster and its instances, whose
 // price reads the cluster's storage, stay in one half together, as do an Auto
 // Scaling group or an EKS node group and its launch template, whose instance
-// type it reads, a read replica and its source, whose engine it reads, an
+// type it reads, an ECS service and the task definition whose size it reads,
+// a read replica and its source, whose engine it reads, an
 // Azure cluster and its node pools, whose region they read, a load balancer
 // and its rules and gateway chains, which it counts, a storage account and
 // its shares, and a SQL server and its databases and pools, whose region and
@@ -283,7 +284,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_eks_node_group", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_ecs_", "aws_eks_node_group", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
@@ -329,10 +330,11 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // prices its two SKUs alike. Google prices a global forwarding rule by its
 // place among the project's global rules, which its address sets, and by no
 // attribute. A bucket's prices follow the storage classes and requests the
-// usage file states, a transit gateway attachment's its kind alone, and a
-// composite alarm has one price.
+// usage file states, a transit gateway attachment's its kind alone, a
+// composite alarm has one price, and a Fargate profile's pods, which the
+// usage file states, have one price for each of their parts.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
-	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
+	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
 // their configuration sets, read with configured(), or by the resources that

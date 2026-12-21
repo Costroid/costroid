@@ -39,7 +39,7 @@ var files embed.FS
 // bundle says so.
 var (
 	Regions  = []string{"eu-central-1", "eu-central-1-ist-1", "us-east-1"}
-	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AmazonCloudWatch", "AmazonEC2", "AmazonEKS", "AmazonRDS", "AmazonS3", "AmazonVPC"}
+	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AmazonCloudWatch", "AmazonEC2", "AmazonECS", "AmazonEKS", "AmazonRDS", "AmazonS3", "AmazonVPC"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Global", "italynorth", "northeurope", "westeurope"}
