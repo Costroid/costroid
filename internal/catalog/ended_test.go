@@ -131,15 +131,17 @@ func TestARegionalRequestEndsWhenItsGlobalPriceDoes(t *testing.T) {
 // version read: a model whose every price ended by the day asked, the last of
 // them after its sheet's date, with the day the last one ended. A model whose
 // price steps to a new row, whose price has not started, or whose prices had
-// all ended by the sheet's date is not on it. On the default release, 0.4.6,
-// read on 2026-12-06, no model is on it before 2027-01-01: GPT-5.6 Sol's price
+// all ended by the sheet's date is not on it. On release 0.4.6, read
+// on 2026-12-06, no model is on it before 2027-01-01: GPT-5.6 Sol's price
 // on Cursor ended on 2026-11-22, by the sheet's date; Gemini 4 Argon's on
 // GitHub Copilot ended on 2026-12-01 and priced again from 2026-12-03; and
 // Claude Opus 4.8 on GitHub Copilot keeps its standard price when its fast
 // mode ends on 2026-12-02. Gemini 4 Argon on Google keeps its other tiers'
 // prices when its contributor tier ends on 2026-12-15, so that tier alone is
 // on it from that day. On 2027-01-01 seven OpenAI models' and Gemini 3.8
-// Flash's on GitHub Copilot end.
+// Flash's on GitHub Copilot end. On the default release, 0.4.8, read on
+// 2026-12-21, Gemini 3.8 Flash's on GitHub Copilot ends on 2027-01-01 and
+// GPT-6.3 Astra Law's on OpenAI on 2027-04-01, and nothing else is on it.
 func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	c := endingCatalog(t)
 	for on, want := range map[string][]Ended{
@@ -151,10 +153,7 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", on, got, want)
 		}
 	}
-	release := pinned(t)
-	if release.Version() != "0.4.6" {
-		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
-	}
+	release := embedded(t, "0.4.6")
 	newYear := func(provider, name, model string) Ended {
 		return Ended{Provider: provider, ServiceProviderName: name, Model: model, On: "2027-01-01"}
 	}
@@ -181,6 +180,23 @@ func TestEndedNamesEachModelNoRowPricesAnyLonger(t *testing.T) {
 	} {
 		if got := release.Ended(day(t, on)); !slices.Equal(got, want) {
 			t.Errorf("catalog 0.4.6 on %s: %+v, want %+v", on, got, want)
+		}
+	}
+	latest := pinned(t)
+	if latest.Version() != "0.4.8" {
+		t.Fatalf("the last days of this test are catalog 0.4.8's, and the binary carries %s: state the new catalog's", latest.Version())
+	}
+	flash := newYear("github-copilot", "GitHub", "gemini-3.8-flash")
+	for on, want := range map[string][]Ended{
+		"2026-12-15": nil,
+		"2026-12-21": nil,
+		"2026-12-31": nil,
+		"2027-01-01": {flash},
+		"2027-03-31": {flash},
+		"2027-04-01": {flash, {Provider: "openai", ServiceProviderName: "OpenAI", Model: "gpt-6.3-astra-law", On: "2027-04-01"}},
+	} {
+		if got := latest.Ended(day(t, on)); !slices.Equal(got, want) {
+			t.Errorf("catalog 0.4.8 on %s: %+v, want %+v", on, got, want)
 		}
 	}
 }
@@ -248,10 +264,7 @@ func TestATierThatLapsesWhileItsModelKeepsOtherPricesIsNamed(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", on, got, want)
 		}
 	}
-	release := pinned(t)
-	if release.Version() != "0.4.6" {
-		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
-	}
+	release := embedded(t, "0.4.6")
 	for on, want := range map[string][]Ended{"2026-12-14": nil, "2026-12-15": {argonContributor}, "2026-12-31": {argonContributor}, "2027-01-01": {argonContributor}} {
 		got := release.Ended(day(t, on))
 		var argon []Ended
@@ -307,10 +320,7 @@ func TestATierThatEndedByItsSheetsDateIsNotNamed(t *testing.T) {
 			}
 		}
 	}
-	release := pinned(t)
-	if release.Version() != "0.4.6" {
-		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
-	}
+	release := embedded(t, "0.4.6")
 	fastModes := []struct{ provider, model, endedOn string }{
 		{"anthropic", "claude-opus-4-8", "2026-12-01"},
 		{"github-copilot", "claude-opus-4.8", "2026-12-02"},
@@ -375,10 +385,7 @@ func TestAModelWhoseEveryPriceEndedIsNamedOnceAndNotByItsTiers(t *testing.T) {
 			t.Errorf("%s: %+v, want %+v", on, got, want)
 		}
 	}
-	release := pinned(t)
-	if release.Version() != "0.4.6" {
-		t.Fatalf("the days of this test are catalog 0.4.6's, and the binary carries %s: state the new catalog's", release.Version())
-	}
+	release := embedded(t, "0.4.6")
 	models := map[string]int{}
 	for _, ended := range release.Ended(day(t, "2027-01-01")) {
 		if ended != argonContributor && (ended.ServiceTier != "" || ended.On != "2027-01-01") {

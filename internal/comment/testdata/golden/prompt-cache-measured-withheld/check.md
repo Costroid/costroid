@@ -14,9 +14,9 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- |
 | Measured | no cap held the run |
 
-Prompt cache, `claude-haiku-5-5`: hit rate 0.0% (Measured, catalog `0.4.6`).
+Prompt cache, `claude-haiku-5-5`: hit rate 0.0% (Measured, catalog `0.4.8`).
 
-Prompt cache, `claude-opus-5-5`: hit rate 82.8% (Measured, catalog `0.4.6`).
+Prompt cache, `claude-opus-5-5`: hit rate 82.8% (Measured, catalog `0.4.8`).
 
 Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
 
@@ -25,7 +25,7 @@ Amounts are off on this public repository (`comment.show_cost: false`). The rows
 
 No policy ran on this change.
 
-Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.6`, prices read 2026-12-06.
+Agents: `claude-code`. Models: `claude-haiku-5-5`, `claude-opus-5-5`. 12 rows, catalog `0.4.8`, prices read 2026-12-21.
 
 Costroid's own test, not this run: `claude-code` 2.1.316 on Anthropic passed 7 of the 13 days it ran, 2026-11-06 to 2026-11-19 (UTC), and on each day that passed every token class matched Anthropic's usage report count for count. [The accuracy page](https://docs.costroid.com/accuracy) lists every day. Nothing has compared this run with a provider's report.
 
@@ -48,11 +48,11 @@ Both figures follow the Tokenomics Foundation's "AI Tokenomics Prompt Cache Expl
 
 | Catalog | Token class |
 | --- | --- |
-| `0.4.6` | `input_uncached` |
-| `0.4.6` | `cache_read` |
-| `0.4.6` | `cache_write_5m` |
-| `0.4.6` | `output` |
-| `0.4.6` | `cached_input_reported` |
+| `0.4.8` | `input_uncached` |
+| `0.4.8` | `cache_read` |
+| `0.4.8` | `cache_write_5m` |
+| `0.4.8` | `output` |
+| `0.4.8` | `cached_input_reported` |
 
 Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
 
@@ -113,7 +113,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
     ],
     "models_omitted": 0,
     "catalog_versions": [
-      "0.4.6"
+      "0.4.8"
     ],
     "fallback_models": [],
     "fallback_models_omitted": 0,
@@ -131,7 +131,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
       "cost_basis": "measured",
       "state": "figured",
       "catalog_versions": [
-        "0.4.6"
+        "0.4.8"
       ],
       "tokens": {
         "cache_read": "28767",
@@ -153,7 +153,7 @@ Token counts are withheld with the amounts. The rows carry them, and the check r
       "cost_basis": "measured",
       "state": "figured",
       "catalog_versions": [
-        "0.4.6"
+        "0.4.8"
       ],
       "tokens": {
         "input_uncached": "1200"

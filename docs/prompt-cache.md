@@ -24,7 +24,7 @@ Definition adapted from "AI Tokenomics Prompt Cache Explainer", Tokenomics Found
 
 ## A worked example
 
-The recorded run that [`comment-example.md`](comment-example.md) shows sent 34730 input tokens to `claude-opus-5-5`, priced by catalog 0.4.6 at USD per million tokens:
+The recorded run that [`comment-example.md`](comment-example.md) shows sent 34730 input tokens to `claude-opus-5-5`, priced by catalog 0.4.8 at USD per million tokens:
 
 | Class | Tokens | Price | Cost |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Without a cache, the same 34730 tokens cost 34730 × 4.00 ÷ 1000000 = USD 0.138
 The comment says:
 
 ```markdown
-Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.6`).
+Prompt cache, `claude-opus-5-5`: hit rate 82.8%, cost efficiency 74.4% at list prices (Measured, catalog `0.4.8`).
 ```
 
 ## Which tokens count

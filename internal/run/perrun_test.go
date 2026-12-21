@@ -229,7 +229,7 @@ func TestPerRunGrainKeepsFastModeSeenOnTheStream(t *testing.T) {
 		"list price times 1.1 for data residency in us")
 	wantRow(t, rows, "claude-opus-5-5 output", "anthropic:claude-opus-5-5:us:fast:all:output", "44")
 	wantRow(t, rows, "claude-opus-5-5 cache_read", "anthropic:claude-opus-5-5:us:fast:all:cache_read", "0.44",
-		"input price times 0.05 for cache_read, by anthropic:multiplier:prompt-cache-read-claude-opus-5-5")
+		"input price times 0.05 for cache_read, by anthropic:multiplier:prompt-cache-read-claude-opus-5-6")
 	if row := rows["claude-opus-5-5 cache_read"]; strings.Contains(row["ChargeDescription"].(string), "fallback") {
 		t.Errorf("a fast cache read took the fallback: %v", row["ChargeDescription"])
 	}

@@ -199,12 +199,15 @@ func (f buildFacts) verbose() []string {
 // ended prices on.
 var catalogClock = time.Now
 
+// catalogCarried reads the catalog whose ended prices version and doctor name.
+var catalogCarried = catalog.Load
+
 // endedPrices is a warn line for each model whose every price in the embedded
 // catalog ended by at's day, and for each service tier of another model whose
 // every price in that tier did: the fallback tier prices the model, or its
 // requests in that tier, from then on.
 func endedPrices(at time.Time) ([]finding, error) {
-	pinned, err := catalog.Load()
+	pinned, err := catalogCarried()
 	if err != nil {
 		return nil, err
 	}
