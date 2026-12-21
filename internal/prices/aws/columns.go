@@ -11,8 +11,14 @@ import (
 )
 
 // A price list file states a price's term in the columns before Product
-// Family, and the product in that column and every one after it.
-const productFamily = "Product Family"
+// Family, and the product in that column and every one after it. A file none
+// of whose products states a family has no such column, as S3's of the prices
+// under aws-other, and its product starts at serviceCode, which every other
+// file states next.
+const (
+	productFamily = "Product Family"
+	serviceCode   = "serviceCode"
+)
 
 // termColumns are the term columns this build knows. The first eleven are
 // in every file; the rest only in files that sell reservations.
@@ -41,13 +47,16 @@ var termNames = slices.Sorted(slices.Values([]string{"TermType", "OfferTermCode"
 // newColumns applies the rule for a file's columns. A term column the build
 // reads and does not find refuses the file, and so does a column among the
 // term columns that the build does not know, because a new term column can
-// change what a price means. Every column from Product Family on is a product
-// attribute, carried into the row under its own name, so a column AWS adds
-// there reaches the shard the day it appears.
+// change what a price means. Every column from the product's first on is a
+// product attribute, carried into the row under its own name, so a column AWS
+// adds there reaches the shard the day it appears.
 func newColumns(header []string) (*columns, error) {
 	boundary := slices.Index(header, productFamily)
 	if boundary < 0 {
-		return nil, fmt.Errorf("the header has no %q column, which divides a price's term from its product", productFamily)
+		boundary = slices.Index(header, serviceCode)
+	}
+	if boundary < 0 {
+		return nil, fmt.Errorf("the header has neither a %q nor a %q column, which divide a price's term from its product", productFamily, serviceCode)
 	}
 	c := &columns{at: map[string]int{}, header: slices.Clone(header)}
 	for i, name := range header[:boundary] {
