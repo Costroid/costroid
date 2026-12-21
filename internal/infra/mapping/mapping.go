@@ -54,6 +54,12 @@
 // them. The tags are ordered: complete, assumed_usage, defaulted_attribute, then
 // unsupported, and a resource takes the worst of its parts.
 //
+// let states an expression once, under a name every other expression of the
+// file may read, as the launch template's instance type a group's parts all
+// read. A name is read when an expression reaches it, once for each part, and
+// what it lowers the part's quality by counts as if it were written out. A
+// name that reads itself, or one no expression reads, fails the load.
+//
 // remedies names, for a kind of waste, the one setting that ends it: the
 // waste's pattern, the components that are its cost, the attribute to
 // change and, as a CEL text, the value to give it. An empty text says no
@@ -147,6 +153,10 @@ type Mapping struct {
 	// Tables are named maps of texts the file's expressions read through
 	// table(name), such as the day each version's standard support ends.
 	Tables map[string]Table `yaml:"tables"`
+	// Let states expressions by name, for the file's other expressions to
+	// read: what several parts of the file would each write out is stated
+	// once.
+	Let map[string]string `yaml:"let"`
 	// Inherits names top-level attributes the resource takes from another
 	// resource of the plan when its own value is not known until apply, as
 	// a read replica runs its source's engine.
@@ -161,6 +171,7 @@ type Mapping struct {
 
 	file     string
 	location cel.Program
+	let      map[string]cel.Program
 	tables   map[string]ref.Val
 }
 
@@ -583,10 +594,15 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 	if err != nil {
 		return nil, fail("%v", err)
 	}
+	programs, err := newCompiler(env, m.Let)
+	if err != nil {
+		return nil, fail("%v", err)
+	}
+	m.let = programs.let
 	if m.Location == "" {
 		m.Location = regionFunction + "()"
 	}
-	if m.location, err = compile(env, m.Location, cel.StringType); err != nil {
+	if m.location, err = programs.compile(m.Location, cel.StringType); err != nil {
 		return nil, fail("location: %v", err)
 	}
 	notPriced := map[string]bool{}
@@ -603,12 +619,12 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 			if !entry.Elsewhere {
 				return nil, fail("not_priced %s names the resource it is priced on, and is not priced elsewhere", entry.Name)
 			}
-			if entry.pricedOn, err = compile(env, entry.PricedOn, cel.StringType); err != nil {
+			if entry.pricedOn, err = programs.compile(entry.PricedOn, cel.StringType); err != nil {
 				return nil, fail("not_priced %s, priced_on: %v", entry.Name, err)
 			}
 		}
 		if entry.When != "" {
-			if entry.when, err = compile(env, entry.When, cel.BoolType); err != nil {
+			if entry.when, err = programs.compile(entry.When, cel.BoolType); err != nil {
 				return nil, fail("not_priced %s, when: %v", entry.Name, err)
 			}
 		}
@@ -631,7 +647,7 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 		if c.LeftOut != "" {
 			c.Quantity = "0"
 		}
-		if c.quantity, c.alone, err = compileQuantity(env, c.Quantity); err != nil {
+		if c.quantity, c.alone, err = programs.quantity(c.Quantity); err != nil {
 			return nil, fail("%s: %v", what("quantity"), err)
 		}
 		if c.Times != "" {
@@ -660,44 +676,44 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 			}
 		}
 		if c.When != "" {
-			if c.when, err = compile(env, c.When, cel.BoolType); err != nil {
+			if c.when, err = programs.compile(c.When, cel.BoolType); err != nil {
 				return nil, fail("%s: %v", what("when"), err)
 			}
 		}
 		if c.Location != "" {
-			if c.location, err = compile(env, c.Location, cel.StringType); err != nil {
+			if c.location, err = programs.compile(c.Location, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("location"), err)
 			}
 		}
 		c.where, c.whereEnds, c.whereStarts = map[string]cel.Program{}, map[string]cel.Program{}, map[string]cel.Program{}
 		for attribute, expression := range c.Where {
-			if c.where[attribute], err = compile(env, expression, cel.StringType); err != nil {
+			if c.where[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where "+attribute), err)
 			}
 		}
 		for attribute, expression := range c.WhereEnds {
-			if c.whereEnds[attribute], err = compile(env, expression, cel.StringType); err != nil {
+			if c.whereEnds[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_ends "+attribute), err)
 			}
 		}
 		for attribute, expression := range c.WhereStarts {
-			if c.whereStarts[attribute], err = compile(env, expression, cel.StringType); err != nil {
+			if c.whereStarts[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_starts "+attribute), err)
 			}
 		}
 		c.whereEnding, c.whereNotEnding = map[string]cel.Program{}, map[string]cel.Program{}
 		for attribute, expression := range c.WhereEnding {
-			if c.whereEnding[attribute], err = compile(env, expression, cel.StringType); err != nil {
+			if c.whereEnding[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_ending "+attribute), err)
 			}
 		}
 		for attribute, expression := range c.WhereNotEnding {
-			if c.whereNotEnding[attribute], err = compile(env, expression, cel.StringType); err != nil {
+			if c.whereNotEnding[attribute], err = programs.compile(expression, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("where_not_ending "+attribute), err)
 			}
 		}
 		if c.Unsold != "" {
-			if c.unsold, err = compile(env, c.Unsold, cel.StringType); err != nil {
+			if c.unsold, err = programs.compile(c.Unsold, cel.StringType); err != nil {
 				return nil, fail("%s: %v", what("unsold"), err)
 			}
 		}
@@ -717,14 +733,19 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 				return nil, fail("remedy %s ends the part %q, and no component has that name", name, part)
 			}
 		}
-		if remedy.value, err = compile(env, remedy.Value, cel.StringType); err != nil {
+		if remedy.value, err = programs.compile(remedy.Value, cel.StringType); err != nil {
 			return nil, fail("remedy %s, value: %v", name, err)
 		}
 		m.Remedies[name] = remedy
 	}
 	if m.BillID != nil {
-		if m.BillID.value, err = compile(env, m.BillID.Value, cel.StringType); err != nil {
+		if m.BillID.value, err = programs.compile(m.BillID.Value, cel.StringType); err != nil {
 			return nil, fail("bill_id: %v", err)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(m.Let)) {
+		if !programs.read[name] {
+			return nil, fail("let %s: no expression reads it", name)
 		}
 	}
 	return m, nil
@@ -1535,41 +1556,160 @@ func subnetPaths(eh parser.ExprHelper, paths map[string]string, name string, arg
 	return list, nil
 }
 
+// compiler makes the programs of one file: its expressions read the file's
+// let names, and it notes each name one reads.
+type compiler struct {
+	env *cel.Env
+	// let is the program of each name, and alone the usage key a name is on
+	// its own.
+	let   map[string]cel.Program
+	alone map[string]string
+	read  map[string]bool
+}
+
+// newCompiler makes the program of each let name, a name after those it
+// reads, and declares each to the environment as the kind its expression
+// answers.
+func newCompiler(env *cel.Env, let map[string]string) (*compiler, error) {
+	c := &compiler{env: env, let: map[string]cel.Program{}, alone: map[string]string{}, read: map[string]bool{}}
+	reads := map[string][]string{}
+	for _, name := range slices.Sorted(maps.Keys(let)) {
+		if !usageName.MatchString(name) {
+			return nil, fmt.Errorf("let %q needs a name in lower-case words joined by _", name)
+		}
+		if _, issues := env.Parse(name); issues.Err() != nil {
+			return nil, fmt.Errorf("let %s: CEL keeps the word for itself", name)
+		}
+		if _, issues := env.Compile(name); issues.Err() == nil {
+			return nil, fmt.Errorf("let %s: CEL has a type of that name", name)
+		}
+		parsed, issues := env.Parse(let[name])
+		if issues.Err() != nil {
+			return nil, fmt.Errorf("let %s: %w", name, issues.Err())
+		}
+		found, err := namesIn(parsed, let)
+		if err != nil {
+			return nil, fmt.Errorf("let %s: %w", name, err)
+		}
+		reads[name] = found
+	}
+	var add func(name string, from []string) error
+	add = func(name string, from []string) error {
+		if c.let[name] != nil {
+			return nil
+		}
+		if n := slices.Index(from, name); n >= 0 {
+			return fmt.Errorf("let %s reads itself: %s", name, strings.Join(append(from[n:], name), ", "))
+		}
+		for _, other := range reads[name] {
+			if err := add(other, append(from, name)); err != nil {
+				return err
+			}
+		}
+		checked, issues := c.env.Compile(let[name])
+		if issues.Err() != nil {
+			return fmt.Errorf("let %s: %w", name, issues.Err())
+		}
+		program, err := c.program(checked)
+		if err != nil {
+			return fmt.Errorf("let %s: %w", name, err)
+		}
+		if c.env, err = c.env.Extend(cel.Variable(name, checked.OutputType())); err != nil {
+			return fmt.Errorf("let %s: %w", name, err)
+		}
+		c.let[name], c.alone[name] = program, c.usageAlone(checked)
+		for _, other := range reads[name] {
+			c.read[other] = true
+		}
+		return nil
+	}
+	for _, name := range slices.Sorted(maps.Keys(let)) {
+		if err := add(name, nil); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// namesIn answers the let names an expression reads, in order, and refuses a
+// name cel.bind or a list macro gives a value of its own, which would hide
+// the let's.
+func namesIn[V any](parsed *cel.Ast, let map[string]V) ([]string, error) {
+	found := map[string]bool{}
+	var hidden error
+	ast.PostOrderVisit(parsed.NativeRep().Expr(), ast.NewExprVisitor(func(e ast.Expr) {
+		switch e.Kind() {
+		case ast.IdentKind:
+			if _, ok := let[e.AsIdent()]; ok {
+				found[e.AsIdent()] = true
+			}
+		case ast.ComprehensionKind:
+			loop := e.AsComprehension()
+			for _, name := range []string{loop.IterVar(), loop.IterVar2(), loop.AccuVar()} {
+				if _, ok := let[name]; ok {
+					hidden = fmt.Errorf("it gives %s a value of its own, and %s is a name let states", name, name)
+				}
+			}
+		}
+	}))
+	return slices.Sorted(maps.Keys(found)), hidden
+}
+
 // compile checks an expression and makes its program. Its type must be want,
 // or dyn.
-func compile(env *cel.Env, expression string, want *cel.Type) (cel.Program, error) {
-	checked, err := check(env, expression, want)
+func (c *compiler) compile(expression string, want *cel.Type) (cel.Program, error) {
+	checked, err := c.check(expression, want)
 	if err != nil {
 		return nil, err
 	}
-	return env.Program(checked, cel.CostLimit(costLimit), cel.InterruptCheckFrequency(100))
+	return c.program(checked)
 }
 
-func check(env *cel.Env, expression string, want *cel.Type) (*cel.Ast, error) {
-	checked, issues := env.Compile(expression)
+func (c *compiler) program(checked *cel.Ast) (cel.Program, error) {
+	return c.env.Program(checked, cel.CostLimit(costLimit), cel.InterruptCheckFrequency(100))
+}
+
+func (c *compiler) check(expression string, want *cel.Type) (*cel.Ast, error) {
+	checked, issues := c.env.Compile(expression)
 	if issues.Err() != nil {
 		return nil, issues.Err()
 	}
 	if got := checked.OutputType(); !got.IsExactType(want) {
 		return nil, fmt.Errorf("%q is a %s, and it must be a %s", expression, got, want)
 	}
+	names, err := namesIn(checked, c.let)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range names {
+		c.read[name] = true
+	}
 	return checked, nil
 }
 
-// compileQuantity compiles a quantity, an int, and answers the usage key it
-// is on its own, if it is one: usage("key"), with or without a fallback.
-func compileQuantity(env *cel.Env, expression string) (cel.Program, string, error) {
-	checked, err := check(env, expression, cel.IntType)
+// quantity compiles a quantity, an int, and answers the usage key it is on
+// its own, if it is one: usage("key"), with or without a fallback, or a name
+// that states it.
+func (c *compiler) quantity(expression string) (cel.Program, string, error) {
+	checked, err := c.check(expression, cel.IntType)
 	if err != nil {
 		return nil, "", err
 	}
-	alone := ""
-	if e := checked.NativeRep().Expr(); e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber {
+	program, err := c.program(checked)
+	return program, c.usageAlone(checked), err
+}
+
+// usageAlone answers the usage key an expression is on its own, empty when it
+// is any other expression.
+func (c *compiler) usageAlone(checked *cel.Ast) string {
+	switch e := checked.NativeRep().Expr(); {
+	case e.Kind() == ast.IdentKind:
+		return c.alone[e.AsIdent()]
+	case e.Kind() == ast.CallKind && e.AsCall().FunctionName() == usageNumber:
 		key, _ := e.AsCall().Args()[0].AsLiteral().(types.String)
-		alone = string(key)
+		return string(key)
 	}
-	program, err := env.Program(checked, cel.CostLimit(costLimit), cel.InterruptCheckFrequency(100))
-	return program, alone, err
+	return ""
 }
 
 // Input is what one resource's evaluation reads.
@@ -1698,6 +1838,27 @@ func (e *evaluation) degrade(q Quality, reason string) {
 // errStop ends a program whose part cannot be priced; the evaluation holds
 // why.
 var errStop = types.NewErr("stop")
+
+// variables answers what the programs of one part read: the helpers, and the
+// file's let names, each read when a program first reaches it and kept for
+// the part's other programs.
+func (e *evaluation) variables() (cel.FunctionActivation, error) {
+	names := make(map[string]any, len(e.m.let))
+	vars, err := cel.FunctionVars(names, e.functions())
+	if err != nil {
+		return nil, err
+	}
+	for name, program := range e.m.let {
+		names[name] = func() ref.Val {
+			value, _, err := program.Eval(vars)
+			if err != nil {
+				return types.WrapErr(err)
+			}
+			return value
+		}
+	}
+	return vars, nil
+}
 
 func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	functions := map[string]cel.LateBoundFunction{
@@ -2240,11 +2401,11 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 	var parts []Part
 	for _, c := range m.Components {
 		e := &evaluation{in: in, m: m}
-		vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+		vars, err := e.variables()
 		if err != nil {
 			return nil, err
 		}
-		run := func(program cel.Program) (ref.Val, bool, error) {
+		eval := func(program cel.Program, vars cel.FunctionActivation) (ref.Val, bool, error) {
 			out, _, err := program.Eval(vars)
 			switch {
 			case e.failed != "" || e.notSet != "":
@@ -2258,6 +2419,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			}
 			return out, true, nil
 		}
+		run := func(program cel.Program) (ref.Val, bool, error) { return eval(program, vars) }
 		e.done = parts
 		part := Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
 		finish := func() {
@@ -2325,8 +2487,14 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 		if !stopped && c.unsold != nil {
 			// The name of what the part is only words a sentence: it
 			// changes no quality, and one that cannot be read is left out.
+			// It reads the let names for itself: one it read first would
+			// not count for the quantity.
+			own, err := e.variables()
+			if err != nil {
+				return nil, err
+			}
 			saved := *e
-			out, ok, err := run(c.unsold)
+			out, ok, err := eval(c.unsold, own)
 			*e = saved
 			if text, isText := out.(types.String); ok && err == nil && isText {
 				part.Unsold = string(text)
@@ -2399,7 +2567,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 	for _, entry := range m.NotPriced {
 		if entry.when != nil {
 			e := &evaluation{in: in, m: m}
-			vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+			vars, err := e.variables()
 			if err != nil {
 				return nil, err
 			}
@@ -2410,7 +2578,7 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 		u := Unpriced{Name: entry.Name, Reason: entry.Reason, Elsewhere: entry.Elsewhere, Note: entry.Note}
 		if entry.pricedOn != nil {
 			e := &evaluation{in: in, m: m}
-			vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+			vars, err := e.variables()
 			if err != nil {
 				return nil, err
 			}
@@ -2460,7 +2628,7 @@ func (m *Mapping) BillIDOf(in Input) (id, why string, err error) {
 // marks one sensitive, and empty when the text is.
 func (m *Mapping) text(program cel.Program, in Input, empty string) (answer Answer, why string, err error) {
 	e := &evaluation{in: in, m: m}
-	vars, err := cel.FunctionVars(map[string]any{}, e.functions())
+	vars, err := e.variables()
 	if err != nil {
 		return Answer{}, "", err
 	}
