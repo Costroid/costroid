@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 3317.7564
+month 2026-12, 744 hours; before 0, after 3692.3604
 azurerm_monitor_autoscale_setting.scaled
   unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
 azurerm_resource_group.main
@@ -26,11 +26,11 @@ azurerm_service_plan.newest
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_service_plan.north
-  after instance hours: 744 Hours x 0.171 USD = 127.224 USD, 7e1aae62-2ff1-5284-8009-6403417c5dca/DZH318Z0DCR6/001N/P1 v3 App/Consumption/0 in northeurope, complete
+  after instance hours: 744 Hours x 0.243 USD = 180.792 USD, 7e1aae62-2ff1-5284-8009-6403417c5dca/DZH318Z0DCR6/001N/P1 v3 App/Consumption/0 in northeurope, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0655 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_service_plan.scaled
-  after instance hours: 3720 Hours x 0.119 USD = 442.68 USD, de19d66e-b6d4-421b-b9c7-270b1ff7fea8/DZH318Z0BXWP/002K/P1 v2 App/Consumption/0 in westeurope, assumed_usage: instances is 5, from the usage file's azurerm_service_plan.scaled
+  after instance hours: 3720 Hours x 0.177 USD = 658.44 USD, de19d66e-b6d4-421b-b9c7-270b1ff7fea8/DZH318Z0BXWP/002K/P1 v2 App/Consumption/0 in westeurope, assumed_usage: instances is 5, from the usage file's azurerm_service_plan.scaled
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_service_plan.site
@@ -50,7 +50,7 @@ azurerm_service_plan.tryout
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_service_plan.workflows
-  after workflow standard vcpus: 744 Hours x 0.203 USD = 151.032 USD, 031d9d87-a8d3-546a-8a57-9afe80dbb478/DZH318Z0BQN4/0039/Standard vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
-  after workflow standard memory: 2604 GiB-Hours x 0.0147 USD = 38.2788 USD, 7824092a-b733-5933-9b38-c06ff544977f/DZH318Z0BQN4/0039/Standard Memory Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  after workflow standard vcpus: 744 Hours x 0.313 USD = 232.872 USD, 031d9d87-a8d3-546a-8a57-9afe80dbb478/DZH318Z0BQN4/0039/Standard vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  after workflow standard memory: 2604 GiB-Hours x 0.0237 USD = 61.7148 USD, 7824092a-b733-5933-9b38-c06ff544977f/DZH318Z0BQN4/0039/Standard Memory Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
