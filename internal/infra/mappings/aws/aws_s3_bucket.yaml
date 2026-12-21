@@ -45,6 +45,7 @@ sources:
     for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
 location: region()
+by_use: "true"
 usage:
   storage_gb:
     kind: number

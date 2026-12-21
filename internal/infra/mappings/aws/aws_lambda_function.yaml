@@ -45,6 +45,7 @@ sources:
     for: a function that states no ephemeral storage has 512 MB
     quote: "The default value is 512, but can be any whole number between 512 and 10,240 MB."
 location: region()
+by_use: '!configured("capacity_provider_config")'
 usage:
   requests:
     kind: number

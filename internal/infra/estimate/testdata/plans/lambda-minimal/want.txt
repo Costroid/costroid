@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 0
 aws_lambda_function.hook
-  unsupported: requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests; duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  no fixed monthly charge
   left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
   left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
   note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
