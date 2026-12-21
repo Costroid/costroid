@@ -28,8 +28,24 @@ sources:
     retrieved: 2026-12-21
     for: a Workflow Standard plan bills the vCPUs and memory of its size by the hour
     quote: "| **WS1** | 1 | 3.5 | ... [(<*number-vCPU*> * <*hourly-rate-vCPU*>) + (<*number-GB-memory*> * <*hourly-rate-GB-memory*>)]"
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
+    quote: 'productName "Rtn Preference: MGN", meterName "Standard Data Transfer Out" by 1 GB; productName "Bandwidth - Routing Preference: Internet" beside it'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-overview.md
+    retrieved: 2026-12-21
+    for: the price of data out depends on how it is routed, and over the Microsoft global network it is the ordinary one
+    quote: "Routing via **Microsoft global network** data transfer price is the same as the current internet egress price."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-portal.md
+    retrieved: 2026-12-21
+    for: the Microsoft global network is the default
+    quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data all the plan's apps send to the internet in a month, through a load balancer or gateway or not.
   instances:
     kind: number
     unit: instances
@@ -142,8 +158,8 @@ not_priced:
   - name: dedicated hosts
     when: 'attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes")'
     reason: An App Service Environment on dedicated hosts pays for its hosts, and another rate for its instances. The plan is priced as one in an environment without them.
-  - name: data transfer
-    reason: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 components:
   - name: instance hours
     service: Azure App Service
@@ -213,3 +229,13 @@ components:
     unsold: '"Workflow Standard memory"'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * 35 * month_hours()'
     times: "0.1"
+  - name: internet data transfer
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Rtn Preference: MGN"'
+      meterName: '"Standard Data Transfer Out"'
+    tier_minimum: "100"
+    quantity: usage("internet_egress_gb")

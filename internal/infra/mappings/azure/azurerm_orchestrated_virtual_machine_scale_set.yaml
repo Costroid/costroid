@@ -64,8 +64,24 @@ sources:
     retrieved: 2026-12-20
     for: the SKU names a scale set's public IP takes, from the provider's own check of the value, run with terraform validate
     quote: 'expected network_interface.0.ip_configuration.0.public_ip_address.0.sku_name to be one of ["Basic_Regional" "Standard_Regional" "Basic_Global" "Standard_Global"]'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of data out to the internet, whose tiers start at 0, 100 and 10,335 GB a month
+    quote: 'productName "Rtn Preference: MGN", meterName "Standard Data Transfer Out" by 1 GB; productName "Bandwidth - Routing Preference: Internet" beside it'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-overview.md
+    retrieved: 2026-12-21
+    for: the price of data out depends on how it is routed, and over the Microsoft global network it is the ordinary one
+    quote: "Routing via **Microsoft global network** data transfer price is the same as the current internet egress price."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/routing-preference-portal.md
+    retrieved: 2026-12-21
+    for: the Microsoft global network is the default
+    quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data all the scale set's VMs send to the internet in a month, through a load balancer or gateway or not.
   instances:
     kind: number
     unit: instances
@@ -113,8 +129,8 @@ not_priced:
   - name: more data disks
     when: attr("data_disk", []).size() > 4
     reason: Only the first 4 data disks of a scale set's VMs are priced.
-  - name: data transfer
-    reason: Data transfer depends on traffic the plan does not state.
+  - name: other data transfer
+    reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
   - name: size mix
     when: attr("sku_profile", []).size() > 0
     reason: A scale set with a size profile runs a mix of sizes, and the plan does not say how many VMs of each Azure picks. Its compute is not priced.
@@ -257,3 +273,13 @@ components:
       productName: '"IP Addresses"'
       meterName: '(attr("network_interface[0].ip_configuration[0].public_ip_address[0].sku_name", "") == "Standard_Global" ? "Global" : "Standard") + " IPv4 Static Public IP"'
     quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", (configured("instances") ? attr("instances") : 0)), "an autoscale setting keeps the scale set at no fewer VMs than its first profile minimum") : (configured("instances") ? attr("instances") : 0)) * month_hours()'
+  - name: internet data transfer
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Rtn Preference: MGN"'
+      meterName: '"Standard Data Transfer Out"'
+    tier_minimum: "100"
+    quantity: usage("internet_egress_gb")

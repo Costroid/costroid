@@ -3,21 +3,25 @@ azurerm_linux_virtual_machine_scale_set.batch
   after os disk: 3 Months x 2.448 USD = 7.344 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
   left out spot compute: A Spot VM's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours
   left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00096 per unit 10000 Units
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_linux_virtual_machine_scale_set.later
-  unsupported: compute: instances is not known until apply, and the mapping gives no default; os disk: instances is not known until apply, and the mapping gives no default; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: compute: instances is not known until apply, and the mapping gives no default; os disk: instances is not known until apply, and the mapping gives no default; internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
   left out compute: instances is not known until apply, and the mapping gives no default
   left out os disk: instances is not known until apply, and the mapping gives no default
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_linux_virtual_machine_scale_set.scaled
   after compute: 1488 Hours x 0.14672 USD = 218.31936 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
   after os disk: 2 Months x 15.776 USD = 31.552 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_monitor_autoscale_setting.scaled
   unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
 azurerm_orchestrated_virtual_machine_scale_set.mixed
   after os disk: 4 Months x 15.776 USD = 63.104 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: the plan does not tell whether each azurerm_monitor_autoscale_setting refers to it through target_resource_id, so the count defaulted to 0
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
   left out size mix: A scale set with a size profile runs a mix of sizes, and the plan does not say how many VMs of each Azure picks. Its compute is not priced.
   left out spot mix: A scale set with a priority mix runs part of its VMs as Spot, and the share Azure keeps as Spot is not priced.
 azurerm_resource_group.later

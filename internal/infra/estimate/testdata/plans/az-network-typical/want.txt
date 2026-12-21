@@ -3,12 +3,12 @@ azurerm_lb.inspect
   after data processed: 500 GB x 0.00656 USD = 3.28 USD, a0f7c719-ecdc-4311-8fe9-44eb5031289a/DZHFA0A9B088/19DF/Gateway Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 500, from the usage file's azurerm_lb.inspect
   after gateway hours: 744 Hours x 0.02192 USD = 16.30848 USD, 96fe5034-2380-420a-8fab-33706a7bdf3f/DZHCD0FF0189/03E6/Gateway/Consumption/0 in Global, complete
   after gateway chains: 1488 Hours x 0.01744 USD = 25.95072 USD, 8ccd1c07-ed97-4707-8d69-f13b7dac35cc/DZHD8D4576F8/FDA7/Gateway Chain/Consumption/0 in Global, complete
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_lb.web
   after rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
   after rules past five: 1488 Hours x 0.01712 USD = 25.47456 USD, b027c6a5-3837-481a-8761-f18598c9d6f3/DZH4FF0C84A4/AE90/Standard Overage LB Rules and Outbound Rules/Consumption/0 in Global, complete
   after data processed: 2000 GB x 0.00848 USD = 16.96 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 2000, from the usage file's azurerm_lb.web
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_lb_backend_address_pool.web
   unsupported: no mapping prices azurerm_lb_backend_address_pool of hashicorp/azurerm yet
 azurerm_lb_outbound_rule.web
@@ -28,7 +28,7 @@ azurerm_lb_rule.web[5]
 azurerm_nat_gateway.egress
   after hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
   after data processed: 750 GB x 0.06928 USD = 51.96 USD, 51c79e8f-faea-45e9-8896-ca241e2a905d/DZH2FE0E7931/978D/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 750, from the usage file's azurerm_nat_gateway.egress
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_network_interface.vm
   unsupported: no mapping prices azurerm_network_interface of hashicorp/azurerm yet
 azurerm_public_ip.anycast

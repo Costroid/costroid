@@ -2,11 +2,11 @@ month 2026-12, 744 hours; before 0, after 653.63376
 azurerm_application_gateway.idle
   after fixed hours: 744 Hours x 0.3112 USD = 231.5328 USD, c0ce9247-e2a8-479c-bf2e-0499e720ae0d/DZH318Z0BSD1/0004/Standard Fixed Cost/Consumption/0 in westeurope, complete
   left out capacity units: capacity_units is not set in the usage file, so the quantity is not known; the price is USD 0.00951 per unit Hours
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_application_gateway.sized
   after fixed hours: 744 Hours x 0.5523 USD = 410.9112 USD, 5e47ce41-ebfb-4fc4-a5fe-07e14d518ac1/DZH318Z0BSD0/000B/Standard Fixed Cost/Consumption/0 in westeurope, complete
   left out capacity units: autoscale_configuration[0].min_capacity is not known until apply, and the mapping gives no default
-  left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+  left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_public_ip.idle
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_public_ip.sized

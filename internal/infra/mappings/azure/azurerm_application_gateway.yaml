@@ -43,7 +43,7 @@ not_priced:
     when: '!(attr("sku[0].name") in ["Standard_v2", "WAF_v2", "Basic"])'
     reason: Microsoft retired Application Gateway v1 on 28 April 2026; a v1 gateway made before then may still be in the state, and Costroid does not price it.
   - name: data transfer
-    reason: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
+    reason: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 components:
   - name: fixed hours
     service: Application Gateway
