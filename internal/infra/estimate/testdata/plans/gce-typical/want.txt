@@ -3,7 +3,8 @@ google_compute_disk.data
   after capacity: 200 GiB-Months x 0.21 USD = 42 USD, 378C-9DAC-0A5A0 in europe-west3, complete
 google_compute_disk.fast
   after capacity: 100 GiB-Months x 0.098 USD = 9.8 USD, 3AEC-A178-88B20 in europe-west3, complete
-  after hyperdisk balanced iops: 2000 Months x 0.0061 USD = 12.2 USD, 8783-CC5A-76B90 in europe-west3, complete
+  after provisioned iops: 2000 Months x 0.0061 USD = 12.2 USD, 8783-CC5A-76B90 in europe-west3, complete
+  left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
 google_compute_instance.app
   after vcpus: 2976 Hours x 0.039 USD = 116.064 USD, 53BB-FF1B-0C910 in europe-west3, complete
   after memory: 11904 GiB-Hours x 0.0051 USD = 60.7104 USD, A5A6-3EDC-7F3C0 in europe-west3, complete

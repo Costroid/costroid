@@ -104,6 +104,9 @@ not_priced:
   - name: confidential vm
     when: attr("confidential_instance_config", []).size() > 0
     reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: boot disk performance
+    when: 'cel.bind(d, attr("boot_disk[0].initialize_params[0].type", ""), d in table("iops_sku") || d in table("throughput_sku"))'
+    reason: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   - name: attached disks
     elsewhere: true
     when: attr("attached_disk", []).size() > 0

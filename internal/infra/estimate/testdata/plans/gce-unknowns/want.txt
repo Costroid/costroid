@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 1417.45
 google_compute_disk.extreme
   after capacity: 500 GiB-Months x 0.155 USD = 77.5 USD, 71C4-C88D-CBC80 in europe-west3, complete
-  left out hyperdisk iops and throughput: The IOPS of a Hyperdisk Extreme disk and the throughput of a Hyperdisk Throughput disk are billed by the month, and are not priced yet. The capacity is.
+  left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
 google_compute_disk.restored
   after capacity: 250 GiB-Months x 0.125 USD = 31.25 USD, B1B5-0BAA-CB310 in europe-west3, assumed_usage: size_gb is 250, from the usage file's google_compute_disk.restored
 google_compute_instance.amd

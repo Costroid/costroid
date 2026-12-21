@@ -64,6 +64,18 @@ sources:
     retrieved: 2026-12-21
     for: the descriptions of the Windows Server SKUs, and on the premium-linux-licenses-e-g-suse-red-hat page beside it those of SUSE Linux Enterprise Server
     quote: 'Compute Engine "Licensing Fee for Windows Server 2022 Datacenter Edition on VM", "Licensing Fee for Windows Server 2019 Datacenter Edition (CPU cost)", "Licensing Fee for SUSE Linux Enterprise Server 15 on VM with 4 to 5 VCPU"'
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: Hyperdisk Balanced and its high availability type bill the IOPS and throughput above a baseline, and Hyperdisk Extreme and Throughput all they are given
+    quote: "Hyperdisk Balanced and Hyperdisk Balanced High Availability charge a monthly rate for the provisioned IOPS and provisioned throughput (in MBps) in excess of the baseline values of 3,000 IOPS and 140 MBps throughput."
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-21
+    for: one provisioned MBps is priced by time alone, as one provisioned IOPS is, on Hyperdisk ML too
+    quote: "Hyperdisk Balanced provisioned IOPS $0.000006849 / 1 hour ... Hyperdisk Balanced provisioned throughput $0.000054795 / 1 hour ... Hyperdisk ML provisioned throughput $0.000164384 / 1 hour"
+  - url: https://cloud.google.com/skus/sku-groups/hyperdisk-balanced-throughput
+    retrieved: 2026-12-21
+    for: the descriptions of the Hyperdisk SKUs, and on the hyperdisk-extreme-iops, hyperdisk-throughput-throughput, hyperdisk-ml-capacity, hyperdisk-ml-throughput and hyperdisk-balanced-high-availability-capacity, -iops and -throughput pages beside it
+    quote: 'Compute Engine "Hyperdisk Balanced Throughput in Frankfurt", "Hyperdisk Extreme IOPS in Frankfurt", "Hyperdisk ML Capacity in Frankfurt", "Hyperdisk Balanced High Availability Iops in Frankfurt"'
 tables:
   shapes:
     description: The vCPUs and the memory of each predefined machine type, in hundredths of a vCPU and hundredths of a GiB, as "400 1600" for 4 vCPUs and 16 GiB. An E2 shared-core type states the fraction of a vCPU it is billed for.
@@ -337,12 +349,38 @@ tables:
       hyperdisk-balanced: Hyperdisk Balanced Capacity
       hyperdisk-extreme: Hyperdisk Extreme Capacity
       hyperdisk-throughput: Hyperdisk Throughput Capacity
+      hyperdisk-ml: Hyperdisk ML Capacity
   regional_disk_sku:
     description: The start of the description of the SKU that prices a GiB of a regional disk's capacity a month, by disk type.
     values:
       pd-standard: Regional Storage PD Capacity
       pd-balanced: Regional Balanced PD Capacity
       pd-ssd: Regional SSD backed PD Capacity
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability Capacity
+  iops_sku:
+    description: The start of the description of the SKU that prices one provisioned IOPS a month, by disk type.
+    values:
+      pd-extreme: Extreme PD IOPS
+      hyperdisk-balanced: Hyperdisk Balanced IOPS
+      hyperdisk-extreme: Hyperdisk Extreme IOPS
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability IOPS
+  throughput_sku:
+    description: The start of the description of the SKU that prices one provisioned MBps a month, by disk type.
+    values:
+      hyperdisk-balanced: Hyperdisk Balanced Throughput
+      hyperdisk-throughput: Hyperdisk Throughput Throughput
+      hyperdisk-ml: Hyperdisk ML Throughput
+      hyperdisk-balanced-high-availability: Hyperdisk Balanced High Availability Throughput
+  included_iops:
+    description: The IOPS a disk holds before provisioned ones are charged, by disk type.
+    values:
+      hyperdisk-balanced: "3000"
+      hyperdisk-balanced-high-availability: "3000"
+  included_throughput:
+    description: The MBps a disk holds before provisioned ones are charged, by disk type.
+    values:
+      hyperdisk-balanced: "140"
+      hyperdisk-balanced-high-availability: "140"
   gpu_sku:
     description: The start of the description of the SKU that prices an hour of a GPU, by accelerator type. A SKU of a GPU on a Spot VM goes on " attached to Spot Preemptible VMs", and another " running in".
     values:
