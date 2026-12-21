@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -37,6 +38,14 @@ type Plan struct {
 	Timestamp time.Time
 	// Resources are the managed resources the plan names, in its order.
 	Resources []Resource
+
+	// ofType and configuredAt hold the same resources by type and by
+	// configuration address, which a reference is followed through.
+	ofType, configuredAt map[string][]Resource
+	// answers keeps what refers to what, found once for all the resources of
+	// a type, so that a plan of thousands of them is not read once for each.
+	answering sync.Mutex
+	answers   map[question]map[string][]Resource
 
 	providers map[string]provider
 	variables map[string]any
@@ -210,6 +219,9 @@ func Parse(data []byte) (*Plan, error) {
 		blocks:        map[string]map[string][][]string{},
 		set:           map[string]map[string]bool{},
 		inputs:        map[string]map[string][]string{},
+		ofType:        map[string][]Resource{},
+		configuredAt:  map[string][]Resource{},
+		answers:       map[question]map[string][]Resource{},
 	}
 	for key, config := range doc.Configuration.ProviderConfig {
 		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
@@ -226,7 +238,7 @@ func Parse(data []byte) (*Plan, error) {
 		if change.Mode != "managed" {
 			continue
 		}
-		p.Resources = append(p.Resources, Resource{
+		r := Resource{
 			Address:       change.Address,
 			Type:          change.Type,
 			Provider:      source(change.ProviderName),
@@ -234,7 +246,10 @@ func Parse(data []byte) (*Plan, error) {
 			Before:        Object{value: change.Change.Before, sensitive: change.Change.BeforeSensitive},
 			After:         Object{value: change.Change.After, unknown: change.Change.AfterUnknown, sensitive: change.Change.AfterSensitive},
 			configAddress: configAddress(change.Address),
-		})
+		}
+		p.Resources = append(p.Resources, r)
+		p.ofType[r.Type] = append(p.ofType[r.Type], r)
+		p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r)
 	}
 	return p, nil
 }
@@ -662,25 +677,55 @@ func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bo
 	return slices.Compact(slices.Sorted(slices.Values(addresses))), known
 }
 
+// referrers answers the resources of resourceType whose attribute at path
+// refers to r, each once for each reference, as Referring counts them.
 func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]Resource, bool) {
-	var found []Resource
-	key := strings.ReplaceAll(path, "[].", ".")
-	list, isList := strings.CutSuffix(path, "[]")
-	for _, other := range p.Resources {
-		if other.Type != resourceType || after && other.Deletes() || !after && other.Creates() {
+	asked := question{from: resourceType, path: path, to: r.Type, after: after}
+	p.answering.Lock()
+	defer p.answering.Unlock()
+	answer, known := p.answers[asked]
+	if !known {
+		answer = p.refer(asked)
+		p.answers[asked] = answer
+	}
+	return answer[r.Address], answer != nil
+}
+
+// question asks which resources of type from refer to those of type to,
+// through the attribute at path, on one side of the change.
+type question struct {
+	from, path, to string
+	after          bool
+}
+
+// refer answers a question for every resource asked about: by its address,
+// the resources that refer to it. It is nil when the plan does not resolve a
+// reference of one of them, so that no count is known.
+func (p *Plan) refer(asked question) map[string][]Resource {
+	answer := map[string][]Resource{}
+	key := strings.ReplaceAll(asked.path, "[].", ".")
+	list, isList := strings.CutSuffix(asked.path, "[]")
+	for _, other := range p.ofType[asked.from] {
+		if asked.after && other.Deletes() || !asked.after && other.Creates() {
 			continue
 		}
 		if isList {
 			// Each item of a list of texts may name a resource, as a NAT
 			// gateway's nat_ips names its addresses, in a block or not:
-			// count each item that names r.
+			// count each item that names one.
 			targets, ok := p.targets(other, strings.ReplaceAll(list, "[].", "."))
 			if !ok {
-				return nil, false
+				return nil
 			}
 			for _, t := range targets {
-				if t.names(r) {
-					found = append(found, other)
+				// A deposed object has the address of the one that
+				// replaces it, and is no second resource.
+				named := map[string]bool{}
+				for _, r := range p.configuredAt[t.address] {
+					if t.names(r) && !named[r.Address] {
+						named[r.Address] = true
+						answer[r.Address] = append(answer[r.Address], other)
+					}
 				}
 			}
 			continue
@@ -688,27 +733,27 @@ func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]R
 		if strings.Contains(key, ".") {
 			prefix := strings.TrimSuffix(other.configAddress, configName(other.configAddress))
 			for _, refs := range p.blocks[other.configAddress][key] {
-				target, ok := p.resolve(prefix, refs, r.Type)
+				target, ok := p.resolve(prefix, refs, asked.to)
 				switch {
-				case ok && target.Address == r.Address:
-					found = append(found, other)
-				case !ok && !p.resolves(prefix, refs):
+				case ok:
+					answer[target.Address] = append(answer[target.Address], other)
+				case !p.resolves(prefix, refs):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
-					return nil, false
+					return nil
 				}
 			}
 			continue
 		}
-		target, ok := p.referenced(other, path, r.Type)
+		target, ok := p.referenced(other, asked.path, asked.to)
 		switch {
-		case ok && target.Address == r.Address:
-			found = append(found, other)
-		case !ok && p.names(other, path) && !p.resolves(strings.TrimSuffix(other.configAddress, configName(other.configAddress)), p.references[other.configAddress][key]):
-			return nil, false
+		case ok:
+			answer[target.Address] = append(answer[target.Address], other)
+		case p.names(other, asked.path) && !p.resolves(strings.TrimSuffix(other.configAddress, configName(other.configAddress)), p.references[other.configAddress][key]):
+			return nil
 		}
 	}
-	return found, true
+	return answer
 }
 
 // targets answers the distinct resources the references of r's attribute
@@ -741,8 +786,8 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 	}
 	count := 0
 	for _, t := range found {
-		for _, other := range p.Resources {
-			if other.Type == resourceType && t.names(other) {
+		for _, other := range p.ofType[resourceType] {
+			if t.names(other) {
 				count++
 			}
 		}
@@ -824,8 +869,8 @@ func (p *Plan) resolve(prefix string, refs []string, resourceType string) (Resou
 	}
 	t := targets[0]
 	var found []Resource
-	for _, other := range p.Resources {
-		if (resourceType == "" || other.Type == resourceType) && other.configAddress == t.address && (t.key == "" || other.Address == t.address+t.key) {
+	for _, other := range p.configuredAt[t.address] {
+		if (resourceType == "" || other.Type == resourceType) && (t.key == "" || other.Address == t.address+t.key) {
 			found = append(found, other)
 		}
 	}
@@ -942,8 +987,8 @@ func (p *Plan) targetZones(t target) ([]string, bool) {
 		}
 		return zones, len(zones) > 0
 	}
-	for _, r := range p.Resources {
-		if r.Type != "aws_subnet" || r.configAddress != t.address || t.key != "" && r.Address != t.address+t.key {
+	for _, r := range p.configuredAt[t.address] {
+		if r.Type != "aws_subnet" || t.key != "" && r.Address != t.address+t.key {
 			continue
 		}
 		zone, ok := subnetZone(r)
@@ -973,10 +1018,7 @@ func subnetZone(r Resource) (string, bool) {
 // reads from its prior state, sorted, each once.
 func (p *Plan) Zones() []string {
 	found := map[string]bool{}
-	for _, r := range p.Resources {
-		if r.Type != "aws_subnet" {
-			continue
-		}
+	for _, r := range p.ofType["aws_subnet"] {
 		for _, side := range []Object{r.Before, r.After} {
 			if value, err := side.Get("availability_zone"); err == nil && value.State == Known {
 				if zone, ok := value.Raw.(string); ok && zone != "" {
@@ -996,10 +1038,7 @@ func (p *Plan) Zones() []string {
 // subnetByID answers the zone of a subnet the plan or its prior state holds,
 // found by its id.
 func (p *Plan) subnetByID(id string) (string, bool) {
-	for _, r := range p.Resources {
-		if r.Type != "aws_subnet" {
-			continue
-		}
+	for _, r := range p.ofType["aws_subnet"] {
 		for _, side := range []Object{r.Before, r.After} {
 			if value, err := side.Get("id"); err == nil && value.State == Known && value.Raw == id {
 				return subnetZone(r)
