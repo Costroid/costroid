@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -86,5 +90,48 @@ func TestCSVRefusesALineThatIsNotARow(t *testing.T) {
 				t.Fatalf("%d rows: %v", rows, err)
 			}
 		})
+	}
+}
+
+// TestCSVRefusesAnAmountPolicyRefuses holds each amount column to the reading
+// costroid policy gives an amount: a plain non-negative decimal of at most 64
+// characters and 12 fractional digits. A negative figure, an exponent, NaN and
+// a number too long to be money each refuse the file at its line.
+func TestCSVRefusesAnAmountPolicyRefuses(t *testing.T) {
+	want := []string{
+		"BilledCost", "ConsumedQuantity", "ContractedCost", "ContractedUnitPrice", "EffectiveCost",
+		"ListCost", "ListUnitPrice", "PricingQuantity", "x_CostroidOvershootBound",
+	}
+	if !slices.Equal(amountColumns, want) {
+		t.Fatalf("the amount columns are %v, want %v", amountColumns, want)
+	}
+	example := strings.SplitN(string(readTestdata(t, "request-rows.jsonl")), "\n", 2)[0]
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(example), &fields); err != nil {
+		t.Fatal(err)
+	}
+	for _, column := range amountColumns {
+		for name, amount := range map[string]string{
+			"negative":             "-5",
+			"an exponent":          "1e3",
+			"NaN":                  "NaN",
+			"a plus sign":          "+5",
+			"a formula":            "=1+1",
+			"75 digits":            strings.Repeat("9", 75),
+			"13 fractional digits": "0." + strings.Repeat("1", 13),
+		} {
+			t.Run(column+"/"+name, func(t *testing.T) {
+				changed := maps.Clone(fields)
+				changed[column] = json.RawMessage(strconv.Quote(amount))
+				line, err := json.Marshal(changed)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rows, err := WriteCSV(&bytes.Buffer{}, strings.NewReader(example+"\n"+string(line)+"\n"))
+				if err == nil || !strings.Contains(err.Error(), "line 2") || !strings.Contains(err.Error(), column) {
+					t.Fatalf("%d rows: %v", rows, err)
+				}
+			})
+		}
 	}
 }

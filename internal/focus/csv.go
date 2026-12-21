@@ -11,29 +11,45 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/Costroid/costroid/internal/decimal"
 )
 
 // maxLineBytes bounds one line of a rows file.
 const maxLineBytes = 1 << 20
 
 // csvColumns are the row contract's columns in the order Row declares them,
-// which is the order of the CSV header.
-var csvColumns = rowColumns()
+// which is the order of the CSV header. amountColumns are those of them that
+// hold an amount.
+var csvColumns, amountColumns = rowColumns()
 
-func rowColumns() []string {
+func rowColumns() (columns, amounts []string) {
 	row := reflect.TypeFor[Row]()
-	columns := make([]string, row.NumField())
+	amount := reflect.TypeFor[decimal.Decimal]()
+	columns = make([]string, row.NumField())
 	for i := range columns {
-		columns[i], _, _ = strings.Cut(row.Field(i).Tag.Get("json"), ",")
+		field := row.Field(i)
+		columns[i], _, _ = strings.Cut(field.Tag.Get("json"), ",")
+		if field.Type == amount || field.Type == reflect.PointerTo(amount) {
+			amounts = append(amounts, columns[i])
+		}
 	}
-	return columns
+	return columns, amounts
+}
+
+// IsAmountColumn reports whether a column of the row contract holds an
+// amount, which its CSV writes as a plain decimal.
+func IsAmountColumn(column string) bool {
+	return slices.Contains(amountColumns, column)
 }
 
 // WriteCSV reads rows as JSON lines and writes them as the row contract's CSV:
 // a header of every column, then one record per row. A null is a blank cell,
 // and Tags is its JSON object, compacted, in the order the line names its keys.
-// It returns the number of rows. A line that is not a row refuses the file, and
-// the caller discards what was written.
+// An amount must be a plain non-negative decimal of at most decimal.MaxLength
+// characters and MaxScale fractional digits, as costroid policy reads one, so
+// no -5, 1e3 or NaN reaches a cell. It returns the number of rows. A line that
+// is not a row refuses the file, and the caller discards what was written.
 func WriteCSV(out io.Writer, lines io.Reader) (int, error) {
 	writer := csv.NewWriter(out)
 	if err := writer.Write(csvColumns); err != nil {
@@ -119,5 +135,24 @@ func csvCell(column string, raw json.RawMessage) (string, error) {
 	if text == "" {
 		return "", fmt.Errorf("%s is an empty string, which a CSV cell cannot tell from null", column)
 	}
+	if IsAmountColumn(column) {
+		if err := checkAmount(column, text); err != nil {
+			return "", err
+		}
+	}
 	return text, nil
+}
+
+// checkAmount refuses an amount costroid policy would refuse: one that is not
+// a plain non-negative decimal, is longer than decimal.MaxLength, or has more
+// than MaxScale fractional digits.
+func checkAmount(column, text string) error {
+	amount, err := decimal.Parse(text)
+	if err != nil {
+		return fmt.Errorf("%s: %w", column, err)
+	}
+	if amount.Scale() > MaxScale {
+		return fmt.Errorf("%s has more than %d fractional digits", column, MaxScale)
+	}
+	return nil
 }
