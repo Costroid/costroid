@@ -1,0 +1,104 @@
+month 2026-12, 744 hours; before 0, after 57.799872
+google_cloud_run_service.legacy
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_service.legacy_counted
+  unsupported: cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_service.legacy_revision
+  unsupported: cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_service.misspelt
+  after minimum instances cpu: 2678400 Seconds x 0.00000559 USD = 14.972256 USD, 5423-1C47-D4250 in europe-west3, complete
+  left out minimum instances memory: "512 MB" is not a quantity such as 500m or 512Mi
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_job.nightly
+  no fixed monthly charge
+  left out cpu: task_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00003133 per unit Seconds
+  left out memory: task_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000455 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.always
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00003289 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000429 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.by_hand
+  unsupported: cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.counted
+  unsupported: cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out kept instances: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.elsewhere
+  unsupported: region: The pricing page read names no price tier for this region, so nothing is priced; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out region: The pricing page read names no price tier for this region, so nothing is priced.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.gpu
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00003289 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000429 per unit GiB-Seconds
+  left out gpu: The GPU is charged by the second an instance runs, and is not priced yet.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.several
+  unsupported: several regions: A service of several regions runs in each at that region's prices. It is not priced yet; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out several regions: A service of several regions runs in each at that region's prices. It is not priced yet.
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.sized
+  unsupported: minimum instances cpu: template[0].containers[0].resources[0].limits.cpu is not known until apply, and the mapping gives no default; minimum instances memory: template[0].containers[0].resources[0].limits.memory is not known until apply, and the mapping gives no default; cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds; memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units; data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced
+  left out minimum instances cpu: template[0].containers[0].resources[0].limits.cpu is not known until apply, and the mapping gives no default
+  left out minimum instances memory: template[0].containers[0].resources[0].limits.memory is not known until apply, and the mapping gives no default
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.unlimited
+  after minimum instances cpu: 2678400 Seconds x 0.00000559 USD = 14.972256 USD, 5423-1C47-D4250 in europe-west3, complete
+  after minimum instances memory: 1339200 GiB-Seconds x 0.00000481 USD = 6.441552 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service.warm
+  after minimum instances cpu: 2678400 Seconds x 0.00000559 USD = 14.972256 USD, 5423-1C47-D4250 in europe-west3, complete
+  after minimum instances memory: 1339200 GiB-Seconds x 0.00000481 USD = 6.441552 USD, E9E0-A981-CC090 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing

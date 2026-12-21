@@ -70,6 +70,51 @@ func TestAnAttributeIsKnownUnknownOrNull(t *testing.T) {
 	}
 }
 
+// TestTheKeyOfAMapEndsAPath reads an annotation by its key, which holds dots
+// and a slash.
+func TestTheKeyOfAMapEndsAPath(t *testing.T) {
+	p, err := Parse(golden(t, "run-typical"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "google_cloud_run_service.legacy" })].After
+	for path, want := range map[string]any{
+		`template[0].metadata[0].annotations["autoscaling.knative.dev/minScale"]`: "1",
+		`template[0].metadata[0].annotations["autoscaling.knative.dev"]`:          nil,
+		`template[0].metadata[0].annotations["run.googleapis.com/minScale"]`:      nil,
+	} {
+		if value, err := legacy.Get(path); err != nil || value.Raw != want {
+			t.Errorf("%s reads %+v, %v, want %v", path, value, err, want)
+		}
+	}
+	for _, path := range []string{`annotations["a"].b`, `annotations[""]`, `["a"]`, `annotations["a"b"]`} {
+		if _, err := legacy.Get(path); err == nil {
+			t.Errorf("%s was read", path)
+		}
+	}
+}
+
+// TestRefersTellsAValueNotKnownFromOneTheProviderFillsIn: two services know
+// no limits before apply. One gives them from another resource, and one
+// leaves them to Google.
+func TestRefersTellsAValueNotKnownFromOneTheProviderFillsIn(t *testing.T) {
+	p, err := Parse(golden(t, "run-unknowns"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "template[0].containers[0].resources[0].limits"
+	for address, want := range map[string]bool{"google_cloud_run_v2_service.sized": true, "google_cloud_run_v2_service.unlimited": false} {
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+		if value, err := r.After.Get(path); err != nil || value.State != Unknown || p.Refers(r, path) != want {
+			t.Errorf("%s: %+v, %v, refers %v, want unknown and %v", address, value, err, p.Refers(r, path), want)
+		}
+	}
+	web := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == "google_cloud_run_v2_service.sized" })]
+	if p.Refers(web, "location") {
+		t.Error("a value written out is read as one that refers to another")
+	}
+}
+
 // TestWithSetsOneAttributeAndLeavesTheObjectAsItWas: the text is known and
 // not sensitive, whatever the plan said of the attribute, and every other
 // attribute reads as before.

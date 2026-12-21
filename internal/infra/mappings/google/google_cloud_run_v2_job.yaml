@@ -1,0 +1,57 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_run_v2_job
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-run
+    retrieved: 2026-12-21
+    for: the description of the SKUs of jobs, one for each region
+    quote: 'Cloud Run "Jobs CPU in europe-west3", "Jobs Memory in europe-west3"'
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-21
+    for: a job is charged for as long as its tasks run
+    quote: "Cloud Run jobs are billed at the Instance-based billing rate, for the entire lifetime of any instance started, with a minimum of 1 minute."
+  - url: https://raw.githubusercontent.com/GoogleCloudPlatform/magic-modules/main/mmv1/products/firebaseapphosting/Build.yaml
+    retrieved: 2026-12-21
+    for: what Cloud Run gives a container that states no limit
+    quote: "By default, cpu defaults to the Cloud Run's default of 1.0. [...] By default, memory defaults to the Cloud Run's default where each instance is allocated 512 MiB of memory."
+location: attr("location").lowerAscii()
+by_use: "true"
+usage:
+  task_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the job's tasks run, added up over all tasks and executions. A task that runs less than a minute counts as 60.
+not_priced:
+  - name: gpu
+    when: 'attr("template[0].template[0].containers", []).exists(c, has(c.resources) && c.resources.size() > 0 && has(c.resources[0].limits) && c.resources[0].limits != null && "nvidia.com/gpu" in c.resources[0].limits)'
+    reason: The GPU is charged by the second an instance runs, and is not priced yet.
+  - name: data transfer
+    reason: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  - name: free tier
+    note: true
+    reason: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+components:
+  - name: cpu
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    where:
+      description: '"Jobs CPU in " + attr("location").lowerAscii()'
+    times: "0.001"
+    quantity: 'usage("task_seconds") * quantities("template[0].template[0].containers[].resources[0].limits.cpu", "1", "m")'
+  - name: memory
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    where:
+      description: '"Jobs Memory in " + attr("location").lowerAscii()'
+    times: "0.001"
+    quantity: '(usage("task_seconds") * quantities("template[0].template[0].containers[].resources[0].limits.memory", "512Mi", "Ki") * 125 + 131071) / 131072'

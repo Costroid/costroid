@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 0
+google_cloud_run_v2_service.web
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00004121 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000533 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000061 per unit Units
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_service_iam_member.public
+  free: https://cloud.google.com/run/pricing google_cloud_run_v2_service

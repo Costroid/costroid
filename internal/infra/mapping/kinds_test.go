@@ -217,3 +217,97 @@ func TestValuesListsWhatTheBlocksOfAListHold(t *testing.T) {
 		}
 	}
 }
+
+// TestQuantitiesAddsUpWhatTheContainersAskFor adds up the quantities of a
+// map's key over the blocks of a list, exactly and rounded up to whole
+// units, with the default for a block that states none. A value only the
+// apply tells fails the part when the configuration gives it, and a text
+// that is no quantity always does.
+func TestQuantitiesAddsUpWhatTheContainersAskFor(t *testing.T) {
+	refers := func(path string) bool { return path == "block[0].limits" }
+	for _, tc := range []struct {
+		name, after, unknown, unit string
+		refers                     func(string) bool
+		quantity, unsupported      string
+	}{
+		{"thousandths", `{"block": [{"limits": {"cpu": "1500m"}}, {"limits": {"cpu": "0.25"}}]}`, `{}`, "m", nil, "1750", ""},
+		{"a block with no key", `{"block": [{"limits": {"cpu": "2"}}, {"limits": {"memory": "1Gi"}}, {"limits": null}, {}]}`, `{}`, "m", nil, "3500", ""},
+		{"no blocks", `{"block": []}`, `{}`, "m", nil, "0", ""},
+		{"powers of 1,024", `{"block": [{"limits": {"cpu": "1Gi"}}, {"limits": {"cpu": "1Mi"}}, {"limits": {"cpu": "1Ki"}}]}`, `{}`, "Ki", nil, "1049601", ""},
+		{"powers of 1,000, rounded up", `{"block": [{"limits": {"cpu": "256M"}}, {"limits": {"cpu": "1k"}}]}`, `{}`, "Ki", nil, "250001", ""},
+		{"the largest", `{"block": [{"limits": {"cpu": "1G"}}, {"limits": {"cpu": "1T"}}, {"limits": {"cpu": "1Ti"}}]}`, `{}`, "Ki", nil, "2051280887", ""},
+		{"a map the provider fills in", `{"block": [{}]}`, `{"block": [{"limits": true}]}`, "m", func(string) bool { return false }, "500", ""},
+		{"a map not known", `{"block": [{}]}`, `{"block": [{"limits": true}]}`, "m", refers, "", "block[0].limits.cpu is not known until apply"},
+		{"a list not known", `{}`, `{"block": true}`, "m", nil, "", "block is not known until apply"},
+		{"a text that is none", `{"block": [{"limits": {"cpu": "512 MB"}}]}`, `{}`, "Ki", nil, "", `"512 MB" is not a quantity such as 500m or 512Mi`},
+		{"a negative one", `{"block": [{"limits": {"cpu": "-1"}}]}`, `{}`, "m", nil, "", `"-1" is not a quantity`},
+	} {
+		m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'quantities("block[].limits.cpu", "500m", "`+tc.unit+`")'`)
+		parts, err := m.Evaluate(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744, Refers: tc.refers})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; tc.unsupported == "" && (part.Quantity.String() != tc.quantity || part.Quality != Complete) || !strings.Contains(part.Unsupported, tc.unsupported) || tc.unsupported == "" && part.Unsupported != "" {
+			t.Errorf("%s: %s at %s, %q; want %s, %q", tc.name, part.Quantity, part.Quality, part.Unsupported, tc.quantity, tc.unsupported)
+		}
+	}
+	for arguments, want := range map[string]string{
+		`"tags.cpu", "1", "m"`:           "no map in one list of blocks at tags",
+		`"block[].size", "1", "m"`:       "no map in one list of blocks at block[]",
+		`"block[].limits.cpu", "x", "m"`: "x is not a quantity",
+		`"block[].limits.cpu", "1", "M"`: "adds up in m or Ki, not M",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'quantities(`+arguments+`)'`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("quantities(%s): %v, want %q", arguments, err, want)
+		}
+	}
+}
+
+// TestAttrReadsTheKeyOfAMapAsAText reads a key that holds dots and a slash,
+// a number as the text it is written as, and falls back when the map has no
+// such key. A key of what is no map fails the load.
+func TestKnownLaterTellsAnApplysValueFromTheProviders(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'known_later("size") ? 1 : known_later("tags[\"minScale\"]") ? 2 : 3'`)
+	for _, test := range []struct{ name, after, unknown, refers, want string }{
+		{"a value the apply tells", `{}`, `{"size": true}`, "size", "1"},
+		{"a value the provider fills in", `{}`, `{"size": true}`, "", "3"},
+		{"a known value that refers to something", `{"size": 5}`, `{}`, "size", "3"},
+		{"a key the apply tells", `{}`, `{"tags": true}`, "tags", "2"},
+		{"a map the provider fills in", `{}`, `{"tags": true}`, "", "3"},
+	} {
+		in := Input{After: object(t, test.after, test.unknown), MonthHours: 744, Refers: func(path string) bool { return path == test.refers }}
+		parts, err := m.Evaluate(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if parts[0].Quantity.String() != test.want || parts[0].Quality != Complete {
+			t.Errorf("%s: %s at %s, %q; want %s", test.name, parts[0].Quantity, parts[0].Quality, parts[0].Unsupported, test.want)
+		}
+	}
+	for path, want := range map[string]string{`sise`: "no attribute sise", `zone[\"a\"]`: "no attribute zone"} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'known_later("`+path+`") ? 1 : 2'`)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+}
+
+func TestAttrReadsTheKeyOfAMapAsAText(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'int(attr("tags[\"run.example.com/minScale\"]", "7"))'`)
+	for after, want := range map[string]string{
+		`{"tags": {"run.example.com/minScale": "3"}}`: "3",
+		`{"tags": {"run.example.com/minScale": 4}}`:   "4",
+		`{"tags": {"run.example.com": "5"}}`:          "7",
+		`{}`:                                          "7",
+	} {
+		parts, err := m.Evaluate(Input{After: object(t, after, `{}`), MonthHours: 744})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if parts[0].Quantity.String() != want || parts[0].Quality != Complete {
+			t.Errorf("%s: %s at %s, %q; want %s", after, parts[0].Quantity, parts[0].Quality, parts[0].Unsupported, want)
+		}
+	}
+	if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: 'int(attr("zone[\"a\"]", "7"))'`)); err == nil || !strings.Contains(err.Error(), "no attribute zone") {
+		t.Errorf("a key of a text: %v", err)
+	}
+}
