@@ -21,7 +21,7 @@ const (
 )
 
 // The tags every row from a developer's machine carries, each one value, as
-// tag set 0.5 holds them.
+// tag set 0.7 holds them.
 var receiptTags = map[string]string{
 	focus.TagCostSource:       "agent_session_file",
 	focus.TagCostBasis:        string(focus.ListEquivalent),
@@ -112,6 +112,7 @@ func (s Session) rows(prices *catalog.Catalog, serviceProvider string, ci map[st
 		}
 		row := focus.NewRow(focus.Charge{
 			RowID:               focus.RowIdentity(standIn, entry.class),
+			RequestKey:          focus.RequestKey(standIn),
 			Provider:            provider,
 			ServiceProviderName: serviceProvider,
 			Model:               s.Model,

@@ -33,7 +33,9 @@ type Record struct {
 	CredentialBasis string
 	// RequestID is the provider's id for the request the row counts, empty
 	// when the sender stated none. It is not stored: it lets a cache write
-	// row be matched with the request's write rows of other lifetimes.
+	// row be matched with the request's write rows of other lifetimes, those
+	// that state no x_CostroidRequestKey among them. A row that states the key
+	// is matched by it.
 	RequestID string
 	// RepositoryID is the id the CI token states for the row's repository,
 	// empty on a row the ledger did not verify.
@@ -62,8 +64,8 @@ type Batch struct {
 
 // Receipt says what a batch changed. Contested counts the verified records
 // whose row id another run's verified statement also holds. Outranked counts
-// the records whose charge, by the row id or by another lifetime of a
-// request's cache writes, a statement of the other rank also holds: the
+// the records whose charge, by the row id or by another of a request's cache
+// writes, a statement of the other rank also holds: the
 // verified one outranks the other. Each counts a record whether it was kept
 // or not.
 type Receipt struct {
@@ -132,7 +134,8 @@ const dayLayout = "2006-01-02"
 
 // Ingest writes a batch whole or not at all. A record whose owner already
 // stated its row id in this tenant is a duplicate and changes nothing, and so
-// is an unverified record of an id any owner stated. A verified record is
+// is an unverified record of an id any owner stated. A cache write is one too
+// once its request's writes stand, by the key it states. A verified record is
 // never kept out by another owner's statement: both are kept, and the receipt
 // counts the record as contested when the other is a run's, and as outranked
 // when the ledger did not verify the other.

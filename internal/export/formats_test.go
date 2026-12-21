@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+
+	"github.com/Costroid/costroid/internal/focus"
 )
 
 // focus11Spec and focus12Spec are the Column IDs of FOCUS 1.1 and 1.2, one
@@ -423,6 +425,35 @@ func sourceRows(lines []map[string]any) map[string]map[string]any {
 	return rows
 }
 
+// TestOnlyFocusCSVHoldsTheRequestKey tells the two files that state FOCUS 1.5's
+// columns apart by their headers, for a reader that takes off the apostrophes
+// focus-csv adds: focus-csv has x_CostroidRequestKey, and focus-1.5, which
+// adds none, does not, in either profile.
+func TestOnlyFocusCSVHoldsTheRequestKey(t *testing.T) {
+	for name, tc := range map[string]struct {
+		format Format
+		rows   string
+		file   string
+		want   bool
+	}{
+		"focus-csv":                 {FocusCSV, exampleRows, "", true},
+		"focus-1.5":                 {Focus15, exampleRows, "data/cost-and-usage.csv", false},
+		"focus-1.5, strict profile": {Focus15, exampleStrictRows, "data/cost-and-usage.csv", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			header, _ := parsedCSV(t, focus15File(t, write(t, tc.format, readFile(t, tc.rows)))[tc.file].Body)
+			for _, column := range []string{"x_CostroidRowId", "HostProviderName", "RequesterDetails"} {
+				if !slices.Contains(header, column) {
+					t.Errorf("the header lacks %s", column)
+				}
+			}
+			if got := slices.Contains(header, focus.ColumnRequestKey); got != tc.want {
+				t.Errorf("the header holds %s: %t, want %t", focus.ColumnRequestKey, got, tc.want)
+			}
+		})
+	}
+}
+
 // TestFocus15FillsTheTokenColumns holds the FOCUS 1.5 file to v1.5: its
 // columns are FOCUS 1.5's or custom, with the four 1.5 adds; each row's
 // SkuPriceDetails names its model and its class's token direction and cache
@@ -616,6 +647,15 @@ const (
 	providerKey = "apikey_01Example"
 )
 
+// asEarlierRow takes the columns row version 0.11 adds out of a row, which
+// leaves the row as an earlier release wrote it. The export then reads its
+// credential from SubAccountId.
+func asEarlierRow(fields map[string]any) {
+	for _, column := range []string{"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails", "x_CostroidRequestKey"} {
+		delete(fields, column)
+	}
+}
+
 // TestEveryRequesterDetailsEntryMeetsItsSchema validates every non-null
 // RequesterDetails cell against requesterDetailsSchema, on rows
 // that state a gateway key, a provider's key and a name given with
@@ -627,6 +667,8 @@ func TestEveryRequesterDetailsEntryMeetsItsSchema(t *testing.T) {
 	lines := exampleLines(t)
 	lines[0]["SubAccountId"] = gatewayKey
 	lines[2]["SubAccountId"] = providerKey
+	asEarlierRow(lines[0])
+	asEarlierRow(lines[2])
 	want := map[string]string{
 		gatewayKey:       `[{"key":"Credential","value":{"Type":"API Key"}}]`,
 		providerKey:      `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]`,
@@ -682,6 +724,11 @@ func TestEveryRequesterDetailsEntryMeetsItsSchema(t *testing.T) {
 // CredentialId, with the Credential entry FOCUS 1.5 asks beside it.
 func TestCredentialIdNeverHoldsAKeyShape(t *testing.T) {
 	for _, key := range []string{"sk-ant-api03-" + strings.Repeat("Q", 40), "sk-proj-" + strings.Repeat("Z", 48)} {
+		stated := exampleLines(t)
+		stated[4]["CredentialId"] = key
+		if _, err := Write(Focus15, bytes.NewReader(encodeLines(t, stated)), testOptions); err == nil || !strings.Contains(err.Error(), "CredentialId reads like a key") || strings.Contains(err.Error(), key[:8]) {
+			t.Fatalf("a CredentialId that reads like a key: %v", err)
+		}
 		lines := exampleLines(t)
 		lines[4]["SubAccountId"] = key
 		written, err := Write(Focus15, bytes.NewReader(encodeLines(t, lines)), testOptions)
@@ -695,6 +742,7 @@ func TestCredentialIdNeverHoldsAKeyShape(t *testing.T) {
 	}
 	lines := exampleLines(t)
 	lines[1]["SubAccountId"] = lines[1]["Tags"].(map[string]any)["costroid/session_id"]
+	asEarlierRow(lines[1])
 	source := sourceRows(lines)
 	data := focus15File(t, write(t, Focus15, encodeLines(t, lines)))["data/cost-and-usage.csv"]
 	header, rows := parsedCSV(t, data.Body)

@@ -37,10 +37,9 @@ const (
 	integrationPath = "/api/integration/v0.2"
 	// rowsAudience opens a run token's audience, and the tenant's id and
 	// /rows close it.
-	rowsAudience       = "https://app.costroid.com/tenants/"
-	exportFocusVersion = "1.4"
-	maxPlatformAnswer  = 64 << 10
-	platformTimeout    = 2 * time.Minute
+	rowsAudience      = "https://app.costroid.com/tenants/"
+	maxPlatformAnswer = 64 << 10
+	platformTimeout   = 2 * time.Minute
 	// installationNotBound is the refusal of a batch whose installation the
 	// tenant holds no binding of, which costroid connect makes.
 	installationNotBound = "INSTALLATION_NOT_BOUND"
@@ -51,6 +50,9 @@ const (
 	// exportBatchRunBound is the refusal of a restatement of a batch whose
 	// token_verified rows bind it to the run that sent them.
 	exportBatchRunBound = "EXPORT_BATCH_RUN_BOUND"
+	// exportBatchHeldElsewhere is the refusal of a batch whose bytes another
+	// batch of the tenant holds already.
+	exportBatchHeldElsewhere = "EXPORT_BATCH_HELD_ELSEWHERE"
 )
 
 // verdictPace is how often export asks for a batch's verdict, and for how long.
@@ -77,6 +79,10 @@ func (c contract) path() string {
 	return "/api/integration/v" + c.Version
 }
 
+// Version 0.10 carries rows of focus-row/v0.11 and tags of tags/v0.7, the ones
+// this binary writes, so it is the one version that takes a row as it stands.
+// Versions 0.8 and 0.9 carry rows of focus-row/v0.8, whose request key means
+// less than these rows' does, so export sends by neither.
 // Version 0.7 is 0.6 with rows of focus-row/v0.6 and tags of tags/v0.5, a
 // pull request named by a pull_request run's token, a batch bound to its
 // run's attempt, and the two credential writes the gateway commands make.
@@ -88,19 +94,36 @@ func (c contract) path() string {
 // sent before it read the platform's contract, so it is also what export
 // sends when the token may not read GET /identity.
 var (
+	contractV10 = contract{Version: "0.10", TagSet: "tags/v0.7", FocusRow: "focus-row/v0.11"}
 	contractV07 = contract{Version: "0.7", TagSet: "tags/v0.5", FocusRow: "focus-row/v0.6"}
 	contractV04 = contract{Version: "0.4", TagSet: "tags/v0.4", FocusRow: "focus-row/v0.5"}
 	contractV03 = contract{Version: "0.3", TagSet: "tags/v0.4", FocusRow: "focus-row/v0.5"}
 	contractV02 = contract{Version: "0.2", TagSet: "tags/v0.2", FocusRow: "focus-row/v0.3"}
 	// exportContracts are the versions export sends by, newest first.
-	exportContracts = []contract{contractV07, contractV06, contractV04, contractV03, contractV02}
+	exportContracts = []contract{contractV10, contractV07, contractV06, contractV04, contractV03, contractV02}
 )
 
 // bindsAttemptAndPull reports a version that binds a batch to its run's
 // attempt, and a pull_request run's token_verified rows to the pull request
 // its token names.
 func (c contract) bindsAttemptAndPull() bool {
-	return c == contractV07
+	return c == contractV10 || c == contractV07
+}
+
+// takesRowsAsWritten reports a version whose rows and tags are the ones this
+// binary writes: the columns of FOCUS 1.5 and the request key, every tag of
+// tags/v0.7, and an estimate's PricingCategory Dynamic.
+func (c contract) takesRowsAsWritten() bool {
+	return c == contractV10
+}
+
+// focusVersion is the FOCUS version the rows of the version follow, which
+// Costroid-Focus-Version states.
+func (c contract) focusVersion() string {
+	if c.takesRowsAsWritten() {
+		return "1.5"
+	}
+	return "1.4"
 }
 
 // The patterns are integration/v0.2's, and versions 0.3 and 0.4 keep them.
@@ -168,10 +191,13 @@ integration token in COSTROID_PLATFORM_TOKEN.`,
 		{Heading: "The rows", Body: []cli.Block{cli.Text(`With --rows -, export reads the rows from standard input. A line that says
 the rows file is kept then says no such thing: there is no file.`)}},
 		{Heading: "Sending a batch", Body: []cli.Block{cli.Text(`It reads GET /identity first and
-sends by integration/v0.7, or by v0.6, v0.4, v0.3 or v0.2 to a platform that
-states no later version, and names the version on standard error. Outside
-GitHub Actions a token without identity:read still sends, by
-v0.2, with a warning.
+sends by integration/v0.10, or by v0.7, v0.6, v0.4, v0.3 or v0.2 to a platform
+that states no later version, and names the version on standard error. By v0.10
+the rows go in the columns of FOCUS 1.5, as the file states them. By an earlier
+version they go in those of FOCUS 1.4, without the tags that version does not
+define, and export counts the rows that lost one. A rows file an earlier
+release wrote names no request, so it goes by v0.7 or earlier. Outside GitHub
+Actions a token without identity:read still sends, by v0.2, with a warning.
 --platform-url is the platform's
 https origin, or an http one on a loopback address such as
 http://127.0.0.1:8787. --installation-id names the installation the rows came
@@ -194,10 +220,10 @@ The job's OIDC token rides with the batch and names the run. That needs
 id-token: write on the job, and identity:read beside rows:write on the token.
 A row that names this run in GITHUB_RUN_ID and this repository in
 GITHUB_REPOSITORY goes as token_verified, and every other row as unverified.
-By v0.7, on a pull_request run the token names the pull request as well, from
-GITHUB_REF, refs/pull/<n>/merge, and a row that names another pull request
-goes as unverified. Elsewhere --batch-id names the batch, no run token is
-sent, and every row goes as unverified.
+On a pull_request run, from v0.7 on, the token names the pull request as
+well, from GITHUB_REF, refs/pull/<n>/merge, and a row that names another pull
+request goes as unverified. Elsewhere --batch-id names the batch, no run token
+is sent, and every row goes as unverified.
 
 Once the platform takes the batch, export asks for its verdict every 2 s for
 up to 60 s, and prints ingested with a link to each pull request, or the code
@@ -208,7 +234,7 @@ installation, which costroid connect makes. In each case export warns, keeps
 the rows file and exits 0, so it can be sent later.
 
 On 409 EXPORT_BATCH_RUN_BOUND the batch holds token_verified rows, so it is
-bound to the run that sent it, by v0.7 to the run's attempt as well, and only
+bound to the run that sent it, from v0.7 on to the run's attempt as well, and only
 that run or attempt restates it. Export keeps the rows file and exits 1. On
 GitHub Actions export names a batch for each attempt itself, so the line says
 to drop --batch-id there. A batch of rows read from a finished run meets it
@@ -220,7 +246,7 @@ lists every answer.`)}},
 tool imports, to --out or to standard output. Every amount is written as the
 row states it: none is converted, rounded or added up.`),
 			cli.Rows{
-				{"focus-csv", "FOCUS 1.4 CSV: the row contract's 40 columns, the CSV the platform takes"},
+				{"focus-csv", "FOCUS 1.5 CSV: the row contract's 45 columns, the CSV the platform takes"},
 				{"vantage", `a Vantage custom provider's CSV. Past 10,000 rows or
 2,000,000 bytes the rows go to more than one file, so
 costs.csv becomes costs-1.csv, costs-2.csv and on, and
@@ -319,6 +345,12 @@ func (r *refusal) runBound() bool {
 	return r.status == http.StatusConflict && r.code == exportBatchRunBound
 }
 
+// heldElsewhere reports a batch refused because the platform holds the same
+// rows already, as another batch.
+func (r *refusal) heldElsewhere() bool {
+	return r.status == http.StatusConflict && r.code == exportBatchHeldElsewhere
+}
+
 // platform is Costroid Platform's integration API under one token. origin
 // is set where the version is still to be read, and base and version once it
 // is.
@@ -389,6 +421,9 @@ func export(ctx context.Context, args []string, client *http.Client, getenv func
 		return exitRejected
 	case errors.As(err, &refused) && refused.runBound():
 		fmt.Fprintf(stderr, "costroid: %v. The batch holds token_verified rows, so it is bound to the run that sent it, and only that run restates it. Nothing was stored%s\n", err, flags.rows.kept(", and %s is kept"))
+		return exitRejected
+	case errors.As(err, &refused) && refused.heldElsewhere():
+		fmt.Fprintf(stderr, "costroid: %v. The platform holds these rows already, as another batch, so they count once and sending them again needs that batch's id. Nothing was stored%s\n", err, flags.rows.kept(", and %s is kept"))
 		return exitRejected
 	case errors.As(err, &refused):
 		fmt.Fprintf(stderr, "costroid: %v\n", err)
@@ -681,23 +716,24 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 		return sentBatch{}, err
 	}
 	claim := runClaimOf(getenv)
-	stamped, err := readStamped(flags.rows, claim)
-	if err != nil || stamped.rows == 0 {
+	held, err := readHeld(flags.rows)
+	if err != nil || held.count == 0 {
 		return sentBatch{}, err
 	}
-	batch, read, err := batchID(flags.batch, flags.rows, stamped.file, getenv, stderr)
+	batch, read, err := batchID(flags.batch, flags.rows, held.data, getenv, stderr)
 	if err != nil {
 		return sentBatch{}, err
 	}
-	tenant, err := target.contractFor(ctx, getenv, stderr)
+	tenant, err := target.contractFor(ctx, held.versions(stderr), getenv, stderr)
 	if err != nil {
 		return sentBatch{}, err
 	}
 	if pull := tokenPull(getenv); pull != "" && claim.runID != "" && target.version.bindsAttemptAndPull() {
 		claim.pull = pull
-		if stamped, err = readStamped(flags.rows, claim); err != nil {
-			return sentBatch{}, err
-		}
+	}
+	stamped, err := held.stamped(claim, target.version)
+	if err != nil {
+		return sentBatch{}, err
 	}
 	runToken, err := target.runToken(ctx, getenv, tenant)
 	if err != nil {
@@ -711,7 +747,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	if count := stamped.unsent[restatedDynamic]; count > 0 {
 		cli.Say(stderr, "costroid: the batch states PricingCategory Standard for %d %s that read Dynamic: integration %s does not define Dynamic\n", count, plural("row", count), target.version.Version)
 	}
-	sent := sentBatch{batch: batch, rows: stamped.rows, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls}
+	sent := sentBatch{batch: batch, rows: held.count, digest: sha256.Sum256(stamped.body), claim: claim, verified: stamped.verified, pulls: stamped.pulls}
 	request, err := target.request(ctx, http.MethodPut, "/exports/"+batch, bytes.NewReader(stamped.body))
 	if err != nil {
 		return sentBatch{}, err
@@ -719,7 +755,7 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	request.Header.Set("Content-Type", "text/csv")
 	request.Header.Set("Costroid-Installation-Id", flags.installation)
 	request.Header.Set("Costroid-Content-SHA256", hex.EncodeToString(sent.digest[:]))
-	request.Header.Set("Costroid-Focus-Version", exportFocusVersion)
+	request.Header.Set("Costroid-Focus-Version", target.version.focusVersion())
 	if runToken != "" {
 		request.Header.Set("Costroid-Run-Token", runToken)
 	}
@@ -736,33 +772,78 @@ func sendBatch(ctx context.Context, flags exportFlags, target *platform, getenv 
 	return sent, nil
 }
 
+// heldRows is a rows file as it was read, once every line of it reads as a
+// row that may go to the platform.
+type heldRows struct {
+	from  rowsFile
+	data  []byte
+	count int
+	// focus15 reports that every row holds the columns of row version 0.11.
+	// A row an earlier release wrote holds none of them.
+	focus15 bool
+}
+
+func readHeld(from rowsFile) (heldRows, error) {
+	data, err := from.read()
+	if err == nil {
+		err = policy.RefuseOriginRows(data)
+	}
+	if err != nil {
+		return heldRows{}, err
+	}
+	count, err := focus.WriteCSV(io.Discard, bytes.NewReader(data))
+	if err != nil {
+		return heldRows{}, fmt.Errorf("%s: %w", from, err)
+	}
+	return heldRows{from: from, data: data, count: count, focus15: everyRowStatesFocus15(data)}, nil
+}
+
+func everyRowStatesFocus15(data []byte) bool {
+	for line := range bytes.Lines(data) {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(line, &fields) == nil && !focus.StatesFocus15(fields) {
+			return false
+		}
+	}
+	return true
+}
+
+// versions are the contract versions the rows can go by, newest first. A
+// version that takes rows as this binary writes them requires the key of the
+// request on every model request's row, and a row an earlier release wrote
+// names no request. So such a file goes by the version its rows were written
+// for, and export says so.
+func (h heldRows) versions(stderr io.Writer) []contract {
+	if h.focus15 {
+		return exportContracts
+	}
+	earlier := slices.DeleteFunc(slices.Clone(exportContracts), contract.takesRowsAsWritten)
+	cli.Say(stderr, "costroid: %s holds rows an earlier release wrote, which name no request, so export sends them by integration/v%s or earlier\n", h.from, earlier[0].Version)
+	return earlier
+}
+
 // stampedRows is a rows file as the batch's CSV, each row's run identity
-// stamped, and the file as it was read.
+// stamped.
 type stampedRows struct {
 	body     []byte
-	file     []byte
-	rows     int
 	verified int
 	pulls    []pullRequest
 	// unsent counts, by key, the rows that lost one of the unsentTags.
 	unsent map[string]int
 }
 
-func readStamped(from rowsFile, claim runClaim) (stampedRows, error) {
-	data, err := from.read()
-	if err == nil {
-		err = policy.RefuseOriginRows(data)
+// stamped is the rows as a batch of the version holds them.
+func (h heldRows) stamped(claim runClaim, version contract) (stampedRows, error) {
+	lines, verified, pulls, unsent := stampRows(h.data, claim, version)
+	write := focus.WriteFocus14CSV
+	if version.takesRowsAsWritten() {
+		write = focus.WriteCSV
 	}
-	if err != nil {
-		return stampedRows{}, err
-	}
-	lines, verified, pulls, unsent := stampRows(data, claim)
 	var body bytes.Buffer
-	rows, err := focus.WriteCSV(&body, bytes.NewReader(lines))
-	if err != nil {
-		return stampedRows{}, fmt.Errorf("%s: %w", from, err)
+	if _, err := write(&body, bytes.NewReader(lines)); err != nil {
+		return stampedRows{}, fmt.Errorf("%s: %w", h.from, err)
 	}
-	return stampedRows{body: body.Bytes(), file: data, rows: rows, verified: verified, pulls: pulls, unsent: unsent}, nil
+	return stampedRows{body: body.Bytes(), verified: verified, pulls: pulls, unsent: unsent}, nil
 }
 
 // batchID is the flag's, or on GitHub Actions the repository id, the run id
@@ -981,14 +1062,14 @@ func (p platform) runToken(ctx context.Context, getenv func(string) string, tena
 	return token, nil
 }
 
-// contractFor sets p.base to the version export sends by, says which on
-// stderr, and returns the token's tenant. Outside GitHub Actions a token
+// contractFor sets p.base to the one of versions export sends by, says which
+// on stderr, and returns the token's tenant. Outside GitHub Actions a token
 // without identity:read sent rows before export read the contract, so a
 // 401 or 403 on GET /identity sends by integration/v0.2, as then, with a
 // warning and no tenant. On GitHub Actions the run token needs the tenant,
 // and any failure to read it, or a network failure anywhere, fails the export.
-func (p *platform) contractFor(ctx context.Context, getenv func(string) string, stderr io.Writer) (string, error) {
-	stated, tenant, err := p.statedContract(ctx)
+func (p *platform) contractFor(ctx context.Context, versions []contract, getenv func(string) string, stderr io.Writer) (string, error) {
+	stated, tenant, err := p.statedContract(ctx, versions)
 	var refused *refusal
 	switch {
 	case err == nil:
@@ -1003,14 +1084,14 @@ func (p *platform) contractFor(ctx context.Context, getenv func(string) string, 
 	}
 }
 
-// statedContract reads GET /identity under each version export sends by,
-// newest first, and keeps the first whose answer states that version. A
-// platform that does not speak a version serves no identity under its path,
-// so the next version is asked, and the last one's error is returned. It
-// sets p.base to the version's path and returns the token's tenant.
-func (p *platform) statedContract(ctx context.Context) (contract, string, error) {
+// statedContract reads GET /identity under each of versions, newest first,
+// and keeps the first whose answer states that version. A platform that does
+// not speak a version serves no identity under its path, so the next version
+// is asked, and the last one's error is returned. It sets p.base to the
+// version's path and returns the token's tenant.
+func (p *platform) statedContract(ctx context.Context, versions []contract) (contract, string, error) {
 	var err error
-	for _, version := range exportContracts {
+	for _, version := range versions {
 		var tenant string
 		tenant, err = p.identityUnder(ctx, version)
 		if err == nil {
@@ -1135,10 +1216,10 @@ type pullRequest struct {
 	repository, number string
 }
 
-// unsentTags are the keys of the tag set the rows follow that no integration
-// version export speaks defines: each names tags/v0.5 or an earlier set, and
-// those reject a key under costroid/ they do not define. A batch leaves them
-// out, and export says how many rows lost one.
+// unsentTags are the keys of the tag set the rows follow that the integration
+// versions before 0.10 do not define: each names tags/v0.5 or an earlier set,
+// and those reject a key under costroid/ they do not define. A batch by such a
+// version leaves them out, and export says how many rows lost one.
 var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.TagEstimateQuality, focus.TagPriceBundle}
 
 // restatedDynamic counts, among the unsent, the rows whose PricingCategory
@@ -1146,14 +1227,15 @@ var unsentTags = []string{focus.TagWorkload, focus.TagUncachedUnitPrice, focus.T
 const restatedDynamic = "PricingCategory Dynamic"
 
 // stampRows sets costroid/run_identity on each row: token_verified on a row
-// the claim names, unverified on every other. It leaves out the unsentTags.
-// An unverified row's attribution_grade reads unattributed, as tags/v0.2
-// requires. A row already stamped so keeps its bytes. A line that is not a
-// row is left as it is, so the CSV writer refuses it with its line number.
-// A Dynamic row goes as Standard. It returns the rows, how many went as
+// the claim names, unverified on every other. An unverified row's
+// attribution_grade reads unattributed, as tags/v0.2 requires. By a version
+// that does not take rows as written, it leaves out the unsentTags and a
+// Dynamic row goes as Standard. A row it changes nothing in keeps its bytes.
+// A line that is not a row is left as it is, so the CSV writer refuses it
+// with its line number. It returns the rows, how many went as
 // token_verified, the pull requests they name and, by key, how many rows
 // lost an unsent tag, with restatedDynamic for the rows restated.
-func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[string]int) {
+func stampRows(data []byte, claim runClaim, version contract) ([]byte, int, []pullRequest, map[string]int) {
 	lines := bytes.Split(data, []byte("\n"))
 	verified, unsent := 0, map[string]int{}
 	var pulls []pullRequest
@@ -1178,16 +1260,18 @@ func stampRows(data []byte, claim runClaim) ([]byte, int, []pullRequest, map[str
 		if identity == unverified && values[focus.TagAttributionGrade] != "" {
 			changed = tags.set(focus.TagAttributionGrade, unattributed) || changed
 		}
-		for _, key := range unsentTags {
-			if tags.drop(key) {
-				unsent[key]++
-				changed = true
+		if !version.takesRowsAsWritten() {
+			for _, key := range unsentTags {
+				if tags.drop(key) {
+					unsent[key]++
+					changed = true
+				}
 			}
 		}
-		// Every row contract an integration version export speaks names
-		// fixes PricingCategory as Standard. A Spot row keeps its
+		// Every row contract an earlier integration version names fixes
+		// PricingCategory as Standard. A Spot row keeps its
 		// ChargeDescription, which says the day its price was read.
-		if string(fields["PricingCategory"]) == `"`+focus.PricingDynamic+`"` {
+		if !version.takesRowsAsWritten() && string(fields["PricingCategory"]) == `"`+focus.PricingDynamic+`"` {
 			fields["PricingCategory"] = json.RawMessage(`"` + focus.PricingStandard + `"`)
 			unsent[restatedDynamic]++
 			changed = true

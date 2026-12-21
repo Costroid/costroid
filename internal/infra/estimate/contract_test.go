@@ -21,14 +21,14 @@ import (
 // Costroid/costroid-schemas publishes them, each copied and held to its
 // SHA-256:
 //
-//	git show main:focus-row/v0.10/row.schema.json | sha256sum
+//	git show main:focus-row/v0.11/row.schema.json | sha256sum
 //	git show 5ac7522:tags/v0.7/tags.schema.json | sha256sum
 //
 // The row contract names the tag set by its address, so the tag set's copy
 // stands at that address when the row contract is compiled.
 const (
-	rowContract       = "testdata/focus-row-v0.10.schema.json"
-	rowContractSHA256 = "aaad5828897c144d5aeebe2aaf9ef822057a1d73c988ef41bb9e5ebb5825a4be"
+	rowContract       = "testdata/focus-row-v0.11.schema.json"
+	rowContractSHA256 = "0982b929060089d93a0f454239e283062de566ff4ad6a93bfa671d40307df4a9"
 	tagSet            = "testdata/tags-v0.7.schema.json"
 	tagSetSHA256      = "50007a6c34604af75494d44f88fcdd73711208817ea5c36c174491b89a9f1d81"
 	tagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
@@ -67,7 +67,7 @@ func compileContract(t *testing.T) *jsonschema.Schema {
 }
 
 // TestEveryGoldenRowHoldsToItsContracts checks each row every golden writes
-// against focus-row/v0.10 and tags/v0.7, with the tags a CI job adds, and
+// against focus-row/v0.11 and tags/v0.7, with the tags a CI job adds, and
 // checks the two tags that state where the figure came from.
 func TestEveryGoldenRowHoldsToItsContracts(t *testing.T) {
 	schema := compileContract(t)

@@ -22,12 +22,18 @@ var update = flag.Bool("update", false, "rewrite the golden files under testdata
 // the same bytes on every run.
 var testOptions = Options{Now: time.Date(2026, 11, 12, 9, 30, 0, 0, time.UTC), RootDir: "example-focus-drops"}
 
-// exampleRows and exampleCSV are focus-row/v0.3's examples, which the focus
+// exampleRows and exampleCSV are focus-row/v0.11's examples, which the focus
 // package's tests hold to the schemas' copy.
 var (
 	exampleRows = filepath.Join("..", "focus", "testdata", "request-rows.jsonl")
 	exampleCSV  = filepath.Join("..", "focus", "testdata", "request-rows.csv")
 )
+
+// focus15ColumnIDs are the Column IDs of FOCUS 1.5's cost and usage dataset:
+// FOCUS 1.4's and the four 1.5 adds
+// (https://github.com/FinOps-Open-Cost-and-Usage-Spec/FOCUS_Spec/tree/v1.5/specification/datasets/cost_and_usage/columns,
+// retrieved 2026-12-13).
+var focus15ColumnIDs = append(slices.Clone(focus14Columns), "AllocatedServiceName", "CredentialId", "PrincipalId", "RequesterDetails")
 
 // focus14Columns are the Column IDs of FOCUS 1.4's cost and usage dataset, one
 // for each file in specification/datasets/cost_and_usage/columns at the tag
@@ -49,7 +55,7 @@ var focus14Columns = []string{
 	"SkuPriceId", "SubAccountId", "SubAccountName", "SubAccountType", "Tags",
 }
 
-// customColumn is FOCUS 1.4's Custom Column Handling: the x_ prefix it
+// customColumn is FOCUS's Custom Column Handling: the x_ prefix it
 // requires, then the Pascal case, alphanumeric name it recommends
 // (specification/attributes/custom_column_handling.md at v1.4, retrieved
 // 2026-11-08).
@@ -125,22 +131,22 @@ func golden(t *testing.T, name string, got []byte) {
 	}
 }
 
-// TestFocusCSVHeaderIsFocus14 holds focus-csv's header to FOCUS 1.4: each
-// column is a FOCUS 1.4 Column ID, spelled as the specification spells it, or
+// TestFocusCSVHeaderIsFocus15 holds focus-csv's header to FOCUS 1.5: each
+// column is a FOCUS 1.5 Column ID, spelled as the specification spells it, or
 // a custom column under its rule. The file is the row contract's CSV, byte for
 // byte, with the name of the one credential the example rows leave unnamed.
-func TestFocusCSVHeaderIsFocus14(t *testing.T) {
+func TestFocusCSVHeaderIsFocus15(t *testing.T) {
 	written := write(t, FocusCSV, readFile(t, exampleRows))
 	if len(written.Files) != 1 {
 		t.Fatalf("%d files, want 1", len(written.Files))
 	}
 	header := records(t, written.Files[0])[0]
-	if len(header) != 40 {
-		t.Errorf("%d columns, want the row contract's 40", len(header))
+	if len(header) != 45 {
+		t.Errorf("%d columns, want the row contract's 45", len(header))
 	}
 	for _, column := range header {
-		if !slices.Contains(focus14Columns, column) && !customColumn.MatchString(column) {
-			t.Errorf("%s is neither a FOCUS 1.4 column nor a custom column", column)
+		if !slices.Contains(focus15ColumnIDs, column) && !customColumn.MatchString(column) {
+			t.Errorf("%s is neither a FOCUS 1.5 column nor a custom column", column)
 		}
 	}
 	if !bytes.Equal(written.Files[0].Body, namedExampleCSV(t)) {

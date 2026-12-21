@@ -10,19 +10,19 @@ import (
 )
 
 // The tag set and the row contract that define costroid/workload, as
-// Costroid/costroid-schemas publishes them at 5ac7522, each copied and held to
-// its SHA-256:
+// Costroid/costroid-schemas publishes them, each copied and held to its
+// SHA-256:
 //
 //	git show 5ac7522:tags/v0.7/tags.schema.json | sha256sum
-//	git show 5ac7522:focus-row/v0.9/row.schema.json | sha256sum
+//	git show main:focus-row/v0.11/row.schema.json | sha256sum
 const (
 	// writtenRowContract and writtenTagSet are the versions run and
 	// ingest-run write.
-	writtenRowContract = "focus-row/v0.9"
+	writtenRowContract = "focus-row/v0.11"
 	writtenTagSet      = "tags/v0.7"
 
-	workloadRowContract       = "testdata/focus-row-v0.9.schema.json"
-	workloadRowContractSHA256 = "1eeca62b9282810bed1b5f8f5ff15437fefe8b7dc60205720a73e207a9bdb7a6"
+	workloadRowContract       = "testdata/focus-row-v0.11.schema.json"
+	workloadRowContractSHA256 = "0982b929060089d93a0f454239e283062de566ff4ad6a93bfa671d40307df4a9"
 	workloadTagSet            = "testdata/tags-v0.7.schema.json"
 	workloadTagSetSHA256      = "50007a6c34604af75494d44f88fcdd73711208817ea5c36c174491b89a9f1d81"
 	workloadTagSetAddress     = "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json"
@@ -47,7 +47,7 @@ func workloadsOf(t *testing.T, path string) []string {
 
 // TestAWorkloadReachesEveryRow runs the recorded Claude Code run in a
 // directory whose costroid.yml names a workload, and holds each row to
-// focus-row/v0.9 with tags/v0.7 beside it. A --tag workload= for the run takes
+// focus-row/v0.11 with tags/v0.7 beside it. A --tag workload= for the run takes
 // the file's place, and a workload that is the row's own agent is not written,
 // because a row without the tag is counted to its agent already.
 func TestAWorkloadReachesEveryRow(t *testing.T) {
@@ -119,6 +119,7 @@ func TestAWorkloadTheRuleRefusesIsLeftOut(t *testing.T) {
 // rows lost the workload.
 func TestExportLeavesTheWorkloadOut(t *testing.T) {
 	stub := newPlatformStub(t, http.StatusAccepted, `{"batch_id":"903114-16873409921-1","status":"accepted"}`)
+	stub.states = speaksBefore10()
 	rows := writeRows(t, func(row int, tags map[string]string) {
 		if row < 3 {
 			tags[focus.TagWorkload] = "payments-assist"

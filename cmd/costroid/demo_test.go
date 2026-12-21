@@ -3,14 +3,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/Costroid/costroid/internal/comment"
+	"github.com/Costroid/costroid/internal/focus"
 )
 
 const (
@@ -257,7 +260,9 @@ func TestDemoTakesNoArgument(t *testing.T) {
 
 // TestDemoRowsAreWhatIngestRunReadsFromTheRecording writes the demo's rows
 // again from the recorded run, so the demo shows no figure the recording does
-// not hold.
+// not hold. The demo keeps the rows in the version they were recorded under,
+// which the release Costroid/costroid-demo pins reads, so the columns
+// focus-row/v0.11 adds are in the new rows alone.
 func TestDemoRowsAreWhatIngestRunReadsFromTheRecording(t *testing.T) {
 	outsideCI(t)
 	t.Setenv(billingAccountVariable, "")
@@ -276,7 +281,16 @@ func TestDemoRowsAreWhatIngestRunReadsFromTheRecording(t *testing.T) {
 	if code, _, stderr := execute(t, "ingest-run", "--execution-file", execution, "--out", rows); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if readFile(t, rows) != demoRows {
+	written, recorded := decodedRows(t, readFile(t, rows)), decodedRows(t, demoRows)
+	for i, row := range written {
+		for _, column := range []string{"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails", focus.ColumnRequestKey} {
+			if _, stated := row[column]; !stated {
+				t.Errorf("row %d lacks %s", i+1, column)
+			}
+			delete(row, column)
+		}
+	}
+	if !reflect.DeepEqual(written, recorded) {
 		t.Errorf("%s is not what ingest-run reads from %s", demoRowsFile, actionDir)
 	}
 	ledger, err := comment.ReadRows(strings.NewReader(demoRows))
@@ -286,6 +300,20 @@ func TestDemoRowsAreWhatIngestRunReadsFromTheRecording(t *testing.T) {
 	if len(ledger.Figures) != 1 || ledger.Figures[0].Cost.String() != demoTotal {
 		t.Errorf("the demo's rows read %+v, not the run's own total %s", ledger.Figures, demoTotal)
 	}
+}
+
+// decodedRows reads a rows file, each value as the file writes it.
+func decodedRows(t *testing.T, data string) []map[string]json.RawMessage {
+	t.Helper()
+	var rows []map[string]json.RawMessage
+	for line := range strings.Lines(data) {
+		var row map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(line), &row); err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 func TestPreviewPrintsTheCommentWithoutAHost(t *testing.T) {

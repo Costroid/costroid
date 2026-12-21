@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.5/tags.schema.json",
-  "title": "Costroid per-PR tag set, version 0.5",
+  "$id": "https://raw.githubusercontent.com/Costroid/costroid-schemas/main/tags/v0.7/tags.schema.json",
+  "title": "Costroid per-PR tag set, version 0.7",
   "description": "The value of the FOCUS Tags column on a Costroid row. Every Costroid key carries the costroid/ prefix. Keys without the prefix are user-defined tags and pass through, except on the hosted ingest path, costroid serve, which drops them and counts them by name.",
   "type": "object",
   "properties": {
@@ -72,8 +72,23 @@
       "description": "The team the run is counted to. The caller names it.",
       "$ref": "#/$defs/label"
     },
+    "costroid/workload": {
+      "description": "The workload the run is counted to, when the repository's costroid.yml or the caller names one. Without it the run's workload is its agent. Maps to focus.workload.id.",
+      "$ref": "#/$defs/label"
+    },
+    "costroid/uncached_unit_price": {
+      "description": "On a cache read or cache write row: the list price of the same model's uncached input, for the same service tier, region and context tier, from the catalog release that priced the row, in the row's PricingUnit and currency. Absent when the catalog priced no uncached input for that query. Has no OpenTelemetry attribute.",
+      "type": "string",
+      "pattern": "^[0-9]{1,26}(\\.[0-9]{1,12})?$"
+    },
     "costroid/repo_visibility": { "$ref": "#/$defs/repoVisibility" },
-    "costroid/origin": { "$ref": "#/$defs/origin" }
+    "costroid/origin": { "$ref": "#/$defs/origin" },
+    "costroid/estimate_quality": { "$ref": "#/$defs/estimateQuality" },
+    "costroid/price_bundle": {
+      "description": "The price bundle an infrastructure estimate was priced from: the bundle id, 16 hexadecimal characters, then @sha256: and the SHA-256 of the bundle's manifest, lower case.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}@sha256:[0-9a-f]{64}$"
+    }
   },
   "required": [
     "costroid/cost_source",
@@ -103,8 +118,12 @@
           "costroid/work_item",
           "costroid/arm",
           "costroid/team",
+          "costroid/workload",
+          "costroid/uncached_unit_price",
           "costroid/repo_visibility",
-          "costroid/origin"
+          "costroid/origin",
+          "costroid/estimate_quality",
+          "costroid/price_bundle"
         ]
       },
       { "not": { "pattern": "^costroid/" } }
@@ -147,7 +166,10 @@
     },
     {
       "description": "A row from a developer's machine is never a run's row: it names its session and no CI run, read from the agent's session file, at the list-equivalent basis, unattributed, unverified and held by nothing.",
-      "if": { "required": ["costroid/origin"] },
+      "if": {
+        "properties": { "costroid/origin": { "const": "developer_machine" } },
+        "required": ["costroid/origin"]
+      },
       "then": {
         "required": ["costroid/session_id", "costroid/agent", "costroid/model"],
         "properties": {
@@ -158,6 +180,27 @@
           "costroid/run_identity": { "const": "unverified" }
         },
         "not": { "required": ["costroid/workflow_run_id"] }
+      }
+    },
+    {
+      "description": "A recorded row is a row of a run's agent, as the run wrote it: it names its agent and its model, and no other tag takes a fixed value.",
+      "if": {
+        "properties": { "costroid/origin": { "const": "recording" } },
+        "required": ["costroid/origin"]
+      },
+      "then": { "required": ["costroid/agent", "costroid/model"] }
+    },
+    {
+      "description": "An estimate priced from a price bundle names the bundle and its quality, both or neither, and its basis is estimate.",
+      "if": {
+        "anyOf": [
+          { "required": ["costroid/estimate_quality"] },
+          { "required": ["costroid/price_bundle"] }
+        ]
+      },
+      "then": {
+        "required": ["costroid/estimate_quality", "costroid/price_bundle"],
+        "properties": { "costroid/cost_basis": { "const": "estimate" } }
       }
     }
   ],
@@ -187,8 +230,12 @@
       "enum": ["public", "private", "internal"]
     },
     "origin": {
-      "description": "Where the session behind the row ran, when it ran outside a CI run. Absent on a run's row. This version maps it to no OpenTelemetry attribute.",
-      "enum": ["developer_machine"]
+      "description": "What the row is when it is not a run's own row to send and store: a row counted on a developer's machine, or a row of a run that was recorded and is shipped with the program. Absent on a run's own row. This version maps it to no OpenTelemetry attribute.",
+      "enum": ["developer_machine", "recording"]
+    },
+    "estimateQuality": {
+      "description": "How much of an infrastructure estimate's part the plan stated. complete: every value it read came from the plan. assumed_usage: a quantity or a choice came from the usage file or the mapping's fallback. defaulted_attribute: a value the plan did not know took the mapping's default. A part that cannot be priced has no row.",
+      "enum": ["complete", "assumed_usage", "defaulted_attribute"]
     },
     "label": {
       "description": "A value a caller names: the character allowlist every string from a pull request passes, at most 128 characters, and never a provider key.",

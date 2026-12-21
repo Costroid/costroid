@@ -48,6 +48,7 @@ var ignoredColumns = columnSet(
 	"ChargeCategory", "ChargeClass", "ChargeDescription", "ChargeFrequency", "ConsumedUnit", "HostProviderName",
 	"InvoiceIssuerName", "PricingCategory", "PricingQuantity", "PricingUnit", "ServiceCategory", "ServiceName",
 	"RegionName", "ServiceProviderName", "ServiceSubcategory", "SubAccountName", "x_CostroidCatalogVersion",
+	"CredentialId", "PrincipalId", "RequesterDetails", "SkuPriceDetails",
 )
 
 // costColumns are a sender's own figures. Each one seen is counted.
@@ -150,6 +151,9 @@ func parseRow(text []byte, line int, drops map[string]int64) (charge, error) {
 	if c.rowID, err = fields.matching(columnRowID, rowIDPattern); err != nil {
 		return charge{}, err
 	}
+	if c.requestKey, err = fields.optional(focus.ColumnRequestKey, rowIDPattern); err != nil {
+		return charge{}, err
+	}
 	if err := fields.readSku(&c); err != nil {
 		return charge{}, err
 	}
@@ -177,7 +181,7 @@ func countLeftBehind(columns map[string]json.RawMessage, drops map[string]int64,
 			drops[otlp.DropClientCost]++
 		case ignoredColumns[name], costColumns[name], name == columnSku, name == columnPrice, name == columnMeter, name == columnQuantity,
 			name == columnStart, name == columnEnd, name == columnTags, name == columnOvershoot, name == columnRowID,
-			name == columnRegion, name == columnTier, name == columnAccount, name == columnBilling:
+			name == columnRegion, name == columnTier, name == columnAccount, name == columnBilling, name == focus.ColumnRequestKey:
 		default:
 			drops[otlp.DropLabel(name)]++
 		}

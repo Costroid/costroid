@@ -6,16 +6,17 @@ Costroid records what a run cost as FOCUS rows. This page lists every way those 
 
 `costroid run --out rows.jsonl` and `costroid ingest-run --out rows.jsonl` write one JSON object per line. Each line is one FOCUS row: one model request, or one model's whole run where the agent reports no more, for one token class.
 
-The columns are those of [the row contract](#the-row-contract), in FOCUS 1.4. Every amount is a decimal string, and every row names its currency. The `Tags` column carries the `costroid/` tags that join the row to its repository, pull request, commit and CI run.
+The columns are those of [the row contract](#the-row-contract), in FOCUS 1.5. Every amount is a decimal string, and every row names its currency. The `Tags` column carries the `costroid/` tags that join the row to its repository, pull request, commit and CI run.
 
 Any tool that reads newline-delimited JSON reads this file. Load amounts as decimals, never as floating point, and never add two currencies into one figure.
 
 ### The row contract
 
-The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run` and `costroid ingest-run` write rows of [`focus-row/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.9) with tags of [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7). The rows of an infrastructure estimate follow [`focus-row/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.10), which adds `Dynamic` to `PricingCategory` for a part priced at a Spot price. `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
+The row and its tags each have a contract, published in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas). `costroid run`, `costroid ingest-run` and `costroid infra estimate` write rows of [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11) with tags of [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7). [The FOCUS 1.5 columns and the request key](#the-focus-15-columns-and-the-request-key) says what that version adds. `costroid export` sends a batch to Costroid Platform by an integration contract, and each version of that contract names the rows and tags it carries:
 
 | Integration contract | Rows | Tags |
 | -------------------- | ---- | ---- |
+| `integration/v0.10` | `focus-row/v0.11` | `tags/v0.7` |
 | `integration/v0.7` | `focus-row/v0.6` | `tags/v0.5` |
 | `integration/v0.6` | `focus-row/v0.5` | `tags/v0.4` |
 | `integration/v0.4` | `focus-row/v0.5` | `tags/v0.4` |
@@ -24,11 +25,33 @@ The row and its tags each have a contract, published in [Costroid/costroid-schem
 
 [Costroid Platform](#costroid-platform) says which version `costroid export` sends by.
 
-No version in the table names `tags/v0.7`, so a batch leaves out `costroid/workload`, which only that tag set defines. Export says on how many rows it did, and sends every other tag as the rows state it.
+A batch by `integration/v0.10` holds the rows as the file states them, but for the claim each row makes. A batch by an earlier version differs in three ways:
 
-Each row contract in the table fixes `PricingCategory` as `Standard`. An infrastructure estimate's row priced at a Spot price states `Dynamic`, as [`focus-row/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.10#pricing-category) allows, so a batch states `Standard` for it. Export says on how many rows it did. The row's `ChargeDescription`, which says the day the Spot price was read, goes as it is, and the rows file keeps `Dynamic`.
+- It has 40 columns, in FOCUS 1.4. The five that `focus-row/v0.11` adds stay in the rows file.
+- It leaves out `costroid/workload`, which only `tags/v0.7` defines. Export says on how many rows it did, and sends every other tag as the rows state it.
+- It states `PricingCategory` `Standard` for an infrastructure estimate's row priced at a Spot price, which the rows file states as `Dynamic` ([Pricing category](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11#pricing-category)). Export says on how many rows it did. The row's `ChargeDescription`, which says the day the Spot price was read, goes as it is, and the rows file keeps `Dynamic`.
 
 A row that names a credential in `SubAccountId` states its name in `SubAccountName`, as [A credential's name](#a-credentials-name) says. Every version of the row contract takes text or null there, so the versions above stay as they are.
+
+### The FOCUS 1.5 columns and the request key
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
+`focus-row/v0.11` adds five columns to the row, four of FOCUS 1.5 and one of Costroid's own. The other 40 keep their names and their values.
+
+| Column | What the row states |
+| ------ | ------------------- |
+| `CredentialId` | The credential in `SubAccountId`. Null where the row names none, and on an infrastructure estimate |
+| `PrincipalId` | Null on every row: no source Costroid reads states a principal |
+| `RequesterDetails` | What Costroid knows of the credential, as [FOCUS 1.5](#focus-15) shows. Null where `CredentialId` is null |
+| `SkuPriceDetails` | The model the row is priced as, in `ModelId`, and FOCUS 1.5's `TokenDirection` and `TokenCacheAction` of its token class. Null on an infrastructure estimate |
+| `x_CostroidRequestKey` | The request the row belongs to, as 64 lower-case hexadecimal digits. Null on an infrastructure estimate |
+
+The request key is the SHA-256 of the id the row's `x_CostroidRowId` is made from, followed by `:cache_write_5m`. So every row of one request has one key, whichever file or stream Costroid read it from. Where the agent reports only a turn or a run, the key names that.
+
+The key keeps a cache write from counting twice. A provider states a cache write's lifetime in one report and leaves it out of another. The two reports then give the same tokens two token classes, and two row ids. The key names the one request both came from, so a reader can keep its cache writes once ([The request key](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11#the-request-key)).
+
+A rows file an earlier release wrote has none of the five columns. Every command still reads it. Export sends it by `integration/v0.7` or earlier, because its rows name no request, and says so.
 
 ## The artifact
 
@@ -57,7 +80,7 @@ curl --header "Authorization: Bearer $TOKEN" \
 
 ## Costroid Platform
 
-`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7), or by `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.7` first, then `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its 40 columns, a blank cell for null, and `Tags` as its JSON object in one cell. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says, and a tag the version does not define is left out, as [The row contract](#the-row-contract) says. Nothing else in the row changes.
+`costroid export` sends a rows file to Costroid Platform as one batch, by the integration contract [`integration/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.10), or by `integration/v0.7`, `integration/v0.6`, `integration/v0.4`, `integration/v0.3` or `integration/v0.2` to a platform that states no later version. It reads the version from `GET /identity`, under `v0.10` first, then `v0.7`, `v0.6`, `v0.4`, `v0.3` and `v0.2`, and names it on standard error. It asks for neither `v0.8` nor `v0.9`, whose request key is defined for fewer rows. A platform that does not speak a version answers its path with 404 `NOT_FOUND`, and the command asks the next. `integration/v0.6` sends a batch as `integration/v0.4` does. The body is the rows as CSV, in the form [the row contract](#the-row-contract) of that version gives it: a header of its columns, 45 by `integration/v0.10` and 40 by an earlier version, a blank cell for null, and `Tags` and the two details columns as JSON in one cell each. Each row's `costroid/run_identity` is set as [What a row claims](#what-a-row-claims) says, and a tag the version does not define is left out, as [The row contract](#the-row-contract) says. Nothing else in the row changes.
 
 The platform needs an integration token, which a tenant administrator creates there. It needs the `rows:write` scope, and `identity:read` on GitHub Actions. Elsewhere, a token without `identity:read` still sends, by `integration/v0.2`, and `costroid export` warns that it could not read the platform's contract. Keep it as a secret named `COSTROID_PLATFORM_TOKEN`. `costroid export` reads it from `COSTROID_PLATFORM_TOKEN` and never from an argument. [`docs/connect.md`](connect.md) says why one token per owner, with `installations:write` as well, serves both commands.
 
@@ -106,7 +129,7 @@ The command names a batch so only when both hold: every row is gh-aw's, and the 
 
 The job's OIDC token rides with the batch in `Costroid-Run-Token`, minted for the tenant's rows audience, which `costroid export` reads from `GET /identity`. It names the run and the repository that sent the rows, and the platform refuses a batch whose run belongs to an owner other than the installation's. It says nothing about the counts in the rows, which the agent's job wrote.
 
-A batch that holds `token_verified` rows is bound to the run that sent it, and only a run token of that run and repository restates it ([`integration/v0.4`, The batch id](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.4#the-batch-id)). The same batch id sent from another run, or from outside GitHub Actions, answers 409 `EXPORT_BATCH_RUN_BOUND`, and the platform keeps the batch's earlier rows. By `integration/v0.7` the batch belongs to the run's attempt as well ([A batch belongs to one attempt](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#a-batch-belongs-to-one-attempt)), so a later attempt that names an earlier attempt's batch id, as a job that passes `--batch-id` can, meets the same refusal. On GitHub Actions the command names a batch for each attempt itself, so leave `--batch-id` out there; the refusal's line says so.
+A batch that holds `token_verified` rows is bound to the run that sent it, and only a run token of that run and repository restates it ([`integration/v0.4`, The batch id](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.4#the-batch-id)). The same batch id sent from another run, or from outside GitHub Actions, answers 409 `EXPORT_BATCH_RUN_BOUND`, and the platform keeps the batch's earlier rows. From `integration/v0.7` on the batch belongs to the run's attempt as well ([A batch belongs to one attempt](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#a-batch-belongs-to-one-attempt)), so a later attempt that names an earlier attempt's batch id, as a job that passes `--batch-id` can, meets the same refusal. On GitHub Actions the command names a batch for each attempt itself, so leave `--batch-id` out there; the refusal's line says so.
 
 ### Bind the owner
 
@@ -144,13 +167,13 @@ The contract lets the sender say which rows the run token stands behind: a row t
 
 | The row | Sent as |
 | ------- | ------- |
-| On GitHub Actions, its `costroid/workflow_run_id` is `GITHUB_RUN_ID`, its `costroid/repo` is `github.com/` and `GITHUB_REPOSITORY`, and its `costroid/attribution_grade` is not `windowed`. By `integration/v0.7`, on a `pull_request` run, its `costroid/pr` is also the pull request the run token names | `token_verified` |
+| On GitHub Actions, its `costroid/workflow_run_id` is `GITHUB_RUN_ID`, its `costroid/repo` is `github.com/` and `GITHUB_REPOSITORY`, and its `costroid/attribution_grade` is not `windowed`. From `integration/v0.7` on, on a `pull_request` run, its `costroid/pr` is also the pull request the run token names | `token_verified` |
 | Any other row, a fork's rows sent from the follow-up's own run among them | `unverified`, and `unattributed`, because the tag set allows no other grade beside it |
 | Every row sent outside GitHub Actions, where no run token goes | `unverified` and `unattributed` |
 
-By `integration/v0.7` a run token names a pull request only when its `event_name` is `pull_request` and its `ref` is `refs/pull/<n>/merge` ([The pull request](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#the-pull-request)). The command reads both from the job's `GITHUB_EVENT_NAME` and `GITHUB_REF`, which state the same run as its token. A `token_verified` row that names another pull request would fail the whole batch `ROW_IDENTITY_MISMATCH`, so such a row goes as `unverified`. Under any other event, a merged close, `pull_request_target` and `merge_group` among them, the token names no pull request, and each row's `costroid/pr` is the row's own statement.
+From `integration/v0.7` on a run token names a pull request only when its `event_name` is `pull_request` and its `ref` is `refs/pull/<n>/merge` ([The pull request](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.7#the-pull-request)). The command reads both from the job's `GITHUB_EVENT_NAME` and `GITHUB_REF`, which state the same run as its token. A `token_verified` row that names another pull request would fail the whole batch `ROW_IDENTITY_MISMATCH`, so such a row goes as `unverified`. Under any other event, a merged close, `pull_request_target` and `merge_group` among them, the token names no pull request, and each row's `costroid/pr` is the row's own statement.
 
-The command prints how many rows went as `token_verified`, and by `integration/v0.7` on a `pull_request` run, the pull request they name. A `token_verified` row proves which run sent it. It proves nothing about its counts, as [What a row proves](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.2#what-a-row-proves) says.
+The command prints how many rows went as `token_verified`, and from `integration/v0.7` on, on a `pull_request` run, the pull request they name. A `token_verified` row proves which run sent it. It proves nothing about its counts, as [What a row proves](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.2#what-a-row-proves) says.
 
 ### What the platform answers
 
@@ -163,7 +186,8 @@ The command prints how many rows went as `token_verified`, and by `integration/v
 | 402 `PLAN_WRITES_REFUSED` | A warning. Nothing in the rows is wrong, and the file is kept to send again | 0 |
 | 409 `INSTALLATION_NOT_BOUND` | A warning that names `costroid connect`. The tenant holds no binding of the installation, or it was revoked or displaced. The file is kept to send again | 0 |
 | 429 `QUOTA_` and the quota's name | A warning with the seconds in `Retry-After`. The file is kept to send again | 0 |
-| 409 `EXPORT_BATCH_RUN_BOUND` | The refusal line, then that the batch is bound to the run that sent it and only that run restates it, or by `integration/v0.7` that it belongs to the run and the attempt that sent it and only that attempt restates it, and to drop `--batch-id` on GitHub Actions. For rows read from a finished run, it says instead that another attempt sent other rows read from that run, and that the platform keeps them. Nothing was stored, and the file is kept. The same batch id meets the same answer, so the line never says to send it again | 1 |
+| 409 `EXPORT_BATCH_RUN_BOUND` | The refusal line, then that the batch is bound to the run that sent it and only that run restates it, or from `integration/v0.7` on that it belongs to the run and the attempt that sent it and only that attempt restates it, and to drop `--batch-id` on GitHub Actions. For rows read from a finished run, it says instead that another attempt sent other rows read from that run, and that the platform keeps them. Nothing was stored, and the file is kept. The same batch id meets the same answer, so the line never says to send it again | 1 |
+| 409 `EXPORT_BATCH_HELD_ELSEWHERE` | By `integration/v0.10`. The refusal line, then that the platform holds these rows already as another batch, so they count once. Nothing was stored, and the file is kept | 1 |
 | Any other refusal | `costroid: Costroid Platform refused batch <id>: <status> <code>` | 1 |
 
 A batch the platform took can still fail as it ingests. So `costroid export` asks `GET /exports/{batch_id}` for the verdict every 2 s, for up to 60 s:
@@ -332,7 +356,7 @@ A spreadsheet runs a cell that starts with `=`, `+`, `-`, `@`, a tab or a carria
 
 | `--format` | The file |
 | ---------- | -------- |
-| `focus-csv` | FOCUS 1.4 CSV: the row contract's 40 columns, the CSV Costroid Platform takes, with every credential named as [A credential's name](#a-credentials-name) says. 36 are FOCUS 1.4 columns, and 4 are Costroid's own, each named with the `x_` prefix FOCUS requires of a custom column |
+| `focus-csv` | FOCUS 1.5 CSV: the row contract's 45 columns, the CSV Costroid Platform takes, with every credential named as [A credential's name](#a-credentials-name) says. 40 are FOCUS 1.5 columns, and 5 are Costroid's own, each named with the `x_` prefix FOCUS requires of a custom column |
 | `vantage` | A Vantage custom provider's CSV |
 | `datadog` | A Datadog Custom Costs CSV |
 | `harness` | A Harness custom cost CSV, in FOCUS 1.1 columns |
@@ -340,7 +364,7 @@ A spreadsheet runs a cell that starts with `=`, `+`, `-`, `@`, a tab or a carria
 | `ternary` | FOCUS 1.2 CSV, one file for each UTC day, under the directory `--out` names |
 | `focus-1.5` | FOCUS 1.5, with its token and credential columns and its metadata, under the directory `--out` names. It leaves out the informational rows. It is the one format that takes rows of the strict profile, when every row is strict |
 
-A row's `BilledCost` is 0, because Costroid issues no invoice, and FOCUS 1.4 requires 0 there of anyone who does not invoice the charge. The row's figure is in `EffectiveCost`: the priced figure of a `measured` row, and 0 on a `list_equivalent` row, whose figure is never shown as billed. [The row contract](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.5#which-cost-column-holds-what) lists each cost column by basis. Vantage and Datadog read their cost from `BilledCost`, so both files carry the row's `EffectiveCost` there. Harness reads `EffectiveCost`. The Cloudability, Ternary and FOCUS 1.5 files are whole FOCUS files, so each keeps `BilledCost` at 0 and the figure in `EffectiveCost`, as the row states them. A FOCUS 1.5 file of strict rows keeps `EffectiveCost` at 0 too, and the figure in `x_CostroidMeasuredCost`, as [Strict rows](#strict-rows) says. Every other format refuses a strict row.
+A row's `BilledCost` is 0, because Costroid issues no invoice, and FOCUS requires 0 there of anyone who does not invoice the charge. The row's figure is in `EffectiveCost`: the priced figure of a `measured` row, and 0 on a `list_equivalent` row, whose figure is never shown as billed. [The row contract](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11#which-cost-column-holds-what) lists each cost column by basis. Vantage and Datadog read their cost from `BilledCost`, so both files carry the row's `EffectiveCost` there. Harness reads `EffectiveCost`. The Cloudability, Ternary and FOCUS 1.5 files are whole FOCUS files, so each keeps `BilledCost` at 0 and the figure in `EffectiveCost`, as the row states them. A FOCUS 1.5 file of strict rows keeps `EffectiveCost` at 0 too, and the figure in `x_CostroidMeasuredCost`, as [Strict rows](#strict-rows) says. Every other format refuses a strict row.
 
 Every file keeps the row's `Tags`, so the repository, pull request, commit, run and cost basis of each figure travel with it. Datadog's file carries each tag that every row has as a column of its own, as [Datadog](#datadog) says.
 
@@ -501,12 +525,12 @@ costroid export --rows rows.jsonl --format focus-1.5 --out focus
 
 The schema declares `FocusVersion` `1.5`. Its id is derived from the version and the columns, so the same columns keep the same id.
 
-The file holds the row contract's 36 FOCUS columns, with four that 1.5 adds, in the specification's alphabetical order, then the four `x_Costroid` columns:
+The file holds the row contract's 40 FOCUS columns, in the specification's alphabetical order, then four of the five `x_Costroid` columns. It leaves out `x_CostroidRequestKey`. Four of the FOCUS columns are new in 1.5, and each is the row's own cell. On a row an earlier release wrote, the file fills them from the row's other columns:
 
 | Column | From the row |
 | ------ | ------------ |
 | `SkuPriceDetails` | `ModelId`, the model in `SkuId`, which is the model the row is priced as (a row `prices.models` priced as another model keeps the reported name in its `costroid/model` tag), and the token properties of the row's class in `SkuMeter`, as the next table shows. A row states no model developer, family or version, so the file names none. A row the fallback tier priced adds `x_CatalogSkuPriceId`, as [A fallback row's price](#a-fallback-rows-price) says |
-| `CredentialId` | The row's `SubAccountId`: the credential a run named with `--credential` or `COSTROID_CREDENTIAL`, or the id of the key `costroid run --gateway` made. Null where `SubAccountId` is null or is the session id, which names no credential |
+| `CredentialId` | The row's `SubAccountId`: the credential a run named with `--credential` or `COSTROID_CREDENTIAL`, or the id of the key `costroid run --gateway` made. Null where `SubAccountId` is null or is the session id, which names no credential, and on an infrastructure estimate |
 | `RequesterDetails` | One `Credential` entry where `CredentialId` is not null, and null where it is. A gateway key's id, 64 lower-case hexadecimal digits, names an API key: `[{"key":"Credential","value":{"Type":"API Key"}}]`. Any other credential is a name the rows state, and Costroid does not know what kind of credential it is: `[{"key":"Credential","value":{"x_CredentialBasis":"stated"}}]` |
 | `PrincipalId` | Null on every row: no row states a principal |
 
@@ -530,7 +554,7 @@ A file of default rows departs from FOCUS 1.5 in four places, and a file of stri
 - Where two releases of Costroid priced rows of one `ChargePeriodStart` in one file, an id whose price moved between their catalogs holds two unit prices there: a fallback's id, or one of 13 ids whose price catalogs 0.4.3 and 0.4.4 changed in place, which no catalog since has done. FOCUS 1.5 says a `SkuPriceId` "MUST have one and only one ListUnitPrice for a given ServiceProviderName, BillingCurrency, and ChargePeriodStart" (`skupriceid.md`, line 31); each row's `x_CostroidCatalogVersion` names its catalog, and a file one release priced meets it.
 - An estimate row, which `costroid ingest-run --from focus` reads from a FOCUS cost file, keeps the `SkuPriceId` the file states, or `unknown`, with the estimate's figure as its unit price, so rows of one id can carry two `SkuId`s or two figures. FOCUS 1.5 says a `SkuPriceId` "MUST have one and only one parent SkuId" and one `ListUnitPrice` at a `ChargePeriodStart` (`skupriceid.md`, lines 22 and 31).
 
-FOCUS 1.5 states that `CredentialId` "MUST NOT contain a *credential* value that authenticates a request (e.g., an API key string, an access token, a password)". A `SubAccountId` or a `SubAccountName` that opens with `sk-`, as provider keys do, refuses the file, and the line names the row and never the value. `--credential` refuses the same shape.
+FOCUS 1.5 states that `CredentialId` "MUST NOT contain a *credential* value that authenticates a request (e.g., an API key string, an access token, a password)". A `SubAccountId`, a `CredentialId` or a `SubAccountName` that opens with `sk-`, as provider keys do, refuses the file, and the line names the row and never the value. `--credential` refuses the same shape.
 
 #### What FOCUS 1.5 leaves to the tags
 
