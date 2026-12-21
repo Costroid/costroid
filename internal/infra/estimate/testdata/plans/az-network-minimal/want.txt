@@ -2,4 +2,4 @@ month 2026-12, 744 hours; before 0, after 5.59488
 azurerm_public_ip.web
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

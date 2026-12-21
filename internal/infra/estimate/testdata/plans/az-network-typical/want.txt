@@ -10,27 +10,27 @@ azurerm_lb.web
   after data processed: 2000 GB x 0.00848 USD = 16.96 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 2000, from the usage file's azurerm_lb.web
   left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_lb_backend_address_pool.web
-  unsupported: no mapping prices azurerm_lb_backend_address_pool of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_outbound_rule.web
-  unsupported: no mapping prices azurerm_lb_outbound_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[0]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[1]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[2]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[3]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[4]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_lb_rule.web[5]
-  unsupported: no mapping prices azurerm_lb_rule of hashicorp/azurerm yet
+  free: https://azure.microsoft.com/en-us/pricing/details/load-balancer/ azurerm_lb
 azurerm_nat_gateway.egress
   after hours: 744 Hours x 0.06896 USD = 51.30624 USD, dcd78e3d-b099-4b1f-8f83-bdf8538419dd/DZHAF33A1F79/AD5F/Standard Gateway/Consumption/0 in Global, complete
   after data processed: 750 GB x 0.06928 USD = 51.96 USD, 51c79e8f-faea-45e9-8896-ca241e2a905d/DZH2FE0E7931/978D/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 750, from the usage file's azurerm_nat_gateway.egress
   left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_network_interface.vm
-  unsupported: no mapping prices azurerm_network_interface of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-cost-optimization.md
 azurerm_public_ip.anycast
   after address: 744 Hours x 0.01552 USD = 11.54688 USD, 35245858-156b-4e95-89ba-a38cf0ee0969/DZHAEFE34E42/4745/Global IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_public_ip.frontend
@@ -38,4 +38,4 @@ azurerm_public_ip.frontend
 azurerm_public_ip.vm
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

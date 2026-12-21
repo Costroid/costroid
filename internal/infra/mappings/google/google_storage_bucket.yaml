@@ -17,6 +17,7 @@ sources:
     for: a Nearline, Coldline or Archive object deleted before its minimum storage duration is charged for the rest of it
     quote: 'A minimum storage duration applies to data stored using Nearline storage, Coldline storage, or Archive storage.'
 location: attr("location").lowerAscii()
+by_use: "true"
 usage:
   storage_gb:
     kind: number

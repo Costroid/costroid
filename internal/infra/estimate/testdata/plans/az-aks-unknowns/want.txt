@@ -17,4 +17,4 @@ azurerm_kubernetes_cluster_node_pool.spot
   after os disks: 3 Months x 30.416 USD = 91.248 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
   left out spot nodes: A Spot node's price moves with Azure's spare capacity, and Azure can evict it, so the price named is today's and is not counted; the price is USD 0.03376 per unit Hours
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

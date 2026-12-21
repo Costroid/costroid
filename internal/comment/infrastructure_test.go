@@ -277,7 +277,7 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 	for n := range parts {
 		parts[n] = focusfile.MissingPart{Resource: "aws_lb.web", Part: "capacity units", Key: "capacity_unit_hours", Currency: "USD", UnitPrice: "0.0101", Unit: "LCU-Hours"}
 	}
-	note := focusfile.LeftOut(estimateSource, parts)
+	note := focusfile.LeftOut(estimateSource, parts, 0)
 	input := withEstimate(t, realInput(t), twoCurrencies)
 	input.EstimateNote = &note
 	body, err := Comment(input)
@@ -289,7 +289,7 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 		!strings.Contains(body, "2 more parts are left out the same way, and the estimate's log names each.") {
 		t.Errorf("the list reads:\n%s", readable(body))
 	}
-	one := focusfile.LeftOut(estimateSource, parts[:1])
+	one := focusfile.LeftOut(estimateSource, parts[:1], 0)
 	input.EstimateNote = &one
 	if body, err = Comment(input); err != nil {
 		t.Fatal(err)
@@ -307,6 +307,27 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 	}
 	if strings.Contains(body, "not available") {
 		t.Errorf("a note of parts left out says the estimate is not available:\n%s", readable(body))
+	}
+}
+
+// TestResourcesThatCostByUseAloneAreCountedOnOneLine shows eight of them as
+// one line and no list, amounts shown or withheld, as
+// docs/infrastructure.md shows it.
+func TestResourcesThatCostByUseAloneAreCountedOnOneLine(t *testing.T) {
+	note := focusfile.LeftOut(estimateSource, nil, 8)
+	input := withEstimate(t, realInput(t), twoCurrencies)
+	input.EstimateNote = &note
+	place := docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan in the action", Language: "markdown"}
+	for _, amounts := range []Amounts{input.Amounts, AmountsOff} {
+		input.Amounts = amounts
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		line := "\n" + docstest.At(t, "../..", place)[1] + "\n"
+		if strings.Count(body, line) != 1 || strings.Contains(body, missingLead) || strings.Contains(body, "not available") {
+			t.Errorf("amounts %v: the comment reads:\n%s", amounts, readable(body))
+		}
 	}
 }
 

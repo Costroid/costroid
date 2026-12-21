@@ -1,0 +1,110 @@
+package estimate
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
+)
+
+// changes is a plan of resources, each its type, its actions and the
+// attributes on the side the change leaves or deletes. Its Google provider
+// states a project and no region, as many do.
+func freePlan(t *testing.T, resources ...[3]string) *plan.Plan {
+	t.Helper()
+	var list []string
+	for _, r := range resources {
+		provider, sides := "google", `"before": null, "after": `+r[2]
+		if strings.HasPrefix(r[0], "azurerm_") {
+			provider = "azurerm"
+		}
+		if r[1] == "delete" {
+			sides = `"before": ` + r[2] + `, "after": null`
+		}
+		list = append(list, `{"address": "`+r[0]+`.a", "mode": "managed", "type": "`+r[0]+`", "provider_name": "registry.terraform.io/hashicorp/`+provider+
+			`", "change": {"actions": ["`+r[1]+`"], `+sides+`, "after_unknown": {}}}`)
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [` + strings.Join(list, ",") +
+		`], "configuration": {"provider_config": {"google": {"name": "google", "full_name": "registry.terraform.io/hashicorp/google", "expressions": {"project": {"constant_value": "example"}}}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// TestAFreeResourceIsNoMissingPrice prices a plan of resources with no
+// charge of their own: none is unsupported, none is a row, and none needs a
+// price. One whose attribute turns a charge on is unsupported, and the
+// attribute is named.
+func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
+	f := newFixture(t)
+	p := freePlan(t,
+		[3]string{"google_service_account", "create", `{}`},
+		[3]string{"google_compute_subnetwork", "create", `{"region": "europe-west3", "log_config": []}`},
+		[3]string{"google_compute_firewall", "delete", `{"log_config": []}`},
+		[3]string{"google_sql_user", "create", `{"instance": "main"}`},
+		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "None"}`})
+	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range result.Resources {
+		if partOf := map[string]string{"google_sql_user": "google_sql_database_instance"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
+			t.Errorf("%s: %+v", r.Address, r)
+		}
+	}
+	if rows := result.Rows(RowOptions{}); len(rows) != 0 {
+		t.Errorf("%d rows, want none", len(rows))
+	}
+	if needs, unmapped, err := Needs(p, f.mappings, &usage.File{}, estimatetest.At); err != nil || len(needs) != 0 || len(unmapped) != 0 {
+		t.Errorf("needs %v, unmapped %v, %v", needs, unmapped, err)
+	}
+
+	charged := freePlan(t,
+		[3]string{"google_compute_subnetwork", "create", `{"region": "europe-west3", "log_config": [{"flow_sampling": 0.5}]}`},
+		[3]string{"google_compute_firewall", "delete", `{"log_config": [{"metadata": "INCLUDE_ALL_METADATA"}]}`},
+		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "A2"}`})
+	if result, err = Run(Options{Plan: charged, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At}); err != nil {
+		t.Fatal(err)
+	}
+	for i, attribute := range []string{"log_config", "log_config", "auxiliary_sku"} {
+		if r := result.Resources[i]; r.Free != "" || r.Unsupported != attribute+" is set, which has a charge Costroid does not price yet" {
+			t.Errorf("%s: %+v", r.Address, r)
+		}
+	}
+}
+
+// TestOnlyAResourceWhoseEveryPriceIsFoundCostsByUseAlone keeps apart the
+// three ways a resource has no figure: nothing but its use costs, a price
+// is missing, and a fixed charge has no price beside a part priced by use.
+func TestOnlyAResourceWhoseEveryPriceIsFoundCostsByUseAlone(t *testing.T) {
+	f := newFixture(t)
+	bucket := func(region string) string {
+		return `{"location": "` + region + `", "storage_class": "STANDARD"}`
+	}
+	for _, c := range []struct {
+		name, kind, action, attributes string
+		byUse                          bool
+		unsupported                    string
+	}{
+		{"a bucket", "google_storage_bucket", "create", bucket("EUROPE-WEST3"), true, ""},
+		{"a deleted bucket", "google_storage_bucket", "delete", bucket("EUROPE-WEST3"), false, ""},
+		{"a bucket where no price is", "google_storage_bucket", "create", bucket("EUROPE-NORTH1"), false, "holds no prices of"},
+		{"a VM of a size with no price", "azurerm_linux_virtual_machine", "create",
+			`{"location": "westeurope", "size": "Standard_D2s_v99", "os_disk": [{"storage_account_type": "Standard_LRS"}]}`, false, "compute: westeurope sells no VM of size Standard_D2s_v99"},
+	} {
+		result, err := Run(Options{Plan: freePlan(t, [3]string{c.kind, c.action, c.attributes}), Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := result.Resources[0]
+		if r.ByUse != c.byUse || (r.Unsupported != "") != (c.unsupported != "") || !strings.Contains(r.Unsupported, c.unsupported) {
+			t.Errorf("%s: by use %v, unsupported %q", c.name, r.ByUse, r.Unsupported)
+		}
+		if rows := result.Rows(RowOptions{}); (len(rows) == 1) != c.byUse {
+			t.Errorf("%s: %d rows", c.name, len(rows))
+		}
+	}
+}
