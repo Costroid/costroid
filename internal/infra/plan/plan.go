@@ -787,9 +787,27 @@ func (p *Plan) ReferencedConfigured(r Resource, path, resourceType, name string)
 	return ok && p.Configured(other, name)
 }
 
+// referenced answers the one resource of resourceType the attribute at path
+// of r refers to. A reference to the same attribute of another resource is
+// that resource's own: a function_name of aws_lambda_alias.live.function_name
+// is the name of the function the alias is for.
 func (p *Plan) referenced(r Resource, path, resourceType string) (Resource, bool) {
-	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
-	return p.resolve(prefix, p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], resourceType)
+	name := strings.ReplaceAll(path, "[].", ".")
+	for range maxInputDepth {
+		prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+		refs := p.references[r.configAddress][name]
+		if found, ok := p.resolve(prefix, refs, resourceType); ok {
+			return found, true
+		}
+		between, ok := p.resolve(prefix, refs, "")
+		if !ok || !slices.ContainsFunc(refs, func(ref string) bool {
+			return strings.HasPrefix(ref, configName(between.configAddress)) && strings.HasSuffix(ref, "."+name)
+		}) {
+			break
+		}
+		r = between
+	}
+	return Resource{}, false
 }
 
 // resolve answers the one resource instance of resourceType that refs, the

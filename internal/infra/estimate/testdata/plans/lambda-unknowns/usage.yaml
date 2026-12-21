@@ -1,0 +1,13 @@
+version: 1
+resources:
+  aws_lambda_function.sized:
+    requests: 1000000
+    average_duration_ms: 100
+  aws_lambda_function.either:
+    requests: 1000000
+    average_duration_ms: 100
+  aws_lambda_function.steps:
+    requests: 1000000
+  aws_lambda_function.managed:
+    requests: 1000000
+    average_duration_ms: 100

@@ -1,0 +1,124 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambda_function
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the groups of the requests, the duration and the ephemeral storage of a function, on x86_64 and on Arm, and the quantity tiers of the duration
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: duration is billed by the millisecond, for the memory the function is given
+    quote: "Compute is billed at 1 ms granularity."
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: the tiers count the duration of all of an account's functions on one architecture together, so one function reaches a cheaper tier later here than on a bill
+    quote: "applied to aggregate monthly duration of your functions running on the same architecture"
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: the first 512 MB of ephemeral storage cost nothing
+    quote: "512 MB of ephemeral storage is available to each Lambda function at no additional cost."
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: the free tier is the account's, not one function's, so it is said beside the price and not taken off
+    quote: "one million requests and 400,000 GB-seconds per month"
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-21
+    for: SnapStart costs nothing on a Java runtime
+    quote: "SnapStart pricing does not apply to supported Java managed runtimes"
+  - url: https://docs.aws.amazon.com/lambda/latest/api/API_CreateFunction.html
+    retrieved: 2026-12-21
+    for: a function that states no architecture runs on x86_64
+    quote: "The default value is `x86_64`."
+  - url: https://docs.aws.amazon.com/lambda/latest/api/API_CreateFunction.html
+    retrieved: 2026-12-21
+    for: a function that states no memory has 128 MB
+    quote: "The default value is 128 MB."
+  - url: https://docs.aws.amazon.com/lambda/latest/api/API_CreateFunction.html
+    retrieved: 2026-12-21
+    for: a function that states no ephemeral storage has 512 MB
+    quote: "The default value is 512, but can be any whole number between 512 and 10,240 MB."
+location: region()
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The times the function runs in a month on on-demand capacity. The runs its provisioned concurrency serves are stated on its aws_lambda_provisioned_concurrency_config.
+  average_duration_ms:
+    kind: number
+    unit: milliseconds
+    description: How long a run is billed for on average, in whole milliseconds, starting the function included.
+not_priced:
+  - name: managed instances
+    when: configured("capacity_provider_config")
+    reason: A function on Lambda Managed Instances pays for the EC2 instances of its capacity provider and a fee for managing them, which are not priced yet.
+  - name: snapstart
+    when: 'attr("snap_start", []).size() > 0 && attr("snap_start[0].apply_on", "") != "None" && !attr("runtime", "").startsWith("java")'
+    reason: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet.
+  - name: durable execution
+    when: attr("durable_config", []).size() > 0
+    reason: A durable function pays for its operations and for the data it writes and keeps, which depend on what it does.
+  - name: tenant isolation
+    when: attr("tenancy_config", []).size() > 0
+    reason: A function that isolates its tenants pays for each environment it makes for one, which depends on its traffic.
+  - name: free tier
+    note: true
+    when: '!configured("capacity_provider_config")'
+    reason: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  - name: data transfer
+    reason: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+components:
+  - name: requests
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: Requests
+    when: '!configured("capacity_provider_config")'
+    where:
+      Group: '"AWS-Lambda-Requests" + ((configured("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
+      Region Code: region()
+    quantity: 'usage("requests")'
+  - name: duration
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    when: '!configured("capacity_provider_config") && !((configured("architectures") && "arm64" in attr("architectures")))'
+    where:
+      Group: '"AWS-Lambda-Duration"'
+      Region Code: region()
+    tier_minimum: "0"
+    tiers:
+      - {from: "6000000000", name: duration second tier}
+      - {from: "15000000000", name: duration third tier}
+    quantity: '(usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128) + 1023999) / 1024000'
+  - name: arm duration
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    when: '!configured("capacity_provider_config") && (configured("architectures") && "arm64" in attr("architectures"))'
+    where:
+      Group: '"AWS-Lambda-Duration-ARM"'
+      Region Code: region()
+    tier_minimum: "0"
+    tiers:
+      - {from: "7500000000", name: arm duration second tier}
+      - {from: "18750000000", name: arm duration third tier}
+    quantity: '(usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128) + 1023999) / 1024000'
+  - name: ephemeral storage
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    when: '!configured("capacity_provider_config") && (configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) > 512'
+    where:
+      Group: '"AWS-Lambda-Storage-Duration" + ((configured("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
+      Region Code: region()
+    quantity: '(usage("requests") * usage("average_duration_ms") * ((configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) - 512) + 1023999) / 1024000'
