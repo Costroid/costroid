@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_ecr_repository.app:
+    storage_gb: 60.5
+  aws_ecr_repository.releases:
+    storage_gb: 200
+    archive_storage_gb: 900
+    archive_retrieval_gb: 45
+    internet_egress_gb: 200000

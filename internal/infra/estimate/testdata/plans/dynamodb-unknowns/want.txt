@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 0, after 4.836
+aws_dynamodb_table.billing
+  unsupported: read capacity: billing_mode is not known until apply, and the mapping gives no default; write capacity: billing_mode is not known until apply, and the mapping gives no default; replicated write capacity: billing_mode is not known until apply, and the mapping gives no default; infrequent access read capacity: billing_mode is not known until apply, and the mapping gives no default; infrequent access write capacity: billing_mode is not known until apply, and the mapping gives no default; infrequent access replicated writes: billing_mode is not known until apply, and the mapping gives no default; read requests: billing_mode is not known until apply, and the mapping gives no default; write requests: billing_mode is not known until apply, and the mapping gives no default; replicated write requests: billing_mode is not known until apply, and the mapping gives no default; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  left out read capacity: billing_mode is not known until apply, and the mapping gives no default
+  left out write capacity: billing_mode is not known until apply, and the mapping gives no default
+  left out replicated write capacity: billing_mode is not known until apply, and the mapping gives no default
+  left out infrequent access read capacity: billing_mode is not known until apply, and the mapping gives no default
+  left out infrequent access write capacity: billing_mode is not known until apply, and the mapping gives no default
+  left out infrequent access replicated writes: billing_mode is not known until apply, and the mapping gives no default
+  left out read requests: billing_mode is not known until apply, and the mapping gives no default
+  left out write requests: billing_mode is not known until apply, and the mapping gives no default
+  left out replicated write requests: billing_mode is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.index
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.0002 USD = 1.488 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out write capacity: global_secondary_index[0].write_capacity is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.table
+  after write capacity: 3720 WriteCapacityUnit-Hours x 0.0009 USD = 3.348 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out read capacity: read_capacity is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+terraform_data.mode
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.size
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

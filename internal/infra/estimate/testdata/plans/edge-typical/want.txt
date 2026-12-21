@@ -1,0 +1,62 @@
+month 2026-12, 744 hours; before 0, after 230914.698
+aws_cloudfront_distribution.api_edge_function
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  left out functions: CloudFront Functions and Lambda@Edge are billed for each request they run on, which is not priced yet.
+aws_cloudfront_distribution.api_function
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  left out functions: CloudFront Functions and Lambda@Edge are billed for each request they run on, which is not priced yet.
+aws_cloudfront_distribution.edge_function
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  left out functions: CloudFront Functions and Lambda@Edge are billed for each request they run on, which is not priced yet.
+aws_cloudfront_distribution.legacy
+  after certificate on its own addresses: 1 Months x 500 USD = 500 USD, CFSKU0008.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after internet egress: 100 GB x 0.091 USD = 9.1 USD, CFSKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: viewer_location defaulted to US, internet_egress_gb is 100, from the usage file's aws_cloudfront_distribution.legacy
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  note on shared certificate: AWS charges once for a certificate that several distributions use on addresses of its own. The estimate charges each distribution for its own.
+aws_cloudfront_distribution.shielded
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  left out origin shield: Requests that reach Origin Shield are billed at the price of its Region, which is not priced yet.
+  left out functions: CloudFront Functions and Lambda@Edge are billed for each request they run on, which is not priced yet.
+aws_cloudfront_distribution.site
+  after internet egress: 10240 GB x 0.096 USD = 983.04 USD, CFSKU0004.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress next 40 tb: 40960 GB x 0.091 USD = 3727.36 USD, CFSKU0004.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress next 100 tb: 102400 GB x 0.071 USD = 7270.4 USD, CFSKU0004.JRTCKXETXF.D42MF2PVJS in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress next 350 tb: 358400 GB x 0.051 USD = 18278.4 USD, CFSKU0004.JRTCKXETXF.B2HB3M9XKD in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress next 524 tb: 536576 GB x 0.041 USD = 21999.616 USD, CFSKU0004.JRTCKXETXF.Q7UJUT2CE6 in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress next 4 pb: 4194304 GB x 0.036 USD = 150994.944 USD, CFSKU0004.JRTCKXETXF.8EEUB22XNJ in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after internet egress over 5 pb: 757120 GB x 0.032 USD = 24227.84 USD, CFSKU0004.JRTCKXETXF.NFV9V26YZN in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, internet_egress_gb is 6000000, from the usage file's aws_cloudfront_distribution.site
+  after https requests: 90000000 Requests x 0.00000111 USD = 99.9 USD, CFSKU0007.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, https_requests is 90000000, from the usage file's aws_cloudfront_distribution.site
+  after http requests: 2000000 Requests x 0.0000086 USD = 17.2 USD, CFSKU0006.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, http_requests is 2000000, from the usage file's aws_cloudfront_distribution.site
+  after data sent to origins: 30.5 GB x 0.036 USD = 1.098 USD, CFSKU0005.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: viewer_location is EU, from the usage file's aws_cloudfront_distribution.site, origin_upload_gb is 30.5, from the usage file's aws_cloudfront_distribution.site
+  after invalidations: 1500 URLs x 0.006 USD = 9 USD, CFSKU0009.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: invalidation_paths is 1500, from the usage file's aws_cloudfront_distribution.site
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+aws_route53_zone.private
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+aws_route53_zone.public
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after queries: 1000000000 Queries x 0.0000005 USD = 500 USD, R53SKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: queries is 1500000000, from the usage file's aws_route53_zone.public
+  after queries over 1 billion: 500000000 Queries x 0.0000003 USD = 150 USD, R53SKU0001.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: queries is 1500000000, from the usage file's aws_route53_zone.public
+  after latency queries: 1000000000 Queries x 0.0000009 USD = 900 USD, R53SKU0002.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: latency_queries is 1200000000, from the usage file's aws_route53_zone.public
+  after latency queries over 1 billion: 200000000 Queries x 0.00000045 USD = 90 USD, R53SKU0002.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: latency_queries is 1200000000, from the usage file's aws_route53_zone.public
+  after geolocation queries: 1000000000 Queries x 0.0000011 USD = 1100 USD, R53SKU0003.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: geo_queries is 1100000000, from the usage file's aws_route53_zone.public
+  after geolocation queries over 1 billion: 100000000 Queries x 0.00000055 USD = 55 USD, R53SKU0003.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: geo_queries is 1100000000, from the usage file's aws_route53_zone.public
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+aws_route53_zone.recovered
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Queries
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+  left out accelerated recovery: A zone with accelerated recovery is billed an hourly charge on top of its price, which the price list read does not state.
