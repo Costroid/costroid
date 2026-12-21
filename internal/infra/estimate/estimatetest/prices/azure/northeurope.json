@@ -13689,7 +13689,7 @@
   "meterName": "P1 v3 App",
   "productId": "DZH318Z0DCR6",
   "productName": "Azure App Service Premium v3 Plan - Linux",
-  "retailPrice": 0.171,
+  "retailPrice": 0.243,
   "serviceFamily": "Compute",
   "serviceId": "DZH317GT8G5N",
   "serviceName": "Azure App Service",
@@ -13698,7 +13698,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.171
+  "unitPrice": 0.243
  },
  {
   "armRegionName": "northeurope",
