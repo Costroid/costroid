@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	costroid "github.com/Costroid/costroid"
@@ -1475,6 +1476,17 @@ func configSchemaURL(release pin) string {
 	return "https://raw.githubusercontent.com/" + strings.TrimPrefix(modulePath, "github.com/") + "/" + release.tree() + "/costroid.schema.json"
 }
 
+// shownValues are values the costroid.yml init writes shows, commented out, for
+// keys that have no default, each with the sentence that says why. The run
+// budget is the one costroid demo holds its run to, so a first pull request
+// can read the budget line the demo's comment shows.
+var shownValues = map[string]struct{ value, note string }{
+	"policy.run_budget_usd": {
+		value: strconv.Quote(demoRunBudget),
+		note:  "Unset, no run is held to a budget. " + demoRunBudget + " is the budget costroid demo shows.",
+	},
+}
+
 func writeCommentedKey(text *strings.Builder, property schemaProperty, parent string, depth int) {
 	path := parent + property.name
 	if slices.Contains(unreadKeys, path) {
@@ -1489,6 +1501,9 @@ func writeCommentedKey(text *strings.Builder, property schemaProperty, parent st
 	line := "# " + indent + property.name + ":"
 	if len(property.node.Default) > 0 {
 		line += " " + string(property.node.Default)
+	} else if shown, ok := shownValues[path]; ok {
+		writeComment(text, prefix, shown.note)
+		line += " " + shown.value
 	}
 	text.WriteString(line + "\n")
 	for _, child := range property.node.Properties {

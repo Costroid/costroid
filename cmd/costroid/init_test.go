@@ -3240,3 +3240,48 @@ func TestInitWritesTheSDKRecipes(t *testing.T) {
 		t.Errorf("docs/sdk.md has %d costroid init examples, want %d", ran, len(keys))
 	}
 }
+
+// TestInitShowsTheRunBudgetTheDemoShows reads the costroid.yml init writes.
+// It shows run_budget_usd, commented out, at the budget costroid demo holds
+// its run to. Left as written, the preview of the demo's rows sets no
+// budget. With the # removed before policy and before that key, and nothing
+// else, the preview holds the run to the USD 5.00 budget the demo's comment
+// shows.
+func TestInitShowsTheRunBudgetTheDemoShows(t *testing.T) {
+	settings, err := commentedConfig(releaseBuildPin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	budget := "#   run_budget_usd: \"5\""
+	if !strings.Contains(string(settings), "\n"+budget+"\n") {
+		t.Fatalf("costroid.yml does not show %q:\n%s", budget, settings)
+	}
+	rows := absolute(t, demoRowsFile)
+	preview := func(config string) string {
+		t.Helper()
+		outsideCI(t)
+		t.Setenv(installationVariable, "")
+		t.Chdir(t.TempDir())
+		writeFile(t, configFile, config)
+		code, stdout, stderr := execute(t, "report", "--preview", "--rows", rows)
+		if code != 0 {
+			t.Fatalf("report --preview: exit %d: %s", code, stderr)
+		}
+		return stdout
+	}
+	const held = "of the USD 5.00 run budget"
+	if stdout := preview(string(settings)); strings.Contains(stdout, held) {
+		t.Errorf("the costroid.yml init writes holds the run to a budget before any # is removed:\n%s", stdout)
+	}
+	set := strings.Replace(string(settings), "\n# policy:\n", "\npolicy:\n", 1)
+	set = strings.Replace(set, "\n"+budget+"\n", "\n  run_budget_usd: \"5\"\n", 1)
+	if problems, err := config.Validate([]byte(set)); err != nil || len(problems) > 0 {
+		t.Fatalf("with the run budget set, costroid.yml is not valid: %v %v", problems, err)
+	}
+	if stdout := preview(set); !strings.Contains(stdout, held) {
+		t.Errorf("with the run budget set, the preview does not hold the run to the demo's budget:\n%s", stdout)
+	}
+	if _, demo, _ := execute(t, "demo"); !strings.Contains(demo, held) {
+		t.Errorf("costroid demo does not show the USD 5.00 run budget:\n%s", demo)
+	}
+}

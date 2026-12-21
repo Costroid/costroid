@@ -47,7 +47,10 @@ const (
 	demoCheckRun     = int64(16873409921)
 	demoInstallation = "58120394"
 	demoRunURL       = "https://github.com/example/widgets/actions/runs/19203384756"
-	demoConfig       = "policy:\n  run_budget_usd: \"5\"\n"
+	// demoRunBudget is the run budget the demo's comment holds its run to. The
+	// costroid.yml init writes shows it, commented out.
+	demoRunBudget = "5"
+	demoConfig    = "policy:\n  run_budget_usd: \"" + demoRunBudget + "\"\n"
 	// demoFailingConfig sets a run budget under the recorded run's cost.
 	demoFailingConfig = "policy:\n  run_budget_usd: \"0.01\"\n"
 	// demoCappedConfig sets no budget and no limit, as the costroid.yml that

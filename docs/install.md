@@ -89,7 +89,7 @@ On GitLab, `init` writes `.gitlab/costroid.yml`, with `COSTROID_VERSION` and `CO
 costroid init gitlab --agent codex
 ```
 
-`init` also writes `costroid.yml` at the root when the repository has none. Each key a check reads is in it, commented out under its description, so the file sets nothing until you remove a `#`. Its first line names the schema at the release `init` pins. [`docs/configuration.md`](configuration.md) describes the keys.
+`init` also writes `costroid.yml` at the root when the repository has none. Each key a check reads is in it, commented out under its description, so the file sets nothing until you remove a `#`. A key with a default shows it. `policy.run_budget_usd` has none and shows `"5"`, the budget `costroid demo` holds its run to: remove the `#` before `policy:` and before it, and a first pull request's comment reads the budget line the demo's comment shows. Its first line names the schema at the release `init` pins. [`docs/configuration.md`](configuration.md) describes the keys.
 
 It holds the recipe to the rules of `costroid lint-recipes` before it writes it, and it refuses to replace a file unless you pass `--force`. Then it prints what each push to a pull request can spend, and the commands that are left: the secret, a branch, a commit and a pull request, then the label a first contributor's pull request needs. It runs none of them.
 
