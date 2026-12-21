@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 242.544
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_service_plan.web
   after instance hours: 1488 Hours x 0.163 USD = 242.544 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB

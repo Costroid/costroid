@@ -19,7 +19,8 @@ type Need struct {
 	LocalZones                         bool
 }
 
-// Unmapped is a resource of a plan that no mapping prices.
+// Unmapped is a resource of a plan that no mapping prices and no provider's
+// page says is free.
 type Unmapped struct {
 	Address, Type, Provider string
 }
@@ -49,6 +50,9 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 	found := map[Need]bool{}
 	var unmapped []Unmapped
 	for _, resource := range p.Resources {
+		if _, free := mappings.Free(resource.Provider, resource.Type); free {
+			continue
+		}
 		m, mapped := mappings.Lookup(resource.Provider, resource.Type)
 		provider, known := providers[resource.Provider]
 		if !mapped || !known {
