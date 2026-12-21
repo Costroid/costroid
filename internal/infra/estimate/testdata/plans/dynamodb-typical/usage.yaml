@@ -1,0 +1,27 @@
+version: 1
+resources:
+  aws_dynamodb_table.orders:
+    storage_gb: 120
+    recovery_storage_gb: 100.5
+  aws_dynamodb_table.sessions:
+    read_request_units: 90000000
+    write_request_units: 30000000
+    storage_gb: 12.5
+    stream_read_requests: 4000000
+  aws_dynamodb_table.archive:
+    storage_gb: 2000
+  aws_dynamodb_table.audit:
+    read_request_units: 1000000
+    write_request_units: 8000000
+    storage_gb: 500
+    stream_read_requests: 5
+  aws_dynamodb_table.history:
+    read_request_units: 3000000
+    write_request_units: 2000000
+  aws_dynamodb_table.profiles:
+    read_request_units: 20000000
+    write_request_units: 4000000
+    storage_gb: 40
+  aws_dynamodb_table.search:
+    read_capacity_units: 60
+    write_capacity_units: 25

@@ -45,6 +45,28 @@ func TestNumbersAnswersTheWholeNumbersOfAText(t *testing.T) {
 	}
 }
 
+// TestSumAddsWhatTheBlocksOfAListHold adds a number of each block up, none of
+// an empty list, and refuses a list of texts and a sum no whole number holds.
+func TestSumAddsWhatTheBlocksOfAListHold(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'sum(values("block[].size"))'`)
+	for after, want := range map[string]string{
+		`{"block": [{"size": 3}, {"size": 4}, {"size": 5}]}`: "12",
+		`{"block": []}`: "0",
+	} {
+		if part := evaluate(t, m, after, `{}`, nil); part.Quantity.String() != want || part.Quality != Complete {
+			t.Errorf("%s: %s at %s, %q, want %s", after, part.Quantity, part.Quality, part.Unsupported, want)
+		}
+	}
+	part := evaluate(t, m, `{"block": [{"size": 9223372036854775807}, {"size": 1}]}`, `{}`, nil)
+	if !strings.Contains(part.Unsupported, "overflow") {
+		t.Errorf("a sum too large: %s, %q", part.Quantity, part.Unsupported)
+	}
+	m = mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'sum(values("block[].subnet"))'`)
+	if part := evaluate(t, m, `{"block": [{"subnet": "wide"}]}`, `{}`, nil); !strings.Contains(part.Unsupported, "sum reads whole numbers alone") {
+		t.Errorf("a list of texts: %s, %q", part.Quantity, part.Unsupported)
+	}
+}
+
 // sharedTables is a tables.yaml for the example provider, with the table
 // and source fields given.
 func sharedTables(sources, tables string) string {

@@ -1,0 +1,19 @@
+version: 1
+resources:
+  aws_kms_key.data:
+    requests: 3000000
+    key_rotations: 1
+  aws_kms_key.old:
+    key_rotations: 5
+  aws_kms_replica_key.data:
+    key_rotations: 4
+  aws_kms_key:
+    requests: 200000
+  aws_kms_replica_key:
+    requests: 100000
+  aws_kms_external_key:
+    requests: 50000
+  aws_kms_replica_external_key:
+    requests: 40000
+  aws_secretsmanager_secret.database:
+    requests: 250000

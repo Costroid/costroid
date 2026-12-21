@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 1.7
+aws_kms_key.data
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000004 per unit Requests
+aws_secretsmanager_secret.database
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests

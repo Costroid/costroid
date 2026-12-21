@@ -285,7 +285,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // attributes, or another's price is counted from it, so that a half holds
 // them all or none.
 func together(kind string) bool {
-	for _, prefix := range []string{"aws_autoscaling_group", "aws_ecs_", "aws_eks_node_group", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
+	for _, prefix := range []string{"aws_autoscaling_group", "aws_ecs_", "aws_eks_node_group", "aws_kms_", "aws_lambda_", "aws_launch_template", "aws_rds_cluster",
 		"azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
 		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
@@ -334,11 +334,17 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // attribute. A bucket's prices follow the storage classes and requests the
 // usage file states, a transit gateway attachment's its kind alone, a
 // composite alarm has one price, and a Fargate profile's pods, which the
-// usage file states, have one price for each of their parts. Google prices every kind of DNS zone alike. A
-// name with a component is of that part alone: the backlog of any Pub/Sub
-// subscription, and a read of any secret, have one price.
+// usage file states, have one price for each of their parts. A key of every
+// kind costs the same a month, as every secret and hosted zone does. An image
+// repository's prices follow what the usage file states, and a CloudFront
+// distribution's the place of its viewers, which the usage file states too.
+// Google prices every kind of DNS zone alike. A name with a component is of
+// that part alone: the backlog of any Pub/Sub subscription, and a read of any
+// secret, have one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
-	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true,
+	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
+	"aws_cloudfront_distribution": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
+	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true,
 	"google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what

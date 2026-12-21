@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 220886.22225
+aws_sns_topic.alerts
+  after requests: 30000000 Requests x 0.0000006 USD = 18 USD, SNSSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 30000000, from the usage file's aws_sns_topic.alerts
+  after http deliveries: 4000000 Notifications x 0.0000007 USD = 2.8 USD, SNSSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: http_deliveries is 4000000, from the usage file's aws_sns_topic.alerts
+  after email deliveries: 20000 Notifications x 0.00003 USD = 0.6 USD, SNSSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: email_deliveries is 20000, from the usage file's aws_sns_topic.alerts
+  after firehose deliveries: 30000000 Messages x 0.00000025 USD = 7.5 USD, SNSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: firehose_deliveries is 30000000, from the usage file's aws_sns_topic.alerts
+  note on free requests and deliveries: AWS gives each account 1 million requests, 100,000 HTTP deliveries and 1,000 emails a month free over all its standard topics. The estimate states the list price and takes nothing off for it.
+  left out other deliveries: Text messages, which each country prices, mobile push notifications, message filtering by payload and message data protection have prices of their own, which are not priced yet.
+aws_sns_topic.ledger
+  after fifo requests: 1000000 Requests x 0.0000004 USD = 0.4 USD, SNSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_sns_topic.ledger
+  after fifo published data: 2 GB x 0.022 USD = 0.044 USD, SNSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: published_gb is 2, from the usage file's aws_sns_topic.ledger
+  after fifo deliveries: 1000000 Messages x 0.000000015 USD = 0.015 USD, SNSSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: subscription_messages is 1000000, from the usage file's aws_sns_topic.ledger
+  after fifo delivered data: 2 GB x 0.0015 USD = 0.003 USD, SNSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: delivered_gb is 2, from the usage file's aws_sns_topic.ledger
+  after archive storage: 2.5 GB-Months x 0.026 USD = 0.065 USD, SNSSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archived_gb is 2.5, from the usage file's aws_sns_topic.ledger
+  after archive processing: 2 GB x 0.15 USD = 0.3 USD, SNSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_processed_gb is 2, from the usage file's aws_sns_topic.ledger
+aws_sns_topic.orders
+  after fifo requests: 9000000 Requests x 0.0000004 USD = 3.6 USD, SNSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 9000000, from the usage file's aws_sns_topic.orders
+  after fifo published data: 18.5 GB x 0.022 USD = 0.407 USD, SNSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: published_gb is 18.5, from the usage file's aws_sns_topic.orders
+  after fifo deliveries: 27000000 Messages x 0.000000015 USD = 0.405 USD, SNSSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: subscription_messages is 27000000, from the usage file's aws_sns_topic.orders
+  after fifo delivered data: 55.5 GB x 0.0015 USD = 0.08325 USD, SNSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: delivered_gb is 55.5, from the usage file's aws_sns_topic.orders
+aws_sqs_queue.failed
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+aws_sqs_queue.jobs
+  after requests: 100000000000 Requests x 0.0000005 USD = 50000 USD, SQSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 250000000000, from the usage file's aws_sqs_queue.jobs
+  after requests over 100 billion: 100000000000 Requests x 0.00000035 USD = 35000 USD, SQSSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 250000000000, from the usage file's aws_sqs_queue.jobs
+  after requests over 200 billion: 50000000000 Requests x 0.00000031 USD = 15500 USD, SQSSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: requests is 250000000000, from the usage file's aws_sqs_queue.jobs
+  note on free requests: AWS gives each account 1 million requests a month free over all its queues. The estimate states the list price and takes nothing off for it.
+aws_sqs_queue.payments
+  after requests: 100000000000 Requests x 0.0000006 USD = 60000 USD, SQSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 210000000000, from the usage file's aws_sqs_queue.payments
+  after requests over 100 billion: 100000000000 Requests x 0.00000055 USD = 55000 USD, SQSSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 210000000000, from the usage file's aws_sqs_queue.payments
+  after requests over 200 billion: 10000000000 Requests x 0.00000053 USD = 5300 USD, SQSSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: requests is 210000000000, from the usage file's aws_sqs_queue.payments
+  note on free requests: AWS gives each account 1 million requests a month free over all its queues. The estimate states the list price and takes nothing off for it.
+aws_sqs_queue.shared
+  after requests: 80000000 Requests x 0.0000005 USD = 40 USD, SQSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 80000000, from the usage file's aws_sqs_queue.shared
+  after fair queue requests: 60000000 Requests x 0.0000002 USD = 12 USD, SQSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fair_requests is 60000000, from the usage file's aws_sqs_queue.shared
+  note on free requests: AWS gives each account 1 million requests a month free over all its queues. The estimate states the list price and takes nothing off for it.

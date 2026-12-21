@@ -1,0 +1,77 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_kms_key
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awskms/20261210175552/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of a key's month, whose prefix is the Region's own name, and the groups of its requests
+    sha256: 3bd1e677ad667be15731866a8171b9f599a14af34e66151ac31fd62625b953c2
+  - url: https://aws.amazon.com/kms/pricing/
+    retrieved: 2026-12-21
+    for: a key costs the same a month whatever its kind and wherever its material is kept
+    quote: "charge is the same for symmetric keys, asymmetric keys, HMAC keys, multi-Region keys"
+  - url: https://aws.amazon.com/kms/pricing/
+    retrieved: 2026-12-21
+    for: each of the first two rotations of a key adds the price of one more key a month, and the ones after cost nothing
+    quote: "This price increase is capped at the second rotation, and any subsequent rotations will not be billed."
+  - url: https://aws.amazon.com/kms/pricing/
+    retrieved: 2026-12-21
+    for: the free requests are the account's, over every Region, so they are said beside the price and not taken off
+    quote: "AWS KMS provides a free tier of 20,000 requests/month calculated across all Regions that the service is available."
+  - url: https://docs.aws.amazon.com/kms/latest/developerguide/hmac.html
+    retrieved: 2026-12-21
+    for: an HMAC key is a symmetric key, so its requests have the symmetric keys' price
+    quote: "Hash-Based Message Authentication Code (HMAC) KMS keys are symmetric keys"
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The requests to the key in a month, such as Encrypt, Decrypt, Sign and GenerateDataKey. GenerateDataKeyPair has prices of its own and is not among them.
+  key_rotations:
+    kind: number
+    unit: rotations
+    description: How many times the key has rotated so far. AWS charges for the first two and for no more. A key made today has rotated 0 times.
+let:
+  spec: attr("customer_master_key_spec")
+  request_group: 'spec == "RSA_2048" ? "aws-kms-Requests-Asymmetric-RSA_2048" : spec == "SYMMETRIC_DEFAULT" || spec.startsWith("HMAC_") ? "awskms-APIRequest-All" : "awskms-Requests-Asymmetric"'
+location: region()
+not_priced:
+  - name: key store
+    when: configured("custom_key_store_id")
+    reason: A key store of your own runs on AWS CloudHSM instances or on a key manager outside AWS, which are billed there.
+  - name: free requests
+    note: true
+    when: 'usage_stated("requests") && request_group == "awskms-APIRequest-All"'
+    reason: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+components:
+  - name: key
+    service: awskms
+    class: ondemand
+    category: Security
+    unit: Keys
+    where:
+      usageType: region() + "-KMS-Keys"
+    quantity: 1
+  - name: rotated key material
+    service: awskms
+    class: ondemand
+    category: Security
+    unit: Keys
+    when: attr("enable_key_rotation")
+    where:
+      usageType: region() + "-KMS-Keys"
+    quantity: math.least(usage("key_rotations"), 2)
+  - name: requests
+    service: awskms
+    class: ondemand
+    category: Security
+    unit: Requests
+    where:
+      Group: request_group
+    quantity: usage("requests")

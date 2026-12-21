@@ -1,0 +1,19 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonSNS
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Endpoint Type,Region Code
+SNSSKU0000,JRTCKXETXF,SNSSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS requests, invented",2026-11-01,0,1000000,Requests,0.0000000000,USD,API Request,AmazonSNS,EU (Frankfurt),AWS Region,SNS-Requests-Tier1,EUC1-Requests-Tier1,,,eu-central-1
+SNSSKU0000,JRTCKXETXF,SNSSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"SNS requests, invented",2026-11-01,1000000,Inf,Requests,0.0000006000,USD,API Request,AmazonSNS,EU (Frankfurt),AWS Region,SNS-Requests-Tier1,EUC1-Requests-Tier1,,,eu-central-1
+SNSSKU0001,JRTCKXETXF,SNSSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS HTTP deliveries, invented",2026-11-01,0,100000,Notifications,0.0000000000,USD,Message Delivery,AmazonSNS,EU (Frankfurt),AWS Region,,EUC1-DeliveryAttempts-HTTP,,HTTP,eu-central-1
+SNSSKU0001,JRTCKXETXF,SNSSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"SNS HTTP deliveries, invented",2026-11-01,100000,Inf,Notifications,0.0000007000,USD,Message Delivery,AmazonSNS,EU (Frankfurt),AWS Region,,EUC1-DeliveryAttempts-HTTP,,HTTP,eu-central-1
+SNSSKU0002,JRTCKXETXF,SNSSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS email deliveries, invented",2026-11-01,0,1000,Notifications,0.0000000000,USD,Message Delivery,AmazonSNS,EU (Frankfurt),AWS Region,,EUC1-DeliveryAttempts-SMTP,,SMTP,eu-central-1
+SNSSKU0002,JRTCKXETXF,SNSSKU0002.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"SNS email deliveries, invented",2026-11-01,1000,Inf,Notifications,0.0000300000,USD,Message Delivery,AmazonSNS,EU (Frankfurt),AWS Region,,EUC1-DeliveryAttempts-SMTP,,SMTP,eu-central-1
+SNSSKU0003,JRTCKXETXF,SNSSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS Firehose deliveries, invented",2026-11-01,0,Inf,Messages,0.0000002500,USD,Message Delivery,AmazonSNS,EU (Frankfurt),AWS Region,,EUC1-DeliveryAttempts-FIREHOSE,,Amazon Kinesis Data Firehose,eu-central-1
+SNSSKU0004,JRTCKXETXF,SNSSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO requests, invented",2026-11-01,0,Inf,Requests,0.0000004000,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-FIFO-Requests,EUC1-F-Request-Tier1,,,eu-central-1
+SNSSKU0005,JRTCKXETXF,SNSSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO payload, invented",2026-11-01,0,Inf,GB,0.0220000000,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-Publish-Payload,EUC1-F-Ingress-Tier1,,,eu-central-1
+SNSSKU0006,JRTCKXETXF,SNSSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO messages delivered, invented",2026-11-01,0,Inf,Messages,0.0000000150,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-FIFO-Subscription-Messages,EUC1-F-DA-SQS,,,eu-central-1
+SNSSKU0007,JRTCKXETXF,SNSSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO payload delivered, invented",2026-11-01,0,Inf,GB,0.0015000000,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-FIFO-Subscription-Messages-Payload,EUC1-F-Egress-SQS,,,eu-central-1
+SNSSKU0008,JRTCKXETXF,SNSSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO archive storage, invented",2026-11-01,0,Inf,GB-month,0.0260000000,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-FIFO-Storage,EUC1-F-Storage,,,eu-central-1
+SNSSKU0009,JRTCKXETXF,SNSSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"SNS FIFO archive processing, invented",2026-11-01,0,Inf,GB,0.1500000000,USD,,AmazonSNS,EU (Frankfurt),AWS Region,SNS-FIFO-ArchiveProcessing,EUC1-F-ArchiveProcessing,,,eu-central-1

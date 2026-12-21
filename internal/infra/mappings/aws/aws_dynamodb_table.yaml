@@ -1,0 +1,230 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dynamodb_table
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/20261210175451/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the groups and operations of capacity and requests, the volume types of storage, and that the free amounts are the first quantity tier of each
+    sha256: d01f8757eb398fba876cad92a69914ff6e1acb8c1980fdaead4b53e915b0464a
+  - url: https://aws.amazon.com/dynamodb/pricing/provisioned/
+    retrieved: 2026-12-21
+    for: the free amounts are the account's in each Region, so they are said beside the price and not taken off
+    quote: "The DynamoDB free tier offers the following benefits each month on a per Region, per-payer account basis:"
+  - url: https://aws.amazon.com/dynamodb/pricing/provisioned/
+    retrieved: 2026-12-21
+    for: the free amounts are for provisioned capacity and the Standard table class
+    quote: "It uses provisioned capacity and the DynamoDB Standard table class."
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the first storage is free on on-demand tables too
+    quote: "the first 25 GB of storage are included in the AWS Free Tier"
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: writes to a table with replicas are billed as replicated ones
+    quote: "Write requests for global tables are measured in replicated write request units (rWRU) for on-demand capacity"
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: a replica is billed in the Region it is in
+    quote: "you pay only for the resources your application uses on each replica table"
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: a write to an index is billed beside the write to its table
+    quote: "DynamoDB bills that index write independently of the base table write."
+  - url: https://aws.amazon.com/dynamodb/pricing/provisioned/
+    retrieved: 2026-12-21
+    for: point-in-time recovery is billed by the size of the table and its local indexes
+    quote: "DynamoDB charges for PITR based on the size of each DynamoDB table, including table data and local secondary indexes."
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: raising the warm throughput is charged for once
+    quote: "You will incur a one-time fee at the regional rate of one read capacity unit (RCU) for every unit increase"
+usage:
+  read_capacity_units:
+    kind: number
+    unit: units
+    description: The read capacity units the table and its global indexes have on average in a month. It takes the place of the plan's, for a table that scales.
+  write_capacity_units:
+    kind: number
+    unit: units
+    description: The write capacity units the table and its global indexes have on average in a month. It takes the place of the plan's, for a table that scales.
+  read_request_units:
+    kind: number
+    unit: units
+    description: The read request units an on-demand table and its global indexes use in a month. A strongly consistent read of up to 4 KB is one, and an eventually consistent one is half.
+  write_request_units:
+    kind: number
+    unit: units
+    description: The write request units an on-demand table and its global indexes use in a month. A write of up to 1 KB is one, and each global index it changes adds its own.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the table and its indexes hold on average in a month.
+  recovery_storage_gb:
+    kind: number
+    unit: GB
+    description: The data of the table and its local indexes, which point-in-time recovery is billed for, on average in a month.
+  stream_read_requests:
+    kind: number
+    unit: requests
+    description: The GetRecords requests your own readers make to the table's stream in a month. Those Lambda makes cost nothing.
+let:
+  on_demand: 'attr("billing_mode") == "PAY_PER_REQUEST"'
+  infrequent_access: 'attr("table_class", "STANDARD") == "STANDARD_INFREQUENT_ACCESS"'
+  replicated: configured("replica")
+  # A global index has capacity of its own beside the table's.
+  read_units: 'usage_stated("read_capacity_units") ? usage("read_capacity_units") : attr("read_capacity") + (configured("global_secondary_index") ? sum(values("global_secondary_index[].read_capacity")) : 0)'
+  write_units: 'usage_stated("write_capacity_units") ? usage("write_capacity_units") : attr("write_capacity") + (configured("global_secondary_index") ? sum(values("global_secondary_index[].write_capacity")) : 0)'
+location: region()
+by_use: on_demand
+not_priced:
+  - name: free capacity and storage
+    note: true
+    when: '!infrequent_access'
+    reason: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  - name: replicas
+    when: replicated
+    reason: Each replica is billed in its own Region for its storage and for the writes copied to it, and the data sent there as data transfer, which are not priced here yet.
+  - name: warm throughput
+    when: configured("warm_throughput")
+    reason: Raising the warm throughput of a table or an index is charged for once, by the units it is raised by, and not by the month.
+  - name: table import
+    when: configured("import_table")
+    reason: Importing a table from S3 is charged for once, by the size of the files, and not by the month.
+components:
+  - name: read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    when: '!on_demand && !infrequent_access'
+    where:
+      Group: '"DDB-ReadUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: read_units * month_hours()
+  - name: write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteCapacityUnit-Hours
+    when: '!on_demand && !replicated && !infrequent_access'
+    where:
+      Group: '"DDB-WriteUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: write_units * month_hours()
+  - name: replicated write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteCapacityUnit-Hours
+    when: '!on_demand && replicated && !infrequent_access'
+    where:
+      Group: '"DDB-ReplicatedWriteUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: write_units * month_hours()
+  - name: infrequent access read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    when: '!on_demand && infrequent_access'
+    where:
+      Group: '"DDB-ReadUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: read_units * month_hours()
+  - name: infrequent access write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteCapacityUnit-Hours
+    when: '!on_demand && !replicated && infrequent_access'
+    where:
+      Group: '"DDB-WriteUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: write_units * month_hours()
+  - name: infrequent access replicated writes
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteCapacityUnit-Hours
+    when: '!on_demand && replicated && infrequent_access'
+    where:
+      Group: '"DDB-ReplicatedWriteUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: write_units * month_hours()
+  - name: read requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadRequestUnits
+    when: on_demand
+    where:
+      Group: '"DDB-ReadUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: usage("read_request_units")
+  - name: write requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteRequestUnits
+    when: 'on_demand && !replicated'
+    where:
+      Group: '"DDB-WriteUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: usage("write_request_units")
+  - name: replicated write requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteRequestUnits
+    when: on_demand && replicated
+    where:
+      Group: '"DDB-ReplicatedWriteUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: usage("write_request_units")
+  - name: storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!infrequent_access'
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore"'
+    tier_minimum: "25"
+    quantity: usage("storage_gb")
+  - name: infrequent access storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: infrequent_access
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore - IA"'
+    quantity: usage("storage_gb")
+  - name: point in time recovery
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("point_in_time_recovery[0].enabled", false)
+    where:
+      Volume Type: '"Amazon DynamoDB - Point-In-Time-Restore (PITR) Backup Storage"'
+    quantity: usage("recovery_storage_gb")
+  - name: stream reads
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: Requests
+    when: 'usage_stated("stream_read_requests") && attr("stream_enabled", false)'
+    where:
+      Group: '"DDB-StreamsReadRequests"'
+    tier_minimum: "2500000"
+    quantity: usage("stream_read_requests")

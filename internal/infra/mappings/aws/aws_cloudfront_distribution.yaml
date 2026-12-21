@@ -1,0 +1,132 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudfront_distribution
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/20261218175304/aws-other/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of data and requests by the place of the edge location, which AWS states once for every Region, under aws-other, their quantity tiers, and the group of a certificate on addresses of its own
+    sha256: c2243ae16823049b777bc8a7018694661625b3387f0362c023b94cdeae3c091f
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-21
+    for: data and requests are billed at the price of the place of the edge location that serves them
+    quote: "Regional Data Transfer Out to Internet (per GB)."
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-21
+    for: the free amounts are the account's, so they are said beside the price and not taken off
+    quote: "1 TB of data transfer out to the internet per month"
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-21
+    for: data CloudFront reads from an AWS origin costs nothing
+    quote: "Free for origin fetches from any AWS origin such as Amazon Simple Storage Service (S3)."
+usage:
+  viewer_location:
+    kind: text
+    values: [US, CA, EU, JP, AU, AP, IN, SA, ME, ZA]
+    description: Where most viewers are, as the start of the usage types in the price list, which are US, CA for Canada, EU for Europe, JP for Japan, AU for Australia, AP for the rest of Asia Pacific, IN for India, SA for South America, ME for the Middle East or ZA for South Africa. US when it is not set.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the distribution sends to viewers in a month.
+  https_requests:
+    kind: number
+    unit: requests
+    description: The HTTPS requests from viewers in a month.
+  http_requests:
+    kind: number
+    unit: requests
+    description: The HTTP requests from viewers in a month.
+  origin_upload_gb:
+    kind: number
+    unit: GB
+    description: The data the distribution sends to its origins in a month, as for POST and PUT requests.
+  invalidation_paths:
+    kind: number
+    unit: paths
+    description: The paths invalidated in a month.
+let:
+  edge: 'usage("viewer_location", "US")'
+  own_addresses: '!attr("viewer_certificate[0].cloudfront_default_certificate", false) && attr("viewer_certificate[0].ssl_support_method") == "vip"'
+location: '"aws-other"'
+by_use: '!own_addresses'
+not_priced:
+  - name: price plan
+    note: true
+    reason: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+  - name: shared certificate
+    note: true
+    when: own_addresses
+    reason: AWS charges once for a certificate that several distributions use on addresses of its own. The estimate charges each distribution for its own.
+  - name: origin shield
+    when: 'configured("origin") && true in values("origin[].origin_shield[].enabled")'
+    reason: Requests that reach Origin Shield are billed at the price of its Region, which is not priced yet.
+  - name: functions
+    when: 'values("default_cache_behavior[].function_association[].event_type").size() + values("default_cache_behavior[].lambda_function_association[].event_type").size() + values("ordered_cache_behavior[].function_association[].event_type").size() + values("ordered_cache_behavior[].lambda_function_association[].event_type").size() > 0'
+    reason: CloudFront Functions and Lambda@Edge are billed for each request they run on, which is not priced yet.
+components:
+  - name: certificate on its own addresses
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: own_addresses
+    where:
+      Group: '"CF-SSL-Cert-Custom"'
+    quantity: 1
+  - name: internet egress
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      usageType: edge + "-DataTransfer-Out-Bytes"
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress next 350 tb}
+      - {from: "512000", name: internet egress next 524 tb}
+      - {from: "1048576", name: internet egress next 4 pb}
+      - {from: "5242880", name: internet egress over 5 pb}
+    quantity: usage("internet_egress_gb")
+  - name: https requests
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: Requests
+    where:
+      usageType: edge + "-Requests-Tier2-HTTPS"
+    quantity: usage("https_requests")
+  - name: http requests
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: Requests
+    when: usage_stated("http_requests")
+    where:
+      usageType: edge + "-Requests-Tier1"
+    quantity: usage("http_requests")
+  - name: data sent to origins
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: usage_stated("origin_upload_gb")
+    where:
+      usageType: edge + "-DataTransfer-Out-OBytes"
+    quantity: usage("origin_upload_gb")
+  - name: invalidations
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: URLs
+    when: usage_stated("invalidation_paths")
+    where:
+      Group: '"CF-Invalidations"'
+    tier_minimum: "1000"
+    quantity: usage("invalidation_paths")
