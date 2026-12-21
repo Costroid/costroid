@@ -107,7 +107,7 @@ A load balancer's rules are resources of their own that refer to it. `referred_b
 
 `month_days()` is the days of the month priced: 31 in December and 28 in February 2027. Azure prices a DTU database by the day.
 
-Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers.
+Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers. `tiers` splits a quantity over them: S3 states one price for the first 51,200 GB a month and another past them, and `- {from: "51200", name: standard storage next 450 tb}` prices what is past 51,200 as a part of its own.
 
 `usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
