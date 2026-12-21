@@ -15,6 +15,12 @@ resources:
   aws_lambda_function.api:
     requests: 0
     average_duration_ms: 0
+  aws_lambda_function.small:
+    requests: 8000001
+    average_duration_ms: 1000
+  aws_lambda_function.unpack:
+    requests: 250000
+    average_duration_ms: 900
   aws_lambda_provisioned_concurrency_config.live:
     requests: 40000000
     average_duration_ms: 80

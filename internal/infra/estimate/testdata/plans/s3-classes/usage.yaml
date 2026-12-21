@@ -1,0 +1,20 @@
+version: 1
+resources:
+  aws_s3_bucket:
+    storage_gb: 0
+    put_requests: 0
+    get_requests: 0
+  'aws_s3_bucket.class["standard-ia"]':
+    standard_ia_storage_gb: 100
+  'aws_s3_bucket.class["one-zone-ia"]':
+    one_zone_ia_storage_gb: 200
+  'aws_s3_bucket.class["frequent"]':
+    intelligent_tiering_frequent_gb: 300
+  'aws_s3_bucket.class["infrequent"]':
+    intelligent_tiering_infrequent_gb: 400
+  'aws_s3_bucket.class["archive-instant"]':
+    intelligent_tiering_archive_instant_gb: 500
+  'aws_s3_bucket.class["glacier-instant"]':
+    glacier_instant_storage_gb: 600
+  'aws_s3_bucket.class["glacier-flexible"]':
+    glacier_flexible_storage_gb: 700
