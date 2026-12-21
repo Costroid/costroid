@@ -116,7 +116,7 @@ JOIN 'attributes.parquet' AS a USING (x_CostroidAttrSetId)
 WHERE json_extract_string(a.x_CostroidSkuAttributes, '$."Instance Type"') = 'm7i.large';
 ```
 
-A column AWS adds to its product attributes is carried into `x_CostroidSkuAttributes` by its name. A column AWS adds among the term columns, before `Product Family`, refuses the file and names the column, because a term column can change what a price means.
+A column AWS adds to its product attributes is carried into `x_CostroidSkuAttributes` by its name. A column AWS adds among the term columns, before `Product Family`, or `serviceCode` in a file with no families, refuses the file and names the column, because a term column can change what a price means.
 
 The columns are written with Parquet's PLAIN encoding and zstd compression, with no dictionary, so the same rows give the same bytes on amd64 and arm64.
 
