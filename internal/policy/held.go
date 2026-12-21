@@ -277,7 +277,7 @@ func described(description, reported, want string, class focus.TokenClass, price
 		kept = append(kept, focus.MappedNote(want))
 	}
 	if price.Fallback {
-		kept = append(kept, focus.FallbackNote(price.EndedOn))
+		kept = append(kept, price.FallbackNote())
 	}
 	if price.CacheMultiplier != nil {
 		kept = append(kept, price.CacheMultiplier.CacheNote(class))

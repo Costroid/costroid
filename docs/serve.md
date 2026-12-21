@@ -314,7 +314,7 @@ The service prices every agent's row from its token count. It never reads a cost
 
 A cache write prices at its own class, and `cache_write_30m` and `cache_write_12h` are classes of their own. `costroid/assumed_ttl` says a rule assigned the class. It stays on the stored row and changes no figure. A value that is not the lifetime of the row's class rejects the request.
 
-A provider with no catalog sheet is refused. It is never stored at zero. An unknown model of a known provider falls to the sheet's non-zero fallback tier, and the row says so.
+A provider with no catalog sheet is refused. It is never stored at zero. An unknown model of a known provider takes a non-zero [fallback price](catalog.md#the-fallback-tier), and the row says so.
 
 A row's `costroid/model` names the model in its `SkuId`, or the row is refused with `ROW_INVALID` and `costroid/model disagrees with SkuId`. One row may differ: one whose `ChargeDescription` holds the note `priced as <model> by prices.models in costroid.yml`, once, naming the model in its `SkuId`, as `costroid run` writes a row a repository's `prices.models` priced as another model than the agent reported. The service prices it from its `SkuId`, as every row, keeps `costroid/model` as stated, and its stored description keeps the note. The per-pull-request view and the model allowlist read `costroid/model`, the name the agent reported. Reconciliation reads the model in `SkuId`, which the provider's report names. The service holds no row to a repository's `prices.models`.
 
@@ -396,7 +396,7 @@ The Gemini CLI dialect is built from Gemini CLI's telemetry source at tag `v0.67
 
 | Attribute                    | Set from                                           | Priced as                                                     |
 | ---------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
-| `model`                      | The response's `modelVersion`, else the request's model | The model. One the Google sheet does not name takes its fallback tier |
+| `model`                      | The response's `modelVersion`, else the request's model | The model. One the Google sheet does not name takes a fallback price |
 | `input_token_count`          | `promptTokenCount`                                 | `input_uncached`, less the cached tokens                      |
 | `cached_content_token_count` | `cachedContentTokenCount`                          | `cache_read`                                                  |
 | `output_token_count`         | `candidatesTokenCount`                             | `output`                                                      |

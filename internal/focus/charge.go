@@ -37,34 +37,58 @@ const (
 	NoteSubscription = "subscription: list-equivalent, no provider report to reconcile"
 )
 
-// fallbackTier opens each note of a row the fallback tier priced, and
-// endedPrice follows it when the sheet's own price ended.
+// fallbackTier opens each note of a row the fallback tier priced. endedPrice
+// follows it when the sheet's own price ended, and standInOpens and
+// standInCloses hold the model whose price stood in.
 const (
-	fallbackTier = "priced at the catalog fallback tier: "
-	endedPrice   = "the sheet's price for this model, tier and class ended on "
+	fallbackTier  = "priced at the catalog fallback tier: "
+	endedPrice    = "the sheet's price for this model, tier and class ended on "
+	standInOpens  = "the sheet does not name this model, so it is priced as "
+	standInCloses = ", the nearest version the sheet prices"
 )
 
-// FallbackNote is the note of a row the catalog's fallback tier priced. ended
-// is the day the sheet's own price for the row's model, tier and class ended,
-// as YYYY-MM-DD, and empty when the sheet never named them.
-func FallbackNote(ended string) string {
-	if ended == "" {
-		return NoteFallback
+// Fallback is why the catalog's fallback tier priced a row. The zero value is
+// a model, tier and class the sheet never named, at the sheet's highest price.
+type Fallback struct {
+	// EndedOn is the day the sheet's own price for the row's model, tier and
+	// class ended, as YYYY-MM-DD.
+	EndedOn string
+	// StandIn is the model whose price stood in for the row's, which the sheet
+	// does not name.
+	StandIn string
+}
+
+// Note is the note of a row the fallback tier priced.
+func (f Fallback) Note() string {
+	switch {
+	case f.StandIn != "":
+		return fallbackTier + standInOpens + f.StandIn + standInCloses
+	case f.EndedOn != "":
+		return fallbackTier + endedPrice + f.EndedOn
 	}
-	return fallbackTier + endedPrice + ended
+	return NoteFallback
 }
 
 // FallbackNoted reports whether a row's description notes the fallback tier,
-// and the day the sheet's own price ended when the note says one. The ended
-// note must be one whole note of the description, with a calendar day.
-func FallbackNoted(description string) (noted bool, endedOn string) {
+// and why when the note says it. A note that gives a reason must be one whole
+// note of the description, and a day it gives a calendar day.
+func FallbackNoted(description string) (Fallback, bool) {
 	for note := range strings.SplitSeq(description, "; ") {
-		day, ended := strings.CutPrefix(note, fallbackTier+endedPrice)
-		if _, err := time.Parse(time.DateOnly, day); ended && err == nil {
-			return true, day
+		reason, noted := strings.CutPrefix(note, fallbackTier)
+		if !noted {
+			continue
+		}
+		if day, ended := strings.CutPrefix(reason, endedPrice); ended {
+			if _, err := time.Parse(time.DateOnly, day); err == nil {
+				return Fallback{EndedOn: day}, true
+			}
+		}
+		rest, opens := strings.CutPrefix(reason, standInOpens)
+		if model, closes := strings.CutSuffix(rest, standInCloses); opens && closes && model != "" {
+			return Fallback{StandIn: model}, true
 		}
 	}
-	return strings.Contains(description, NoteFallback), ""
+	return Fallback{}, strings.Contains(description, NoteFallback)
 }
 
 // mappedNote opens and closes the note of a row priced as another model than

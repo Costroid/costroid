@@ -303,6 +303,9 @@ func proves(list, bound, tokens decimal.Decimal, price catalog.Price) bool {
 // why names what a reader needs beside a check: a fallback price, or another
 // context tier the report's figure matches.
 func why(check *PriceCheck, price catalog.Price, tiers []catalog.Price, list, bound decimal.Decimal) string {
+	if price.StandIn != "" {
+		return fmt.Sprintf("the catalog has no price for %s, so it is held to %s, the price of the nearest version it prices", check.Model, price.SkuPriceID)
+	}
 	if price.Fallback {
 		return fmt.Sprintf("the catalog has no price for %s %s at the %s tier, so it is held to the fallback %s", check.Model, check.Class, check.Tier, price.SkuPriceID)
 	}
@@ -361,7 +364,7 @@ func (w walker) contextTiers(line priceKey) ([]catalog.Price, error) {
 			return nil, err
 		}
 		tiers = append(tiers, price)
-		if price.Fallback || price.ContextTierMax == nil {
+		if price.ContextTierMax == nil {
 			return tiers, nil
 		}
 		context = *price.ContextTierMax + 1
