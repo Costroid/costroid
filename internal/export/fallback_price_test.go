@@ -99,7 +99,7 @@ func pricedRow(t *testing.T, r request) map[string]any {
 		notes, tagged = append(notes, focus.MappedNote(r.model)), r.reported
 	}
 	if price.Fallback {
-		notes = append(notes, focus.FallbackNote(price.EndedOn))
+		notes = append(notes, price.FallbackNote())
 	}
 	if price.ResidencyMultiplier != nil {
 		notes = append(notes, focus.ResidencyNote(*price.ResidencyMultiplier, r.region))
@@ -393,6 +393,8 @@ func TestAFallbackRowsDerivedIdNamesWhatDecidesItsPrice(t *testing.T) {
 			"anthropic:fallback:output:us:claude-haiku-4-5-20251001", "80"},
 		{"a model whose name holds a colon", unnamedOutput.with(func(r *request) { r.model = "example-model-a:us" }),
 			"anthropic:fallback:output:global:example-model-a:us", "80"},
+		{"an earlier version's price", unnamedOutput.with(func(r *request) { r.model = "claude-opus-5-6" }),
+			"anthropic:claude-opus-5-5:global:standard:all:output:global:claude-opus-5-6", "20"},
 		{"a service tier", unnamedOutput.with(func(r *request) { r.tier = "batch" }),
 			"anthropic:fallback:output:global:example-model-a", "80"},
 		{"a day", unnamedOutput.with(func(r *request) { r.at = pricedAt.AddDate(0, 0, 3) }),

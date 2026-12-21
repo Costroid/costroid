@@ -165,6 +165,7 @@ func overshootBound(prices *catalog.Catalog, grant gateway.Grant, request adapte
 			Region:             request.Region,
 			ContextInputTokens: grant.MaxRequestTokens,
 			At:                 start,
+			Bound:              true,
 		})
 		if errors.Is(err, catalog.ErrNoPrice) {
 			continue

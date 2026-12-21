@@ -69,7 +69,7 @@ Developer-machine sessions, unchecked: USD 11.4619213 at list (List-equivalent, 
 
 Every figure, login, day and link in that line is an example.
 
-The report prices the counts at the catalog its own binary carries, never at a price the receipt states. The basis is list-equivalent: a session file does not say how the session was billed. A model the catalog does not name takes the catalog's fallback price, never zero. A session the run's own rows also hold is left out of the receipt, so no session counts twice: `sessions`, in the line and in the result object, counts the sessions read after those are left out, and the line names how many were left out when any were.
+The report prices the counts at the catalog its own binary carries, never at a price the receipt states. The basis is list-equivalent: a session file does not say how the session was billed. A model the catalog does not name takes a [fallback price](catalog.md#the-fallback-tier), never zero. A session the run's own rows also hold is left out of the receipt, so no session counts twice: `sessions`, in the line and in the result object, counts the sessions read after those are left out, and the line names how many were left out when any were.
 
 Where the workflow asks for receipts and the author posted none, the line says so:
 

@@ -63,6 +63,33 @@ func modelWarnings(stdout string) []string {
 	return lines
 }
 
+// TestDoctorSaysANewVersionTakesTheNearestPrice holds doctor to send a workflow
+// that names a version newer than the catalog's to a newer release, and never to
+// prices.models, since the name is the provider's own.
+func TestDoctorSaysANewVersionTakesTheNearestPrice(t *testing.T) {
+	const workflow = ".github/workflows/agents.yml"
+	root := doctorRepository(t, map[string]string{
+		".github/workflows/costroid.yml": pinnedRecipe(t, "github-claude-code.yml", "claude"),
+		workflow: "on: pull_request\njobs:\n  agent:\n    runs-on: ubuntu-latest\n    steps:\n" +
+			"      - run: claude -p --model claude-opus-5-99 \"Fix the failing test.\"\n" +
+			"      - run: opencode run --model openai/gpt-6.99-sol \"Fix the failing test.\"\n",
+	})
+	warning := func(workflow, version, model string) string {
+		return "warn: " + workflow + " names the model " + model + ", which no sheet of catalog " + version +
+			" prices, so its requests take the price of the nearest version a sheet does"
+	}
+	const fix = ": install the newest release, whose catalog may price it"
+	_, stdout, stderr := runDoctor(t, root, ghHost("", ""))
+	want := []string{
+		warning(workflow, catalogdata.Version, "claude-opus-5-99") + fix,
+		warning(workflow, catalogdata.Version, "openai/gpt-6.99-sol") + fix,
+	}
+	if got := modelWarnings(stdout); !slices.Equal(got, want) {
+		t.Errorf("doctor warns\n%s\nwant\n%s\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"), stderr)
+	}
+	troubleshootingLists(t, warning("<workflow>", "<version>", "<model>"))
+}
+
 // TestDoctorWarnsOfAWorkflowModelNoSheetPrices runs doctor on a repository
 // whose workflow names models in each place doctor reads one. It warns of
 // each model no sheet prices, once, with where to name it, and with the entry

@@ -67,13 +67,23 @@ func secondFallbackFields() rowFields {
 	return fields
 }
 
+// standInFields is a row of a model the catalog does not name, priced by its
+// nearest earlier version the way the run writes it.
+func standInFields(model, earlier string) rowFields {
+	fields := sampleFields()
+	fields.model, fields.cost = model, "40"
+	fields.priceID = "openai:" + earlier + ":global:standard:to-272000:output"
+	fields.description = model + " output tokens; " + focus.Fallback{StandIn: earlier}.Note()
+	return fields
+}
+
 // endedFields is a row of a model whose price the catalog states until a day
 // before the request, priced by the fallback row the way the run writes it.
 func endedFields(model, on string) rowFields {
 	fields := sampleFields()
 	fields.model, fields.cost = model, "600"
 	fields.priceID = "openai:fallback:output"
-	fields.description = model + " output tokens; " + focus.FallbackNote(on)
+	fields.description = model + " output tokens; " + focus.Fallback{EndedOn: on}.Note()
 	return fields
 }
 
@@ -1417,6 +1427,33 @@ func TestAFallbackPricedFigureIsMarkedAndExplainedInTheOpen(t *testing.T) {
 	}
 	if strings.Contains(visiblePart(plain), "allback") {
 		t.Errorf("a figure the catalog priced reads as fallback:\n%s", visiblePart(plain))
+	}
+}
+
+// TestTheCommentNamesTheVersionWhosePriceStoodIn holds that a figure an
+// earlier version priced says whose price it is and that the provider can
+// charge more, and never calls it the sheet's highest price or asks for an
+// entry of prices.models, since the name is the provider's own.
+func TestTheCommentNamesTheVersionWhosePriceStoodIn(t *testing.T) {
+	astra, sol := standInFields("gpt-6.3-astra", "gpt-6.2-astra"), standInFields("gpt-6.3-sol", "gpt-6.2-sol")
+	for _, tc := range []struct {
+		rows []rowFields
+		want string
+	}{
+		{[]rowFields{astra}, "Fallback price: `gpt-6.3-astra` is not in catalog `0.1.0`, so it is priced as `gpt-6.2-astra`, the nearest version there is a price for. The provider can charge more or less."},
+		{[]rowFields{sol, astra, astra}, "Fallback price: catalog `0.1.0` holds no price for some models, so it prices `gpt-6.3-astra` as `gpt-6.2-astra`, `gpt-6.3-sol` as `gpt-6.2-sol`, each the nearest version there is a price for. The provider can charge more or less."},
+	} {
+		text := visiblePart(commentOf(t, Input{Ledger: ledgerOf(t, tc.rows...), State: Reported, HeadSHA: sampleHead, Amounts: AmountsShown}))
+		if !strings.Contains(text, tc.want) || !strings.Contains(text, ", fallback price |") {
+			t.Errorf("no %q, or no mark, in\n%s", tc.want, text)
+		}
+		if strings.Contains(text, "highest price") || strings.Contains(text, "prices.models") {
+			t.Errorf("an earlier version's price reads as the sheet's highest, or as a gateway's name:\n%s", text)
+		}
+	}
+	both := visiblePart(commentOf(t, Input{Ledger: ledgerOf(t, astra, fallbackFields()), State: Reported, Amounts: AmountsShown}))
+	if !strings.Contains(both, "`gpt-6.3-astra` is not in catalog `0.1.0`, so") || !strings.Contains(both, "`gpt-9-preview` is not in catalog `0.1.0` for the tier") {
+		t.Errorf("the comment drops one of the two reasons:\n%s", both)
 	}
 }
 

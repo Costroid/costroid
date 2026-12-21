@@ -51,7 +51,7 @@ func (c *Catalog) Suggest(name string) (Target, bool) {
 }
 
 // Unpriced reports whether no unit price of any sheet names the model, so a
-// request on it is priced at its sheet's fallback. A name of the form an
+// request on it takes a fallback price. A name of the form an
 // OpenCode model takes, provider/model, is read on that provider's sheet.
 func (c *Catalog) Unpriced(model string) bool {
 	if provider, name, found := strings.Cut(model, "/"); found {

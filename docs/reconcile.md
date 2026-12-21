@@ -155,7 +155,7 @@ These lines prove no price, and the row's notes name each one:
 - A token type or line item that names no class Costroid reads, and any class of the same model that has no line of its own that day.
 - A report that does not split token cost by class, such as one saved by an earlier version.
 
-A model the catalog has no price for is held to the catalog's fallback, which is an upper bound, and the notes say so.
+A model the catalog has no price for is held to its [fallback price](catalog.md#the-fallback-tier), and the notes say so: the price of an earlier version of the model, which the provider can charge more or less than, or else the sheet's highest, which is an upper bound.
 
 OpenAI's costs page shows one line item kind, `input_tokens`, which Costroid reads as uncached input ([Costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs), retrieved 2026-11-07). It reads `input_cached_tokens`, `input_cache_write_30m_tokens`, `input_cache_write_12h_tokens` and `output_tokens` by the usage report's field names. No saved response has shown those four on a line item yet.
 

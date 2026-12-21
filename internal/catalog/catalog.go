@@ -40,6 +40,10 @@ type Query struct {
 	// reported no per-request input, and the lowest tier applies.
 	ContextInputTokens int64
 	At                 time.Time
+	// Bound asks for a price no lower than any the sheet states, for a figure
+	// that must not come out below the provider's. A model the sheet does not
+	// name then takes the fallback row, never an earlier version's price.
+	Bound bool
 }
 
 // Price is the answer to a Query.
@@ -54,7 +58,11 @@ type Price struct {
 	// ended by it: the day the last of them ended, as YYYY-MM-DD. It is empty
 	// when no row of theirs ended by that day, as for a model the sheet never
 	// names.
-	EndedOn             string
+	EndedOn string
+	// StandIn is set on a fallback price when the sheet does not name the
+	// model and an earlier version of it priced the query in place of the
+	// fallback row: the model whose price this is.
+	StandIn             string
 	ResidencyMultiplier *decimal.Decimal
 	// CacheMultiplier is the sheet's prompt_cache multiplier when the sheet
 	// states the tier's input price and not the class's, and the price is the
@@ -171,8 +179,10 @@ func (c *Catalog) ServiceProviderName(provider string) (string, error) {
 // Lookup prices one token class. At the fast tier, a cache class the sheet
 // prices only as a multiple of the input price is the fast input price times
 // the class's prompt_cache multiplier. A model, tier or class the sheet does
-// not name, or whose price ended before the query's day, falls to the sheet's
-// non-zero fallback row, and the Price says so, and which of the two it was.
+// not name, or whose price ended before the query's day, takes a fallback
+// price, and the Price says so and why. For a model whose name shows an earlier
+// version the sheet prices in that tier and class, it is that version's price.
+// For any other it is the sheet's non-zero fallback row.
 func (c *Catalog) Lookup(q Query) (Price, error) {
 	s, ok := c.sheets[q.Provider]
 	if !ok {
@@ -190,6 +200,15 @@ func (c *Catalog) Lookup(q Query) (Price, error) {
 		input.Class = focus.InputUncached
 		if r := s.unitPrice(input); cache != nil && r != nil {
 			return s.priced(r, q, cache)
+		}
+	}
+	if standIn := s.standIn(q.Model); standIn != "" && !q.Bound {
+		earlier := q
+		earlier.Model = standIn
+		answer, err := c.Lookup(earlier)
+		if err != nil || !answer.Fallback {
+			answer.Fallback, answer.StandIn = true, standIn
+			return answer, err
 		}
 	}
 	for i := range s.Rows {
@@ -422,6 +441,11 @@ func (s *sheet) fallbackResidency(q Query) (*decimal.Decimal, error) {
 // names says whether any unit_price row of the sheet prices the model.
 func (s *sheet) names(model string) bool {
 	return slices.ContainsFunc(s.Rows, func(r row) bool { return r.RowType == "unit_price" && r.ModelID == model })
+}
+
+// FallbackNote is the note of a row this price, a fallback, priced.
+func (p Price) FallbackNote() string {
+	return focus.Fallback{EndedOn: p.EndedOn, StandIn: p.StandIn}.Note()
 }
 
 // fallback answers from the sheet's fallback row for the class, times the

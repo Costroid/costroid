@@ -186,7 +186,7 @@ func (w walker) servedPrices(record Usage, class focus.TokenClass, standard cata
 		return decimal.Decimal{}, decimal.Decimal{}, "", err
 	}
 	note := ""
-	if tier.Fallback && !standard.Fallback {
+	if tier.Fallback && tier.StandIn == "" && (!standard.Fallback || standard.StandIn != "") {
 		tier = standard
 		note = fmt.Sprintf("tier %s has no catalog price for %s, so its effect stays unattributed", record.Tier, record.Model)
 	}

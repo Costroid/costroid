@@ -274,7 +274,7 @@ func checkCredential(source row) error {
 // catalog, so the id it states is no catalog's, and it keeps it.
 func skuPriceIDOf(source row) (id, catalogID string) {
 	id = source.cell("SkuPriceId")
-	noted, _ := focus.FallbackNoted(source.cell("ChargeDescription"))
+	_, noted := focus.FallbackNoted(source.cell("ChargeDescription"))
 	if !noted || id == "" || source.cell("x_CostroidCatalogVersion") == "" {
 		return id, ""
 	}
