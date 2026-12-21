@@ -354,6 +354,31 @@ func gatewayPublicKey(args []string, stdout, stderr io.Writer) error {
 	return nil
 }
 
+// writeNewKey writes the key to a directory that holds no key and no sealed
+// request. A key written over another would no longer match a request
+// already sealed with the first and uploaded, so a key or a request in the
+// way refuses the write, and the line names the file.
+func writeNewKey(dir, key string) error {
+	for _, name := range []string{keyFileName, gateway.RequestFile} {
+		path := filepath.Join(dir, name)
+		if _, err := os.Lstat(path); err == nil {
+			return fmt.Errorf("%s is there already, and gateway request writes a new key and its sealed request only where neither is: name another --out, or remove %s", path, path)
+		}
+	}
+	file, err := os.OpenFile(filepath.Join(dir, keyFileName), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("write the key: %w", err)
+	}
+	if _, err := file.WriteString(key); err != nil {
+		file.Close()
+		return fmt.Errorf("write the key: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("write the key: %w", err)
+	}
+	return nil
+}
+
 func gatewayRequest(args []string, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("gateway request", flag.ContinueOnError)
 	out := set.String("out", "", "the directory the key and the sealed request go to")
@@ -382,8 +407,8 @@ func gatewayRequest(args []string, stdout, stderr io.Writer) error {
 	if err := os.MkdirAll(*out, 0o700); err != nil {
 		return fmt.Errorf("create %s: %w", *out, err)
 	}
-	if err := os.WriteFile(filepath.Join(*out, keyFileName), []byte(key), 0o600); err != nil {
-		return fmt.Errorf("write the key: %w", err)
+	if err := writeNewKey(*out, key); err != nil {
+		return err
 	}
 	data, err := json.Marshal(request)
 	if err != nil {
