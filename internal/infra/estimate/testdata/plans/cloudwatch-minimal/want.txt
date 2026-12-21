@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 0.12
 aws_cloudwatch_log_group.app
-  unsupported: log ingestion: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.65 per unit GB; log storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB-Months; queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet
+  no fixed monthly charge
   left out log ingestion: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.65 per unit GB
   left out log storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB-Months
   left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
