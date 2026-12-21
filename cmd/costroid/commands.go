@@ -982,7 +982,8 @@ ledger costroid serve hosts refuse them.
 
 --state picks the run: neutral and failure write the claude-code-action
 run's rows, and capped the Codex run's. The skipped state has no rows, so
---out refuses it. A file that exists is kept unless --force is given.`)}},
+--out refuses it. A file that exists is kept unless --force is given. A
+folder on FILE's path that is not there is made.`)}},
 	},
 	Exits: []cli.Row{
 		{"0", "printed, or the rows are written"},
