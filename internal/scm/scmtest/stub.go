@@ -49,6 +49,8 @@ type Pull struct {
 	// MergeCommitSHA the commit its merge put on the base branch.
 	MergedAt       time.Time
 	MergeCommitSHA string
+	// Body is the description, which GitHub answers as null when it is empty.
+	Body string
 	// ClosedAt is when the pull request closed. Zero on a closed pull
 	// request, it reads as MergedAt.
 	ClosedAt time.Time
@@ -281,8 +283,16 @@ func listedPull(pull Pull) map[string]any {
 	return map[string]any{
 		"number": pull.Number, "state": pull.State, "head": head, "base": map[string]string{"ref": pull.BaseBranch},
 		"updated_at": pull.UpdatedAt.UTC().Format(time.RFC3339), "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA,
-		"closed_at": closed,
+		"closed_at": closed, "body": bodyOf(pull),
 	}
+}
+
+// bodyOf is the description as GitHub writes it, null when there is none.
+func bodyOf(pull Pull) any {
+	if pull.Body == "" {
+		return nil
+	}
+	return pull.Body
 }
 
 // listPulls answers as GitHub's list of pull requests does, filtered by state
@@ -350,7 +360,7 @@ func (s *Stub) listCommitPulls(w http.ResponseWriter, r *http.Request) {
 		if !pull.MergedAt.IsZero() {
 			merged = pull.MergedAt.UTC().Format(time.RFC3339)
 		}
-		listed = append(listed, map[string]any{"number": pull.Number, "state": pull.State, "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA})
+		listed = append(listed, map[string]any{"number": pull.Number, "state": pull.State, "merged_at": merged, "merge_commit_sha": pull.MergeCommitSHA, "body": bodyOf(pull)})
 	}
 	s.answer(w, listed)
 }

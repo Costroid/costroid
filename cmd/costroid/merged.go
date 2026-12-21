@@ -18,6 +18,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/cicontext"
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -80,9 +81,12 @@ event it sends nothing and says so.
 
 On GitLab CI merged sends nothing: it reads the pull requests a commit closed
 from GitHub alone.`)}},
-		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.9, or by v0.7, v0.6 or v0.5 to a platform that
-states no later version, under the integration token in COSTROID_PLATFORM_TOKEN, and
-names the version on standard error. The fact is the same in each.
+		{Heading: "What it sends", Body: []cli.Block{cli.Text(`It sends by integration/v0.11, or by v0.9, v0.7, v0.6 or v0.5 to a platform
+that states no later version, under the integration token in COSTROID_PLATFORM_TOKEN,
+and names the version on standard error. The fact is the same in each, but
+for the savings opportunities the pull request's description names, which
+v0.11 alone takes: each on a line of its own that reads Costroid-Opportunity:
+and the id, eight at most.
 --platform-url and --installation-id are read as
 export reads them. The token needs identity:read and merges:write. The merge
 id is the repository id and the pull request's number, joined by a hyphen, so
@@ -94,7 +98,7 @@ which merged then names. A fact sent without a run token, a fact of a merge
 queue's group whose commit is not the tip, or by v0.6 or later a fact of a
 push to a branch that is not protected, is stored as unverified, and merged
 says why.`)}},
-		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9, after the facts, merged lists the pull requests GitHub
+		{Heading: "Closures and sweeps", Body: []cli.Block{cli.Text(`By integration/v0.9 or later, after the facts, merged lists the pull requests GitHub
 updated since --since: the closed ones, and the open ones. It sends the
 merge fact of each merged pull request the push did not send, so a merge
 whose push job failed is not read as pending. Such a fact reads unverified
@@ -159,11 +163,31 @@ type mergeDocument struct {
 	PullRequest    int    `json:"pull_request"`
 	MergedAt       string `json:"merged_at"`
 	MergeCommitSHA string `json:"merge_commit_sha"`
+	// Opportunities are the savings opportunities the description names, sent
+	// by a version that takes them. The key is absent when it names none.
+	Opportunities []string `json:"opportunities,omitempty"`
 }
 
 type mergeFact struct {
 	id       string
 	document mergeDocument
+	// past are the ids the description names past the most one fact holds,
+	// and bad counts its lines whose id is not of the contract's form.
+	past []string
+	bad  int
+}
+
+// mergedAs is the fact of one merged pull request.
+func mergedAs(repo, repositoryID string, pull scm.MergedPull) mergeFact {
+	named, bad := opportunity.Lines(pull.Body)
+	stated := min(len(named), opportunity.MaxStated)
+	return mergeFact{
+		id: repositoryID + "-" + strconv.Itoa(pull.Number), past: named[stated:], bad: bad,
+		document: mergeDocument{
+			Repo: repo, PullRequest: pull.Number, MergedAt: pull.MergedAt.UTC().Format(mergedInstant),
+			MergeCommitSHA: pull.MergeCommitSHA, Opportunities: named[:stated],
+		},
+	}
 }
 
 // pushRun is the run a merged job is: the repository, and on a push the
@@ -259,7 +283,7 @@ func merged(ctx context.Context, args []string, client *http.Client, getenv func
 		// plan, which a closure would meet again.
 		return worst
 	}
-	if send.version != contractV09 {
+	if !send.version.takesClosures() {
 		cli.Say(stderr, "costroid: Costroid Platform states integration/v%s, which has no closure path, so merged sent no closure\n", send.version.Version)
 		return worst
 	}
@@ -413,16 +437,10 @@ func closedBy(ctx context.Context, push pushRun, host *scm.GitHub) ([]mergeFact,
 			return nil, fmt.Errorf("ask GitHub which pull requests commit %s closed: %w", commit, err)
 		}
 		for _, pull := range pulls {
-			id := push.repositoryID + "-" + strconv.Itoa(pull.Number)
-			if slices.ContainsFunc(facts, func(fact mergeFact) bool { return fact.id == id }) {
-				continue
+			made := mergedAs(push.repo, push.repositoryID, pull)
+			if !slices.ContainsFunc(facts, func(fact mergeFact) bool { return fact.id == made.id }) {
+				facts = append(facts, made)
 			}
-			facts = append(facts, mergeFact{id: id, document: mergeDocument{
-				Repo:           push.repo,
-				PullRequest:    pull.Number,
-				MergedAt:       pull.MergedAt.UTC().Format(mergedInstant),
-				MergeCommitSHA: pull.MergeCommitSHA,
-			}})
 		}
 	}
 	return facts, nil
@@ -453,6 +471,7 @@ func printFacts(facts []mergeFact, stdout, stderr io.Writer) int {
 			Document mergeDocument `json:"document"`
 		}{mergedFactSchema, fact.id, fact.document})
 		fmt.Fprintf(stdout, "%s\n", line)
+		fact.printLeftOut(stderr)
 	}
 	cli.Say(stderr, "costroid: --dry-run printed %d merge facts and sent none\n", len(facts))
 	return 0
@@ -600,6 +619,36 @@ func (s *mergedSend) printStored(fact mergeFact, status int, grade, branch strin
 	if grade == unverified {
 		s.printCauses(fact)
 	}
+	s.printOpportunities(fact)
+}
+
+// printOpportunities states the savings opportunities a stored fact names,
+// and each line of the description that is not in it.
+func (s *mergedSend) printOpportunities(fact mergeFact) {
+	if named := fact.document.Opportunities; len(named) > 0 {
+		if !s.version.takesOpportunities() {
+			cli.Say(s.stderr, "costroid: merge %s went without the %s its description names, because integration/v%s takes none\n", fact.id, count(len(named)+len(fact.past), "opportunity", "opportunities"), s.version.Version)
+			return
+		}
+		cli.Say(s.stderr, "costroid: merge %s names %s: %s\n", fact.id, count(len(named), "opportunity", "opportunities"), strings.Join(named, ", "))
+	}
+	fact.printLeftOut(s.stderr)
+}
+
+// printLeftOut warns of each line of the description the fact leaves out. An
+// id past the most a fact holds is printed, since its form is checked, and a
+// line of another form is only counted.
+func (f mergeFact) printLeftOut(stderr io.Writer) {
+	if len(f.past) > 0 {
+		listed := strings.Join(f.past[:min(len(f.past), opportunity.MaxStated)], ", ")
+		if more := len(f.past) - opportunity.MaxStated; more > 0 {
+			listed += fmt.Sprintf(" and %d more", more)
+		}
+		fmt.Fprintf(stderr, "costroid: warning: merge %s names the first %d opportunities of its description, the most a merge fact holds, and leaves out %s\n", f.id, opportunity.MaxStated, listed)
+	}
+	if f.bad > 0 {
+		fmt.Fprintf(stderr, "costroid: warning: merge %s leaves out %s of its description that start %s and name no id of an opportunity\n", f.id, count(f.bad, "line", "lines"), strings.TrimSpace(opportunity.LineKey))
+	}
 }
 
 // printCauses states each cause the contract gives for an unverified fact
@@ -631,6 +680,9 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 		return 0
 	case refused.status == http.StatusConflict && refused.code == mergeFactConflict:
 		fmt.Fprintf(s.stderr, "costroid: %v. Pull request %d of %s already holds a different fact, and a pull request merges once, so merged does not send it again\n", refused, fact.document.PullRequest, fact.document.Repo)
+		if s.version.takesOpportunities() {
+			cli.Say(s.stderr, "costroid: a %s line changed after the merge makes the fact a different one, and the first stands\n", strings.TrimSpace(opportunity.LineKey))
+		}
 	case known:
 		fmt.Fprintf(s.stderr, "costroid: %v. %s. Nothing was stored\n", refused, meaning)
 	default:
@@ -644,7 +696,11 @@ func (s *mergedSend) refused(fact mergeFact, refused *refusal) int {
 // pace.limit. The contract makes the same document under the same id change
 // nothing, so a repeat is safe.
 func (s *mergedSend) put(ctx context.Context, fact mergeFact) (int, []byte, error) {
-	body, err := json.Marshal(fact.document)
+	document := fact.document
+	if !s.version.takesOpportunities() {
+		document.Opportunities = nil
+	}
+	body, err := json.Marshal(document)
 	if err != nil {
 		return 0, nil, fmt.Errorf("encode merge %s: %w", fact.id, err)
 	}

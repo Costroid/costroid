@@ -10,6 +10,9 @@ import (
 // opportunity the change acts on.
 const LineKey = "Costroid-Opportunity: "
 
+// MaxStated is the most ids one merge fact holds.
+const MaxStated = 8
+
 var idPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
 // Lines are the ids a pull request's description names, each on a line of

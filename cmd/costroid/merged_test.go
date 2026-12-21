@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -163,7 +164,7 @@ func (s *mergeStub) serve(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && rest == "/identity":
 		stated, _ := json.Marshal(s.states[prefix])
 		w.Write([]byte(`{"contract":` + string(stated) + `,"tenant":{"id":"` + testTenant + `","name":"Example Inc","region":"eu"}}`))
-	case s.states[prefix] == contractV09 && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/")):
+	case s.states[prefix].takesClosures() && s.closures != nil && (strings.HasPrefix(rest, "/closures") || strings.HasPrefix(rest, "/sweeps/")):
 		s.closures.serve(w, r, rest)
 	case r.Method == http.MethodPut && strings.HasPrefix(rest, "/merges/") && slices.ContainsFunc(mergedContracts, func(c contract) bool { return c.path() == prefix }):
 		body := new(bytes.Buffer)
@@ -204,7 +205,7 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 	switch {
 	case !seen || grade == tokenVerified && s.grades[id] == unverified:
 		s.held[id], s.grades[id] = document, grade
-	case held == document:
+	case sameFact(held, document):
 		status, grade = http.StatusOK, s.grades[id]
 	default:
 		w.WriteHeader(http.StatusConflict)
@@ -214,6 +215,9 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 	fact := map[string]any{
 		"merge_id": id, "repo": document.Repo, "pull_request": document.PullRequest,
 		"merged_at": document.MergedAt, "merge_commit_sha": document.MergeCommitSHA, "run_identity": grade,
+	}
+	if held := s.held[id].Opportunities; version == contractV11 && len(held) > 0 {
+		fact["opportunities"] = held
 	}
 	if version != contractV05 {
 		fact["ref"] = nil
@@ -228,6 +232,13 @@ func (s *mergeStub) answer(w http.ResponseWriter, r *http.Request, version contr
 	}
 	w.WriteHeader(status)
 	w.Write(stored)
+}
+
+// sameFact compares two documents as the contract does: the ids of
+// opportunities as a set, and an absent list equal to no other.
+func sameFact(a, b mergeDocument) bool {
+	a.Opportunities, b.Opportunities = slices.Sorted(slices.Values(a.Opportunities)), slices.Sorted(slices.Values(b.Opportunities))
+	return reflect.DeepEqual(a, b)
 }
 
 // mergeHost is GitHub with the group's two pull requests, a pull request
@@ -368,7 +379,7 @@ func TestMergedSendsOneFactPerMergedPullRequest(t *testing.T) {
 		}
 		validMergeDocument(t, schema, body)
 		var sent mergeDocument
-		if err := json.Unmarshal(body, &sent); err != nil || sent != fact.document {
+		if err := json.Unmarshal(body, &sent); err != nil || !sameFact(sent, fact.document) {
 			t.Errorf("fact %d is %s, want %+v", i, body, fact.document)
 		}
 		for name, value := range map[string]string{
@@ -790,6 +801,7 @@ func TestMergedSendsByV06ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"GET /api/integration/v0.6/identity",
@@ -825,6 +837,7 @@ func TestMergedSendsByV07ToAPlatformThatStatesIt(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"PUT /api/integration/v0.7/merges/903114-1481",
@@ -860,6 +873,7 @@ func TestMergedSendsByV05ToAPlatformThatStatesV05(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	want := []string{
+		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"GET /api/integration/v0.7/identity",
 		"GET /api/integration/v0.6/identity",

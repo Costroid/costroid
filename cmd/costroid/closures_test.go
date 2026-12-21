@@ -255,6 +255,7 @@ func TestMergedSweepsTheClosuresOfAPlatformThatStatesV09(t *testing.T) {
 		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	if want := []string{
+		"GET /api/integration/v0.11/identity",
 		"GET /api/integration/v0.9/identity",
 		"PUT /api/integration/v0.9/merges/903114-1481",
 		"PUT /api/integration/v0.9/merges/903114-1482",
@@ -545,7 +546,7 @@ func TestMergedSweepSendsTheMergeAPushJobMissed(t *testing.T) {
 		t.Fatalf("exit %d, asked %q: want the merge fact of 1488 before the sweep:\n%s", code, requests, stderr)
 	}
 	var sent mergeDocument
-	if err := json.Unmarshal(stub.bodies[0], &sent); err != nil || sent != (mergeDocument{"github.com/" + testRepository, 1488, mergedAt1488, merge1488}) {
+	if err := json.Unmarshal(stub.bodies[0], &sent); err != nil || !sameFact(sent, mergeDocument{"github.com/" + testRepository, 1488, mergedAt1488, merge1488, nil}) {
 		t.Errorf("the fact is %s", stub.bodies[0])
 	}
 	if stub.grades["903114-1488"] != unverified || stub.puts[0].Header.Get("Costroid-Run-Token") != testRunToken {

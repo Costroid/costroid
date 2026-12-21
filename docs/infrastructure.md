@@ -691,6 +691,8 @@ When the change ends the cost, the comment gives a line to add to the pull reque
 Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
 ```
 
+When the pull request merges, [`costroid merged`](export.md#the-opportunities-a-pull-request-names) sends the id with the merge fact, and the platform measures the saving from there. Write the line before the merge: one added later is refused.
+
 Costroid never edits the description, and never accepts or closes an opportunity. When an opportunity names a resource and Costroid knows no setting for it, the comment says only that. When the plan shows that the resource does not have the cost, the finding is older than the resource, and only the machine block counts it.
 
 The comment holds at most five such paragraphs, and the machine block 20 entries. The block's `opportunities` states them, as [`docs/agents.md`](agents.md#savings-opportunities) describes. The check's verdict never reads them: it is the same whatever the platform answers, and when it does not answer within 5 seconds.
