@@ -550,7 +550,9 @@ func (g *GitHub) OpenPullsFrom(ctx context.Context, owner, branch string) ([]Ope
 // names it. Merged, ClosedAt, MergedAt and MergeCommitSHA are read on a
 // closed pull request alone, and the last two on a merged one.
 type ChangedPull struct {
-	Number         int
+	Number int
+	// Body is a merged one's description, empty when it has none.
+	Body           string
 	Merged         bool
 	ClosedAt       time.Time
 	MergedAt       time.Time
@@ -656,6 +658,7 @@ func (g *GitHub) readChanged(ctx context.Context, state string, since time.Time)
 			ClosedAt       *time.Time `json:"closed_at"`
 			MergedAt       *time.Time `json:"merged_at"`
 			MergeCommitSHA string     `json:"merge_commit_sha"`
+			Body           *string    `json:"body"`
 		}
 		query := url.Values{
 			"state": {state}, "sort": {"updated"}, "direction": {"desc"},
@@ -687,7 +690,7 @@ func (g *GitHub) readChanged(ctx context.Context, state string, since time.Time)
 				}
 				listed.ClosedAt, listed.Merged = pull.ClosedAt.UTC(), pull.MergedAt != nil
 				if listed.Merged {
-					listed.MergedAt, listed.MergeCommitSHA = pull.MergedAt.UTC(), pull.MergeCommitSHA
+					listed.MergedAt, listed.MergeCommitSHA, listed.Body = pull.MergedAt.UTC(), pull.MergeCommitSHA, textOf(pull.Body)
 				}
 			}
 			list.Pulls = append(list.Pulls, listed)
@@ -706,6 +709,16 @@ type MergedPull struct {
 	Number         int
 	MergedAt       time.Time
 	MergeCommitSHA string
+	// Body is its description as GitHub holds it now, empty when it has none.
+	Body string
+}
+
+// textOf is a text GitHub writes as null when there is none.
+func textOf(text *string) string {
+	if text == nil {
+		return ""
+	}
+	return *text
 }
 
 // MergedPullsAt lists the pull requests the commit closed. GitHub's list of a
@@ -723,6 +736,7 @@ func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 			Number         int        `json:"number"`
 			MergedAt       *time.Time `json:"merged_at"`
 			MergeCommitSHA string     `json:"merge_commit_sha"`
+			Body           *string    `json:"body"`
 		}
 		query := url.Values{"per_page": {strconv.Itoa(pullsPerPage)}, "page": {strconv.Itoa(page)}}
 		if err := g.do(ctx, http.MethodGet, g.repo("/commits/"+sha+"/pulls?"+query.Encode()), nil, &answer); err != nil {
@@ -730,7 +744,7 @@ func (g *GitHub) MergedPullsAt(ctx context.Context, sha string) ([]MergedPull, e
 		}
 		for _, pull := range answer {
 			if pull.MergedAt != nil && pull.MergeCommitSHA == sha && pull.Number > 0 {
-				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: sha})
+				pulls = append(pulls, MergedPull{Number: pull.Number, MergedAt: pull.MergedAt.UTC(), MergeCommitSHA: sha, Body: textOf(pull.Body)})
 			}
 		}
 		if len(answer) < pullsPerPage {

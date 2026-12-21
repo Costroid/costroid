@@ -202,7 +202,7 @@ In the `ingest` stage, each warning becomes a warning annotation, and any failur
 
 ### Merge facts
 
-Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. In the Tokenomics Foundation's VEST terms, a merge fact records a pull request's pass of Gate 1 ([`docs/terms.md`](terms.md#gate-1-and-gate-2)). `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-merge-fact), or of `integration/v0.7`, `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.9` first, then `v0.7`, `v0.6` and `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each:
+Rows say what a pull request's runs spent. A merge fact says when the pull request ended: this pull request of this repository merged at this instant as this commit. With it the platform counts merged pull requests and dates what follows a merge. In the Tokenomics Foundation's VEST terms, a merge fact records a pull request's pass of Gate 1 ([`docs/terms.md`](terms.md#gate-1-and-gate-2)). `costroid merged` sends one fact per merged pull request by `PUT /merges/{merge_id}` of [`integration/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.11#the-merge-fact), or of `integration/v0.9`, `integration/v0.7`, `integration/v0.6` or `integration/v0.5` to a platform that states no later version. It reads `GET /identity` under `v0.11` first, then `v0.9`, `v0.7`, `v0.6` and `v0.5`, names the version it sends by on standard error, and sends nothing to a platform that states none of them. The document is the same in each, but for the [savings opportunities](#the-opportunities-a-pull-request-names) that `v0.11` alone takes:
 
 ```json
 {"repo":"github.com/example/widgets","pull_request":1482,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d"}
@@ -240,6 +240,30 @@ jobs:
 The token needs `identity:read` and `merges:write`. `--platform-url` and `--installation-id` are read as `costroid export` reads them, and the installation must be bound, as [Bind the owner](#bind-the-owner) shows.
 
 The command reads the push's commits from the event, asks GitHub's list of each commit's pull requests, `GET /repos/{owner}/{repo}/commits/{sha}/pulls`, and keeps a pull request only when its `merged_at` is set and its `merge_commit_sha` is that commit. An open pull request, and one whose merge put another commit on the branch, get no fact. A push that closed no pull request sends nothing, and the command says so and exits 0. A push that lists more than 100 commits is asked about at its tip alone, with a warning.
+
+#### The opportunities a pull request names
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
+A pull request can say which [savings opportunities](infrastructure.md#savings-opportunities) of Costroid Platform it acts on, so the platform measures the saving after the merge. Its description names each on a line of its own:
+
+```markdown
+Costroid-Opportunity: 3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61
+```
+
+`costroid merged` reads the lines when it sends the merge fact, and the fact of `integration/v0.11` carries the ids in the order written:
+
+```json
+{"repo":"github.com/example/widgets","pull_request":1482,"merged_at":"2026-11-21T10:07:52Z","merge_commit_sha":"9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d","opportunities":["3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61"]}
+```
+
+- A description that names none sends no such key. Commit messages and comments are not read.
+- An id is 1 to 64 letters, digits, `.`, `_` and `-`, with nothing after it on its line. A line of another form is left out, with a warning that counts it.
+- A repeated id is sent once. A fact holds eight at most: the first eight go, and a warning names the others.
+- An id the platform does not know links nothing and is not an error.
+- A platform that states an earlier version gets the fact without the ids, and the command says so.
+
+Write the line before the merge. A pull request merges once, so its first fact stands, and a line changed later makes a different one, which the platform refuses with 409 `MERGE_FACT_CONFLICT`. The one exception is the platform's own: a `token_verified` fact replaces an `unverified` one, whatever it names. Every daily sweep of the next 14 days reads the description again, so by `integration/v0.11` a sweep that meets the refusal warns, counts the fact as sent and passes. A fact the platform stored before it took opportunities is a different one too, so the ids of that merge are not added: link the pull request to the opportunity on Costroid Platform instead.
 
 #### Why a push, and not the pull request's close
 
@@ -284,7 +308,7 @@ A fact can have more than one cause, and each gets its line. A merge queue's gro
 | 200 | The same line, with `already held as <grade>` and ending `, so nothing changed` | 0 |
 | 402 `PLAN_WRITES_REFUSED` | A warning. Nothing in the fact is wrong, and nothing keeps it: run the job again once the plan allows writes | 0 |
 | 409 `INSTALLATION_NOT_BOUND` | A warning that names `costroid connect`, then run the job again | 0 |
-| 409 `MERGE_FACT_CONFLICT` | The refusal line, then that the pull request already holds a different fact. A pull request merges once, so the command does not send it again | 1 |
+| 409 `MERGE_FACT_CONFLICT` | The refusal line, then that the pull request already holds a different fact. A pull request merges once, so the command does not send it again. By `integration/v0.11` it adds that a `Costroid-Opportunity:` line changed after the merge makes a different fact, and a [sweep](#closures-and-sweeps) warns and exits 0 | 1 |
 | 401, 403 or 422, or 503 `INSTALLATION_PROOF_KEYS_UNAVAILABLE` still answered when the 60 s of resends end | The refusal line, then the contract's meaning of its code | 1 |
 | Any other refusal | `costroid: Costroid Platform refused merge <id>: <status> <code>` | 1 |
 
@@ -302,7 +326,7 @@ On GitLab CI, `costroid merged` sends nothing and exits 125: it reads the pull r
 
 > In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
-A merge fact says a pull request ended in a merge. A closure says one ended without: this pull request of this repository closed at this instant, and did not merge. With both, the platform can tell what share of the pull requests that ended in a span merged, and what the others cost. By [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure), after the merge facts, `costroid merged` sends a closure by `PUT /closures/{closure_id}` for each pull request that closed without a merge:
+A merge fact says a pull request ended in a merge. A closure says one ended without: this pull request of this repository closed at this instant, and did not merge. With both, the platform can tell what share of the pull requests that ended in a span merged, and what the others cost. By [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure) or later, after the merge facts, `costroid merged` sends a closure by `PUT /closures/{closure_id}` for each pull request that closed without a merge:
 
 ```json
 {"repo":"github.com/example/widgets","pull_request":1483,"closed_at":"2026-12-03T02:17:04Z"}

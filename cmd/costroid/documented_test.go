@@ -62,6 +62,8 @@ var documentedBlocks = map[place]held{
 	{"docs/configuration.md", "A policy pack", "text"}:                              {test: thisTest, in: thisPackage},
 	{"docs/configuration.md", "Try a file on a recorded run", "text"}:               {test: "TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun", in: thisPackage},
 	{"docs/export.md", "Merge facts", "json"}:                                       {test: thisTest, in: thisPackage},
+	{"docs/export.md", "The opportunities a pull request names", "markdown"}:        {test: thisTest, in: thisPackage},
+	{"docs/export.md", "The opportunities a pull request names", "json"}:            {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Closures and sweeps", "json"}:                               {test: thisTest, in: thisPackage},
 	{"docs/export.md", "The grade needs a protected branch", "text"}:                {test: thisTest, in: thisPackage},
 	{"docs/export.md", "Cloudability", "text"}:                                      {shows: "the layout IBM Cloudability's page states"},
@@ -110,6 +112,8 @@ var printedHere = map[place]func(t *testing.T, shown string){
 	{"docs/output.md", "`costroid version --json`", "json"}:                   versionObjectIsPrinted,
 	{"docs/configuration.md", "A policy pack", "text"}:                        invalidPackIsPrinted,
 	{"docs/export.md", "Merge facts", "json"}:                                 mergeFactIsSent,
+	{"docs/export.md", "The opportunities a pull request names", "markdown"}:  opportunityIsSent,
+	{"docs/export.md", "The opportunities a pull request names", "json"}:      opportunityIsSent,
 	{"docs/export.md", "Closures and sweeps", "json"}:                         closureOrSweepIsSent,
 	{"docs/export.md", "The grade needs a protected branch", "text"}:          mergedLineIsPrinted,
 	{"docs/export.md", "Cloudability", "json"}:                                manifestIsWritten,
@@ -379,6 +383,23 @@ func mergedPush(t *testing.T) (*mergeStub, string) {
 func mergeFactIsSent(t *testing.T, shown string) {
 	stub, _ := mergedPush(t)
 	sameObject(t, shown, string(stub.bodies[1]))
+}
+
+// opportunityIsSent sends the fact of a pull request whose description is the
+// page's line, and holds the page's fact to the body merged sends for it.
+func opportunityIsSent(t *testing.T, shown string) {
+	atSweepNow(t)
+	const id = "3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61"
+	line := "Costroid-Opportunity: " + id
+	stub := newV11MergeStub(t)
+	if code, _, stderr := stub.merged(t, stub.pushEnv(t, describe(mergeHost(t), 1482, line+"\n"), tipCommit)); code != 0 {
+		t.Fatalf("merged exits %d:\n%s", code, stderr)
+	}
+	if strings.HasPrefix(shown, "{") {
+		sameObject(t, shown, string(stub.bodies[0]))
+	} else if shown != line || !slices.Equal(stub.held["903114-1482"].Opportunities, []string{id}) {
+		t.Errorf("the page shows %q, and merged sent %s", shown, stub.bodies[0])
+	}
 }
 
 // closureOrSweepIsSent holds the page's closure, or its sweep, to the body

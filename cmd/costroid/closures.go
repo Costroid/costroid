@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/cli"
+	"github.com/Costroid/costroid/internal/opportunity"
 	"github.com/Costroid/costroid/internal/scm"
 	"github.com/Costroid/costroid/internal/vcs"
 )
@@ -25,9 +26,15 @@ import (
 // merge fact it keeps.
 var contractV09 = contract{Version: "0.9", TagSet: "tags/v0.6", FocusRow: "focus-row/v0.8"}
 
-// mergedContracts are the versions merged sends by, newest first. Version 0.8
-// changed no merge fact, so a platform that states it states 0.7 as well.
-var mergedContracts = []contract{contractV09, contractV07, contractV06, contractV05}
+// mergedContracts are the versions merged sends by, newest first. Versions 0.8
+// and 0.10 changed no merge fact and no closure, so a platform that states
+// one of them states the version before it as well.
+var mergedContracts = []contract{contractV11, contractV09, contractV07, contractV06, contractV05}
+
+// takesClosures reports a version with the closure and sweep paths, and
+// takesOpportunities one whose merge fact names savings opportunities.
+func (c contract) takesClosures() bool      { return c == contractV11 || c == contractV09 }
+func (c contract) takesOpportunities() bool { return c == contractV11 }
 
 const (
 	// sweepDays is how far back a sweep reads closed and reopened pull
@@ -143,13 +150,9 @@ func readSweep(ctx context.Context, host *scm.GitHub, run sweepRun, since, now t
 			case pull.Merged && !vcs.IsCommit(pull.MergeCommitSHA):
 				fmt.Fprintf(stderr, "costroid: warning: GitHub names pull request %d merged with no merge commit, so the sweep sends no merge fact for it\n", pull.Number)
 			case pull.Merged:
-				plan.merges = append(plan.merges, mergeFact{
-					id: run.repositoryID + "-" + strconv.Itoa(pull.Number),
-					document: mergeDocument{
-						Repo: run.repo, PullRequest: pull.Number,
-						MergedAt: pull.MergedAt.Format(mergedInstant), MergeCommitSHA: pull.MergeCommitSHA,
-					},
-				})
+				plan.merges = append(plan.merges, mergedAs(run.repo, run.repositoryID, scm.MergedPull{
+					Number: pull.Number, MergedAt: pull.MergedAt, MergeCommitSHA: pull.MergeCommitSHA, Body: pull.Body,
+				}))
 			default:
 				plan.closures = append(plan.closures, closure{
 					id:       run.repositoryID + "-" + strconv.Itoa(pull.Number),
@@ -257,6 +260,12 @@ func (s *mergedSend) sweptMerge(ctx context.Context, fact mergeFact) (code int, 
 	switch {
 	case errors.As(err, &refused) && refused.status == http.StatusConflict && refused.code == mergeFactConflict:
 		s.printJSON(mergedAnswer{MergeID: fact.id, PullRequest: fact.document.PullRequest, Status: refused.status, Code: refused.code})
+		if s.version.takesOpportunities() {
+			// Of what the fact says, only the description can change after
+			// a merge, and every sweep of the span would meet the change.
+			fmt.Fprintf(s.stderr, "costroid: warning: pull request %d of %s already holds a different merge fact, which stands: a %s line changed after the merge is not stored\n", fact.document.PullRequest, fact.document.Repo, strings.TrimSpace(opportunity.LineKey))
+			return 0, true, false
+		}
 		fmt.Fprintf(s.stderr, "costroid: %v. Pull request %d of %s already holds a different fact, so the sweep counts it as sent and does not send it again\n", refused, fact.document.PullRequest, fact.document.Repo)
 		return exitRejected, true, false
 	case errors.As(err, &refused):
@@ -276,6 +285,7 @@ func (s *mergedSend) sweptMerge(ctx context.Context, fact mergeFact) (code int, 
 		return 0, true, true
 	}
 	cli.Say(s.stderr, "costroid: %s: no push job sent it, so the sweep did; stored as %s\n", pull, stored.RunIdentity)
+	s.printOpportunities(fact)
 	return 0, true, false
 }
 
