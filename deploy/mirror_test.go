@@ -707,12 +707,19 @@ func (m *mirror) expectNoFallback(t *testing.T, code int, output, want, installe
 var packageManagers = regexp.MustCompile(`(?m)(^|[\s;&|(])(apt-get|apt|apk|dnf|yum|microdnf|zypper|pip3?|gem|npm|npx|yarn|pnpm|bun)\s`)
 
 // agentInstall is the one install the template runs with a package manager:
-// the agent's, from npm, at an exact version.
-var agentInstall = regexp.MustCompile(`^npm install --global @(anthropic-ai/claude-code|openai/codex)@[0-9][0-9A-Za-z.-]*$`)
+// the agent's, from npm, at an exact version, with npm's install scripts off.
+var agentInstall = regexp.MustCompile(`^npm install --global --ignore-scripts @(anthropic-ai/claude-code|openai/codex)@[0-9][0-9A-Za-z.-]*$`)
+
+// claudeInstaller is Claude Code's own install script, which places its native
+// binary, run by its path once npm has installed the package with no script.
+// It is the one other line that names npm, and only Claude Code's job runs it.
+const claudeInstaller = `node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"`
 
 // TestTheGitLabTemplateRunsNoPackageManager reads every job of the template.
 // The install runs no package manager, and no job runs one but the agent's
-// own install from npm, at an exact version. The install then runs under a
+// own install from npm, at an exact version with install scripts off, and, in
+// the job that installs Claude Code alone, Claude Code's own install script
+// run by its path. The install then runs under a
 // PATH that holds the tools the template's comment says the image must hold,
 // and no package manager at all, and installs as before, from github.com.
 func TestTheGitLabTemplateRunsNoPackageManager(t *testing.T) {
@@ -726,11 +733,18 @@ func TestTheGitLabTemplateRunsNoPackageManager(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, job := range root {
-		for _, command := range append(slices.Clone(job.BeforeScript), job.Script...) {
+		commands := append(slices.Clone(job.BeforeScript), job.Script...)
+		installsClaude := slices.ContainsFunc(commands, func(command string) bool {
+			found := agentInstall.FindStringSubmatch(strings.TrimSpace(command))
+			return found != nil && found[1] == "anthropic-ai/claude-code"
+		})
+		for _, command := range commands {
 			if !packageManagers.MatchString(command) {
 				continue
 			}
-			if name == ".costroid-install" || !agentInstall.MatchString(strings.TrimSpace(command)) {
+			command = strings.TrimSpace(command)
+			allowed := agentInstall.MatchString(command) || installsClaude && command == claudeInstaller
+			if name == ".costroid-install" || !allowed {
 				t.Errorf("%s runs a package manager: %s", name, command)
 			}
 		}
