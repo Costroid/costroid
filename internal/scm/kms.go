@@ -95,7 +95,7 @@ func KMSFromEnvironment(getenv func(string) string, keyID string, client *http.C
 		return nil, fmt.Errorf("scm: KMS needs a region: set %s, or name the key by its ARN", envRegion)
 	}
 	root := cmp.Or(getenv(envKMSEndpoint), getenv(envEndpoint), "https://kms."+region+".amazonaws.com")
-	if err := checkRoot(root); err != nil {
+	if err := CheckRoot(root); err != nil {
 		return nil, fmt.Errorf("scm: KMS endpoint: %w", err)
 	}
 	endpoint, err := url.Parse(strings.TrimRight(root, "/") + "/")

@@ -410,6 +410,45 @@ func TestTheTokenGoesToNoOriginButTheAPIs(t *testing.T) {
 	}
 }
 
+// recordingTransport answers no request and records each one it was given.
+type recordingTransport struct{ asked atomic.Int64 }
+
+func (r *recordingTransport) RoundTrip(*http.Request) (*http.Response, error) {
+	r.asked.Add(1)
+	return nil, errors.New("no request should be sent")
+}
+
+// TestTheArtifactReaderHoldsItsAPIRootToHTTPS gives the artifact reader an API
+// root that is plain http on another machine, or no web address at all. Both
+// the artifact list and the run's status are refused before any request, so
+// the token is never sent. http on a loopback address is read, as every
+// GitHub client of Costroid reads it.
+func TestTheArtifactReaderHoldsItsAPIRootToHTTPS(t *testing.T) {
+	for _, root := range []string{"http://api.github.example", "ftp://api.github.example", "api.github.example"} {
+		t.Run(root, func(t *testing.T) {
+			transport := &recordingTransport{}
+			artifacts := Artifacts{API: root, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: &http.Client{Transport: transport}, Every: time.Millisecond}
+			if _, err := artifacts.Wait(context.Background(), "costroid-gateway-request-1"); err == nil || !strings.Contains(err.Error(), "must be https") {
+				t.Errorf("the wait: %v", err)
+			}
+			if _, err := AttemptCompleted(context.Background(), artifacts); err == nil || !strings.Contains(err.Error(), "must be https") {
+				t.Errorf("the run's status: %v", err)
+			}
+			if asked := transport.asked.Load(); asked != 0 {
+				t.Errorf("%d requests were sent", asked)
+			}
+		})
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"run_attempt":1,"status":"completed"}`))
+	}))
+	defer server.Close()
+	artifacts := Artifacts{API: server.URL, Repository: "acme/widgets", Run: "42", Attempt: "1", Token: "gh-token", HTTP: server.Client()}
+	if completed, err := AttemptCompleted(context.Background(), artifacts); err != nil || !completed {
+		t.Errorf("a loopback root: %v %v", completed, err)
+	}
+}
+
 // TestARunThatEndedWithNoRequestEndsTheWait reads an attempt that completed
 // with no request artifact, as one whose agent's job was skipped: the run's
 // own status says so, or a re-run of the run is in progress. The wait ends

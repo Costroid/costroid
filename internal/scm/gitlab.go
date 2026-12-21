@@ -42,7 +42,7 @@ func NewGitLab(options GitLabOptions) (*GitLab, error) {
 	if !gitLabProjectPattern.MatchString(options.Project) {
 		return nil, errors.New("scm: project is not a numeric id")
 	}
-	if err := checkRoot(options.API); err != nil {
+	if err := CheckRoot(options.API); err != nil {
 		return nil, err
 	}
 	if options.Client == nil {
