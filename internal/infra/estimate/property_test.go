@@ -328,8 +328,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // prices its two SKUs alike. Google prices a global forwarding rule by its
 // place among the project's global rules, which its address sets, and by no
 // attribute. A bucket's prices follow the storage classes and requests the
-// usage file states, and a transit gateway attachment's its kind alone.
-var chosenByNothing = map[string]bool{"aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
+// usage file states, a transit gateway attachment's its kind alone, and a
+// composite alarm has one price.
+var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_s3_bucket": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what
@@ -337,7 +338,8 @@ var chosenByNothing = map[string]bool{"aws_ec2_transit_gateway_vpc_attachment": 
 // refer to them, both of which the plan tells though it knows no value. A
 // value the configuration sets and the plan does not know leaves the part
 // unpriced: the unknowns goldens hold each type to that.
-var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true}
+var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

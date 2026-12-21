@@ -1,0 +1,5 @@
+version: 1
+resources:
+  aws_cloudwatch_log_group.class:
+    ingested_gb: 10
+    stored_gb: 10
