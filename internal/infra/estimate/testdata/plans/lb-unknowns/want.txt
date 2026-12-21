@@ -32,4 +32,4 @@ aws_lb.edge_tcp
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_subnet.edge
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

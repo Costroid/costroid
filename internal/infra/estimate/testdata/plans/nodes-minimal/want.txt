@@ -7,6 +7,6 @@ aws_eks_node_group.default
   left out other data transfer: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
   left out unlimited cpu credits: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
 aws_subnet.app[0]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app[1]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

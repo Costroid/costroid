@@ -18,7 +18,7 @@ aws_db_instance.standby
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.istanbul
-  unsupported: no mapping prices aws_db_subnet_group of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance
 aws_rds_cluster.aurora
   unsupported: aurora storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora storage for aurora-postgresql; aurora io requests: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora I/O for aurora-postgresql; aurora backup storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora backup storage for aurora-postgresql; data transfer: Data transfer depends on traffic the plan does not state
   left out aurora storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora storage for aurora-postgresql
@@ -34,4 +34,4 @@ aws_rds_cluster_instance.aurora_reader
   left out instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large
   left out data transfer: Data transfer depends on traffic the plan does not state.
 aws_subnet.istanbul
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

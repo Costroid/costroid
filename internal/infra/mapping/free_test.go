@@ -85,15 +85,20 @@ func TestAFreeTypeIsListedOnceWithThePageThatSaysSo(t *testing.T) {
 // TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt tells a value the
 // configuration gives from an empty one and from one the provider fills in.
 func TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt(t *testing.T) {
-	free := Free{unless: []string{"fast", "size", "mode", "note"}}
+	free := Free{unless: []string{"fast", "size", "mode", "note", "tier=Advanced", "options[0].export=ENABLED"}}
 	for _, c := range []struct{ after, unknown, want string }{
 		{`{}`, `{}`, ""},
 		{`{"fast": false, "size": null, "mode": [], "note": "None"}`, `{}`, ""},
 		{`{"note": ""}`, `{"fast": true, "mode": true}`, ""},
-		{`{"fast": true}`, `{}`, "fast"},
-		{`{"size": 1}`, `{}`, "size"},
-		{`{"mode": [{"kind": "a"}]}`, `{}`, "mode"},
-		{`{"note": "A1"}`, `{}`, "note"},
+		{`{"fast": true}`, `{}`, "fast is set"},
+		{`{"size": 1}`, `{}`, "size is set"},
+		{`{"mode": [{"kind": "a"}]}`, `{}`, "mode is set"},
+		{`{"note": "A1"}`, `{}`, "note is set"},
+		{`{"tier": "Standard", "options": [{"export": "DISABLED"}]}`, `{}`, ""},
+		{`{"options": []}`, `{"tier": true}`, ""},
+		{`{"options": [{}]}`, `{"options": [{"export": true}]}`, ""},
+		{`{"tier": "Advanced"}`, `{}`, "tier is Advanced"},
+		{`{"options": [{"export": "ENABLED"}]}`, `{}`, "options[0].export is ENABLED"},
 	} {
 		if got := free.Charged(object(t, c.after, c.unknown)); got != c.want {
 			t.Errorf("%s with %s unknown: %q, want %q", c.after, c.unknown, got, c.want)

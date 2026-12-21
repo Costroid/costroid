@@ -20,6 +20,9 @@ func freePlan(t *testing.T, resources ...[3]string) *plan.Plan {
 		if strings.HasPrefix(r[0], "azurerm_") {
 			provider = "azurerm"
 		}
+		if strings.HasPrefix(r[0], "aws_") {
+			provider = "aws"
+		}
 		if r[1] == "delete" {
 			sides = `"before": ` + r[2] + `, "after": null`
 		}
@@ -45,13 +48,17 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 		[3]string{"google_compute_subnetwork", "create", `{"region": "europe-west3", "log_config": []}`},
 		[3]string{"google_compute_firewall", "delete", `{"log_config": []}`},
 		[3]string{"google_sql_user", "create", `{"instance": "main"}`},
-		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "None"}`})
+		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "None"}`},
+		[3]string{"aws_vpc", "create", `{"cidr_block": "10.0.0.0/16"}`},
+		[3]string{"aws_acm_certificate", "create", `{"options": [{"export": "DISABLED"}]}`},
+		[3]string{"aws_autoscaling_policy", "create", `{"target_tracking_configuration": []}`},
+		[3]string{"aws_lb_listener", "create", `{"port": 443}`})
 	result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range result.Resources {
-		if partOf := map[string]string{"google_sql_user": "google_sql_database_instance"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
+		if partOf := map[string]string{"google_sql_user": "google_sql_database_instance", "aws_lb_listener": "aws_lb"}[r.Type]; r.Unsupported != "" || r.Free == "" || r.PartOf != partOf || r.ByUse {
 			t.Errorf("%s: %+v", r.Address, r)
 		}
 	}
@@ -65,12 +72,15 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 	charged := freePlan(t,
 		[3]string{"google_compute_subnetwork", "create", `{"region": "europe-west3", "log_config": [{"flow_sampling": 0.5}]}`},
 		[3]string{"google_compute_firewall", "delete", `{"log_config": [{"metadata": "INCLUDE_ALL_METADATA"}]}`},
-		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "A2"}`})
+		[3]string{"azurerm_network_interface", "create", `{"auxiliary_sku": "A2"}`},
+		[3]string{"aws_acm_certificate", "create", `{"options": [{"export": "ENABLED"}]}`},
+		[3]string{"aws_acm_certificate", "create", `{"certificate_authority_arn": "arn:aws:acm-pca:eu-central-1:123456789012:certificate-authority/example"}`},
+		[3]string{"aws_autoscaling_policy", "create", `{"target_tracking_configuration": [{"target_value": 50}]}`})
 	if result, err = Run(Options{Plan: charged, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At}); err != nil {
 		t.Fatal(err)
 	}
-	for i, attribute := range []string{"log_config", "log_config", "auxiliary_sku"} {
-		if r := result.Resources[i]; r.Free != "" || r.Unsupported != attribute+" is set, which has a charge Costroid does not price yet" {
+	for i, charged := range []string{"log_config is set", "log_config is set", "auxiliary_sku is set", "options[0].export is ENABLED", "certificate_authority_arn is set", "target_tracking_configuration is set"} {
+		if r := result.Resources[i]; r.Free != "" || r.Unsupported != charged+", which has a charge Costroid does not price yet" {
 			t.Errorf("%s: %+v", r.Address, r)
 		}
 	}

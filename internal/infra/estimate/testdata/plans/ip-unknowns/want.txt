@@ -43,4 +43,4 @@ aws_nat_gateway.regional
   left out public ipv4 addresses: AWS allocates the public IPv4 addresses of a regional gateway that lists no zones, as it expands, and the plan does not say how many. An address the plan allocates is priced on its aws_eip.
   left out other data transfer: Data the gateway sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_network_interface.app
-  unsupported: no mapping prices aws_network_interface of hashicorp/aws yet
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv

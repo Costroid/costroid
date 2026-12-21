@@ -1,10 +1,10 @@
 month 2026-12, 744 hours; before 0, after 44300.68
 aws_subnet.app["a"]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app["b"]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.app["c"]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_vpc_endpoint.ecr["ecr.api"]
   after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data processed: 2 GB x 0.012 USD = 0.024 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 2, from the usage file's aws_vpc_endpoint.ecr["ecr.api"]

@@ -12,8 +12,8 @@ aws_lb.zones
   after capacity units: 1488 LCU-Hours x 0.0045 USD = 6.696 USD, ELBSKU0107.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_unit_hours is 1488, from the usage file's aws_lb
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_subnet.inspect[0]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.inspect[1]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
 aws_subnet.inspect[2]
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

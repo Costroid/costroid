@@ -128,14 +128,14 @@ Each `attr()` and `usage()` has the kind the provider's schema or the usage key 
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
 
-A resource type the provider charges nothing for is not counted as unmatched. Costroid lists such types with the provider's page that says so, in [`azure/free.yaml`](../internal/infra/mappings/azure/free.yaml) and [`google/free.yaml`](../internal/infra/mappings/google/free.yaml): resource groups, role assignments, policies, virtual networks and their security groups on Azure, and enabled services, service accounts, IAM bindings and firewall rules on Google Cloud. The same files list the types billed as part of another resource, such as a load balancer's rules, which count towards the price of the `azurerm_lb`. The command counts both by type, on one line each:
+A resource type the provider charges nothing for is not counted as unmatched. Costroid lists such types with the provider's page that says so, in [`aws/free.yaml`](../internal/infra/mappings/aws/free.yaml), [`azure/free.yaml`](../internal/infra/mappings/azure/free.yaml) and [`google/free.yaml`](../internal/infra/mappings/google/free.yaml): IAM roles and policies, VPCs, subnets, route tables, internet gateways, security groups and public certificates on AWS; resource groups, role assignments, policies, virtual networks and their security groups on Azure; and enabled services, service accounts, IAM bindings and firewall rules on Google Cloud. The same files list the types billed as part of another resource, such as a load balancer's listeners, which count towards the price of the `aws_lb`. The command counts both by type, on one line each:
 
 ```text
 costroid: 3 resources are free by the provider's own pages: 1 google_project_service, 2 google_service_account
 costroid: 1 resource is billed as part of another: 1 google_storage_bucket_iam_member of google_storage_bucket
 ```
 
-Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte. With the setting, the resource is named as not priced.
+Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte, or the private authority of an `aws_acm_certificate`. With the setting, the resource is named as not priced.
 
 Other resources cost nothing until they are used. A Cloud Storage bucket has no monthly fee: you pay for what it stores and the operations on it. When the usage file states neither, the table shows a fixed monthly charge of zero marked `by use`, and one line names each part its use adds, with the usage key that states it and the unit price:
 

@@ -224,8 +224,8 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		if resource.Deletes() {
 			side = resource.Before
 		}
-		if name := free.Charged(side); name != "" {
-			out.Unsupported = fmt.Sprintf("%s is set, which has a charge Costroid does not price yet", name)
+		if charged := free.Charged(side); charged != "" {
+			out.Unsupported = charged + ", which has a charge Costroid does not price yet"
 			return out, nil
 		}
 		out.Free, out.PartOf = free.Source.URL, free.PartOf

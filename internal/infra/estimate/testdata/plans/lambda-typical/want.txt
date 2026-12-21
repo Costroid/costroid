@@ -1,6 +1,6 @@
 month 2026-12, 744 hours; before 0, after 586801.22466035
 aws_lambda_alias.live
-  unsupported: no mapping prices aws_lambda_alias of hashicorp/aws yet
+  free: https://aws.amazon.com/lambda/pricing/ aws_lambda_function
 aws_lambda_function.api
   unsupported: data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
   note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.

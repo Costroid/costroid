@@ -55,7 +55,7 @@ aws_instance.magnetic
   left out magnetic root volume requests: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_launch_configuration.old
-  unsupported: no mapping prices aws_launch_configuration of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
 aws_launch_template.baseline
   priced on aws_autoscaling_group.baseline, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_launch_template.dedicated
@@ -69,4 +69,4 @@ aws_launch_template.magnetic
 aws_launch_template.tiers
   priced on aws_autoscaling_group.tiers, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_subnet.app
-  unsupported: no mapping prices aws_subnet of hashicorp/aws yet
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

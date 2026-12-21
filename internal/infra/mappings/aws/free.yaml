@@ -1,0 +1,301 @@
+# The types of AWS with no charge of their own, each group with the page
+# that says so. part_of names the resource that pays for a type, and unless
+# the attributes that turn a charge on. A page under awsdocs is AWS's own
+# copy of its user guide.
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+provider_version: 6.75.0
+groups:
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/introduction.md
+      retrieved: 2026-12-21
+      for: IAM is free, with the users, groups, roles, policies and credentials it holds
+      quote: "AWS Identity and Access Management (IAM) and AWS Security Token Service (AWS STS) are features of your AWS account offered at no additional charge."
+    types:
+      - aws_iam_access_key
+      - aws_iam_account_alias
+      - aws_iam_account_password_policy
+      - aws_iam_group
+      - aws_iam_group_membership
+      - aws_iam_group_policies_exclusive
+      - aws_iam_group_policy
+      - aws_iam_group_policy_attachment
+      - aws_iam_group_policy_attachments_exclusive
+      - aws_iam_instance_profile
+      - aws_iam_openid_connect_provider
+      - aws_iam_organizations_features
+      - aws_iam_outbound_web_identity_federation
+      - aws_iam_policy
+      - aws_iam_policy_attachment
+      - aws_iam_role
+      - aws_iam_role_policies_exclusive
+      - aws_iam_role_policy
+      - aws_iam_role_policy_attachment
+      - aws_iam_role_policy_attachments_exclusive
+      - aws_iam_saml_provider
+      - aws_iam_security_token_service_preferences
+      - aws_iam_server_certificate
+      - aws_iam_service_linked_role
+      - aws_iam_service_specific_credential
+      - aws_iam_signing_certificate
+      - aws_iam_user
+      - aws_iam_user_group_membership
+      - aws_iam_user_login_profile
+      - aws_iam_user_policies_exclusive
+      - aws_iam_user_policy
+      - aws_iam_user_policy_attachment
+      - aws_iam_user_policy_attachments_exclusive
+      - aws_iam_user_ssh_key
+      - aws_iam_virtual_mfa_device
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+      retrieved: 2026-12-21
+      for: a VPC is free, with its subnets, route tables and addressing; the components the page charges for are other types
+      quote: "There's no additional charge for using a VPC. There are charges for some VPC components, such as NAT gateways, IP Address Manager, traffic mirroring, Reachability Analyzer, and Network Access Analyzer."
+    types:
+      - aws_default_route_table
+      - aws_default_subnet
+      - aws_default_vpc
+      - aws_default_vpc_dhcp_options
+      - aws_ec2_subnet_cidr_reservation
+      - aws_main_route_table_association
+      - aws_route
+      - aws_route_table
+      - aws_route_table_association
+      - aws_subnet
+      - aws_vpc
+      - aws_vpc_dhcp_options
+      - aws_vpc_dhcp_options_association
+      - aws_vpc_ipv4_cidr_block_association
+      - aws_vpc_ipv6_cidr_block_association
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/VPC_Internet_Gateway.md
+      retrieved: 2026-12-21
+      for: an internet gateway is free
+      quote: "There's no additional charge for creating an internet gateway."
+    types:
+      - aws_internet_gateway
+      - aws_internet_gateway_attachment
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/vpc-security-groups.md
+      retrieved: 2026-12-21
+      for: security groups and their rules are free
+      quote: "There is no additional charge for using security groups."
+    types:
+      - aws_default_security_group
+      - aws_network_interface_sg_attachment
+      - aws_security_group
+      - aws_security_group_rule
+      - aws_vpc_security_group_egress_rule
+      - aws_vpc_security_group_ingress_rule
+      - aws_vpc_security_group_rules_exclusive
+      - aws_vpc_security_group_vpc_association
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/vpc-network-acls.md
+      retrieved: 2026-12-21
+      for: network ACLs and their rules are free
+      quote: "There is no additional charge for using network ACLs."
+    types:
+      - aws_default_network_acl
+      - aws_network_acl
+      - aws_network_acl_association
+      - aws_network_acl_rule
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-ec2-user-guide/master/doc_source/placement-groups.md
+      retrieved: 2026-12-21
+      for: a placement group is free
+      quote: "There is no charge for creating a placement group."
+    types:
+      - aws_placement_group
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+      retrieved: 2026-12-21
+      for: the product families of EC2's price list, none of which is a key pair, a network interface or the attachment of a volume
+      quote: "Compute Instance [...] Dedicated Host [...] Data Transfer [...] NAT Gateway [...] Storage [...] CPU Credits [...] System Operation [...] Storage Snapshot [...] Provisioned Throughput [...] Load Balancer [...] Fast Snapshot Restore"
+    types:
+      - aws_key_pair
+      - aws_network_interface
+      - aws_network_interface_attachment
+      - aws_volume_attachment
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-ec2-user-guide/master/doc_source/sharingamis-explicit.md
+      retrieved: 2026-12-21
+      for: sharing an AMI is free
+      quote: "You are not billed when your AMI is used by other AWS accounts to launch instances."
+    types:
+      - aws_ami_launch_permission
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md
+      retrieved: 2026-12-21
+      for: what an Auto Scaling group does is free; a target tracking policy makes CloudWatch alarms, which are charged for
+      quote: "There are no additional fees with Amazon EC2 Auto Scaling, so it's easy to try it out and see how it can benefit your AWS architecture. You only pay for the AWS resources (for example, EC2 instances, EBS volumes, and CloudWatch alarms) that you use."
+    unless: [target_tracking_configuration]
+    types:
+      - aws_autoscaling_policy
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md
+      retrieved: 2026-12-21
+      for: what an Auto Scaling group does is free, and its instances are priced on the group
+      quote: "There are no additional fees with Amazon EC2 Auto Scaling, so it's easy to try it out and see how it can benefit your AWS architecture. You only pay for the AWS resources (for example, EC2 instances, EBS volumes, and CloudWatch alarms) that you use."
+    part_of: aws_autoscaling_group
+    types:
+      - aws_autoscaling_attachment
+      - aws_autoscaling_group_tag
+      - aws_autoscaling_lifecycle_hook
+      - aws_autoscaling_notification
+      - aws_autoscaling_schedule
+      - aws_autoscaling_traffic_source_attachment
+      - aws_launch_configuration
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/id_credentials_server-certs.md
+      retrieved: 2026-12-21
+      for: a public certificate is free; one of a private authority, or one that can be exported, is not
+      quote: "With ACM you can request a certificate or deploy an existing ACM or external certificate to AWS resources. Certificates provided by ACM are free and automatically renew."
+    unless: [certificate_authority_arn, "options[0].export=ENABLED"]
+    types:
+      - aws_acm_certificate
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/id_credentials_server-certs.md
+      retrieved: 2026-12-21
+      for: the validation of a certificate is a wait for ACM, and makes nothing
+      quote: "With ACM you can request a certificate or deploy an existing ACM or external certificate to AWS resources. Certificates provided by ACM are free and automatically renew."
+    types:
+      - aws_acm_certificate_validation
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-ec2-user-guide/master/doc_source/ComponentsAMIs.md
+      retrieved: 2026-12-21
+      for: an image is stored as the snapshots it names
+      quote: "You're charged for instance usage, EBS volume usage, and storing your AMI as an EBS snapshot."
+    part_of: aws_ebs_snapshot
+    types:
+      - aws_ami
+  - source:
+      url: https://aws.amazon.com/vpc/pricing/
+      retrieved: 2026-12-21
+      for: the hour of an address is charged on the address, whatever it is associated with
+      quote: "Any public IPv4 address associated with a resource launched in an Amazon VPC"
+    part_of: aws_eip
+    types:
+      - aws_eip_association
+  - source:
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+      retrieved: 2026-12-15
+      for: a load balancer's hours and capacity units pay for its listeners, rules and target groups
+      quote: "Each partial Application Load Balancer hour used is billed as a full hour."
+    part_of: aws_lb
+    types:
+      - aws_alb_listener
+      - aws_alb_listener_certificate
+      - aws_alb_listener_rule
+      - aws_alb_target_group
+      - aws_alb_target_group_attachment
+      - aws_lb_listener
+      - aws_lb_listener_certificate
+      - aws_lb_listener_rule
+      - aws_lb_target_group
+      - aws_lb_target_group_attachment
+  - source:
+      url: https://aws.amazon.com/elasticloadbalancing/pricing/
+      retrieved: 2026-12-15
+      for: a Classic Load Balancer is charged for its hours and its data, not for its policies or the instances behind it
+      quote: "for each GB of data transferred through your load balancer"
+    part_of: aws_elb
+    types:
+      - aws_app_cookie_stickiness_policy
+      - aws_elb_attachment
+      - aws_lb_cookie_stickiness_policy
+      - aws_lb_ssl_negotiation_policy
+      - aws_load_balancer_backend_server_policy
+      - aws_load_balancer_listener_policy
+      - aws_load_balancer_policy
+      - aws_proxy_protocol_policy
+  - source:
+      url: https://aws.amazon.com/transit-gateway/pricing/
+      retrieved: 2026-12-21
+      for: a transit gateway is charged through its attachments and the data they send, not its route tables
+      quote: "In AWS Transit Gateway you are charged for the number of connections that you make to the Transit Gateway per hour"
+    part_of: aws_ec2_transit_gateway
+    types:
+      - aws_ec2_transit_gateway_default_route_table_association
+      - aws_ec2_transit_gateway_default_route_table_propagation
+      - aws_ec2_transit_gateway_prefix_list_reference
+      - aws_ec2_transit_gateway_route
+      - aws_ec2_transit_gateway_route_table
+      - aws_ec2_transit_gateway_route_table_association
+      - aws_ec2_transit_gateway_route_table_propagation
+  - source:
+      url: https://aws.amazon.com/privatelink/pricing/
+      retrieved: 2026-12-21
+      for: an endpoint is charged for its zones and its data, not for its policy, security groups or routes; a subnet can add a zone, so its association is not listed
+      quote: "You will be billed for each hour that your VPC endpoint remains provisioned in each Availability Zone"
+    part_of: aws_vpc_endpoint
+    types:
+      - aws_vpc_endpoint_policy
+      - aws_vpc_endpoint_private_dns
+      - aws_vpc_endpoint_route_table_association
+      - aws_vpc_endpoint_security_group_association
+  - source:
+      url: https://aws.amazon.com/eks/pricing/
+      retrieved: 2026-12-15
+      for: a cluster's fee covers who can reach it
+      quote: "All Amazon EKS clusters have a per cluster per hour fee based on the cluster’s Kubernetes version."
+    part_of: aws_eks_cluster
+    types:
+      - aws_eks_access_entry
+      - aws_eks_access_policy_association
+      - aws_eks_identity_provider_config
+      - aws_eks_pod_identity_association
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md
+      retrieved: 2026-12-21
+      for: the components a database is billed by, none of which is its subnet group or its parameters
+      quote: "Amazon RDS instances are billed based on the following components: [...] DB instance hours (per hour) [...] Storage (per GiB per month) [...] Input/output (I/O) requests (per 1 million requests) [...] Provisioned IOPS (per IOPS per month) [...] Backup storage (per GiB per month) [...] Data transfer (per GB)"
+    part_of: aws_db_instance
+    types:
+      - aws_db_instance_role_association
+      - aws_db_parameter_group
+      - aws_db_subnet_group
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md
+      retrieved: 2026-12-21
+      for: the components a database is billed by, none of which is its parameters or its roles
+      quote: "Amazon RDS instances are billed based on the following components: [...] DB instance hours (per hour) [...] Storage (per GiB per month) [...] Input/output (I/O) requests (per 1 million requests) [...] Provisioned IOPS (per IOPS per month) [...] Backup storage (per GiB per month) [...] Data transfer (per GB)"
+    part_of: aws_rds_cluster
+    types:
+      - aws_rds_cluster_parameter_group
+      - aws_rds_cluster_role_association
+  - source:
+      url: https://raw.githubusercontent.com/awsdocs/amazon-s3-userguide/main/doc_source/creating-bucket.md
+      retrieved: 2026-12-21
+      for: a bucket is charged for its objects and their transfer, which its usage states, not for its settings
+      quote: "You are not charged for creating a bucket. You are charged only for storing objects in the bucket and for transferring objects in and out of the bucket."
+    part_of: aws_s3_bucket
+    types:
+      - aws_s3_account_public_access_block
+      - aws_s3_bucket_acl
+      - aws_s3_bucket_cors_configuration
+      - aws_s3_bucket_lifecycle_configuration
+      - aws_s3_bucket_logging
+      - aws_s3_bucket_notification
+      - aws_s3_bucket_object
+      - aws_s3_bucket_object_lock_configuration
+      - aws_s3_bucket_ownership_controls
+      - aws_s3_bucket_policy
+      - aws_s3_bucket_public_access_block
+      - aws_s3_bucket_request_payment_configuration
+      - aws_s3_bucket_server_side_encryption_configuration
+      - aws_s3_bucket_versioning
+      - aws_s3_bucket_website_configuration
+      - aws_s3_object
+  - source:
+      url: https://aws.amazon.com/lambda/pricing/
+      retrieved: 2026-12-21
+      for: a function is charged for its requests and duration, not for who can call it or by what name
+      quote: "Compute is billed at 1 ms granularity."
+    part_of: aws_lambda_function
+    types:
+      - aws_lambda_alias
+      - aws_lambda_function_event_invoke_config
+      - aws_lambda_permission
+      - aws_lambda_resource_policy
+      - aws_lambda_runtime_management_config
