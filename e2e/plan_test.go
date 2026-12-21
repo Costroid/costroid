@@ -96,13 +96,20 @@ func TestAPlanTravelsThroughTheActionIntoTheCommentAndTheBudget(t *testing.T) {
 		}
 	}
 	var block struct {
-		Schema    string          `json:"schema"`
-		Estimates []estimateEntry `json:"estimates"`
+		Schema        string          `json:"schema"`
+		Estimates     []estimateEntry `json:"estimates"`
+		Opportunities struct {
+			NotRead   string         `json:"not_read"`
+			Resources map[string]int `json:"resources"`
+		} `json:"opportunities"`
 	}
 	if err := json.Unmarshal([]byte(report.check), &block); err != nil {
 		t.Fatal(err)
 	}
-	if block.Schema != "costroid.result/0.17" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
+	if block.Opportunities.NotRead != "no_resource" || block.Opportunities.Resources["no_rule"] != 3 {
+		t.Errorf("the plan's changed resources read %+v in the result object, and no rule names the bill's id of any", block.Opportunities)
+	}
+	if block.Schema != "costroid.result/0.19" || len(block.Estimates) != 1 || block.Estimates[0].Source != "infrastructure" ||
 		block.Estimates[0].Basis != "estimate" || block.Estimates[0].Currency != "USD" || block.Estimates[0].Rows != 5 {
 		t.Errorf("the check run's result object reads %s", report.check)
 	}
