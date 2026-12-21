@@ -156,3 +156,28 @@ resource "aws_nat_gateway" "regional" {
     allocation_ids    = [aws_eip.regional[1].id]
   }
 }
+
+# A gateway with a second address, a balancer named by its older type, and
+# an address asked of Amazon's own pool.
+resource "aws_eip" "second" {
+  public_ipv4_pool = "amazon"
+}
+
+resource "aws_nat_gateway" "wide" {
+  allocation_id            = "eipalloc-00000000000000000"
+  secondary_allocation_ids = [aws_eip.second.id]
+  subnet_id                = aws_subnet.public[0].id
+}
+
+resource "aws_eip" "older" {
+}
+
+resource "aws_alb" "older" {
+  name               = "older"
+  load_balancer_type = "network"
+
+  subnet_mapping {
+    subnet_id     = aws_subnet.public[0].id
+    allocation_id = aws_eip.older.id
+  }
+}

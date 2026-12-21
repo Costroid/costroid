@@ -32,7 +32,6 @@ resource "aws_nat_gateway" "out" {
   allocation_id = "eipalloc-00000000000000000"
 }
 
-# Enough to reach the last tier.
 resource "aws_lb" "video" {
   name    = "video"
   subnets = aws_subnet.frankfurt[*].id
@@ -59,4 +58,53 @@ resource "aws_instance" "edge" {
 
 resource "aws_s3_bucket" "site" {
   bucket = "example-site"
+}
+
+# A group's instances and nodes that face the internet themselves, and the
+# two older kinds of load balancer.
+resource "aws_launch_template" "relay" {
+  name          = "relay"
+  image_id      = "ami-00000000000000000"
+  instance_type = "m7i.large"
+}
+
+resource "aws_autoscaling_group" "relay" {
+  name                = "relay"
+  min_size            = 2
+  max_size            = 2
+  desired_capacity    = 2
+  vpc_zone_identifier = aws_subnet.frankfurt[*].id
+
+  launch_template {
+    id = aws_launch_template.relay.id
+  }
+}
+
+resource "aws_eks_node_group" "relay" {
+  cluster_name   = "main"
+  node_role_arn  = "arn:aws:iam::000000000000:role/nodes"
+  subnet_ids     = aws_subnet.frankfurt[*].id
+  instance_types = ["m7i.large"]
+
+  scaling_config {
+    desired_size = 2
+    min_size     = 2
+    max_size     = 2
+  }
+}
+
+resource "aws_alb" "older" {
+  name    = "older"
+  subnets = aws_subnet.frankfurt[*].id
+}
+
+resource "aws_elb" "oldest" {
+  subnets = aws_subnet.frankfurt[*].id
+
+  listener {
+    instance_port     = 80
+    instance_protocol = "http"
+    lb_port           = 80
+    lb_protocol       = "http"
+  }
 }

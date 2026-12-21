@@ -90,3 +90,35 @@ resource "aws_lambda_provisioned_concurrency_config" "hook" {
   qualifier                         = "1"
   provisioned_concurrent_executions = 2
 }
+
+# On Arm with the memory a function has when it states none, and SnapStart
+# turned off.
+resource "aws_lambda_function" "small" {
+  function_name = "small"
+  role          = "arn:aws:iam::000000000000:role/small"
+  runtime       = "python3.14"
+  handler       = "small.handler"
+  s3_bucket     = "example-code"
+  s3_key        = "small.zip"
+  architectures = ["arm64"]
+
+  snap_start {
+    apply_on = "None"
+  }
+}
+
+# On x86_64 with more temporary storage than the free 512 MB.
+resource "aws_lambda_function" "unpack" {
+  function_name = "unpack"
+  role          = "arn:aws:iam::000000000000:role/unpack"
+  runtime       = "python3.14"
+  handler       = "unpack.handler"
+  s3_bucket     = "example-code"
+  s3_key        = "unpack.zip"
+  architectures = ["x86_64"]
+  memory_size   = 1024
+
+  ephemeral_storage {
+    size = 1024
+  }
+}

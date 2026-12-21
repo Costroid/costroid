@@ -149,3 +149,59 @@ resource "aws_cloudwatch_log_group" "audit" {
   name            = "audit"
   log_group_class = "INFREQUENT_ACCESS"
 }
+
+# High resolution, with the two metrics of its band.
+resource "aws_cloudwatch_metric_alarm" "fast_unusual" {
+  alarm_name          = "fast-unusual"
+  comparison_operator = "GreaterThanUpperThreshold"
+  evaluation_periods  = 2
+  threshold_metric_id = "band"
+
+  metric_query {
+    id          = "band"
+    expression  = "ANOMALY_DETECTION_BAND(depth)"
+    return_data = true
+  }
+
+  metric_query {
+    id          = "depth"
+    return_data = true
+
+    metric {
+      metric_name = "queue_depth"
+      namespace   = "example"
+      period      = 10
+      stat        = "Maximum"
+    }
+  }
+}
+
+# Once a minute is still the standard price.
+resource "aws_cloudwatch_metric_alarm" "steady" {
+  alarm_name          = "steady"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = 5
+  threshold           = 1
+
+  metric_query {
+    id          = "smooth"
+    expression  = "FILL(requests, 0)"
+    period      = 60
+    return_data = true
+  }
+
+  metric_query {
+    id = "requests"
+
+    metric {
+      metric_name = "requests"
+      namespace   = "example"
+      period      = 60
+      stat        = "Sum"
+    }
+  }
+}
+
+resource "aws_cloudwatch_log_group" "build" {
+  name = "build"
+}

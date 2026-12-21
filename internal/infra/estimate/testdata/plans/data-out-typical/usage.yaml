@@ -1,17 +1,33 @@
 version: 1
 resources:
+  # Enough of each to reach the last tier.
   aws_nat_gateway.out:
     data_processed_gb: 900
-    internet_egress_gb: 850.5
+    internet_egress_gb: 153700.5
   aws_lb.video:
     capacity_unit_hours: 0
     public_ipv4_addresses: 2
     internet_egress_gb: 200000
+  aws_alb.older:
+    capacity_unit_hours: 0
+    public_ipv4_addresses: 2
+    internet_egress_gb: 160000
+  aws_elb.oldest:
+    data_processed_gb: 0
+    public_ipv4_addresses: 2
+    internet_egress_gb: 170000
   aws_instance.edge:
     public_ipv4_addresses: 0
-    internet_egress_gb: 12000
+    internet_egress_gb: 180000
+  aws_autoscaling_group.relay:
+    public_ipv4_addresses: 2
+    internet_egress_gb: 190000
+  aws_eks_node_group.relay:
+    node_volume_type: gp3
+    public_ipv4_addresses: 2
+    internet_egress_gb: 210000
   aws_s3_bucket.site:
     storage_gb: 10
     put_requests: 0
     get_requests: 0
-    internet_egress_gb: 40
+    internet_egress_gb: 220000

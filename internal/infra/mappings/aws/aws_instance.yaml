@@ -83,6 +83,9 @@ usage:
     description: The data the instance sends out to the internet in a month. What it sends through a NAT gateway or a load balancer belongs on that resource.
 location: location("availability_zone")
 not_priced:
+  - name: magnetic root volume requests
+    when: 'attr("root_block_device[0].volume_type", "") == "standard"'
+    reason: The root volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: ebs block devices
     when: attr("ebs_block_device", []).size() > 0
     reason: Volumes declared in ebs_block_device are not priced yet. Declare them as aws_ebs_volume to price them.
