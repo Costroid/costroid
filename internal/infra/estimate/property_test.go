@@ -326,10 +326,17 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // attribute.
 var chosenByNothing = map[string]bool{"azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true}
 
+// chosenByConfiguration names the types whose prices are chosen by what
+// their configuration sets, read with configured(), which the plan tells
+// though it knows no value. A value the configuration sets and the plan does
+// not know leaves the part unpriced: the unknowns goldens hold each type to
+// that.
+var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true}
+
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default
-// or not priced, never complete and never on usage alone, unless no attribute
-// chooses the resource's prices.
+// or not priced, never complete and never on usage alone, unless no value of
+// an attribute chooses the resource's prices.
 func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -355,7 +362,7 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 		}
 		result := estimateOf(t, f, doc.with(changes), file)
 		for _, resource := range result.Resources {
-			if chosenByNothing[resource.Type] {
+			if chosenByNothing[resource.Type] || chosenByConfiguration[resource.Type] {
 				continue
 			}
 			for _, part := range resource.After {
