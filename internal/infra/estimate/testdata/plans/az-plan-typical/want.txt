@@ -1,0 +1,44 @@
+month 2026-12, 744 hours; before 0, after 3317.7564
+azurerm_monitor_autoscale_setting.scaled
+  unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_service_plan.dense
+  after instance hours: 1488 Hours x 0.197 USD = 293.136 USD, 9b4e4523-2419-56d5-8174-608ccae2b414/DZH318Z0DCR6/00PH/P1mv3 App/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.elastic
+  after instance hours: 1488 Hours x 0.083 USD = 123.504 USD, 1e020308-bd6b-5763-a15f-7b0c1aaa569f/DZH318Z0DCR6/00PM/P0v3 App/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 2: the plan adds instances with its load, and bills at least those it holds without any
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.functions
+  after elastic premium vcpus: 4464 Hours x 0.181 USD = 807.984 USD, 2099ccfe-9c25-4ae2-9e35-6500db3b8e74/DZH318Z0BXVK/0007/Premium vCPU Duration/Consumption/0 in westeurope, assumed_usage: instances is 3, from the usage file's azurerm_service_plan.functions
+  after elastic premium memory: 15624 GiB-Hours x 0.0129 USD = 201.5496 USD, 8fca9dc0-1307-4b8c-986c-d58505cf1e4b/DZH318Z0BXVK/0007/Premium Memory Duration/Consumption/0 in westeurope, assumed_usage: instances is 3, from the usage file's azurerm_service_plan.functions
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.isolated
+  after instance hours: 1488 Hours x 0.33 USD = 491.04 USD, 8827b33a-16ad-5e06-8551-8b0073d554f2/DZH318Z0DCR2/003H/I1 v2 App/Consumption/0 in westeurope, complete
+  left out dedicated hosts: An App Service Environment on dedicated hosts pays for its hosts, and another rate for its instances. The plan is priced as one in an environment without them.
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.newest
+  after instance hours: 744 Hours x 0.52 USD = 386.88 USD, 914b6d88-6cd7-59c7-a916-1bc02ceb6c0b/DZH318Z0TD7T/00KX/P2v4/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.north
+  after instance hours: 744 Hours x 0.171 USD = 127.224 USD, 7e1aae62-2ff1-5284-8009-6403417c5dca/DZH318Z0DCR6/001N/P1 v3 App/Consumption/0 in northeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.scaled
+  after instance hours: 3720 Hours x 0.119 USD = 442.68 USD, de19d66e-b6d4-421b-b9c7-270b1ff7fea8/DZH318Z0BXWP/002K/P1 v2 App/Consumption/0 in westeurope, assumed_usage: instances is 5, from the usage file's azurerm_service_plan.scaled
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.site
+  after instance hours: 2232 Hours x 0.107 USD = 238.824 USD, 505db374-df8a-44df-9d8c-13c14b61dee1/DZH318Z0BQJJ/003Q/S1 App/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.test
+  after instance hours: 744 Hours x 0.021 USD = 15.624 USD, e08d4be1-d8c1-49ba-a814-6369d6f14c34/DZH318Z0BXW9/002H/B1/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.try
+  after free plan: 744 Hours x 0 USD = 0 USD, c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/F1 App/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.tryout
+  after free plan: 744 Hours x 0 USD = 0 USD, a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/F1 App/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+azurerm_service_plan.workflows
+  after workflow standard vcpus: 744 Hours x 0.203 USD = 151.032 USD, 031d9d87-a8d3-546a-8a57-9afe80dbb478/DZH318Z0BQN4/0039/Standard vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  after workflow standard memory: 2604 GiB-Hours x 0.0147 USD = 38.2788 USD, 7824092a-b733-5933-9b38-c06ff544977f/DZH318Z0BQN4/0039/Standard Memory Duration/Consumption/0 in westeurope, defaulted_attribute: instances defaulted to 1: the plan adds instances with its load, and bills at least those it holds without any
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.

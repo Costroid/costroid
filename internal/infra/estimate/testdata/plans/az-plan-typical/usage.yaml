@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_service_plan.scaled:
+    instances: 5
+  azurerm_service_plan.functions:
+    instances: 3

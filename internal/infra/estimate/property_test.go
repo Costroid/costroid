@@ -236,8 +236,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // pools, whose region they read, a load balancer and its rules and gateway
 // chains, which it counts, a storage account and its shares, and a SQL server
 // and its databases and pools, whose region and settings they read, and a
-// scale set or VM and the autoscale settings and disk attachments that refer
-// to it. Google's forwarding rules, which are priced by their place among
+// scale set, VM or App Service plan and the autoscale settings and disk
+// attachments that refer to it. Google's forwarding rules, which are priced by their place among
 // the plan's rules, stay together with the addresses and VMs whose use of an
 // address prices it, as do a node group and its template, a GKE cluster
 // and its node pools, an instance group and its template, and a NAT gateway
@@ -279,7 +279,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 // them all or none.
 func together(kind string) bool {
 	for _, prefix := range []string{"aws_rds_cluster", "azurerm_kubernetes_cluster", "azurerm_lb", "azurerm_network_interface",
-		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "google_compute_forwarding_rule",
+		"azurerm_storage_", "azurerm_mssql_", "azurerm_monitor_autoscale_setting", "azurerm_service_plan", "google_compute_forwarding_rule",
 		"google_compute_global_forwarding_rule", "google_compute_address", "google_compute_global_address", "google_compute_instance",
 		"google_compute_node_", "google_container_", "google_compute_region_instance_group_manager", "google_compute_router_nat"} {
 		if strings.HasPrefix(kind, prefix) {
@@ -289,9 +289,10 @@ func together(kind string) bool {
 	return strings.Contains(kind, "virtual_machine")
 }
 
-// hostPrice is the one price of zero the invented bundle states: an
-// instance's on a Dedicated Host, which AWS bills through the host.
-const hostPrice = "EUC1SKU0004."
+// freePrices start the ids of the prices of zero the goldens meet: an
+// instance's on a Dedicated Host, which AWS bills through the host, and a
+// Free App Service plan's, on Windows and on Linux.
+var freePrices = []string{"EUC1SKU0004.", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
@@ -307,8 +308,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 			if row.ListCost.Sign() == 0 && row.ListUnitPrice.Sign() != 0 {
 				t.Errorf("%s costs nothing at a price of %s", row.ChargeDescription, row.ListUnitPrice)
 			}
-			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" && !strings.HasPrefix(row.SkuPriceID, hostPrice) {
-				t.Errorf("%s costs nothing, and of the bundle's prices of the goldens only %s is zero", row.ChargeDescription, hostPrice)
+			if row.ListCost.Sign() == 0 && row.SkuMeter != "removed" && !slices.ContainsFunc(freePrices, func(id string) bool { return strings.HasPrefix(row.SkuPriceID, id) }) {
+				t.Errorf("%s costs nothing, and of the bundle's prices of the goldens only %q are zero", row.ChargeDescription, freePrices)
 			}
 		}
 	}

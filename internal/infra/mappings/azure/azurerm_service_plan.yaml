@@ -1,0 +1,215 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_service_plan
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20App%20Service%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick a plan's hourly price, by tier, size and operating system
+    quote: 'productName "Azure App Service Premium v3 Plan - Linux", skuName "P1 v3" and "P1mv3"; productName "Azure App Service Basic Plan", skuName "B1"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Functions%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names of the two prices of an Elastic Premium instance, and with serviceName Logic Apps those of a Workflow Standard one
+    quote: 'productName "Premium Functions", meterName "Premium vCPU Duration" by 1 Hour and "Premium Memory Duration" by 1 GiB Hour; productName "Logic Apps", meterName "Standard vCPU Duration" and "Standard Memory Duration"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md
+    retrieved: 2026-12-21
+    for: a plan of a dedicated tier is charged for each of its instances, a Shared one for each app and a Free one nothing
+    quote: "Except for the Free tier, an App Service plan carries a charge on the compute resources that it uses ... The App Service plan defines the number of VM instances that the apps are scaled to, so *each VM instance* is charged."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-functions/functions-premium-plan.md
+    retrieved: 2026-12-21
+    for: an Elastic Premium plan bills the cores and memory of its instances, one at least, and what each size holds
+    quote: "You pay for the Premium plan based on the number of core seconds and memory allocated across instances. ... Every premium plan always has at least one active (billed) instance. ... |EP1|1|3.5 GB|250 GB|11 GB|"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+    retrieved: 2026-12-21
+    for: a Workflow Standard plan bills the vCPUs and memory of its size by the hour
+    quote: "| **WS1** | 1 | 3.5 | ... [(<*number-vCPU*> * <*hourly-rate-vCPU*>) + (<*number-GB-memory*> * <*hourly-rate-GB-memory*>)]"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The instances a plan that scales by itself runs on average in a month. Without it, the autoscale setting's minimum is priced, or the count the plan states.
+tables:
+  products:
+    description: The product of each size, for Windows. A Linux plan's product goes on " - Linux".
+    values:
+      B1: Azure App Service Basic Plan
+      B2: Azure App Service Basic Plan
+      B3: Azure App Service Basic Plan
+      S1: Azure App Service Standard Plan
+      S2: Azure App Service Standard Plan
+      S3: Azure App Service Standard Plan
+      P1v2: Azure App Service Premium v2 Plan
+      P2v2: Azure App Service Premium v2 Plan
+      P3v2: Azure App Service Premium v2 Plan
+      P0v3: Azure App Service Premium v3 Plan
+      P1v3: Azure App Service Premium v3 Plan
+      P2v3: Azure App Service Premium v3 Plan
+      P3v3: Azure App Service Premium v3 Plan
+      P1mv3: Azure App Service Premium v3 Plan
+      P2mv3: Azure App Service Premium v3 Plan
+      P3mv3: Azure App Service Premium v3 Plan
+      P4mv3: Azure App Service Premium v3 Plan
+      P5mv3: Azure App Service Premium v3 Plan
+      P0v4: Azure App Service Premium v4 Plan
+      P1v4: Azure App Service Premium v4 Plan
+      P2v4: Azure App Service Premium v4 Plan
+      P3v4: Azure App Service Premium v4 Plan
+      P1mv4: Azure App Service Premium v4 Plan
+      P2mv4: Azure App Service Premium v4 Plan
+      P3mv4: Azure App Service Premium v4 Plan
+      P4mv4: Azure App Service Premium v4 Plan
+      P5mv4: Azure App Service Premium v4 Plan
+      I1v2: Azure App Service Isolated v2 Plan
+      I2v2: Azure App Service Isolated v2 Plan
+      I3v2: Azure App Service Isolated v2 Plan
+      I4v2: Azure App Service Isolated v2 Plan
+      I5v2: Azure App Service Isolated v2 Plan
+      I6v2: Azure App Service Isolated v2 Plan
+      I1mv2: Azure App Service Isolated v2 Plan
+      I2mv2: Azure App Service Isolated v2 Plan
+      I3mv2: Azure App Service Isolated v2 Plan
+      I4mv2: Azure App Service Isolated v2 Plan
+      I5mv2: Azure App Service Isolated v2 Plan
+  sizes:
+    description: The name of each size in the price list.
+    values:
+      B1: B1
+      B2: B2
+      B3: B3
+      S1: S1
+      S2: S2
+      S3: S3
+      P1v2: P1 v2
+      P2v2: P2 v2
+      P3v2: P3 v2
+      P0v3: P0v3
+      P1v3: P1 v3
+      P2v3: P2 v3
+      P3v3: P3 v3
+      P1mv3: P1mv3
+      P2mv3: P2mv3
+      P3mv3: P3mv3
+      P4mv3: P4mv3
+      P5mv3: P5mv3
+      P0v4: P0v4
+      P1v4: P1v4
+      P2v4: P2v4
+      P3v4: P3v4
+      P1mv4: P1mv4
+      P2mv4: P2mv4
+      P3mv4: P3mv4
+      P4mv4: P4mv4
+      P5mv4: P5mv4
+      I1v2: I1 v2
+      I2v2: I2 v2
+      I3v2: I3 v2
+      I4v2: I4 v2
+      I5v2: I5 v2
+      I6v2: I6 v2
+      I1mv2: I1mv2
+      I2mv2: I2mv2
+      I3mv2: I3mv2
+      I4mv2: I4mv2
+      I5mv2: I5mv2
+  cores:
+    description: The vCPUs of an Elastic Premium or Workflow Standard size. Each comes with 3.5 GiB of memory.
+    values:
+      EP1: "1"
+      EP2: "2"
+      EP3: "4"
+      WS1: "1"
+      WS2: "2"
+      WS3: "4"
+not_priced:
+  - name: shared plan
+    when: 'attr("sku_name") in ["D1", "SHARED"]'
+    reason: A Shared plan is charged by the hour for each app in it, which its apps' own resources state. It is not priced.
+  - name: consumption plan
+    when: 'attr("sku_name") in ["Y1", "FC1"]'
+    reason: A Consumption or Flex Consumption plan bills the executions of its function apps and the memory they use, which depend on their load. It is not priced yet.
+  - name: windows containers
+    when: 'attr("os_type") == "WindowsContainer"'
+    reason: The pages read do not say which price a plan for Windows containers pays, so it is not priced.
+  - name: size
+    when: '!(attr("sku_name") in table("sizes")) && !(attr("sku_name") in table("cores")) && !(attr("sku_name") in ["D1", "SHARED", "Y1", "FC1", "F1"])'
+    reason: The size is not one this release prices. It prices Basic, Standard, Premium v2, v3 and v4, Isolated v2, Elastic Premium and Workflow Standard.
+  - name: dedicated hosts
+    when: 'attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes")'
+    reason: An App Service Environment on dedicated hosts pays for its hosts, and another rate for its instances. The plan is priced as one in an environment without them.
+  - name: data transfer
+    reason: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
+components:
+  - name: instance hours
+    service: Azure App Service
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("sku_name") in table("sizes") && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: 'table("products")[attr("sku_name")] + (attr("os_type") == "Linux" ? " - Linux" : "")'
+      skuName: table("sizes")[attr("sku_name")]
+    unsold: '"App Service plan of size " + attr("sku_name") + " on " + attr("os_type")'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * month_hours()'
+  - name: free plan
+    service: Azure App Service
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("sku_name") == "F1" && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: '"Azure App Service Free Plan" + (attr("os_type") == "Linux" ? " - Linux" : "")'
+      skuName: '"F1"'
+    tier_minimum: "0"
+    quantity: month_hours()
+  - name: elastic premium vcpus
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("sku_name").startsWith("EP") && attr("sku_name") in table("cores") && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: '"Premium Functions"'
+      meterName: '"Premium vCPU Duration"'
+    unsold: '"Elastic Premium vcpus"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * month_hours()'
+  - name: elastic premium memory
+    service: Functions
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'attr("sku_name").startsWith("EP") && attr("sku_name") in table("cores") && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: '"Premium Functions"'
+      meterName: '"Premium Memory Duration"'
+    unsold: '"Elastic Premium memory"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * 35 * month_hours()'
+    times: "0.1"
+  - name: workflow standard vcpus
+    service: Logic Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("sku_name").startsWith("WS") && attr("sku_name") in table("cores") && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: '"Logic Apps"'
+      meterName: '"Standard vCPU Duration"'
+    unsold: '"Workflow Standard vcpus"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * month_hours()'
+  - name: workflow standard memory
+    service: Logic Apps
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'attr("sku_name").startsWith("WS") && attr("sku_name") in table("cores") && attr("os_type") != "WindowsContainer"'
+    where:
+      productName: '"Logic Apps"'
+      meterName: '"Standard Memory Duration"'
+    unsold: '"Workflow Standard memory"'
+    quantity: '(referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("instances", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("worker_count", 1, "Azure runs one instance when the plan states no count")), "an autoscale setting keeps the plan at no fewer instances than its first profile minimum") : attr("sku_name").startsWith("EP") || attr("sku_name").startsWith("WS") || attr("premium_plan_auto_scale_enabled", false) ? usage("instances", attr("worker_count", 1, "Azure runs one instance when the plan states no count"), "the plan adds instances with its load, and bills at least those it holds without any") : attr("worker_count", 1, "Azure runs one instance when the plan states no count")) * int(table("cores")[attr("sku_name")]) * 35 * month_hours()'
+    times: "0.1"

@@ -1712,6 +1712,31 @@
         "zones": "list"
       }
     },
+    "azurerm_service_plan": {
+      "schema_version": 1,
+      "paths": {
+        "app_service_environment_id": "string",
+        "id": "string",
+        "kind": "string",
+        "location": "string",
+        "maximum_elastic_worker_count": "number",
+        "name": "string",
+        "os_type": "string",
+        "per_site_scaling_enabled": "bool",
+        "premium_plan_auto_scale_enabled": "bool",
+        "reserved": "bool",
+        "resource_group_name": "string",
+        "sku_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "worker_count": "number",
+        "zone_balancing_enabled": "bool"
+      }
+    },
     "azurerm_storage_account": {
       "schema_version": 4,
       "paths": {

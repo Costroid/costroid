@@ -13677,5 +13677,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1/Day",
   "unitPrice": 69.36768
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "Azure_App_Service_Premium_v3_Plan_Linux_P1_v3",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "7e1aae62-2ff1-5284-8009-6403417c5dca",
+  "meterName": "P1 v3 App",
+  "productId": "DZH318Z0DCR6",
+  "productName": "Azure App Service Premium v3 Plan - Linux",
+  "retailPrice": 0.171,
+  "serviceFamily": "Compute",
+  "serviceId": "DZH317GT8G5N",
+  "serviceName": "Azure App Service",
+  "skuId": "DZH318Z0DCR6/001N",
+  "skuName": "P1 v3",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.171
  }
 ]

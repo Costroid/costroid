@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 242.544
+azurerm_resource_group.main
+  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+azurerm_service_plan.web
+  after instance hours: 1488 Hours x 0.163 USD = 242.544 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  left out data transfer: Data the plan's apps send out is priced as data transfer, which depends on traffic the plan does not state.
