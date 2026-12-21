@@ -68,7 +68,8 @@ type Options struct {
 	Sleep func(context.Context, time.Duration) error
 	// Backoff overrides the waits between attempts to resume a file.
 	Backoff []time.Duration
-	// Reading, when set, is told of each file as its read starts.
+	// Reading, when set, is told of each file as its read starts, of one file
+	// at a time though several are read at once.
 	Reading func(service, region string, bytes int64)
 }
 
@@ -136,6 +137,13 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	}
 	if b.reading == nil {
 		b.reading = func(string, string, int64) {}
+	}
+	var telling sync.Mutex
+	tell := b.reading
+	b.reading = func(service, region string, bytes int64) {
+		telling.Lock()
+		defer telling.Unlock()
+		tell(service, region, bytes)
 	}
 	files, plans, absent, err := b.plan(ctx, opts.Services, opts.Regions, opts.Only, opts.LocalZonesOf)
 	if err != nil {
