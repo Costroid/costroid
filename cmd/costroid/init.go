@@ -1920,6 +1920,9 @@ const (
 	connectNeeds  = "The ingest job sends the rows once the integration token is set as COSTROID_PLATFORM_TOKEN and the owner is bound to the platform. The workflow costroid-connect.yml binds it from the default branch, on a push when that branch is protected and on its daily schedule otherwise. https://docs.costroid.com/connect says how."
 )
 
+// blocksByHand ends each refusal of a workflow init cannot write into.
+const blocksByHand = "https://docs.costroid.com/existing-workflow shows the two blocks to add by hand"
+
 func printExistingPatch(repo repository, flags initFlags, release pin, recipes fs.FS, stdout, stderr io.Writer) int {
 	shown := filepath.ToSlash(flags.existing)
 	source, err := os.ReadFile(repo.file(flags.existing))
@@ -2066,7 +2069,7 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 	}
 	found := agentSteps(jobs, flags.agent)
 	if len(found) != 1 {
-		return workflowPatch{}, fmt.Errorf("runs %s in %d steps, and init adds to exactly one: https://docs.costroid.com/existing-workflow shows the two blocks to add by hand", actionNames(flags.agent), len(found))
+		return workflowPatch{}, fmt.Errorf("runs %s in %d steps, and init adds to exactly one: %s", actionNames(flags.agent), len(found), blocksByHand)
 	}
 	step := found[0]
 	stepID, addID, err := agentStepID(step)
@@ -2075,12 +2078,12 @@ func existingEdits(source []byte, lines []string, release pin, flags initFlags) 
 	}
 	dash, err := dashIndent(lines, step.step)
 	if err != nil {
-		return workflowPatch{}, fmt.Errorf("writes the %s step in a layout init does not write into", step.action.agent)
+		return workflowPatch{}, fmt.Errorf("writes the %s step in a layout init does not write into: %s", step.action.agent, blocksByHand)
 	}
 	jobIndent := step.jobKey.Column - 1
 	unit := step.job.Content[0].Column - 1 - jobIndent
 	if step.job.Style&yaml.FlowStyle != 0 || unit <= 0 {
-		return workflowPatch{}, errors.New("indents the job in a way init does not write into")
+		return workflowPatch{}, errors.New("indents the job in a way init does not write into: " + blocksByHand)
 	}
 	reportName, err := freeJobName(jobs, "report")
 	if err != nil {
@@ -2152,11 +2155,11 @@ func workflowJobs(source []byte) (*yaml.Node, *yaml.Node, error) {
 		return nil, nil, fmt.Errorf("not valid YAML: %w", err)
 	}
 	if len(document.Content) != 1 {
-		return nil, nil, errors.New("holds no workflow")
+		return nil, nil, errors.New("holds no workflow: name the file that runs your agent")
 	}
 	jobsKey, jobs := mappingPair(document.Content[0], "jobs")
 	if jobs == nil || jobs.Kind != yaml.MappingNode || jobs.Style&yaml.FlowStyle != 0 {
-		return nil, nil, errors.New("has no jobs block to add to")
+		return nil, nil, errors.New("has no jobs block to add to: " + blocksByHand)
 	}
 	return jobsKey, jobs, nil
 }
@@ -2289,11 +2292,11 @@ func addedCap(lines []string, step agentStep, budget string, change edit) (heldC
 	}
 	found := agentSteps(jobs, step.action.agent)
 	if len(found) != 1 {
-		return heldCap{}, errors.New("adding --max-budget-usd would not read back")
+		return heldCap{}, errors.New("adding --max-budget-usd would not read back: https://docs.costroid.com/existing-workflow#hold-each-run-to-a-cap shows the lines to add by hand")
 	}
 	args := field(field(found[0].step, "with"), "claude_args")
 	if args == nil || !capFlag.MatchString(withoutComments(args.Value)) {
-		return heldCap{}, errors.New("adding --max-budget-usd would not read back")
+		return heldCap{}, errors.New("adding --max-budget-usd would not read back: https://docs.costroid.com/existing-workflow#hold-each-run-to-a-cap shows the lines to add by hand")
 	}
 	return heldCap{
 		edits:  []edit{change},

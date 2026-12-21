@@ -615,6 +615,10 @@ func TestInitExistingPrintsAPatchAndWritesNothing(t *testing.T) {
 		{"no claude step", strings.Replace(existingReview, "anthropics/claude-code-action", "actions/other", 1), "in 0 steps"},
 		{"two claude steps", existingReview + "      - uses: anthropics/claude-code-action@1d6de8cb0c237e7c15e9e1bdf973826ebae490cc # v1.0.248\n", "in 2 steps"},
 		{"not YAML", "jobs: [\n", "not valid YAML"},
+		{"an empty file", "", "holds no workflow: name the file that runs your agent"},
+		{"no jobs", "name: review\n", "has no jobs block to add to: " + blocksByHand},
+		{"jobs on one line", "jobs: {review: {steps: [{uses: anthropics/claude-code-action@v1}]}}\n", "has no jobs block to add to: " + blocksByHand},
+		{"a job on one line", "jobs:\n  review: {steps: [{uses: anthropics/claude-code-action@v1}]}\n", blocksByHand},
 	} {
 		t.Run(refusal.label, func(t *testing.T) {
 			root := t.TempDir()
