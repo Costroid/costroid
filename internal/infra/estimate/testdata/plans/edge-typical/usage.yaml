@@ -1,0 +1,19 @@
+version: 1
+resources:
+  aws_route53_zone.public:
+    queries: 1500000000
+    latency_queries: 1200000000
+    geo_queries: 1100000000
+  aws_route53_zone.private:
+    queries: 5
+    latency_queries: 5
+    geo_queries: 5
+  aws_cloudfront_distribution.site:
+    viewer_location: EU
+    internet_egress_gb: 6000000
+    https_requests: 90000000
+    http_requests: 2000000
+    origin_upload_gb: 30.5
+    invalidation_paths: 1500
+  aws_cloudfront_distribution.legacy:
+    internet_egress_gb: 100

@@ -1,0 +1,15 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonRoute53
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Region Code
+R53SKU0000,JRTCKXETXF,R53SKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Hosted zone, invented",2026-11-01,0,25,HostedZone,0.6000000000,USD,DNS Zone,AmazonRoute53,Any,AWS Region,,HostedZone,,
+R53SKU0000,JRTCKXETXF,R53SKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Hosted zone, invented",2026-11-01,25,Inf,HostedZone,0.2000000000,USD,DNS Zone,AmazonRoute53,Any,AWS Region,,HostedZone,,
+R53SKU0001,JRTCKXETXF,R53SKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"DNS queries, invented",2026-11-01,0,1000000000,Queries,0.0000005000,USD,DNS Query,AmazonRoute53,Any,AWS Region,,DNS-Queries,,
+R53SKU0001,JRTCKXETXF,R53SKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"DNS queries, invented",2026-11-01,1000000000,Inf,Queries,0.0000003000,USD,DNS Query,AmazonRoute53,Any,AWS Region,,DNS-Queries,,
+R53SKU0002,JRTCKXETXF,R53SKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Latency queries, invented",2026-11-01,0,1000000000,Queries,0.0000009000,USD,DNS Query,AmazonRoute53,Any,AWS Region,,LBR-Queries,,
+R53SKU0002,JRTCKXETXF,R53SKU0002.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Latency queries, invented",2026-11-01,1000000000,Inf,Queries,0.0000004500,USD,DNS Query,AmazonRoute53,Any,AWS Region,,LBR-Queries,,
+R53SKU0003,JRTCKXETXF,R53SKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Geolocation queries, invented",2026-11-01,0,1000000000,Queries,0.0000011000,USD,DNS Query,AmazonRoute53,Any,AWS Region,,Geo-Queries,,
+R53SKU0003,JRTCKXETXF,R53SKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Geolocation queries, invented",2026-11-01,1000000000,Inf,Queries,0.0000005500,USD,DNS Query,AmazonRoute53,Any,AWS Region,,Geo-Queries,,
+R53SKU0004,JRTCKXETXF,R53SKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Alias queries, invented",2026-11-01,0,Inf,Queries,0.0000000000,USD,DNS Query,AmazonRoute53,Any,AWS Region,,Intra-AWS-DNS-Queries,,

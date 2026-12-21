@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_ecr_repository.app
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Images pulled from or copied to another Region are billed at prices of their own, which are not priced yet.

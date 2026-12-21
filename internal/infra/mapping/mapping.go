@@ -37,7 +37,8 @@
 // resource's place among the plan's resources of its type in its region,
 // counted from 1 in address order, for a price the first few share, and
 // numbers(text, separator) the whole numbers among a text's words, as the
-// vCPUs and MiB of n2-custom-4-20480. region() is the resource's region, location(path) the place
+// vCPUs and MiB of n2-custom-4-20480. sum(list) adds a list of whole numbers
+// up, as the capacity of each of a table's indexes. region() is the resource's region, location(path) the place
 // a zone attribute is priced in, which reads the zone through attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
 // location_of_subnets_via(path, type, subnet path, ...) reads the subnets
@@ -808,6 +809,9 @@ const (
 	// vCPUs and memory a name states with it, at a fraction of the cost of
 	// splitting and testing the words itself.
 	numbersFunction = "numbers"
+	// sum(list) is the sum of a list of whole numbers, as of the capacity
+	// each index of a table has, which values() lists: 0 of an empty one.
+	sumFunction = "sum"
 	// month_hours_from(t) is the hours of the month priced at or after t:
 	// all of them for a t before the month, none for one after it, and a
 	// partial hour as a whole one, as AWS bills it.
@@ -1034,6 +1038,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("rank_in_region", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(numbersFunction,
 			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
+		cel.Function(sumFunction,
+			cel.Overload("sum_list", []*cel.Type{cel.ListType(cel.DynType)}, cel.IntType, cel.UnaryBinding(sum))),
 		cel.Function(referrerText,
 			cel.Overload("referrer_attr_text_type_path_attribute_default", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(referrerNumber,
@@ -2320,6 +2326,22 @@ func numbers(text, separator ref.Val) ref.Val {
 	return types.DefaultTypeAdapter.NativeToValue(found)
 }
 
+// sum answers sum(list). It refuses a value that is not a whole number, and
+// a sum past what one holds, as CEL's own addition does.
+func sum(list ref.Val) ref.Val {
+	total := ref.Val(types.Int(0))
+	for it := list.(traits.Lister).Iterator(); it.HasNext() == types.True; {
+		n, ok := it.Next().(types.Int)
+		if !ok {
+			return types.NewErr("sum reads whole numbers alone")
+		}
+		if total = n.Add(total); types.IsError(total) {
+			return total
+		}
+	}
+	return total
+}
+
 // MonthHoursFrom is the hours of the UTC month at holds that fall at or
 // after from, a partial hour counted whole.
 func MonthHoursFrom(at, from time.Time) int {
@@ -2613,7 +2635,8 @@ func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 
 // OnlyByUse says a resource has no fixed monthly charge, as its mapping's
 // by_use states. It is false when the mapping states none, or the plan does
-// not know a value it reads.
+// not know a value it reads, though the expression gives a default for it: a
+// fixed charge may wait behind the value.
 func (m *Mapping) OnlyByUse(in Input) (bool, error) {
 	if m.byUse == nil {
 		return false, nil
@@ -2624,7 +2647,7 @@ func (m *Mapping) OnlyByUse(in Input) (bool, error) {
 		return false, err
 	}
 	holds, _, err := m.byUse.Eval(vars)
-	return err == nil && e.failed == "" && e.notSet == "" && holds == types.True, nil
+	return err == nil && e.failed == "" && e.notSet == "" && e.quality < DefaultedAttribute && holds == types.True, nil
 }
 
 // Answer is the value a remedy gives its setting. Until, when set, is the

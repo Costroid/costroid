@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sqs_queue
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSQueueService/20261210175425/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of requests by the type of the queue, and its quantity tiers from 100 and 200 billion requests
+    sha256: abfea324223270788f946a0bcef7155028c2b0f4c1b56aa47735b26ac86aef13
+  - url: https://aws.amazon.com/sqs/pricing/
+    retrieved: 2026-12-21
+    for: a queue costs nothing by itself
+    quote: "you pay only for what you use and there is no minimum fee"
+  - url: https://aws.amazon.com/sqs/pricing/
+    retrieved: 2026-12-21
+    for: the free requests are the account's, so they are said beside the price and not taken off
+    quote: "All customers can make 1 million Amazon SQS requests for free each month."
+  - url: https://aws.amazon.com/sqs/pricing/
+    retrieved: 2026-12-21
+    for: a large message counts as several requests
+    quote: "Each 64 KB chunk of a payload is billed as 1 request"
+  - url: https://aws.amazon.com/sqs/pricing/
+    retrieved: 2026-12-21
+    for: a standard queue whose messages carry a group id pays the price of fair queues for them too
+    quote: "incur fair queue rates when at least one message with a message group ID is involved"
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The requests to the queue in a month, such as SendMessage, ReceiveMessage and DeleteMessage. Each 64 KB of a message counts as one, and so does a receive that finds the queue empty.
+  fair_requests:
+    kind: number
+    unit: requests
+    description: Those of the requests to a standard queue that carry a message group id, which AWS bills at the price of fair queues as well.
+location: region()
+by_use: "true"
+not_priced:
+  - name: free requests
+    note: true
+    when: usage_stated("requests")
+    reason: AWS gives each account 1 million requests a month free over all its queues. The estimate states the list price and takes nothing off for it.
+components:
+  - name: requests
+    service: AWSQueueService
+    class: ondemand
+    category: Integration
+    unit: Requests
+    where:
+      Queue Type: 'attr("fifo_queue") ? "FIFO (first-in, first-out)" : "Standard"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000000000", name: requests over 100 billion}
+      - {from: "200000000000", name: requests over 200 billion}
+    quantity: usage("requests")
+  - name: fair queue requests
+    service: AWSQueueService
+    class: ondemand
+    category: Integration
+    unit: Requests
+    when: 'usage_stated("fair_requests") && !attr("fifo_queue")'
+    where:
+      Queue Type: '"Fair"'
+    quantity: usage("fair_requests")

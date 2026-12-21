@@ -1,0 +1,84 @@
+month 2026-12, 744 hours; before 0, after 59.17
+aws_kms_external_key.global_signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 50000 Requests x 0.000005 USD = 0.25 USD, KMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 50000, from the usage file's aws_kms_external_key
+aws_kms_external_key.imported
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 50000 Requests x 0.000004 USD = 0.2 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 50000, from the usage file's aws_kms_external_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_external_key.imported_mac
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 50000 Requests x 0.000004 USD = 0.2 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 50000, from the usage file's aws_kms_external_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_external_key.imported_signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 50000 Requests x 0.00002 USD = 1 USD, KMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 50000, from the usage file's aws_kms_external_key
+aws_kms_key.data
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rotated key material: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: key_rotations is 1, from the usage file's aws_kms_key.data
+  after requests: 3000000 Requests x 0.000004 USD = 12 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 3000000, from the usage file's aws_kms_key.data
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_key.global_signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 200000 Requests x 0.000005 USD = 1 USD, KMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+aws_kms_key.mac
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 200000 Requests x 0.000004 USD = 0.8 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_key.old
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rotated key material: 2 Keys x 1.2 USD = 2.4 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: key_rotations is 5, from the usage file's aws_kms_key.old
+  after requests: 200000 Requests x 0.000004 USD = 0.8 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_key.signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 200000 Requests x 0.00002 USD = 4 USD, KMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+aws_kms_key.store
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 200000 Requests x 0.000004 USD = 0.8 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+  left out key store: A key store of your own runs on AWS CloudHSM instances or on a key manager outside AWS, which are billed there.
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_key.tokens
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 200000 Requests x 0.000005 USD = 1 USD, KMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 200000, from the usage file's aws_kms_key
+aws_kms_replica_external_key.global_signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000 Requests x 0.000005 USD = 0.2 USD, KMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000, from the usage file's aws_kms_replica_external_key
+aws_kms_replica_external_key.imported
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000 Requests x 0.000004 USD = 0.16 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000, from the usage file's aws_kms_replica_external_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_replica_external_key.imported_mac
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000 Requests x 0.000004 USD = 0.16 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000, from the usage file's aws_kms_replica_external_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_replica_external_key.imported_signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 40000 Requests x 0.00002 USD = 0.8 USD, KMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000, from the usage file's aws_kms_replica_external_key
+aws_kms_replica_key.curve
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 100000 Requests x 0.00002 USD = 2 USD, KMSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 100000, from the usage file's aws_kms_replica_key
+aws_kms_replica_key.data
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rotated key material: 2 Keys x 1.2 USD = 2.4 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: key_rotations is 4, from the usage file's aws_kms_replica_key.data
+  after requests: 100000 Requests x 0.000004 USD = 0.4 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 100000, from the usage file's aws_kms_replica_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_replica_key.elsewhere
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out rotated key material: the plan does not tell the aws_kms_key that primary_key_arn refers to, and the mapping gives no default
+  left out requests: the plan does not tell the aws_kms_key that primary_key_arn refers to, and the mapping gives no default
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_replica_key.mac
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 100000 Requests x 0.000004 USD = 0.4 USD, KMSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 100000, from the usage file's aws_kms_replica_key
+  note on free requests: AWS gives each account 20,000 requests a month free over all its symmetric keys and Regions. The estimate states the list price and takes nothing off for it.
+aws_kms_replica_key.signing
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 100000 Requests x 0.000005 USD = 0.5 USD, KMSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 100000, from the usage file's aws_kms_replica_key
+aws_secretsmanager_secret.database
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 250000 Requests x 0.000006 USD = 1.5 USD, SMSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 250000, from the usage file's aws_secretsmanager_secret.database
+aws_secretsmanager_secret.shared
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out replicas: Each replica is billed as a secret of its own in the Region it is kept in, at that Region's price, which is not priced here yet.
