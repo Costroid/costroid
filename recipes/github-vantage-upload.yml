@@ -1,6 +1,6 @@
 # Sends one UTC day's rows to a Vantage custom provider, once a day. Copy to
 # .github/workflows/costroid-vantage.yml on the default branch, beside the
-# agent's recipe. docs/export.md says where the rows come from, what it needs
+# agent's recipe. https://docs.costroid.com/export says where the rows come from, what it needs
 # and what sending a day twice does.
 name: costroid-vantage
 

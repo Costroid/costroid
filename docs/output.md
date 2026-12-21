@@ -114,7 +114,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
       "severity": "high",
       "file": ".github/workflows/review.yml",
       "line": 11,
-      "message": "job review holds id-token: write, so an injected agent can mint a token that claims this repository's identity"
+      "message": "job review holds id-token: write, so an injected agent can mint a token that claims this repository's identity: remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
     },
     {
       "rule": "agent-budget",
@@ -128,7 +128,7 @@ Each finding has its `rule`, its `severity`, which is `high`, `medium` or `note`
       "severity": "note",
       "file": ".github/workflows/review.yml",
       "line": 21,
-      "message": "claude starts outside costroid run, so its step must set cicd.pipeline.run.id, cicd.pipeline.task.run.id, vcs.change.id, vcs.ref.base.revision, vcs.ref.head.revision and vcs.repository.url.full in OTEL_RESOURCE_ATTRIBUTES, or its telemetry names no pull request: docs/adapters.md#join-attributes lists the values"
+      "message": "claude starts outside costroid run, so its step must set cicd.pipeline.run.id, cicd.pipeline.task.run.id, vcs.change.id, vcs.ref.base.revision, vcs.ref.head.revision and vcs.repository.url.full in OTEL_RESOURCE_ATTRIBUTES, or its telemetry names no pull request: https://docs.costroid.com/adapters#join-attributes lists the values"
     }
   ],
   "count": { "high": 1, "medium": 0, "note": 2 }

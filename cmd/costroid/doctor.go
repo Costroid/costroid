@@ -418,12 +418,12 @@ func readWorkflow(name string, source []byte) workflow {
 // workflows and the GitLab templates pin.
 func releaseLine(build buildInfo, flows []workflow, templates []gitlabTemplate) finding {
 	if !releaseVersion.MatchString(build.version) {
-		return warn("costroid "+build.version+" is a development build, which belongs to no release", "install a release, as README.md#install shows")
+		return warn("costroid "+build.version+" is a development build, which belongs to no release", "install a release, as https://docs.costroid.com/install shows")
 	}
 	have := strings.TrimPrefix(build.version, "v")
 	pinsOther := func(path string, line int, release string) finding {
 		return warn(fmt.Sprintf("costroid %s, and %s:%d pins %s", have, path, line, release),
-			"install "+release+", the release the workflow runs, as README.md#install shows")
+			"install "+release+", the release the workflow runs, as https://docs.costroid.com/install shows")
 	}
 	for _, flow := range flows {
 		for _, pin := range flow.costroid {

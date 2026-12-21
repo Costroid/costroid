@@ -1,6 +1,6 @@
 # Lets a reviewer turn a failed costroid check neutral by approving the pull
 # request. Copy to .github/workflows/costroid-approval.yml on the default
-# branch, beside the agent's recipe. docs/approval.md says which reviews count.
+# branch, beside the agent's recipe. https://docs.costroid.com/approval says which reviews count.
 # It checks out no code and runs no agent, so a review never starts a paid run.
 name: costroid-approval
 

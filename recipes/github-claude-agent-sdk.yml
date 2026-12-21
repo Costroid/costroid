@@ -1,5 +1,5 @@
 # Runs your Claude Agent SDK program on a pull request, then reports what it
-# cost. Copy to .github/workflows/costroid.yml. docs/sdk.md lists what it needs.
+# cost. Copy to .github/workflows/costroid.yml. https://docs.costroid.com/sdk lists what it needs.
 # The program is agent/review.mjs, with its package.json and package-lock.json
 # in agent/. It holds its own budget in maxBudgetUsd; set budget-usd below to
 # the same figure, so the report states the budget the program held.
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   agent:
-    # Same-repository branches only. A first contributor needs the maintainer's label.
+    # Same-repository branches only. A first-time contributor needs the maintainer's label.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
       && (github.event.action != 'labeled' || github.event.label.name == 'costroid-agent')
@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      # Block mode: the job reaches only these hosts. docs/recipes.md says why each is here.
+      # Block mode: the job reaches only these hosts. https://docs.costroid.com/recipes says why each is here.
       - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
         with:
           egress-policy: block
@@ -99,7 +99,7 @@ jobs:
   ingest:
     needs: agent
     # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
-    # Platform when COSTROID_PLATFORM_URL is. docs/export.md says how.
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
     if: >-
       always() && needs.agent.result != 'skipped'
       && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')

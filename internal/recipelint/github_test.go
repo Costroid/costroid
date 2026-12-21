@@ -110,7 +110,7 @@ func TestShippedRecipesBlockEgress(t *testing.T) {
 			t.Errorf("%s: no allowed-endpoints", name)
 		}
 		comment := steps[0].HeadComment + field(steps[0], "uses").HeadComment
-		for _, want := range []string{"Block mode", "docs/recipes.md"} {
+		for _, want := range []string{"Block mode", "https://docs.costroid.com/recipes"} {
 			if !strings.Contains(comment, want) {
 				t.Errorf("%s: the comment above harden-runner does not say %q: %q", name, want, comment)
 			}

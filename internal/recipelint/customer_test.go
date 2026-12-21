@@ -421,3 +421,24 @@ func TestShippedRecipesPassTheCustomerProfile(t *testing.T) {
 		t.Fatalf("findings: %v", found)
 	}
 }
+
+// claude-code-action's own examples grant id-token: write. The finding says how
+// the step does without it, and says nothing where the step needs it.
+func TestAgentIDTokenSaysHowTheActionDoesWithoutIt(t *testing.T) {
+	workflow := func(input string) string {
+		return "on: pull_request\njobs:\n  review:\n    permissions:\n      id-token: write\n    steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          prompt: Review.\n          " + input + "\n"
+	}
+	for input, says := range map[string]bool{
+		"anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}": true,
+		"github_token: ${{ github.token }}":                   false,
+		`use_bedrock: "true"`:                                 false,
+		"anthropic_federation_rule_id: fdrl_1":                false,
+	} {
+		found := slices.IndexFunc(LintCustomer("x.yml", []byte(workflow(input))).Findings, func(f Finding) bool {
+			return f.Rule == RuleAgentIDToken && strings.HasSuffix(f.Message, "github-actions[bot]") == says
+		})
+		if found < 0 {
+			t.Errorf("%s: no %s finding that names the remedy: %t", input, RuleAgentIDToken, says)
+		}
+	}
+}

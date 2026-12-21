@@ -58,7 +58,7 @@ It prints the release, then the catalog and the day its sheets state, such as `c
 A sheet can state when a price ends, as when a provider's page gives a promotion's last day. From that day the price no longer holds, and when no later row prices the model, every request for it prices at the fallback tier. `costroid version --verbose` and `costroid doctor` say so for each such model whose last price ended after the catalog's sheets were read, one warning line each, with the day its last price ended:
 
 ```text
-costroid: warning: catalog 0.4.6's price for gpt-6-rosalind on OpenAI ended on 2027-01-01, so the fallback tier prices it: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
+costroid: warning: catalog 0.4.6's price for gpt-6-rosalind on OpenAI ended on 2027-01-01, so the fallback tier prices it: install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price
 ```
 
 `doctor` prints the same words as a `warn:` line. The plain `costroid version` and `costroid version --json` print none, because scripts and job logs read them. Neither command fails on it: `version` exits 0, and a `warn` line never fails `doctor`. A newer release carries a newer catalog, and when the provider's page states a later price, its catalog prices the model again. When the line remains on the newest release, the page states no price after the one that ended.
@@ -70,7 +70,7 @@ A price that had ended by the day the sheets were read draws no line. The sheet 
 A model can lose its prices in one service tier and keep them in the others. In catalog 0.4.6, every price of `gemini-4-argon` on Google in the `contributor` service tier ends on 2026-12-15, and its standard, batch, flex and priority prices hold after that day. From that day a request in the contributor service tier prices at the fallback tier, and a request in another service tier prices at its own row. `costroid version --verbose` and `costroid doctor` say so for each such model and service tier whose last price ended after the catalog's sheets were read, one warning line each, with the service tier as the sheet's rows write it:
 
 ```text
-costroid: warning: catalog 0.4.6's price for gemini-4-argon on Google in the contributor service tier ended on 2026-12-15, so the fallback tier prices the model's requests in that service tier: install the newest release, as README.md#install shows; if this line remains, the provider states no later price
+costroid: warning: catalog 0.4.6's price for gemini-4-argon on Google in the contributor service tier ended on 2026-12-15, so the fallback tier prices the model's requests in that service tier: install the newest release, as https://docs.costroid.com/install shows; if this line remains, the provider states no later price
 ```
 
 `doctor` prints the same words as a `warn:` line, and neither command fails on it. A model whose every price ended draws the one line the section above shows, and no line for each of its service tiers. A service tier whose prices had all ended by the day the sheets were read draws no line, as a model's does: in catalog 0.4.6, the fast tier of `claude-opus-4-8` on Anthropic, which ended on 2026-12-01, and of `claude-opus-4.8` on GitHub Copilot, which ended on 2026-12-02, draw none.

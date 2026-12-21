@@ -1,7 +1,7 @@
 # Posts the costroid check on a fork's pull request once the agent's workflow
 # finishes. A fork's token cannot post it. Copy to
 # .github/workflows/costroid-follow-up.yml on the default branch, beside the
-# agent's recipe. docs/required-check.md says what a fork's pull request gets.
+# agent's recipe. https://docs.costroid.com/required-check says what a fork's pull request gets.
 name: costroid-follow-up
 
 on:

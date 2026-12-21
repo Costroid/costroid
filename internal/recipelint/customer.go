@@ -184,7 +184,7 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 	}
 	granted := grants(permissions)
 	if granted["id-token"] == "write" {
-		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity", job.key.Value)
+		l.flag(job.key, High, RuleAgentIDToken, "job %s holds id-token: write, so an injected agent can mint a token that claims this repository's identity%s", job.key.Value, tokenRemedy(agent.step))
 	}
 	open := agentOpenTo(agent.step)
 	if len(texts) > 0 && !authorTest.MatchString(scalarField(job.value, "if")) && !actionGuards(agent.step, open) {
@@ -227,6 +227,23 @@ func (l *linter) customerAgentJob(root *yaml.Node, agent customerAgent, texts []
 	if node := subscriptionToken(root, job, agent.step); node != nil {
 		l.flag(node, Note, RuleSubscriptionToken, "the agent signs in with a Claude subscription's token, so Costroid reports its tokens at API list price as list-equivalent, never as billed")
 	}
+}
+
+// tokenRemedy says how a claude-code-action step does without the permission
+// its own examples grant. The action asks for an OIDC token only to sign in as
+// the Claude GitHub App, which it does when no github_token is given, or to
+// reach a model on a cloud or by workload identity.
+func tokenRemedy(step *yaml.Node) string {
+	inputs := field(step, "with")
+	if agentAction(step) != claudeCodeAction || field(inputs, "github_token") != nil {
+		return ""
+	}
+	for _, cloud := range []string{"use_bedrock", "use_vertex", "use_foundry", "anthropic_federation_rule_id"} {
+		if field(inputs, cloud) != nil {
+			return ""
+		}
+	}
+	return ": remove it and give the step github_token: ${{ github.token }}, and its comments then come from github-actions[bot]"
 }
 
 // agentBudget notes a claude-code-action step whose claude_args give Claude

@@ -2,7 +2,7 @@
 # run has completed. workflow_run runs this file from the default branch, so a
 # pull request cannot edit what it runs, and only its attestation lets the rows
 # read exact. Copy to .github/workflows/costroid-gateway.yml on the default branch,
-# beside recipes/github-claude-code-litellm.yml. docs/gateway.md lists what it needs.
+# beside recipes/github-claude-code-litellm.yml. https://docs.costroid.com/gateway lists what it needs.
 name: costroid-gateway
 
 on:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # The admin key and the sealing key are secrets of this environment.
-    # docs/gateway.md says why it admits the default branch alone.
+    # https://docs.costroid.com/gateway says why it admits the default branch alone.
     environment: costroid-gateway
     permissions:
       # Downloads the sealed request from the run's artifacts.
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Close waits up to 30 s for the count to settle and sends it for up to
     # 150 s to a ledger or Costroid Platform that answers later, about 5
-    # minutes at worst. docs/gateway.md says why.
+    # minutes at worst. https://docs.costroid.com/gateway says why.
     timeout-minutes: 10
     environment: costroid-gateway
     permissions:

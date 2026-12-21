@@ -1,6 +1,6 @@
 # Run an agent on a pull request
 
-These recipes run a coding agent on a pull request under a budget and record what it cost. They use the repository's own token. They need no App, no server and no account.
+These recipes run a coding agent on a pull request under a cap and record what it cost. They use the repository's own token. They need no App, no server and no account.
 
 Each GitHub recipe pins Costroid's action to the commit of `v1.0.0-alpha.48`, and the GitLab template installs the same release. The action installs the release its own commit belongs to. It checks that release's `SHA256SUMS` by its signature, then the binary against it, on `amd64` and `arm64` runners alike, so a GitHub repository sets one secret, the provider key, and names no version and no checksum. Set `COSTROID_VERSION` and `COSTROID_SHA256` only to install a different release. [`docs/verify.md`](verify.md) says what the action checks.
 
@@ -15,17 +15,17 @@ Set the secret on the repository:
 | Secret   | `ANTHROPIC_API_KEY`   | The provider key                                                         |
 | Variable | `COSTROID_CREDENTIAL` | Optional. The id of the provider key, for [reconciliation](reconcile.md) |
 
-Create a label named `costroid-agent`. A maintainer applies it to let a first contributor's branch run.
+Create a label named `costroid-agent`. A maintainer applies it to let a first-time contributor's branch run.
 
-The agent's job runs on a pull request from a branch of the repository itself, never from a fork, when GitHub states its author as the repository's owner, a member, a collaborator or a contributor, or once a maintainer applied the label. A branch of the repository can only be pushed by someone with write access to it. So everyone who can push to the repository can start a run on your provider key, from any branch, and each push starts another, each with a budget of its own. To make every run wait for a maintainer, remove the line that tests `author_association`, and the label alone admits a run.
+The agent's job runs on a pull request from a branch of the repository itself, never from a fork, when GitHub states its author as the repository's owner, a member, a collaborator or a contributor, or once a maintainer applied the label. A branch of the repository can only be pushed by someone with write access to it. So everyone who can push to the repository can start a run on your provider key, from any branch, and each push starts another, each with a cap of its own. To make every run wait for a maintainer, remove the line that tests `author_association`, and the label alone admits a run.
 
 The recipe installs Claude Code 2.1.316, the version Costroid's fixtures record. Raise `npm install` and `minimum-agent-version` together. npm installs it with `--ignore-scripts`, so no package's install script runs. Claude Code needs one script of its own, `install.cjs`, which copies the native binary of the runner's platform over a placeholder, and the recipe runs it by its path. OpenCode's recipe does the same with OpenCode's `postinstall.mjs`. Codex needs no script. Without its script, Claude Code and OpenCode each print that the native binary was not installed, at their versions 2.1.316 and 1.19.4, checked on 2026-12-21. Costroid passes `--max-budget-usd`, so the grade is `agent-flag`: Claude Code checks its own estimate between requests, and the request that crosses the cap still runs.
 
-Each push to the pull request runs the agent again, and each run has a budget of its own. At `budget-usd: "5"`, a pull request with ten pushes can spend USD 50 at list, and more, because the request that crosses a cap still runs.
+Each push to the pull request runs the agent again, and each run has a cap of its own. At `budget-usd: "5"`, a pull request with ten pushes can spend USD 50 at list, and more, because the request that crosses a cap still runs.
 
 The agent runs with `--bare`, `--restricted` and `--strict-mcp-config`. These skip hooks and `CLAUDE.md`, ignore the repository's settings files and remove the tools that run commands. Costroid's recorded fixtures ran without these flags. The daily run behind [`docs/accuracy.md`](accuracy.md) uses all three.
 
-Then open a test pull request. The `report` job posts the `costroid` check and the comment. It passes the agent job's result as `agent-result`, so when the workflow skipped the agent, for a first contributor without the label, the comment says the agent did not run. [`docs/troubleshooting.md`](troubleshooting.md) explains each line of the job log, and [`docs/required-check.md`](required-check.md) makes the check required.
+Then open a test pull request. The `report` job posts the `costroid` check and the comment. It passes the agent job's result as `agent-result`, so when the workflow skipped the agent, for a first-time contributor without the label, the comment says the agent did not run. [`docs/troubleshooting.md`](troubleshooting.md) explains each line of the job log, and [`docs/required-check.md`](required-check.md) makes the check required.
 
 ## Codex
 
@@ -33,7 +33,7 @@ Copy [`recipes/github-codex.yml`](../recipes/github-codex.yml) to `.github/workf
 
 The recipe installs Codex 0.164.0-alpha.11.1. Codex 0.167.0 is recorded too. Costroid reads Codex's undocumented rollout file by its shape, not by its version: a version without a recording runs, reads per request when its file has the shape the reader knows, and the run names the version.
 
-As with Claude Code, each push runs the agent again under a budget of its own.
+As with Claude Code, each push runs the agent again under a cap of its own.
 
 Then open a test pull request.
 
@@ -235,7 +235,7 @@ Set the variables `COSTROID_INGEST_URL` and `COSTROID_INGEST_AUDIENCE`. The `ing
 | Content flags off                                                           | Prompts, responses, tool input and API bodies stay out of telemetry                 |
 | An agent outside `costroid run` sets the six join attributes               | The agent's own telemetry names the pull request, as under `costroid run`           |
 | The prompt is a literal in the recipe                                       | No comment, title or description reaches the agent, Costroid's own comment included |
-| No agent on a fork's pull request; a label before a first contributor's run | A stranger's pull request cannot spend your budget                                  |
+| No agent on a fork's pull request; a label before a first-time contributor's run | A stranger's pull request cannot spend your budget                                  |
 | GitLab's note token in `costroid:report` alone                              | The job that reads the pull request's content can never write to it                 |
 | `costroid:report` holds no code, no provider key and no id token            | The job with write access runs nothing the pull request wrote                       |
 | A job that calls the report workflow needs the agent's job, tests `always()`, grants `checks: write`, `contents: read` and `pull-requests: write` and nothing else, passes no secret and no input the workflow does not take, and is pinned to the commit and release of Costroid's action | The call starts, posts when the agent failed, and runs the release that kept the rows |
