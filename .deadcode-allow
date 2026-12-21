@@ -12,3 +12,10 @@
 2026-12-01 internal/policy.WidenPackTimeForTests only a test binary's TestMain calls it; a program that did would run customer packs past the 2 seconds
 2026-12-15 internal/prices.ReadShard only a test reads a shard without its manifest; a program reads one through prices.Open, which checks its SHA-256 first
 2026-12-15 internal/prices.readAll only ReadShard calls it, and only a test calls ReadShard
+2026-12-21 internal/infra/estimate.Reprice the check calls it when a pull request's report states the savings opportunities of its resources
+2026-12-21 internal/infra/estimate.Repriced.compare only Reprice calls it
+2026-12-21 internal/infra/estimate.settingValue only Reprice calls it
+2026-12-21 internal/infra/estimate.holds only Reprice calls it
+2026-12-21 internal/infra/estimate.unpriced only Reprice calls it
+2026-12-21 internal/infra/estimate.missed only Reprice calls it
+2026-12-21 internal/infra/estimate.listed only Reprice calls it

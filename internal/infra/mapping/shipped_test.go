@@ -80,6 +80,12 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 					if _, err := m.Unpriced(in); err != nil {
 						t.Fatal(err)
 					}
+					for remedy := range m.Remedies {
+						ran++
+						if _, why, err := m.RemedyValue(remedy, in); err != nil || strings.Contains(why, "cost limit") {
+							t.Errorf("%s %s: %s, %v", resource.Address, remedy, why, err)
+						}
+					}
 				}
 			}
 		}

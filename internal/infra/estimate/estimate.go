@@ -158,8 +158,7 @@ var providers = map[string]string{"hashicorp/aws": "aws", "hashicorp/azurerm": "
 
 // Run prices every resource of the plan.
 func Run(o Options) (*Result, error) {
-	start := time.Date(o.At.UTC().Year(), o.At.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
-	end := start.AddDate(0, 1, 0)
+	start, end := monthOf(o.At)
 	r := &Result{
 		Start: start, End: end, Hours: int(end.Sub(start) / time.Hour), Partial: o.Plan.Partial,
 		BundleID: o.Bundle.Manifest.BundleID, ManifestSHA256: o.Bundle.ManifestSHA256,
@@ -192,6 +191,12 @@ func Run(o Options) (*Result, error) {
 		}
 	}
 	return r, nil
+}
+
+// monthOf answers the UTC month a moment is in, its end exclusive.
+func monthOf(at time.Time) (start, end time.Time) {
+	start = time.Date(at.UTC().Year(), at.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
+	return start, start.AddDate(0, 1, 0)
 }
 
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {

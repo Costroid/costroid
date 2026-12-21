@@ -70,6 +70,35 @@ func TestAnAttributeIsKnownUnknownOrNull(t *testing.T) {
 	}
 }
 
+// TestWithSetsOneAttributeAndLeavesTheObjectAsItWas: the text is known and
+// not sensitive, whatever the plan said of the attribute, and every other
+// attribute reads as before.
+func TestWithSetsOneAttributeAndLeavesTheObjectAsItWas(t *testing.T) {
+	p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "aws_db_instance.a", "mode": "managed", "type": "aws_db_instance",
+"provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {"engine": "postgres", "size": 20},
+"after_unknown": {"version": true}, "after_sensitive": {"engine": true, "size": true}}}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	object := p.Resources[0].After
+	read := func(o Object, path string) Value {
+		value, err := o.Get(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return value
+	}
+	changed := object.With("version", "14").With("engine", "mysql")
+	for path, want := range map[string]Value{"version": {Raw: "14"}, "engine": {Raw: "mysql"}, "size": read(object, "size")} {
+		if got := read(changed, path); got != want {
+			t.Errorf("%s: %+v, want %+v", path, got, want)
+		}
+	}
+	if version, engine := read(object, "version"), read(object, "engine"); version.State != Unknown || engine.Raw != "postgres" || !engine.Sensitive {
+		t.Errorf("the object changed: %+v, %+v", version, engine)
+	}
+}
+
 func TestAPlanOfAnotherFormatOrShapeIsRefused(t *testing.T) {
 	for text, want := range map[string]string{
 		`{"format_version":"2.0","resource_changes":[]}`: `the plan's format_version is "2.0", and this release reads 1.x`,
