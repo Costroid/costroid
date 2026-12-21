@@ -1,0 +1,117 @@
+# The types of Azure with no charge of their own, each group with the page
+# that says so. part_of names the resource that pays for a type, and unless
+# the attributes that turn a charge on.
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+provider_version: 5.16.0
+groups:
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+      retrieved: 2026-12-21
+      for: resource groups, policies and locks, the resources the module creates, cost nothing
+      quote: "Use resource groups to organize Azure resources. Use tags to organize resources. Apply policies to enforce standards in your Azure environments. Use resource locks to protect critical Azure resources from accidental deletion. [...] You'll be working with resources that have no cost associated with them"
+    types:
+      - azurerm_management_lock
+      - azurerm_resource_group
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-signalr/signalr-howto-azure-policy.md
+      retrieved: 2026-12-21
+      for: Azure Policy is free
+      quote: "There are no charges for using Azure Policy."
+    types:
+      - azurerm_management_group_policy_assignment
+      - azurerm_management_group_policy_exemption
+      - azurerm_management_group_policy_set_definition
+      - azurerm_policy_definition
+      - azurerm_policy_set_definition
+      - azurerm_resource_group_policy_assignment
+      - azurerm_resource_group_policy_exemption
+      - azurerm_resource_policy_assignment
+      - azurerm_resource_policy_exemption
+      - azurerm_subscription_policy_assignment
+      - azurerm_subscription_policy_exemption
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+      retrieved: 2026-12-21
+      for: a virtual network is free, with the subnets, security groups and route tables the page describes as parts of it
+      quote: "There's no charge for using Azure Virtual Network. It's free of cost. Standard charges apply for resources, such as VMs and other products."
+    types:
+      - azurerm_application_security_group
+      - azurerm_network_security_group
+      - azurerm_network_security_rule
+      - azurerm_route
+      - azurerm_route_table
+      - azurerm_subnet
+      - azurerm_subnet_nat_gateway_association
+      - azurerm_subnet_network_security_group_association
+      - azurerm_subnet_route_table_association
+      - azurerm_virtual_network
+      - azurerm_virtual_network_dns_servers
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-cost-optimization.md
+      retrieved: 2026-12-21
+      for: the table of what a virtual network costs charges for a network interface only when it has accelerated connections or is mirrored
+      quote: "Accelerated Connections | Enhanced connection performance for network-intensive workloads | Hourly rate per network interface (NIC) (varies by SKU); Virtual Network TAP | Traffic mirroring for monitoring | Priced per network interface (NIC) per hour"
+    unless: [auxiliary_sku]
+    types:
+      - azurerm_network_interface
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-cost-optimization.md
+      retrieved: 2026-12-21
+      for: the table lists no charge for what a network interface is a member of
+      quote: "Accelerated Connections | Enhanced connection performance for network-intensive workloads | Hourly rate per network interface (NIC) (varies by SKU); Virtual Network TAP | Traffic mirroring for monitoring | Priced per network interface (NIC) per hour"
+    types:
+      - azurerm_network_interface_application_gateway_backend_address_pool_association
+      - azurerm_network_interface_application_security_group_association
+      - azurerm_network_interface_backend_address_pool_association
+      - azurerm_network_interface_nat_rule_association
+      - azurerm_network_interface_security_group_association
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/role-based-access-control/includes/license-free.md
+      retrieved: 2026-12-21
+      for: the licence line of the page on Azure role-based access control
+      quote: "Using this feature is free and included in your Azure subscription."
+    types:
+      - azurerm_role_assignment
+      - azurerm_role_definition
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/main/docs/identity/managed-identities-azure-resources/overview.md
+      retrieved: 2026-12-21
+      for: a managed identity is free
+      quote: "Managed identities can be used at no extra cost."
+    types:
+      - azurerm_federated_identity_credential
+      - azurerm_user_assigned_identity
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/load-balancer/
+      retrieved: 2026-12-16
+      for: a load balancer is charged by its rules, its backend pools and probes cost nothing, and inbound NAT rules are free
+      quote: "First 5 rules | $-/hour | $-/hour; Additional rules | $-/rule/hour | $-/rule/hour; Inbound NAT rules | Free | Free"
+    part_of: azurerm_lb
+    types:
+      - azurerm_lb_backend_address_pool
+      - azurerm_lb_backend_address_pool_address
+      - azurerm_lb_nat_pool
+      - azurerm_lb_nat_rule
+      - azurerm_lb_outbound_rule
+      - azurerm_lb_probe
+      - azurerm_lb_rule
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/storage-blobs-introduction.md
+      retrieved: 2026-12-21
+      for: a container and its blobs are part of the storage account, whose usage states what they hold
+      quote: "A container organizes a set of blobs, similar to a directory in a file system. A storage account can include an unlimited number of containers, and a container can store an unlimited number of blobs."
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_blob
+      - azurerm_storage_container
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md
+      retrieved: 2026-12-21
+      for: a SQL server holds the databases and pools, which are what is charged
+      quote: "In Azure SQL Database, a server is a logical construct that acts as a central administrative point for a collection of databases."
+    part_of: azurerm_mssql_database
+    types:
+      - azurerm_mssql_firewall_rule
+      - azurerm_mssql_server
+      - azurerm_mssql_virtual_network_rule

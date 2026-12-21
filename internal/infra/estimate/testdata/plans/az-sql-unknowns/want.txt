@@ -15,8 +15,8 @@ azurerm_mssql_database.premium_series
   left out hardware not priced: Only standard-series (Gen5) hardware is priced yet. Other hardware, as premium-series or DC-series, has products of its own.
   left out hyperscale backup: Hyperscale backups are billed by a method of their own, which is not read yet.
 azurerm_mssql_server.main
-  unsupported: no mapping prices azurerm_mssql_server of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
 azurerm_resource_group.later
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -2,7 +2,7 @@ month 2026-12, 744 hours; before 0, after 676.4076
 azurerm_monitor_autoscale_setting.scaled
   unsupported: no mapping prices azurerm_monitor_autoscale_setting of hashicorp/azurerm yet
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_service_plan.consumption
   unsupported: internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; consumption plan: A Consumption or Flex Consumption plan bills the executions of its function apps and the memory they use, which depend on their load. It is not priced yet; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
@@ -47,4 +47,4 @@ azurerm_service_plan.unstated
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_virtual_network.seed
-  unsupported: no mapping prices azurerm_virtual_network of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

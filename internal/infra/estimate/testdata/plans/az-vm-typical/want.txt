@@ -17,7 +17,7 @@ azurerm_linux_virtual_machine.rhel_byos
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_virtual_machine.legacy
   after compute: 744 Hours x 0.12896 USD = 95.94624 USD, 79033511-8156-4799-8715-3b36edcc6d72/DZH195084AA5/62C5/B2s/Consumption/0 in westeurope, complete
   after os disk: 1 Months x 2.448 USD = 2.448 USD, 157aae33-688c-43d9-83fb-e577493318b1/DZHF7231A816/4FD5/S4 LRS Disk/Consumption/0 in westeurope, complete
