@@ -2,6 +2,7 @@ package opencode
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -444,4 +445,29 @@ func TestOpenCodeTailSettlesEachStep(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+// TestOpenCodeCountsAStepPrintedAgainOnce holds one step to one request. Two
+// requests of one id would write two rows of one row id, which a report adds
+// up and a ledger counts once.
+func TestOpenCodeCountsAStepPrintedAgainOnce(t *testing.T) {
+	isolate(t)
+	const step = `{"type":"step_finish","sessionID":"ses_a","part":{"id":"prt_b","tokens":{"input":%d,"output":1,"reasoning":0,"cache":{"read":0,"write":0}},"cost":0.000006}}`
+	s := session(t, "opencode", "run", "-m", recordedModel, "work")
+	feed(t, s, fmt.Sprintf(step+"\n"+step, 1, 1))
+	report, err := s.Finish()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Requests) != 1 || report.AgentStated == nil || report.AgentStated.Quantity != "0.000006" {
+		t.Errorf("%d requests, stated %+v: want the step once", len(report.Requests), report.AgentStated)
+	}
+	if !slices.Contains(report.Warnings, "OpenCode printed 1 step again, and each step counts once") {
+		t.Errorf("the warnings %q do not name the repeat", report.Warnings)
+	}
+	s = session(t, "opencode", "run", "-m", recordedModel, "work")
+	feed(t, s, fmt.Sprintf(step+"\n"+step, 1, 2))
+	if _, err := s.Finish(); err == nil {
+		t.Error("two counts of one step were read")
+	}
 }

@@ -269,7 +269,9 @@ type Session struct {
 	unstated int
 	// mismatched counts the steps whose total is not the sum of their parts.
 	mismatched int
-	tasks      int
+	// repeated counts the step_finish lines that print an earlier step again.
+	repeated int
+	tasks    int
 	// messages are the messages whose steps started in this run. A resumed
 	// session can print a tool part of an earlier message again.
 	messages   []string
@@ -371,6 +373,17 @@ func (s *Session) readStep(raw json.RawMessage, end time.Time) {
 	request, err := s.request(finished, end)
 	if err != nil {
 		s.unreadStep = fmt.Errorf("opencode: step_finish %d: %w", len(s.steps)+1, err)
+		return
+	}
+	// Two rows of one id would count one request twice.
+	earlier := slices.IndexFunc(s.steps, func(step adapter.Request) bool { return step.ID == request.ID })
+	switch {
+	case earlier < 0:
+	case s.steps[earlier].Tokens == request.Tokens:
+		s.repeated++
+		return
+	default:
+		s.unreadStep = fmt.Errorf("opencode: step_finish %d repeats the id of step %d with other token counts", len(s.steps)+1, earlier+1)
 		return
 	}
 	if cost, err := decimal.ParseNumber(string(finished.Cost)); err == nil && cost.Sign() >= 0 {
@@ -543,6 +556,9 @@ func (s *Session) notes() []string {
 	}
 	if s.unstated > 0 {
 		notes = append(notes, fmt.Sprintf("OpenCode stated no cost as a number for %s, so its own figure for the run is not stated", counted(s.unstated, "step")))
+	}
+	if s.repeated > 0 {
+		notes = append(notes, fmt.Sprintf("OpenCode printed %s again, and each step counts once", counted(s.repeated, "step")))
 	}
 	if s.mismatched > 0 {
 		notes = append(notes, fmt.Sprintf("the total of %s is not the sum of its input, cache, output and reasoning tokens; the rows hold the parts", counted(s.mismatched, "step")))
