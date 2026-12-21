@@ -728,8 +728,6 @@ func starting(values []string, start string, anyCase bool) []string {
 // maxScale is the digits after the point an amount of the row contract holds.
 const maxScale = 12
 
-// built is the command that builds a group's prices, after a refusal that
-// says the bundle does not hold them.
 // noShard says why a part has no shard to be priced from: the build set its
 // prices aside for want of a key, as the bundle's manifest says, or the
 // bundle was not built for them, with the command that builds them.
@@ -748,6 +746,8 @@ func waitsForKey(bundle *prices.Bundle, provider, service, region string) bool {
 	})
 }
 
+// built is the command that builds a group's prices, after a refusal that
+// says the bundle does not hold them.
 func built(provider, service, region string) string {
 	return fmt.Sprintf(": build them with costroid prices build --provider %s --service %s --region %s", provider, service, region)
 }
