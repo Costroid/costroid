@@ -11,7 +11,8 @@
 //
 // attr, usage and location take a literal path or key, and each becomes a
 // function of the kind the provider's schema or the file declares: text, a
-// whole number, true or false, or a list. A mapping that uses a value as
+// whole number, true or false, or a list. A path may end in a map's key, as
+// metadata[0].annotations["run.googleapis.com/minScale"], and reads a text. A mapping that uses a value as
 // another kind fails the load, before any plan is read.
 //
 // Three helpers lower a priced part's quality, and nothing else does.
@@ -37,8 +38,11 @@
 // resource's place among the plan's resources of its type in its region,
 // counted from 1 in address order, for a price the first few share, and
 // numbers(text, separator) the whole numbers among a text's words, as the
-// vCPUs and MiB of n2-custom-4-20480. region() is the resource's region, location(path) the place
-// a zone attribute is priced in, which reads the zone through attr, and
+// vCPUs and MiB of n2-custom-4-20480. quantities(path, default, unit) adds up
+// what a list of containers asks for at a path, as Kubernetes writes it, in
+// thousandths or in Ki, with the default for one that asks for nothing.
+// region() is the resource's region, location(path) the place a zone
+// attribute is priced in, which reads the zone through attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
 // location_of_subnets_via(path, type, subnet path, ...) reads the subnets
 // of the resource of that type the path refers to, as a database's subnet
@@ -87,6 +91,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math/big"
 	"path"
 	"reflect"
 	"regexp"
@@ -808,6 +813,12 @@ const (
 	// vCPUs and memory a name states with it, at a fraction of the cost of
 	// splitting and testing the words itself.
 	numbersFunction = "numbers"
+	// quantities(path, default, unit) adds up the Kubernetes quantities that
+	// containers[].resources[0].limits.cpu holds, as the 1000m and 0.5 of
+	// two containers, in whole units of "m", a thousandth, or "Ki", 1,024
+	// bytes.
+	quantitiesFunction = "quantities"
+	quantitiesSum      = "quantities_sum"
 	// month_hours_from(t) is the hours of the month priced at or after t:
 	// all of them for a t before the month, none for one after it, and a
 	// partial hour as a whole one, as AWS bills it.
@@ -834,6 +845,7 @@ const (
 	// prices hold a Local Zone of the region, and the place a zone is
 	// priced in.
 	zoneKnown    = "location_zone_known"
+	laterPath    = "known_later_path"
 	localZones   = "location_local_zones"
 	zoneLocation = "location_of_zone"
 	// location_of_subnets and its steps: whether the plan knows the zone of
@@ -866,6 +878,9 @@ const (
 	valuesList     = "values_list"
 	// known(path) says whether the plan knows an attribute.
 	knownFunction = "known"
+	// known_later(path) says whether the configuration gives an attribute a
+	// value that only the apply tells.
+	knownLaterFunction = "known_later"
 	// configured(path) says whether the configuration sets an attribute.
 	configuredFunction = "configured"
 	configuredSet      = "configured_set"
@@ -954,7 +969,9 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(refAttrFunction, 3, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(refAttrFunction, 4, refAttrMacro(schema, paths)),
 			cel.GlobalMacro(valuesFunction, 1, valuesMacro(paths)),
-			cel.GlobalMacro(knownFunction, 1, knownMacro(paths)),
+			cel.GlobalMacro(quantitiesFunction, 3, quantitiesMacro(paths)),
+			cel.GlobalMacro(knownFunction, 1, knownMacro(paths, knownFunction, zoneKnown)),
+			cel.GlobalMacro(knownLaterFunction, 1, knownMacro(paths, knownLaterFunction, laterPath)),
 			cel.GlobalMacro(configuredFunction, 1, configuredMacro(paths)),
 			cel.GlobalMacro(refStateFunction, 3, refStateMacro(schema, paths)),
 			cel.GlobalMacro(refCountFunction, 2, refCountMacro(schema, paths)),
@@ -1020,6 +1037,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("usage_text_key_fallback_reason", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.StringType, cel.LateFunctionBinding())),
 		cel.Function(zoneKnown,
 			cel.Overload("location_zone_known_path", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
+		cel.Function(laterPath,
+			cel.Overload("known_later_text_path", []*cel.Type{cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(localZones,
 			cel.Overload("location_local_zones", nil, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(zoneLocation,
@@ -1032,6 +1051,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("month_days", nil, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(rankFunction,
 			cel.Overload("rank_in_region", nil, cel.IntType, cel.LateFunctionBinding())),
+		cel.Function(quantitiesSum,
+			cel.Overload("quantities_sum_path_default_unit", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.IntType, cel.LateFunctionBinding())),
 		cel.Function(numbersFunction,
 			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
 		cel.Function(referrerText,
@@ -1070,9 +1091,14 @@ func attrMacro(paths map[string]string) cel.MacroFactory {
 		if err != nil {
 			return nil, err
 		}
-		kind, ok := paths[indexes.ReplaceAllString(path, "[]")]
-		if !ok {
+		whole, _, inMap := strings.Cut(path, `["`)
+		kind, ok := paths[indexes.ReplaceAllString(whole, "[]")]
+		if !ok || inMap && kind != "map" {
 			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no attribute "+path)
+		}
+		if inMap {
+			// The value of a map's key reads as a text.
+			kind = "string"
 		}
 		f, readable := attrKinds[kind]
 		if !readable {
@@ -1522,18 +1548,47 @@ func valuesMacro(paths map[string]string) cel.MacroFactory {
 	}
 }
 
-// knownMacro turns known(path) into whether the plan knows the attribute,
-// which lowers no quality.
-func knownMacro(paths map[string]string) cel.MacroFactory {
+// quantitiesMacro checks that the path of quantities(path, default, unit)
+// reads a key of a map in a list of blocks, that the default is a quantity
+// and that the unit is m or Ki.
+func quantitiesMacro(paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		path, err := literal(eh, knownFunction, args)
+		var texts [3]string
+		for i := range args {
+			text, err := literal(eh, quantitiesFunction, args[i:])
+			if err != nil {
+				return nil, err
+			}
+			texts[i] = text
+		}
+		path, fallback, unit := texts[0], texts[1], texts[2]
+		in, _, _ := cutLast(path, ".")
+		if list, _, inList := strings.Cut(in, "[]."); !inList || strings.Contains(list, "[]") || paths[indexes.ReplaceAllString(in, "[]")] != "map" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no map in one list of blocks at "+in)
+		}
+		if !containerQuantity.MatchString(fallback) {
+			return nil, eh.NewError(args[1].ID(), fallback+" is not a quantity such as 500m or 512Mi")
+		}
+		if unit != "m" && unit != "Ki" {
+			return nil, eh.NewError(args[2].ID(), quantitiesFunction+" adds up in m or Ki, not "+unit)
+		}
+		return eh.NewCall(quantitiesSum, args...), nil
+	}
+}
+
+// knownMacro turns known(path) and known_later(path) into the function that
+// answers it, which lowers no quality.
+func knownMacro(paths map[string]string, function, answers string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		path, err := literal(eh, function, args)
 		if err != nil {
 			return nil, err
 		}
-		if _, ok := paths[indexes.ReplaceAllString(path, "[]")]; !ok {
+		whole, _, inMap := strings.Cut(path, `["`)
+		if kind, ok := paths[indexes.ReplaceAllString(whole, "[]")]; !ok || inMap && kind != "map" {
 			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no attribute "+path)
 		}
-		return eh.NewCall(zoneKnown, args...), nil
+		return eh.NewCall(answers, args...), nil
 	}
 }
 
@@ -1765,6 +1820,10 @@ type Input struct {
 	// Configured says whether the resource's configuration sets a top-level
 	// attribute, which configured() answers.
 	Configured func(name string) bool
+	// Refers says whether the configuration gives the attribute at path a
+	// value of another resource, or one passed in, rather than write it out
+	// or leave it to the provider.
+	Refers func(path string) bool
 	// RefConfigured says whether the configuration of the resource of the
 	// type that the attribute at path refers to sets a top-level attribute.
 	RefConfigured func(path, resourceType, name string) bool
@@ -1882,9 +1941,10 @@ func (e *evaluation) variables() (cel.FunctionActivation, error) {
 
 func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 	functions := map[string]cel.LateBoundFunction{
-		usageNumber: e.usage,
-		usageText:   e.usage,
-		valuesList:  e.values,
+		usageNumber:   e.usage,
+		usageText:     e.usage,
+		valuesList:    e.values,
+		quantitiesSum: e.quantities,
 		usageStated: func(_ string, args ...ref.Val) ref.Val {
 			_, stated := e.in.Usage(string(args[0].(types.String)))
 			return types.Bool(stated)
@@ -1895,6 +1955,12 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
 			value, err := e.get(string(args[0].(types.String)))
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
+		},
+		laterPath: func(_ string, args ...ref.Val) ref.Val {
+			path := string(args[0].(types.String))
+			value, err := e.get(path)
+			attribute, _, _ := strings.Cut(path, `["`)
+			return types.Bool(err == nil && value.State == plan.Unknown && e.refers(attribute))
 		},
 		localZones: func(string, ...ref.Val) ref.Val {
 			return types.Bool(e.in.HasLocalZone != nil && e.in.HasLocalZone(e.in.Region))
@@ -2102,6 +2168,67 @@ func (e *evaluation) values(_ string, args ...ref.Val) ref.Val {
 	return types.NewRefValList(types.DefaultTypeAdapter, list)
 }
 
+// quantities adds up what the blocks of a list hold in a map of quantities.
+// A block without the key, or whose map the provider fills in, counts at the
+// default. A list the plan does not know fails the part, and so does a value
+// it does not know that the configuration gives.
+func (e *evaluation) quantities(_ string, args ...ref.Val) ref.Val {
+	path, fallback, unit := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
+	list, inner, _ := strings.Cut(path, "[].")
+	blocks, err := e.get(list)
+	if err != nil {
+		e.failed = err.Error()
+		return errStop
+	}
+	if blocks.State == plan.Unknown {
+		e.failed = list + " is not known until apply, and the mapping gives no default"
+		return errStop
+	}
+	e.sensitive = e.sensitive || blocks.Sensitive
+	all, _ := blocks.Raw.([]any)
+	texts := make([]string, len(all))
+	for n := range all {
+		at := fmt.Sprintf("%s[%d].%s", list, n, inner)
+		value, err := e.get(at)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		texts[n] = fallback
+		if value.State == plan.Known {
+			texts[n] = fmt.Sprint(value.Raw)
+			continue
+		}
+		// Terraform marks a map the provider fills in and one with a value
+		// not known yet alike: the configuration tells them apart.
+		if in, _, _ := cutLast(at, "."); value.State == plan.Unknown && e.refers(in) {
+			e.failed = at + " is not known until apply, and the mapping gives no default"
+			return errStop
+		}
+	}
+	sum, err := addQuantities(texts, unit)
+	if err != nil {
+		e.failed = err.Error()
+		return errStop
+	}
+	return types.Int(sum)
+}
+
+// refers says whether the configuration gives the attribute at path a value
+// that refers to something else.
+func (e *evaluation) refers(path string) bool {
+	return e.in.Refers != nil && e.in.Refers(path)
+}
+
+// cutLast cuts a text around the last separator in it.
+func cutLast(text, separator string) (before, after string, found bool) {
+	at := strings.LastIndex(text, separator)
+	if at < 0 {
+		return text, "", false
+	}
+	return text[:at], text[at+len(separator):], true
+}
+
 func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	path := string(args[0].(types.String))
 	value, err := e.get(path)
@@ -2111,6 +2238,8 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	}
 	e.sensitive = e.sensitive || value.Sensitive
 	switch {
+	case value.State == plan.Known && strings.HasSuffix(path, `"]`):
+		return types.String(fmt.Sprint(value.Raw))
 	case value.State == plan.Known:
 		return native(value.Raw)
 	case len(args) == 1 && value.State == plan.Unknown:
@@ -2318,6 +2447,41 @@ func numbers(text, separator ref.Val) ref.Val {
 		found = append(found, n)
 	}
 	return types.DefaultTypeAdapter.NativeToValue(found)
+}
+
+// containerQuantity is a Kubernetes quantity as a container's limits write
+// it.
+var containerQuantity = regexp.MustCompile(`^([0-9]{1,12}(?:\.[0-9]{1,9})?)(m|k|M|G|T|Ki|Mi|Gi|Ti)?$`)
+
+// quantityUnits are the units of a quantity, each as a fraction of one.
+var quantityUnits = map[string]*big.Rat{
+	"": big.NewRat(1, 1), "m": big.NewRat(1, 1000),
+	"k": big.NewRat(1e3, 1), "M": big.NewRat(1e6, 1), "G": big.NewRat(1e9, 1), "T": big.NewRat(1e12, 1),
+	"Ki": big.NewRat(1<<10, 1), "Mi": big.NewRat(1<<20, 1), "Gi": big.NewRat(1<<30, 1), "Ti": big.NewRat(1<<40, 1),
+}
+
+// addQuantities adds up Kubernetes quantities in whole units, a part of one
+// counted as one. A text that is none is an error, so nothing is priced on
+// it.
+func addQuantities(texts []string, unit string) (int64, error) {
+	sum := new(big.Rat)
+	for _, text := range texts {
+		parts := containerQuantity.FindStringSubmatch(text)
+		if parts == nil {
+			return 0, fmt.Errorf("%q is not a quantity such as 500m or 512Mi", text)
+		}
+		n, _ := new(big.Rat).SetString(parts[1])
+		sum.Add(sum, n.Mul(n, quantityUnits[parts[2]]))
+	}
+	sum.Quo(sum, quantityUnits[unit])
+	whole, rest := new(big.Int).QuoRem(sum.Num(), sum.Denom(), new(big.Int))
+	if rest.Sign() > 0 {
+		whole.Add(whole, big.NewInt(1))
+	}
+	if !whole.IsInt64() {
+		return 0, errors.New("the quantities add up to more than the estimate counts")
+	}
+	return whole.Int64(), nil
 }
 
 // MonthHoursFrom is the hours of the UTC month at holds that fall at or

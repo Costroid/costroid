@@ -11,7 +11,7 @@ import (
 )
 
 const testSchema = `{"provider": "registry.terraform.io/example/cloud", "version": "1.0.0", "types": {"example_disk": {"schema_version": 0, "paths": {
-"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "block[].subnet": "string", "zone": "string", "pool": "string"}},
+"size": "number", "kind": "string", "iops": "number", "tags": "map", "block": "list", "block[].size": "number", "block[].subnet": "string", "block[].limits": "map", "zone": "string", "pool": "string"}},
 "example_pool": {"schema_version": 0, "paths": {"tier": "string", "width": "number", "size": "number", "subnets": "list", "network": "string",
 "fast": "bool", "zones": "list", "mode": "list", "mode[].kind": "string", "disks": "list"}},
 "example_network": {"schema_version": 0, "paths": {"subnets": "list"}}}}`

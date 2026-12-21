@@ -1,0 +1,189 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_run_v2_service
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/cloud-run
+    retrieved: 2026-12-21
+    for: the description of the SKUs of request-based billing, one for each price tier, and of instance-based billing, one for each region
+    quote: 'Cloud Run "Services CPU (Request-based billing)", "Services CPU Tier 2 (Request-based billing)", "Services Memory (Request-based billing)", "Services Min Instance CPU (Request-based billing)", "Services Min Instance Memory Tier 2 (Request-based billing)", "Services CPU (Instance-based billing) in europe-west3", "Services Memory (Instance-based billing) in europe-west3", "Requests"'
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-21
+    for: request-based billing charges an instance while it handles requests, and a minimum instance at an idle rate the rest of the time
+    quote: "1 idle min instance refers to idle billable time for instances kept warm using minimum instances. Idle instances that are not minimum instances are not charged."
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-21
+    for: instance-based billing charges an instance for as long as it runs
+    quote: "When you opt-into having Instance-based billing, you are billed for the entire lifetime any Cloud Run container instances: from the time the container is started to when it is terminated, with a minimum of 1 minute."
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-21
+    for: the regions of each price tier, in the table tiers, and the free tier, which is a discount on the account's bill and no price of its own
+    quote: "Subject to Tier 1 pricing africa-south1 (Johannesburg) [...] Subject to Tier 2 pricing asia-east2 (Hong Kong) [...] The free tier is applied as a spending based discount using Tier 1 pricing."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/run/v2/k8s.min.proto
+    retrieved: 2026-12-21
+    for: a service bills by request when its container has no resources block, and by instance when it has one that does not set cpu_idle to true
+    quote: "Determines whether CPU is only allocated during requests (true by default). However, if ResourceRequirements is set, the caller must explicitly set this field to true to preserve the default behavior."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/cloud_run_v2_service.html.markdown
+    retrieved: 2026-12-21
+    for: the minimum of the service, the minimum of a revision, and the instances of a service scaled by hand
+    quote: "Minimum number of instances for the service, to be divided among all revisions receiving traffic. [...] Total instance count for the service in manual scaling mode."
+  - url: https://raw.githubusercontent.com/GoogleCloudPlatform/magic-modules/main/mmv1/products/firebaseapphosting/Build.yaml
+    retrieved: 2026-12-21
+    for: what Cloud Run gives a container that states no limit
+    quote: "By default, cpu defaults to the Cloud Run's default of 1.0. [...] By default, memory defaults to the Cloud Run's default where each instance is allocated 512 MiB of memory."
+location: attr("location").lowerAscii()
+by_use: '!kept_later'
+usage:
+  instance_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the instances are billed for, added up over all of them. With request-based billing, the time they handle requests. With instance-based billing, the time they run, the minimum instances included.
+  requests:
+    kind: number
+    unit: requests
+    description: The requests a month that reach the service, for request-based billing.
+tables:
+  tiers:
+    description: The price tier of each region. Google's names for the request-based prices end in Tier 2 for a region of that tier, and name no tier for one of Tier 1.
+    values:
+      africa-south1: "Tier 1"
+      asia-east1: "Tier 1"
+      asia-east2: "Tier 2"
+      asia-northeast1: "Tier 1"
+      asia-northeast2: "Tier 1"
+      asia-northeast3: "Tier 2"
+      asia-south1: "Tier 1"
+      asia-south2: "Tier 2"
+      asia-southeast1: "Tier 2"
+      asia-southeast2: "Tier 2"
+      asia-southeast3: "Tier 1"
+      asia-southeast4: "Tier 1"
+      australia-southeast1: "Tier 2"
+      australia-southeast2: "Tier 2"
+      europe-central2: "Tier 2"
+      europe-north1: "Tier 1"
+      europe-north2: "Tier 1"
+      europe-southwest1: "Tier 1"
+      europe-west1: "Tier 1"
+      europe-west10: "Tier 2"
+      europe-west12: "Tier 2"
+      europe-west2: "Tier 2"
+      europe-west3: "Tier 2"
+      europe-west4: "Tier 1"
+      europe-west6: "Tier 2"
+      europe-west8: "Tier 1"
+      europe-west9: "Tier 1"
+      me-central1: "Tier 2"
+      me-central2: "Tier 2"
+      me-west1: "Tier 1"
+      northamerica-northeast1: "Tier 2"
+      northamerica-northeast2: "Tier 2"
+      northamerica-south1: "Tier 1"
+      southamerica-east1: "Tier 2"
+      southamerica-west1: "Tier 2"
+      us-central1: "Tier 1"
+      us-east1: "Tier 1"
+      us-east4: "Tier 1"
+      us-east5: "Tier 1"
+      us-south1: "Tier 1"
+      us-west1: "Tier 1"
+      us-west2: "Tier 2"
+      us-west3: "Tier 2"
+      us-west4: "Tier 2"
+      us-west8: "Tier 1"
+let:
+  region: 'attr("location").lowerAscii()'
+  priced: 'region in table("tiers")'
+  tier: 'table("tiers")[region] == "Tier 2" ? " Tier 2" : ""'
+  by_request: '!known("template[0].containers[0].resources") || attr("template[0].containers[0].resources", []).size() == 0 || attr("template[0].containers[0].resources[0].cpu_idle", false)'
+  manual: 'known("scaling") && attr("scaling[0].scaling_mode", "AUTOMATIC") == "MANUAL"'
+  by_hand: 'known("scaling") ? attr("scaling[0].manual_instance_count", 0) : 0'
+  service_least: 'known("scaling") ? attr("scaling[0].min_instance_count", 0) : 0'
+  revision_least: 'known("template[0].scaling") ? attr("template[0].scaling[0].min_instance_count", 0) : 0'
+  # The instances that always run: those of a service scaled by hand, or the larger of the two minimums.
+  least_instances: 'manual ? by_hand : service_least > revision_least ? service_least : revision_least'
+  kept_later: 'manual ? known_later("scaling[0].manual_instance_count") : known_later("scaling[0].min_instance_count") || known_later("template[0].scaling[0].min_instance_count")'
+  least_seconds: 'month_hours() * 3600 * least_instances'
+  used_seconds: 'usage("instance_seconds")'
+  # Billed by request, the time a kept instance is busy is charged as use, and the rest as idle.
+  least_billed: 'by_request && usage_stated("instance_seconds") ? (used_seconds < least_seconds ? least_seconds - used_seconds : 0) : least_seconds'
+  # Billed by instance, the time stated counts the kept instances too, which are priced already.
+  used_billed: 'by_request ? used_seconds : used_seconds > least_seconds ? used_seconds - least_seconds : 0'
+  # In thousandths of a vCPU.
+  cpu: 'quantities("template[0].containers[].resources[0].limits.cpu", "1", "m")'
+  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  memory: 'quantities("template[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
+not_priced:
+  - name: several regions
+    when: '!(attr("multi_region_settings", []).size() == 0)'
+    reason: A service of several regions runs in each at that region's prices. It is not priced yet.
+  - name: kept instances
+    when: kept_later
+    reason: The number of instances kept running is not known until apply, so their price is not in the estimate.
+  - name: region
+    when: 'attr("multi_region_settings", []).size() == 0 && !(region in table("tiers"))'
+    reason: The pricing page read names no price tier for this region, so nothing is priced.
+  - name: gpu
+    when: 'attr("template[0].containers", []).exists(c, has(c.resources) && c.resources.size() > 0 && has(c.resources[0].limits) && c.resources[0].limits != null && "nvidia.com/gpu" in c.resources[0].limits)'
+    reason: The GPU is charged by the second an instance runs, and is not priced yet.
+  - name: data transfer
+    reason: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  - name: free tier
+    note: true
+    reason: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+components:
+  - name: minimum instances cpu
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'priced && least_instances > 0'
+    where:
+      description: 'by_request ? "Services Min Instance CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    times: "0.001"
+    quantity: 'least_billed * cpu'
+  - name: minimum instances memory
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'priced && least_instances > 0'
+    where:
+      description: 'by_request ? "Services Min Instance Memory" + tier + " (Request-based billing)" : "Services Memory (Instance-based billing) in " + region'
+    times: "0.001"
+    quantity: '(least_billed * memory * 125 + 131071) / 131072'
+  - name: cpu
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'priced && (by_request || !manual)'
+    where:
+      description: 'by_request ? "Services CPU" + tier + " (Request-based billing)" : "Services CPU (Instance-based billing) in " + region'
+    times: "0.001"
+    quantity: 'used_billed * cpu'
+  - name: memory
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'priced && (by_request || !manual)'
+    where:
+      description: 'by_request ? "Services Memory" + tier + " (Request-based billing)" : "Services Memory (Instance-based billing) in " + region'
+    times: "0.001"
+    quantity: '(used_billed * memory * 125 + 131071) / 131072'
+  - name: requests
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Units
+    location: '"global"'
+    when: 'priced && by_request'
+    where:
+      description: '"Requests"'
+    quantity: usage("requests")

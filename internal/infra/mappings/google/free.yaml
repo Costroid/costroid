@@ -106,3 +106,33 @@ groups:
     types:
       - google_sql_database
       - google_sql_user
+  - source:
+      url: https://cloud.google.com/run/pricing
+      retrieved: 2026-12-21
+      for: the charges are for what the instances use, and an IAM policy uses nothing
+      quote: "Cloud Run charges you only for the resources you use, rounded up to the nearest 100 millisecond."
+    part_of: google_cloud_run_service
+    types:
+      - google_cloud_run_service_iam_binding
+      - google_cloud_run_service_iam_member
+      - google_cloud_run_service_iam_policy
+  - source:
+      url: https://cloud.google.com/run/pricing
+      retrieved: 2026-12-21
+      for: the charges are for what the instances use, and an IAM policy uses nothing
+      quote: "Cloud Run charges you only for the resources you use, rounded up to the nearest 100 millisecond."
+    part_of: google_cloud_run_v2_job
+    types:
+      - google_cloud_run_v2_job_iam_binding
+      - google_cloud_run_v2_job_iam_member
+      - google_cloud_run_v2_job_iam_policy
+  - source:
+      url: https://cloud.google.com/run/pricing
+      retrieved: 2026-12-21
+      for: the charges are for what the instances use, and an IAM policy uses nothing
+      quote: "Cloud Run charges you only for the resources you use, rounded up to the nearest 100 millisecond."
+    part_of: google_cloud_run_v2_service
+    types:
+      - google_cloud_run_v2_service_iam_binding
+      - google_cloud_run_v2_service_iam_member
+      - google_cloud_run_v2_service_iam_policy

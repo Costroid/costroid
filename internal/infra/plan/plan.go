@@ -439,6 +439,7 @@ type Value struct {
 const maxPathSteps = 32
 
 // Get reads the attribute at path, written as root_block_device[0].volume_size.
+// A path may end in the key of a map, as metadata[0].annotations["a.b/c"].
 // A path the attributes do not hold reads as Null, a value under one known
 // only after apply as Unknown, and a malformed path as an error.
 func (o Object) Get(path string) (Value, error) {
@@ -513,7 +514,15 @@ type step struct {
 
 var pathStep = regexp.MustCompile(`^([a-z_][a-z0-9_]*)((?:\[[0-9]{1,6}\])*)$`)
 
+// mapKey is the key of a map at the end of a path, which may hold the
+// characters a name does not, as the dots and the slash of an annotation.
+var mapKey = regexp.MustCompile(`^(.+)\["([^"\\]{1,317})"\]$`)
+
 func parsePath(path string) ([]step, error) {
+	if match := mapKey.FindStringSubmatch(path); match != nil {
+		steps, err := parsePath(match[1])
+		return append(steps, step{key: match[2]}), err
+	}
 	parts := strings.Split(path, ".")
 	if path == "" || len(parts) > maxPathSteps {
 		return nil, fmt.Errorf("the attribute path %q is not one this release reads", path)
@@ -803,6 +812,18 @@ func (p *Plan) resolves(prefix string, refs []string) bool {
 	_, ok := p.resolve(prefix, refs, "")
 	return ok
 }
+
+// Refers says whether the configuration of r gives the attribute at path a
+// value it does not write out: another resource's, or one passed in. An
+// attribute unknown until apply that refers to nothing is one the provider
+// fills in.
+func (p *Plan) Refers(r Resource, path string) bool {
+	path = indexes.ReplaceAllString(path, "")
+	return p.names(r, path) || slices.ContainsFunc(p.blocks[r.configAddress][path], func(refs []string) bool { return len(refs) > 0 })
+}
+
+// indexes are the indexes of a path, which a configuration's paths leave out.
+var indexes = regexp.MustCompile(`\[[0-9]+\]`)
 
 // names says the attribute at path of r refers, in its configuration, to
 // another resource or to a value the plan passes in: a literal, such as an
