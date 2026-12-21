@@ -335,3 +335,25 @@ func TestANewcomerCanHoldTheirOwnSettingsToTheDemosRun(t *testing.T) {
 		t.Errorf("docs/configuration.md does not show what policy prints under a budget of USD 0.01:\n%s", printed)
 	}
 }
+
+// TestDemoOutMakesTheFoldersItsPathNames writes the rows to a file under two
+// folders that are not there. demo makes them, and its help and the
+// configuration page both say it does.
+func TestDemoOutMakesTheFoldersItsPathNames(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "made", "too", "rows.jsonl")
+	if code, stdout, stderr := execute(t, "demo", "--out", path); code != 0 || stdout != "" {
+		t.Fatalf("demo --out under missing folders: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("demo --out wrote no file under missing folders: %v", err)
+	}
+	const said = "folder on FILE's path that is not there is made"
+	_, help, _ := execute(t, "demo", "--help")
+	if !strings.Contains(strings.Join(strings.Fields(help), " "), said) {
+		t.Errorf("demo --help does not say that --out makes the folders on its path")
+	}
+	page := strings.Join(strings.Fields(readFile(t, "../../docs/configuration.md")), " ")
+	if !strings.Contains(page, "A folder on its path that is not there is made.") {
+		t.Errorf("docs/configuration.md does not say that demo --out makes the folders on its path")
+	}
+}

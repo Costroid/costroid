@@ -121,4 +121,4 @@ The first line is on standard error, and `--quiet` drops it. At a terminal each 
 
 Each row is as the recorded run wrote it, with one tag added: `costroid/origin`, with the value `recording`. The file holds rows of version 0.7 of the row contract in [Costroid/costroid-schemas](https://github.com/Costroid/costroid-schemas), the version whose tag set defines that value. The tag is how `policy` and the preview know whose rows they read. It is also why nothing takes the rows for spend of yours: `costroid export`, `emit-otlp`, `reconcile`, a report in a job and the ledger `costroid serve` hosts each refuse a file that holds such a row. A recording stands alone in its file, so `policy` and the preview refuse one mixed with other rows.
 
-`costroid demo --out rows.jsonl --state capped` writes the rows of the recorded Codex run instead. `--out` keeps a file that exists unless `--force` is given.
+`costroid demo --out rows.jsonl --state capped` writes the rows of the recorded Codex run instead. `--out` keeps a file that exists unless `--force` is given. A folder on its path that is not there is made.
