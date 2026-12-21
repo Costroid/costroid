@@ -22,6 +22,10 @@ type Repriced struct {
 	// Setting and Value are the attribute to change and the value to give
 	// it. Both are empty when Refused is NoValue.
 	Setting, Value string
+	// Until, when set, is the moment from which Value ends the cost no
+	// longer: the moment after its last day of standard support, from the
+	// table the price reads.
+	Until time.Time
 	// Less is what the resource costs less a month, at list price, with the
 	// setting changed: nil when Refused is set, and otherwise above zero.
 	// The plan does not make the change, so Less is in no total of a Result.
@@ -96,7 +100,7 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 			continue
 		}
 		answer := Repriced{Address: address, Remedy: name, Pattern: remedy.Pattern}
-		value, why, err := settingValue(m, name, resource, in)
+		to, why, err := settingValue(m, name, resource, in)
 		if err != nil {
 			return nil, err
 		}
@@ -106,17 +110,17 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 			continue
 		}
 		changed := resource
-		changed.After = resource.After.With(remedy.Setting, value)
+		changed.After = resource.After.With(remedy.Setting, to.Value)
 		repriced, err := r.price(o, changed)
 		if err != nil {
 			return nil, err
 		}
 		if holds(repriced, remedy.Parts) {
-			answer.Refused, answer.Reason = NoValue, fmt.Sprintf("%s %s does not end the cost", remedy.Setting, value)
+			answer.Refused, answer.Reason = NoValue, fmt.Sprintf("%s %s does not end the cost", remedy.Setting, to.Value)
 			out = append(out, answer)
 			continue
 		}
-		answer.Setting, answer.Value = remedy.Setting, value
+		answer.Setting, answer.Value, answer.Until = remedy.Setting, to.Value, to.Until
 		answer.compare(m, planned, repriced)
 		out = append(out, answer)
 	}
@@ -127,16 +131,16 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 // plan does not state for the resource, as the version a read replica takes
 // from its source, or marks sensitive is not the resource's to change or not
 // ours to tell.
-func settingValue(m *mapping.Mapping, name string, resource plan.Resource, in mapping.Input) (value, why string, err error) {
+func settingValue(m *mapping.Mapping, name string, resource plan.Resource, in mapping.Input) (to mapping.Answer, why string, err error) {
 	setting := m.Remedies[name].Setting
 	stated, err := resource.After.Get(setting)
 	switch {
 	case err != nil:
-		return "", "", err
+		return mapping.Answer{}, "", err
 	case stated.Sensitive:
-		return "", fmt.Sprintf("the plan marks %s sensitive", setting), nil
+		return mapping.Answer{}, fmt.Sprintf("the plan marks %s sensitive", setting), nil
 	case stated.State != plan.Known:
-		return "", fmt.Sprintf("the plan does not state %s for the resource", setting), nil
+		return mapping.Answer{}, fmt.Sprintf("the plan does not state %s for the resource", setting), nil
 	}
 	return m.RemedyValue(name, in)
 }

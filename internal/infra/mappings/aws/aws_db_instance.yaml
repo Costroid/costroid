@@ -180,15 +180,16 @@ tables:
       mysql 8.0: "2029-08-01T00:00:00Z"
       mysql 8.4: "2032-08-01T00:00:00Z"
       mysql 9.7: "2034-08-01T00:00:00Z"
-# AWS bills Extended Support for each major version past its standard support,
-# so the oldest version still in it, on the day priced, ends the cost with the
-# shortest upgrade.
+# AWS bills Extended Support for each major version past its standard support.
+# The oldest version with at least 12 months of it left on the day priced ends
+# the cost with the shortest upgrade that lasts. When none has 12 months, the
+# one with the most is named.
 remedies:
   rds_extended_support:
     pattern: AWS RDS Extended Support
     parts: [extended support, extended support year 3]
     setting: engine_version
-    value: first_later("extended_support_starts", attr("engine") + " ")
+    value: first_lasting("extended_support_starts", attr("engine") + " ", 12)
 bill_id:
   value: attr("arn")
   off: No row of a real AWS FOCUS export with an RDS instance has been read, so the ARN as its ResourceId is not confirmed.

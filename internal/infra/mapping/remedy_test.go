@@ -34,7 +34,7 @@ func TestARemedyThatNamesNoPartSettingOrTableIsRefusedAtLoad(t *testing.T) {
 	remedy := func(name, pattern, parts, setting, value string) string {
 		return "remedies:\n  " + name + ": {pattern: " + pattern + ", parts: " + parts + ", setting: " + setting + ", value: '" + value + "'}\n"
 	}
-	good := `first_later("ends", attr("kind") + " ")`
+	good := `first_lasting("ends", attr("kind") + " ", 12)`
 	for _, tc := range []struct{ lines, want string }{
 		{remedy("Old Disk", "Old disk", "[disk]", "kind", good), "needs a name in lower-case words joined by _"},
 		{remedy("old_disk", `"Old | disk"`, "[disk]", "kind", good), "the pattern it remedies"},
@@ -43,8 +43,8 @@ func TestARemedyThatNamesNoPartSettingOrTableIsRefusedAtLoad(t *testing.T) {
 		{remedy("old_disk", "Old disk", "[disk]", "size", good), `changes "size", which is no top-level text attribute of example_disk`},
 		{remedy("old_disk", "Old disk", "[disk]", `"block[].subnet"`, good), "no top-level text attribute"},
 		{remedy("old_disk", "Old disk", "[disk]", "kind", "1"), "is a int, and it must be a string"},
-		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_later("none", "")`), "the file states no table none"},
-		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_later("words", "")`), "a of the table words is no moment"},
+		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_lasting("none", "", 12)`), "the file states no table none"},
+		{remedy("old_disk", "Old disk", "[disk]", "kind", `first_lasting("words", "", 12)`), "a of the table words is no moment"},
 		{"bill_id: {value: 'attr(\"size\")'}\n", "bill_id: "},
 	} {
 		if _, err := load(t, remedied(tc.lines)); err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -53,31 +53,34 @@ func TestARemedyThatNamesNoPartSettingOrTableIsRefusedAtLoad(t *testing.T) {
 	}
 }
 
-// TestFirstLaterAnswersTheKeyWhoseMomentComesNext: of one prefix's keys, in
-// the order of their moments and not of their names, and none at the last
+// TestFirstLastingAnswersTheFirstKeyThatLastsTheMonths: of one prefix's keys,
+// in the order of their moments and not of their names, counted from the day
+// and not the hour; the longest when none lasts so long; and none at the last
 // moment itself.
-func TestFirstLaterAnswersTheKeyWhoseMomentComesNext(t *testing.T) {
+func TestFirstLastingAnswersTheFirstKeyThatLastsTheMonths(t *testing.T) {
 	set, err := load(t, remedied(`remedies:
-  old_disk: {pattern: Old disk, parts: [disk], setting: kind, value: 'first_later("ends", attr("kind") + " ")'}
+  old_disk: {pattern: Old disk, parts: [disk], setting: kind, value: 'first_lasting("ends", attr("kind") + " ", 12)'}
 `))
 	if err != nil {
 		t.Fatal(err)
 	}
 	m, _ := set.Lookup("example/cloud", "example_disk")
-	for _, tc := range []struct{ kind, at, want, why string }{
-		{"ssd", "2026-02-28T23:59:59Z", "9", ""},
-		{"ssd", "2026-03-01T00:00:00Z", "10", ""},
-		{"ssd", "2027-03-01T00:00:00Z", "11", ""},
-		{"ssd", "2028-03-01T00:00:00Z", "", "no value of kind ends the cost"},
-		{"tape", "2026-02-28T23:59:59Z", "", "no value of kind ends the cost"},
+	for _, tc := range []struct{ kind, at, want, until, why string }{
+		{"ssd", "2025-03-01T23:59:59Z", "9", "2026-03-01", ""},
+		{"ssd", "2025-03-02T00:00:00Z", "10", "2027-03-01", ""},
+		{"ssd", "2027-03-01T23:59:59Z", "11", "2028-03-01", ""},
+		{"ssd", "2027-03-02T00:00:00Z", "11", "2028-03-01", ""},
+		{"ssd", "2028-02-29T23:59:59Z", "11", "2028-03-01", ""},
+		{"ssd", "2028-03-01T00:00:00Z", "", "0001-01-01", "no value of kind ends the cost"},
+		{"tape", "2026-02-28T23:59:59Z", "", "0001-01-01", "no value of kind ends the cost"},
 	} {
 		at, err := time.Parse(time.RFC3339, tc.at)
 		if err != nil {
 			t.Fatal(err)
 		}
-		value, why, err := m.RemedyValue("old_disk", Input{After: object(t, `{"kind": "`+tc.kind+`"}`, `{}`), At: at})
-		if err != nil || value != tc.want || why != tc.why {
-			t.Errorf("%s at %s: %q, %q, %v", tc.kind, tc.at, value, why, err)
+		answer, why, err := m.RemedyValue("old_disk", Input{After: object(t, `{"kind": "`+tc.kind+`"}`, `{}`), At: at})
+		if err != nil || answer.Value != tc.want || answer.Until.Format("2006-01-02") != tc.until || why != tc.why {
+			t.Errorf("%s at %s: %+v, %q, %v", tc.kind, tc.at, answer, why, err)
 		}
 	}
 	if _, why, err := m.RemedyValue("old_disk", Input{After: object(t, `{}`, `{"kind": true}`)}); err != nil || why != "kind is not known until apply, and the mapping gives no default" {

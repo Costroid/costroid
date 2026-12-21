@@ -115,28 +115,29 @@ func earlier(t *testing.T, f fixture) fixture {
 // 2026, to 1 April 2027.
 //
 //	June 2024: 2 vCPU x 30 x 24 h = 1,440 vCPU-hours x 0.1013579 = 145.955376.
-//	The oldest version in standard support on the 15th is 12, to March 2025.
+//	The oldest version with 12 months of standard support left on the 15th
+//	is 13, to the end of February 2026: 12 has eight.
 //	December 2026: 2 vCPU x 31 x 24 h = 1,488 vCPU-hours x 0.2 = 297.6.
-//	The oldest is 14, to March 2027.
+//	The oldest is 15, to the end of February 2028: 14 has ten weeks.
 //	The same with a standby, which pays too: 2,976 x 0.2 = 595.2.
 //	MySQL 8.0 with a standby, whose year 1 started on 1 August 2026:
 //	2,976 x 0.1 = 297.6.
-//	The oldest is 8.4, to August 2029.
+//	The oldest is 8.4, to the end of July 2029.
 //
 // Every price is invented.
 func TestLeavingExtendedSupportCostsLessByWhatItCost(t *testing.T) {
 	f := newFixture(t)
 	for _, c := range []struct {
-		name        string
-		prices      fixture
-		at          time.Time
-		fields      map[string]any
-		value, less string
+		name               string
+		prices             fixture
+		at                 time.Time
+		fields             map[string]any
+		value, until, less string
 	}{
-		{"year 1", earlier(t, f), time.Date(2024, time.June, 15, 12, 0, 0, 0, time.UTC), map[string]any{"engine_version": "11.22"}, "12", "145.955376"},
-		{"year 3", f, estimatetest.At, map[string]any{"engine_version": "11.22"}, "14", "297.6"},
-		{"year 3 with a standby", f, estimatetest.At, map[string]any{"engine_version": "11.22", "multi_az": true}, "14", "595.2"},
-		{"MySQL", f, estimatetest.At, map[string]any{"engine": "mysql", "engine_version": "8.0.40", "license_model": "general-public-license", "instance_class": "db.r7g.large", "multi_az": true}, "8.4", "297.6"},
+		{"year 1", earlier(t, f), time.Date(2024, time.June, 15, 12, 0, 0, 0, time.UTC), map[string]any{"engine_version": "11.22"}, "13", "2026-03-01", "145.955376"},
+		{"year 3", f, estimatetest.At, map[string]any{"engine_version": "11.22"}, "15", "2028-03-01", "297.6"},
+		{"year 3 with a standby", f, estimatetest.At, map[string]any{"engine_version": "11.22", "multi_az": true}, "15", "2028-03-01", "595.2"},
+		{"MySQL", f, estimatetest.At, map[string]any{"engine": "mysql", "engine_version": "8.0.40", "license_model": "general-public-license", "instance_class": "db.r7g.large", "multi_az": true}, "8.4", "2029-08-01", "297.6"},
 	} {
 		o := optionsOf(t, c.prices, supported(t, c.fields), c.at)
 		result, err := Run(o)
@@ -154,12 +155,42 @@ func TestLeavingExtendedSupportCostsLessByWhatItCost(t *testing.T) {
 			t.Fatalf("%s: %d remedies: %+v", c.name, len(got), got)
 		}
 		g := got[0]
-		if g.Remedy != "rds_extended_support" || g.Pattern != "AWS RDS Extended Support" || g.Setting != "engine_version" || g.Value != c.value || g.Refused != "" || g.Quality != mapping.Complete {
+		if g.Remedy != "rds_extended_support" || g.Pattern != "AWS RDS Extended Support" || g.Setting != "engine_version" || g.Value != c.value || g.Until.Format("2006-01-02") != c.until || g.Refused != "" || g.Quality != mapping.Complete {
 			t.Errorf("%s: %+v", c.name, g)
 		}
 		if written(g.Less) != c.less || paid.String() != c.less {
 			t.Errorf("%s: costs %s less, and paid %s before: want %s", c.name, written(g.Less), paid, c.less)
 		}
+	}
+}
+
+// TestTheVersionNamedHasAYearOfStandardSupportLeft holds the offer to the
+// two days around the day PostgreSQL 15 has a year left, whatever the hour,
+// and to the calendar's end, where no version has a year and the one with the
+// most is named, until its own support ends too.
+func TestTheVersionNamedHasAYearOfStandardSupportLeft(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct{ version, at, value, until string }{
+		{"13.20", "2027-03-01T00:00:00Z", "15", "2028-03-01T00:00:00Z"},
+		{"13.20", "2027-03-01T23:59:59Z", "15", "2028-03-01T00:00:00Z"},
+		{"13.20", "2027-03-02T00:00:00Z", "16", "2029-03-01T00:00:00Z"},
+		{"17.4", "2030-03-01T00:00:00Z", "18", "2031-03-01T00:00:00Z"},
+		{"17.4", "2030-03-02T00:00:00Z", "18", "2031-03-01T00:00:00Z"},
+		{"17.4", "2031-02-28T23:59:59Z", "18", "2031-03-01T00:00:00Z"},
+	} {
+		at, err := time.Parse(time.RFC3339, c.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := reprice(t, optionsOf(t, f, supported(t, map[string]any{"engine_version": c.version}), at), mainInstance)
+		if len(got) != 1 || got[0].Value != c.value || got[0].Until.Format(time.RFC3339) != c.until {
+			t.Errorf("%s on %s: %+v, want %s until %s", c.version, c.at, got, c.value, c.until)
+		}
+	}
+	// Every version's standard support has ended.
+	at := time.Date(2031, time.March, 1, 0, 0, 0, 0, time.UTC)
+	if got := reprice(t, optionsOf(t, f, supported(t, map[string]any{"engine_version": "17.4"}), at), mainInstance); len(got) != 1 || got[0].Refused != NoValue || got[0].Value != "" {
+		t.Errorf("past the calendar: %+v", got)
 	}
 }
 
@@ -248,7 +279,7 @@ func TestAVersionThePlanHidesOrTakesFromElsewhereIsNotNamed(t *testing.T) {
 		{readDocument(t, filepath.Join("testdata", "plans", "rds-unknowns")), "aws_db_instance.follower_replica", "the plan does not state engine_version for the resource"},
 	} {
 		got := reprice(t, optionsOf(t, f, c.doc, estimatetest.At), c.address)
-		if len(got) != 1 || got[0].Refused != NoValue || got[0].Reason != c.want || got[0].Setting != "" || got[0].Value != "" || got[0].Less != nil {
+		if len(got) != 1 || got[0].Refused != NoValue || got[0].Reason != c.want || got[0].Setting != "" || got[0].Value != "" || !got[0].Until.IsZero() || got[0].Less != nil {
 			t.Errorf("%s: %+v, want %q", c.address, got, c.want)
 		}
 	}
