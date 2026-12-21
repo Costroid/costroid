@@ -6,14 +6,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"github.com/santhosh-tekuri/jsonschema/v6/kind"
 	"go.yaml.in/yaml/v3"
 
 	costroid "github.com/Costroid/costroid"
+	"github.com/Costroid/costroid/internal/cli"
 	"github.com/Costroid/costroid/internal/focus"
 )
 
@@ -469,11 +472,50 @@ func collect(unit *jsonschema.OutputUnit, problems *[]Problem) {
 		return
 	}
 	if unit.Error != nil {
-		*problems = append(*problems, Problem{Path: unit.InstanceLocation, Message: unit.Error.String()})
+		*problems = append(*problems, Problem{Path: unit.InstanceLocation, Message: unit.Error.String() + nearestKeys(unit)})
 	}
 	for i := range unit.Errors {
 		collect(&unit.Errors[i], problems)
 	}
+}
+
+// nearestKeys names the schema's keys that a section's unknown keys most
+// likely stand for, as a sentence to add to the schema's own, or nothing.
+func nearestKeys(unit *jsonschema.OutputUnit) string {
+	unknown, ok := unit.Error.Kind.(*kind.AdditionalProperties)
+	if !ok {
+		return ""
+	}
+	keys := keysAt(unit.InstanceLocation)
+	var near []string
+	for _, typed := range unknown.Properties {
+		near = append(near, cli.Nearest(typed, keys)...)
+	}
+	if len(near) == 0 {
+		return ""
+	}
+	slices.Sort(near)
+	return ". " + strings.TrimSuffix(cli.NearestLine("key", "", slices.Compact(near)), ".")
+}
+
+// keysAt lists the keys the published schema gives the section at a JSON
+// pointer, in order, and none for a place it describes no keys of.
+func keysAt(pointer string) []string {
+	type section struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	var at section
+	if json.Unmarshal(costroid.ConfigSchema, &at) != nil {
+		return nil
+	}
+	for _, name := range strings.Split(pointer, "/")[1:] {
+		next := at.Properties[name]
+		at = section{}
+		if next == nil || json.Unmarshal(next, &at) != nil {
+			return nil
+		}
+	}
+	return slices.Sorted(maps.Keys(at.Properties))
 }
 
 func firstLine(text string) string {

@@ -758,3 +758,24 @@ func TestTheInfrastructureSettingsAreValidatedAsThePolicyReadsThem(t *testing.T)
 		}
 	}
 }
+
+// TestValidateNamesTheNearestKey holds a misspelled key's problem to name the
+// key the schema has, and an unlike key's to name none.
+func TestValidateNamesTheNearestKey(t *testing.T) {
+	for _, tc := range []struct{ name, file, path, near string }{
+		{"a section", "polcy:\n  enforce: true\n", "", ". The nearest key is policy"},
+		{"a key cut short", "policy:\n  run_budget: 5\n", "/policy", ". The nearest key is run_budget_usd"},
+		{"two keys", "policy:\n  enforc: true\n  run_budgte_usd: 5\n", "/policy", ". The nearest keys are enforce and run_budget_usd"},
+		{"a key like none", "policy:\n  no_such_key: 1\n", "/policy", " not allowed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			problems, err := Validate([]byte(tc.file))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(problems) != 1 || problems[0].Path != tc.path || !strings.HasSuffix(problems[0].Message, tc.near) {
+				t.Errorf("validate says %v, want one problem at %q that ends %q", problems, tc.path, tc.near)
+			}
+		})
+	}
+}
