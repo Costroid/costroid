@@ -16,7 +16,7 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 | ---- | ------------ |
 | `--region REGION` | The region codes to read, comma-separated. Required unless `--for-plan` names a plan: every region of AWS together is several gigabytes |
 | `--out DIR` | The directory the bundle goes to |
-| `--service NAME` | AWS's service codes to read, comma-separated. Unless given: `AWSDataTransfer`, `AWSELB`, `AWSLambda`, `AmazonCloudWatch`, `AmazonEC2`, `AmazonEKS`, `AmazonRDS`, `AmazonS3` and `AmazonVPC` |
+| `--service NAME` | AWS's service codes to read, comma-separated. Unless given: `AWSDataTransfer`, `AWSELB`, `AWSLambda`, `AmazonCloudWatch`, `AmazonEC2`, `AmazonECS`, `AmazonEKS`, `AmazonRDS`, `AmazonS3` and `AmazonVPC` |
 | `--class CLASS` | `ondemand`, `commitment` and `savingsplan`, comma-separated. All three unless given. `commitment` holds Reserved Instance prices, `savingsplan` the rates of Savings Plans. `--class ondemand,commitment` leaves the Savings Plans files out |
 | `--sign-key FILE` | A cosign private key that signs the manifest, as [Sign a bundle](#sign-a-bundle) describes |
 | `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out, of the Azure Retail Prices API, or of the Cloud Billing Catalog API. A build for a plan of several providers names a mirror for each, as `aws=URL,azure=URL,google=URL` |

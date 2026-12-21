@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 12364.61265
+aws_ecs_service.admin
+  after vcpu: 186 Hours x 0.05 USD = 9.3 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 1, from the usage file's aws_ecs_service.admin
+  after memory: 372 Hours x 0.006 USD = 2.232 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 1, from the usage file's aws_ecs_service.admin
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_service.agent
+  priced elsewhere tasks on instances: The service's tasks run on its cluster's own instances, which are priced as instances. AWS adds no charge for the service.
+aws_ecs_service.api
+  after vcpu: 2232 Hours x 0.04 USD = 89.28 USD, ECSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 6696 Hours x 0.0048 USD = 32.1408 USD, ECSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage past 20 gb: 2232 GB-Hours x 0.0002 USD = 0.4464 USD, ECSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 2232 Hours x 0.006 USD = 13.392 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_service.api
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_service.api
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_service.api
+  after internet egress over 150 tb: 46400 GB x 0.04 USD = 1856 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_ecs_service.api
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_service.batch
+  after vcpu: 372 Hours x 0.05 USD = 18.6 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 2, from the usage file's aws_ecs_service.batch
+  after memory: 744 Hours x 0.006 USD = 4.464 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 2, from the usage file's aws_ecs_service.batch
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot tasks: Fargate Spot tasks are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_service.reports
+  after vcpu: 1488 Hours x 0.06 USD = 89.28 USD, ECSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 2976 Hours x 0.007 USD = 20.832 USD, ECSSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after windows licence: 1488 Hours x 0.052 USD = 77.376 USD, ECSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_service.worker
+  after vcpu: 1488 Hours x 0.05 USD = 74.4 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 4, from the usage file's aws_ecs_service.worker
+  after memory: 2976 Hours x 0.006 USD = 17.856 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_tasks is 4, from the usage file's aws_ecs_service.worker
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_task_definition.agent
+  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+aws_ecs_task_definition.api
+  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+aws_ecs_task_definition.batch
+  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+aws_ecs_task_definition.reports
+  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+aws_ecs_task_definition.worker
+  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+aws_eks_fargate_profile.jobs
+  after pod vcpu: 372 Hours x 0.051 USD = 18.972 USD, EKSSKU0310.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpu_hours is 372, from the usage file's aws_eks_fargate_profile.jobs
+  after pod memory: 744.5 Hours x 0.0061 USD = 4.54145 USD, EKSSKU0311.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_memory_gb_hours is 744.5, from the usage file's aws_eks_fargate_profile.jobs
+  after pod storage past 20 gb: 1000 GB-Hours x 0.0003 USD = 0.3 USD, EKSSKU0312.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_storage_gb_hours is 1000, from the usage file's aws_eks_fargate_profile.jobs

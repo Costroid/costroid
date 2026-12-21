@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_eks_fargate_profile
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-21
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage types of the vCPU, memory and storage hours of pods on Fargate, which EKS runs on Linux and x86 alone
+    sha256: b6281952b74242b2afac2228c1eb12093e60662aacde7ff338f1273a895d8203
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/fargate-pod-configuration.html
+    retrieved: 2026-12-21
+    for: the memory Fargate adds to each pod and the sizes it rounds a pod up to
+    quote: "Fargate rounds up to the following compute configuration that most closely matches the sum of vCPU and memory requests"
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-21
+    for: the first 20 GB of a pod's storage cost nothing
+    quote: "20 GB of ephemeral storage is available for all Fargate Tasks and Pods by default"
+  - url: https://docs.aws.amazon.com/eks/latest/userguide/fargate.html
+    retrieved: 2026-12-21
+    for: a pod on Fargate is always in the region's own zones, so its price is the region's
+    quote: "You can't deploy Fargate Pods to AWS Outposts, AWS Wavelength, or AWS Local Zones."
+usage:
+  fargate_vcpu_hours:
+    kind: number
+    unit: vCPU-hours
+    description: The vCPU hours of the profile's pods in a month, at the size Fargate gives each, as its CapacityProvisioned annotation states. A pod of 0.25 vCPU that runs all of a month of 744 hours uses 186.
+  fargate_memory_gb_hours:
+    kind: number
+    unit: GB-hours
+    description: The memory hours of the profile's pods in a month, at the size Fargate gives each. A pod of 0.5 GB that runs all of a month of 744 hours uses 372.
+  fargate_storage_gb_hours:
+    kind: number
+    unit: GB-hours
+    description: The hours of ephemeral storage past the 20 GB each pod has at no charge.
+location: region()
+by_use: "true"
+components:
+  - name: pod vcpu
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"Fargate-vCPU-Hours:perCPU"'
+    quantity: usage("fargate_vcpu_hours")
+  - name: pod memory
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"Fargate-GB-Hours"'
+    quantity: usage("fargate_memory_gb_hours")
+  - name: pod storage past 20 gb
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    where_ends:
+      usageType: '"Fargate-EphemeralStorage-GB-Hours"'
+    quantity: usage("fargate_storage_gb_hours")
