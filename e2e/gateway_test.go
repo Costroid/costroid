@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -480,10 +481,17 @@ func (j *gatewayJob) triggered(run string, attempt int) []string {
 }
 
 // draw is the agent's job drawing its key and sealing it, in the attempt it
-// starts. It returns the key.
+// starts. It returns the key. Each attempt's job runs on a runner of its own,
+// whose temp holds no key and no request, so an earlier attempt's are removed
+// first: gateway request writes over neither.
 func (j *gatewayJob) draw(attempt int) string {
 	j.t.Helper()
 	j.runs.begin(attempt)
+	for _, name := range []string{"key", gateway.RequestFile} {
+		if err := os.Remove(filepath.Join(j.request, name)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			j.t.Fatal(err)
+		}
+	}
 	agentEnv := append(j.attempt(attempt), "COSTROID_GATEWAY_PUBLIC_KEY="+j.public)
 	code, stdout, stderr := j.costroid(agentEnv, "gateway", "request", "--out", j.request)
 	if code != 0 {
