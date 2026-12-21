@@ -1,15 +1,15 @@
 month 2026-12, 744 hours; before 0, after 1216.12008
 azurerm_application_gateway.admin
-  after fixed hours: 744 Hours x 0.0336 USD = 24.9984 USD, 113e7757-0ffa-5319-98d7-6f00acfd6e6b/DZH689FCEB2C/1DCB/Basic Fixed Cost/Consumption/0 in westeurope, complete
-  after capacity units: 2232 Hours x 0.00687 USD = 15.33384 USD, b939b12e-a88d-5bd0-9267-8509adc4b01d/DZH689FCEB2C/1DCB/Basic Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 3, from the usage file's azurerm_application_gateway.admin
+  after fixed hours: 744 Hours x 0.0336 USD = 24.9984 USD, 113e7757-0ffa-5319-98d7-6f00acfd6e6b/DZH318Z0F7PW/000H/Basic Fixed Cost/Consumption/0 in westeurope, complete
+  after capacity units: 2232 Hours x 0.00687 USD = 15.33384 USD, b939b12e-a88d-5bd0-9267-8509adc4b01d/DZH318Z0F7PW/000H/Basic Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 3, from the usage file's azurerm_application_gateway.admin
   left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
 azurerm_application_gateway.api
-  after fixed hours: 744 Hours x 0.3112 USD = 231.5328 USD, c0ce9247-e2a8-479c-bf2e-0499e720ae0d/DZH5EAB2ED58/3B81/Standard Fixed Cost/Consumption/0 in westeurope, complete
-  after capacity units: 7440 Hours x 0.00951 USD = 70.7544 USD, 49bc1895-a428-4065-8128-ed6d1f198677/DZH5EAB2ED58/3B81/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 4, from the usage file's azurerm_application_gateway.api
+  after fixed hours: 744 Hours x 0.3112 USD = 231.5328 USD, c0ce9247-e2a8-479c-bf2e-0499e720ae0d/DZH318Z0BSD1/0004/Standard Fixed Cost/Consumption/0 in westeurope, complete
+  after capacity units: 7440 Hours x 0.00951 USD = 70.7544 USD, 49bc1895-a428-4065-8128-ed6d1f198677/DZH318Z0BSD1/0004/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 4, from the usage file's azurerm_application_gateway.api
   left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
 azurerm_application_gateway.shop
-  after fixed hours: 744 Hours x 0.5523 USD = 410.9112 USD, 5e47ce41-ebfb-4fc4-a5fe-07e14d518ac1/DZH6C6EFA07E/DF1D/Standard Fixed Cost/Consumption/0 in westeurope, complete
-  after capacity units: 26040 Hours x 0.01712 USD = 445.8048 USD, 78fe1aba-44ce-435b-b710-8c9babdb1a7d/DZH6C6EFA07E/DF1D/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 35, from the usage file's azurerm_application_gateway.shop
+  after fixed hours: 744 Hours x 0.5523 USD = 410.9112 USD, 5e47ce41-ebfb-4fc4-a5fe-07e14d518ac1/DZH318Z0BSD0/000B/Standard Fixed Cost/Consumption/0 in westeurope, complete
+  after capacity units: 26040 Hours x 0.01712 USD = 445.8048 USD, 78fe1aba-44ce-435b-b710-8c9babdb1a7d/DZH318Z0BSD0/000B/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 35, from the usage file's azurerm_application_gateway.shop
   left out data transfer: Data the gateway sends out is priced as data transfer, which depends on traffic the plan does not state.
 azurerm_public_ip.admin
   after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
