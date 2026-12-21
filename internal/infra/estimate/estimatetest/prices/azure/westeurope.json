@@ -13909,7 +13909,7 @@
   "meterName": "P1 v2 App",
   "productId": "DZH318Z0BXWP",
   "productName": "Azure App Service Premium v2 Plan - Linux",
-  "retailPrice": 0.119,
+  "retailPrice": 0.177,
   "serviceFamily": "Compute",
   "serviceId": "DZH317GT8G5N",
   "serviceName": "Azure App Service",
@@ -13918,7 +13918,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.119
+  "unitPrice": 0.177
  },
  {
   "armRegionName": "westeurope",
@@ -13953,7 +13953,7 @@
   "meterName": "P1 v3 App",
   "productId": "DZH318Z0DCR7",
   "productName": "Azure App Service Premium v3 Plan",
-  "retailPrice": 0.281,
+  "retailPrice": 0.417,
   "serviceFamily": "Compute",
   "serviceId": "DZH317GT8G5N",
   "serviceName": "Azure App Service",
@@ -13962,7 +13962,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.281
+  "unitPrice": 0.417
  },
  {
   "armRegionName": "westeurope",
@@ -14173,7 +14173,7 @@
   "meterName": "Standard vCPU Duration",
   "productId": "DZH318Z0BQN4",
   "productName": "Logic Apps",
-  "retailPrice": 0.203,
+  "retailPrice": 0.313,
   "serviceFamily": "Integration",
   "serviceId": "DZH319T30TWX",
   "serviceName": "Logic Apps",
@@ -14182,7 +14182,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.203
+  "unitPrice": 0.313
  },
  {
   "armRegionName": "westeurope",
@@ -14195,7 +14195,7 @@
   "meterName": "Standard Memory Duration",
   "productId": "DZH318Z0BQN4",
   "productName": "Logic Apps",
-  "retailPrice": 0.0147,
+  "retailPrice": 0.0237,
   "serviceFamily": "Integration",
   "serviceId": "DZH319T30TWX",
   "serviceName": "Logic Apps",
@@ -14204,7 +14204,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GiB Hour",
-  "unitPrice": 0.0147
+  "unitPrice": 0.0237
  },
  {
   "armRegionName": "westeurope",

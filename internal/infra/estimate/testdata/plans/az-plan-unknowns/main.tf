@@ -89,9 +89,9 @@ resource "azurerm_service_plan" "containers" {
 resource "azurerm_service_plan" "unsold" {
   name                = "unsold"
   resource_group_name = azurerm_resource_group.main.name
-  location            = "North Europe"
+  location            = "Italy North"
   os_type             = "Linux"
-  sku_name            = "I1v2"
+  sku_name            = "I1mv2"
   worker_count        = 1
 }
 
