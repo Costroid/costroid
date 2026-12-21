@@ -25,6 +25,7 @@ sources:
     for: the free tier is the account's, so it is said beside the price and not taken off
     quote: "5 GB Data (ingestion, archive storage, and data scanned by Logs Insights queries)"
 location: region()
+by_use: "true"
 usage:
   ingested_gb:
     kind: number

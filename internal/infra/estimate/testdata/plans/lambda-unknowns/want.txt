@@ -18,7 +18,7 @@ aws_lambda_function.managed
   left out managed instances: A function on Lambda Managed Instances pays for the EC2 instances of its capacity provider and a fee for managing them, which are not priced yet.
   left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
 aws_lambda_function.quick
-  unsupported: requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests; duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds; snapstart: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet; tenant isolation: A function that isolates its tenants pays for each environment it makes for one, which depends on its traffic; data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state
+  no fixed monthly charge
   left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
   left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
   left out snapstart: SnapStart is billed for the snapshot it keeps and for each time it restores one, on every runtime but Java, which depends on traffic. It is not priced yet.
