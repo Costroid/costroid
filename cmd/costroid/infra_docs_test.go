@@ -12,7 +12,8 @@ import (
 )
 
 // TestTheInfrastructurePageNamesEveryTypeAMappingPrices finds each resource
-// type a shipped mapping prices in docs/infrastructure.md, and the page's
+// type a shipped mapping prices in docs/infrastructure.md, a link to each
+// list of the types with no charge of their own, and the page's
 // steps for the Google key and its word that Google's prices are not yet
 // checked against the live API.
 func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
@@ -22,7 +23,13 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 		t.Fatalf("no mappings: %v", err)
 	}
 	for _, name := range names {
-		if path.Base(name) == mapping.SharedTables {
+		switch path.Base(name) {
+		case mapping.SharedTables:
+			continue
+		case mapping.FreeTypes:
+			if !strings.Contains(page, "(../internal/infra/mappings/"+name+")") {
+				t.Errorf("docs/infrastructure.md does not link %s", name)
+			}
 			continue
 		}
 		kind := strings.TrimSuffix(path.Base(name), ".yaml")

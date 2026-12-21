@@ -1,8 +1,8 @@
 month 2026-12, 744 hours; before 0, after 64.64
 azurerm_resource_group.later
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_storage_account.classic
   unsupported: account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share
   left out account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
@@ -32,9 +32,9 @@ azurerm_storage_account.logs
   left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
   left out sftp: SFTP is billed for each hour it is enabled, under prices the estimate does not read yet.
 azurerm_storage_container.logs
-  unsupported: no mapping prices azurerm_storage_container of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/storage-blobs-introduction.md azurerm_storage_account
 azurerm_storage_share.cold
-  unsupported: capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02448 per unit GB-Months; write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units; read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units; list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units; other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units; data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit GB
+  no fixed monthly charge
   left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02448 per unit GB-Months
   left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
   left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units

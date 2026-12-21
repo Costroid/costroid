@@ -279,12 +279,14 @@ type infrastructureView struct {
 	// quantities, after MissingLead, and MissingMore says how many more the
 	// estimate's log names.
 	MissingLead, MissingMore string
-	Missing                  []string
-	Apart                    string
-	ShowAmounts              bool
-	Rows                     []infrastructureRowView
-	RowsOmitted              int
-	LinesOmitted             int
+	// ByUse says how many resources cost only what their use adds.
+	ByUse        string
+	Missing      []string
+	Apart        string
+	ShowAmounts  bool
+	Rows         []infrastructureRowView
+	RowsOmitted  int
+	LinesOmitted int
 }
 
 type infrastructureRowView struct {
@@ -427,7 +429,14 @@ const missingLead = "Left out until the usage file states their quantities:"
 // withMissing adds the note's parts left out to the section, the unit
 // prices only when amounts are shown.
 func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown bool) {
-	if v == nil || note == nil || len(note.Missing) == 0 {
+	if v == nil || note == nil {
+		return
+	}
+	if note.ByUse > 0 {
+		v.ByUse = fmt.Sprintf("%d %s no fixed monthly charge, and no figure here holds what %s use adds. The estimate's log names the usage-file keys that state it.",
+			note.ByUse, plural(note.ByUse, "resource has", "resources have"), plural(note.ByUse, "its", "their"))
+	}
+	if len(note.Missing) == 0 {
 		return
 	}
 	v.MissingLead = missingLead

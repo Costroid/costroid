@@ -126,6 +126,21 @@ Each `attr()` and `usage()` has the kind the provider's schema or the usage key 
 
 A resource type with no mapping is not priced: the command names it, and the comment counts it as unmatched. A part whose quantity no one gave is left out and named with its unit price, so you can weigh it. Neither is ever priced at zero.
 
+A resource type the provider charges nothing for is not counted as unmatched. Costroid lists such types with the provider's page that says so, in [`azure/free.yaml`](../internal/infra/mappings/azure/free.yaml) and [`google/free.yaml`](../internal/infra/mappings/google/free.yaml): resource groups, role assignments, policies, virtual networks and their security groups on Azure, and enabled services, service accounts, IAM bindings and firewall rules on Google Cloud. The same files list the types billed as part of another resource, such as a load balancer's rules, which count towards the price of the `azurerm_lb`. The command counts both by type, on one line each:
+
+```text
+costroid: 3 resources are free by the provider's own pages: 1 google_project_service, 2 google_service_account
+costroid: 1 resource is billed as part of another: 1 google_storage_bucket_iam_member of google_storage_bucket
+```
+
+Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte. With the setting, the resource is named as not priced.
+
+Other resources cost nothing until they are used. A Cloud Storage bucket has no monthly fee: you pay for what it stores and the operations on it. When the usage file states neither, the table shows a fixed monthly charge of zero marked `by use`, and one line names each part its use adds, with the usage key that states it and the unit price:
+
+```text
+costroid: google_storage_bucket.a has no fixed monthly charge, and its use adds what the usage file states: storage (storage_gb, USD 0.027 per GiB-Months), class a operations (class_a_operations, USD 0.0000091 per Units), class b operations (class_b_operations, USD 0.00000071 per Units)
+```
+
 ### Google Cloud
 
 Google's prices come from the Cloud Billing Catalog API, which needs an API key. [Make a Google API key](#make-a-google-api-key) once, set it as `COSTROID_GCP_API_KEY`, and build as for AWS: `costroid prices build --for-plan plan.json --out prices`. The key is sent only in a request header and written nowhere. Without it, the build writes the other providers' prices, sets Google's aside, and names each Google service and region it set aside, and exits 0. Each Google resource is then named as not priced, with the reason that its prices need the key. A plan of Google resources alone adds no rows, and the comment says the estimate is not available because the plan's Google Cloud resources need an API key to be priced. The key's presence, never its value, is part of the cache key `--cache-key` prints, so a bundle built without the key is never the one a later run with it reads.
@@ -186,7 +201,7 @@ Every row states its quality, the worst of what its part rests on, in the tag `c
 | `assumed_usage`       | A quantity or a choice came from the usage file, or from the mapping's stated fallback, such as Linux for an instance's operating system |
 | `defaulted_attribute` | The plan does not know a value until apply, and the mapping's default stood in for it. An unknown Availability Zone prices in the region |
 
-A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment.
+A part that is not priced is no row. It is named on standard error and in the table, and counted in the comment. A plan whose only figures wait for the usage file gets one row at zero, `fixed monthly charge`, which carries those counts.
 
 The tag `costroid/price_bundle` names the bundle the row was priced from: its id, then `@sha256:` and the SHA-256 of its manifest. Both tags are defined by [`tags/v0.7`](https://github.com/Costroid/costroid-schemas/tree/main/tags/v0.7), and the rows follow [`focus-row/v0.11`](https://github.com/Costroid/costroid-schemas/tree/main/focus-row/v0.11). A row's `PricingCategory` is `Standard`, or `Dynamic` for a part priced at a Spot price, which FOCUS asks of a price the provider determines and may change; [`docs/export.md`](export.md#the-row-contract) says how a batch to Costroid Platform states it. The row's `ChargeDescription` says the same for people, in one sentence after the resource's address, with the reasons for the quality. No code reads that sentence back: the comment counts qualities from the tag. A semicolon in an address, which a `for_each` key may hold, is written as a comma, so no address can add a note of its own. This row is for an instance whose type the change moves from m7i.large to c7i.large:
 
@@ -612,7 +627,7 @@ When a provider's price list does not answer, the bundle the cache kept on an ea
 | A bundle path that holds no bundle | the prices the workflow names hold no price bundle |
 | Prices that cannot be built, with no bundle in the cache | the prices the plan needs could not be built, as the job log says, and the cache kept none |
 
-Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds nothing and adds no rows, with or without `infrastructure-optional`: the job log names each resource, and the comment says the estimate is not available because no resource of the plan is one Costroid prices yet. [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
+Naming both `infrastructure-file` and `infrastructure-plan` always fails the step, since each is an estimate of the same change. A plan with no resource a mapping prices builds nothing and adds no rows, with or without `infrastructure-optional`: the job log names each resource, and the comment says the estimate is not available because each resource of the plan is free or is one Costroid does not price yet. [`docs/troubleshooting.md`](troubleshooting.md#running-the-agent) lists each line.
 
 A part left out because the usage file does not state its quantity is listed in the comment under the infrastructure figures, at most five of them, each with the usage key that would price it and its unit price:
 
@@ -622,7 +637,13 @@ Left out until the usage file states their quantities:
 - `aws_lb.web`, capacity units: `capacity_unit_hours`, at USD 0.0101 per `LCU-Hours`.
 ```
 
-The note beside the rows carries the list, as it carries a reason the estimate is not available. A comment that withholds amounts lists the parts and keys without their prices.
+When a plan has two or more resources that cost only what their use adds, the comment counts them on one line instead of listing their parts:
+
+```markdown
+8 resources have no fixed monthly charge, and no figure here holds what their use adds. The estimate's log names the usage-file keys that state it.
+```
+
+The note beside the rows carries the list and the count, as it carries a reason the estimate is not available. A comment that withholds amounts lists the parts and keys without their prices.
 
 ## A fork's pull request
 

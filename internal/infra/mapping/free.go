@@ -1,0 +1,139 @@
+package mapping
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"regexp"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/infra/plan"
+)
+
+// FreeTypes is the file of a provider's directory that lists the resource
+// types with no charge of their own: those the provider charges nothing for,
+// such as an Azure virtual network, and those billed as part of another
+// resource, such as a Cloud SQL database on its instance.
+const FreeTypes = "free.yaml"
+
+// freeFile is the file FreeTypes names.
+type freeFile struct {
+	Schema          string      `yaml:"schema"`
+	Provider        string      `yaml:"provider"`
+	ProviderVersion string      `yaml:"provider_version"`
+	Groups          []freeGroup `yaml:"groups"`
+}
+
+// freeGroup is the types one page says are free, or, with PartOf, are billed
+// on a resource of the type it names, which a mapping prices. Unless names
+// the top-level attributes that turn a charge on.
+type freeGroup struct {
+	Source Source   `yaml:"source"`
+	PartOf string   `yaml:"part_of"`
+	Unless []string `yaml:"unless"`
+	Types  []string `yaml:"types"`
+}
+
+// Free is why a resource type has no charge of its own.
+type Free struct {
+	Source Source
+	// PartOf, when set, is the type of the resource that pays for it.
+	PartOf string
+	unless []string
+}
+
+// Charged answers the attribute that turns a charge on for a resource with
+// these attributes, or "" when none does. One known only after apply is one
+// the provider fills in, and turns nothing on.
+func (f Free) Charged(object plan.Object) string {
+	for _, name := range f.unless {
+		value, err := object.Get(name)
+		if err != nil || value.State != plan.Known {
+			continue
+		}
+		switch raw := value.Raw.(type) {
+		case bool:
+			if !raw {
+				continue
+			}
+		case string:
+			if raw == "" || raw == "None" {
+				continue
+			}
+		case []any:
+			if len(raw) == 0 {
+				continue
+			}
+		}
+		return name
+	}
+	return ""
+}
+
+var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
+
+// Free answers why a resource type has no charge of its own, and whether it
+// has none. Google's beta provider reads as Google's.
+func (s *Set) Free(provider, resourceType string) (Free, bool) {
+	if provider == betaProvider {
+		provider = "hashicorp/google"
+	}
+	free, ok := s.free[provider+" "+resourceType]
+	return free, ok
+}
+
+// readFree adds the free types of a provider's directory to the set, when it
+// has a FreeTypes file. A type is listed once, with a page and the words
+// that say so.
+func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
+	name := path.Join(dir, FreeTypes)
+	text, err := fs.ReadFile(files, name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(text))
+	decoder.KnownFields(true)
+	var file freeFile
+	if err := decoder.Decode(&file); err != nil {
+		return fmt.Errorf("%s: %w", name, err)
+	}
+	switch {
+	case file.Schema != Schema:
+		return fmt.Errorf("%s: schema is %q, and this release reads %s", name, file.Schema, Schema)
+	case "registry.terraform.io/"+file.Provider != schema.Provider || file.ProviderVersion != schema.Version:
+		return fmt.Errorf("%s: %s %s is not the provider of schema.json, %s %s", name, file.Provider, file.ProviderVersion, schema.Provider, schema.Version)
+	case len(file.Groups) == 0:
+		return fmt.Errorf("%s: lists no type", name)
+	}
+	for _, group := range file.Groups {
+		if !validSource(group.Source) || group.Source.Quote == "" {
+			return fmt.Errorf("%s: source %s needs an https url, the day it was retrieved, what it is for and the words that say the types have no charge of their own", name, group.Source.URL)
+		}
+		if len(group.Types) == 0 {
+			return fmt.Errorf("%s: source %s lists no type", name, group.Source.URL)
+		}
+		if _, mapped := s.byType[file.Provider+" "+group.PartOf]; group.PartOf != "" && !mapped {
+			return fmt.Errorf("%s: no mapping prices %s, which types are part of", name, group.PartOf)
+		}
+		for _, resourceType := range group.Types {
+			key := file.Provider + " " + resourceType
+			if !typeName.MatchString(resourceType) {
+				return fmt.Errorf("%s: %q is not a resource type", name, resourceType)
+			}
+			if _, twice := s.free[key]; twice {
+				return fmt.Errorf("%s: lists %s twice", name, resourceType)
+			}
+			if _, mapped := s.byType[key]; mapped {
+				return fmt.Errorf("%s: %s is free here, and a mapping prices it", name, resourceType)
+			}
+			s.free[key] = Free{Source: group.Source, PartOf: group.PartOf, unless: group.Unless}
+		}
+	}
+	return nil
+}

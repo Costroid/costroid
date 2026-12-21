@@ -61,7 +61,8 @@ const (
 // changed, from the same bundle and for the same month. The cost as planned
 // less the cost so changed is the figure, over every part of the resource, so
 // a setting that ends one cost and raises another tells the difference. A
-// resource with no such part, as one the change deletes, answers none.
+// resource with no such part, as one the change deletes or one with no charge
+// of its own, answers none.
 //
 // A part with no price is never counted as zero: the answer refuses the
 // figure and names the part. A resource the plan does not hold, or that no
@@ -84,7 +85,7 @@ func Reprice(o Options, address string) ([]Repriced, error) {
 	if len(planned.After) == 0 && len(planned.LeftOut) == 0 && planned.Unsupported != "" {
 		return nil, fmt.Errorf("%s is not priced: %s", address, planned.Unsupported)
 	}
-	if resource.Deletes() {
+	if resource.Deletes() || planned.Free != "" {
 		return nil, nil
 	}
 	m, _ := o.Mappings.Lookup(resource.Provider, resource.Type)

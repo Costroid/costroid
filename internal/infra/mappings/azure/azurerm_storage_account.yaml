@@ -33,6 +33,7 @@ sources:
     for: geo-redundant accounts pay for the data replicated to the secondary region
     quote: "Geo-replication data transfer (per GB)"
 location: attr("location").lowerAscii().replace(" ", "")
+by_use: '!attr("sftp_enabled", false)'
 usage:
   storage_gb:
     kind: number

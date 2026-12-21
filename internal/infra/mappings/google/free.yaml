@@ -1,0 +1,108 @@
+# The types of Google Cloud with no charge of their own, each group with the
+# page that says so. part_of names the resource that pays for a type, and
+# unless the attributes that turn a charge on.
+schema: costroid.mapping/v1
+provider: hashicorp/google
+provider_version: 8.12.0
+groups:
+  - source:
+      url: https://cloud.google.com/service-usage/pricing
+      retrieved: 2026-12-21
+      for: turning an API on is free
+      quote: "Service Usage is currently free of charge."
+    types:
+      - google_project_service
+  - source:
+      url: https://cloud.google.com/iam/pricing
+      retrieved: 2026-12-21
+      for: service accounts, custom roles and workload identity pools are resources of the IAM API
+      quote: "All use of Identity and Access Management API is free of charge."
+    types:
+      - google_iam_workload_identity_pool
+      - google_iam_workload_identity_pool_provider
+      - google_organization_iam_custom_role
+      - google_project_iam_custom_role
+      - google_service_account
+      - google_service_account_iam_binding
+      - google_service_account_iam_member
+      - google_service_account_iam_policy
+      - google_service_account_key
+  - source:
+      url: https://cloud.google.com/resource-manager/pricing
+      retrieved: 2026-12-21
+      for: projects, folders, and the IAM and organization policies on them are resources of the Resource Manager API
+      quote: "All use of the Cloud Resource Manager API and Cloud Asset API are free of charge."
+    types:
+      - google_folder
+      - google_folder_iam_binding
+      - google_folder_iam_member
+      - google_folder_iam_policy
+      - google_folder_organization_policy
+      - google_organization_iam_binding
+      - google_organization_iam_member
+      - google_organization_iam_policy
+      - google_organization_policy
+      - google_project
+      - google_project_iam_binding
+      - google_project_iam_member
+      - google_project_iam_policy
+      - google_project_organization_policy
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-21
+      for: a VPC firewall rule is free; its logs are charged by the gigabyte
+      quote: "Virtual Private Cloud (VPC) firewall rules are free of charge."
+    unless: [log_config]
+    types:
+      - google_compute_firewall
+  - source:
+      url: https://cloud.google.com/vpc/pricing
+      retrieved: 2026-12-21
+      for: the page prices the resources in a network and the traffic between them, and lists no charge for the network
+      quote: "This page describes the networking pricing for resources in Virtual Private Cloud (VPC) networks."
+    types:
+      - google_compute_network
+  - source:
+      url: https://cloud.google.com/vpc/pricing
+      retrieved: 2026-12-21
+      for: a subnet is charged when it is a hybrid subnet, and by the gigabyte for its flow logs
+      quote: "Hybrid Subnets are charged per subnet according to the following table. [...] Per subnet with the attribute Hybrid subnet enabled."
+    unless: [allow_subnet_cidr_routes_overlap, log_config]
+    types:
+      - google_compute_subnetwork
+  - source:
+      url: https://cloud.google.com/vpc/network-pricing
+      retrieved: 2026-12-21
+      for: a Cloud Router is free
+      quote: "Cloud Router is provided free of charge."
+    types:
+      - google_compute_router
+  - source:
+      url: https://cloud.google.com/vpc/pricing
+      retrieved: 2026-12-21
+      for: the certificates of a load balancer are free
+      quote: "There is no charge for self-managed and Google-managed SSL certificates."
+    types:
+      - google_compute_managed_ssl_certificate
+      - google_compute_region_ssl_certificate
+      - google_compute_ssl_certificate
+  - source:
+      url: https://cloud.google.com/storage/pricing
+      retrieved: 2026-12-21
+      for: an object is data the bucket stores, and an IAM policy set on a bucket is one of its Class A operations
+      quote: "Data storage: the amount of data stored in your buckets. [...] storage.*.setIamPolicy"
+    part_of: google_storage_bucket
+    types:
+      - google_storage_bucket_iam_binding
+      - google_storage_bucket_iam_member
+      - google_storage_bucket_iam_policy
+      - google_storage_bucket_object
+  - source:
+      url: https://cloud.google.com/sql/pricing
+      retrieved: 2026-12-21
+      for: the charges are the instance's, and a database or a user in it has none
+      quote: "Cloud SQL pricing is composed of the following charges: CPU and memory pricing, Storage and networking pricing, Instance pricing, Cloud DNS pricing, Extended support pricing"
+    part_of: google_sql_database_instance
+    types:
+      - google_sql_database
+      - google_sql_user

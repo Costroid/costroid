@@ -39,8 +39,9 @@ const (
 // and one at zero for a resource whose cost the change ends. The first row
 // of each resource states its monthly cost before the change and the change,
 // and every other row states zero for both, so the rows add up to the
-// plan's. The first row of all counts the resources no price matched and the
-// parts left out.
+// plan's. A resource that costs only what its use adds has no row, but a
+// plan with no other row gets one at zero for the first of them. The first
+// row of all counts the resources no price matched and the parts left out.
 func (r *Result) Rows(o RowOptions) []focus.Row {
 	digest := sha256.Sum256(o.Plan)
 	standIn := strings.Join([]string{o.Source, o.Tags[focus.TagCommitSHA], o.Tags[focus.TagWorkflowRunID], hex.EncodeToString(digest[:]), r.BundleID}, ":")
@@ -79,6 +80,12 @@ func (r *Result) Rows(o RowOptions) []focus.Row {
 			entries = append(entries, entry{resource.Address, part, focusfile.Notes{Prior: &prior, Change: &change}})
 		}
 	}
+	if len(entries) == 0 {
+		if part, address, ok := r.unused(); ok {
+			prior, change := decimal.Decimal{}, decimal.Decimal{}
+			entries = append(entries, entry{address, part, focusfile.Notes{Prior: &prior, Change: &change}})
+		}
+	}
 	if len(entries) > 0 {
 		entries[0].notes.Resources, entries[0].notes.Unmatched, entries[0].notes.LeftOut = len(r.Resources), unmatched, leftOut
 		if r.PricesAge > focusfile.StaleWarning {
@@ -103,6 +110,26 @@ func ended(resource Resource) Priced {
 		}
 	}
 	return part
+}
+
+// unused is the part, at zero, of the first resource that costs only what
+// its use adds, with its address: it carries the counts of a plan with no
+// other row.
+func (r *Result) unused() (Priced, string, bool) {
+	for _, resource := range r.Sorted() {
+		if !resource.ByUse {
+			continue
+		}
+		for _, left := range resource.LeftOut {
+			if left.Missing != nil {
+				return Priced{
+					Component: "fixed monthly charge", Service: left.Service, Category: left.Category, Region: left.Region, Provider: left.Provider,
+					Reasons: []string{"the resource has no fixed monthly charge, and what its use adds is left out"},
+				}, resource.Address, true
+			}
+		}
+	}
+	return Priced{}, "", false
 }
 
 func (r *Result) row(o RowOptions, standIn, address string, part Priced, notes focusfile.Notes) focus.Row {

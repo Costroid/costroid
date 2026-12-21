@@ -22,7 +22,7 @@ azurerm_linux_virtual_machine_scale_set.web
   left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
   left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
 azurerm_resource_group.main
-  unsupported: no mapping prices azurerm_resource_group of hashicorp/azurerm yet
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_service_plan.apps
   after instance hours: 744 Hours x 0.163 USD = 121.272 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, defaulted_attribute: worker_count defaulted to 1: Azure runs one instance when the plan states no count
   after internet data transfer: 450 GB x 0.0611 USD = 27.495 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 450, from the usage file's azurerm_service_plan.apps
