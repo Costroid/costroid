@@ -203,7 +203,7 @@ find_release() {
 # read_signed_sum sets sum to the binary's line of SHA256SUMS, once cosign
 # shows that the release workflow signed SHA256SUMS at the tag, from the commit.
 read_signed_sum() {
-  local commit=$1 tag=v$version cosign=cosign root trust=()
+  local commit=$1 tag=v$version cosign=cosign root said trust=()
   fetch SHA256SUMS || fail "$tag has no SHA256SUMS"
   fetch SHA256SUMS.sigstore.json || fail "$tag has no signature for SHA256SUMS"
   if [[ -n $mirror ]]; then
@@ -211,12 +211,20 @@ read_signed_sum() {
     root=$(mirrored_trusted_root)
     trust=(--trusted-root "$root")
   fi
-  "$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "${trust[@]}" \
+  if ! said=$("$cosign" verify-blob --bundle "$scratch/SHA256SUMS.sigstore.json" "${trust[@]}" \
     --certificate-identity "https://github.com/$repository/.github/workflows/release.yml@refs/tags/$tag" \
     --certificate-oidc-issuer "$issuer" \
     --certificate-github-workflow-sha "$commit" \
-    "$scratch/SHA256SUMS" >&2 ||
+    "$scratch/SHA256SUMS" 2>&1); then
+    echo "$said" >&2
+    # Without Sigstore's trusted root cosign checks nothing, so the release is
+    # not at fault: a runner whose egress blocks Sigstore's host reads so.
+    if [[ -z $mirror && $said == *"trusted root is required"* ]]; then
+      fail "cosign could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of $tag was not checked and nothing was installed: let the job reach that host, or name a mirror"
+    fi
     fail "the signature on SHA256SUMS of $tag does not verify, so nothing was installed"
+  fi
+  echo "$said" >&2
   sum=$(awk -v name="$asset" '$2 == name { print $1 }' "$scratch/SHA256SUMS")
   [[ $sum =~ ^[0-9a-f]{64}$ ]] || fail "SHA256SUMS of $tag holds no line for $asset"
 }

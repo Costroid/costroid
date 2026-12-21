@@ -48,6 +48,7 @@ func newRelease(t *testing.T) *release {
 	r.stub("git", `printf '%s\n' "$@" > "`+r.root+`/git-argv"
 printf '%s' "$STUB_TAGS"`)
 	r.stub("cosign", `printf '%s\n' "$@" > "`+r.root+`/cosign-argv"
+if [ -n "${STUB_COSIGN_SAYS:-}" ]; then echo "$STUB_COSIGN_SAYS" >&2; fi
 exit ${STUB_COSIGN_EXIT:-0}`)
 	r.stub("curl", `while [ $# -gt 0 ]; do
   case $1 in --output) out=$2; shift ;; https://*) url=$1 ;; esac
@@ -125,6 +126,22 @@ func TestInstallWithNoPinTakesTheSignedSumOfTheReleaseAtTheActionsCommit(t *test
 	}
 	if !strings.Contains(output, "costroid: installing "+testVersion+", the release at this action's commit") {
 		t.Errorf("output: %s", output)
+	}
+}
+
+// A runner whose egress blocks Sigstore's host reads as that, not as a release
+// that was tampered with.
+func TestInstallSaysWhenCosignCannotReadTheTrustedRoot(t *testing.T) {
+	r := newRelease(t)
+	code, output := r.install("STUB_COSIGN_EXIT=1", "STUB_COSIGN_SAYS=Error: trusted root is required when using new bundle format")
+	if code == 0 || !strings.Contains(output, "could not read Sigstore's trusted root from tuf-repo-cdn.sigstore.dev, so the signature on SHA256SUMS of v"+testVersion+" was not checked and nothing was installed") {
+		t.Fatalf("exit %d: %s", code, output)
+	}
+	if strings.Contains(output, "does not verify") {
+		t.Errorf("the line blames the release: %s", output)
+	}
+	if r.installed() || strings.Contains(r.fetched(), releaseAsset) {
+		t.Error("a binary was fetched or installed with no signature checked")
 	}
 }
 
