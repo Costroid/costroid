@@ -21,13 +21,13 @@ aws_autoscaling_group.spot
   left out block devices past the first: Only the template's first block device mapping is priced, as each instance's volume. The others are not priced yet.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 aws_launch_template.auto
-  priced on aws_autoscaling_group.auto, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group that names it, by the group's size.
+  priced on aws_autoscaling_group.auto, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_launch_template.mixed
-  priced on aws_autoscaling_group.mixed, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group that names it, by the group's size.
+  priced on aws_autoscaling_group.mixed, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_launch_template.spot
-  priced on aws_autoscaling_group.spot, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group that names it, by the group's size.
+  priced on aws_autoscaling_group.spot, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_launch_template.unused
-  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group that names it, by the group's size.
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_subnet.app[0]
   unsupported: no mapping prices aws_subnet of hashicorp/aws yet
 aws_subnet.app[1]

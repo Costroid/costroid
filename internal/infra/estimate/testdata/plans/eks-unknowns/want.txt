@@ -4,7 +4,8 @@ aws_eks_cluster.ancient
   left out extended support: The version is not in the table of support dates this release holds, so whether the cluster pays for extended support is not known.
 aws_eks_cluster.auto
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out auto mode: EKS Auto Mode is billed for each instance it launches and manages, which the plan does not name.
+  left out auto mode: EKS Auto Mode is billed for each instance it launches and manages, which the plan does not name. The usage file's auto_mode_instance_type and auto_mode_instances price them.
+  left out auto mode volumes: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
 aws_eks_cluster.fresh
   after cluster hours: 744 Hours x 0.2 USD = 148.8 USD, EKSSKU0300.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_eks_cluster.hybrid

@@ -16,5 +16,5 @@ location: region()
 not_priced:
   - name: instances
     elsewhere: true
-    priced_on: 'referrer("aws_autoscaling_group", "launch_template[].id") != "" ? referrer("aws_autoscaling_group", "launch_template[].id") : referrer("aws_autoscaling_group", "launch_template[].name") != "" ? referrer("aws_autoscaling_group", "launch_template[].name") : referrer("aws_autoscaling_group", "mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id")'
-    reason: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group that names it, by the group's size.
+    priced_on: 'cel.bind(ids, [referrer("aws_autoscaling_group", "launch_template[].id"), referrer("aws_autoscaling_group", "launch_template[].name"), referrer("aws_autoscaling_group", "mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id"), referrer("aws_eks_node_group", "launch_template[].id"), referrer("aws_eks_node_group", "launch_template[].name")], ids.filter(id, id != "").size() > 0 ? ids.filter(id, id != "")[0] : "")'
+    reason: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
