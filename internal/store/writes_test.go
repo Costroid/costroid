@@ -108,6 +108,23 @@ func TestOneBatchKeepsEveryLifetimeOfAStatedSplit(t *testing.T) {
 	}
 }
 
+// A batch that states a request's key holds its writes whole, as one that names
+// the request does.
+func TestOneBatchKeepsEveryLifetimeUnderOneKey(t *testing.T) {
+	db := storetest.New(t)
+	s := open(t, db)
+	a, _ := tenants(t, db)
+	split := []store.Record{
+		keyed(requestRow("req_1", focus.CacheWrite5m, writesRun)), keyed(requestRow("req_1", focus.CacheWrite1h, writesRun)),
+	}
+	if receipt := ingest(t, s, a, cloneRecords(split)); receipt.Inserted != 2 {
+		t.Fatalf("%+v", receipt)
+	}
+	if receipt := ingest(t, s, a, split); receipt.Inserted != 0 || receipt.Duplicates != 2 {
+		t.Fatalf("the repeat: %+v", receipt)
+	}
+}
+
 // A request's writes keep out another lifetime only in their own run and
 // tenant, and a record that names no request keeps out only by its own id.
 func TestOnlyOneRequestInOneRunIsMatched(t *testing.T) {
@@ -144,7 +161,7 @@ func TestOnlyOneRequestInOneRunIsMatched(t *testing.T) {
 
 // Batches racing with one request's writes at different lifetimes store one
 // split between them. They share no row id, so the unique index cannot order
-// them.
+// them. Half the senders name the request, and half state its key.
 func TestRacingBatchesOfOneRequestStoreOneLifetime(t *testing.T) {
 	db := storetest.New(t)
 	s := open(t, db)
@@ -158,7 +175,11 @@ func TestRacingBatchesOfOneRequestStoreOneLifetime(t *testing.T) {
 			<-start
 			records := make([]store.Record, 0, 200)
 			for n := range 200 {
-				records = append(records, requestRow(fmt.Sprintf("req_%03d", n), writeLifetimes[i%len(writeLifetimes)], writesRun))
+				r := requestRow(fmt.Sprintf("req_%03d", n), writeLifetimes[i%len(writeLifetimes)], writesRun)
+				if i >= senders/2 {
+					r = keyed(r)
+				}
+				records = append(records, r)
 			}
 			_, errs[i] = s.Ingest(context.Background(), a, batch(records...))
 		})
