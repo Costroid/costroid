@@ -114,7 +114,7 @@ func NewGitHub(options GitHubOptions) (*GitHub, error) {
 	if root == "" {
 		root = DefaultAPI
 	}
-	if err := checkRoot(root); err != nil {
+	if err := CheckRoot(root); err != nil {
 		return nil, err
 	}
 	if options.Client == nil {
@@ -144,7 +144,9 @@ func bounded(client *http.Client) *http.Client {
 	return &copied
 }
 
-func checkRoot(root string) error {
+// CheckRoot refuses an API root that is neither https nor http on a loopback
+// address, so a token is never sent in the clear to another machine.
+func CheckRoot(root string) error {
 	parsed, err := url.Parse(root)
 	if err != nil {
 		return fmt.Errorf("scm: API root: %w", err)

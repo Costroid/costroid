@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strconv"
 	"time"
+
+	"github.com/Costroid/costroid/internal/scm"
 )
 
 // maxArchiveBytes bounds the artifact's zip. One request file is far smaller.
@@ -160,8 +162,14 @@ func requestIn(archive []byte) (Request, error) {
 	return Request{}, fmt.Errorf("gateway: the artifact holds no %s", RequestFile)
 }
 
-// get reads one answer of GitHub's, which what names in an error.
+// get reads one answer of GitHub's under the token, which what names in an
+// error. The API root is held to the rule every GitHub client of Costroid
+// holds its root to, https or http on a loopback address, and fetch has held
+// a download to the root's origin, so the token never leaves in the clear.
 func (a Artifacts) get(ctx context.Context, address, what string) ([]byte, error) {
+	if err := scm.CheckRoot(a.API); err != nil {
+		return nil, fmt.Errorf("gateway: the API root %s: %w", a.API, err)
+	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return nil, fmt.Errorf("gateway: %w", err)

@@ -86,7 +86,7 @@ func (a *AppTokens) Token(ctx context.Context) (string, error) {
 	}
 	path := "/app/installations/" + strconv.FormatInt(a.Installation, 10) + "/access_tokens"
 	root := strings.TrimRight(cmp.Or(a.API, DefaultAPI), "/")
-	if err := checkRoot(root); err != nil {
+	if err := CheckRoot(root); err != nil {
 		return "", err
 	}
 	if a.Client == nil {
