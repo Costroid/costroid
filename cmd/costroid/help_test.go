@@ -117,11 +117,11 @@ const screenLines = 24
 // does and none in a list, a command that needs nothing set up, how to read
 // one command's help and where the documentation is, in one screen.
 func TestBareCallFitsOneScreenAndListsEveryCommandOnce(t *testing.T) {
-	code, stdout, stderr := execute(t)
-	if code != exitUsage || stderr != "" || stdout != usage.String() {
-		t.Fatalf("exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
+	code, stdout, printed := execute(t)
+	if code != exitUsage || stdout != "" || printed != usage.String() {
+		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, stdout, printed)
 	}
-	lines := strings.Split(strings.TrimSuffix(stdout, "\n"), "\n")
+	lines := strings.Split(strings.TrimSuffix(printed, "\n"), "\n")
 	if len(lines) > screenLines {
 		t.Errorf("the bare call prints %d lines, more than a screen of %d", len(lines), screenLines)
 	}
@@ -137,8 +137,8 @@ func TestBareCallFitsOneScreenAndListsEveryCommandOnce(t *testing.T) {
 	for _, entry := range commands {
 		names = append(names, regexp.QuoteMeta(entry.name))
 		cell := regexp.MustCompile(`(?m)(?:^| {2})` + regexp.QuoteMeta(entry.name) + ` {2,}` + regexp.QuoteMeta(entry.does) + `(?: {2}|$)`)
-		if found := len(cell.FindAllString(stdout, -1)); found != 1 {
-			t.Errorf("%s stands beside what it does %d times, want once:\n%s", entry.name, found, stdout)
+		if found := len(cell.FindAllString(printed, -1)); found != 1 {
+			t.Errorf("%s stands beside what it does %d times, want once:\n%s", entry.name, found, printed)
 		}
 		if int(entry.where) >= len(groupNames) {
 			t.Errorf("%s is in no group", entry.name)
@@ -149,13 +149,13 @@ func TestBareCallFitsOneScreenAndListsEveryCommandOnce(t *testing.T) {
 		t.Errorf("the bare call lists commands with no word on what each does: %q", list)
 	}
 	for _, heading := range groupNames {
-		if strings.Count(stdout, heading) != 1 {
-			t.Errorf("the group %q does not head its commands once:\n%s", heading, stdout)
+		if strings.Count(printed, heading) != 1 {
+			t.Errorf("the group %q does not head its commands once:\n%s", heading, printed)
 		}
 	}
 	for _, want := range []string{"  costroid demo\n", "  costroid help <command>\n", "  " + cli.Documentation + "\n"} {
-		if !strings.Contains(stdout, want) {
-			t.Errorf("the bare call lacks %q:\n%s", want, stdout)
+		if !strings.Contains(printed, want) {
+			t.Errorf("the bare call lacks %q:\n%s", want, printed)
 		}
 	}
 }
@@ -338,10 +338,16 @@ func TestEveryHelpStatesItsExitCodes(t *testing.T) {
 	}
 }
 
+// TestNoArgumentsExitsTwo holds costroid alone to a wrong command line: exit
+// 2, and the usage on stderr, where a command that exits 2 says why. costroid
+// help, which was asked for, prints the same usage on stdout and exits 0.
 func TestNoArgumentsExitsTwo(t *testing.T) {
 	code, stdout, stderr := execute(t)
-	if code != 2 || stderr != "" || stdout != usage.String() {
-		t.Errorf("exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
+	if code != 2 || stdout != "" || stderr != usage.String() {
+		t.Errorf("exit %d, stdout %q, stderr:\n%s", code, stdout, stderr)
+	}
+	if code, stdout, stderr := execute(t, "help"); code != 0 || stdout != usage.String() || stderr != "" {
+		t.Errorf("costroid help: exit %d, stderr %q, stdout:\n%s", code, stderr, stdout)
 	}
 }
 

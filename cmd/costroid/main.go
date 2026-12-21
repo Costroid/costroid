@@ -64,7 +64,9 @@ func dispatch(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 	stderr = cli.NewMessages(stderr)
 	std := stdio{stdin: stdin, stdout: stdout, stderr: stderr}
 	if len(args) == 0 {
-		fmt.Fprint(stdout, usage)
+		// No command is a wrong command line, so the usage goes where a
+		// command that exits 2 says why: costroid help prints it on stdout.
+		fmt.Fprint(stderr, usage)
 		return exitUsage
 	}
 	switch name := args[0]; {

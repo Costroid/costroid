@@ -438,6 +438,12 @@ func parseMint(args []string, stdout, stderr io.Writer) (mintFlags, error) {
 	if err != nil {
 		return mintFlags{}, cli.Mistaken("gateway", fmt.Errorf("--budget-usd: %w", err))
 	}
+	if amount.Sign() <= 0 {
+		return mintFlags{}, cli.Mistaken("gateway", errors.New("--budget-usd must be a decimal above 0"))
+	}
+	if *parallel < 1 {
+		return mintFlags{}, cli.Mistaken("gateway", errors.New("--max-parallel-requests must be at least 1"))
+	}
 	flags := mintFlags{
 		url: *address, request: *request, budget: amount,
 		lifetime: time.Duration(*minutes) * time.Minute, parallel: *parallel, requestTokens: *tokens, triggering: *triggering, sendFor: *sendFor,

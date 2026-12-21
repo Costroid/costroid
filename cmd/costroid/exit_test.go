@@ -262,8 +262,8 @@ func wrongLine(t *testing.T, args []string) int {
 func TestAWrongCommandLineExitsTwoOnEveryCommandButRun(t *testing.T) {
 	clearCI(t)
 	t.Chdir(gitRepository(t))
-	if code, stdout, stderr := execute(t); code != cli.ExitUsage || stdout != usage.String() || stderr != "" {
-		t.Errorf("no command: exit %d, stderr %q", code, stderr)
+	if code, stdout, stderr := execute(t); code != cli.ExitUsage || stdout != "" || stderr != usage.String() {
+		t.Errorf("no command: exit %d, stdout %q", code, stdout)
 	}
 	for _, args := range [][]string{{"frob"}, {"help", "frob"}, {"help", "demo", "extra"}, {"--version", "extra"}} {
 		if code := wrongLine(t, args); code != cli.ExitUsage {
