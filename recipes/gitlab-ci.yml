@@ -110,7 +110,10 @@ costroid:claude:
       when: never
     - if: $COSTROID_AGENT == "claude" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)costroid-agent(,|$)/
   script:
-    - npm install --global @anthropic-ai/claude-code@2.1.316
+    # npm runs no install script. Claude Code's own, which places its native
+    # binary, is run by its path.
+    - npm install --global --ignore-scripts @anthropic-ai/claude-code@2.1.316
+    - node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
     - |
       lowest=$(printf '%s\n%s\n' "$MINIMUM_AGENT_VERSION" "$(claude --version | cut -d' ' -f1)" | sort --version-sort | head -n 1)
       test "$lowest" = "$MINIMUM_AGENT_VERSION"
@@ -131,7 +134,8 @@ costroid:codex:
       when: never
     - if: $COSTROID_AGENT == "codex" && $CI_MERGE_REQUEST_LABELS =~ /(^|,)costroid-agent(,|$)/
   script:
-    - npm install --global @openai/codex@0.164.0-alpha.11.1
+    # npm runs no install script: Codex needs none.
+    - npm install --global --ignore-scripts @openai/codex@0.164.0-alpha.11.1
     - |
       lowest=$(printf '%s\n%s\n' "$MINIMUM_AGENT_VERSION" "$(codex --version | cut -d' ' -f2)" | sort --version-sort | head -n 1)
       test "$lowest" = "$MINIMUM_AGENT_VERSION"

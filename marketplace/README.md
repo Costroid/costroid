@@ -74,7 +74,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install Claude Code
-        run: npm install --global @anthropic-ai/claude-code@2.1.316
+        # npm runs no install script. Claude Code's own, which places its
+        # native binary, is run by its path.
+        run: |
+          npm install --global --ignore-scripts @anthropic-ai/claude-code@2.1.316
+          node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs"
       - name: Write the pull request's diff
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

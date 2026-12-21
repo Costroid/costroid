@@ -17,7 +17,9 @@ Set the secret on the repository:
 
 Create a label named `costroid-agent`. A maintainer applies it to let a first contributor's branch run.
 
-The recipe installs Claude Code 2.1.316, the version Costroid's fixtures record. Raise `npm install` and `minimum-agent-version` together. Costroid passes `--max-budget-usd`, so the grade is `agent-flag`: Claude Code checks its own estimate between requests, and the request that crosses the cap still runs.
+The agent's job runs on a pull request from a branch of the repository itself, never from a fork, when GitHub states its author as the repository's owner, a member, a collaborator or a contributor, or once a maintainer applied the label. A branch of the repository can only be pushed by someone with write access to it. So everyone who can push to the repository can start a run on your provider key, from any branch, and each push starts another, each with a budget of its own. To make every run wait for a maintainer, remove the line that tests `author_association`, and the label alone admits a run.
+
+The recipe installs Claude Code 2.1.316, the version Costroid's fixtures record. Raise `npm install` and `minimum-agent-version` together. npm installs it with `--ignore-scripts`, so no package's install script runs. Claude Code needs one script of its own, `install.cjs`, which copies the native binary of the runner's platform over a placeholder, and the recipe runs it by its path. OpenCode's recipe does the same with OpenCode's `postinstall.mjs`. Codex needs no script. Without its script, Claude Code and OpenCode each print that the native binary was not installed, at their versions 2.1.316 and 1.19.4, checked on 2026-12-21. Costroid passes `--max-budget-usd`, so the grade is `agent-flag`: Claude Code checks its own estimate between requests, and the request that crosses the cap still runs.
 
 Each push to the pull request runs the agent again, and each run has a budget of its own. At `budget-usd: "5"`, a pull request with ten pushes can spend USD 50 at list, and more, because the request that crosses a cap still runs.
 

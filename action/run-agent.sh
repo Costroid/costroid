@@ -58,7 +58,12 @@ floor=$COSTROID_MINIMUM_AGENT_VERSION
 if ! command -v "${agent[0]}" >/dev/null; then
   package=${release%@*}@${COSTROID_AGENT_VERSION:-${release##*@}}
   echo "costroid: ${agent[0]} is not on this runner, so the action installs $package" >&2
-  npm install --global "$package" >&2 || fail "could not install $package"
+  # npm runs no install script. Claude Code's own, which places its native
+  # binary, is run by its path; Codex needs none.
+  npm install --global --ignore-scripts "$package" >&2 || fail "could not install $package"
+  if [[ ${COSTROID_AGENT} == claude ]]; then
+    node "$(npm root --global)/@anthropic-ai/claude-code/install.cjs" >&2 || fail "could not place the native binary of $package"
+  fi
 fi
 
 found=$("${agent[0]}" --version | grep --only-matching --extended-regexp '[0-9]+\.[0-9]+\.[0-9]+[^ ]*' | head -n 1) ||
