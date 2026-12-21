@@ -48,7 +48,7 @@ func TestResultV017SchemaCopyMatchesItsDigest(t *testing.T) {
 	if !strings.HasSuffix(document.ID, "/result/v0.17/result.schema.json") {
 		t.Errorf("the copied schema is %s, want result/v0.17", document.ID)
 	}
-	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), everyBlockKey(); !slices.Equal(fromSchema, fromBlock) {
+	if fromSchema, fromBlock := slices.Sorted(maps.Keys(document.Properties)), blockKeysBefore019(); !slices.Equal(fromSchema, fromBlock) {
 		t.Errorf("Block's keys %v, the schema's %v", fromBlock, fromSchema)
 	}
 	if !strings.Contains(string(document.Properties["schema"]), `"`+schemaV017+`"`) {

@@ -98,6 +98,9 @@ variables:
       # The note costroid ingest-run --optional leaves when an infrastructure
       # estimate's file was not there, so the report can say so.
       - costroid-rows.infrastructure.json
+      # The note costroid infra estimate leaves of the resources the plan
+      # changes, which the report asks Costroid Platform about.
+      - costroid-rows.opportunities.json
 
 costroid:claude:
   extends: .costroid-agent

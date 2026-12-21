@@ -220,6 +220,7 @@ func TestInstallTakesTheRowsAndTheRunObjectOrNoArtifact(t *testing.T) {
 	for name, files := range map[string]map[string]string{
 		"both files": {"costroid-rows.jsonl": "{}\n", "costroid-rows.run.json": "{}"},
 		"the note of an estimate that was not there": {"costroid-rows.jsonl": "{}\n", "costroid-rows.run.json": "{}", "costroid-rows.infrastructure.json": "{}"},
+		"the note of the resources a plan changes":   {"costroid-rows.jsonl": "{}\n", "costroid-rows.run.json": "{}", "costroid-rows.opportunities.json": "{}"},
 		"rows alone":  {"costroid-rows.jsonl": "{}\n"},
 		"no artifact": nil,
 	} {
@@ -245,6 +246,32 @@ func TestOtherStagesNeverReadTheArtifactDirectory(t *testing.T) {
 	rowsIn(t, r.root, map[string]string{"costroid-bin/costroid": "x"})
 	if code, output := pinnedInstall(r, "run"); code != 0 || !r.installed() {
 		t.Fatalf("exit %d: %s", code, output)
+	}
+}
+
+// TestTheIntegrationTokenReachesTheTwoStepsThatNeedIt keeps the platform's
+// token out of every step the agent, its plan or its answer runs in, and the
+// note that needs it in the artifact the run stage keeps.
+func TestTheIntegrationTokenReachesTheTwoStepsThatNeedIt(t *testing.T) {
+	var given []string
+	for name, step := range actionSteps(t) {
+		for _, values := range []*yaml.Node{field(step.node, "env"), field(step.node, "with")} {
+			for key, value := range scalars(values) {
+				if strings.Contains(value, "inputs.platform-token") {
+					given = append(given, name+": "+key)
+				}
+			}
+		}
+		if strings.Contains(scalarField(step.node, "run"), "platform-token") {
+			t.Errorf("the step %s writes the token into its script", name)
+		}
+	}
+	slices.Sort(given)
+	if want := []string{"Report on the pull request: COSTROID_PLATFORM_TOKEN", "Send the rows to the ledger: COSTROID_PLATFORM_TOKEN"}; !slices.Equal(given, want) {
+		t.Errorf("the token reaches %v, want %v", given, want)
+	}
+	if kept := scalarField(field(actionSteps(t)["Keep the rows"].node, "with"), "path"); !strings.Contains(kept, "/costroid-rows.opportunities.json\n") {
+		t.Errorf("the run stage keeps %s", kept)
 	}
 }
 

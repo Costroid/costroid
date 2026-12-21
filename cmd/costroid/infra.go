@@ -188,8 +188,10 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if *out != "" {
 		// A note an earlier command left would say an estimate this one
 		// writes is not available.
-		if err := os.Remove(estimateNotePath(*out)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return err
+		for _, path := range []string{estimateNotePath(*out), opportunityNotePath(*out)} {
+			if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return err
+			}
 		}
 	}
 	if *unavailable != "" {
@@ -229,7 +231,8 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if err != nil {
 		return fmt.Errorf("prices %s: %w", *pricesDir, err)
 	}
-	result, err := estimate.Run(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment})
+	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment}
+	result, err := estimate.Run(options)
 	if err != nil {
 		return err
 	}
@@ -301,6 +304,10 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
 	if missing := missingParts(result); len(missing) > 0 {
 		writeEstimateNote(flags, focusfile.LeftOut(*source, missing), stderr)
+	}
+	if err := writeOpportunityNote(*out, options, result, namesOpportunities(ci, stderr)); err != nil {
+		// The rows stand without it: the report then reads no opportunity.
+		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)
 	}
 	return nil
 }

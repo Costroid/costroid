@@ -1,6 +1,6 @@
 # Read a result from an agent
 
-Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.18`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.18). An object states its own version in `schema`.
+Every Costroid report writes one result object: the figures of one run per currency and basis, the token counts by class, the grades, the cap and what is left or over. An agent reads that object, never the comment's prose. Its contract is the `result` family in `Costroid/costroid-schemas`, whose newest version is [`result/v0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). An object states its own version in `schema`.
 
 ## Where the object is
 
@@ -90,6 +90,60 @@ An object is `costroid.result/0.18`, whatever else it holds, when an entry of `e
 | `release_unread` | no: nothing was cached, and this release does not carry the catalog release the rows name, so it cannot tell whether the model has a cache | no |
 
 The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. The withheld copy sorts them by currency, basis, agent and model instead, so its order tells nothing about cost. `cache` holds at most 20, and `cache_omitted` counts the rest.
+
+## Savings opportunities
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.48.
+
+`opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
+
+`resources` is always there. It counts the plan's resources of a type Costroid prices, each once: `asked`, and the reasons for the rest. When nothing was read, `not_read` says why and stands beside `resources` alone. No `not_read` and an empty `entries` means the platform answered, and no open opportunity names a resource it was asked about.
+
+Each entry holds an `address`, an `opportunity_id` and a `state`:
+
+| `state` | What the change does | What to do |
+| ------- | -------------------- | ---------- |
+| `offer` | Leaves the cost. `setting` and `value` end it, until `value_until` where that is stated | Weigh the setting. `change.list_cost_decrease` is an estimate at list price for one month, which a copy that withholds amounts leaves out, and `change_reason` says why there is none |
+| `acts`  | Ends the cost | Add `Costroid-Opportunity: <opportunity_id>` to the pull request's description, on a line of its own |
+| `named` | Costroid cannot tell | Read the opportunity on Costroid Platform |
+
+```json
+{
+  "read_at": "2026-12-21T20:40:11Z",
+  "entries": [
+    {
+      "address": "module.db.aws_db_instance.orders",
+      "opportunity_id": "3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61",
+      "name": "AWS RDS Extended Support (USD)",
+      "pattern": "AWS RDS Extended Support",
+      "state": "offer",
+      "setting": "engine_version",
+      "value": "15",
+      "value_until": "2028-03-01T00:00:00Z",
+      "change": {
+        "currency": "USD",
+        "charge_period_start": "2026-12-01T00:00:00Z",
+        "charge_period_end": "2027-01-01T00:00:00Z",
+        "cost_basis": "estimate",
+        "list_cost_decrease": "297.6",
+        "quality": "complete",
+        "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+      }
+    }
+  ],
+  "entries_omitted": 0,
+  "plan_disagrees": 0,
+  "resources": {
+    "asked": 1,
+    "no_bill_id": 0,
+    "no_rule": 2,
+    "past_bound": 0,
+    "unchanged": 11
+  }
+}
+```
+
+`plan_disagrees` counts the matches left out because the plan shows that the resource does not have the cost. Never add a decrease to `figures`, and never state one as a saving made: Costroid Platform measures that after the merge.
 
 ## Read the cap
 

@@ -71,6 +71,8 @@ func basisForms() []basisForm {
 		// The estimate the infrastructure budget's verdict names.
 		form("infrastructure", `\ban infrastructure estimate is AMOUNT for `),
 		form("infrastructure", `\bThe change (?:adds AMOUNT a month to|takes AMOUNT a month off) the estimate\b`),
+		// What a setting an opportunity's offer names would take off.
+		form("offer", `\bwould cost AMOUNT a month less at list price \(estimated `),
 		// A figure a source states about itself, which Costroid did not compute.
 		form("stated", `\bstated AMOUNT `),
 	}

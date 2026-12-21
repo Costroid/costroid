@@ -188,7 +188,7 @@ func TestMachineBlockStatesEveryEstimateFigureOrCountsIt(t *testing.T) {
 
 // TestResultWithoutAnEstimateIsWhatItWas holds every golden state that states
 // no estimate, and holds no value only result/v0.11, result/v0.12,
-// result/v0.13, result/v0.14 or result/v0.15 defines, to result/v0.9:
+// result/v0.13, result/v0.14, result/v0.15 or result/v0.19 defines, to result/v0.9:
 // its schema string, no estimates field, and the copied 0.9 schema. A note
 // whose reason is off the closed list states no line, so it states no
 // estimate either.
@@ -204,7 +204,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			stated++
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsCache(input) {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsCache(input) || input.Opportunities != nil {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -358,7 +358,13 @@ func postedBlockKeys() []string {
 // allBlockKeys are Block's JSON keys, sorted, but cache and cache_omitted,
 // which only result/v0.17 holds.
 func allBlockKeys() []string {
-	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "cache" || key == "cache_omitted" })
+	return slices.DeleteFunc(blockKeysBefore019(), func(key string) bool { return key == "cache" || key == "cache_omitted" })
+}
+
+// blockKeysBefore019 are Block's JSON keys, sorted, but opportunities, which
+// only result/v0.19 holds.
+func blockKeysBefore019() []string {
+	return slices.DeleteFunc(everyBlockKey(), func(key string) bool { return key == "opportunities" })
 }
 
 // everyBlockKey are Block's JSON keys, sorted.

@@ -135,6 +135,10 @@ var switchReaders = map[string]func([]byte) (bool, error){
 		config, _, err := ParseConfig(data)
 		return !config.ReceiptsOff, err
 	},
+	"comment.opportunities": func(data []byte) (bool, error) {
+		config, _, err := ParseConfig(data)
+		return config.Opportunities != nil && *config.Opportunities, err
+	},
 	"policy.enforce": func(data []byte) (bool, error) {
 		settings, err := policy.ParseSettings(data)
 		return settings.Enforce, err

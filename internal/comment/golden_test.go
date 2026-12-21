@@ -509,6 +509,10 @@ func goldenStates(t *testing.T) map[string]Input {
 		states["infrastructure-budget-"+name+"-withheld"] = withheld(held)
 	}
 
+	for name, input := range opportunityStates(t, neutral) {
+		states[name] = input
+	}
+
 	// A reviewer approved the failure: the check concludes neutral on the
 	// approved commit, and the sentence names the reviewer.
 	approved := fail

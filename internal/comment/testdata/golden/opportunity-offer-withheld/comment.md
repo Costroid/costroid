@@ -1,0 +1,156 @@
+<!-- costroid:comment -->
+**Within budget, by the job's own figures: this run is within its run budget, priced at list (List-equivalent, not billed). Nothing outside the job checked the figures, so the check is neutral. Amounts are withheld here.**
+
+### Costroid
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+| Basis | Enforcement |
+| --- | --- |
+| List-equivalent, not billed | client-side estimate, can pass the cap |
+
+`module.db.aws_db_instance.orders` is named by the opportunity `AWS RDS Extended Support (USD)` on Costroid Platform, and this change leaves it in Extended Support. Setting `engine_version` to `15` would end that cost. Standard support for `15` ends on 2028-02-29.
+
+Amounts are off on this public repository (`comment.show_cost: false`). The rows and the check run's machine block carry them.
+
+<details>
+<summary>Policy, agents, models and catalog</summary>
+
+Over budget, the rule would warn until the warn-only period ends, then fail. [The policy page](https://docs.costroid.com/policy) says what lets a budget pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.6`, prices read 2026-12-06.
+
+Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>
+
+<details>
+<summary>Token classes behind line 1</summary>
+
+| Catalog | Token class |
+| --- | --- |
+| `0.4.6` | `input_uncached` |
+| `0.4.6` | `cache_read` |
+| `0.4.6` | `cache_write_5m` |
+| `0.4.6` | `cache_write_1h` |
+| `0.4.6` | `output` |
+| `0.4.6` | `reasoning_output` |
+| `0.4.6` | `cached_input_reported` |
+
+Token counts are withheld with the amounts. The rows carry them, and the check run's machine block carries the amounts.
+
+</details>
+
+Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
+
+[Costroid Platform (not open yet)](https://app.costroid.com/?installation=github%3A58120394) · [Export to your FinOps platform or warehouse](https://docs.costroid.com/export)
+
+<details>
+<summary>Machine block, copied from check run 16873409921</summary>
+
+```json
+{
+  "schema": "costroid.result/0.19",
+  "check_run_id": 16873409921,
+  "conclusion": "neutral",
+  "state": "reported",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "withheld",
+  "rows": 19,
+  "run_identity": "unverified",
+  "figures": [
+    {
+      "currency": "USD",
+      "cost_basis": "list_equivalent",
+      "attribution_grade": "unattributed",
+      "enforcement_grade": "agent-flag",
+      "rows": 19,
+      "fallback_rows": 0
+    }
+  ],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [
+      "claude-code"
+    ],
+    "models": [
+      "claude-haiku-5-5"
+    ],
+    "models_omitted": 0,
+    "catalog_versions": [
+      "0.4.6"
+    ],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "policy": {
+    "conclusion": "neutral",
+    "trust": "unverified",
+    "pack_sha256": "784f1cf1b91cfdd9e13c8e302cee24d6ea41ac6a97349b251dbfd0e7fdd6add3",
+    "config_sha256": "d3cbc6bf0befd44c89f0089e36ad6998cc03013cd13de8e31bf49846be83d364",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-06T09:00:00Z",
+    "warn_only": {
+      "active": true,
+      "reason": "in_period",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "run_budget",
+        "outcome": "unproven",
+        "reason": "unverified_rows"
+      }
+    ],
+    "joinable_rows": 0
+  },
+  "opportunities": {
+    "read_at": "2026-12-21T20:40:11Z",
+    "entries": [
+      {
+        "address": "module.db.aws_db_instance.orders",
+        "opportunity_id": "3f6c2a8e-91d4-4b0f-a2e7-5c18d9b04e61",
+        "name": "AWS RDS Extended Support (USD)",
+        "pattern": "AWS RDS Extended Support",
+        "state": "offer",
+        "setting": "engine_version",
+        "value": "15",
+        "value_until": "2028-03-01T00:00:00Z",
+        "change": {
+          "currency": "USD",
+          "charge_period_start": "2026-12-01T00:00:00Z",
+          "charge_period_end": "2027-01-01T00:00:00Z",
+          "cost_basis": "estimate",
+          "quality": "complete",
+          "price_bundle": "4f1c09d27ab3e865@sha256:c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2c3a1f0e2"
+        }
+      }
+    ],
+    "entries_omitted": 0,
+    "plan_disagrees": 0,
+    "resources": {
+      "asked": 1,
+      "no_bill_id": 0,
+      "no_rule": 2,
+      "past_bound": 0,
+      "unchanged": 11
+    }
+  }
+}
+```
+
+</details>
