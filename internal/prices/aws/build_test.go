@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/Costroid/costroid/internal/prices"
 	"github.com/Costroid/costroid/internal/prices/aws/awstest"
@@ -567,6 +568,32 @@ func TestTheBuildReadsOneRegionWholeBeforeTheNext(t *testing.T) {
 	want := []string{"AmazonEC2 eu-central-1", "AWSComputeSavingsPlan eu-central-1", "AmazonEC2 eu-central-1-ist-1"}
 	if !slices.Equal(order, want) {
 		t.Errorf("the build read %v, want %v", order, want)
+	}
+}
+
+// Two services of one region are read at once, and what the build says of them
+// is still said of one after the other, so that no line lands in another.
+func TestTheBuildTellsOfOneFileAtATime(t *testing.T) {
+	list := awstest.NewPriceList(map[[2]string][]byte{
+		{"AWSELB", "eu-central-1"}:    awstest.File("AWSELB", "eu-central-1", 100, awstest.Header, awstest.Record),
+		{"AmazonEC2", "eu-central-1"}: awstest.File("AmazonEC2", "eu-central-1", 100, awstest.Header, awstest.Record),
+	})
+	opts := testOptions(awstest.Client(list), awstest.Base, "eu-central-1")
+	opts.Services, opts.Classes = []string{"AWSELB", "AmazonEC2"}, []string{prices.ClassOnDemand}
+	var telling, told atomic.Int32
+	opts.Reading = func(string, string, int64) {
+		if telling.Add(1) > 1 {
+			t.Error("the build told of a file while it told of another")
+		}
+		time.Sleep(50 * time.Millisecond)
+		telling.Add(-1)
+		told.Add(1)
+	}
+	if _, err := runBuild(t, opts, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	if told.Load() != 2 {
+		t.Errorf("the build told of %d files, want 2", told.Load())
 	}
 }
 
