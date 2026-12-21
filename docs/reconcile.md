@@ -131,7 +131,7 @@ The days are joined only when every one of them is in the range and reported. Ot
 
 ## Prices
 
-Costroid asks Anthropic's cost report for each day split by model and token type, under the same tier, region and speed it reads usage by. It asks OpenAI's for each line item, such as `gpt-6-astra, input_tokens`. A line's list figure divided by the usage report's tokens for the same model and class is the provider's own unit price for that day. Anthropic's list figure is `list_amount`. OpenAI's cost report states one amount, and Costroid reads it as the list figure, so a negotiated OpenAI rate shows as a miss on every line.
+Costroid asks Anthropic's cost report for each day split by model and token type, under the same tier, region and speed it reads usage by. It asks OpenAI's for each line item, such as `gpt-6-astra, input_tokens`. A line's list figure divided by the usage report's tokens for the same model and class is the provider's own unit price for that day. The list figure is `list_amount` on both. OpenAI states it from the day 2026-12-17, as [the next section](#openais-list-price) says.
 
 Each row's `prices` holds one entry per model, tier, region and class: `tokens`, `provider_list`, `implied_unit_price` in USD per million tokens, `catalog_unit_price`, the `sku_price_id` it came from, and `match`. A price matches when the tokens at the catalog's price land within one unit of the last digit the report states, one unit for each line the figure sums. Within means less than one unit away, so the report's figure is the catalog's amount rounded to that digit, up, down or to the nearest. Neither provider states which. OpenAI writes a JSON number, which drops trailing zeros, so the unit is the last digit the number shows.
 
@@ -159,6 +159,20 @@ A model the catalog has no price for is held to the catalog's fallback, which is
 
 OpenAI's costs page shows one line item kind, `input_tokens`, which Costroid reads as uncached input ([Costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs), retrieved 2026-11-07). It reads `input_cached_tokens`, `input_cache_write_30m_tokens`, `input_cache_write_12h_tokens` and `output_tokens` by the usage report's field names. No saved response has shown those four on a line item yet.
 
+### OpenAI's list price
+
+OpenAI's costs report gives each line an `amount` and, from the day 2026-12-17, a `list_amount`: "Cost at the list prices in effect when the usage occurred, before discounts and incentives." The page adds that it is "Null for buckets before December 17, 2026 (UTC)" ([Costs](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs), retrieved 2026-12-20). What Costroid reads depends on what the credential's day states:
+
+| The day's token lines | Prices | A discount |
+| --- | --- | --- |
+| Each states `list_amount` | Proven from `list_amount` | The cause `contract_rate`, `amount` less `list_amount` |
+| None states it, null or absent | Proven from `amount`, the only figure there is | A price miss on every line it touches, and `unattributed` in the residual |
+| Some state it and some do not | Proven from `list_amount` where it is stated. A line without it proves no price, and a note names it | `unattributed`, because the day has no list total |
+
+No setting turns this on, and a report saved before 2026-12-17 reads as it did. A saved report of a later day needs no new command either: `list_amount` is read from the file when the file holds it.
+
+The page says `list_amount` "Includes signed adjustments" and marks none of them. An adjustment on a line moves its list figure off the catalog's price, and the line then reads as a miss.
+
 ## Dollars by class
 
 `dollars.classes` compares each class at list price: the ledger's list cost against the cost report's list figure. Each class is within when it lands within 1% of the report's figure, and the bound is inclusive. It is the first line of the dollar comparison, and the day within 10% is the second.
@@ -169,7 +183,7 @@ A class outside 1% with matching tokens and prices means the ledger priced the r
 
 ## Amounts and rounding
 
-Each row's `dollars` holds two provider figures for the day's token charges. `provider_effective` is what the cost report bills, after any discount. `provider_list` is the same charges at list price. Anthropic states both, as `amount` and `list_amount`. OpenAI's cost report states one amount, so `provider_list` is null on an OpenAI row.
+Each row's `dollars` holds two provider figures for the day's token charges. `provider_effective` is what the cost report bills, after any discount. `provider_list` is the same charges at list price. Both providers state both, as `amount` and `list_amount`, and the difference is the cause `contract_rate`. OpenAI states `list_amount` from the day 2026-12-17, so `provider_list` is null on an OpenAI row of an earlier day, and of a span that holds one.
 
 `rounding` compares `provider_list` with the ledger's list cost, the same charges at the same prices, under the rounding variance tolerance of FOCUS 1.4:
 

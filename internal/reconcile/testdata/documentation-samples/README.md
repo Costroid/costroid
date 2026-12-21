@@ -13,6 +13,8 @@ Each one follows a response shape published in the provider's documentation. Fil
 
 `anthropic/published-cost-row.json` is one row, as published. The documentation abbreviates its `group` object, and the file keeps only the keys shown there.
 
+`openai/published-costs-list-amount.json` is the costs page's sample as it read on 2026-12-20, with `list_amount`. `openai/published-costs.json` is the same page's sample of 2026-11-01, before the field.
+
 The files that split cost by token type follow the cost endpoint's `token_type` and `line_item` dimensions:
 
 | Provider  | Shape                                                        | Source, retrieved 2026-11-07                                                                                                        |
