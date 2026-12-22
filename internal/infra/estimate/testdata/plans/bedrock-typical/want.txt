@@ -1,0 +1,40 @@
+month 2026-12, 744 hours; before 0, after 17937.269
+aws_bedrock_custom_model.haiku
+  unsupported: training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state; storage of a model with no price: AWS's price list states no price for storing a customized model of this kind
+  left out training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state.
+  left out storage of a model with no price: AWS's price list states no price for storing a customized model of this kind.
+aws_bedrock_custom_model.pictures
+  after storage: 1 Model-Months x 0.0435 USD = 0.0435 USD, BRVSKU0014.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  left out training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state.
+aws_bedrock_custom_model.support
+  after storage: 1 Model-Months x 0.1295 USD = 0.1295 USD, BRVSKU0013.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  left out training: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state.
+aws_bedrock_provisioned_model_throughput.claude
+  unsupported: units of a model with no price: AWS's price list states no price for provisioned throughput of this model, as for Anthropic's models. AWS's account team tells it
+  left out units of a model with no price: AWS's price list states no price for provisioned throughput of this model, as for Anthropic's models. AWS's account team tells it.
+aws_bedrock_provisioned_model_throughput.cohere
+  after model units of cohere: 744 Hours x 1.286 USD = 956.784 USD, FMFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_bedrock_provisioned_model_throughput.cohere_month
+  after model units of cohere: 2232 Hours x 2.549 USD = 5689.368 USD, FMFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_bedrock_provisioned_model_throughput.cohere_us
+  after model units of cohere: 1488 Hours x 1.125 USD = 1674 USD, FMVSKU0015.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_bedrock_provisioned_model_throughput.embeddings
+  after model units: 1488 Hours x 2.099 USD = 3123.312 USD, BRFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_bedrock_provisioned_model_throughput.embeddings_free
+  after model units: 744 Hours x 1.792 USD = 1333.248 USD, BRFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_bedrock_provisioned_model_throughput.images
+  unsupported: units without a commitment: AWS sells no throughput of this image model without a commitment, unless the model is customized. State commitment_duration
+  left out units without a commitment: AWS sells no throughput of this image model without a commitment, unless the model is customized. State commitment_duration.
+aws_bedrock_provisioned_model_throughput.images_month
+  after model units: 744 Hours x 2.698 USD = 2007.312 USD, BRVSKU0006.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_bedrock_provisioned_model_throughput.nova
+  after model units: 744 Hours x 0.472 USD = 351.168 USD, BRVSKU0004.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_bedrock_provisioned_model_throughput.nova_unsold
+  unsupported: model units: EU (Frankfurt), eu-central-1, sells no provisioned throughput of amazon.nova-pro-v1 for this commitment
+  left out model units: EU (Frankfurt), eu-central-1, sells no provisioned throughput of amazon.nova-pro-v1 for this commitment
+aws_bedrock_provisioned_model_throughput.pictures
+  after model units: 744 Hours x 0.815 USD = 606.36 USD, BRVSKU0010.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_bedrock_provisioned_model_throughput.support
+  after model units: 744 Hours x 2.144 USD = 1595.136 USD, BRVSKU0005.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+aws_bedrock_provisioned_model_throughput.trained
+  after model units: 744 Hours x 0.807 USD = 600.408 USD, BRVSKU0009.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete

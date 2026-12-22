@@ -1,0 +1,61 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53_resolver_firewall_rule_group_association
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a query the firewall inspects, with its tiers, and of the hour of a rule group with advanced rules on a VPC
+    sha256: d7ee6de199b621883d1e42e527433ee2aecb7a48c145d48d78854f35eabe7c99
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: queries are billed once a VPC has a rule group
+    quote: "DNS queries are only charged when there is one or more DNS Firewall rules associated"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: a rule group with advanced rules is billed by the hour
+    quote: "We charge an hourly fee for each DNS Firewall rule group"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: and for each VPC
+    quote: "per VPC association in an AWS Region."
+usage:
+  queries:
+    kind: number
+    unit: Queries
+    description: The DNS queries of the VPC that the firewall inspects in a month. State them on one of the associations when the VPC has several.
+let:
+  group: 'ref_state("firewall_rule_group_id", "aws_route53_resolver_firewall_rule_group", "name") != "unresolved"'
+  advanced: 'group && ref_referrers("firewall_rule_group_id", "aws_route53_resolver_firewall_rule_group", "aws_route53_resolver_firewall_rule", "firewall_rule_group_id", "dns_threat_protection").exists(t, t != "")'
+location: region()
+by_use: 'group && !advanced'
+not_priced:
+  - name: advanced rules
+    when: '!group'
+    reason: The rule group is not in the plan. If one of its rules protects against tunneling or generated names, the association is billed by the hour.
+components:
+  - name: advanced rules
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'advanced'
+    where_ends:
+      usageType: '"AdvancedDNS-ThreatProtectionsVPCAssociationHours"'
+    quantity: 'month_hours()'
+  - name: queries
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Queries
+    where_ends:
+      usageType: '"DNS-FirewallQueries"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000000", name: queries over 1 billion}
+    quantity: 'usage("queries")'

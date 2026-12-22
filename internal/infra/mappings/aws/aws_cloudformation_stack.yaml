@@ -1,0 +1,41 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudformation_stack
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudFormation/20261210175345/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an operation of a handler that is not AWS's own
+    sha256: 1e055f598c21ef4f28b2df3296509c4aad79c3df872c650acdef96295d63a2c3
+  - url: https://aws.amazon.com/cloudformation/pricing/
+    retrieved: 2026-12-22
+    for: the resources of the template are what is billed
+    quote: "you pay for AWS resources such as Amazon Elastic Compute Cloud (EC2) instances"
+  - url: https://aws.amazon.com/cloudformation/pricing/
+    retrieved: 2026-12-22
+    for: an operation includes 30 seconds
+    quote: "First 30 seconds of handler operation duration are offered at no additional charge per operation."
+usage:
+  handler_operations:
+    kind: number
+    unit: Operations
+    description: The operations of hooks and of resource types from outside AWS that the stack runs in a month. AWS gives each account 1,000 a month free, so state those past them.
+location: region()
+not_priced:
+  - name: resources of the template
+    reason: The template makes resources of its own, which the plan does not list. AWS bills them as if they were made without CloudFormation. To see them priced, state them in Terraform.
+components:
+  - name: handler operations
+    service: AWSCloudFormation
+    class: ondemand
+    category: Management and Governance
+    unit: Requests
+    when: 'usage_stated("handler_operations")'
+    where_ends:
+      usageType: '"Resource-Invocation-Count"'
+    quantity: 'usage("handler_operations")'

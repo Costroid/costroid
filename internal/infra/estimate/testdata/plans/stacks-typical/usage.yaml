@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_cloudformation_stack.hooks:
+    handler_operations: 20000
+  aws_cloudformation_stack_set.baseline:
+    handler_operations: 300

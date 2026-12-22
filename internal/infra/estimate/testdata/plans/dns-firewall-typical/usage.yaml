@@ -1,0 +1,8 @@
+version: 1
+resources:
+  aws_route53_resolver_firewall_domain_list.imported:
+    domain_names: 5000
+  aws_route53_resolver_firewall_rule_group_association.advanced:
+    queries: 40000000
+  aws_route53_resolver_firewall_rule_group_association.busy:
+    queries: 2500000000

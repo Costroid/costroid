@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_route53_resolver_firewall_domain_list.names
+  unsupported: domain names: domains is not known until apply, and the mapping gives no default
+  left out domain names: domains is not known until apply, and the mapping gives no default
+aws_route53_resolver_firewall_rule.kind
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule_group.kind
+  free: https://aws.amazon.com/route53/pricing/ aws_route53_resolver_firewall_rule_group_association
+aws_route53_resolver_firewall_rule_group_association.group
+  unsupported: queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries; advanced rules: The rule group is not in the plan. If one of its rules protects against tunneling or generated names, the association is billed by the hour
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries
+  left out advanced rules: The rule group is not in the plan. If one of its rules protects against tunneling or generated names, the association is billed by the hour.
+aws_route53_resolver_firewall_rule_group_association.kind
+  unsupported: advanced rules: dns_threat_protection of one aws_route53_resolver_firewall_rule that refers to the aws_route53_resolver_firewall_rule_group of firewall_rule_group_id is not known until apply; queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries
+  left out advanced rules: dns_threat_protection of one aws_route53_resolver_firewall_rule that refers to the aws_route53_resolver_firewall_rule_group of firewall_rule_group_id is not known until apply
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000723 per unit Queries
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

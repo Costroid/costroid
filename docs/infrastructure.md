@@ -108,6 +108,36 @@ aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00 
 USD 161.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 ```
 
+### Write the usage file
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+You need not look the keys up. One command writes `costroid-usage.yaml`, or the file `--usage` names, with a line for each key the plan's resources ask for:
+
+```sh
+costroid infra usage --plan plan.json --prices prices
+```
+
+It gives no key a value. For a plan with one VPC endpoint, it writes:
+
+```yaml
+version: 1
+resources:
+  # Priced without these keys: endpoint hours.
+  aws_vpc_endpoint.logs:
+    # The data the endpoint processes in a month, in both directions. In GB, at USD 0.012 a month
+    # for one more. Empty: left out of the figure.
+    data_processed_gb:
+```
+
+Fill in the keys you know and run `infra estimate` again. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
+
+In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
+
+Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
+
+The resources that `count` or `for_each` makes from one block share an entry when they ask for the same keys, such as `aws_vpn_connection.shops[*]`. A key that only takes the place of a value the plan states, such as the node count of a group with a fixed size, is not in the file; the table of [The usage file](#the-usage-file) lists every key. The command makes no network call, and writes no value the plan marks as sensitive.
+
 ### When Terraform cannot plan
 
 - **AWS.** Without credentials, the provider stops before it plans. The five settings in the `provider` block above let it plan new resources with no account. A configuration that looks something up in AWS, or that has a state to refresh, still needs credentials.
@@ -148,36 +178,6 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 | `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
 
-### Write the usage file
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
-A plan does not say how much data a service will process or how many requests it will get, so the first estimate leaves such parts out and names each. The next command writes a usage file with a line for each of them:
-
-```sh
-costroid infra usage --plan plan.json --prices prices
-```
-
-It adds each key the plan's resources ask for to `costroid-usage.yaml`, or to the file `--usage` names, and gives none a value. For a plan with one VPC endpoint, it writes:
-
-```yaml
-version: 1
-resources:
-  # Priced without these keys: endpoint hours.
-  aws_vpc_endpoint.logs:
-    # The data the endpoint processes in a month, in both directions. In GB, at USD 0.012 a month
-    # for one more. Empty: left out of the figure.
-    data_processed_gb:
-```
-
-Fill in the keys you know and run `infra estimate` again, which reads the file when it is in the working directory. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
-
-In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
-
-Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
-
-The resources that `count` or `for_each` makes from one block share an entry when they ask for the same keys, such as `aws_vpn_connection.shops[*]`. A key that only takes the place of a value the plan states, such as the node count of a group with a fixed size, is not in the file; the table of [The usage file](#the-usage-file) lists every key. The command makes no network call, and writes no value the plan marks as sensitive.
-
 ### What it prices
 
 The estimate prices the resource types of the table below, and names every other resource as not priced. The most common are:
@@ -198,7 +198,7 @@ Each resource type has a mapping: which prices it takes, picked by the price lis
 | `aws_autoscaling_group` | The instances its launch template or launch configuration describes, times `desired_capacity`: instance hours by type, operating system and tenancy, and the storage, IOPS and throughput of every volume either of them states, priced as an `aws_ebs_volume` is. When the plan does not know the desired capacity, as when a scaling policy sets it, the `instances` the usage file gives, else `min_size`, which AWS starts such a group at, at `defaulted_attribute`. A public IPv4 address for each instance when either asks for them, else from the usage file. Data sent out to the internet, from the usage file, at its four tiers of quantity. CPU credits and detailed monitoring, as for `aws_instance`: a launch configuration turns detailed monitoring on unless told otherwise, and never starts unlimited mode. Data sent to another Availability Zone or Region, from the usage file. A mixed instances policy, by the On-Demand share its base and percentage set, rounded up as AWS rounds it, as the first type the policy lists or the `instance_type` the usage file gives, by its weight when the policy weighs its types. Its Spot instances as a part of their own, at the On-Demand price as [the most they can cost](#aws-spot-prices). In no release yet: this is on `main`, after 1.0.0-alpha.49. | The root volume of a template or a configuration that states none, which is the AMI's. The I/O requests of a magnetic volume. A warm pool. A Dedicated Host, and the Region fee of Dedicated Instances |
 | `aws_launch_template` | Nothing, as a template costs nothing by itself | Its instances and their volumes, priced on the `aws_autoscaling_group`, `aws_eks_node_group` or `aws_instance` that names it |
 | `aws_ebs_snapshot`, `aws_ebs_snapshot_copy` | Storage in the standard or the archive tier, by `storage_tier`, standard when it is not set, and data restored from the archive tier, each from the usage file | A snapshot on an Outpost. For a copy, the charge of one that must complete within a set time, and the data transferred from another Region |
-| `aws_eip` | Hours as an address in use, when it names an instance or a network interface, or an association, NAT gateway or load balancer of the plan names it, else as an idle one. In a Local Zone's `network_border_group`, at that zone's price. An address from a pool the customer owns costs nothing, as AWS states | An address from an IPAM pool |
+| `aws_eip` | Hours as an address in use, when it names an instance or a network interface, or an association, NAT gateway or load balancer of the plan names it, else as an idle one. In a Local Zone's `network_border_group`, at that zone's price. An address from a pool the customer owns costs nothing, as AWS states. An address from an IPAM pool of the plan is billed on the pool. In no release yet: this is on `main`, after 1.0.0-alpha.49. | An address from an IPAM pool that is not in the plan |
 | `aws_nat_gateway` | Hours, zonal or regional. A regional gateway is billed for each Availability Zone it is in. Data processed, from the usage file. Data sent out to the internet, from the usage file, at its four tiers of quantity, unless `connectivity_type` is private. Data sent to another Availability Zone or Region, from the usage file | The public IPv4 addresses of a regional gateway that lists no zones. A gateway's own address is its `aws_eip`'s |
 | `aws_lb`, `aws_alb` | Hours by `load_balancer_type`, application when it is not set. A gateway load balancer's hours for each Availability Zone of its subnets. Capacity units, from the usage file: LCUs, NLCUs or GLCUs by type. Capacity reserved with `minimum_load_balancer_capacity`, for every hour of the month. The public IPv4 addresses of an internet-facing load balancer: for a network one, one in each zone of its subnets, unless it brings an `aws_eip`, and for an application one, whose count changes as it scales, from the usage file. Data sent out to the internet, from the usage file, at its four tiers of quantity, from a load balancer that is not `internal`. Data sent to another Region and, by a network load balancer, to another Availability Zone, from the usage file | Data an application load balancer sends to another Availability Zone, which AWS does not charge for |
 | `aws_elb` | A Classic Load Balancer's hours. Data processed, and the public IPv4 addresses of an internet-facing one, each from the usage file. Data sent out to the internet, from the usage file, at its four tiers of quantity, from a load balancer that is not `internal`. Data sent to another Region, from the usage file | Data sent to another Availability Zone, which AWS does not charge for |
@@ -306,6 +306,15 @@ Each resource type has a mapping: which prices it takes, picked by the price lis
 | `aws_ec2_traffic_mirror_session` | The hours of the session. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The copies of the packets, which are billed as data between zones |
 | `aws_ec2_network_insights_analysis`, `aws_ec2_network_insights_access_scope` | An analysis each time it runs, one unless the usage file states more. For an access scope, the network interfaces its analyses look at, from the usage file. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing |
 | `aws_savingsplans_savings_plan` | Nothing. The estimate prices usage at On-Demand prices, and the plan's `commitment` pays for a part of it. In no release yet: this is on `main`, after 1.0.0-alpha.49. | What the plan saves, and the part of the commitment that nothing uses |
+| `aws_autoscaling_policy`, `aws_appautoscaling_policy` | The CloudWatch alarms that AWS makes for a target tracking policy, which the plan does not show: two for a policy of an Auto Scaling group or an ECS service that reads one metric and scales both ways, as AWS's guides state, and for any other the number in the usage file. At the high-resolution price when the metric is read more often than once a minute. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing. A policy of another kind costs nothing, and its alarm is a resource of its own |
+| `aws_bedrock_provisioned_model_throughput` | The model units by the hour, for the model and the commitment. A customized model of the plan is priced as its base model. In no release yet: this is on `main`, after 1.0.0-alpha.49. | A model whose price AWS's list does not state, such as Anthropic's |
+| `aws_bedrock_custom_model` | The storage of the model by the month. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The training, billed once. A model whose storage price AWS's list does not state |
+| `aws_cloudfront_monitoring_subscription` | The eight additional metrics of the distribution, at the price of a custom metric in us-east-1. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing |
+| `aws_cloudformation_stack`, `aws_cloudformation_stack_set` | The operations of hooks and of resource types from outside AWS, from the usage file. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The resources the template makes, which the plan does not list and AWS bills as any others |
+| `aws_vpc_ipam` | The active IP addresses it manages, by the hour, from the usage file. Nothing on the Free Tier. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing |
+| `aws_vpc_ipam_pool_cidr` | Each address of a public IPv4 block that Amazon provides, by the hour, on the pool the block enters first. Any other block costs nothing. In no release yet: this is on `main`, after 1.0.0-alpha.49. | A block of a pool that is not in the plan |
+| `aws_route53_resolver_firewall_domain_list` | Each domain name in the list, by the month. A list imported from a file takes the number from the usage file. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing |
+| `aws_route53_resolver_firewall_rule_group_association` | The queries the firewall inspects, from the usage file, at their two tiers of quantity. The hours of the association when a rule of its group protects against DNS tunneling or generated names. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The hours of advanced rules in a group that is not in the plan |
 | `aws_ssm_parameter` | An advanced parameter by the hour, and the calls to it, from the usage file. A standard one is free. In no release yet: this is on `main`, after 1.0.0-alpha.49. | What an `Intelligent-Tiering` parameter costs once AWS makes it an advanced one |
 | `aws_cloudwatch_dashboard`, `aws_cloudwatch_log_metric_filter` | Each dashboard by the month. The custom metrics a filter makes, one unless the usage file states more. In no release yet: this is on `main`, after 1.0.0-alpha.49. | What AWS gives each account free |
 | `aws_cloudwatch_metric_stream` | The metric updates it sends, from the usage file. In no release yet: this is on `main`, after 1.0.0-alpha.49. | Nothing |
@@ -565,7 +574,7 @@ A load balancer's rules are resources of their own that refer to it. `referred_b
 
 `any_referrer("azurerm_eventhub", "namespace_id", "capture_description[0].enabled")` says whether one of the resources that refer to this one holds true at an attribute, as an event hub of a namespace that has its capture enabled. When none is known to and the plan does not tell of one, the part is not priced, with the reason.
 
-A proxy is billed by the size of the databases behind it, and its target names a cluster, not the cluster's instances. `ref_referrers("db_cluster_identifier", "aws_rds_cluster", "aws_rds_cluster_instance", "cluster_identifier", "instance_class")` goes to the cluster the attribute refers to and answers the class of each instance that refers to it. When the plan does not tell one of them, the part is not priced, with the reason.
+A proxy is billed by the size of the databases behind it, and its target names a cluster, not the cluster's instances. `ref_referrers("db_cluster_identifier", "aws_rds_cluster", "aws_rds_cluster_instance", "cluster_identifier", "instance_class")` goes to the cluster the attribute refers to and answers the class of each instance that refers to it, an empty text for one that states none. When the plan does not tell one of them, the part is not priced, with the reason.
 
 `month_days()` is the days of the month priced: 31 in December and 28 in February 2027. Azure prices a DTU database by the day.
 
@@ -589,7 +598,7 @@ On AWS the list also holds AWS Organizations, IAM Identity Center, Resource Acce
 
 On Azure and Google Cloud the list also holds budgets, autoscaling and patching schedules, data collection rules, the settings of storage accounts, the databases, parameters and firewall rules of PostgreSQL and MySQL servers, and saved Log Analytics searches on Azure; and who may use a resource, whatever the service, organization policies, tags, VPC Service Controls, network firewall policies, instance groups and autoscalers, fleets and the access rules of buckets on Google Cloud. A firewall policy rule that reads domain names, countries or lists of threats, inspects traffic or keeps logs has a charge and is named. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-Version 6.75.0 of the AWS provider has 1,775 resource types. Costroid prices more than 245 of them, and knows that more than 740 others cost nothing by themselves or are billed as part of another resource. In no release yet: this is on `main`, after 1.0.0-alpha.49. A type that is neither is named in the estimate as one without a mapping.
+Version 6.75.0 of the AWS provider has 1,775 resource types. Costroid prices more than 255 of them, and knows that more than 750 others cost nothing by themselves or are billed as part of another resource. In no release yet: this is on `main`, after 1.0.0-alpha.49. A type that is neither is named in the estimate as one without a mapping.
 
 A resource type the provider charges nothing for is not counted as unmatched. Costroid lists such types with the provider's page that says so, in [`aws/free.yaml`](../internal/infra/mappings/aws/free.yaml), [`azure/free.yaml`](../internal/infra/mappings/azure/free.yaml) and [`google/free.yaml`](../internal/infra/mappings/google/free.yaml): IAM roles and policies, VPCs, subnets, route tables, internet gateways, security groups, public certificates and ECS task definitions on AWS; resource groups, role assignments, policies, virtual networks and their security groups on Azure; and enabled services, service accounts, IAM bindings and firewall rules on Google Cloud. The same files list the types billed as part of another resource, such as a load balancer's listeners, which count towards the price of the `aws_lb`, or web and function apps, whose `azurerm_service_plan` is what Azure charges. The command counts both by type, on one line each:
 
@@ -951,6 +960,11 @@ resources:
 | `build_hours` | `aws_imagebuilder_image`, `aws_imagebuilder_image_pipeline` | The hours that instances build and test images in a month, all added up. In no release yet: this is on `main`, after 1.0.0-alpha.49. No fallback |
 | `analyses` | `aws_ec2_network_insights_analysis` | The analyses Terraform starts in a month, one each time it makes the resource. In no release yet: this is on `main`, after 1.0.0-alpha.49. 1, at `defaulted_attribute` |
 | `interfaces_analyzed` | `aws_ec2_network_insights_access_scope` | The network interfaces all the analyses of the scope look at in a month. In no release yet: this is on `main`, after 1.0.0-alpha.49. No fallback |
+| `alarm_metrics` | `aws_autoscaling_policy`, `aws_appautoscaling_policy` | The metrics that the alarms AWS made for the policy read, an alarm of one metric counting once. The CloudWatch console lists them under names that start with `TargetTracking`. In no release yet: this is on `main`, after 1.0.0-alpha.49. Two for a policy that reads one metric and scales an Auto Scaling group or an ECS service both ways, and none for any other |
+| `active_ip_addresses` | `aws_vpc_ipam` | The addresses, or prefixes, of network interfaces that a resource uses, on average in a month, in every account and Region that IPAM watches. In no release yet: this is on `main`, after 1.0.0-alpha.49. No fallback |
+| `domain_names` | `aws_route53_resolver_firewall_domain_list` | The domain names the list holds on average in a month. In no release yet: this is on `main`, after 1.0.0-alpha.49. The names the plan lists |
+| `queries` | `aws_route53_resolver_firewall_rule_group_association` | The DNS queries of the VPC that the firewall inspects in a month. When the VPC has several associations, state them on one. In no release yet: this is on `main`, after 1.0.0-alpha.49. No fallback |
+| `handler_operations` | `aws_cloudformation_stack`, `aws_cloudformation_stack_set` | The operations of hooks and of resource types from outside AWS in a month, past the 1,000 a month that each account has free. In no release yet: this is on `main`, after 1.0.0-alpha.49. Not priced unless stated |
 | `api_requests` | `aws_ssm_parameter` | The calls in a month that read or change an advanced parameter. In no release yet: this is on `main`, after 1.0.0-alpha.49. Priced only when stated |
 | `metrics` | `aws_cloudwatch_log_metric_filter` | The custom metrics the filter makes, one for each combination of the values of its dimensions. In no release yet: this is on `main`, after 1.0.0-alpha.49. 1 when not stated |
 | `metric_updates` | `aws_cloudwatch_metric_stream` | The metric updates of a month. In no release yet: this is on `main`, after 1.0.0-alpha.49. No fallback |

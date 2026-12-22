@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpc_ipam
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the hour of an active address
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: an active address is billed by the hour
+    quote: "for each active IP address managed in IPAM."
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: what an active address is
+    quote: "An active IP address is defined as an IP address or a prefix"
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: the Free Tier is not billed
+    quote: "When you use the Free Tier, you do not pay for your usage of IPAM."
+usage:
+  active_ip_addresses:
+    kind: number
+    unit: addresses
+    description: "The addresses IPAM manages that are active, on average in a month: each address, or prefix, of a network interface that a resource uses, in every account and Region that IPAM watches."
+let:
+  free: 'attr("tier", "advanced") == "free"'
+location: region()
+by_use: '!free'
+not_priced:
+  - name: free tier
+    elsewhere: true
+    when: 'free'
+    reason: IPAM is on its Free Tier, which costs nothing.
+  - name: charged to the owners
+    note: true
+    when: '!free && attr("metered_account", "ipam-owner") == "resource-owner"'
+    reason: AWS charges each address to the account that owns it, and not to the account of IPAM.
+components:
+  - name: active addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!free'
+    where_ends:
+      usageType: '"IPAddressManager-IP-Hours"'
+    quantity: 'usage("active_ip_addresses") * month_hours()'

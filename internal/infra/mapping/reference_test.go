@@ -702,8 +702,9 @@ func TestAnyReferrerSaysWhetherOneOfThemHoldsTrue(t *testing.T) {
 
 // TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource reads the tiers
 // of the pools that refer to a disk's pool, as a proxy reads the classes of the
-// instances of its cluster: each pool's, in order, and a part that is not
-// priced, with the reason, when the plan does not tell them all.
+// instances of its cluster: each pool's, in order, empty for one that sets
+// none, and a part that is not priced, with the reason, when the plan does not
+// tell them all.
 func TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource(t *testing.T) {
 	const call = `ref_referrers("pool", "example_pool", "example_pool", "network", "tier")`
 	m := mustLoad(t, `where: {Kind: '`+call+`.exists(t, t == "slow") ? "slow" : "fast"'}`, `quantity: '`+call+`.size() + 1'`)
@@ -719,7 +720,7 @@ func TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource(t *testing.T) 
 		{"none", nil, true, "fast", "1", ""},
 		{"two", []plan.Object{fast, slow}, true, "slow", "3", ""},
 		{"one not known", []plan.Object{fast, pool(t, `{}`, `{"tier": true}`)}, true, "", "", "tier of one example_pool that refers to the example_pool of pool is not known until apply"},
-		{"one not set", []plan.Object{pool(t, `{}`, `{}`)}, true, "", "", "tier of one example_pool that refers to the example_pool of pool is not known until apply"},
+		{"one not set", []plan.Object{pool(t, `{}`, `{}`)}, true, "fast", "2", ""},
 		{"not told", []plan.Object{fast}, false, "", "", "the plan does not tell each example_pool that refers through network to the example_pool of pool"},
 	} {
 		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,

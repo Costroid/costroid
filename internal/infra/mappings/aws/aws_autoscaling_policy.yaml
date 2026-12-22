@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_autoscaling_policy
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the group and the kinds of an alarm's price, standard and high-resolution
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
+    retrieved: 2026-12-22
+    for: AWS makes the alarms, which the plan does not show
+    quote: "Amazon EC2 Auto Scaling creates and manages the CloudWatch alarms that invoke scaling events when the metric deviates from the target."
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/policy_creating.html
+    retrieved: 2026-12-22
+    for: a policy has two alarms
+    quote: "If successful, this command returns the ARNs and names of the two CloudWatch alarms created on your behalf."
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/userguide/policy-creating-high-resolution-metrics.html
+    retrieved: 2026-12-22
+    for: the alarms are billed, at another price when the metric is read more often than once a minute
+    quote: "you must pay for the resources such as Amazon EC2 instances, CloudWatch metrics, and CloudWatch alarms."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: the free tier is the account's, so it is said beside the price and not taken off
+    quote: "10 Alarm metrics (only applicable to Standard resolution alarms that list metrics directly"
+usage:
+  alarm_metrics:
+    kind: number
+    unit: metrics
+    description: The metrics that the alarms AWS made for the policy read, an alarm of one metric counting once, as the CloudWatch console lists them under TargetTracking.
+let:
+  one: 'values("target_tracking_configuration[].predefined_metric_specification[].predefined_metric_type").size() + values("target_tracking_configuration[].customized_metric_specification[].metric_name").size() > 0'
+  sure: 'one && !values("target_tracking_configuration[].disable_scale_in").exists(d, d)'
+  fast: 'values("target_tracking_configuration[].customized_metric_specification[].period").exists(p, p < 60)'
+location: region()
+not_priced:
+  - name: alarms made by aws
+    note: true
+    reason: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  - name: free tier
+    note: true
+    when: '!fast'
+    reason: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+components:
+  - name: alarms of the policy
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Alarms
+    where:
+      Group: '"Alarm"'
+      Alarm Type: 'fast ? "High Resolution" : "Standard"'
+    quantity: 'sure && !usage_stated("alarm_metrics") ? 2 : usage("alarm_metrics")'
