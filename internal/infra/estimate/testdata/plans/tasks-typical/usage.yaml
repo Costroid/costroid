@@ -1,0 +1,27 @@
+version: 1
+resources:
+  google_cloud_tasks_queue.mail:
+    operations: 12500000
+  google_workflows_workflow.nightly:
+    internal_steps: 640000
+    external_steps: 85000
+  google_pubsub_topic.orders:
+    published_gb: 300
+  google_eventarc_trigger.orders:
+    events_gb: 300
+  google_eventarc_trigger.uploads:
+    events_gb: 45
+  google_eventarc_channel.partner:
+    events_gb: 7.5
+  google_eventarc_trigger.partner:
+    events_gb: 7.5
+  google_eventarc_message_bus.company:
+    events: 2500000
+  google_eventarc_pipeline.plain:
+    messages: 1500000
+  google_eventarc_pipeline.changed:
+    messages: 700000
+    transformations: 700000
+  google_eventarc_pipeline.converted:
+    messages: 300000
+    transformations: 300000

@@ -400,7 +400,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // A CloudFront function has one price for its runs and one for its reads.
 // Azure states one price for a public DNS zone and one for a private, and one
 // for a private endpoint in every region. Google prices every kind of DNS zone
-// alike, and every scheduled job. An OpenSearch collection, a serverless Kafka
+// alike, every scheduled job, every task queue, every workflow, and every
+// event over a bus or a channel. An OpenSearch collection, a serverless Kafka
 // cluster and a Kafka replicator have one price for each of their parts. A name
 // with a component is of that part alone: the backlog of any Pub/Sub
 // subscription, a read of any secret, what a search domain keeps in managed
@@ -431,7 +432,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
 	"azurerm_private_endpoint": true, "google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
-	"google_cloud_scheduler_job": true, "google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
+	"google_cloud_scheduler_job": true, "google_cloud_tasks_queue": true, "google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true, "google_workflows_workflow": true,
+	"google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
 	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
 	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true,
 	"google_compute_region_instance_group_manager data to other zones": true, "google_compute_region_instance_group_manager data to another region": true}
@@ -443,7 +445,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
-	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
+	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
+	"google_eventarc_trigger events published": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 
 // TestAValueThePlanDoesNotKnowIsNeverComplete makes every attribute of every
 // golden resource unknown until apply: each part is then priced on a default

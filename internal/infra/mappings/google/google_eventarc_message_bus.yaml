@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_eventarc_message_bus
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/eventarc/pricing
+    retrieved: 2026-12-22
+    for: what is charged, and how it is counted
+    quote: "Eventarc Advanced billable component [...] Bus publishing [...] Pipeline messages [...] Pipeline transformations [...] Events larger than 16 KiB are considered multiple events. Each 16 KiB portion of a payload is billed as 1 event."
+  - url: https://cloud.google.com/skus/sku-groups/application-development-and-testing-bundle-for-modern-genai-apps
+    retrieved: 2026-12-22
+    for: the description of the SKU
+    quote: 'Eventarc "Events Published to an Eventarc Bus."'
+location: '"global"'
+by_use: "true"
+usage:
+  events:
+    kind: number
+    unit: events
+    description: The events a month published to the bus. Each 16 KiB of an event counts as one.
+components:
+  - name: events
+    service: Eventarc
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Events Published to an Eventarc Bus."'
+    quantity: usage("events")

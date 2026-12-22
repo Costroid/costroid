@@ -74,6 +74,17 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `google_compute_security_policy`, `google_compute_region_security_policy` "},
 	{"infrastructure.md", "| `google_compute_security_policy_rule`, `google_compute_region_security_policy_rule` "},
 	{"infrastructure.md", "| `requests` | `google_compute_security_policy`"},
+	{"infrastructure.md", "| `google_cloud_tasks_queue` "},
+	{"infrastructure.md", "| `google_workflows_workflow` "},
+	{"infrastructure.md", "| `google_eventarc_trigger`, `google_eventarc_channel` "},
+	{"infrastructure.md", "| `google_eventarc_message_bus`, `google_eventarc_pipeline` "},
+	{"infrastructure.md", "| `operations` "},
+	{"infrastructure.md", "| `internal_steps` "},
+	{"infrastructure.md", "| `external_steps` "},
+	{"infrastructure.md", "| `events_gb` "},
+	{"infrastructure.md", "| `events` "},
+	{"infrastructure.md", "| `messages` "},
+	{"infrastructure.md", "| `transformations` "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

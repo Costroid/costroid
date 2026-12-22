@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_eventarc_pipeline.format
+  no fixed monthly charge
+  left out messages: messages is not set in the usage file, so the quantity is not known; the price is USD 0.00000064 per unit Units
+  left out transformations: transformations is not set in the usage file, so the quantity is not known; the price is USD 0.00000052 per unit Units
+google_eventarc_pipeline.later
+  no fixed monthly charge
+  left out messages: messages is not set in the usage file, so the quantity is not known; the price is USD 0.00000064 per unit Units
+  left out transformations: transformations is not set in the usage file, so the quantity is not known; the price is USD 0.00000052 per unit Units
+google_eventarc_pipeline.text
+  no fixed monthly charge
+  left out messages: messages is not set in the usage file, so the quantity is not known; the price is USD 0.00000064 per unit Units
+  left out transformations: transformations is not set in the usage file, so the quantity is not known; the price is USD 0.00000052 per unit Units
+google_eventarc_trigger.written
+  no fixed monthly charge
+  left out events delivered: events_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
