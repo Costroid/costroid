@@ -45,11 +45,11 @@ var Services = []string{
 	"AWSEvents", "AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
 	"AWSQueueService", "AWSSecretsManager", "AWSSystemsManager", "AmazonApiGateway",
 	"AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito", "AmazonDAX",
-	"AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEFS",
-	"AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx", "AmazonKinesis",
-	"AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMemoryDB", "AmazonNeptune",
-	"AmazonRDS", "AmazonRedshift", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonStates",
-	"AmazonVPC", "CodeBuild", "awskms", "awswaf",
+	"AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECRPublic", "AmazonECS",
+	"AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx", "AmazonInspectorV2",
+	"AmazonKinesis", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMemoryDB",
+	"AmazonNeptune", "AmazonRDS", "AmazonRedshift", "AmazonRoute53", "AmazonS3", "AmazonSES",
+	"AmazonSNS", "AmazonStates", "AmazonVPC", "CodeBuild", "awskms", "awswaf",
 }
 
 // Options say what to build.

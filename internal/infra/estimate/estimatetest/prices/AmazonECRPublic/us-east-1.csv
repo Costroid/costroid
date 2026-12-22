@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonECRPublic
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+PUBSKU0000,JRTCKXETXF,PUBSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"USE1-PremiumImageFlatFee, invented",2026-11-01,0,Inf,image,0.1851000000,USD,EC2 Container Registry,AmazonECRPublic,US East (N. Virginia),AWS Region,USE1-PremiumImageFlatFee,,us-east-1
+PUBSKU0001,JRTCKXETXF,PUBSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"USE1-TimedStorage-ByteHrs, invented",2026-11-01,0,50,GB-Mo,0.0000000000,USD,EC2 Container Registry,AmazonECRPublic,US East (N. Virginia),AWS Region,USE1-TimedStorage-ByteHrs,,us-east-1
+PUBSKU0001,JRTCKXETXF,PUBSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"USE1-TimedStorage-ByteHrs, invented",2026-11-01,50,Inf,GB-Mo,0.0978000000,USD,EC2 Container Registry,AmazonECRPublic,US East (N. Virginia),AWS Region,USE1-TimedStorage-ByteHrs,,us-east-1

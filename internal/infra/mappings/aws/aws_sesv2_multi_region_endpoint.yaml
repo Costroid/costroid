@@ -1,0 +1,30 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_multi_region_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an email sent through a global endpoint
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+usage:
+  emails:
+    kind: number
+    unit: Emails
+    description: The emails sent through the endpoint in a month, counted once for each recipient. The identity they come from bills them too.
+location: region()
+by_use: 'true'
+components:
+  - name: emails through the endpoint
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    where_ends:
+      usageType: '"Recipients-MultiRegnEP"'
+    quantity: 'usage("emails")'

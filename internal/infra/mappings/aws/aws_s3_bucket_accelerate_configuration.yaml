@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_accelerate_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of accelerated data, by its direction and by where the edge location is
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html
+    retrieved: 2026-12-22
+    for: where an edge location is sets the price of data that comes in
+    quote: "where T1 refers to CloudFront requests to points of presence (POPs) in the United States, Europe, and Japan"
+usage:
+  accelerated_in_gb:
+    kind: number
+    unit: GB
+    description: The data uploaded in a month that acceleration made faster, through edge locations in the United States, Europe and Japan.
+  accelerated_in_elsewhere_gb:
+    kind: number
+    unit: GB
+    description: The same through edge locations anywhere else.
+  accelerated_out_gb:
+    kind: number
+    unit: GB
+    description: The data downloaded in a month that acceleration made faster.
+let:
+  on: 'attr("status") == "Enabled"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: usual data transfer
+    note: true
+    reason: The bucket bills the same data as data out to the internet. Acceleration comes on top of it.
+components:
+  - name: data accelerated in
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on'
+    where_ends:
+      usageType: '"DataTransfer-In-ABytes-T1"'
+    quantity: 'usage("accelerated_in_gb")'
+  - name: data accelerated in elsewhere
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on && usage_stated("accelerated_in_elsewhere_gb")'
+    where_ends:
+      usageType: '"DataTransfer-In-ABytes-T2"'
+    quantity: 'usage("accelerated_in_elsewhere_gb")'
+  - name: data accelerated out
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on'
+    where_ends:
+      usageType: '"DataTransfer-Out-ABytes"'
+    quantity: 'usage("accelerated_out_gb")'

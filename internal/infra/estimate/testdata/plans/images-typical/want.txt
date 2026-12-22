@@ -1,0 +1,21 @@
+month 2026-12, 744 hours; before 0, after 3614.574
+aws_ecr_pull_through_cache_rule.public
+  free: https://aws.amazon.com/ecr/pricing/ aws_ecr_repository
+aws_ecr_registry_scanning_configuration.all
+  after images scanned: 900 Assessments x 0.2187 USD = 196.83 USD, INSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_scanned is 900, from the usage file's aws_ecr_registry_scanning_configuration
+  after image rescans: 12000 Assessments x 0.284 USD = 3408 USD, INSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: image_rescans is 12000, from the usage file's aws_ecr_registry_scanning_configuration
+aws_ecr_registry_scanning_configuration.basic
+  free: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html
+aws_ecr_replication_configuration.copies
+  after copy to another region: 80 GB x 0.024 USD = 1.92 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 80, from the usage file's aws_ecr_replication_configuration
+  left out more rules: The estimate prices the destinations of the first rule only.
+  note on storage of the copies: Each destination bills the images it keeps, as storage of its own repositories.
+aws_ecr_repository.app
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the repository sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
+aws_ecrpublic_repository.tools
+  after storage: 50 GB-Months x 0 USD = 0 USD, PUBSKU0001.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 130, from the usage file's aws_ecrpublic_repository
+  after storage over 50 gb: 80 GB-Months x 0.0978 USD = 7.824 USD, PUBSKU0001.JRTCKXETXF.PGHJ3S3EYE in us-east-1, assumed_usage: storage_gb is 130, from the usage file's aws_ecrpublic_repository
+  note on images pulled: AWS bills the data pulled from public repositories past a free amount each month. The estimate leaves it out.

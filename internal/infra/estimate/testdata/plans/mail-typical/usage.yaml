@@ -1,0 +1,22 @@
+version: 1
+resources:
+  aws_sesv2_email_identity.shop:
+    emails: 2500000
+    attachment_gb: 40
+  aws_ses_domain_identity.news:
+    emails: 800000
+    attachment_gb: 3
+  aws_ses_email_identity.team:
+    emails: 20000
+    attachment_gb: 5
+  aws_sesv2_dedicated_ip_pool.managed:
+    emails: 120000000
+  aws_sesv2_account_vdm_attributes.all:
+    emails: 150000000
+  aws_sesv2_tenant.one:
+    emails: 90000
+  aws_sesv2_multi_region_endpoint.both:
+    emails: 300000
+  aws_ses_receipt_rule:
+    emails_received: 45000
+    mail_chunks: 7000
