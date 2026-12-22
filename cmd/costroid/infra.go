@@ -108,7 +108,7 @@ OIDC token.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment}},
 	Exits: []cli.Row{
-		{"0", "the rows are added or the table printed, or, with --optional, the plan's file was not there"},
+		{"0", "the rows are added or the table printed, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
 		cli.UsageExit,
 		{"125", "not done, and the line on stderr says why"},
 	},
@@ -228,6 +228,15 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if err != nil {
 		return err
 	}
+	if !prices.Holds(*pricesDir) {
+		needs, _, err := estimate.Needs(p, mappingSet, file, moment)
+		if err != nil {
+			return err
+		}
+		if len(needs) == 0 {
+			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: moment}, *planPath, flags, stdout, stderr)
+		}
+	}
 	bundle, err := prices.Open(*pricesDir, trust)
 	if err != nil {
 		return fmt.Errorf("prices %s: %w", *pricesDir, err)
@@ -310,6 +319,25 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		// The rows stand without it: the report then reads no opportunity.
 		fmt.Fprintf(stderr, "costroid: warning: the report will read no savings opportunity: %v\n", err)
 	}
+	return nil
+}
+
+// estimateWithoutPrices says what each resource is of a plan that needs no
+// price, whose build therefore wrote no bundle, and leaves the note that
+// none is priced.
+func estimateWithoutPrices(options estimate.Options, planPath string, flags ingestRunFlags, stdout, stderr io.Writer) error {
+	result, err := estimate.Run(options)
+	if err != nil {
+		return err
+	}
+	sayLeftOut(stderr, result)
+	if flags.out == "" {
+		fmt.Fprintf(stdout, "No resource of plan %s needs a price, so there is no monthly figure.\n", planPath)
+		return nil
+	}
+	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced)
+	cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
+	writeEstimateNote(flags, note, stderr)
 	return nil
 }
 

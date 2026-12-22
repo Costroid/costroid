@@ -345,6 +345,8 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	saved, text, notPlan := filepath.Join(dir, "plan.tfplan"), filepath.Join(s.root, "plan.txt"), filepath.Join(s.root, "state.json")
 	write(t, saved, "PK\x03\x04 a saved plan")
 	write(t, text, "Terraform will perform the following actions:\n")
+	priced := filepath.Join(s.root, "priced.json")
+	write(t, priced, goldenPlan(t, "minimal"))
 	write(t, notPlan, `{"version":4,"terraform_version":"1.17.3"}`)
 	// tools holds the commands the script runs, and no terraform or tofu.
 	tools := filepath.Join(s.root, "tools")
@@ -386,7 +388,7 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		{"show fails", saved, "", "build", failing + ":" + tools, "terraform show -json could not read plan.tfplan in " + dir + "/: Error: Failed to load plugin schemas", focusfile.ReasonShowFailed, false},
 		{"not a plan", notPlan, "", "build", "", "costroid cannot read infrastructure-plan " + notPlan + " or its usage file, as the line above says", focusfile.ReasonPlanUnreadable, false},
 		{"both", text, "infrastructure.csv", "build", "", "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change", "", true},
-		{"no bundle", text, "", dir, "", "infrastructure-prices names " + dir + ", which holds no price bundle", focusfile.ReasonNoPriceBundle, false},
+		{"no bundle", priced, "", dir, "", "infrastructure-prices names " + dir + ", which holds no price bundle", focusfile.ReasonNoPriceBundle, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -431,13 +433,19 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	// no rows added, the plan's resources are named, and the note says so.
 	unmapped := filepath.Join(s.root, "unmapped.json")
 	write(t, unmapped, `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"aws_mq_broker.logs","mode":"managed","type":"aws_mq_broker","provider_name":"registry.terraform.io/hashicorp/aws","change":{"actions":["create"],"before":null,"after":{"bucket":"logs"},"after_unknown":{}}}],"configuration":{"provider_config":{"aws":{"name":"aws","expressions":{"region":{"constant_value":"eu-central-1"}}}}}}`)
-	run := newPlanRun(t, s, unmapped, "build")
-	code, output, outputs := run.both("", "")
-	if code != 0 || outputs["plan.cache-key"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
-		!strings.Contains(output, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet") ||
-		slices.Contains(strings.Fields(output), "reading") ||
-		!strings.Contains(read(t, filepath.Join(s.root, "costroid-rows.infrastructure.json")), `"reason":"nothing_priced"`) {
-		t.Errorf("a plan with nothing to price: exit %d, outputs %v:\n%s", code, outputs, output)
+	// The path of a bundle an earlier step was to build holds none either,
+	// as a build for such a plan writes nothing.
+	for _, prices := range []string{"build", filepath.Join(s.root, "no-prices")} {
+		note := filepath.Join(s.root, "costroid-rows.infrastructure.json")
+		os.Remove(note)
+		run := newPlanRun(t, s, unmapped, prices)
+		code, output, outputs := run.both("", "")
+		if code != 0 || outputs["plan.cache-key"] != "" || estimateRows(t, filepath.Join(s.root, "costroid-rows.jsonl")) != 0 ||
+			!strings.Contains(output, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet") ||
+			slices.Contains(strings.Fields(output), "reading") ||
+			!strings.Contains(read(t, note), `"reason":"nothing_priced"`) {
+			t.Errorf("a plan with nothing to price, prices %s: exit %d, outputs %v:\n%s", prices, code, outputs, output)
+		}
 	}
 }
 
