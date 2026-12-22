@@ -684,6 +684,16 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.ContainerService/managedClusters` | `azurerm_kubernetes_cluster` |
 | `Microsoft.DBforMySQL/flexibleServers` | `azurerm_mysql_flexible_server` |
 | `Microsoft.DBforPostgreSQL/flexibleServers` | `azurerm_postgresql_flexible_server` |
+| `Microsoft.DocumentDB/databaseAccounts/cassandraKeyspaces` | `azurerm_cosmosdb_cassandra_keyspace` |
+| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases/graphs` | `azurerm_cosmosdb_gremlin_graph` |
+| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases` | `azurerm_cosmosdb_gremlin_database` |
+| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases/collections` | `azurerm_cosmosdb_mongo_collection` |
+| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases` | `azurerm_cosmosdb_mongo_database` |
+| `Microsoft.DocumentDB/databaseAccounts/services` | `azurerm_cosmosdb_sql_dedicated_gateway` |
+| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers` | `azurerm_cosmosdb_sql_container` |
+| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases` | `azurerm_cosmosdb_sql_database` |
+| `Microsoft.DocumentDB/databaseAccounts/tables` | `azurerm_cosmosdb_table` |
+| `Microsoft.DocumentDB/databaseAccounts` | `azurerm_cosmosdb_account` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
 | `Microsoft.Network/applicationGateways` | `azurerm_application_gateway` |

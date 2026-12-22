@@ -102,6 +102,10 @@ sources:
     retrieved: 2026-12-22
     for: the vCPUs, the memory and the least replicas of an app or a job
     quote: "Required CPU in cores, e.g. 0.5 [...] Required memory, e.g. \"250Mb\" [...] Optional. Minimum number of container replicas."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/cosmos-db/resource-manager/Microsoft.DocumentDB/DocumentDB/stable/2025-10-15/cosmos-db.json
+    retrieved: 2026-12-22
+    for: the regions, backups and capabilities of a Cosmos DB account, and the throughput of what it holds
+    quote: "An array that contains the georeplication locations enabled for the Cosmos DB account. [...] An integer representing the time (in hours) that each backup is retained [...] Represents maximum throughput, the resource can scale up to."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -455,10 +459,95 @@ types:
     as: azurerm_postgresql_flexible_server_firewall_rule
   Microsoft.DBforPostgreSQL/flexibleServers/virtualEndpoints:
     as: azurerm_postgresql_flexible_server_virtual_endpoint
+  Microsoft.DocumentDB/databaseAccounts:
+    as: azurerm_cosmosdb_account
+    settings:
+      analytical_storage_enabled: {from: properties.enableAnalyticalStorage}
+      backup:
+        from: properties.backupPolicy
+        items:
+          interval_in_minutes: {from: periodicModeProperties.backupIntervalInMinutes}
+          retention_in_hours: {from: periodicModeProperties.backupRetentionIntervalInHours}
+          tier: {from: continuousModeProperties.tier, words: [Continuous30Days, Continuous7Days]}
+          type: {from: type, words: [Continuous, Periodic]}
+      capabilities: {from: properties.capabilities, items: {name: {from: name}}}
+      free_tier_enabled: {from: properties.enableFreeTier}
+      geo_location: {from: properties.locations, items: {location: {from: locationName}, zone_redundant: {from: isZoneRedundant}}}
+      multiple_write_locations_enabled: {from: properties.enableMultipleWriteLocations}
+  Microsoft.DocumentDB/databaseAccounts/cassandraKeyspaces:
+    as: azurerm_cosmosdb_cassandra_keyspace
+    settings:
+      account_name: {parent: true}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/gremlinDatabases:
+    as: azurerm_cosmosdb_gremlin_database
+    settings:
+      account_name: {parent: true}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/gremlinDatabases/graphs:
+    as: azurerm_cosmosdb_gremlin_graph
+    settings:
+      account_name: {parent: true, of: database_name}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      database_name: {parent: true}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/mongodbDatabases:
+    as: azurerm_cosmosdb_mongo_database
+    settings:
+      account_name: {parent: true}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/mongodbDatabases/collections:
+    as: azurerm_cosmosdb_mongo_collection
+    settings:
+      account_name: {parent: true, of: database_name}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      database_name: {parent: true}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/mongodbRoleDefinitions:
+    as: azurerm_cosmosdb_mongo_role_definition
+  Microsoft.DocumentDB/databaseAccounts/mongodbUserDefinitions:
+    as: azurerm_cosmosdb_mongo_user_definition
+  Microsoft.DocumentDB/databaseAccounts/services:
+    as: azurerm_cosmosdb_sql_dedicated_gateway
+    settings:
+      cosmosdb_account_id: {parent: true}
+      instance_count: {from: properties.instanceCount}
+      instance_size: {from: properties.instanceSize}
+    unread:
+      - when: {properties.serviceType: [DataTransfer, GraphAPICompute, MaterializedViewsBuilder]}
+        reason: Of the services of an account only the dedicated gateway of its SQL API is priced yet.
+  Microsoft.DocumentDB/databaseAccounts/sqlDatabases:
+    as: azurerm_cosmosdb_sql_database
+    settings:
+      account_name: {parent: true}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers:
+    as: azurerm_cosmosdb_sql_container
+    settings:
+      account_name: {parent: true, of: database_name}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      database_name: {parent: true}
+      throughput: {from: properties.options.throughput}
+  Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/storedProcedures:
+    as: azurerm_cosmosdb_sql_stored_procedure
+  Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/triggers:
+    as: azurerm_cosmosdb_sql_trigger
+  Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/userDefinedFunctions:
+    as: azurerm_cosmosdb_sql_function
   Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments:
     as: azurerm_cosmosdb_sql_role_assignment
   Microsoft.DocumentDB/databaseAccounts/sqlRoleDefinitions:
     as: azurerm_cosmosdb_sql_role_definition
+  Microsoft.DocumentDB/databaseAccounts/tables:
+    as: azurerm_cosmosdb_table
+    settings:
+      account_name: {parent: true}
+      autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
+      throughput: {from: properties.options.throughput}
   Microsoft.EventHub/namespaces/authorizationRules:
     as: azurerm_eventhub_namespace_authorization_rule
   Microsoft.EventHub/namespaces/eventhubs:

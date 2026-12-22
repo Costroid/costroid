@@ -28,6 +28,7 @@ import (
 type azapiSetting struct {
 	From   string                  `yaml:"from"`
 	Parent bool                    `yaml:"parent"`
+	Of     string                  `yaml:"of"`
 	On     string                  `yaml:"on"`
 	Number bool                    `yaml:"number"`
 	Items  map[string]azapiSetting `yaml:"items"`
@@ -485,7 +486,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 
 // lists are the properties whose value is a list of what a block states, and
 // not one object.
-var lists = []string{"agentPoolProfiles", "containers", "dataDisks", "ipConfigurations", "networkInterfaceConfigurations", "profiles", "workloadProfiles"}
+var lists = []string{"agentPoolProfiles", "capabilities", "containers", "dataDisks", "ipConfigurations", "locations", "networkInterfaceConfigurations", "profiles", "workloadProfiles"}
 
 // writeBlock states the instances of a block. A value inside one that waits
 // for the apply is in the body when the configuration refers to it.
@@ -617,6 +618,7 @@ func (of azapiType) expressions(given map[string]any) map[string]any {
 	for _, attribute := range slices.Sorted(maps.Keys(given)) {
 		found := refsIn(given[attribute])
 		switch setting := of.Settings[attribute]; {
+		case setting.Of != "":
 		case setting.Parent:
 			out["parent_id"] = map[string]any{"references": found}
 		case attribute != "location" && attribute != "name" && attribute != "resource_group_name":

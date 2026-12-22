@@ -71,6 +71,8 @@ type Azure struct {
 	before, after map[string]held
 	// at is the property of the body that states each attribute.
 	at map[string]string
+	// ofParent are the attributes that are those of the resource's parent.
+	ofParent map[string]bool
 }
 
 // held is a count that is not known when only the apply tells its list.
@@ -176,9 +178,12 @@ type azapiSetting struct {
 	// From is the property of the body that states it, as sku.name, or a
 	// property of each item of a list, as properties.connections[].id, of
 	// which only the resource it refers to is read. Parent says it is the
-	// resource's parent_id instead.
+	// resource's parent_id instead, and Of that it is the same attribute of the
+	// parent, which the attribute Of names: a container's account is that of
+	// its database.
 	From   string `yaml:"from"`
 	Parent bool   `yaml:"parent"`
+	Of     string `yaml:"of"`
 	// Or are the properties that state it when From does not, and Unless
 	// those with which From says something else.
 	Or     []string `yaml:"or"`
@@ -315,6 +320,9 @@ func checkSettings(settings map[string]azapiSetting) error {
 		if setting.Parent == (setting.From != "") {
 			return fmt.Errorf("%s needs one of from and parent", attribute)
 		}
+		if of := settings[setting.Of]; setting.Of != "" && (!setting.Parent || !of.Parent || of.Of != "") {
+			return fmt.Errorf("%s: of needs parent, and the attribute that is the parent", attribute)
+		}
 		if setting.Match != "" {
 			match, err := regexp.Compile(setting.Match)
 			if err != nil || match.NumSubexp() != 1 {
@@ -368,7 +376,7 @@ func (r *Resource) fromAzapi() error {
 	if err != nil {
 		return err
 	}
-	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}}
+	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}, ofParent: map[string]bool{}}
 	of, listed := types[strings.ToLower(name)]
 	unkind := ""
 	if listed {
@@ -1054,6 +1062,7 @@ func (p *Plan) linkAzapi() error {
 			switch {
 			case setting.Parent:
 				refs = own["parent_id"]
+				r.Azure.ofParent[name] = setting.Of != ""
 			case len(setting.To) > 0:
 				refs = p.naming(r, p.parents(r, own["body"]), setting.To)
 			}

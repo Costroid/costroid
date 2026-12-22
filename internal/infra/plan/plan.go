@@ -1065,7 +1065,8 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 			return found, byKey || picked, true
 		}
 		between, picked, ok := p.resolve(r, refs, "", ownKey)
-		if !ok || !slices.ContainsFunc(refs, func(ref string) bool {
+		ofParent := r.Azure != nil && r.Azure.ofParent[name]
+		if !ok || !ofParent && !slices.ContainsFunc(refs, func(ref string) bool {
 			return strings.HasPrefix(ref, configName(between.configAddress)) && strings.HasSuffix(ref, "."+name)
 		}) {
 			break

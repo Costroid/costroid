@@ -176,6 +176,39 @@ func TestABodysReferenceIsTheOneOfThePropertysType(t *testing.T) {
 	}
 }
 
+// TestTheParentOfAParentIsRead finds the account of a container, which only
+// the container's database names, whichever provider makes the database.
+func TestTheParentOfAParentIsRead(t *testing.T) {
+	const account, container = "Microsoft.DocumentDB/databaseAccounts@2025-10-15", "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2025-10-15"
+	child := func(address, attribute, refs string) string {
+		return fmt.Sprintf(`{"address": %q, "expressions": {%q: {"references": [%s]}}}`, address, attribute, refs)
+	}
+	configuration := `{"root_module": {"resources": [
+		{"address": "azapi_resource.a", "expressions": {}}, {"address": "azapi_resource.b", "expressions": {}},
+		` + child("azapi_resource.db", "parent_id", `"azapi_resource.a.id", "azapi_resource.a"`) + `,
+		` + child("azapi_resource.in_db", "parent_id", `"azapi_resource.db.id", "azapi_resource.db"`) + `,
+		` + child("azapi_resource.in_a", "parent_id", `"azapi_resource.a.id", "azapi_resource.a"`) + `,
+		` + child("azapi_resource.in_b", "parent_id", `"azapi_resource.b.id", "azapi_resource.b"`) + `]}}`
+	p := azapiPlan(t, configuration,
+		[4]string{"a", account, `{"properties": {"enableFreeTier": true}}`, "{}"},
+		[4]string{"b", "Microsoft.Storage/storageAccounts@2024-01-01", "{}", "{}"},
+		[4]string{"db", "Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2025-10-15", "{}", "{}"},
+		[4]string{"in_db", container, "{}", "{}"},
+		[4]string{"in_a", container, "{}", "{}"},
+		[4]string{"in_b", container, "{}", "{}"})
+	for address, want := range map[string]bool{"in_db": true, "in_a": true, "in_b": false} {
+		for _, r := range p.Resources {
+			if r.Address != "azapi_resource."+address {
+				continue
+			}
+			found, ok := p.Referenced(r, "account_name", "azurerm_cosmosdb_account")
+			if free, _ := found.Get("free_tier_enabled"); ok != want || want && free.Raw != true {
+				t.Errorf("the account of %s is %v, %v", address, free.Raw, ok)
+			}
+		}
+	}
+}
+
 // TestEachItemOfAListThatRefersToAResourceCounts counts the addresses of an
 // interface that go through a gateway load balancer, and not those that have
 // another load balancer alone.
@@ -305,6 +338,10 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "  Microsoft.Network/A: {as: azurerm_b}\n", "is listed twice"},
 		{head + "    settings: {sku: {}}\n", "needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, parent: true}}\n", "needs one of from and parent"},
+		{head + "    settings: {account: {parent: true, of: database}, database: {parent: true}}\n", ""},
+		{head + "    settings: {account: {parent: true, of: database}, database: {from: a}}\n", "account: of needs parent"},
+		{head + "    settings: {account: {from: a, of: database}, database: {parent: true}}\n", "account: of needs parent"},
+		{head + "    settings: {account: {parent: true, of: database}}\n", "account: of needs parent"},
 		{head + "    settings: {sku: {from: a, match: '^a'}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, match: '('}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, items: {name: {}}}}\n", "sku: name needs one of from and parent"},

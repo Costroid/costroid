@@ -222,3 +222,170 @@ resource "azapi_resource" "fast_data" {
     }
   }
 }
+
+resource "azapi_resource" "documents" {
+  type      = "Microsoft.DocumentDB/databaseAccounts@2025-04-15"
+  name      = "example-documents"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    kind = "GlobalDocumentDB"
+    properties = {
+      databaseAccountOfferType = "Standard"
+      locations = [
+        {
+          locationName     = "West Europe"
+          failoverPriority = 0
+          isZoneRedundant  = true
+        },
+        {
+          locationName     = "North Europe"
+          failoverPriority = 1
+          isZoneRedundant  = false
+        },
+      ]
+      backupPolicy = {
+        type = "Continuous"
+        continuousModeProperties = {
+          tier = "Continuous30Days"
+        }
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "catalog" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2025-04-15"
+  name      = "catalog"
+  parent_id = azapi_resource.documents.id
+  body = {
+    properties = {
+      resource = {
+        id = "catalog"
+      }
+      options = {
+        throughput = 600
+      }
+    }
+  }
+}
+
+# Its account is the parent of its database.
+resource "azapi_resource" "products" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2025-04-15"
+  name      = "products"
+  parent_id = azapi_resource.catalog.id
+  body = {
+    properties = {
+      resource = {
+        id = "products"
+        partitionKey = {
+          paths = ["/id"]
+          kind  = "Hash"
+        }
+      }
+      options = {
+        autoscaleSettings = {
+          maxThroughput = 4000
+        }
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "reviews" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2025-04-15"
+  name      = "reviews"
+  parent_id = azapi_resource.catalog.id
+  body = {
+    properties = {
+      resource = {
+        id = "reviews"
+        partitionKey = {
+          paths = ["/id"]
+          kind  = "Hash"
+        }
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "query_cache" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/services@2025-04-15"
+  name      = "SqlDedicatedGateway"
+  parent_id = azapi_resource.documents.id
+  body = {
+    properties = {
+      serviceType   = "SqlDedicatedGateway"
+      instanceSize  = "Cosmos.D4s"
+      instanceCount = 1
+    }
+  }
+}
+
+resource "azapi_resource" "views" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/services@2025-04-15"
+  name      = "MaterializedViewsBuilder"
+  parent_id = azapi_resource.documents.id
+  body = {
+    properties = {
+      serviceType   = "MaterializedViewsBuilder"
+      instanceSize  = "Cosmos.D4s"
+      instanceCount = 1
+    }
+  }
+}
+
+# A serverless account charges by the request.
+resource "azapi_resource" "events" {
+  type      = "Microsoft.DocumentDB/databaseAccounts@2025-04-15"
+  name      = "example-events"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    kind = "MongoDB"
+    properties = {
+      databaseAccountOfferType = "Standard"
+      locations = [
+        {
+          locationName     = "westeurope"
+          failoverPriority = 0
+        },
+      ]
+      capabilities = [
+        {
+          name = "EnableMongo"
+        },
+        {
+          name = "EnableServerless"
+        },
+      ]
+    }
+  }
+}
+
+resource "azapi_resource" "app" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/mongodbDatabases@2025-04-15"
+  name      = "app"
+  parent_id = azapi_resource.events.id
+  body = {
+    properties = {
+      resource = {
+        id = "app"
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "clicks" {
+  type      = "Microsoft.DocumentDB/databaseAccounts/mongodbDatabases/collections@2025-04-15"
+  name      = "clicks"
+  parent_id = azapi_resource.app.id
+  body = {
+    properties = {
+      resource = {
+        id = "clicks"
+      }
+    }
+  }
+}

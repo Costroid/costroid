@@ -1,7 +1,23 @@
-month 2026-12, 744 hours; before 0, after 15889.090304
+month 2026-12, 744 hours; before 0, after 17108.619232
+azapi_resource.app
+  note on no throughput: The database states no throughput of its own. What it holds has its own, or its account charges by the request.
 azapi_resource.cache
   after cache: 1488 Hours x 0.641 USD = 953.808 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
   after additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
+azapi_resource.catalog
+  after region throughput: 5580 Hours x 0.0094 USD = 52.452 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+azapi_resource.clicks
+  note on shared throughput: The collection states no throughput. It uses its database's, or its account charges by the request.
+azapi_resource.documents
+  after region storage: 200 GB-Months x 0.31 USD = 62 USD, aa57abaf-ec18-4387-9348-07b177eab8db/DZH318Z0BPJH/0028/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 200, from the usage file's azapi_resource.documents
+  after region 2 storage: 200 GB-Months x 0.3224 USD = 64.48 USD, dd6cbd58-9b16-40e3-98e2-fe593cbe9f65/DZH318Z0BPJH/002M/Data Stored/Consumption/0 in northeurope, assumed_usage: storage_gb is 200, from the usage file's azapi_resource.documents
+  after region continuous backup: 200 GB x 0.24 USD = 48 USD, 42c04ba3-d241-4475-b670-29dc3669c537/DZH318Z0BX2J/000N/Cont 30D Bckp Continuous Backup/Consumption/0 in westeurope, assumed_usage: storage_gb is 200, from the usage file's azapi_resource.documents
+  after region 2 continuous backup: 200 GB x 0.2496 USD = 49.92 USD, 67f00c69-424e-4618-bfe7-822dd7923233/DZH318Z0BX2J/0009/Cont 30D Bckp Continuous Backup/Consumption/0 in northeurope, assumed_usage: storage_gb is 200, from the usage file's azapi_resource.documents
+  left out copies between regions: Azure charges for the data it copies between the regions of the account. It is not priced.
+azapi_resource.events
+  after region storage: 20 GB-Months x 0.31 USD = 6.2 USD, aa57abaf-ec18-4387-9348-07b177eab8db/DZH318Z0BPJH/0028/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 20, from the usage file's azapi_resource.events
+  after region request units: 50 1000000 Units x 0.36 USD = 18 USD, 718d4f90-b362-5802-87d0-279b5514712c/DZH318Z0D20N/001H/1M RUs/Consumption/0 in westeurope, assumed_usage: request_units is 50000000, from the usage file's azapi_resource.events
 azapi_resource.fast
   after nodes: 744 Hours x 0.213 USD = 158.472 USD, 2fecb9b5-b5f2-50b6-8cc1-43299d265718/DZH318Z08MJT/006D/B5 Cache Instance/Consumption/0 in westeurope, complete
 azapi_resource.fast_data
@@ -39,6 +55,16 @@ azapi_resource.postgres
   after storage: 128 GB-Months x 0.21936 USD = 28.07808 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
   after standby storage: 128 GB-Months x 0.21936 USD = 28.07808 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+azapi_resource.products
+  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
+  left out region 2 autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.009776 per unit Hours
+azapi_resource.query_cache
+  after region gateway: 744 Hours x 0.52 USD = 386.88 USD, 9c10ee88-4b1c-449f-a721-f131d11dffba/DZH318Z0CCGK/006S/D4s/Consumption/0 in westeurope, complete
+  after region 2 gateway: 744 Hours x 0.5408 USD = 402.3552 USD, f7a88c71-635a-4ad0-9261-d7aa7ea2aaf4/DZH318Z0CCGK/0034/D4s/Consumption/0 in northeurope, complete
+azapi_resource.reviews
+  note on shared throughput: The container states no throughput. It uses its database's, or its account charges by the request.
 azapi_resource.sql
   free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
 azapi_resource.staging
@@ -49,3 +75,5 @@ azapi_resource.stock
   after log storage: 9.6 GB-Months x 0.40016 USD = 3.841536 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.32016 per unit GB-Months
   left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
+azapi_resource.views
+  unsupported: Of the services of an account only the dedicated gateway of its SQL API is priced yet.
