@@ -1,0 +1,49 @@
+month 2026-12, 744 hours; before 0, after 121359.23
+azurerm_cognitive_account.models
+  priced on azurerm_cognitive_deployment.bought, deployments: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
+azurerm_cognitive_account.speech
+  unsupported: calls: Azure charges this account for the calls made to it, at the prices of its kind, which this release does not hold. They are not priced
+  left out calls: Azure charges this account for the calls made to it, at the prices of its kind, which this release does not hold. They are not priced.
+azurerm_cognitive_account.trial
+  note on free tier: An account of the free tier costs nothing.
+azurerm_cognitive_account.unused
+  priced elsewhere deployments: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
+azurerm_cognitive_deployment.bought
+  after provisioned throughput: 37200 Hours x 1.37 USD = 50964 USD, defbc4b5-293c-5481-89dc-9017183ec9ef/DZH318Z0HHG7/17QB/Provisioned Managed Global Unit/Consumption/0 in westeurope, complete
+azurerm_cognitive_deployment.chat
+  after input tokens: 84000 1000 Units x 0.0037 USD = 310.8 USD, f3632fd7-3b92-5ee7-b2eb-e2a0889d6319/DZH318Z0HHG7/1HB2/gpt 4o 1120 Inp glbl Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 84000000, from the usage file's azurerm_cognitive_deployment.chat
+  after cached input tokens: 21000 1000 Units x 0.0019 USD = 39.9 USD, c6e07641-a53f-5704-85e7-97cab0f371d6/DZH318Z0HHG7/1HB7/gpt 4o 1120 cached Inp glbl Tokens/Consumption/0 in westeurope, assumed_usage: cached_input_tokens is 21000000, from the usage file's azurerm_cognitive_deployment.chat
+  after output tokens: 9500 1000 Units x 0.0143 USD = 135.85 USD, 9012b96b-7192-57b2-9570-ee3f1a3b1887/DZH318Z0HHG7/1H9W/gpt 4o 1120 Outp glbl Tokens/Consumption/0 in westeurope, assumed_usage: output_tokens is 9500000, from the usage file's azurerm_cognitive_deployment.chat
+azurerm_cognitive_deployment.large
+  after input tokens by the million: 310 1000000 Units x 1.93 USD = 598.3 USD, 61a60ec1-711f-5411-a08b-3d5c126472cb/DZH318Z0T9WD/02T2/GPT 5 Inpt DZone 1M Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 310000000, from the usage file's azurerm_cognitive_deployment.large
+  after cached input tokens by the million: 150 1000000 Units x 0.21 USD = 31.5 USD, 34dd0d76-895e-5a1d-8cf7-5f55af76d983/DZH318Z0T9WD/02XQ/GPT 5 cchd Inpt DZone 1M Tokens/Consumption/0 in westeurope, assumed_usage: cached_input_tokens is 150000000, from the usage file's azurerm_cognitive_deployment.large
+  after output tokens by the million: 42 1000000 Units x 15.7 USD = 659.4 USD, b5deb172-d27d-5a6d-9579-9e6af06ae008/DZH318Z0T9WD/02XH/GPT 5 outpt DZone 1M Tokens/Consumption/0 in westeurope, assumed_usage: output_tokens is 42000000, from the usage file's azurerm_cognitive_deployment.large
+azurerm_cognitive_deployment.newest
+  after input tokens by the million: 12 1000000 Units x 3.3 USD = 39.6 USD, 2a404570-e52f-5654-99e8-0da62b342e91/DZH318XZN65X/0CQ9/6-sol ShortCo Inp Std Gl 1M Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 12000000, from the usage file's azurerm_cognitive_deployment.newest
+  after output tokens by the million: 3 1000000 Units x 19 USD = 57 USD, 68bfea5e-4d65-5c51-a72b-d2cfef9d8516/DZH318XZN65X/0C37/6-sol ShortCo Opt Std Gl 1M Tokens/Consumption/0 in westeurope, assumed_usage: output_tokens is 3000000, from the usage file's azurerm_cognitive_deployment.newest
+  left out cached input tokens by the million: cached_input_tokens is not set in the usage file, so the quantity is not known; the price is USD 0.37 per unit 1000000 Units
+  note on long prompts: The tokens are priced as those of short prompts. The model costs more for a long prompt, and what it writes to its cache is charged as well.
+azurerm_cognitive_deployment.older
+  unsupported: model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones
+  left out model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones.
+azurerm_cognitive_deployment.other
+  unsupported: model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones
+  left out model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones.
+azurerm_cognitive_deployment.picture
+  unsupported: model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones
+  left out model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones.
+azurerm_cognitive_deployment.regional
+  after provisioned throughput: 18600 Hours x 2.71 USD = 50406 USD, 3ceeea22-b83d-5688-bc68-6da11cee9003/DZH318Z0HHG7/1889/Provisioned Managed Regional Unit/Consumption/0 in westeurope, complete
+azurerm_cognitive_deployment.search
+  after input tokens: 640000 1000 Units x 0.00021 USD = 134.4 USD, ed182da7-238b-5008-8467-2f6d7d0d3dd7/DZH318Z0HHG7/17P2/text-embedding-3-large-glbl Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 640000000, from the usage file's azurerm_cognitive_deployment.search
+azurerm_cognitive_deployment.silent
+  no fixed monthly charge
+  left out input tokens: input_tokens is not set in the usage file, so the quantity is not known; the price is USD 0.0029 per unit 1000 Units
+  left out cached input tokens: cached_input_tokens is not set in the usage file, so the quantity is not known; the price is USD 0.0008 per unit 1000 Units
+  left out output tokens: output_tokens is not set in the usage file, so the quantity is not known; the price is USD 0.0117 per unit 1000 Units
+azurerm_cognitive_deployment.unstated
+  after provisioned throughput: 744 Hours x 1.37 USD = 1019.28 USD, defbc4b5-293c-5481-89dc-9017183ec9ef/DZH318Z0HHG7/17QB/Provisioned Managed Global Unit/Consumption/0 in westeurope, complete
+azurerm_cognitive_deployment.zone
+  after provisioned throughput: 11160 Hours x 1.52 USD = 16963.2 USD, 43c4cdca-7dcf-5502-ad69-aecaa0229167/DZH318Z0HHG7/1GMF/Provisioned Managed Data Zone Unit/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

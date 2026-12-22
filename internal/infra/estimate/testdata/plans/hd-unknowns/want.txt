@@ -21,7 +21,7 @@ google_compute_instance.app
   left out boot disk performance: The IOPS and throughput a boot disk of this type is given are billed by the month above what its price includes, and are not priced here. The capacity is.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance_template.pool
-  priced on google_compute_region_instance_group_manager.pool, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_region_instance_group_manager.pool, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_region_disk.twin
   after capacity: 200 GiB-Months x 0.3 USD = 60 USD, 1F47-0ED8-4BC50 in europe-west3, complete
   left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.

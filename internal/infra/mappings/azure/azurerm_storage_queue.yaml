@@ -1,0 +1,84 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_queue
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Queues v2" and "Queues"; skuName "Standard LRS"; meterName "LRS Data Stored", "LRS Class 1 Operations" and "Class 2 Operations"; skuName "Standard ZRS" and "Standard GZRS"; meterName "ZRS Class 2 Operations"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/queues/
+    retrieved: 2026-12-22
+    for: a queue is charged for what it holds and for its operations, of two classes
+    quote: 'The following Queue operations are counted as Class 1: CreateQueue, ListQueues, PutMessage, SetQueueMetadata, UpdateMessage, ClearMessages, DeleteMessage, DeleteQueue, GetMessageWrite, GetMessagesWrite. [...] The following Queue operations are counted as Class 2: GetMessage, GetMessages, GetQueueMetadata, GetQueueServiceProperties, GetQueueAcl, PeekMessage, PeekMessages, GetMessageRead, GetMessagesRead.'
+location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the queue holds on average in a month.
+  class_1_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that put, update or delete a message, or change the queue. Taking a message off the queue counts here and once more under class_2_operations.
+  class_2_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that get or peek at messages, or read what is set on the queue.
+tables:
+  replication:
+    description: The redundancy each account_replication_type is named by in a price's skuName.
+    values: {LRS: LRS, ZRS: ZRS, GRS: GRS, RAGRS: RA-GRS, GZRS: GZRS, RAGZRS: RA-GZRS}
+  class_1:
+    description: The redundancy that stands before the name of the Class 1 meter of each skuName. The price list states none for GZRS and RA-GZRS.
+    values: {LRS: LRS, ZRS: ZRS, GRS: GRS, RA-GRS: GRS}
+let:
+  copies: 'table("replication")[ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS")]'
+  product: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_kind", "StorageV2") == "StorageV2" ? "Queues v2" : "Queues"'
+not_priced:
+  - name: geo replication data transfer
+    when: 'copies in ["GRS", "RA-GRS", "GZRS", "RA-GZRS"]'
+    reason: Data copied to the secondary region is charged by the GB as well, and is not priced.
+  - name: class 1 operations
+    when: '!(copies in table("class_1")) && usage_stated("class_1_operations")'
+    reason: The price list states no price of these operations under the redundancy of the account, so they are not priced.
+components:
+  - name: data stored
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: 'product'
+      skuName: '"Standard " + copies'
+      meterName: 'copies + " Data Stored"'
+    quantity: 'usage("storage_gb")'
+  - name: class 1 operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'copies in table("class_1")'
+    where:
+      productName: 'product'
+      skuName: '"Standard " + copies'
+      meterName: 'table("class_1")[copies] + " Class 1 Operations"'
+    times: "0.0001"
+    quantity: 'usage("class_1_operations")'
+  - name: class 2 operations
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: 'product'
+      skuName: '"Standard " + copies'
+      meterName: '(copies.contains("ZRS") ? "ZRS " : "") + "Class 2 Operations"'
+    times: "0.0001"
+    quantity: 'usage("class_2_operations")'

@@ -1,0 +1,34 @@
+month 2026-12, 744 hours; before 0, after 15812.128
+azurerm_kusto_cluster.cache
+  after engine instances: 1488 Hours x 0.81 USD = 1205.28 USD, 4ecb9e72-4bff-46c9-5de9-9b624ada048a/DZH2C4ECB9E7/24BF/E8as v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after markup: 11904 Hours x 0.163 USD = 1940.352 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out premium storage: Each VM of this sku keeps its cache on Premium SSD disks, which are charged as well. They are not priced.
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.dev
+  after engine instances: 744 Hours x 0.213 USD = 158.472 USD, b8105378-782a-8fd4-bdd0-757ade419431/DZH2CB810537/8782/E2a v4/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.devsize
+  after engine instances: 744 Hours x 0.213 USD = 158.472 USD, b8105378-782a-8fd4-bdd0-757ade419431/DZH2CB810537/8782/E2a v4/Consumption/0 in westeurope, defaulted_attribute: running_hours defaulted to 744, sku[0].capacity defaulted to 1
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.later
+  unsupported: engine instances: sku[0].name is not known until apply, and the mapping gives no default; markup: sku[0].name is not known until apply, and the mapping gives no default; data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced
+  left out engine instances: sku[0].name is not known until apply, and the mapping gives no default
+  left out markup: sku[0].name is not known until apply, and the mapping gives no default
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.main
+  after engine instances: 2232 Hours x 0.93 USD = 2075.76 USD, 52dc6690-c7c1-20db-5493-0bda6b751562/DZH2C52DC669/0C7C/E8ads v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after markup: 17856 Hours x 0.163 USD = 2910.528 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.scaled
+  after engine instances: 2976 Hours x 0.93 USD = 2767.68 USD, 52dc6690-c7c1-20db-5493-0bda6b751562/DZH2C52DC669/0C7C/E8ads v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after markup: 23808 Hours x 0.163 USD = 3880.704 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on scaling: The cluster is priced at its minimum_instances. Azure adds instances up to maximum_instances as the load asks for them.
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_kusto_cluster.stopped
+  after engine instances: 320 Hours x 0.93 USD = 297.6 USD, 52dc6690-c7c1-20db-5493-0bda6b751562/DZH2C52DC669/0C7C/E8ads v5/Consumption/0 in westeurope, defaulted_attribute: running_hours is 160, from the usage file's azurerm_kusto_cluster.stopped, sku[0].capacity defaulted to 2
+  after markup: 2560 Hours x 0.163 USD = 417.28 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, defaulted_attribute: running_hours is 160, from the usage file's azurerm_kusto_cluster.stopped, sku[0].capacity defaulted to 2
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

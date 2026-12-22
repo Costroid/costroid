@@ -1,0 +1,20 @@
+version: 1
+resources:
+  azurerm_synapse_workspace.main:
+    sql_processed_tb: 12
+    activity_runs: 45000
+    copy_diu_hours: 310
+    pipeline_activity_hours: 95
+    external_activity_hours: 220
+    data_flow_vcore_hours: 640
+  azurerm_synapse_workspace.managed:
+    activity_runs: 9000
+    copy_diu_hours: 24.5
+  azurerm_synapse_sql_pool.nightly:
+    running_hours: 310
+  azurerm_synapse_spark_pool.notebooks:
+    node_hours: 510
+  azurerm_synapse_spark_pool.isolated:
+    node_hours: 7
+  azurerm_synapse_spark_pool.gpu:
+    node_hours: 41

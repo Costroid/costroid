@@ -1,0 +1,203 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_kusto_cluster
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Data%20Explorer%27
+    retrieved: 2026-12-21
+    for: the names that pick the price of the markup, read from the API
+    quote: 'productName "Azure Data Explorer"; skuName "Standard"; meterName "Standard Engine Cluster Markup", by 1 Hour'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the hourly price of the VMs, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series"; meterName "D2s v5"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/data-explorer/
+    retrieved: 2026-12-22
+    for: a cluster is charged for its VMs, and a markup for each of their vCores
+    quote: 'Azure Data Explorer charges you for each VM in the cluster as well as Azure Data Explorer markup for some components of a cluster. Azure Data Explorer markup is proportional to the number of the VM vCores running in the engine cluster. [...] Azure Data Explorer Markup is not charged for Development tier clusters.'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the cluster is not stopped. Every hour of the month, when it is not stated.
+tables:
+  vms:
+    description: The VM each sku name runs on.
+    values:
+      "Dev(No SLA)_Standard_D11_v2": Standard_D11_v2
+      "Dev(No SLA)_Standard_E2a_v4": Standard_E2a_v4
+      "Standard_D14_v2": Standard_D14_v2
+      "Standard_D11_v2": Standard_D11_v2
+      "Standard_D16d_v5": Standard_D16d_v5
+      "Standard_D13_v2": Standard_D13_v2
+      "Standard_D12_v2": Standard_D12_v2
+      "Standard_DS14_v2+4TB_PS": Standard_DS14_v2
+      "Standard_DS14_v2+3TB_PS": Standard_DS14_v2
+      "Standard_DS13_v2+1TB_PS": Standard_DS13_v2
+      "Standard_DS13_v2+2TB_PS": Standard_DS13_v2
+      "Standard_D32d_v5": Standard_D32d_v5
+      "Standard_D32d_v4": Standard_D32d_v4
+      "Standard_EC8ads_v5": Standard_EC8ads_v5
+      "Standard_EC8as_v5+1TB_PS": Standard_EC8as_v5
+      "Standard_EC8as_v5+2TB_PS": Standard_EC8as_v5
+      "Standard_EC16ads_v5": Standard_EC16ads_v5
+      "Standard_EC16as_v5+4TB_PS": Standard_EC16as_v5
+      "Standard_EC16as_v5+3TB_PS": Standard_EC16as_v5
+      "Standard_E80ids_v4": Standard_E80ids_v4
+      "Standard_E8a_v4": Standard_E8a_v4
+      "Standard_E8ads_v5": Standard_E8ads_v5
+      "Standard_E8as_v5+1TB_PS": Standard_E8as_v5
+      "Standard_E8as_v5+2TB_PS": Standard_E8as_v5
+      "Standard_E8as_v4+1TB_PS": Standard_E8as_v4
+      "Standard_E8as_v4+2TB_PS": Standard_E8as_v4
+      "Standard_E8d_v5": Standard_E8d_v5
+      "Standard_E8d_v4": Standard_E8d_v4
+      "Standard_E8s_v5+1TB_PS": Standard_E8s_v5
+      "Standard_E8s_v5+2TB_PS": Standard_E8s_v5
+      "Standard_E8s_v4+1TB_PS": Standard_E8s_v4
+      "Standard_E8s_v4+2TB_PS": Standard_E8s_v4
+      "Standard_E4a_v4": Standard_E4a_v4
+      "Standard_E4ads_v5": Standard_E4ads_v5
+      "Standard_E4d_v5": Standard_E4d_v5
+      "Standard_E4d_v4": Standard_E4d_v4
+      "Standard_E16a_v4": Standard_E16a_v4
+      "Standard_E16ads_v5": Standard_E16ads_v5
+      "Standard_E16as_v5+4TB_PS": Standard_E16as_v5
+      "Standard_E16as_v5+3TB_PS": Standard_E16as_v5
+      "Standard_E16as_v4+4TB_PS": Standard_E16as_v4
+      "Standard_E16as_v4+3TB_PS": Standard_E16as_v4
+      "Standard_E16d_v5": Standard_E16d_v5
+      "Standard_E16d_v4": Standard_E16d_v4
+      "Standard_E16s_v5+4TB_PS": Standard_E16s_v5
+      "Standard_E16s_v5+3TB_PS": Standard_E16s_v5
+      "Standard_E16s_v4+4TB_PS": Standard_E16s_v4
+      "Standard_E16s_v4+3TB_PS": Standard_E16s_v4
+      "Standard_E64i_v3": Standard_E64i_v3
+      "Standard_E2a_v4": Standard_E2a_v4
+      "Standard_E2ads_v5": Standard_E2ads_v5
+      "Standard_E2d_v5": Standard_E2d_v5
+      "Standard_E2d_v4": Standard_E2d_v4
+      "Standard_L8as_v3": Standard_L8as_v3
+      "Standard_L8s": Standard_L8s
+      "Standard_L8s_v3": Standard_L8s_v3
+      "Standard_L8s_v2": Standard_L8s_v2
+      "Standard_L4s": Standard_L4s
+      "Standard_L16as_v3": Standard_L16as_v3
+      "Standard_L16s": Standard_L16s
+      "Standard_L16s_v3": Standard_L16s_v3
+      "Standard_L16s_v2": Standard_L16s_v2
+      "Standard_L32as_v3": Standard_L32as_v3
+      "Standard_L32s_v3": Standard_L32s_v3
+  vcores:
+    description: The vCPUs of the VM of each sku name.
+    values:
+      "Dev(No SLA)_Standard_D11_v2": "2"
+      "Dev(No SLA)_Standard_E2a_v4": "2"
+      "Standard_D14_v2": "16"
+      "Standard_D11_v2": "2"
+      "Standard_D16d_v5": "16"
+      "Standard_D13_v2": "8"
+      "Standard_D12_v2": "4"
+      "Standard_DS14_v2+4TB_PS": "16"
+      "Standard_DS14_v2+3TB_PS": "16"
+      "Standard_DS13_v2+1TB_PS": "8"
+      "Standard_DS13_v2+2TB_PS": "8"
+      "Standard_D32d_v5": "32"
+      "Standard_D32d_v4": "32"
+      "Standard_EC8ads_v5": "8"
+      "Standard_EC8as_v5+1TB_PS": "8"
+      "Standard_EC8as_v5+2TB_PS": "8"
+      "Standard_EC16ads_v5": "16"
+      "Standard_EC16as_v5+4TB_PS": "16"
+      "Standard_EC16as_v5+3TB_PS": "16"
+      "Standard_E80ids_v4": "80"
+      "Standard_E8a_v4": "8"
+      "Standard_E8ads_v5": "8"
+      "Standard_E8as_v5+1TB_PS": "8"
+      "Standard_E8as_v5+2TB_PS": "8"
+      "Standard_E8as_v4+1TB_PS": "8"
+      "Standard_E8as_v4+2TB_PS": "8"
+      "Standard_E8d_v5": "8"
+      "Standard_E8d_v4": "8"
+      "Standard_E8s_v5+1TB_PS": "8"
+      "Standard_E8s_v5+2TB_PS": "8"
+      "Standard_E8s_v4+1TB_PS": "8"
+      "Standard_E8s_v4+2TB_PS": "8"
+      "Standard_E4a_v4": "4"
+      "Standard_E4ads_v5": "4"
+      "Standard_E4d_v5": "4"
+      "Standard_E4d_v4": "4"
+      "Standard_E16a_v4": "16"
+      "Standard_E16ads_v5": "16"
+      "Standard_E16as_v5+4TB_PS": "16"
+      "Standard_E16as_v5+3TB_PS": "16"
+      "Standard_E16as_v4+4TB_PS": "16"
+      "Standard_E16as_v4+3TB_PS": "16"
+      "Standard_E16d_v5": "16"
+      "Standard_E16d_v4": "16"
+      "Standard_E16s_v5+4TB_PS": "16"
+      "Standard_E16s_v5+3TB_PS": "16"
+      "Standard_E16s_v4+4TB_PS": "16"
+      "Standard_E16s_v4+3TB_PS": "16"
+      "Standard_E64i_v3": "64"
+      "Standard_E2a_v4": "2"
+      "Standard_E2ads_v5": "2"
+      "Standard_E2d_v5": "2"
+      "Standard_E2d_v4": "2"
+      "Standard_L8as_v3": "8"
+      "Standard_L8s": "8"
+      "Standard_L8s_v3": "8"
+      "Standard_L8s_v2": "8"
+      "Standard_L4s": "4"
+      "Standard_L16as_v3": "16"
+      "Standard_L16s": "16"
+      "Standard_L16s_v3": "16"
+      "Standard_L16s_v2": "16"
+      "Standard_L32as_v3": "32"
+      "Standard_L32s_v3": "32"
+let:
+  sized: 'attr("sku[0].name") in table("vms")'
+  development: 'attr("sku[0].name").startsWith("Dev")'
+  instances: 'attr("optimized_auto_scale", []).size() > 0 ? attr("optimized_auto_scale[0].minimum_instances") : attr("sku[0].capacity", development ? 1 : 2)'
+not_priced:
+  - name: size
+    when: 'known("sku[0].name") && !sized'
+    reason: This release does not know the VM of this sku, so the cluster is not priced.
+  - name: scaling
+    note: true
+    when: 'attr("optimized_auto_scale", []).size() > 0'
+    reason: The cluster is priced at its minimum_instances. Azure adds instances up to maximum_instances as the load asks for them.
+  - name: premium storage
+    when: 'known("sku[0].name") && attr("sku[0].name").endsWith("_PS")'
+    reason: Each VM of this sku keeps its cache on Premium SSD disks, which are charged as well. They are not priced.
+  - name: data management
+    reason: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+components:
+  - name: engine instances
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'sized'
+    where:
+      armSkuName: 'table("vms")[attr("sku[0].name")]'
+    where_not_ending:
+      productName: '" Windows"'
+    unsold: '"VM of size " + table("vms")[attr("sku[0].name")]'
+    quantity: 'usage("running_hours", month_hours()) * instances'
+  - name: markup
+    service: Azure Data Explorer
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'sized && !development'
+    where:
+      productName: '"Azure Data Explorer"'
+      meterName: '"Standard Engine Cluster Markup"'
+    quantity: 'usage("running_hours", month_hours()) * instances * int(table("vcores")[attr("sku[0].name")])'

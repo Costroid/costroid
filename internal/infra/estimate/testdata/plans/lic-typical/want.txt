@@ -61,9 +61,9 @@ google_compute_instance_group_manager.web
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance_template.web
-  priced on google_compute_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_instance_template.worker
-  priced on google_compute_region_instance_group_manager.worker, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_region_instance_group_manager.worker, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_region_instance_group_manager.worker
   after vcpus: 744 Hours x 0.0386 USD = 28.7184 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 2976 GiB-Hours x 0.00515 USD = 15.3264 USD, 7D80-F9E4-6A440 in europe-west3, complete

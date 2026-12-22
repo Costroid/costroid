@@ -57,9 +57,9 @@ google_compute_instance.unstated
   left out image licence: The plan does not state the image the boot disk is made from. An image such as Windows Server or RHEL carries a licence charge by the hour, which is not in the figure.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance_template.own
-  priced on google_compute_region_instance_group_manager.own, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_region_instance_group_manager.own, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_instance_template.scaled
-  priced on google_compute_region_instance_group_manager.scaled, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_region_instance_group_manager.scaled, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_region_instance_group_manager.own
   after vcpus: 5952 Hours x 0.0558 USD = 332.1216 USD, 53BB-FF1B-0C910 in europe-west3, complete
   after memory: 23808 GiB-Hours x 0.00729 USD = 173.56032 USD, A5A6-3EDC-7F3C0 in europe-west3, complete

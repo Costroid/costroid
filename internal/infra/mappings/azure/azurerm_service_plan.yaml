@@ -180,6 +180,7 @@ tables:
       WS2: "2"
       WS3: "4"
 let:
+  on_hosts: 'ref_state("app_service_environment_id", "azurerm_app_service_environment_v3", "dedicated_host_count") == "known" && ref_attr("app_service_environment_id", "azurerm_app_service_environment_v3", "dedicated_host_count", 0) > 0'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
 not_priced:
@@ -197,8 +198,11 @@ not_priced:
     when: 'known("sku_name") && !(attr("sku_name") in table("sizes")) && !(attr("sku_name") in table("cores")) && !(attr("sku_name") in ["D1", "SHARED", "Y1", "FC1", "F1"])'
     reason: The size is not one this release prices. It prices Basic, Standard, Premium v2, v3 and v4, Isolated v2, Elastic Premium and Workflow Standard.
   - name: dedicated hosts
-    when: 'known("sku_name") && attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes")'
+    when: 'known("sku_name") && attr("sku_name").startsWith("I") && attr("sku_name") in table("sizes") && ref_state("app_service_environment_id", "azurerm_app_service_environment_v3", "dedicated_host_count") == "unresolved"'
     reason: An App Service Environment on dedicated hosts pays for its hosts, and another rate for its instances. The plan is priced as one in an environment without them.
+  - name: instances on dedicated hosts
+    when: 'on_hosts'
+    reason: The environment of the plan is on dedicated hosts, which are priced on it. Azure adds a rate for each vCore of the instances, which its page does not state, so they are not priced.
   - name: other data transfer
     reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   - name: data to a region not named
@@ -216,7 +220,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'attr("sku_name") in table("sizes") && attr("os_type") != "WindowsContainer"'
+    when: 'attr("sku_name") in table("sizes") && attr("os_type") != "WindowsContainer" && !on_hosts'
     where:
       productName: 'table("products")[attr("sku_name")] + (attr("os_type") == "Linux" ? " - Linux" : "")'
       skuName: table("sizes")[attr("sku_name")]

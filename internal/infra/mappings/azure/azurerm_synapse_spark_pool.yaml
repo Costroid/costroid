@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_synapse_spark_pool
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Synapse%20Analytics%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Synapse Analytics Serverless Apache Spark Pool - Memory Optimized" and "Azure Synapse Analytics Serverless Apache Spark Pool - GPU"; meterName "vCore", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/synapse-analytics/spark/apache-spark-pool-configurations.md
+    retrieved: 2026-12-22
+    for: the vCores of a node of each size
+    quote: 'Small|4|32 GB [...] Medium|8|64 GB [...] Large|16|128 GB [...] XLarge|32|256 GB [...] XXLarge|64|432 GB [...] XXX Large (Isolated Compute)|80|504 GB'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/synapse-analytics/spark/apache-spark-concepts.md
+    retrieved: 2026-12-22
+    for: a pool costs nothing by itself, only the instances that run in it
+    quote: 'When a Spark pool is created, it exists only as metadata, and no resources are consumed, running, or charged for.'
+location: ref_attr("synapse_workspace_id", "azurerm_synapse_workspace", "location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  node_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the nodes of the pool run, over all of them. Notebooks and jobs start them, and auto_pause stops them.
+tables:
+  vcores:
+    description: The vCores of a node of each size.
+    values:
+      Small: "4"
+      Medium: "8"
+      Large: "16"
+      XLarge: "32"
+      XXLarge: "64"
+      XXXLarge: "80"
+let:
+  priced: 'attr("node_size") in table("vcores") && attr("node_size_family") in ["MemoryOptimized", "HardwareAcceleratedGPU"]'
+not_priced:
+  - name: nodes
+    when: 'known("node_size") && known("node_size_family") && !priced'
+    reason: Azure's page does not say what a node of this size and family costs, so the pool is not priced.
+components:
+  - name: nodes
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'priced'
+    where:
+      productName: 'attr("node_size_family") == "HardwareAcceleratedGPU" ? "Azure Synapse Analytics Serverless Apache Spark Pool - GPU" : "Azure Synapse Analytics Serverless Apache Spark Pool - Memory Optimized"'
+      meterName: '"vCore"'
+    quantity: 'usage("node_hours") * int(table("vcores")[attr("node_size")])'

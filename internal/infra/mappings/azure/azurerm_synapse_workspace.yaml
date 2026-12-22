@@ -1,0 +1,111 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_synapse_workspace
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Synapse%20Analytics%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Synapse Analytics Pipelines"; skuName "Azure Hosted IR" and "Azure Hosted Managed VNET IR"; meterName "Azure Hosted IR Orchestration Activity Run", by 1K, "Azure Hosted IR Data Movement", "Azure Hosted IR Pipeline Activity" and "Azure Hosted IR External Pipeline Activity", by 1 Hour; productName "Azure Synapse Analytics Data Flow - Standard"; meterName "vCore"; productName "Azure Synapse Analytics Serverless SQL Pool"; meterName "Standard Data Processed", by 1 TB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/
+    retrieved: 2026-12-22
+    for: a workspace is charged for what its pipelines run and for the data its serverless pool reads
+    quote: 'You pay for data pipeline orchestration by activity run and activity execution by integration runtime hours. [...] You pay for the Data Flow cluster execution and debugging time per vCore-hour. [...] You only pay for executed queries and the pricing is based on the amount of data processed by each query.'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  sql_processed_tb:
+    kind: number
+    unit: TB
+    description: The data a month that queries of the serverless SQL pool every workspace has read, in TB.
+  activity_runs:
+    kind: number
+    unit: runs
+    description: The activity runs of the pipelines that use the Azure runtime every workspace has, in a month.
+  copy_diu_hours:
+    kind: number
+    unit: DIU-hours
+    description: The hours a month that copy activities run on the Azure runtime every workspace has, times the data integration units each uses.
+  pipeline_activity_hours:
+    kind: number
+    unit: hours
+    description: The hours a month that pipeline activities such as Lookup and Get Metadata run on the Azure runtime every workspace has.
+  external_activity_hours:
+    kind: number
+    unit: hours
+    description: The hours a month that activities of other services, such as a Databricks notebook, run on the Azure runtime every workspace has.
+  data_flow_vcore_hours:
+    kind: number
+    unit: vCore-hours
+    description: The vCore-hours a month of the clusters that run data flows on the Azure runtime every workspace has, at the Standard price.
+let:
+  runtime: 'attr("managed_virtual_network_enabled", false) ? "Azure Hosted Managed VNET IR" : "Azure Hosted IR"'
+not_priced:
+  - name: pipeline operations
+    note: true
+    reason: Azure also charges for reading, changing and monitoring pipelines, by the 50,000 operations past the first million of a month. They are not priced.
+components:
+  - name: serverless queries
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: TB
+    where:
+      productName: '"Azure Synapse Analytics Serverless SQL Pool"'
+      meterName: '"Standard Data Processed"'
+    quantity: 'usage("sql_processed_tb")'
+  - name: activity runs
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: 1000 Units
+    where:
+      productName: '"Azure Synapse Analytics Pipelines"'
+      skuName: 'runtime'
+      meterName: 'runtime + " Orchestration Activity Run"'
+    times: "0.001"
+    quantity: 'usage("activity_runs")'
+  - name: copies
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Synapse Analytics Pipelines"'
+      skuName: 'runtime'
+      meterName: 'runtime + " Data Movement"'
+    quantity: 'usage("copy_diu_hours")'
+  - name: pipeline activities
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Synapse Analytics Pipelines"'
+      skuName: 'runtime'
+      meterName: 'runtime + " Pipeline Activity"'
+    quantity: 'usage("pipeline_activity_hours")'
+  - name: external activities
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Synapse Analytics Pipelines"'
+      skuName: 'runtime'
+      meterName: 'runtime + " External Pipeline Activity"'
+    quantity: 'usage("external_activity_hours")'
+  - name: data flows
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Synapse Analytics Data Flow - Standard"'
+      meterName: '"vCore"'
+    quantity: 'usage("data_flow_vcore_hours")'

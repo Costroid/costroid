@@ -1,0 +1,44 @@
+month 2026-12, 744 hours; before 0, after 629.46688
+azurerm_application_insights.main
+  free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs azurerm_log_analytics_workspace
+azurerm_key_vault.main
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azurerm_machine_learning_compute_cluster.jobs
+  after nodes: 420 Hours x 0.29344 USD = 123.2448 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: node_hours is 420, from the usage file's azurerm_machine_learning_compute_cluster.jobs
+  note on disks and network of its jobs: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_cluster.kept
+  after nodes: 1488 Hours x 0.14672 USD = 218.31936 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 1488
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_cluster.low
+  unsupported: low priority nodes: The price of low priority VMs is not read yet, so the cluster is not priced; disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced
+  left out low priority nodes: The price of low priority VMs is not read yet, so the cluster is not priced.
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_cluster.silent
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.29344 per unit Hours
+  note on disks and network of its jobs: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_cluster.unsold
+  unsupported: nodes: westeurope sells no VM of size Standard_NC6s_v3; disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced
+  left out nodes: westeurope sells no VM of size Standard_NC6s_v3
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_instance.always
+  after compute: 744 Hours x 0.29344 USD = 218.31936 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_compute_instance.days
+  after compute: 176 Hours x 0.39536 USD = 69.58336 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, assumed_usage: running_hours is 176, from the usage file's azurerm_machine_learning_compute_instance.days
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azurerm_machine_learning_workspace.main
+  free: https://azure.microsoft.com/en-us/pricing/details/machine-learning/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.ml
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units

@@ -1,0 +1,410 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_cognitive_deployment
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Foundry%20Models%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure OpenAI"; skuName "Provisioned Managed Regional", meterName "Provisioned Managed Regional Unit", by 1/Hour; skuName "gpt 4.1 Inp glbl", meterName "gpt 4.1 Inp glbl Tokens", by 1K; productName "Azure OpenAI GPT5"; meterName "GPT 5 Inpt Glbl 1M Tokens", by 1M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/
+    retrieved: 2026-12-22
+    for: provisioned throughput is charged by the hour for each unit, used or not
+    quote: 'You can allocate and manage throughput for deployments, ensuring predictable performance and stable capacity. You are charged an hourly rate per model regardless of usage'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/
+    retrieved: 2026-12-22
+    for: any other deployment is charged for the tokens it takes and gives
+    quote: 'Pay-As-You-Go allows you to pay for the resources you consume, making it flexible for variable workloads.'
+location: ref_attr("cognitive_account_id", "azurerm_cognitive_account", "location").lowerAscii().replace(" ", "")
+by_use: '!(attr("sku[0].name") in table("provisioned"))'
+usage:
+  input_tokens:
+    kind: number
+    unit: tokens
+    description: The tokens of the prompts sent to the model in a month, without those it reads from its cache.
+  cached_input_tokens:
+    kind: number
+    unit: tokens
+    description: The tokens of the prompts of a month that the model reads from its cache.
+  output_tokens:
+    kind: number
+    unit: tokens
+    description: The tokens the model writes in a month, those of its reasoning included.
+tables:
+  meters:
+    description: The meterName the price list gives the tokens of a model, as model|sku name|kind. The skuName is the same without the word Tokens and the count before it.
+    values:
+      "gpt-4.1|GlobalStandard|input": "gpt 4.1 Inp glbl Tokens"
+      "gpt-4.1|GlobalStandard|cached": "gpt 4.1 cached Inp glbl Tokens"
+      "gpt-4.1|GlobalStandard|output": "gpt 4.1 Outp glbl Tokens"
+      "gpt-4.1|DataZoneStandard|input": "gpt 4.1 Inp Data Zone Tokens"
+      "gpt-4.1|DataZoneStandard|cached": "gpt 4.1 cached Inp Data Zone Tokens"
+      "gpt-4.1|DataZoneStandard|output": "gpt 4.1 Outp Data Zone Tokens"
+      "gpt-4.1|Standard|input": "gpt 4.1 Inp regnl Tokens"
+      "gpt-4.1|Standard|cached": "gpt 4.1 cached Inp regnl Tokens"
+      "gpt-4.1|Standard|output": "gpt 4.1 Outp regnl Tokens"
+      "gpt-4.1-mini|GlobalStandard|input": "gpt 4.1 mini Inp glbl Tokens"
+      "gpt-4.1-mini|GlobalStandard|cached": "gpt 4.1 mini cached Inp glbl Tokens"
+      "gpt-4.1-mini|GlobalStandard|output": "gpt 4.1 mini Outp glbl Tokens"
+      "gpt-4.1-mini|DataZoneStandard|input": "gpt 4.1 mini Inp Data Zone Tokens"
+      "gpt-4.1-mini|DataZoneStandard|cached": "gpt 4.1 mini cached Inp DZone Tokens"
+      "gpt-4.1-mini|DataZoneStandard|output": "gpt 4.1 mini Outp Data Zone Tokens"
+      "gpt-4.1-mini|Standard|input": "gpt 4.1 mini Inp regnl Tokens"
+      "gpt-4.1-mini|Standard|cached": "gpt 4.1 mini cached Inp regnl Tokens"
+      "gpt-4.1-mini|Standard|output": "gpt 4.1 mini Outp regnl Tokens"
+      "gpt-4.1-nano|GlobalStandard|input": "gpt 4.1 nano Inp glbl Tokens"
+      "gpt-4.1-nano|GlobalStandard|cached": "gpt 4.1 nano cached Inp glbl Tokens"
+      "gpt-4.1-nano|GlobalStandard|output": "gpt 4.1 nano Outp glbl Tokens"
+      "gpt-4.1-nano|DataZoneStandard|input": "gpt 4.1 nano Inp Data Zone Tokens"
+      "gpt-4.1-nano|DataZoneStandard|cached": "gpt 4.1 nano cached Inp DZone Tokens"
+      "gpt-4.1-nano|DataZoneStandard|output": "gpt 4.1 nano Outp Data Zone Tokens"
+      "gpt-4o 2024-11-20|GlobalStandard|input": "gpt 4o 1120 Inp glbl Tokens"
+      "gpt-4o 2024-11-20|GlobalStandard|cached": "gpt 4o 1120 cached Inp glbl Tokens"
+      "gpt-4o 2024-11-20|GlobalStandard|output": "gpt 4o 1120 Outp glbl Tokens"
+      "gpt-4o 2024-11-20|DataZoneStandard|input": "gpt 4o 1120 Inp Data Zone Tokens"
+      "gpt-4o 2024-11-20|DataZoneStandard|cached": "gpt 4o 1120 cached Inp Data Zone Tokens"
+      "gpt-4o 2024-11-20|DataZoneStandard|output": "gpt 4o 1120 Outp Data Zone Tokens"
+      "gpt-4o 2024-11-20|Standard|input": "gpt 4o 1120 Inp regnl Tokens"
+      "gpt-4o 2024-11-20|Standard|cached": "gpt 4o 1120 cached Inp regnl Tokens"
+      "gpt-4o 2024-11-20|Standard|output": "gpt 4o 1120 Outp regnl Tokens"
+      "gpt-4o 2024-08-06|GlobalStandard|input": "gpt-4o-0806-Inp-glbl Tokens"
+      "gpt-4o 2024-08-06|GlobalStandard|output": "gpt-4o-0806-Outp-glbl Tokens"
+      "gpt-4o 2024-08-06|GlobalStandard|cached": "gpt 4o 0806 cached Inp glbl Tokens"
+      "gpt-4o 2024-08-06|DataZoneStandard|input": "gpt 4o 0806 Inp Data Zone Tokens"
+      "gpt-4o 2024-08-06|DataZoneStandard|cached": "gpt 4o 0806 cached Inp Data Zone Tokens"
+      "gpt-4o 2024-08-06|DataZoneStandard|output": "gpt 4o 0806 Outp Data Zone Tokens"
+      "gpt-4o-mini|GlobalStandard|input": "gpt-4o-mini-0718-Inp-glbl Tokens"
+      "gpt-4o-mini|GlobalStandard|output": "gpt-4o-mini-0718-Outp-glbl Tokens"
+      "gpt-4o-mini|GlobalStandard|cached": "gpt 4o mini 0718 cached Inp glbl Tokens"
+      "gpt-4o-mini|DataZoneStandard|input": "gpt 4o mini 0718 Inp Data Zone Tokens"
+      "gpt-4o-mini|DataZoneStandard|cached": "gpt 4o mini 0718 cached Inp Data Zone Tokens"
+      "gpt-4o-mini|DataZoneStandard|output": "gpt 4o mini 0718 Outp Data Zone Tokens"
+      "o4-mini|GlobalStandard|input": "o4-mini 0416 Inp glbl Tokens"
+      "o4-mini|GlobalStandard|cached": "o4-mini 0416 cached Inp glbl Tokens"
+      "o4-mini|GlobalStandard|output": "o4-mini 0416 Outp glbl Tokens"
+      "o4-mini|DataZoneStandard|input": "o4-mini 0416 Inp Data Zone Tokens"
+      "o4-mini|DataZoneStandard|cached": "o4-mini 0416 cached Inp DataZone Tokens"
+      "o4-mini|DataZoneStandard|output": "o4-mini 0416 Outp Data Zone Tokens"
+      "o4-mini|Standard|input": "o4-mini 0416 Inp regnl Tokens"
+      "o4-mini|Standard|cached": "o4-mini 0416 cached Inp regnl Tokens"
+      "o4-mini|Standard|output": "o4-mini 0416 Outp regnl Tokens"
+      "gpt-5|GlobalStandard|input": "GPT 5 Inpt Glbl 1M Tokens"
+      "gpt-5|GlobalStandard|cached": "GPT 5 cchd Inpt Glbl 1M Tokens"
+      "gpt-5|GlobalStandard|output": "GPT 5 outpt Glbl 1M Tokens"
+      "gpt-5|DataZoneStandard|input": "GPT 5 Inpt DZone 1M Tokens"
+      "gpt-5|DataZoneStandard|cached": "GPT 5 cchd Inpt DZone 1M Tokens"
+      "gpt-5|DataZoneStandard|output": "GPT 5 outpt DZone 1M Tokens"
+      "gpt-5-mini|GlobalStandard|input": "GPT 5 Mini Inpt Glbl 1M Tokens"
+      "gpt-5-mini|GlobalStandard|cached": "GPT 5 Mini cchd Inpt Glbl 1M Tokens"
+      "gpt-5-mini|GlobalStandard|output": "GPT 5 Mini outpt Glbl 1M Tokens"
+      "gpt-5-mini|DataZoneStandard|input": "GPT 5 Mini Inpt DZone 1M Tokens"
+      "gpt-5-mini|DataZoneStandard|cached": "GPT 5 Mini cchd Inpt DZone 1M Tokens"
+      "gpt-5-mini|DataZoneStandard|output": "GPT 5 Mini outpt DZone 1M Tokens"
+      "gpt-5-nano|GlobalStandard|input": "GPT 5 Nano Inpt Glbl 1M Tokens"
+      "gpt-5-nano|GlobalStandard|cached": "GPT 5 Nano cchd Inpt Glbl 1M Tokens"
+      "gpt-5-nano|GlobalStandard|output": "GPT 5 Nano outpt Glbl 1M Tokens"
+      "gpt-5-nano|DataZoneStandard|input": "GPT 5 Nano Inpt DZone 1M Tokens"
+      "gpt-5-nano|DataZoneStandard|cached": "GPT 5 Nano cchd Inpt DZone 1M Tokens"
+      "gpt-5-nano|DataZoneStandard|output": "GPT 5 Nano outpt DZone 1M Tokens"
+      "gpt-5-chat|GlobalStandard|input": "GPT 5 Chat Inpt Glbl 1M Tokens"
+      "gpt-5-chat|GlobalStandard|cached": "GPT 5 Chat cchd Inpt Glbl 1M Tokens"
+      "gpt-5-chat|GlobalStandard|output": "GPT 5 Chat outpt Glbl 1M Tokens"
+      "gpt-5.1|GlobalStandard|input": "GPT 5.1 inp Gl 1M Tokens"
+      "gpt-5.1|GlobalStandard|cached": "GPT 5.1 cd inp Gl 1M Tokens"
+      "gpt-5.1|GlobalStandard|output": "GPT 5.1 opt Gl 1M Tokens"
+      "gpt-5.1|DataZoneStandard|input": "GPT 5.1 inp Dz 1M Tokens"
+      "gpt-5.1|DataZoneStandard|cached": "GPT 5.1 cd inp Dz 1M Tokens"
+      "gpt-5.1|DataZoneStandard|output": "GPT 5.1 opt Dz 1M Tokens"
+      "gpt-5.1-chat|GlobalStandard|input": "GPT 5.1 chat inp Gl 1M Tokens"
+      "gpt-5.1-chat|GlobalStandard|cached": "GPT 5.1 chat cd inp Gl 1M Tokens"
+      "gpt-5.1-chat|GlobalStandard|output": "GPT 5.1 chat opt Gl 1M Tokens"
+      "gpt-5.1-chat|DataZoneStandard|input": "GPT 5.1 chat inp Dz 1M Tokens"
+      "gpt-5.1-chat|DataZoneStandard|cached": "GPT 5.1 chat cd inp Dz 1M Tokens"
+      "gpt-5.1-chat|DataZoneStandard|output": "GPT 5.1 chat opt Dz 1M Tokens"
+      "gpt-5.1-codex|GlobalStandard|input": "5.1 codex inp Gl 1M Tokens"
+      "gpt-5.1-codex|GlobalStandard|cached": "5.1 codex cd inp Gl 1M Tokens"
+      "gpt-5.1-codex|GlobalStandard|output": "5.1 codex opt Gl 1M Tokens"
+      "gpt-5.1-codex|DataZoneStandard|input": "5.1 codex inp Dz 1M Tokens"
+      "gpt-5.1-codex|DataZoneStandard|cached": "5.1 codex cd inp Dz 1M Tokens"
+      "gpt-5.1-codex|DataZoneStandard|output": "5.1 codex opt Dz 1M Tokens"
+      "gpt-5.1-codex-mini|GlobalStandard|input": "5.1 codex mini inp Gl 1M Tokens"
+      "gpt-5.1-codex-mini|GlobalStandard|cached": "5.1 codex mini cd inp Gl 1M Tokens"
+      "gpt-5.1-codex-mini|GlobalStandard|output": "5.1 codex mini opt Gl 1M Tokens"
+      "gpt-5.1-codex-mini|DataZoneStandard|input": "5.1 codex mini inp Dz 1M Tokens"
+      "gpt-5.1-codex-mini|DataZoneStandard|cached": "5.1 codex mini cd inp Dz 1M Tokens"
+      "gpt-5.1-codex-mini|DataZoneStandard|output": "5.1 codex mini opt Dz 1M Tokens"
+      "gpt-5.1-codex-max|GlobalStandard|input": "5.1 codex max inp Gl 1M Tokens"
+      "gpt-5.1-codex-max|GlobalStandard|cached": "5.1 codex max cd inp Gl 1M Tokens"
+      "gpt-5.1-codex-max|GlobalStandard|output": "5.1 codex max opt Gl 1M Tokens"
+      "gpt-5.1-codex-max|DataZoneStandard|input": "5.1 codex max inp Dz 1M Tokens"
+      "gpt-5.1-codex-max|DataZoneStandard|cached": "5.1 codex max cd inp Dz 1M Tokens"
+      "gpt-5.1-codex-max|DataZoneStandard|output": "5.1 codex max opt Dz 1M Tokens"
+      "gpt-5.2|GlobalStandard|input": "GPT 5.2 inp Gl 1M Tokens"
+      "gpt-5.2|GlobalStandard|cached": "GPT 5.2 cd inp Gl 1M Tokens"
+      "gpt-5.2|GlobalStandard|output": "GPT 5.2 opt Gl 1M Tokens"
+      "gpt-5.2|DataZoneStandard|input": "GPT 5.2 inp Dz 1M Tokens"
+      "gpt-5.2|DataZoneStandard|cached": "GPT 5.2 cd inp Dz 1M Tokens"
+      "gpt-5.2|DataZoneStandard|output": "GPT 5.2 opt Dz 1M Tokens"
+      "gpt-5.2-chat|GlobalStandard|input": "GPT 5.2 chat inp Gl 1M Tokens"
+      "gpt-5.2-chat|GlobalStandard|cached": "GPT 5.2 chat cd inp Gl 1M Tokens"
+      "gpt-5.2-chat|GlobalStandard|output": "GPT 5.2 chat opt Gl 1M Tokens"
+      "gpt-5.2-chat|DataZoneStandard|input": "GPT 5.2 chat inp Dz 1M Tokens"
+      "gpt-5.2-chat|DataZoneStandard|cached": "GPT 5.2 chat cd inp Dz 1M Tokens"
+      "gpt-5.2-chat|DataZoneStandard|output": "GPT 5.2 chat opt Dz 1M Tokens"
+      "gpt-5.2-codex|GlobalStandard|input": "5.2 codex inp Gl 1M Tokens"
+      "gpt-5.2-codex|GlobalStandard|cached": "5.2 codex cd inp Gl 1M Tokens"
+      "gpt-5.2-codex|GlobalStandard|output": "5.2 codex opt Gl 1M Tokens"
+      "gpt-5.2-codex|DataZoneStandard|input": "5.2 codex inp Dz 1M Tokens"
+      "gpt-5.2-codex|DataZoneStandard|cached": "5.2 codex cd inp Dz 1M Tokens"
+      "gpt-5.2-codex|DataZoneStandard|output": "5.2 codex opt Dz 1M Tokens"
+      "gpt-5.3-chat|GlobalStandard|input": "5.3 chat inp Gl 1M Tokens"
+      "gpt-5.3-chat|GlobalStandard|cached": "5.3 chat cd inp Gl 1M Tokens"
+      "gpt-5.3-chat|GlobalStandard|output": "5.3 chat opt Gl 1M Tokens"
+      "gpt-5.3-chat|DataZoneStandard|input": "5.3 chat inp Dz 1M Tokens"
+      "gpt-5.3-chat|DataZoneStandard|cached": "5.3 chat cd inp Dz 1M Tokens"
+      "gpt-5.3-chat|DataZoneStandard|output": "5.3 chat opt Dz 1M Tokens"
+      "gpt-5.3-codex|GlobalStandard|input": "5.3 codex inp Gl 1M Tokens"
+      "gpt-5.3-codex|GlobalStandard|cached": "5.3 codex cd inp Gl 1M Tokens"
+      "gpt-5.3-codex|GlobalStandard|output": "5.3 codex opt Gl 1M Tokens"
+      "gpt-5.3-codex|DataZoneStandard|input": "5.3 codex inp Dz 1M Tokens"
+      "gpt-5.3-codex|DataZoneStandard|cached": "5.3 codex cd inp Dz 1M Tokens"
+      "gpt-5.3-codex|DataZoneStandard|output": "5.3 codex opt Dz 1M Tokens"
+      "gpt-5.4|GlobalStandard|input": "5.4 inp Gl 1M Tokens"
+      "gpt-5.4|GlobalStandard|cached": "5.4 cd inp Gl 1M Tokens"
+      "gpt-5.4|GlobalStandard|output": "5.4 opt Gl 1M Tokens"
+      "gpt-5.4|DataZoneStandard|input": "5.4 inp Dz 1M Tokens"
+      "gpt-5.4|DataZoneStandard|cached": "5.4 cd inp Dz 1M Tokens"
+      "gpt-5.4|DataZoneStandard|output": "5.4 opt Dz 1M Tokens"
+      "gpt-5.5|GlobalStandard|input": "5.5 ShortCo inp Gl 1M Tokens"
+      "gpt-5.5|GlobalStandard|cached": "5.5 ShortCo cd inp Gl 1M Tokens"
+      "gpt-5.5|GlobalStandard|output": "5.5 ShortCo opt Gl 1M Tokens"
+      "gpt-5.5|DataZoneStandard|input": "5.5 ShortCo inp Dz 1M Tokens"
+      "gpt-5.5|DataZoneStandard|cached": "5.5 ShortCo cd inp Dz 1M Tokens"
+      "gpt-5.5|DataZoneStandard|output": "5.5 ShortCo opt Dz 1M Tokens"
+      "gpt-5.4-mini|GlobalStandard|input": "5.4 mini Inp Gl 1M Tokens"
+      "gpt-5.4-mini|GlobalStandard|cached": "5.4 mini cd Inp Gl 1M Tokens"
+      "gpt-5.4-mini|GlobalStandard|output": "5.4 mini Opt Gl 1M Tokens"
+      "gpt-5.4-mini|DataZoneStandard|input": "5.4 mini Inp Dz 1M Tokens"
+      "gpt-5.4-mini|DataZoneStandard|cached": "5.4 mini cd Inp Dz 1M Tokens"
+      "gpt-5.4-mini|DataZoneStandard|output": "5.4 mini Opt Dz 1M Tokens"
+      "gpt-5.4-nano|GlobalStandard|input": "5.4 nano Inp Gl 1M Tokens"
+      "gpt-5.4-nano|GlobalStandard|cached": "5.4 nano cd Inp Gl 1M Tokens"
+      "gpt-5.4-nano|GlobalStandard|output": "5.4 nano Opt Gl 1M Tokens"
+      "gpt-5.4-nano|DataZoneStandard|input": "5.4 nano Inp Dz 1M Tokens"
+      "gpt-5.4-nano|DataZoneStandard|cached": "5.4 nano cd Inp Dz 1M Tokens"
+      "gpt-5.4-nano|DataZoneStandard|output": "5.4 nano Opt Dz 1M Tokens"
+      "gpt-5.6-luna|GlobalStandard|input": "5.6 luna ShortCo Inp Std Gl 1M Tokens"
+      "gpt-5.6-luna|GlobalStandard|cached": "5.6 luna ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-5.6-luna|GlobalStandard|output": "5.6 luna ShortCo Opt Std Gl 1M Tokens"
+      "gpt-5.6-luna|DataZoneStandard|input": "5.6 luna ShortCo Inp Std DZ 1M Tokens"
+      "gpt-5.6-luna|DataZoneStandard|cached": "5.6 luna ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-5.6-luna|DataZoneStandard|output": "5.6 luna ShortCo Opt Std DZ 1M Tokens"
+      "gpt-5.6-sol|GlobalStandard|input": "5.6 sol ShortCo Inp Std Gl 1M Tokens"
+      "gpt-5.6-sol|GlobalStandard|cached": "5.6 sol ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-5.6-sol|GlobalStandard|output": "5.6 sol ShortCo Opt Std Gl 1M Tokens"
+      "gpt-5.6-sol|DataZoneStandard|input": "5.6 sol ShortCo Inp Std DZ 1M Tokens"
+      "gpt-5.6-sol|DataZoneStandard|cached": "5.6 sol ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-5.6-sol|DataZoneStandard|output": "5.6 sol ShortCo Opt Std DZ 1M Tokens"
+      "gpt-5.6-terra|GlobalStandard|input": "5.6 terra ShortCo Inp Std Gl 1M Tokens"
+      "gpt-5.6-terra|GlobalStandard|cached": "5.6 terra ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-5.6-terra|GlobalStandard|output": "5.6 terra ShortCo Opt Std Gl 1M Tokens"
+      "gpt-5.6-terra|DataZoneStandard|input": "5.6 terra ShortCo Inp Std DZ 1M Tokens"
+      "gpt-5.6-terra|DataZoneStandard|cached": "5.6 terra ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-5.6-terra|DataZoneStandard|output": "5.6 terra ShortCo Opt Std DZ 1M Tokens"
+      "gpt-6-astra|GlobalStandard|input": "6-astra ShortCo Inp Std Gl 1M Tokens"
+      "gpt-6-astra|GlobalStandard|cached": "6-astra ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-6-astra|GlobalStandard|output": "6-astra ShortCo Opt Std Gl 1M Tokens"
+      "gpt-6-astra|DataZoneStandard|input": "6-astra ShortCo Inp Std DZ 1M Tokens"
+      "gpt-6-astra|DataZoneStandard|cached": "6-astra ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-6-astra|DataZoneStandard|output": "6-astra ShortCo Opt Std DZ 1M Tokens"
+      "gpt-6-luna|GlobalStandard|input": "6-luna ShortCo Inp Std Gl 1M Tokens"
+      "gpt-6-luna|GlobalStandard|cached": "6-luna ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-6-luna|GlobalStandard|output": "6-luna ShortCo Opt Std Gl 1M Tokens"
+      "gpt-6-luna|DataZoneStandard|input": "6-luna ShortCo Inp Std DZ 1M Tokens"
+      "gpt-6-luna|DataZoneStandard|cached": "6-luna ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-6-luna|DataZoneStandard|output": "6-luna ShortCo Opt Std DZ 1M Tokens"
+      "gpt-6-sol|GlobalStandard|input": "6-sol ShortCo Inp Std Gl 1M Tokens"
+      "gpt-6-sol|GlobalStandard|cached": "6-sol ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-6-sol|GlobalStandard|output": "6-sol ShortCo Opt Std Gl 1M Tokens"
+      "gpt-6-sol|DataZoneStandard|input": "6-sol ShortCo Inp Std DZ 1M Tokens"
+      "gpt-6-sol|DataZoneStandard|cached": "6-sol ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-6-sol|DataZoneStandard|output": "6-sol ShortCo Opt Std DZ 1M Tokens"
+      "gpt-6.1-sol|GlobalStandard|input": "6.1-sol ShortCo Inp Std Gl 1M Tokens"
+      "gpt-6.1-sol|GlobalStandard|cached": "6.1-sol ShortCo Cd Inp Std Gl 1M Tokens"
+      "gpt-6.1-sol|GlobalStandard|output": "6.1-sol ShortCo Opt Std Gl 1M Tokens"
+      "gpt-6.1-sol|DataZoneStandard|input": "6.1-sol ShortCo Inp Std DZ 1M Tokens"
+      "gpt-6.1-sol|DataZoneStandard|cached": "6.1-sol ShortCo Cd Inp Std DZ 1M Tokens"
+      "gpt-6.1-sol|DataZoneStandard|output": "6.1-sol ShortCo Opt Std DZ 1M Tokens"
+      "text-embedding-3-large|GlobalStandard|input": "text-embedding-3-large-glbl Tokens"
+      "text-embedding-3-large|Standard|input": "text-embedding-3-large-regional Tokens"
+      "text-embedding-3-large|DataZoneStandard|input": "text embedding 3 large DZ Tokens"
+      "text-embedding-3-small|GlobalStandard|input": "text-embedding-3-small-glbl Tokens"
+      "text-embedding-3-small|Standard|input": "text-embedding-3-small-regional Tokens"
+      "text-embedding-3-small|DataZoneStandard|input": "text embedding 3 small DZ Tokens"
+      "text-embedding-ada-002|GlobalStandard|input": "embedding-ada-glbl Tokens"
+      "text-embedding-ada-002|Standard|input": "embedding-ada-regional Tokens"
+      "text-embedding-ada-002|DataZoneStandard|input": "embedding-ada-datazone Tokens"
+  products:
+    description: The productName of the prices of a model, as model|sku name, where it is not Azure OpenAI.
+    values:
+      "o4-mini|GlobalStandard": "Azure OpenAI Reasoning"
+      "o4-mini|DataZoneStandard": "Azure OpenAI Reasoning"
+      "o4-mini|Standard": "Azure OpenAI Reasoning"
+      "gpt-5|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5-mini|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5-mini|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5-nano|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5-nano|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5-chat|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-chat|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-chat|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex-mini|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex-mini|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex-max|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.1-codex-max|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.2|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.2|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.2-chat|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.2-chat|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.2-codex|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.2-codex|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.3-chat|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.3-chat|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.3-codex|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.3-codex|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.4|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.4|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.5|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.5|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.4-mini|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.4-mini|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.4-nano|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.4-nano|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-luna|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-luna|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-sol|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-sol|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-terra|GlobalStandard": "Azure OpenAI GPT5"
+      "gpt-5.6-terra|DataZoneStandard": "Azure OpenAI GPT5"
+      "gpt-6-astra|GlobalStandard": "Azure OpenAI GPT6"
+      "gpt-6-astra|DataZoneStandard": "Azure OpenAI GPT6"
+      "gpt-6-luna|GlobalStandard": "Azure OpenAI GPT6"
+      "gpt-6-luna|DataZoneStandard": "Azure OpenAI GPT6"
+      "gpt-6-sol|GlobalStandard": "Azure OpenAI GPT6"
+      "gpt-6-sol|DataZoneStandard": "Azure OpenAI GPT6"
+      "gpt-6.1-sol|GlobalStandard": "Azure OpenAI GPT6"
+      "gpt-6.1-sol|DataZoneStandard": "Azure OpenAI GPT6"
+      "text-embedding-3-large|DataZoneStandard": "Azure OpenAI Embedding"
+      "text-embedding-3-small|DataZoneStandard": "Azure OpenAI Embedding"
+  provisioned:
+    description: What a price's skuName calls each sku name of provisioned throughput.
+    values:
+      ProvisionedManaged: Provisioned Managed Regional
+      DataZoneProvisionedManaged: Provisioned Managed Data Zone
+      GlobalProvisionedManaged: Provisioned Managed Global
+let:
+  openai: 'attr("model[0].format") == "OpenAI"'
+  bought: 'attr("sku[0].name") in table("provisioned")'
+  model: '(attr("model[0].name") == "gpt-4o" ? "gpt-4o " + attr("model[0].version", "") : attr("model[0].name")) + "|" + attr("sku[0].name")'
+not_priced:
+  - name: model
+    when: 'known("model[0].format") && known("model[0].name") && known("sku[0].name") && !(bought && openai) && !(!bought && openai && model + "|input" in table("meters"))'
+    reason: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones.
+  - name: long prompts
+    note: true
+    when: '!bought && openai && model + "|input" in table("meters") && table("meters")[model + "|input"].contains("ShortCo")'
+    reason: The tokens are priced as those of short prompts. The model costs more for a long prompt, and what it writes to its cache is charged as well.
+components:
+  - name: provisioned throughput
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'openai && bought'
+    where:
+      productName: '"Azure OpenAI"'
+      skuName: 'table("provisioned")[attr("sku[0].name")]'
+      meterName: 'table("provisioned")[attr("sku[0].name")] + " Unit"'
+    quantity: 'month_hours() * attr("sku[0].capacity", 1)'
+  - name: input tokens
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000 Units
+    when: '!bought && openai && model + "|input" in table("meters") && !table("meters")[model + "|input"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|input"].replace(" Tokens", "")'
+      meterName: 'table("meters")[model + "|input"]'
+    times: "0.001"
+    quantity: 'usage("input_tokens")'
+  - name: input tokens by the million
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000000 Units
+    when: '!bought && openai && model + "|input" in table("meters") && table("meters")[model + "|input"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|input"].replace(" 1M Tokens", "")'
+      meterName: 'table("meters")[model + "|input"]'
+    times: "0.000001"
+    quantity: 'usage("input_tokens")'
+  - name: cached input tokens
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000 Units
+    when: '!bought && openai && model + "|cached" in table("meters") && !table("meters")[model + "|cached"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|cached"].replace(" Tokens", "")'
+      meterName: 'table("meters")[model + "|cached"]'
+    times: "0.001"
+    quantity: 'usage("cached_input_tokens")'
+  - name: cached input tokens by the million
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000000 Units
+    when: '!bought && openai && model + "|cached" in table("meters") && table("meters")[model + "|cached"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|cached"].replace(" 1M Tokens", "")'
+      meterName: 'table("meters")[model + "|cached"]'
+    times: "0.000001"
+    quantity: 'usage("cached_input_tokens")'
+  - name: output tokens
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000 Units
+    when: '!bought && openai && model + "|output" in table("meters") && !table("meters")[model + "|output"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|output"].replace(" Tokens", "")'
+      meterName: 'table("meters")[model + "|output"]'
+    times: "0.001"
+    quantity: 'usage("output_tokens")'
+  - name: output tokens by the million
+    service: Foundry Models
+    class: ondemand
+    category: Analytics
+    unit: 1000000 Units
+    when: '!bought && openai && model + "|output" in table("meters") && table("meters")[model + "|output"].endsWith(" 1M Tokens")'
+    where:
+      productName: 'model in table("products") ? table("products")[model] : "Azure OpenAI"'
+      skuName: 'table("meters")[model + "|output"].replace(" 1M Tokens", "")'
+      meterName: 'table("meters")[model + "|output"]'
+    times: "0.000001"
+    quantity: 'usage("output_tokens")'

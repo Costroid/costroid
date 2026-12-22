@@ -1,0 +1,31 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_cognitive_account
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://azure.microsoft.com/en-us/pricing/details/cognitive-services/openai-service/
+    retrieved: 2026-12-22
+    for: the models of an account are charged by their deployments
+    quote: 'Pay-As-You-Go allows you to pay for the resources you consume [...] You can allocate and manage throughput for deployments'
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  models: 'attr("kind") in ["OpenAI", "AIServices"]'
+  free: 'attr("sku_name").startsWith("F")'
+not_priced:
+  - name: deployments
+    elsewhere: true
+    when: 'models'
+    priced_on: referrer("azurerm_cognitive_deployment", "cognitive_account_id")
+    reason: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
+  - name: free tier
+    note: true
+    when: '!models && free'
+    reason: An account of the free tier costs nothing.
+  - name: calls
+    when: '!models && !free'
+    reason: Azure charges this account for the calls made to it, at the prices of its kind, which this release does not hold. They are not priced.

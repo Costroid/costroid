@@ -1,0 +1,85 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_stream_analytics_job
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Stream%20Analytics%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Stream Analytics"; skuName "Standard", meterName "Standard Streaming Unit"; skuName "Standard V2", meterName "Standard V2 Streaming Unit/Job", by 1 Hour from tierMinimumUnits 0, 730 and 5840; productName "Stream Analytics on Edge"; meterName "S1 Device", by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/stream-analytics/stream-analytics-streaming-unit-consumption.md
+    retrieved: 2026-12-22
+    for: the units of a Standard V2 job are ten times what is charged, and 3 and 7 stand for one and two thirds of a unit
+    quote: 'Standard | Standard V2 (UI) | Standard V2 (Backend such as logs, Rest API, etc.) [...] 1 | 1/3 | 3 [...] 3 | 2/3 | 7 [...] 6 | 1 | 10 [...] 12 | 2 | 20'
+  - url: https://azure.microsoft.com/en-us/pricing/details/stream-analytics/
+    retrieved: 2026-12-22
+    for: the price of Standard V2 falls with the use of a month, and an Edge job is charged by the device
+    quote: '0 - 730 SU Hours [...] 730 - 5,840 SU Hours [...] 5,840+ SU Hours [...] Price per job $-/device/month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/stream-analytics/
+    retrieved: 2026-12-22
+    for: the units of a job are charged by the hour
+    quote: 'Streaming units are billed hourly, based on the maximum number of units selected during this hour.'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: 'attr("type", "Cloud") == "Edge"'
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the job runs. Every hour of the month, when it is not stated.
+  devices:
+    kind: number
+    unit: devices
+    description: The devices an Edge job is deployed to, a whole number.
+let:
+  edge: 'attr("type", "Cloud") == "Edge"'
+  alone: '!edge && !configured("stream_analytics_cluster_id")'
+  v2: 'attr("sku_name", "Standard") == "StandardV2"'
+  units: 'attr("streaming_units")'
+not_priced:
+  - name: streaming units
+    note: true
+    when: '!edge && configured("stream_analytics_cluster_id")'
+    reason: The job runs in an azurerm_stream_analytics_cluster, which is priced there. It is charged for its streaming units whatever its jobs use.
+components:
+  - name: streaming units
+    service: Stream Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'alone && !v2'
+    where:
+      productName: '"Stream Analytics"'
+      skuName: '"Standard"'
+      meterName: '"Standard Streaming Unit"'
+    quantity: 'usage("running_hours", month_hours()) * units'
+  - name: streaming units v2
+    service: Stream Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'alone && v2'
+    where:
+      productName: '"Stream Analytics"'
+      skuName: '"Standard V2"'
+      meterName: '"Standard V2 Streaming Unit/Job"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "730", name: streaming units v2 over 730 hours}
+      - {from: "5840", name: streaming units v2 over 5840 hours}
+    per: "30"
+    quantity: 'usage("running_hours", month_hours()) * (units == 3 ? 10 : units == 7 ? 20 : 3 * units)'
+  - name: devices
+    service: Stream Analytics
+    class: ondemand
+    category: Analytics
+    unit: Months
+    when: 'edge'
+    where:
+      productName: '"Stream Analytics on Edge"'
+      meterName: '"S1 Device"'
+    quantity: 'usage("devices")'

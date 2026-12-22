@@ -49,8 +49,8 @@ var Services = []string{"Virtual Machines"}
 
 // ForPlan narrows the services a build for a plan reads to the products a
 // plan's resources are priced from, as a clause the filter adds: Storage
-// holds every storage product, and a plan's disks, block blobs and file
-// shares need only theirs, and Virtual Machines Licenses holds the licences of
+// holds every storage product, and a plan's disks, block blobs, file shares,
+// tables, queues and encryption scopes need only theirs, and Virtual Machines Licenses holds the licences of
 // every publisher. Microsoft's page on the API shows contains in a
 // filter; the API also takes or and parentheses, which a read of it on
 // 2026-12-16 showed: a clause of the managed disk products read the four
@@ -58,7 +58,8 @@ var Services = []string{"Virtual Machines"}
 // else. Should the API refuse a clause, the build reads the whole service.
 var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2'" +
 	" or productName eq 'General Block Blob v2' or productName eq 'Azure Data Lake Storage Gen2 Hierarchical Namespace' or productName eq 'Blob Storage'" +
-	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files')",
+	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files'" +
+	" or productName eq 'Tables' or productName eq 'Queues' or productName eq 'Queues v2' or productName eq 'Blob Features')",
 	"Virtual Machines Licenses": "(productName eq 'Red Hat Enterprise Linux')"}
 
 // Options say what to build.

@@ -1,0 +1,157 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_table
+provider_version: 5.16.0
+schema_version: 3
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Tables"; skuName "Standard LRS" and "Account Encrypted LRS"; meterName "LRS Data Stored", "Write Operations", "Batch Write Operations", "Read Operations", "Scan Operations", "List Operations", "Delete Operations", "Account Encrypted GRS Write Operations"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/storage/tables/
+    retrieved: 2026-12-22
+    for: a table is charged for what it holds and for each operation, by another price list when the key of the account encrypts it
+    quote: 'We charge $- per 10,000 transactions for tables. Any type of operation against the storage is counted as a transaction, including reads, writes, and deletes. [...] Tables encrypted with a key that is scoped to the storage account'
+location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the table holds on average in a month.
+  write_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that write one entity.
+  batch_write_operations:
+    kind: number
+    unit: operations
+    description: The batches of writes sent to the table in a month.
+  read_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that read one entity by its keys.
+  scan_operations:
+    kind: number
+    unit: operations
+    description: The queries of a month that read a range of entities.
+  list_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that list tables.
+  delete_operations:
+    kind: number
+    unit: operations
+    description: The operations of a month that delete.
+tables:
+  replication:
+    description: The redundancy each account_replication_type is named by in a price's skuName.
+    values: {LRS: LRS, ZRS: ZRS, GRS: GRS, RAGRS: RA-GRS, GZRS: GZRS, RAGZRS: RA-GZRS}
+  writes:
+    description: The meterName of the writes under each skuName. The price list states none under Standard RA-GZRS.
+    values:
+      Standard LRS: "Write Operations"
+      Standard ZRS: "Write Operations"
+      Standard GRS: "GRS Write Operations"
+      Standard RA-GRS: "GRS Write Operations"
+      Standard GZRS: "GZRS Write Operations"
+      Account Encrypted LRS: "Account Encrypted Write Operations"
+      Account Encrypted ZRS: "Account Encrypted Write Operations"
+      Account Encrypted GRS: "Account Encrypted GRS Write Operations"
+      Account Encrypted RA-GRS: "Account Encrypted GRS Write Operations"
+      Account Encrypted GZRS: "Account Encrypted GZRS Write Operations"
+      Account Encrypted RA-GZRS: "Account Encrypted RA-GZRS Write Operations"
+let:
+  key: 'ref_attr("storage_account_id", "azurerm_storage_account", "table_encryption_key_type", "Service") == "Account" ? "Account Encrypted " : ""'
+  copies: 'table("replication")[ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS")]'
+  sku: '(key == "" ? "Standard " : key) + copies'
+not_priced:
+  - name: geo replication data transfer
+    when: 'copies in ["GRS", "RA-GRS", "GZRS", "RA-GZRS"]'
+    reason: Data copied to the secondary region is charged by the GB as well, and is not priced.
+  - name: writes
+    when: '!(sku in table("writes")) && (usage_stated("write_operations") || usage_stated("batch_write_operations"))'
+    reason: The price list states no price of writes under the redundancy of the account, so they are not priced.
+components:
+  - name: data stored
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: '(copies.endsWith("GZRS") ? key : "") + copies + " Data Stored"'
+    quantity: 'usage("storage_gb")'
+  - name: writes
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'sku in table("writes")'
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'table("writes")[sku]'
+    times: "0.0001"
+    quantity: 'usage("write_operations")'
+  - name: batch writes
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    when: 'sku in table("writes")'
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'table("writes")[sku].replace("Write", "Batch Write")'
+    times: "0.0001"
+    quantity: 'usage("batch_write_operations")'
+  - name: reads
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'key + "Read Operations"'
+    times: "0.0001"
+    quantity: 'usage("read_operations")'
+  - name: scans
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'key + "Scan Operations"'
+    times: "0.0001"
+    quantity: 'usage("scan_operations")'
+  - name: lists
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'key + "List Operations"'
+    times: "0.0001"
+    quantity: 'usage("list_operations")'
+  - name: deletes
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: '"Tables"'
+      skuName: 'sku'
+      meterName: 'key + "Delete Operations"'
+    times: "0.0001"
+    quantity: 'usage("delete_operations")'

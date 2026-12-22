@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_app_service_environment_v3
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20App%20Service%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure App Service Isolated v2 Plan"; skuName "I1 v2", meterName "I1 v2 App", and skuName "IDH v2", meterName "IDH v2", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/environment/overview.md
+    retrieved: 2026-12-22
+    for: an environment costs what its plans do, but for an empty one and one on dedicated hosts
+    quote: 'If the environment is empty, you''re charged as if you have one instance of Windows I1v2. This charge applies only when no instances are deployed. [...] There''s no added charge for availability zone support. [...] You pay for two dedicated hosts at the time of environment creation, based on current pricing.'
+location: '(known("location") ? attr("location") : ref_attr("resource_group_name", "azurerm_resource_group", "location")).lowerAscii().replace(" ", "")'
+let:
+  on_hosts: 'attr("dedicated_host_count", 0) > 0'
+  plans: referred_by("azurerm_service_plan", "app_service_environment_id")
+not_priced:
+  - name: plans
+    note: true
+    when: '!on_hosts && plans > 0'
+    reason: An environment has no charge of its own while a plan runs in it. The instances of its plans are priced on each azurerm_service_plan.
+  - name: plans outside this plan
+    note: true
+    when: '!on_hosts && plans == 0'
+    reason: The plan holds no azurerm_service_plan in this environment. Azure charges an empty one as one Windows I1v2 instance, and nothing once a plan runs in it.
+components:
+  - name: empty environment
+    service: Azure App Service
+    class: ondemand
+    category: Web
+    unit: Hours
+    when: '!on_hosts && plans == 0'
+    where:
+      productName: '"Azure App Service Isolated v2 Plan"'
+      skuName: '"I1 v2"'
+      meterName: '"I1 v2 App"'
+    quantity: 'month_hours()'
+  - name: dedicated hosts
+    service: Azure App Service
+    class: ondemand
+    category: Web
+    unit: Hours
+    when: 'on_hosts'
+    where:
+      productName: '"Azure App Service Isolated v2 Plan"'
+      skuName: '"IDH v2"'
+      meterName: '"IDH v2"'
+    quantity: 'month_hours() * attr("dedicated_host_count", 0)'

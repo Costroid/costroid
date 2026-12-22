@@ -1,0 +1,129 @@
+month 2026-12, 744 hours; before 0, after 152.2041
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.colder
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00592 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.29168 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04864 per unit GB
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+azurerm_storage_account.keyed
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.06768 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.19512 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01584 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.19512 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01584 per unit 10000 Units
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.older
+  unsupported: account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share; geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet
+  left out account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.plain
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+azurerm_storage_account.reads
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.084224 per unit GB-Months
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.019712 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.242816 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.019712 per unit 10000 Units
+  left out write operations not stated: The price list states no price of write operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_account.zones
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2026 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+azurerm_storage_encryption_scope.colder
+  unsupported: scope: The price list states the price of a scope in a Standard account whose access tier is Hot or Cool. This one is not priced
+  left out scope: The price list states the price of a scope in a Standard account whose access tier is Hot or Cool. This one is not priced.
+azurerm_storage_encryption_scope.plain
+  after scope: 1 Months x 1.42 USD = 1.42 USD, 904be775-71ae-41f5-9eeb-c5ff69088be3/DZH318Z0CBTJ/00RR/Hot LRS Named Encryption Scopes/Consumption/0 in westeurope, defaulted_attribute: access_tier of the azurerm_storage_account that storage_account_id refers to is not known until apply, so access_tier defaulted to Hot
+azurerm_storage_encryption_scope.zones
+  after scope: 1 Months x 1.57 USD = 1.57 USD, 904be775-71ae-41f5-9eeb-c5ff69088be3/DZH318Z0CBTJ/00ST/Cool ZRS Named Encryption Scopes/Consumption/0 in westeurope, complete
+azurerm_storage_queue.older
+  after data stored: 9 GB-Months x 0.119 USD = 1.071 USD, 59d1ce45-9e3e-44b2-85c5-4677230ecc88/DZH318Z0BNZ3/004B/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 9, from the usage file's azurerm_storage_queue.older
+  after class 1 operations: 84 10000 Units x 0.0013 USD = 0.1092 USD, daf38ede-0fe7-4e24-8cac-52d8cecd5049/DZH318Z0BNZ3/004B/GRS Class 1 Operations/Consumption/0 in westeurope, assumed_usage: class_1_operations is 840000, from the usage file's azurerm_storage_queue.older
+  after class 2 operations: 36 10000 Units x 0.0011 USD = 0.0396 USD, 5e946cfc-acc9-4a96-895b-92386fa63c9c/DZH318Z0BNZ3/004B/Class 2 Operations/Consumption/0 in westeurope, assumed_usage: class_2_operations is 360000, from the usage file's azurerm_storage_queue.older
+  left out geo replication data transfer: Data copied to the secondary region is charged by the GB as well, and is not priced.
+azurerm_storage_queue.plain
+  after data stored: 4 GB-Months x 0.069 USD = 0.276 USD, d6b6271c-3113-44a9-9d62-b2da937da902/DZH318Z0BNZ4/003N/LRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 4, from the usage file's azurerm_storage_queue.plain
+  after class 1 operations: 630 10000 Units x 0.0062 USD = 3.906 USD, e776ccb8-0827-4253-9f8b-23470e8ddbd6/DZH318Z0BNZ4/003N/LRS Class 1 Operations/Consumption/0 in westeurope, assumed_usage: class_1_operations is 6300000, from the usage file's azurerm_storage_queue.plain
+  after class 2 operations: 270 10000 Units x 0.0058 USD = 1.566 USD, 5b2f9d7e-7534-4a11-b3a8-977a93fcb889/DZH318Z0BNZ4/003N/Class 2 Operations/Consumption/0 in westeurope, assumed_usage: class_2_operations is 2700000, from the usage file's azurerm_storage_queue.plain
+azurerm_storage_queue.reads
+  after data stored: 3 GB-Months x 0.186 USD = 0.558 USD, 5fd428ae-25d3-4237-9dc4-6c47828d6eaa/DZH318Z0BNZ4/0097/RA-GZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 3, from the usage file's azurerm_storage_queue.reads
+  after class 2 operations: 150 10000 Units x 0.0061 USD = 0.915 USD, 447970dc-d4db-4f58-99b0-97540c09080a/DZH318Z0BNZ4/0097/ZRS Class 2 Operations/Consumption/0 in westeurope, assumed_usage: class_2_operations is 1500000, from the usage file's azurerm_storage_queue.reads
+  left out geo replication data transfer: Data copied to the secondary region is charged by the GB as well, and is not priced.
+  left out class 1 operations: The price list states no price of these operations under the redundancy of the account, so they are not priced.
+azurerm_storage_queue.silent
+  no fixed monthly charge
+  left out data stored: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.069 per unit GB-Months
+  left out class 1 operations: class_1_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0062 per unit 10000 Units
+  left out class 2 operations: class_2_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0058 per unit 10000 Units
+azurerm_storage_queue.zones
+  after data stored: 2.5 GB-Months x 0.081 USD = 0.2025 USD, e00fea69-20cc-497a-a869-38b203271c3f/DZH318Z0BNZ4/003Q/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 2.5, from the usage file's azurerm_storage_queue.zones
+  after class 1 operations: 210 10000 Units x 0.0064 USD = 1.344 USD, 5205aa4b-f836-4812-993a-126050b89627/DZH318Z0BNZ4/003Q/ZRS Class 1 Operations/Consumption/0 in westeurope, assumed_usage: class_1_operations is 2100000, from the usage file's azurerm_storage_queue.zones
+  after class 2 operations: 90 10000 Units x 0.0059 USD = 0.531 USD, 447970dc-d4db-4f58-99b0-97540c09080a/DZH318Z0BNZ4/003Q/ZRS Class 2 Operations/Consumption/0 in westeurope, assumed_usage: class_2_operations is 900000, from the usage file's azurerm_storage_queue.zones
+azurerm_storage_table.keyed
+  after data stored: 300 GB-Months x 0.174 USD = 52.2 USD, 26e50c62-7d74-5df7-ac87-b8579cd0b184/DZH318Z0BNZ5/00J1/Account Encrypted GZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 300, from the usage file's azurerm_storage_table.keyed
+  after writes: 42 10000 Units x 0.097 USD = 4.074 USD, b479388f-7a93-5162-bab8-97fd15c83aff/DZH318Z0BNZ5/00J1/Account Encrypted GZRS Write Operations/Consumption/0 in westeurope, assumed_usage: write_operations is 420000, from the usage file's azurerm_storage_table.keyed
+  after batch writes: 63 10000 Units x 0.31 USD = 19.53 USD, 46ce34b5-faf4-54db-be14-00d312365791/DZH318Z0BNZ5/00J1/Account Encrypted GZRS Batch Write Operations/Consumption/0 in westeurope, assumed_usage: batch_write_operations is 630000, from the usage file's azurerm_storage_table.keyed
+  after reads: 84 10000 Units x 0.0101 USD = 0.8484 USD, 52a1bb23-8f33-56ac-b913-892d040050dc/DZH318Z0BNZ5/00J1/Account Encrypted Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 840000, from the usage file's azurerm_storage_table.keyed
+  after scans: 105 10000 Units x 0.18 USD = 18.9 USD, 4e81a7d0-5038-56d8-a6a6-cef5fb6ef352/DZH318Z0BNZ5/00J1/Account Encrypted Scan Operations/Consumption/0 in westeurope, assumed_usage: scan_operations is 1050000, from the usage file's azurerm_storage_table.keyed
+  after lists: 126 10000 Units x 0.172 USD = 21.672 USD, 33b301da-3f26-57ca-8d48-0dd18cf2ac17/DZH318Z0BNZ5/00J1/Account Encrypted List Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 1260000, from the usage file's azurerm_storage_table.keyed
+  after deletes: 147 10000 Units x 0.0004 USD = 0.0588 USD, ceaa647c-e873-507f-be42-7a96cd6295a5/DZH318Z0BNZ5/00J1/Account Encrypted Delete Operations/Consumption/0 in westeurope, assumed_usage: delete_operations is 1470000, from the usage file's azurerm_storage_table.keyed
+  left out geo replication data transfer: Data copied to the secondary region is charged by the GB as well, and is not priced.
+azurerm_storage_table.older
+  after data stored: 75.5 GB-Months x 0.122 USD = 9.211 USD, 6c76daf0-aeb1-4238-b8b4-18820c91eeef/DZH318Z0BNZ5/0058/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 75.5, from the usage file's azurerm_storage_table.older
+  after writes: 22 10000 Units x 0.00061 USD = 0.01342 USD, ad22fac8-9da5-4577-8683-56ae94d39e42/DZH318Z0BNZ5/0058/GRS Write Operations/Consumption/0 in westeurope, assumed_usage: write_operations is 220000, from the usage file's azurerm_storage_table.older
+  after batch writes: 33 10000 Units x 0.00063 USD = 0.02079 USD, bb20dfda-6d18-4bb1-b7fc-86a05d9cfb8d/DZH318Z0BNZ5/0058/GRS Batch Write Operations/Consumption/0 in westeurope, assumed_usage: batch_write_operations is 330000, from the usage file's azurerm_storage_table.older
+  after reads: 44 10000 Units x 0.00057 USD = 0.02508 USD, 12da282f-7e96-49e2-983a-9a65da2a4866/DZH318Z0BNZ5/0058/Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 440000, from the usage file's azurerm_storage_table.older
+  after scans: 55 10000 Units x 0.00059 USD = 0.03245 USD, 9a56b4f4-1d78-416e-a19b-815490ad7910/DZH318Z0BNZ5/0058/Scan Operations/Consumption/0 in westeurope, assumed_usage: scan_operations is 550000, from the usage file's azurerm_storage_table.older
+  after lists: 66 10000 Units x 0.00066 USD = 0.04356 USD, ca1595d2-da72-5171-b1bc-06a1de217fd8/DZH318Z0BNZ5/0058/List Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 660000, from the usage file's azurerm_storage_table.older
+  after deletes: 77 10000 Units x 0.00053 USD = 0.04081 USD, e3a600a6-5a85-4679-9721-1c0d192ed142/DZH318Z0BNZ5/0058/Delete Operations/Consumption/0 in westeurope, assumed_usage: delete_operations is 770000, from the usage file's azurerm_storage_table.older
+  left out geo replication data transfer: Data copied to the secondary region is charged by the GB as well, and is not priced.
+azurerm_storage_table.plain
+  after data stored: 120 GB-Months x 0.071 USD = 8.52 USD, 3f2b1e1c-c886-4ec6-ad6f-dd0ef38819c9/DZH318Z0BNZ5/0056/LRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 120, from the usage file's azurerm_storage_table.plain
+  after writes: 70 10000 Units x 0.00061 USD = 0.0427 USD, 9cb0bde8-bc0d-468c-8423-a25fe06779d3/DZH318Z0BNZ5/0056/Write Operations/Consumption/0 in westeurope, assumed_usage: write_operations is 700000, from the usage file's azurerm_storage_table.plain
+  after batch writes: 105 10000 Units x 0.00063 USD = 0.06615 USD, b9e5e77c-a0b3-4a2c-9b8b-57fa54f31c52/DZH318Z0BNZ5/0056/Batch Write Operations/Consumption/0 in westeurope, assumed_usage: batch_write_operations is 1050000, from the usage file's azurerm_storage_table.plain
+  after reads: 140 10000 Units x 0.00057 USD = 0.0798 USD, 12da282f-7e96-49e2-983a-9a65da2a4866/DZH318Z0BNZ5/0056/Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 1400000, from the usage file's azurerm_storage_table.plain
+  after scans: 175 10000 Units x 0.00059 USD = 0.10325 USD, 9a56b4f4-1d78-416e-a19b-815490ad7910/DZH318Z0BNZ5/0056/Scan Operations/Consumption/0 in westeurope, assumed_usage: scan_operations is 1750000, from the usage file's azurerm_storage_table.plain
+  after lists: 210 10000 Units x 0.00066 USD = 0.1386 USD, 16f61a0d-08e1-5b77-9097-1e8506bebf05/DZH318Z0BNZ5/0056/List Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 2100000, from the usage file's azurerm_storage_table.plain
+  after deletes: 245 10000 Units x 0.00053 USD = 0.12985 USD, e3a600a6-5a85-4679-9721-1c0d192ed142/DZH318Z0BNZ5/0056/Delete Operations/Consumption/0 in westeurope, assumed_usage: delete_operations is 2450000, from the usage file's azurerm_storage_table.plain
+azurerm_storage_table.reads
+  after data stored: 8 GB-Months x 0.19 USD = 1.52 USD, 4c9a0757-af45-4825-943e-3500a00877bc/DZH318Z0BNZ5/008T/RA-GZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 8, from the usage file's azurerm_storage_table.reads
+  after reads: 36 10000 Units x 0.00057 USD = 0.02052 USD, 12da282f-7e96-49e2-983a-9a65da2a4866/DZH318Z0BNZ5/008T/Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 360000, from the usage file's azurerm_storage_table.reads
+  after scans: 45 10000 Units x 0.00059 USD = 0.02655 USD, 9a56b4f4-1d78-416e-a19b-815490ad7910/DZH318Z0BNZ5/008T/Scan Operations/Consumption/0 in westeurope, assumed_usage: scan_operations is 450000, from the usage file's azurerm_storage_table.reads
+  after lists: 54 10000 Units x 0.00066 USD = 0.03564 USD, 5a4bdfec-baff-5b41-b30c-c206a679ea09/DZH318Z0BNZ5/008T/List Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 540000, from the usage file's azurerm_storage_table.reads
+  after deletes: 63 10000 Units x 0.00053 USD = 0.03339 USD, e3a600a6-5a85-4679-9721-1c0d192ed142/DZH318Z0BNZ5/008T/Delete Operations/Consumption/0 in westeurope, assumed_usage: delete_operations is 630000, from the usage file's azurerm_storage_table.reads
+  left out geo replication data transfer: Data copied to the secondary region is charged by the GB as well, and is not priced.
+  left out writes: The price list states no price of writes under the redundancy of the account, so they are not priced.
+azurerm_storage_table.silent
+  no fixed monthly charge
+  left out data stored: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB-Months
+  left out writes: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00061 per unit 10000 Units
+  left out batch writes: batch_write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00063 per unit 10000 Units
+  left out reads: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00057 per unit 10000 Units
+  left out scans: scan_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00059 per unit 10000 Units
+  left out lists: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00066 per unit 10000 Units
+  left out deletes: delete_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00053 per unit 10000 Units
+azurerm_storage_table.zones
+  after data stored: 15 GB-Months x 0.083 USD = 1.245 USD, 5a0acb86-0b54-467e-acca-7c3312f581ce/DZH318Z0BNZ5/005B/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 15, from the usage file's azurerm_storage_table.zones
+  after writes: 8 10000 Units x 0.00061 USD = 0.00488 USD, 9cb0bde8-bc0d-468c-8423-a25fe06779d3/DZH318Z0BNZ5/005B/Write Operations/Consumption/0 in westeurope, assumed_usage: write_operations is 80000, from the usage file's azurerm_storage_table.zones
+  after batch writes: 12 10000 Units x 0.00063 USD = 0.00756 USD, b9e5e77c-a0b3-4a2c-9b8b-57fa54f31c52/DZH318Z0BNZ5/005B/Batch Write Operations/Consumption/0 in westeurope, assumed_usage: batch_write_operations is 120000, from the usage file's azurerm_storage_table.zones
+  after reads: 16 10000 Units x 0.00057 USD = 0.00912 USD, 12da282f-7e96-49e2-983a-9a65da2a4866/DZH318Z0BNZ5/005B/Read Operations/Consumption/0 in westeurope, assumed_usage: read_operations is 160000, from the usage file's azurerm_storage_table.zones
+  after scans: 20 10000 Units x 0.00059 USD = 0.0118 USD, 9a56b4f4-1d78-416e-a19b-815490ad7910/DZH318Z0BNZ5/005B/Scan Operations/Consumption/0 in westeurope, assumed_usage: scan_operations is 200000, from the usage file's azurerm_storage_table.zones
+  after lists: 24 10000 Units x 0.00066 USD = 0.01584 USD, 010844d1-2255-590b-863c-5e8eb8da263e/DZH318Z0BNZ5/005B/List Operations/Consumption/0 in westeurope, assumed_usage: list_operations is 240000, from the usage file's azurerm_storage_table.zones
+  after deletes: 28 10000 Units x 0.00053 USD = 0.01484 USD, e3a600a6-5a85-4679-9721-1c0d192ed142/DZH318Z0BNZ5/005B/Delete Operations/Consumption/0 in westeurope, assumed_usage: delete_operations is 280000, from the usage file's azurerm_storage_table.zones

@@ -38,7 +38,7 @@ google_compute_instance.worker
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_instance_template.web
-  priced on google_compute_region_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_region_instance_group_manager.web, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_region_disk.shared
   after capacity: 100 GiB-Months x 0.358 USD = 35.8 USD, 38EB-8FFB-BAA70 in europe-west3, complete
 google_compute_region_instance_group_manager.web

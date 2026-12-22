@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_machine_learning_compute_instance.days:
+    running_hours: 176
+  azurerm_machine_learning_compute_cluster.jobs:
+    node_hours: 420

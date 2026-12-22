@@ -49,7 +49,7 @@ google_compute_instance_group_manager.batch
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
   left out data to its own region: cross_region_to names the region the data leaves from. Data to another zone of that region is stated as cross_zone_gb.
 google_compute_instance_template.web
-  priced on google_compute_instance_group_manager.batch, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+  priced on google_compute_instance_group_manager.batch, vms: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.
 google_compute_region_instance_group_manager.home
   after vcpus: 2976 Hours x 0.0558 USD = 166.0608 USD, 53BB-FF1B-0C910 in europe-west3, complete
   after memory: 11904 GiB-Hours x 0.00729 USD = 86.78016 USD, A5A6-3EDC-7F3C0 in europe-west3, complete

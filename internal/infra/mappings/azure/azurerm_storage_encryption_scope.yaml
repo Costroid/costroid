@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_encryption_scope
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Blob Features"; skuName "Hot LRS"; meterName "Hot LRS Named Encryption Scopes", by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/encryption-scope-overview.md
+    retrieved: 2026-12-22
+    for: a scope is charged by the month, for 30 days at the least
+    quote: 'When you enable an encryption scope, you are billed for a minimum of 30 days. After 30 days, charges for an encryption scope are prorated on an hourly basis.'
+location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+tables:
+  replication:
+    description: The redundancy each account_replication_type is named by in a price's skuName.
+    values: {LRS: LRS, ZRS: ZRS, GRS: GRS, RAGRS: RA-GRS, GZRS: GZRS, RAGZRS: RA-GZRS}
+let:
+  tier: 'ref_attr("storage_account_id", "azurerm_storage_account", "access_tier", "Hot") + " " + table("replication")[ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS")]'
+  standard: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Standard" && ref_attr("storage_account_id", "azurerm_storage_account", "access_tier", "Hot") in ["Hot", "Cool"]'
+not_priced:
+  - name: scope
+    when: '!standard'
+    reason: The price list states the price of a scope in a Standard account whose access tier is Hot or Cool. This one is not priced.
+components:
+  - name: scope
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'standard'
+    where:
+      productName: '"Blob Features"'
+      skuName: 'tier'
+      meterName: 'tier + " Named Encryption Scopes"'
+    quantity: '1'

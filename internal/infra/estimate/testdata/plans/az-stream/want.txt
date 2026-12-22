@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 8353.20666646
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_stream_analytics_cluster.main
+  after streaming units: 26784 Hours x 0.18 USD = 4821.12 USD, 42d06aad-5d84-5763-9acb-122cf2e36a84/DZH318Z0BQNN/0039/Dedicated Streaming Unit/Consumption/0 in westeurope, complete
+azurerm_stream_analytics_job.clustered
+  note on streaming units: The job runs in an azurerm_stream_analytics_cluster, which is priced there. It is charged for its streaming units whatever its jobs use.
+azurerm_stream_analytics_job.edge
+  after devices: 40 Months x 1.4 USD = 56 USD, 33910ed7-f463-419b-8c88-4780478fcbd2/DZH318Z0BQL8/000J/S1 Device/Consumption/0 in westeurope, assumed_usage: devices is 40, from the usage file's azurerm_stream_analytics_job.edge
+azurerm_stream_analytics_job.edge_unstated
+  no fixed monthly charge
+  left out devices: devices is not set in the usage file, so the quantity is not known; the price is USD 1.4 per unit Months
+azurerm_stream_analytics_job.large
+  after streaming units v2: 730 Hours x 0.62 USD = 452.6 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after streaming units v2 over 730 hours: 5110 Hours x 0.27 USD = 1379.7 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/730 in westeurope, assumed_usage: running_hours defaulted to 744
+  after streaming units v2 over 5840 hours: 3088 Hours x 0.21 USD = 648.48 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/5840 in westeurope, assumed_usage: running_hours defaulted to 744
+azurerm_stream_analytics_job.standard
+  after streaming units: 4464 Hours x 0.17 USD = 758.88 USD, da60fe10-832a-4fce-ab39-ece2d7ba1ff4/DZH318Z0BQNN/000H/Standard Streaming Unit/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+azurerm_stream_analytics_job.third
+  after streaming units v2: 133.333333 Hours x 0.62 USD = 82.66666646 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours is 200, from the usage file's azurerm_stream_analytics_job.third
+azurerm_stream_analytics_job.tiny
+  after streaming units v2: 248 Hours x 0.62 USD = 153.76 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744

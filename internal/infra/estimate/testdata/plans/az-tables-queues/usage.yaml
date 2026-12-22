@@ -1,0 +1,57 @@
+version: 1
+resources:
+  azurerm_storage_table.plain:
+    storage_gb: 120
+    write_operations: 700000
+    batch_write_operations: 1050000
+    read_operations: 1400000
+    scan_operations: 1750000
+    list_operations: 2100000
+    delete_operations: 2450000
+  azurerm_storage_table.zones:
+    storage_gb: 15
+    write_operations: 80000
+    batch_write_operations: 120000
+    read_operations: 160000
+    scan_operations: 200000
+    list_operations: 240000
+    delete_operations: 280000
+  azurerm_storage_table.keyed:
+    storage_gb: 300
+    write_operations: 420000
+    batch_write_operations: 630000
+    read_operations: 840000
+    scan_operations: 1050000
+    list_operations: 1260000
+    delete_operations: 1470000
+  azurerm_storage_table.reads:
+    storage_gb: 8
+    write_operations: 180000
+    read_operations: 360000
+    scan_operations: 450000
+    list_operations: 540000
+    delete_operations: 630000
+  azurerm_storage_table.older:
+    storage_gb: 75.5
+    write_operations: 220000
+    batch_write_operations: 330000
+    read_operations: 440000
+    scan_operations: 550000
+    list_operations: 660000
+    delete_operations: 770000
+  azurerm_storage_queue.plain:
+    storage_gb: 4
+    class_1_operations: 6300000
+    class_2_operations: 2700000
+  azurerm_storage_queue.zones:
+    storage_gb: 2.5
+    class_1_operations: 2100000
+    class_2_operations: 900000
+  azurerm_storage_queue.reads:
+    storage_gb: 3
+    class_1_operations: 3500000
+    class_2_operations: 1500000
+  azurerm_storage_queue.older:
+    storage_gb: 9
+    class_1_operations: 840000
+    class_2_operations: 360000

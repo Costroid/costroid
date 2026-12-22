@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_kusto_cluster.stopped:
+    running_hours: 160

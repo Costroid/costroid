@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_machine_learning_compute_instance
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20armRegionName%20eq%20%27westeurope%27
+    retrieved: 2026-12-21
+    for: the names that pick the hourly price of the VMs, read from the API
+    quote: 'armSkuName "Standard_D2s_v5"; productName "Virtual Machines Dsv5 Series"; meterName "D2s v5"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/machine-learning/
+    retrieved: 2026-12-22
+    for: a compute is charged as the VMs it runs, with nothing on top
+    quote: 'there is no additional charge to use Azure Machine Learning. However, along with compute, you will incur separate charges for other Azure services consumed'
+location: ref_attr("machine_learning_workspace_id", "azurerm_machine_learning_workspace", "location").lowerAscii().replace(" ", "")
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the instance is not stopped. Every hour of the month, when it is not stated.
+not_priced:
+  - name: disks and network
+    reason: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+components:
+  - name: compute
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      armSkuName: 'attr("virtual_machine_size")'
+    where_not_ending:
+      productName: '" Windows"'
+    unsold: '"VM of size " + attr("virtual_machine_size")'
+    quantity: 'usage("running_hours", month_hours())'

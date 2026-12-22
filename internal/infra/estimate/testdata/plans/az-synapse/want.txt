@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 13267.6339
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.lake
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0321856 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0927904 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0075328 per unit 10000 Units
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+azurerm_storage_data_lake_gen2_filesystem.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/queues/storage-performance-checklist.md azurerm_storage_account
+azurerm_synapse_firewall_rule.office
+  free: https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/ azurerm_synapse_workspace
+azurerm_synapse_spark_pool.fpga
+  unsupported: nodes: Azure's page does not say what a node of this size and family costs, so the pool is not priced
+  left out nodes: Azure's page does not say what a node of this size and family costs, so the pool is not priced.
+azurerm_synapse_spark_pool.gpu
+  after nodes: 656 Hours x 0.337 USD = 221.072 USD, 3844e42d-c4c6-540e-aef5-a6929d91e923/DZH318Z09SCW/0004/vCore/Consumption/0 in westeurope, assumed_usage: node_hours is 41, from the usage file's azurerm_synapse_spark_pool.gpu
+azurerm_synapse_spark_pool.idle
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.231 per unit Hours
+azurerm_synapse_spark_pool.isolated
+  after nodes: 560 Hours x 0.231 USD = 129.36 USD, 68c91d3e-4093-544a-954e-eba906bba7c6/DZH318Z0CGNC/0017/vCore/Consumption/0 in westeurope, assumed_usage: node_hours is 7, from the usage file's azurerm_synapse_spark_pool.isolated
+azurerm_synapse_spark_pool.notebooks
+  after nodes: 4080 Hours x 0.231 USD = 942.48 USD, 68c91d3e-4093-544a-954e-eba906bba7c6/DZH318Z0CGNC/0017/vCore/Consumption/0 in westeurope, assumed_usage: node_hours is 510, from the usage file's azurerm_synapse_spark_pool.notebooks
+azurerm_synapse_sql_pool.later
+  unsupported: data warehouse units: sku_name is not known until apply, and the mapping gives no default; storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced
+  left out data warehouse units: sku_name is not known until apply, and the mapping gives no default
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+azurerm_synapse_sql_pool.nightly
+  after data warehouse units: 3100 Hours x 2.13 USD = 6603 USD, 74d767a6-ec36-4152-b86f-c1a25730fe5a/DZH318Z0BZ1B/003Q/100 DWUs/Consumption/0 in westeurope, assumed_usage: running_hours is 310, from the usage file's azurerm_synapse_sql_pool.nightly
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+azurerm_synapse_sql_pool.small
+  after data warehouse units: 2232 Hours x 2.13 USD = 4754.16 USD, 74d767a6-ec36-4152-b86f-c1a25730fe5a/DZH318Z0BZ1B/003Q/100 DWUs/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+azurerm_synapse_workspace.main
+  after serverless queries: 12 TB x 7.9 USD = 94.8 USD, 064c354e-42cf-5dcc-9f50-f2927aa5b80c/DZH318Z0CGNP/0015/Standard Data Processed/Consumption/0 in westeurope, assumed_usage: sql_processed_tb is 12, from the usage file's azurerm_synapse_workspace.main
+  after activity runs: 45 1000 Units x 1.72 USD = 77.4 USD, 3fe1fb0a-7358-4831-9042-7e0a7a5f4e2a/DZH318Z0CGNN/0004/Azure Hosted IR Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 45000, from the usage file's azurerm_synapse_workspace.main
+  after copies: 310 Hours x 0.41 USD = 127.1 USD, 28006887-5164-4f54-bfa1-1486d6596193/DZH318Z0CGNN/0004/Azure Hosted IR Data Movement/Consumption/0 in westeurope, assumed_usage: copy_diu_hours is 310, from the usage file's azurerm_synapse_workspace.main
+  after pipeline activities: 95 Hours x 0.0083 USD = 0.7885 USD, aa9ab1f0-8d96-4d27-8b23-17558611b4c4/DZH318Z0CGNN/0004/Azure Hosted IR Pipeline Activity/Consumption/0 in westeurope, assumed_usage: pipeline_activity_hours is 95, from the usage file's azurerm_synapse_workspace.main
+  after external activities: 220 Hours x 0.00047 USD = 0.1034 USD, dd98962b-a472-43a8-8c8f-09533900ba2d/DZH318Z0CGNN/0004/Azure Hosted IR External Pipeline Activity/Consumption/0 in westeurope, assumed_usage: external_activity_hours is 220, from the usage file's azurerm_synapse_workspace.main
+  after data flows: 640 Hours x 0.451 USD = 288.64 USD, 76e1f20f-fee9-55da-873f-666d32d75189/DZH318Z0CGNM/0019/vCore/Consumption/0 in westeurope, assumed_usage: data_flow_vcore_hours is 640, from the usage file's azurerm_synapse_workspace.main
+  note on pipeline operations: Azure also charges for reading, changing and monitoring pipelines, by the 50,000 operations past the first million of a month. They are not priced.
+azurerm_synapse_workspace.managed
+  after activity runs: 9 1000 Units x 1.94 USD = 17.46 USD, ff38deb7-0642-5056-9e42-73735e3d5d96/DZH318Z0CGNN/0034/Azure Hosted Managed VNET IR Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 9000, from the usage file's azurerm_synapse_workspace.managed
+  after copies: 24.5 Hours x 0.46 USD = 11.27 USD, 86098318-ba53-51bd-ab5b-088d5b1e8a2c/DZH318Z0CGNN/0034/Azure Hosted Managed VNET IR Data Movement/Consumption/0 in westeurope, assumed_usage: copy_diu_hours is 24.5, from the usage file's azurerm_synapse_workspace.managed
+  left out serverless queries: sql_processed_tb is not set in the usage file, so the quantity is not known; the price is USD 7.9 per unit TB
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 1.7 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 1.66 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.451 per unit Hours
+  note on pipeline operations: Azure also charges for reading, changing and monitoring pipelines, by the 50,000 operations past the first million of a month. They are not priced.
+azurerm_synapse_workspace.quiet
+  no fixed monthly charge
+  left out serverless queries: sql_processed_tb is not set in the usage file, so the quantity is not known; the price is USD 7.9 per unit TB
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.72 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.41 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0083 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00047 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.451 per unit Hours
+  note on pipeline operations: Azure also charges for reading, changing and monitoring pipelines, by the 50,000 operations past the first million of a month. They are not priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

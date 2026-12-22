@@ -1,0 +1,15 @@
+version: 1
+resources:
+  azurerm_cognitive_deployment.chat:
+    input_tokens: 84000000
+    cached_input_tokens: 21000000
+    output_tokens: 9500000
+  azurerm_cognitive_deployment.large:
+    input_tokens: 310000000
+    cached_input_tokens: 150000000
+    output_tokens: 42000000
+  azurerm_cognitive_deployment.newest:
+    input_tokens: 12000000
+    output_tokens: 3000000
+  azurerm_cognitive_deployment.search:
+    input_tokens: 640000000

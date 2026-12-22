@@ -16,5 +16,5 @@ location: region()
 not_priced:
   - name: vms
     elsewhere: true
-    priced_on: 'referrer("google_compute_instance_group_manager", "version[].instance_template") != "" ? referrer("google_compute_instance_group_manager", "version[].instance_template") : referrer("google_compute_region_instance_group_manager", "version[].instance_template")'
-    reason: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size.
+    priced_on: 'referrer("google_compute_instance_group_manager", "version[].instance_template") != "" ? referrer("google_compute_instance_group_manager", "version[].instance_template") : referrer("google_compute_region_instance_group_manager", "version[].instance_template") != "" ? referrer("google_compute_region_instance_group_manager", "version[].instance_template") : referrer("google_compute_instance_from_template", "source_instance_template")'
+    reason: An instance template costs nothing by itself. The VMs made from it are priced on the google_compute_instance_group_manager or google_compute_region_instance_group_manager that runs it, by the group's size, or on the google_compute_instance_from_template that makes the VM.

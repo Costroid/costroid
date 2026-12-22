@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_synapse_sql_pool
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Synapse%20Analytics%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Synapse Analytics Dedicated SQL Pool"; skuName "DW100c" to "DW30000c"; meterName "100 DWUs", by 1/Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/synapse-analytics/
+    retrieved: 2026-12-22
+    for: a pool is charged for its data warehouse units, and for the data it stores
+    quote: 'DW100c 100 [...] DW30000c 30,000 [...] Data storage includes the size of your data warehouse and 7-days of incremental snapshot storage.'
+location: ref_attr("synapse_workspace_id", "azurerm_synapse_workspace", "location").lowerAscii().replace(" ", "")
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the pool is not paused. Every hour of the month, when it is not stated.
+not_priced:
+  - name: storage
+    reason: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+components:
+  - name: data warehouse units
+    service: Azure Synapse Analytics
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Synapse Analytics Dedicated SQL Pool"'
+      skuName: '"DW100c"'
+      meterName: '"100 DWUs"'
+    quantity: 'usage("running_hours", month_hours()) * (int(attr("sku_name").replace("DW", "").replace("c", "")) / 100)'
