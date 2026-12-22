@@ -81,6 +81,7 @@ aws_nat_gateway.main  other data transfer                                       
 
 USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
+4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json --prices prices writes a usage file with a line for each.
 ```
 
 Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and the month has its own hours: 744 in December. The last column says what the figure rests on. `complete` means that the plan states every value. `defaulted_attribute` means that Terraform does not know a value until apply, here the Availability Zone, so a stated default took its place. `assumed_usage` means that you or a stated assumption gave a quantity. [Quality](#quality) has the full meaning.
@@ -91,7 +92,7 @@ Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and t
 costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GB
 ```
 
-Write the ones that matter to you in `costroid-usage.yaml`, in the directory you run the command from:
+Write the ones that matter to you in `costroid-usage.yaml`, in the directory you run the command from. The command on the table's last line [writes that file for you](#write-the-usage-file), with every key the plan asks for. In no release yet: this is on `main`, after 1.0.0-alpha.49. Here one key is enough:
 
 ```yaml
 version: 1

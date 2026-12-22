@@ -102,7 +102,7 @@ func TestAMomentBeforeTheBundlesPricesIsSaidOnce(t *testing.T) {
 var unitPriceAndMonth = regexp.MustCompile(`  +USD ([0-9.]+) +USD ([0-9.]+) +`)
 
 // TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint holds the first figure of
-// docs/infrastructure.md, and the end of it the README shows, to the estimate
+// docs/infrastructure.md, and the lines of it the README shows, to the estimate
 // of the page's own configuration. The page shows AWS's prices of a day and
 // the tests price from an invented bundle, so the parts, the quantities and
 // the qualities are compared, and the page's amounts are added up here.
@@ -123,20 +123,27 @@ func TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint(t *testing.T) {
 	if got := usages[0]; got+"\n" != readFile(t, usage) {
 		t.Errorf("the page's usage file is not the one of the first-figure plan:\n%s", got)
 	}
-	if !strings.HasSuffix(texts[0], "\n"+readme[0]) {
-		t.Errorf("the README's figure is not the end of the page's:\n%s", readme[0])
+	if !strings.Contains(texts[0]+"\n", "\n"+readme[0]+"\n") {
+		t.Errorf("the README's figure is not in the page's:\n%s", readme[0])
 	}
 
-	bundle := estimatetest.Bundle(t)
+	// The page's own file names, which the table's last line repeats.
 	t.Chdir(t.TempDir())
-	_, before, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--at", "2026-12-15T12:00:00Z")
+	if err := os.WriteFile("plan.json", []byte(readFile(t, plan)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("prices", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	estimatetest.BundleIn(t, "prices")
+	_, before, stderr := execute(t, "infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--at", "2026-12-15T12:00:00Z")
 	if got, want := unpriced(texts[0]), unpriced(strings.TrimSuffix(before, "\n")); got != want {
 		t.Errorf("the page shows\n%s\nand the command prints\n%s", got, want)
 	}
 	if got, want := unpriced(texts[1]), unpriced(stderr); !strings.Contains(want, got) {
 		t.Errorf("the page shows the line\n%s\nand stderr reads\n%s", got, want)
 	}
-	_, after, _ := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle, "--usage", usage, "--at", "2026-12-15T12:00:00Z")
+	_, after, _ := execute(t, "infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--usage", usage, "--at", "2026-12-15T12:00:00Z")
 	added, total, _ := strings.Cut(texts[2], "\n")
 	for _, line := range []string{added, total} {
 		if !strings.Contains(unpriced(after), unpriced(line)) {
