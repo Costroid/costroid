@@ -232,3 +232,210 @@ resource "azurerm_kubernetes_cluster_node_pool" "work" {
   node_count            = 2
   host_group_id         = azurerm_dedicated_host_group.main.id
 }
+
+# The group is one the plan makes.
+resource "azurerm_windows_virtual_machine" "fresh" {
+  name                    = "fresh"
+  location                = azurerm_resource_group.main.location
+  resource_group_name     = azurerm_resource_group.main.name
+  size                    = "Standard_D2s_v5"
+  network_interface_ids   = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/fresh"]
+  dedicated_host_group_id = azurerm_dedicated_host_group.main.id
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+}
+
+# The Windows licence is one the customer has.
+resource "azurerm_windows_virtual_machine" "pinned" {
+  name                  = "pinned"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  size                  = "Standard_D2s_v5"
+  network_interface_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/pinned"]
+  dedicated_host_id     = azurerm_dedicated_host.main.id
+  license_type          = "Windows_Server"
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+}
+
+resource "azurerm_windows_virtual_machine_scale_set" "shared" {
+  name                = "shared"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  sku                 = "Standard_D2s_v5"
+  instances           = 2
+  zones               = ["1"]
+  host_group_id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Compute/hostGroups/shared"
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+
+  network_interface {
+    name    = "main"
+    primary = true
+
+    ip_configuration {
+      name      = "main"
+      primary   = true
+      subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/virtualNetworks/main/subnets/main"
+    }
+  }
+}
+
+resource "azurerm_linux_virtual_machine_scale_set" "known" {
+  name                = "known"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  sku                 = "Standard_D2s_v5"
+  instances           = 2
+  zones               = ["1"]
+  host_group_id       = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Compute/hostGroups/shared"
+
+  admin_username                  = "ops"
+  admin_password                  = "Invented-Password-1"
+  disable_password_authentication = false
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "Canonical"
+    offer     = "ubuntu-24_04-lts"
+    sku       = "server"
+    version   = "latest"
+  }
+
+  network_interface {
+    name    = "main"
+    primary = true
+
+    ip_configuration {
+      name      = "main"
+      primary   = true
+      subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/virtualNetworks/main/subnets/main"
+    }
+  }
+}
+
+resource "azurerm_kubernetes_cluster_node_pool" "win" {
+  name                  = "win"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.main.id
+  vm_size               = "Standard_D2s_v5"
+  node_count            = 2
+  os_type               = "Windows"
+  host_group_id         = azurerm_dedicated_host_group.main.id
+}
+
+resource "azurerm_kubernetes_cluster_node_pool" "win2" {
+  name                  = "win2"
+  kubernetes_cluster_id = azurerm_kubernetes_cluster.main.id
+  vm_size               = "Standard_D2s_v5"
+  node_count            = 2
+  os_type               = "Windows"
+  host_group_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Compute/hostGroups/shared"
+}
+
+# The licence is stated on the host, for every VM on it.
+resource "azurerm_dedicated_host" "licensed" {
+  name                    = "licensed"
+  location                = azurerm_resource_group.main.location
+  dedicated_host_group_id = azurerm_dedicated_host_group.main.id
+  sku_name                = "DSv3-Type3"
+  platform_fault_domain   = 0
+  license_type            = "Windows_Server_Hybrid"
+}
+
+resource "azurerm_windows_virtual_machine" "licensed" {
+  name                  = "licensed"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  size                  = "Standard_D2s_v5"
+  network_interface_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/licensed"]
+  dedicated_host_id     = azurerm_dedicated_host.licensed.id
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+}
+
+# This host states none.
+resource "azurerm_windows_virtual_machine" "unlicensed" {
+  name                  = "unlicensed"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  size                  = "Standard_D2s_v5"
+  network_interface_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/unlicensed"]
+  dedicated_host_id     = azurerm_dedicated_host.main.id
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+}

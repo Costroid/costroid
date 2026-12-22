@@ -699,6 +699,26 @@ const routerNATPlan = `{"format_version": "1.2",
   "nat_ips": {"references": ["local.addresses"]}}}
 ]}}}`
 
+// TestTheReferencesOfABlockAreCounted counts the host group that a cluster's
+// first node pool names, at the path a mapping writes for it.
+func TestTheReferencesOfABlockAreCounted(t *testing.T) {
+	p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [
+ {"address": "azurerm_dedicated_host_group.main", "mode": "managed", "type": "azurerm_dedicated_host_group", "name": "main", "change": {"actions": ["create"], "before": null, "after": {}}},
+ {"address": "azurerm_kubernetes_cluster.main", "mode": "managed", "type": "azurerm_kubernetes_cluster", "name": "main", "change": {"actions": ["create"], "before": null, "after": {}}}
+], "configuration": {"root_module": {"resources": [
+ {"address": "azurerm_dedicated_host_group.main", "mode": "managed", "type": "azurerm_dedicated_host_group", "name": "main", "expressions": {}},
+ {"address": "azurerm_kubernetes_cluster.main", "mode": "managed", "type": "azurerm_kubernetes_cluster", "name": "main", "expressions": {
+  "default_node_pool": [{"host_group_id": {"references": ["azurerm_dedicated_host_group.main.id", "azurerm_dedicated_host_group.main"]}}]}}
+]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cluster := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Type == "azurerm_kubernetes_cluster" })]
+	if got := p.RefCount(cluster, "default_node_pool[0].host_group_id", "azurerm_dedicated_host_group"); got != 1 {
+		t.Errorf("the first node pool names %d host groups, want 1", got)
+	}
+}
+
 // TestAListOfReferencesIsCountedItemByItem counts the gateway that lists
 // each address once for that address and none for the address no gateway
 // lists, while the gateway whose list the plan does not resolve makes the

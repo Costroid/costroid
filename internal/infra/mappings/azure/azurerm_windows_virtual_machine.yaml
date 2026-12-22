@@ -163,6 +163,9 @@ let:
   # it all the same.
   on_new_host: 'known_later("dedicated_host_id") && ref_count("dedicated_host_id", "azurerm_dedicated_host") > 0 || known_later("dedicated_host_group_id") && ref_count("dedicated_host_group_id", "azurerm_dedicated_host_group") > 0'
   on_host: 'on_new_host || (known("dedicated_host_id") || known_later("dedicated_host_id")) && attr("dedicated_host_id") != "" || (known("dedicated_host_group_id") || known_later("dedicated_host_group_id")) && attr("dedicated_host_group_id") != ""'
+  # The licence stated on a host is for every VM that runs on it. A group
+  # can hold hosts with one and hosts without.
+  host_brings_licence: 'ref_state("dedicated_host_id", "azurerm_dedicated_host", "license_type") != "unresolved" && ref_attr("dedicated_host_id", "azurerm_dedicated_host", "license_type", "") in ["Windows_Server_Hybrid", "Windows_Server_Perpetual"]'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
   unstated_vcpus: 'attr("size").matches("^(Basic_A[0-9]+|Standard_(A[0-9]+|DS?15i?_v2|GS?[0-9]+))$")'
@@ -188,7 +191,7 @@ not_priced:
     when: 'on_new_host || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host'
     reason: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and it is priced on its azurerm_dedicated_host.
   - name: windows licence
-    when: '(on_new_host || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host) && !(attr("license_type", "") in ["Windows_Client", "Windows_Server"])'
+    when: '(on_new_host || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host) && !(attr("license_type", "") in ["Windows_Client", "Windows_Server"]) && !host_brings_licence'
     reason: Azure charges the licence of Windows for each VM, beside the host. Its price list has no price for it, so it is not priced.
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'

@@ -324,6 +324,7 @@ types:
   Microsoft.Compute/hostGroups/hosts:
     as: azurerm_dedicated_host
     settings:
+      license_type: {from: properties.licenseType}
       sku_name: {from: sku.name}
   Microsoft.Compute/virtualMachineScaleSets:
     else: the body does not tell whether it runs Linux or Windows

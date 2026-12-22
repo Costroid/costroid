@@ -957,9 +957,10 @@ func (t target) names(r, from Resource) bool {
 // RefCount counts the plan's resources of resourceType that the
 // references of r's attribute at path name, as the addresses a NAT
 // gateway's nat_ips lists, which the plan may not know until apply: 0 when
-// the plan does not resolve them.
+// the plan does not resolve them. The references of an attribute of a block
+// are those of every instance of the block.
 func (p *Plan) RefCount(r Resource, path, resourceType string) int {
-	found, ok := p.targets(r, strings.ReplaceAll(path, "[].", "."))
+	found, ok := p.targets(r, strings.ReplaceAll(indexes.ReplaceAllString(path, ""), "[].", "."))
 	if !ok {
 		return 0
 	}

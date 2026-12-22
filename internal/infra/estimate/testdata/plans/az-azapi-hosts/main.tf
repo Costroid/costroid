@@ -80,3 +80,59 @@ resource "azapi_resource" "on_host" {
     }
   }
 }
+
+# The Windows licence stated here is for every VM on the host.
+resource "azapi_resource" "licensed" {
+  type = "Microsoft.Compute/hostGroups/hosts@2024-11-01"
+  name = "licensed"
+  parent_id = azapi_resource.group.id
+  location = azapi_resource.main.location
+  body = {
+    sku = {
+      name = "Easv6-Type1"
+    }
+    properties = {
+      licenseType = "Windows_Server_Hybrid"
+    }
+  }
+}
+
+resource "azapi_resource" "windows" {
+  type = "Microsoft.Compute/virtualMachines@2024-11-01"
+  name = "windows"
+  parent_id = azapi_resource.main.id
+  location = azapi_resource.main.location
+  body = {
+    properties = {
+      hardwareProfile = {
+        vmSize = "Standard_E2as_v6"
+      }
+      osProfile = {
+        computerName = "windows"
+        adminUsername = "operator"
+        adminPassword = "an example, not a password"
+        windowsConfiguration = {
+          provisionVMAgent = true
+        }
+      }
+      storageProfile = {
+        imageReference = {
+          publisher = "MicrosoftWindowsServer"
+          offer = "WindowsServer"
+          sku = "2022-datacenter-azure-edition"
+          version = "latest"
+        }
+        osDisk = {
+          createOption = "FromImage"
+          diskSizeGB = 64
+          managedDisk = {
+            storageAccountType = "Premium_LRS"
+          }
+        }
+      }
+      host = {
+        id = azapi_resource.licensed.id
+      }
+    }
+  }
+}
