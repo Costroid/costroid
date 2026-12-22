@@ -1,0 +1,5 @@
+{"serviceId": "58CD-E7C3-72CA", "displayName": "Cloud Monitoring", "skus": [
+    {"id": "C747-6D3A-D4DC", "description": "Metric Volume", "place": "global", "unit": "MiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["150", "0.33"], ["100000", "0.19"], ["250000", "0.077"]], "family": "ApplicationServices", "group": "Monitoring"},
+    {"id": "A4A2-E6B7-D1D8", "description": "Monitoring Uptime Checks", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["1000000", "0.00038"]], "family": "ApplicationServices", "group": "Monitoring"},
+    {"id": "E40B-3204-D003", "description": "Synthetic Monitor Executions", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["100", "0.0015"]], "family": "ApplicationServices", "group": "Monitoring"}
+]}

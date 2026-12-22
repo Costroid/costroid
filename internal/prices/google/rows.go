@@ -74,7 +74,7 @@ var usageTypes = map[string]struct{ class, category, term string }{
 var units = map[string]string{
 	"s": "Seconds", "h": "Hours", "mo": "Months", "d": "Days",
 	"GiBy": "GiB", "GiBy.s": "GiB-Seconds", "GiBy.h": "GiB-Hours", "GiBy.mo": "GiB-Months", "GiBy.d": "GiB-Days",
-	"TiBy": "TiB", "TiBy.mo": "TiB-Months",
+	"MiBy": "MiB", "TiBy": "TiB", "TiBy.mo": "TiB-Months",
 	"count": "Units",
 }
 

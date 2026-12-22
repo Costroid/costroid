@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_logging_metric
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/observability/pricing
+    retrieved: 2026-12-22
+    for: a metric made from logs is charged as a custom one
+    quote: "User-defined logs-based metrics are a class of Cloud Monitoring custom metrics and are chargeable."
+  - url: https://cloud.google.com/products/observability/pricing
+    retrieved: 2026-12-22
+    for: a point of a metric is 8 bytes, or 80 of a distribution, and the first 150 MiB of a billing account are free
+    quote: "For a scalar data type: 8 bytes for each data point written to a time series. User-defined logs-based counter metrics fall into this category. For a distribution data type: 80 bytes for each data point written to a time series. [...] First 150 MiB per billing account for metrics charged by bytes ingested"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-monitoring
+    retrieved: 2026-12-22
+    for: the description of the SKU
+    quote: 'Cloud Monitoring "Metric Volume"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/logging_metric.html.markdown
+    retrieved: 2026-12-22
+    for: the kind of a metric that states none
+    quote: 'If unspecified, it uses a default metric descriptor with a DELTA metric kind, INT64 value type, with no labels and a unit of "1".'
+location: '"global"'
+by_use: "true"
+usage:
+  data_points:
+    kind: number
+    unit: points
+    description: The points a month written to the time series of the metric, one for each series each time it is written.
+let:
+  width: 'attr("metric_descriptor[0].value_type", "INT64") == "DISTRIBUTION" ? 80 : 8'
+not_priced:
+  - name: metric volume
+    note: true
+    reason: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+components:
+  - name: metric data
+    service: Cloud Monitoring
+    class: ondemand
+    category: Management and Governance
+    unit: MiB
+    where:
+      description: '"Metric Volume"'
+    tier_minimum: "150"
+    times: "0.00000095367431640625"
+    quantity: 'usage("data_points") * width'

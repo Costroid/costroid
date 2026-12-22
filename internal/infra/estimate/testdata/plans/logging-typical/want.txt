@@ -1,0 +1,49 @@
+month 2026-12, 744 hours; before 0, after 430.18205
+google_logging_billing_account_bucket_config.billing
+  after logs stored: 3 GiB x 0.63 USD = 1.89 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 3, from the usage file's google_logging_billing_account_bucket_config.billing
+google_logging_folder_bucket_config.security
+  after logs stored: 25 GiB x 0.63 USD = 15.75 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 25, from the usage file's google_logging_folder_bucket_config.security
+  after network logs stored: 12.5 GiB x 0.32 USD = 4 USD, 184F-84DE-6A850 in global, assumed_usage: network_gb is 12.5, from the usage file's google_logging_folder_bucket_config.security
+  after logs kept past 30 days: 1.25 GiB-Months x 0.013 USD = 0.01625 USD, 218F-770C-12250 in global, assumed_usage: retained_gb is 1.25, from the usage file's google_logging_folder_bucket_config.security
+google_logging_metric.errors
+  after metric data: 40 MiB x 0.33 USD = 13.2 USD, C747-6D3A-D4DC150 in global, defaulted_attribute: data_points is 5242880, from the usage file's google_logging_metric.errors, metric_descriptor[0].value_type defaulted to INT64
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_logging_metric.latency
+  after metric data: 200 MiB x 0.33 USD = 66 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 2621440, from the usage file's google_logging_metric.latency
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_logging_organization_bucket_config.audit
+  after logs stored: 40 GiB x 0.63 USD = 25.2 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 40, from the usage file's google_logging_organization_bucket_config.audit
+  after logs kept past 30 days: 486 GiB-Months x 0.013 USD = 6.318 USD, 218F-770C-12250 in global, assumed_usage: retained_gb is 486, from the usage file's google_logging_organization_bucket_config.audit
+google_logging_project_bucket_config.app
+  after logs stored: 180.5 GiB x 0.63 USD = 113.715 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 180.5, from the usage file's google_logging_project_bucket_config.app
+  after network logs stored: 95 GiB x 0.32 USD = 30.4 USD, 184F-84DE-6A850 in global, assumed_usage: network_gb is 95, from the usage file's google_logging_project_bucket_config.app
+  note on free logs: Google keeps the first 50 GiB of each month free for each project. The estimate states the price past them.
+google_logging_project_bucket_config.required
+  note on required bucket: Google charges nothing for the logs in the _Required bucket.
+google_logging_project_bucket_config.year
+  after logs stored: 60 GiB x 0.63 USD = 37.8 USD, 2A2B-1516-E46F50 in global, assumed_usage: stored_gb is 60, from the usage file's google_logging_project_bucket_config.year
+  after logs kept past 30 days: 660 GiB-Months x 0.013 USD = 8.58 USD, 218F-770C-12250 in global, assumed_usage: retained_gb is 660, from the usage file's google_logging_project_bucket_config.year
+  note on free logs: Google keeps the first 50 GiB of each month free for each project. The estimate states the price past them.
+google_logging_project_sink.security
+  free: https://cloud.google.com/products/observability/pricing
+google_monitoring_metric_descriptor.carts
+  after metric data: 100 MiB x 0.33 USD = 33 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 13107200, from the usage file's google_monitoring_metric_descriptor.carts
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_monitoring_metric_descriptor.sizes
+  after metric data: 100 MiB x 0.33 USD = 33 USD, C747-6D3A-D4DC150 in global, assumed_usage: data_points is 1310720, from the usage file's google_monitoring_metric_descriptor.sizes
+  note on metric volume: The free part and the lower prices past 100,000 MiB are for all the metrics of a billing account together. The estimate states the first price.
+google_monitoring_uptime_check_config.api
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+google_monitoring_uptime_check_config.counted
+  after synthetic runs: 5000 Units x 0.0015 USD = 7.5 USD, E40B-3204-D003100 in global, assumed_usage: executions is 5000, from the usage file's google_monitoring_uptime_check_config.counted
+  note on free runs: Google charges nothing for the first 100 runs of the synthetic monitors of a billing account in a month. The estimate states the price past them. The function the monitor calls is charged on its own.
+google_monitoring_uptime_check_config.login
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+google_monitoring_uptime_check_config.search
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+google_monitoring_uptime_check_config.shop
+  after executions: 71360 Units x 0.00038 USD = 27.1168 USD, A4A2-E6B7-D1D81000000 in global, complete
+  note on free executions: Google charges nothing for the first million executions of a project in a month. The estimate gives them to the checks of the plan in address order, as if each ran as often as this one.
+google_monitoring_uptime_check_config.synthetic
+  after synthetic runs: 4464 Units x 0.0015 USD = 6.696 USD, E40B-3204-D003100 in global, defaulted_attribute: executions defaulted to 4464: a synthetic monitor runs once in each period
+  note on free runs: Google charges nothing for the first 100 runs of the synthetic monitors of a billing account in a month. The estimate states the price past them. The function the monitor calls is charged on its own.
