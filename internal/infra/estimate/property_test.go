@@ -452,9 +452,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
 // It states one price for a public DNS zone and one for a private, and one for
-// a private endpoint in every region. A route server, a network manager, a
-// device provisioning service and a Grafana workspace, whose tiers and sizes
-// leave the node's price as it is, have one price for each of their parts.
+// a private endpoint in every region. A route server, a network manager and a
+// device provisioning service have one price for each of their parts, and so
+// have the people who use a Grafana workspace.
 //
 // Google prices a VPN tunnel by its region alone, a Cloud Armor policy and
 // its requests at one price each, and every kind of DNS zone alike, as every
@@ -488,7 +488,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"azurerm_dns_zone":         true,
 	"azurerm_nat_gateway":      true,
 	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
-	"azurerm_network_manager": true, "azurerm_iothub_dps": true, "azurerm_dashboard_grafana": true,
+	"azurerm_network_manager": true, "azurerm_iothub_dps": true, "azurerm_dashboard_grafana active users": true,
 
 	// Google Cloud.
 	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true, "google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,

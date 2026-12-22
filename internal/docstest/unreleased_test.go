@@ -271,7 +271,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_network_ddos_protection_plan`"},
 	{"infrastructure.md", "| `azurerm_static_web_app`"},
 	{"infrastructure.md", "| `azurerm_cdn_frontdoor_profile`"},
-	{"infrastructure.md", "| `requests`, `outbound_gb` | `azurerm_cdn"},
+	{"infrastructure.md", "| `requests`, `outbound_gb`, `origin_gb` | `azurerm_cdn"},
 	{"infrastructure.md", "| `protected_ips`     "},
 	{"infrastructure.md", "| `bandwidth_overage_gb`"},
 	{"infrastructure.md", "| `internet_egress_gb`   | `azurerm_bastion"},

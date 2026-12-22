@@ -1,10 +1,10 @@
-month 2026-12, 744 hours; before 0, after 208.971
+month 2026-12, 744 hours; before 0, after 419.523
 azurerm_dashboard_grafana.large
-  after node: 744 Hours x 0.0471 USD = 35.0424 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
+  after node: 2976 Hours x 0.0471 USD = 140.1696 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
+  after zone redundancy: 1488 Hours x 0.0473 USD = 70.3824 USD, dace829f-4b3d-5056-9a24-2e6936aeda42/DZH318Z0HHGR/0001/Standard Zone Redundancy/Consumption/0 in westeurope, complete
   left out active users: active_users is not set in the usage file, so the quantity is not known; the price is USD 6.913 per unit Months
-  left out size x2: The X2 size costs more than the X1 size, and Azure's price list does not say by which price. The estimate states the node of an X1.
 azurerm_dashboard_grafana.main
-  after node: 744 Hours x 0.0471 USD = 35.0424 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
+  after node: 1488 Hours x 0.0471 USD = 70.0848 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
   after zone redundancy: 744 Hours x 0.0473 USD = 35.1912 USD, dace829f-4b3d-5056-9a24-2e6936aeda42/DZH318Z0HHGR/0001/Standard Zone Redundancy/Consumption/0 in westeurope, complete
   after active users: 15 Months x 6.913 USD = 103.695 USD, 6fd60a85-00b9-5645-97d8-0282bcf2f617/DZH318Z0HHGR/0001/Standard User/Consumption/0 in westeurope, assumed_usage: active_users is 15, from the usage file's azurerm_dashboard_grafana.main
 azurerm_resource_group.main

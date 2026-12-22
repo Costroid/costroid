@@ -41,7 +41,7 @@ azurerm_data_factory_integration_runtime_azure_ssis.packages
   after nodes: 200 Hours x 1.0313 USD = 206.26 USD, 74c9a6a6-ad0b-4d81-ab40-0717c03edeb4/DZH318Z0BXWN/0019/D4 v3 License Included/Consumption/0 in westeurope, assumed_usage: running_hours is 100, from the usage file's azurerm_data_factory_integration_runtime_azure_ssis.packages
 azurerm_data_factory_integration_runtime_azure_ssis.quiet
   no fixed monthly charge
-  left out nodes: running_hours is not set in the usage file, so the quantity is not known; the price is USD 0.7127 per unit Hours
+  left out nodes: running_hours is not set in the usage file, so the quantity is not known; the price is USD 0.7927 per unit Hours
 azurerm_data_factory_integration_runtime_self_hosted.office
   after activity runs: 3.5 1000 Units x 1.7123 USD = 5.99305 USD, 9534e7b1-702c-4588-96bc-e3153f80722d/DZH318Z0BQPM/0004/Self Hosted Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 3500, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office
   after copies: 44 Hours x 0.1147 USD = 5.0468 USD, 997a4c50-5127-44e1-928c-c047eebea827/DZH318Z0BQPM/0004/Self Hosted Data Movement/Consumption/0 in westeurope, assumed_usage: copy_hours is 44, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office

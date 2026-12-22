@@ -24,16 +24,19 @@ sources:
     retrieved: 2026-12-22
     for: the larger size costs more
     quote: "The X2 size comes at an additional cost."
+  - url: https://azure.microsoft.com/en-us/pricing/details/managed-grafana/
+    retrieved: 2026-12-22
+    for: how many units a workspace of each size takes, and what its zone redundancy takes
+    quote: "Standard X1 [...] Standard X2 [...] Instance [...] 2 Standard Units [...] 4 Standard Units [...] Zone redundancy (Optional) [...] 1 Standard Zone Redundancy Unit [...] 2 Standard Zone Redundancy Units"
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   active_users:
     kind: number
     unit: users
     description: The people who use the workspace in a month and no other workspace of its subscription, a whole number.
-not_priced:
-  - name: size x2
-    when: 'attr("sku_size") == "X2"'
-    reason: The X2 size costs more than the X1 size, and Azure's price list does not say by which price. The estimate states the node of an X1.
+let:
+  # An X2 takes twice the units of an X1, for the workspace and its standby.
+  scale: '{"X1": 1, "X2": 2}[attr("sku_size")]'
 components:
   - name: node
     service: Azure Grafana Service
@@ -44,7 +47,7 @@ components:
       productName: '"Azure Managed Grafana"'
       skuName: '"Standard"'
       meterName: '"Standard Node"'
-    quantity: month_hours()
+    quantity: month_hours() * 2 * scale
   - name: zone redundancy
     service: Azure Grafana Service
     class: ondemand
@@ -55,7 +58,7 @@ components:
       productName: '"Azure Managed Grafana"'
       skuName: '"Standard"'
       meterName: '"Standard Zone Redundancy"'
-    quantity: month_hours()
+    quantity: month_hours() * scale
   - name: active users
     service: Azure Grafana Service
     class: ondemand
