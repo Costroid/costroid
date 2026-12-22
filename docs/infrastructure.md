@@ -672,6 +672,7 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | Azure type | Priced as |
 | ---------- | --------- |
 | `Microsoft.Compute/disks` | `azurerm_managed_disk` |
+| `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
 | `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
@@ -693,12 +694,14 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 
 More than 110 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
 
+A virtual machine is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. The disks its body lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there.
+
 In the usage file, state a value under the resource's address, such as `azapi_resource.logs`, or under the `azurerm` type it is priced as. `costroid infra usage` writes a key for each such resource.
 
 A resource is named, with the reason, and not priced when:
 
 - its `body`, or the property a price depends on, is known only after the apply: `body.sku.name is not known until the apply, and the price depends on it`;
-- the body leaves out a property the price depends on, such as the SKU of an address;
+- the body leaves out a property the price depends on, such as the SKU of an address, or does not tell the system of a VM;
 - the property has a value this release does not read.
 
 An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action of another kind, such as one that starts a machine, is named too.

@@ -205,6 +205,7 @@ func TestAResourceThatChangesAnotherSaysWhatItSets(t *testing.T) {
 // TestTheTypesOfAzapiAreChecked refuses a file that would read a body wrongly.
 func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 	const head = "schema: costroid.azapi/v1\ntypes:\n  Microsoft.Network/a:\n    as: azurerm_a\n"
+	const kinds = "schema: costroid.azapi/v1\ntypes:\n  Microsoft.Network/a:\n    kinds: "
 	for _, c := range []struct{ file, want string }{
 		{head, ""},
 		{"schema: other\n", "reads costroid.azapi/v1"},
@@ -216,10 +217,138 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    settings: {sku: {from: a, parent: true}}\n", "needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, match: '^a'}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, match: '('}}\n", "needs an expression with one group"},
+		{head + "    settings: {sku: {from: a, items: {name: {}}}}\n", "sku: name needs one of from and parent"},
+		{head + "    settings: {sku: {from: a, to: [azurerm_b, azurerm_c]}, tier: {from: b, to: azurerm_b}}\n", ""},
+		{head + "    kinds: [{as: azurerm_b, when: {a: stated}}]\n", "needs one of as and kinds"},
+		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}}]\n", ""},
+		{kinds + "[{as: azurerm_b}]\n", "a kind needs what a body states"},
+		{kinds + "[{as: b, when: {a: stated}}]\n", "needs the form of an Azure type"},
+		{kinds + "[{as: azurerm_b, when: {a: b}}]\n", "is not stated, not stated or a list of texts"},
+		{head + "    unread: [{name: disks, from: disks, reason: They are not read.}, {when: {a: stated}, reason: It is not read.}]\n", ""},
+		{head + "    unread: [{name: disks, from: disks}]\n", "a part that is not read needs a reason"},
+		{head + "    unread: [{name: disks, reason: They are not read.}]\n", "a part that is not read needs a reason"},
+		{head + "    unread: [{from: disks, reason: They are not read.}]\n", "a part that is not read needs a reason"},
 	} {
 		_, err := readAzapi([]byte(c.file))
 		if (err == nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s\n%v, want %q", c.file, err, c.want)
+		}
+	}
+}
+
+// TestAVirtualMachineIsOfTheSystemItsBodyTells reads the system from each
+// property that tells it, and names a body that tells none.
+func TestAVirtualMachineIsOfTheSystemItsBodyTells(t *testing.T) {
+	const linux, windows = "azurerm_linux_virtual_machine", "azurerm_windows_virtual_machine"
+	image := func(publisher string) string {
+		return `{"properties": {"osProfile": {"linuxConfiguration": null}, "storageProfile": {"imageReference": {"publisher": "` + publisher + `"}}}}`
+	}
+	for _, c := range []struct{ body, unknown, kind, untold string }{
+		{`{"properties": {"osProfile": {"windowsConfiguration": {}}}}`, "{}", windows, ""},
+		{`{"properties": {"osProfile": {"linuxConfiguration": {"disablePasswordAuthentication": true}}}}`, "{}", linux, ""},
+		{`{"properties": {"storageProfile": {"osDisk": {"osType": "windows"}}}}`, "{}", windows, ""},
+		{`{"properties": {"storageProfile": {"osDisk": {"osType": "Linux"}}}}`, "{}", linux, ""},
+		{image("microsoftwindowsserver"), "{}", windows, ""},
+		{image("Canonical"), "{}", linux, ""},
+		{image("cisco"), "{}", windows, "the body does not say which of " + windows + " and " + linux + " it is, and the price depends on it"},
+		{image(""), `{"properties": {"storageProfile": {"osDisk": {"osType": true}}}}`, windows, "body.properties.storageProfile.osDisk.osType is not known until the apply, and the price depends on it"},
+		{`{}`, `{"properties": true}`, windows, "body.properties is not known until the apply, and the price depends on it"},
+	} {
+		r := azapiPlan(t, "{}", [4]string{"a", "Microsoft.Compute/virtualMachines@2024-11-01", c.body, c.unknown}).Resources[0]
+		if r.Type != c.kind || r.Azure.UntoldAfter != c.untold {
+			t.Errorf("%s with %s waiting is a %s, %q, want %s, %q", c.body, c.unknown, r.Type, r.Azure.UntoldAfter, c.kind, c.untold)
+		}
+	}
+}
+
+// TestAChangeOfTheSystemIsNotCompared names a machine that was one of
+// another type before the change, and compares one that was not.
+func TestAChangeOfTheSystemIsNotCompared(t *testing.T) {
+	for _, c := range []struct{ was, untold string }{
+		{"windowsConfiguration", "it was a azurerm_windows_virtual_machine before the change and is a azurerm_linux_virtual_machine after it, which are not compared yet"},
+		{"linuxConfiguration", ""},
+	} {
+		p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "azapi_resource.a", "mode": "managed", "type": "azapi_resource",
+			"provider_name": "registry.terraform.io/azure/azapi", "change": {"actions": ["delete", "create"],
+			"before": {"type": "Microsoft.Compute/virtualMachines@2024-11-01", "body": {"properties": {"osProfile": {"` + c.was + `": {}}}}},
+			"after": {"type": "Microsoft.Compute/virtualMachines@2024-11-01", "body": {"properties": {"osProfile": {"linuxConfiguration": {}}}}}, "after_unknown": {}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if of := p.Resources[0].Azure; of.UntoldBefore != c.untold || of.UntoldAfter != "" {
+			t.Errorf("from %s: %q, then %q", c.was, of.UntoldBefore, of.UntoldAfter)
+		}
+	}
+}
+
+// TestABlockHoldsWhatItsObjectsState reads the blocks of a body: one object, a
+// list of them, blocks inside, and those that wait for the apply. It reads the
+// parts beside them that no attribute states.
+func TestABlockHoldsWhatItsObjectsState(t *testing.T) {
+	types, err := readAzapi([]byte(`schema: costroid.azapi/v1
+types:
+  Microsoft.Network/a:
+    as: azurerm_a
+    settings:
+      disk:
+        from: properties.disks
+        items:
+          size: {from: size, unset: 0}
+          kind: {from: sku.name, unless: [id]}
+          nic: {from: nics, items: {public: {from: public, items: {}}}}
+      image: {from: image.id, or: [image.shared]}
+      least: {from: least, number: true}
+      plan: {from: plan, unless: [free], items: {}}
+      tier: {from: tier, means: {Basic: B, Standard: S}}
+    unread:
+      - {name: disks, from: properties.disks, after: 1, unless: id, reason: Only the first is priced.}
+      - {when: {automatic: ["true"]}, reason: An automatic one has another price.}
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ body, unknown, value, later, parts, untold string }{
+		{`{}`, `{}`, `{"disk":[],"plan":[]}`, `{"disk":[],"plan":[]}`, "", ""},
+		{`{"plan": {"name": "a"}, "image": {"shared": "s"}, "least": "3", "tier": "standard"}`, `{}`,
+			`{"disk":[],"image":"s","least":3,"plan":[{}],"tier":"S"}`, `{"disk":[],"plan":[{}]}`, "", ""},
+		{`{"plan": {"name": "a"}, "free": true, "tier": "Premium"}`, `{}`, `{"disk":[],"plan":[]}`, `{"disk":[],"plan":[]}`, "", "body.tier is Premium, which this release does not read"},
+		{`{"least": "PT1H"}`, `{}`, `{"disk":[],"plan":[]}`, `{"disk":[],"plan":[]}`, "", "body.least is PT1H, which this release does not read"},
+		{`{"properties": {"disks": [{"size": 0, "sku": {"name": "P"}}, {"size": 8, "id": "x", "sku": {"name": "P"}}]}}`, `{}`,
+			`{"disk":[{"kind":"P","nic":[]},{"nic":[],"size":8}],"plan":[]}`, `{"disk":[{"nic":[]},{"nic":[]}],"plan":[]}`, "", ""},
+		{`{"properties": {"disks": [{"nics": [{"public": {}}, {}]}, {}]}}`, `{"properties": {"disks": [{"size": true}, {}]}}`,
+			`{"disk":[{"nic":[{"public":[{}]},{"public":[]}]},{"nic":[]}],"plan":[]}`, `{"disk":[{"nic":[{"public":[{}]},{"public":[]}],"size":true},{"nic":[]}],"plan":[]}`, "disks: Only the first is priced.", ""},
+		{`{"properties": {"disks": [null, null]}}`, `{"properties": {"disks": [true, {"id": true}]}}`,
+			`{"disk":[{},{"nic":[]}],"plan":[]}`, `{"disk":[true,{"nic":[]}],"plan":[]}`, "", ""},
+		{`{"properties": {}}`, `{"properties": {"disks": true}}`, `{"plan":[]}`, `{"disk":true,"plan":[]}`, "disks: body.properties.disks is not known until the apply. Only the first is priced.", ""},
+		{`{"automatic": true}`, `{}`, `{"disk":[],"plan":[]}`, `{"disk":[],"plan":[]}`, "", "An automatic one has another price."},
+	} {
+		var side [2]any
+		for i, text := range []string{`{"body": ` + c.body + `}`, `{"body": ` + c.unknown + `}`} {
+			decoder := json.NewDecoder(strings.NewReader(text))
+			decoder.UseNumber()
+			if err := decoder.Decode(&side[i]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		a := Azure{later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}}
+		object := Object{value: side[0], unknown: side[1]}
+		of := types["microsoft.network/a"]
+		out, untold := a.translate(object, of)
+		value, _ := json.Marshal(out.value)
+		later, _ := json.Marshal(out.unknown)
+		if string(value) != c.value || string(later) != c.later || untold != c.untold {
+			t.Errorf("%s with %s waiting:\n%s\n%s\n%q, want\n%s\n%s\n%q", c.body, c.unknown, value, later, untold, c.value, c.later, c.untold)
+		}
+		var parts []string
+		found, _ := of.parts(bodyOf(object))
+		for _, part := range found {
+			parts = append(parts, part.Name+": "+part.Reason)
+		}
+		if strings.Join(parts, "; ") != c.parts {
+			t.Errorf("%s with %s waiting: the parts not read are %q, want %q", c.body, c.unknown, parts, c.parts)
+		}
+		if at := a.Property("disk[0].kind"); strings.Contains(c.body, "sku") && at != "body.properties.disks[0].sku.name" {
+			t.Errorf("the kind of the first disk is at %q", at)
 		}
 	}
 }

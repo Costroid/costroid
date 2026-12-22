@@ -23,16 +23,53 @@ import (
 
 // azapiSetting and azapiType are what these tests read of plan.AzapiTypes.
 type azapiSetting struct {
-	From   string `yaml:"from"`
-	Parent bool   `yaml:"parent"`
-	To     string `yaml:"to"`
-	On     string `yaml:"on"`
+	From   string                  `yaml:"from"`
+	Parent bool                    `yaml:"parent"`
+	On     string                  `yaml:"on"`
+	Items  map[string]azapiSetting `yaml:"items"`
 }
 
 type azapiType struct {
-	As       string                  `yaml:"as"`
+	As    string `yaml:"as"`
+	Kinds []struct {
+		As string `yaml:"as"`
+		// When is stated, not stated or a list of texts, by the property.
+		When map[string]any `yaml:"when"`
+	} `yaml:"kinds"`
 	Settings map[string]azapiSetting `yaml:"settings"`
 	Ignores  map[string]string       `yaml:"ignores"`
+}
+
+// makes answers the azurerm types that make the same thing.
+func (of azapiType) makes() []string {
+	if of.As != "" {
+		return []string{of.As}
+	}
+	var out []string
+	for _, kind := range of.Kinds {
+		if kind.As != "" && !slices.Contains(out, kind.As) {
+			out = append(out, kind.As)
+		}
+	}
+	return out
+}
+
+// placed says the settings state the attribute at path, which may be one of
+// an instance of a block, or the block.
+func placed(settings map[string]azapiSetting, path string) bool {
+	if _, ok := settings[path]; ok {
+		return true
+	}
+	for name, setting := range settings {
+		if strings.HasPrefix(name, path+"[") {
+			return true
+		}
+		inner, within := strings.CutPrefix(path, name+"[")
+		if _, inner, _ = strings.Cut(inner, "]."); within && placed(setting.Items, inner) {
+			return true
+		}
+	}
+	return false
 }
 
 func azapiTypes(t *testing.T) map[string]azapiType {
@@ -103,24 +140,25 @@ func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
 	}
 	makes := map[string]string{}
 	for name, of := range azapiTypes(t) {
-		if other, twice := makes[of.As]; twice {
-			t.Errorf("%s and %s are both %s", name, other, of.As)
-		}
-		makes[of.As] = name
-		_, priced := set.Lookup(azurerm, of.As)
-		if _, free := set.Free(azurerm, of.As); !priced && !free {
-			t.Errorf("%s is %s, which nothing prices or lists as free", name, of.As)
-		}
-		for path := range reads[of.As] {
-			_, placed := of.Settings[path]
-			if reason := of.Ignores[path]; placed == (reason != "") {
-				t.Errorf("%s: a price reads %s of %s: give its property of the body, or the reason there is none", name, path, of.As)
+		unread := maps.Clone(of.Ignores)
+		for _, as := range of.makes() {
+			if other, twice := makes[as]; twice {
+				t.Errorf("%s and %s are both %s", name, other, as)
+			}
+			makes[as] = name
+			_, priced := set.Lookup(azurerm, as)
+			if _, free := set.Free(azurerm, as); !priced && !free {
+				t.Errorf("%s is %s, which nothing prices or lists as free", name, as)
+			}
+			for path := range reads[as] {
+				if placed(of.Settings, path) == (of.Ignores[path] != "") {
+					t.Errorf("%s: a price reads %s of %s: give its property of the body, or the reason there is none", name, path, as)
+				}
+				delete(unread, path)
 			}
 		}
-		for path := range of.Ignores {
-			if !reads[of.As][path] {
-				t.Errorf("%s: says why %s has no property, and no price reads it", name, path)
-			}
+		for path := range unread {
+			t.Errorf("%s: says why %s has no property, and no price reads it", name, path)
 		}
 	}
 }
@@ -189,7 +227,7 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 				mu.Unlock()
 			}
 			if a, b := costsOf(before), costsOf(after); a != b || (before.Free != "") != (after.Free != "") {
-				t.Errorf("%s: %s as azurerm:\n%s\nas azapi:\n%s%s", dir, address, a, b, after.Unsupported)
+				t.Errorf("%s: %s as azurerm:\n%s\nas azapi:\n%s%s%v", dir, address, a, b, after.Unsupported, after.LeftOut)
 			}
 		}
 	})
@@ -201,8 +239,10 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, of := range types {
-		if _, priced := set.Lookup(azurerm, of.As); priced && compared[of.As] == 0 {
-			t.Errorf("no golden plan holds a %s to compare %s with", of.As, name)
+		for _, as := range of.makes() {
+			if _, priced := set.Lookup(azurerm, as); priced && compared[as] == 0 {
+				t.Errorf("no golden plan holds a %s to compare %s with", as, name)
+			}
 		}
 	}
 }
@@ -228,14 +268,18 @@ func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 		t.Error("the guide's example is no resource of az-azapi-typical")
 	}
 	listed := map[string]string{}
-	for _, row := range regexp.MustCompile("(?m)^\\| `(Microsoft\\.[^`]+)` \\| `(azurerm_[a-z0-9_]+)` \\|$").FindAllStringSubmatch(string(text), -1) {
+	for _, row := range regexp.MustCompile("(?m)^\\| `(Microsoft\\.[^`]+)` \\| (`azurerm_[a-z0-9_]+`(?:(?:, | or )`azurerm_[a-z0-9_]+`)*) \\|$").FindAllStringSubmatch(string(text), -1) {
 		listed[row[1]] = row[2]
 	}
 	priced := map[string]string{}
 	others := 0
 	for name, of := range azapiTypes(t) {
-		if _, ok := set.Lookup(azurerm, of.As); ok {
-			priced[name] = of.As
+		as := of.makes()
+		if _, ok := set.Lookup(azurerm, as[0]); ok {
+			priced[name] = "`" + strings.Join(as, "` or `") + "`"
+			if last := len(as) - 1; last > 1 {
+				priced[name] = "`" + strings.Join(as[:last], "`, `") + "` or `" + as[last] + "`"
+			}
 		} else {
 			others++
 		}
@@ -267,7 +311,9 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 	t.Helper()
 	names := map[string]string{}
 	for name, of := range types {
-		names[of.As] = name
+		for _, as := range of.makes() {
+			names[as] = name
+		}
 	}
 	var doc map[string]any
 	if err := json.Unmarshal(data, &doc); err != nil {
@@ -299,7 +345,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 		at := indexed.ReplaceAllString(regexp.MustCompile(`\["[^"]*"\]`).ReplaceAllString(change["address"].(string), ""), "")
 		config := configs[at]
 		given := object(config["expressions"])
-		of.write(name, object(change["change"]), given)
+		of.write(name, kind, object(change["change"]), given)
 		if config == nil || written[at] {
 			continue
 		}
@@ -320,7 +366,7 @@ func asAzapi(t *testing.T, data []byte, types map[string]azapiType) ([]byte, map
 }
 
 // write turns a change of the azurerm type into one of azapi's.
-func (of azapiType) write(name string, change, given map[string]any) {
+func (of azapiType) write(name, as string, change, given map[string]any) {
 	for _, side := range []string{"before", "after"} {
 		if change[side] == nil {
 			continue
@@ -332,63 +378,8 @@ func (of azapiType) write(name string, change, given map[string]any) {
 		body, bodyLater := map[string]any{}, map[string]any{}
 		out := map[string]any{"type": name + "@2024-05-01", "id": values["id"], "name": values["name"], "location": values["location"], "body": body}
 		later := map[string]any{"body": bodyLater, "id": unknown["id"], "location": unknown["location"], "name": unknown["name"]}
-		for _, attribute := range slices.Sorted(maps.Keys(of.Settings)) {
-			setting := of.Settings[attribute]
-			top, inner, nested := strings.Cut(attribute, "[")
-			_, configured := given[top]
-			switch {
-			case setting.Parent:
-			case nested:
-				_, inner, _ = strings.Cut(inner, "].")
-				blocks, laters := list(values[top]), list(unknown[top])
-				if !strings.Contains(setting.From, "[].") {
-					if len(blocks) > 0 && blocks[0][inner] != nil {
-						place(body, setting.From, blocks[0][inner])
-					}
-					continue
-				}
-				at, property, _ := strings.Cut(setting.From, "[].")
-				items, itemsLater := make([]any, len(blocks)), make([]any, len(blocks))
-				for i, block := range blocks {
-					item, itemLater := map[string]any{}, map[string]any{}
-					if block[inner] != nil && block[inner] != "" {
-						place(item, property, block[inner])
-					}
-					// Azure answers one no configuration gives it.
-					if i < len(laters) && laters[i][inner] == true && len(refsIn(object(itemAt(given[top], i))[inner])) > 0 {
-						place(itemLater, property, true)
-					}
-					items[i], itemsLater[i] = item, itemLater
-				}
-				place(body, at, items)
-				place(bodyLater, at, itemsLater)
-			case unknown[top] == true:
-				if configured {
-					place(bodyLater, setting.From, true)
-				}
-			case setting.On != "":
-				if values[top] == true {
-					place(body, setting.From, setting.On)
-				}
-			case values[top] != nil && values[top] != "":
-				value := values[top]
-				if setting.From == "sku.name" && of.As == "azurerm_storage_account" {
-					version := ""
-					if values["provisioned_billing_model_version"] == "V2" {
-						version = "V2"
-					}
-					tier, _ := values["account_tier"].(string)
-					replication, _ := values["account_replication_type"].(string)
-					if tier == "" || replication == "" {
-						// Half a name is one that waits for the apply.
-						place(bodyLater, setting.From, true)
-						continue
-					}
-					value = tier + version + "_" + replication
-				}
-				place(body, setting.From, value)
-			}
-		}
+		writeSettings(as, of.Settings, values, unknown, given, body, bodyLater)
+		of.choose(as, body)
 		if of.As == "azurerm_log_analytics_solution" {
 			if solution, ok := values["solution_name"].(string); ok {
 				place(body, "plan.product", "OMSGallery/"+solution)
@@ -400,6 +391,146 @@ func (of azapiType) write(name string, change, given map[string]any) {
 		}
 	}
 	change["before_sensitive"], change["after_sensitive"] = false, false
+}
+
+// writeSettings states the attributes of a resource, or of an instance of a
+// block, in the properties of an object of the body.
+func writeSettings(as string, settings map[string]azapiSetting, values, unknown, given, body, bodyLater map[string]any) {
+	for _, attribute := range slices.Sorted(maps.Keys(settings)) {
+		setting := settings[attribute]
+		top, inner, nested := strings.Cut(attribute, "[")
+		_, configured := given[top]
+		switch {
+		case setting.Parent:
+		case setting.Items != nil && unknown[top] == true:
+			place(bodyLater, setting.From, configured)
+		case setting.Items != nil:
+			writeBlock(as, setting, list(values[top]), list(unknown[top]), given[top], body, bodyLater)
+		case nested:
+			_, inner, _ = strings.Cut(inner, "].")
+			blocks, laters := list(values[top]), list(unknown[top])
+			if !strings.Contains(setting.From, "[].") {
+				if len(blocks) > 0 && blocks[0][inner] != nil {
+					place(body, setting.From, blocks[0][inner])
+				}
+				continue
+			}
+			at, property, _ := strings.Cut(setting.From, "[].")
+			items, itemsLater := make([]any, len(blocks)), make([]any, len(blocks))
+			for i, block := range blocks {
+				item, itemLater := map[string]any{}, map[string]any{}
+				if block[inner] != nil && block[inner] != "" {
+					place(item, property, block[inner])
+				}
+				// Azure answers one no configuration gives it.
+				if i < len(laters) && laters[i][inner] == true && len(refsIn(object(itemAt(given[top], i))[inner])) > 0 {
+					place(itemLater, property, true)
+				}
+				items[i], itemsLater[i] = item, itemLater
+			}
+			place(body, at, items)
+			place(bodyLater, at, itemsLater)
+		case unknown[top] == true:
+			if configured {
+				place(bodyLater, setting.From, true)
+			}
+		case setting.On != "":
+			if values[top] == true {
+				place(body, setting.From, setting.On)
+			}
+		case values[top] != nil && values[top] != "":
+			value := values[top]
+			if setting.From == "sku.name" && as == "azurerm_storage_account" {
+				version := ""
+				if values["provisioned_billing_model_version"] == "V2" {
+					version = "V2"
+				}
+				tier, _ := values["account_tier"].(string)
+				replication, _ := values["account_replication_type"].(string)
+				if tier == "" || replication == "" {
+					// Half a name is one that waits for the apply.
+					place(bodyLater, setting.From, true)
+					continue
+				}
+				value = tier + version + "_" + replication
+			}
+			place(body, setting.From, value)
+		}
+	}
+}
+
+// lists are the properties whose value is a list of what a block states, and
+// not one object.
+var lists = []string{"dataDisks", "ipConfigurations", "networkInterfaceConfigurations", "profiles"}
+
+// writeBlock states the instances of a block. A value inside one that waits
+// for the apply is in the body when the configuration refers to it.
+func writeBlock(as string, setting azapiSetting, blocks, laters []map[string]any, given any, body, bodyLater map[string]any) {
+	items, itemsLater := make([]any, len(blocks)), make([]any, len(blocks))
+	for i, block := range blocks {
+		item, itemLater := map[string]any{}, map[string]any{}
+		unknown := map[string]any{}
+		if i < len(laters) {
+			unknown = laters[i]
+		}
+		of := object(itemAt(given, i))
+		gives := map[string]any{}
+		for name := range of {
+			if unknown[name] != true || len(refsIn(of[name])) > 0 {
+				gives[name] = of[name]
+			}
+		}
+		writeSettings(as, setting.Items, block, unknown, gives, item, itemLater)
+		items[i], itemsLater[i] = item, itemLater
+	}
+	path := strings.Split(setting.From, ".")
+	switch {
+	case slices.Contains(lists, path[len(path)-1]):
+		place(body, setting.From, items)
+		place(bodyLater, setting.From, itemsLater)
+	case len(blocks) > 0:
+		place(body, setting.From, items[0])
+		place(bodyLater, setting.From, itemsLater[0])
+	}
+}
+
+// choose states in the body what makes it the azurerm type, by the kind that
+// needs the least of it.
+func (of azapiType) choose(as string, body map[string]any) {
+	var least map[string]any
+	for _, kind := range of.Kinds {
+		if kind.As != as {
+			continue
+		}
+		needs := map[string]any{}
+		fits := true
+		for path, says := range kind.When {
+			value := stated(body, path)
+			switch words, isList := says.([]any); {
+			case says == "not stated":
+				fits = fits && value == nil
+			case isList && (value == nil || !slices.Contains(words, value)):
+				needs[path] = words[0]
+			case value == nil:
+				needs[path] = map[string]any{}
+			}
+		}
+		if fits && (least == nil || len(needs) < len(least)) {
+			least = needs
+		}
+	}
+	for path, value := range least {
+		place(body, path, value)
+	}
+}
+
+// stated is the property at path of a body, nil when it is not there.
+func stated(body map[string]any, path string) any {
+	names := strings.Split(path, ".")
+	for _, name := range names[:len(names)-1] {
+		body = object(body[name])
+	}
+	return body[names[len(names)-1]]
 }
 
 // expressions writes the configuration's expressions as azapi's: what the

@@ -17,8 +17,8 @@ azapi_resource.no_sku
 azapi_resource.properties_later
   unsupported: body.properties is not known until the apply, and the price depends on it
 azapi_resource.size_later
-  unsupported: disk: disk_size_gb is not known until apply, and the mapping gives no default
-  left out disk: disk_size_gb is not known until apply, and the mapping gives no default
+  unsupported: disk: body.properties.diskSizeGB is not known until apply, and the mapping gives no default
+  left out disk: body.properties.diskSizeGB is not known until apply, and the mapping gives no default
 azapi_resource.sku_later
   unsupported: body.sku.name is not known until the apply, and the price depends on it
 azapi_resource.template
