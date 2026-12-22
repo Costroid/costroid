@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 0, after 2.873
+azurerm_data_factory.main
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on monitoring and changes: Azure also charges a little for reading, changing and monitoring what the factory holds, by the 50,000 operations, and for a pipeline it counts as inactive. They are not priced.
+azurerm_data_factory_integration_runtime_azure.later
+  after copies: 10 Hours x 0.2873 USD = 2.873 USD, 9d6f5dbf-90a1-46bc-85b7-e9c3f92bae35/DZH318Z0BQPM/0005/Cloud Data Movement/Consumption/0 in westeurope, defaulted_attribute: virtual_network_enabled defaulted to false: a runtime is outside a managed virtual network unless the plan says so, copy_diu_hours is 10, from the usage file's azurerm_data_factory_integration_runtime_azure.later
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: compute_type is not known until apply, and the mapping gives no default
+azurerm_data_factory_integration_runtime_azure_ssis.size
+  unsupported: nodes: node_size is not known until apply, and the mapping gives no default
+  left out nodes: node_size is not known until apply, and the mapping gives no default
+azurerm_data_factory_integration_runtime_self_hosted.elsewhere
+  unsupported: activity runs: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default; copies: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default; pipeline activities: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default; external activities: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default
+  left out activity runs: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default
+  left out copies: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default
+  left out pipeline activities: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default
+  left out external activities: the plan does not tell the azurerm_data_factory that data_factory_id refers to, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

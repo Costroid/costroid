@@ -622,6 +622,7 @@ groups:
       retrieved: 2026-12-22
       for: an account is charged for the time its runbooks run, not for what they read, which modules they load or when they start
       quote: "You create Automation accounts with a Basic SKU, where the first 500 job run time minutes are free per subscription. You pay only for minutes or hours that exceed the 500 free included units."
+    part_of: azurerm_automation_account
     types:
       - azurerm_automation_certificate
       - azurerm_automation_connection
@@ -630,16 +631,77 @@ groups:
       - azurerm_automation_connection_service_principal
       - azurerm_automation_connection_type
       - azurerm_automation_credential
+      - azurerm_automation_hybrid_runbook_worker
+      - azurerm_automation_hybrid_runbook_worker_group
       - azurerm_automation_job_schedule
       - azurerm_automation_module
       - azurerm_automation_powershell72_module
       - azurerm_automation_python3_package
+      - azurerm_automation_runbook
+      - azurerm_automation_runtime_environment
+      - azurerm_automation_runtime_environment_package
       - azurerm_automation_schedule
+      - azurerm_automation_source_control
       - azurerm_automation_variable_bool
       - azurerm_automation_variable_datetime
       - azurerm_automation_variable_int
       - azurerm_automation_variable_object
       - azurerm_automation_variable_string
+      - azurerm_automation_watcher
+      - azurerm_automation_webhook
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md
+      retrieved: 2026-12-22
+      for: a factory is charged for what its pipelines run, not for the pipelines, datasets, connections and triggers it holds
+      quote: "ADF is billed on a consumption-based plan, which means you only pay for what you use."
+    part_of: azurerm_data_factory
+    types:
+      - azurerm_data_factory_credential_service_principal
+      - azurerm_data_factory_credential_user_managed_identity
+      - azurerm_data_factory_custom_dataset
+      - azurerm_data_factory_customer_managed_key
+      - azurerm_data_factory_data_flow
+      - azurerm_data_factory_dataset_azure_blob
+      - azurerm_data_factory_dataset_azure_sql_table
+      - azurerm_data_factory_dataset_binary
+      - azurerm_data_factory_dataset_cosmosdb_sqlapi
+      - azurerm_data_factory_dataset_delimited_text
+      - azurerm_data_factory_dataset_http
+      - azurerm_data_factory_dataset_json
+      - azurerm_data_factory_dataset_mysql
+      - azurerm_data_factory_dataset_parquet
+      - azurerm_data_factory_dataset_postgresql
+      - azurerm_data_factory_dataset_snowflake
+      - azurerm_data_factory_dataset_sql_server_table
+      - azurerm_data_factory_flowlet_data_flow
+      - azurerm_data_factory_linked_custom_service
+      - azurerm_data_factory_linked_service_azure_blob_storage
+      - azurerm_data_factory_linked_service_azure_databricks
+      - azurerm_data_factory_linked_service_azure_file_storage
+      - azurerm_data_factory_linked_service_azure_function
+      - azurerm_data_factory_linked_service_azure_search
+      - azurerm_data_factory_linked_service_azure_sql_database
+      - azurerm_data_factory_linked_service_azure_table_storage
+      - azurerm_data_factory_linked_service_cosmosdb
+      - azurerm_data_factory_linked_service_cosmosdb_mongoapi
+      - azurerm_data_factory_linked_service_data_lake_storage_gen2
+      - azurerm_data_factory_linked_service_key_vault
+      - azurerm_data_factory_linked_service_kusto
+      - azurerm_data_factory_linked_service_mysql
+      - azurerm_data_factory_linked_service_odata
+      - azurerm_data_factory_linked_service_odbc
+      - azurerm_data_factory_linked_service_postgresql
+      - azurerm_data_factory_linked_service_sftp
+      - azurerm_data_factory_linked_service_snowflake
+      - azurerm_data_factory_linked_service_sql_managed_instance
+      - azurerm_data_factory_linked_service_sql_server
+      - azurerm_data_factory_linked_service_synapse
+      - azurerm_data_factory_linked_service_web
+      - azurerm_data_factory_pipeline
+      - azurerm_data_factory_trigger_blob_event
+      - azurerm_data_factory_trigger_custom_event
+      - azurerm_data_factory_trigger_schedule
+      - azurerm_data_factory_trigger_tumbling_window
   - source:
       url: https://azure.microsoft.com/en-us/pricing/details/expressroute/
       retrieved: 2026-12-22

@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 1636.755993
+azurerm_data_factory.main
+  after activity runs: 42 1000 Units x 1.1437 USD = 48.0354 USD, 04f2be54-5cfe-4ad7-97f3-0badfc1dc247/DZH318Z0BQPM/0005/Cloud Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 42000, from the usage file's azurerm_data_factory.main
+  after copies: 380 Hours x 0.2873 USD = 109.174 USD, 9d6f5dbf-90a1-46bc-85b7-e9c3f92bae35/DZH318Z0BQPM/0005/Cloud Data Movement/Consumption/0 in westeurope, assumed_usage: copy_diu_hours is 380, from the usage file's azurerm_data_factory.main
+  after pipeline activities: 12 Hours x 0.00571 USD = 0.06852 USD, 59d063a4-87cd-40da-a237-0cd24bbb451d/DZH318Z0BQPM/0005/Cloud Pipeline Activity/Consumption/0 in westeurope, assumed_usage: pipeline_activity_hours is 12, from the usage file's azurerm_data_factory.main
+  after external activities: 60 Hours x 0.000287 USD = 0.01722 USD, 1eb459cb-8b5f-4520-be16-0c52ac6d05ba/DZH318Z0BQPM/0005/Cloud External Pipeline Activity/Consumption/0 in westeurope, assumed_usage: external_activity_hours is 60, from the usage file's azurerm_data_factory.main
+  after data flows: 160 Hours x 0.3491 USD = 55.856 USD, dd4ff10a-ea34-4f14-bea8-ef8db939fe26/DZH318Z0C1BN/0003/vCore/Consumption/0 in westeurope, assumed_usage: data_flow_vcore_hours is 160, from the usage file's azurerm_data_factory.main
+  note on monitoring and changes: Azure also charges a little for reading, changing and monitoring what the factory holds, by the 50,000 operations, and for a pipeline it counts as inactive. They are not priced.
+azurerm_data_factory_dataset_http.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md azurerm_data_factory
+azurerm_data_factory_integration_runtime_azure.compute
+  after data flows: 48 Hours x 0.2539 USD = 12.1872 USD, dfc601c2-3ad1-401f-b304-250259eeda7c/DZH318Z0C191/0013/vCore/Consumption/0 in westeurope, assumed_usage: data_flow_vcore_hours is 48, from the usage file's azurerm_data_factory_integration_runtime_azure.compute
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+azurerm_data_factory_integration_runtime_azure.idle
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+azurerm_data_factory_integration_runtime_azure.private
+  after activity runs: 9 1000 Units x 1.1439 USD = 10.2951 USD, 13fbf2cd-1d5c-56f2-9c5c-46572b6462b1/DZH318Z0BQPM/002Q/Azure Managed VNET Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 9000, from the usage file's azurerm_data_factory_integration_runtime_azure.private
+  after copies: 90 Hours x 0.2879 USD = 25.911 USD, 7b7021e4-5e1f-5c42-8f98-69164c2edf47/DZH318Z0BQPM/002Q/Azure Managed VNET Data Movement/Consumption/0 in westeurope, assumed_usage: copy_diu_hours is 90, from the usage file's azurerm_data_factory_integration_runtime_azure.private
+  after pipeline activities: 7 Hours x 1.1441 USD = 8.0087 USD, 2c979320-912f-58f2-a723-9d3e19226894/DZH318Z0BQPM/002Q/Azure Managed VNET Pipeline Activity/Consumption/0 in westeurope, assumed_usage: pipeline_activity_hours is 7, from the usage file's azurerm_data_factory_integration_runtime_azure.private
+  after external activities: 21 Hours x 1.1443 USD = 24.0303 USD, c9574fd5-0bf7-55b8-838c-9277511ae7bf/DZH318Z0BQPM/002Q/Azure Managed VNET External Pipeline Activity/Consumption/0 in westeurope, assumed_usage: external_activity_hours is 21, from the usage file's azurerm_data_factory_integration_runtime_azure.private
+  after data flows: 320 Hours x 0.4457 USD = 142.624 USD, 7f517153-cffb-43b6-a6b5-93bc78c525ff/DZH318Z0C12B/0013/vCore/Consumption/0 in westeurope, assumed_usage: data_flow_vcore_hours is 320, from the usage file's azurerm_data_factory_integration_runtime_azure.private
+azurerm_data_factory_integration_runtime_azure.resolved
+  after copies: 25 Hours x 0.2873 USD = 7.1825 USD, 9d6f5dbf-90a1-46bc-85b7-e9c3f92bae35/DZH318Z0BQPM/0005/Cloud Data Movement/Consumption/0 in westeurope, assumed_usage: copy_diu_hours is 25, from the usage file's azurerm_data_factory_integration_runtime_azure.resolved
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on region: Azure picks the region of each run, near the data it writes. The estimate takes the factory's.
+azurerm_data_factory_integration_runtime_azure_ssis.licensed
+  after nodes: 744 Hours x 1.3119 USD = 976.0536 USD, 1b277758-e7f0-4694-885f-78e8f4e50114/DZH318Z0BXWL/000X/E8 v3 AHB/Consumption/0 in westeurope, assumed_usage: running_hours is 744, from the usage file's azurerm_data_factory_integration_runtime_azure_ssis.licensed
+  left out catalog database: Azure creates the catalog's database, SSISDB, on the SQL server when the runtime first starts. It is charged as any other database of its pricing tier and is not priced here.
+azurerm_data_factory_integration_runtime_azure_ssis.packages
+  after nodes: 200 Hours x 1.0313 USD = 206.26 USD, 74c9a6a6-ad0b-4d81-ab40-0717c03edeb4/DZH318Z0BXWN/0019/D4 v3 License Included/Consumption/0 in westeurope, assumed_usage: running_hours is 100, from the usage file's azurerm_data_factory_integration_runtime_azure_ssis.packages
+azurerm_data_factory_integration_runtime_azure_ssis.quiet
+  no fixed monthly charge
+  left out nodes: running_hours is not set in the usage file, so the quantity is not known; the price is USD 0.7127 per unit Hours
+azurerm_data_factory_integration_runtime_self_hosted.office
+  after activity runs: 3.5 1000 Units x 1.7123 USD = 5.99305 USD, 9534e7b1-702c-4588-96bc-e3153f80722d/DZH318Z0BQPM/0004/Self Hosted Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 3500, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office
+  after copies: 44 Hours x 0.1147 USD = 5.0468 USD, 997a4c50-5127-44e1-928c-c047eebea827/DZH318Z0BQPM/0004/Self Hosted Data Movement/Consumption/0 in westeurope, assumed_usage: copy_hours is 44, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office
+  after pipeline activities: 5 Hours x 0.00231 USD = 0.01155 USD, b68a76e2-fd61-44a2-87c4-46cde3b9deb9/DZH318Z0BQPM/0004/Self Hosted Pipeline Activity/Consumption/0 in westeurope, assumed_usage: pipeline_activity_hours is 5, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office
+  after external activities: 9 Hours x 0.000117 USD = 0.001053 USD, 1b849aa0-5d71-4290-8c42-c7d49bbc7e95/DZH318Z0BQPM/0004/Self Hosted External Pipeline Activity/Consumption/0 in westeurope, assumed_usage: external_activity_hours is 9, from the usage file's azurerm_data_factory_integration_runtime_self_hosted.office
+azurerm_data_factory_integration_runtime_self_hosted.spare
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.7123 per unit 1000 Units
+  left out copies: copy_hours is not set in the usage file, so the quantity is not known; the price is USD 0.1147 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00231 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000117 per unit Hours
+azurerm_data_factory_linked_service_web.source
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md azurerm_data_factory
+azurerm_data_factory_pipeline.load
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md azurerm_data_factory
+azurerm_data_factory_trigger_schedule.nightly
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md azurerm_data_factory
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

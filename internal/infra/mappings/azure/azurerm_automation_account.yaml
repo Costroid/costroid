@@ -1,0 +1,61 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_automation_account
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Automation%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Process Automation"; skuName "Basic"; meterName "Basic Runtime", by 1 Minute in tiers that start at 0 and at 500, and "Watcher", by 1 Hour in tiers that start at 0 and at 744'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/automation/overview.md
+    retrieved: 2026-12-22
+    for: an account is charged for the minutes its jobs run and the hours its watchers run, past the free ones
+    quote: "Billing for jobs is based on the number of job run time minutes used in the month, while for watchers, it's based on the number of hours used in a month. [...] You create Automation accounts with a Basic SKU, where the first 500 job run time minutes are free per subscription. You pay only for minutes or hours that exceed the 500 free included units."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  job_minutes_past_free:
+    kind: number
+    unit: minutes
+    description: The minutes a month the account's runbooks run, past the 500 its subscription has free.
+  watcher_hours_past_free:
+    kind: number
+    unit: hours
+    description: The hours a month the account's watchers run, past the 744 Azure's price list states at no charge.
+let:
+  basic: 'attr("sku_name") == "Basic"'
+not_priced:
+  - name: free tier
+    note: true
+    when: 'known("sku_name") && !basic'
+    reason: Microsoft charges nothing for an account of the Free tier.
+components:
+  - name: jobs
+    service: Automation
+    class: ondemand
+    category: Integration
+    unit: Minutes
+    when: 'basic'
+    where:
+      productName: '"Process Automation"'
+      skuName: '"Basic"'
+      meterName: '"Basic Runtime"'
+    tier_minimum: "500"
+    quantity: usage("job_minutes_past_free")
+  - name: watchers
+    service: Automation
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: 'basic'
+    where:
+      productName: '"Process Automation"'
+      skuName: '"Basic"'
+      meterName: '"Watcher"'
+    tier_minimum: "744"
+    quantity: usage("watcher_hours_past_free")

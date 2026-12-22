@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 4.6995
+azurerm_automation_account.free
+  note on free tier: Microsoft charges nothing for an account of the Free tier.
+azurerm_automation_account.main
+  after jobs: 1800 Minutes x 0.00229 USD = 4.122 USD, 95eca2c1-9519-4c55-baa1-9a0e0b201e25/DZH318Z0BQV1/000J/Basic Runtime/Consumption/500 in westeurope, assumed_usage: job_minutes_past_free is 1800, from the usage file's azurerm_automation_account.main
+  after watchers: 250 Hours x 0.00231 USD = 0.5775 USD, 0fb93388-dbb5-46ec-ba5f-bde2b8da0891/DZH318Z0BQV1/000J/Watcher/Consumption/744 in westeurope, assumed_usage: watcher_hours_past_free is 250, from the usage file's azurerm_automation_account.main
+azurerm_automation_hybrid_runbook_worker_group.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/automation/overview.md azurerm_automation_account
+azurerm_automation_runbook.nightly
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/automation/overview.md azurerm_automation_account
+azurerm_automation_watcher.folder
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/automation/overview.md azurerm_automation_account
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

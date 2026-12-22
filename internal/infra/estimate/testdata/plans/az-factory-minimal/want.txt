@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_data_factory.main
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on monitoring and changes: Azure also charges a little for reading, changing and monitoring what the factory holds, by the 50,000 operations, and for a pipeline it counts as inactive. They are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

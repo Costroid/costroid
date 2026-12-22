@@ -323,6 +323,7 @@ func together(kind string) bool {
 		"azurerm_api_management",
 		"azurerm_container_app",
 		"azurerm_cosmosdb_",
+		"azurerm_data_factory",
 		"azurerm_eventhub",
 		"azurerm_firewall",
 		"azurerm_key_vault",

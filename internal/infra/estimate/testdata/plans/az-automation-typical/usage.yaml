@@ -1,0 +1,5 @@
+version: 1
+resources:
+  azurerm_automation_account.main:
+    job_minutes_past_free: 1800
+    watcher_hours_past_free: 250

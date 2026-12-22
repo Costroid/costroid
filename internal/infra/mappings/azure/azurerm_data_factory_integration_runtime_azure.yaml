@@ -1,0 +1,111 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_factory_integration_runtime_azure
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Data%20Factory%20v2%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Data Factory v2"; skuName "Cloud", "Azure Managed VNET"; meterName "<skuName> Orchestration Activity Run", "<skuName> Data Movement", "<skuName> Pipeline Activity", "<skuName> External Pipeline Activity"; productName "Azure Data Factory v2 Data Flow - General Purpose", "- Compute Optimized", "- Memory Optimized"; meterName "vCore"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/plan-manage-costs.md
+    retrieved: 2026-12-22
+    for: a factory is charged for what its pipelines run, by these meters
+    quote: "ADF is billed on a consumption-based plan, which means you only pay for what you use. [...] Orchestration Activity Runs - You're charged for it based on the number of activity runs orchestrate. [...] Data Integration Unit (DIU) Hours - For copy activities run on Azure Integration Runtime, you're charged based on number of DIU used and execution duration. [...] vCore Hours - for data flow execution and debugging [...] Pipeline Activity execution [...] External Pipeline Activity execution"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/concepts-integration-runtime.md
+    retrieved: 2026-12-22
+    for: a runtime runs in its own region, and one that resolves it in the factory's when nothing else is known
+    quote: "The IR location defines the location of its back-end compute [...] if the sink data store's region isn't detectable, the IR in the instance's region is used instead."
+location: 'attr("location").lowerAscii() == "autoresolve" ? ref_attr("data_factory_id", "azurerm_data_factory", "location").lowerAscii().replace(" ", "") : attr("location").lowerAscii().replace(" ", "")'
+by_use: true
+usage:
+  activity_runs:
+    kind: number
+    unit: runs
+    description: The activity runs of the pipelines that use this runtime, in a month.
+  copy_diu_hours:
+    kind: number
+    unit: DIU-hours
+    description: The hours a month that copy activities run on this runtime, times the data integration units each uses.
+  pipeline_activity_hours:
+    kind: number
+    unit: hours
+    description: The hours a month that pipeline activities such as Lookup and Get Metadata run on this runtime.
+  external_activity_hours:
+    kind: number
+    unit: hours
+    description: The hours a month that activities of other services, such as a Databricks notebook, run on this runtime.
+  data_flow_vcore_hours:
+    kind: number
+    unit: vCore-hours
+    description: The vCore-hours a month of the clusters that run data flows on this runtime.
+tables:
+  compute:
+    description: The name Azure's price list gives each compute type.
+    values:
+      ComputeOptimized: Compute Optimized
+      General: General Purpose
+      MemoryOptimized: Memory Optimized
+let:
+  sku: 'attr("virtual_network_enabled", false, "a runtime is outside a managed virtual network unless the plan says so") ? "Azure Managed VNET" : "Cloud"'
+not_priced:
+  - name: region
+    note: true
+    when: 'known("location") && attr("location").lowerAscii() == "autoresolve"'
+    reason: Azure picks the region of each run, near the data it writes. The estimate takes the factory's.
+components:
+  - name: activity runs
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: 1000 Units
+    where:
+      productName: '"Azure Data Factory v2"'
+      skuName: 'sku'
+      meterName: 'sku + " Orchestration Activity Run"'
+    times: "0.001"
+    quantity: usage("activity_runs")
+  - name: copies
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Azure Data Factory v2"'
+      skuName: 'sku'
+      meterName: 'sku + " Data Movement"'
+    quantity: usage("copy_diu_hours")
+  - name: pipeline activities
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Azure Data Factory v2"'
+      skuName: 'sku'
+      meterName: 'sku + " Pipeline Activity"'
+    quantity: usage("pipeline_activity_hours")
+  - name: external activities
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Azure Data Factory v2"'
+      skuName: 'sku'
+      meterName: 'sku + " External Pipeline Activity"'
+    quantity: usage("external_activity_hours")
+  - name: data flows
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Azure Data Factory v2 Data Flow - " + table("compute")[attr("compute_type")]'
+      skuName: '"vCore"'
+      meterName: '"vCore"'
+    quantity: usage("data_flow_vcore_hours")

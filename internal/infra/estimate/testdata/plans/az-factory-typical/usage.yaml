@@ -1,0 +1,27 @@
+version: 1
+resources:
+  azurerm_data_factory.main:
+    activity_runs: 42000
+    copy_diu_hours: 380
+    pipeline_activity_hours: 12
+    external_activity_hours: 60
+    data_flow_vcore_hours: 160
+  azurerm_data_factory_integration_runtime_azure.resolved:
+    copy_diu_hours: 25
+  azurerm_data_factory_integration_runtime_azure.private:
+    activity_runs: 9000
+    copy_diu_hours: 90
+    pipeline_activity_hours: 7
+    external_activity_hours: 21
+    data_flow_vcore_hours: 320
+  azurerm_data_factory_integration_runtime_azure.compute:
+    data_flow_vcore_hours: 48
+  azurerm_data_factory_integration_runtime_self_hosted.office:
+    activity_runs: 3500
+    copy_hours: 44
+    pipeline_activity_hours: 5
+    external_activity_hours: 9
+  azurerm_data_factory_integration_runtime_azure_ssis.packages:
+    running_hours: 100
+  azurerm_data_factory_integration_runtime_azure_ssis.licensed:
+    running_hours: 744

@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_factory_integration_runtime_azure_ssis
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Data%20Factory%20v2%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "SSIS Standard D-series v3 VM"; skuName "D4 v3"; meterName "D4 v3 License Included", "D4 v3 AHB", by 1 Hour, and the same of the Enterprise edition and of each series'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/concepts-integration-runtime.md
+    retrieved: 2026-12-22
+    for: a runtime is charged for the VMs of its nodes
+    quote: "The Azure-SSIS IR is a fully managed cluster of Azure VMs dedicated to run your SSIS packages. [...] You can manage the cost of running"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/manage-azure-ssis-integration-runtime.md
+    retrieved: 2026-12-22
+    for: a stopped runtime is not charged
+    quote: "This command releases all of its nodes and stops billing."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/data-factory/configure-azure-ssis-integration-runtime-performance.md
+    retrieved: 2026-12-22
+    for: what the two licence types mean
+    quote: "BasePrice lets you bring your existing SQL Server license with Software Assurance to earn cost savings from Azure Hybrid Benefit (AHB) option"
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours a month the runtime is started, a whole number. All its nodes run for as long. 744 is a month of 31 days.
+let:
+  size: 'attr("node_size").replace("Standard_", "").replace("_", " ")'
+not_priced:
+  - name: catalog database
+    when: 'attr("catalog_info", []).size() > 0'
+    reason: Azure creates the catalog's database, SSISDB, on the SQL server when the runtime first starts. It is charged as any other database of its pricing tier and is not priced here.
+components:
+  - name: nodes
+    service: Azure Data Factory v2
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"SSIS " + attr("edition") + " " + size.substring(0, 1) + "-series " + size.substring(size.indexOf(" ") + 1) + " VM"'
+      skuName: 'size'
+      meterName: 'size + (attr("license_type") == "BasePrice" ? " AHB" : " License Included")'
+    quantity: attr("number_of_nodes") * usage("running_hours")

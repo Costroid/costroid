@@ -1,0 +1,9 @@
+version: 1
+resources:
+  azurerm_data_factory_integration_runtime_azure_ssis.size:
+    running_hours: 100
+  azurerm_data_factory_integration_runtime_azure.later:
+    copy_diu_hours: 10
+    data_flow_vcore_hours: 16
+  azurerm_data_factory_integration_runtime_self_hosted.elsewhere:
+    copy_hours: 10
