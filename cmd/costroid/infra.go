@@ -532,9 +532,9 @@ func readUsage(name string, set *mapping.Set) (*usagefile.File, error) {
 }
 
 // sayLeftOut names, on stderr, each resource no price matched and each
-// part left out of the figure, with the reason. It counts the free
-// resources by type, and says on one line what the use of a resource with no
-// fixed charge adds.
+// part left out of the figure, with the reason. Resources that share a part
+// and a reason share a line. It counts the free resources by type, and says on
+// one line what the use of a resource with no fixed charge adds.
 func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 	if free, types := noCharge(r, false); free > 0 {
 		cli.Say(stderr, "costroid: %s free by the provider's own pages: %s\n", count(free, "resource is", "resources are"), types)
@@ -542,40 +542,170 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 	if parts, types := noCharge(r, true); parts > 0 {
 		cli.Say(stderr, "costroid: %s billed as part of another: %s\n", count(parts, "resource is", "resources are"), types)
 	}
+	var said sharedLines
 	for _, resource := range r.Sorted() {
 		if resource.Unsupported != "" {
-			cli.Say(stderr, "costroid: %s is not priced: %s\n", resource.Address, resource.Unsupported)
+			said.add(notPriced, "", resource.Unsupported, resource.Address, "")
 			continue
 		}
 		if parts := resource.PricedAfterOnly(); len(parts) > 0 {
-			cli.Say(stderr, "costroid: %s, %s: priced after the change and not before it, so what the change adds is not known, and an increase leaves it out\n", resource.Address, strings.Join(parts, ", "))
+			said.add(pricedAfterOnly, strings.Join(parts, ", "), "", resource.Address, "")
 		}
 		if resource.ByUse {
-			cli.Say(stderr, "costroid: %s has no fixed monthly charge, and its use adds what the usage file states: %s\n", resource.Address, strings.Join(usageAdds(resource), ", "))
+			said.add(byUse, "", strings.Join(usageAdds(resource), ", "), resource.Address, "")
 		}
 		for _, left := range resource.LeftOut {
-			if resource.ByUse && left.Missing != nil {
-				continue
+			switch {
+			case resource.ByUse && left.Missing != nil:
+			case left.Elsewhere:
+				said.add(pricedElsewhere, left.Component, left.Reason, resource.Address, left.On)
+			case left.Note:
+				said.add(noteOnPart, left.Component, left.Reason, resource.Address, "")
+			case len(left.Parts) > 1:
+				said.add(partsLeftOut, left.Component, left.Reason, resource.Address, "")
+			default:
+				said.add(partLeftOut, left.Component, left.Reason, resource.Address, "")
 			}
-			if left.Elsewhere && left.On != "" {
-				cli.Say(stderr, "costroid: %s, %s, is priced on %s: %s\n", resource.Address, left.Component, left.On, left.Reason)
-				continue
-			}
-			if left.Elsewhere {
-				cli.Say(stderr, "costroid: %s, %s, is priced on another resource: %s\n", resource.Address, left.Component, left.Reason)
-				continue
-			}
-			if left.Note {
-				cli.Say(stderr, "costroid: %s, note on %s: %s\n", resource.Address, left.Component, left.Reason)
-				continue
-			}
-			are := "is"
-			if len(left.Parts) > 1 {
-				are = "are"
-			}
-			cli.Say(stderr, "costroid: %s, %s, %s left out: %s\n", resource.Address, left.Component, are, left.Reason)
 		}
 	}
+	for _, line := range said {
+		line.say(stderr)
+	}
+}
+
+// leftKind is what a line on stderr says of a resource or of its part.
+type leftKind int
+
+const (
+	notPriced leftKind = iota
+	pricedAfterOnly
+	byUse
+	pricedElsewhere
+	noteOnPart
+	partLeftOut
+	partsLeftOut
+)
+
+// sharedLine is one line on stderr, and the resources it holds for.
+type sharedLine struct {
+	kind         leftKind
+	part, reason string
+	addresses    []string
+	// on are the resources that price a part priced elsewhere.
+	on []string
+}
+
+type sharedLines []*sharedLine
+
+// add puts a resource on the line that says the same of others, or on a line
+// of its own. Two resources priced on different ones share a line only as
+// instances of one block, so that a line never mixes up which prices which.
+func (l *sharedLines) add(kind leftKind, part, reason, address, on string) {
+	n := slices.IndexFunc(*l, func(line *sharedLine) bool {
+		return line.kind == kind && line.part == part && line.reason == reason &&
+			(on == "" && len(line.on) == 0 || len(line.on) > 0 && ofBlock(line.on[0]) == ofBlock(on) && ofBlock(line.addresses[0]) == ofBlock(address))
+	})
+	if n < 0 {
+		*l = append(*l, &sharedLine{kind: kind, part: part, reason: reason})
+		n = len(*l) - 1
+	}
+	line := (*l)[n]
+	line.addresses = append(line.addresses, address)
+	if on != "" && !slices.Contains(line.on, on) {
+		line.on = append(line.on, on)
+	}
+}
+
+// say prints the line. One resource, or the instances of one block, stand at
+// its start. Resources of several blocks are counted there and named at its
+// end, after the reason.
+func (l *sharedLine) say(stderr io.Writer) {
+	if names := namesOfBlocks(l.addresses); len(names) == 1 {
+		l.sayOfOne(stderr, names[0])
+	} else {
+		l.sayOfSeveral(stderr, count(len(l.addresses), "resource", "resources"), andList(names))
+	}
+}
+
+func (l *sharedLine) sayOfOne(stderr io.Writer, name string) {
+	switch l.kind {
+	case notPriced:
+		cli.Say(stderr, "costroid: %s is not priced: %s\n", name, l.reason)
+	case pricedAfterOnly:
+		cli.Say(stderr, "costroid: %s, %s: priced after the change and not before it, so what the change adds is not known, and an increase leaves it out\n", name, l.part)
+	case byUse:
+		cli.Say(stderr, "costroid: %s has no fixed monthly charge, and its use adds what the usage file states: %s\n", name, l.reason)
+	case pricedElsewhere:
+		cli.Say(stderr, "costroid: %s, %s, is priced on %s: %s\n", name, l.part, l.pricedOn(), l.reason)
+	case noteOnPart:
+		cli.Say(stderr, "costroid: %s, note on %s: %s\n", name, l.part, l.reason)
+	case partLeftOut:
+		cli.Say(stderr, "costroid: %s, %s, is left out: %s\n", name, l.part, l.reason)
+	case partsLeftOut:
+		cli.Say(stderr, "costroid: %s, %s, are left out: %s\n", name, l.part, l.reason)
+	}
+}
+
+func (l *sharedLine) sayOfSeveral(stderr io.Writer, resources, names string) {
+	reason := strings.TrimSuffix(l.reason, ".")
+	switch l.kind {
+	case notPriced:
+		cli.Say(stderr, "costroid: %s are not priced: %s. The resources are %s\n", resources, reason, names)
+	case pricedAfterOnly:
+		cli.Say(stderr, "costroid: %s of %s: priced after the change and not before it, so what the change adds is not known, and an increase leaves it out. The resources are %s\n", l.part, resources, names)
+	case byUse:
+		cli.Say(stderr, "costroid: %s have no fixed monthly charge, and their use adds what the usage file states: %s. The resources are %s\n", resources, reason, names)
+	case pricedElsewhere:
+		cli.Say(stderr, "costroid: %s of %s, priced on %s: %s. The resources are %s\n", l.part, resources, l.pricedOn(), reason, names)
+	case noteOnPart:
+		cli.Say(stderr, "costroid: note on %s of %s: %s. The resources are %s\n", l.part, resources, reason, names)
+	case partLeftOut, partsLeftOut:
+		cli.Say(stderr, "costroid: %s of %s, left out: %s. The resources are %s\n", l.part, resources, reason, names)
+	}
+}
+
+// pricedOn names the resources that price the part, when the mapping and the
+// plan tell them.
+func (l *sharedLine) pricedOn() string {
+	if len(l.on) == 0 {
+		return "another resource"
+	}
+	return andList(namesOfBlocks(l.on))
+}
+
+// ofBlock is the name all the instances of a block share, as
+// aws_nat_gateway.main[*]. A usage file names them all the same way.
+func ofBlock(address string) string {
+	return instances.ReplaceAllString(address, "[*]")
+}
+
+// namesOfBlocks names resources, the instances of one block together with
+// their number: aws_nat_gateway.main[*] (2).
+func namesOfBlocks(addresses []string) []string {
+	number := map[string]int{}
+	for _, address := range addresses {
+		number[ofBlock(address)]++
+	}
+	var names []string
+	for _, address := range addresses {
+		switch block := ofBlock(address); number[block] {
+		case 0:
+		case 1:
+			names = append(names, address)
+		default:
+			names = append(names, fmt.Sprintf("%s (%d)", block, number[block]))
+			number[block] = 0
+		}
+	}
+	return names
+}
+
+// andList joins names as a sentence does: a, b and c.
+func andList(names []string) string {
+	if len(names) < 2 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 // usageAdds are the parts a resource's use adds, each with its usage key and
@@ -650,6 +780,40 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		}
 		fmt.Fprintf(stdout, "%s %s left out, and no figure here holds %s cost: stderr names %s.\n", strings.Join(counts, " and "), verb, their, each)
 	}
+	sayQualities(stdout, r)
+}
+
+// qualityWords says what each word of the table's last column means, in the
+// order the table's reader meets them, the surest first.
+var qualityWords = []struct {
+	quality mapping.Quality
+	means   string
+}{
+	{mapping.Complete, "the plan states every value"},
+	{mapping.AssumedUsage, "a quantity comes from the usage file or from a stated assumption"},
+	{mapping.DefaultedAttribute, "the plan does not know a value until apply, so a stated default stands in"},
+}
+
+// sayQualities prints, under the figure, what the words in the table's last
+// column mean, those the table holds and no other. A table where each figure
+// is complete needs no key.
+func sayQualities(stdout io.Writer, r *estimate.Result) {
+	var held []mapping.Quality
+	for _, resource := range r.Resources {
+		for _, part := range resource.After {
+			held = append(held, part.Quality)
+		}
+	}
+	if !slices.ContainsFunc(held, func(q mapping.Quality) bool { return q != mapping.Complete }) {
+		return
+	}
+	var words []string
+	for _, word := range qualityWords {
+		if slices.Contains(held, word.quality) {
+			words = append(words, fmt.Sprintf("%s: %s", word.quality, word.means))
+		}
+	}
+	fmt.Fprintf(stdout, "QUALITY %s.\n", strings.Join(words, "; "))
 }
 
 func countLeftOut(r *estimate.Result) (unmatched, left int) {

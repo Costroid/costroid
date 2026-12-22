@@ -173,7 +173,7 @@ var instances = regexp.MustCompile(`\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\]`)
 // block that ask for the same keys.
 func (w usageWriter) blocks(keys []estimate.ResourceKeys, p *plan.Plan) []usagefile.Block {
 	byBlock := map[string][]estimate.ResourceKeys{}
-	name := func(address string) string { return instances.ReplaceAllString(address, "[*]") }
+	name := ofBlock
 	for _, r := range keys {
 		byBlock[name(r.Address)] = append(byBlock[name(r.Address)], r)
 	}

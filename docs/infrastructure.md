@@ -82,12 +82,13 @@ aws_nat_gateway.main  other data transfer                                       
 
 USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
+QUALITY complete: the plan states every value; defaulted_attribute: the plan does not know a value until apply, so a stated default stands in.
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json --prices prices writes a usage file with a line for each.
 ```
 
-Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and the month has its own hours: 744 in December. The last column says what the figure rests on. `complete` means that the plan states every value. `defaulted_attribute` means that Terraform does not know a value until apply, here the Availability Zone, so a stated default took its place. `assumed_usage` means that you or a stated assumption gave a quantity. [Quality](#quality) has the full meaning.
+Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and the month has its own hours: 744 in December. The last column says what the figure rests on, and the line under the table explains the words it holds. Here the value that Terraform does not know until apply is the Availability Zone. A third word, `assumed_usage`, means that you or a stated assumption gave a quantity. [Quality](#quality) has the full meaning.
 
-`left out` is a charge that depends on use, which no plan states. Standard error names each with its unit price and the key that adds it:
+`left out` is a charge that depends on use, which no plan states. Standard error names each with its unit price and the key that adds it, on one line for all the resources it holds for:
 
 ```text
 costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GB
@@ -614,10 +615,10 @@ Some of these types have a setting that turns a charge on, such as the `log_conf
 
 Some types are free until a setting asks for a charge, and are priced from then on. An `aws_ssm_parameter` is free in the standard tier and priced in the advanced one, an `aws_lambda_event_source_mapping` is free until it has a `provisioned_poller_config`, and an `aws_ecr_registry_scanning_configuration` until its `scan_type` is `ENHANCED`. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-Other resources cost nothing until they are used. A Cloud Storage bucket has no monthly fee: you pay for what it stores and the operations on it. When the usage file states neither, the table shows a fixed monthly charge of zero marked `by use`, and one line names each part its use adds, with the usage key that states it and the unit price:
+Other resources cost nothing until they are used. A Cloud Storage bucket has no monthly fee: you pay for what it stores and the operations on it. When the usage file states neither, the table shows a fixed monthly charge of zero marked `by use`, and one line names each part its use adds, with the usage key that states it and the unit price. Resources that say the same, as two buckets in one region do, share the line, and so do the parts left out for the same reason. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 ```text
-costroid: google_storage_bucket.a has no fixed monthly charge, and its use adds what the usage file states: storage (storage_gb, USD 0.0386 per GiB-Months), class a operations (class_a_operations, USD 0.000013 per Units), class b operations (class_b_operations, USD 0.00000102 per Units)
+costroid: 2 resources have no fixed monthly charge, and their use adds what the usage file states: storage (storage_gb, USD 0.0386 per GiB-Months), class a operations (class_a_operations, USD 0.000013 per Units), class b operations (class_b_operations, USD 0.00000102 per Units). The resources are google_storage_bucket.a and google_storage_bucket.b
 ```
 
 ### AWS Spot prices

@@ -139,7 +139,7 @@ func TestAGooglePlanWithNoKeyIsNamedAndExitsZero(t *testing.T) {
 		t.Errorf("the note is %+v, %v", note, err)
 	}
 	for _, address := range []string{"google_compute_instance.app", "google_compute_instance.worker", "google_compute_region_instance_group_manager.web"} {
-		if line := "costroid: " + address + " is not priced: " + google.NeedsKey + "\n"; !strings.Contains(stderr, line) {
+		if line := " resources are not priced: " + google.NeedsKey + ". The resources are "; !strings.Contains(stderr, line) || !strings.Contains(stderr, " "+address) {
 			t.Errorf("stderr lacks %q:\n%s", line, stderr)
 		}
 	}
