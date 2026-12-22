@@ -324,8 +324,11 @@ func TestThePartsLeftOutForWantOfUsageAreListedWithTheirPrices(t *testing.T) {
 		t.Fatal(err)
 	}
 	place := docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan in the action", Language: "markdown"}
-	if shown := docstest.At(t, "../..", place)[0]; !strings.Contains(body, shown) {
-		t.Errorf("docs/infrastructure.md shows\n%s\nand the comment reads:\n%s", shown, readable(body))
+	blocks := docstest.At(t, "../..", place)
+	for _, shown := range []string{blocks[0], blocks[2]} {
+		if strings.Count(body, "\n"+shown+"\n") != 1 {
+			t.Errorf("docs/infrastructure.md shows\n%s\nand the comment reads:\n%s", shown, readable(body))
+		}
 	}
 	input.Amounts = AmountsOff
 	if body, err = Comment(input); err != nil {
@@ -353,8 +356,8 @@ func TestResourcesThatCostByUseAloneAreCountedOnOneLine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		line := "\n" + docstest.At(t, "../..", place)[1] + "\n"
-		if strings.Count(body, line) != 1 || strings.Contains(body, missingLead) || strings.Contains(body, "not available") {
+		blocks := docstest.At(t, "../..", place)
+		if strings.Count(body, "\n"+blocks[1]+"\n\n"+blocks[2]+"\n") != 1 || strings.Contains(body, missingLead) || strings.Contains(body, "not available") {
 			t.Errorf("amounts %v: the comment reads:\n%s", amounts, readable(body))
 		}
 	}
@@ -366,7 +369,8 @@ func TestResourcesThatCostByUseAloneAreCountedOnOneLine(t *testing.T) {
 // that priced nothing.
 func TestResourcesWithNoChargeAreSaidToBeKnown(t *testing.T) {
 	place := docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan in the action", Language: "markdown"}
-	line := docstest.At(t, "../..", place)[2]
+	blocks := docstest.At(t, "../..", place)
+	usageFile, line := blocks[2], blocks[3]
 	note := focusfile.LeftOut(estimateSource, nil, 0).WithoutCharge(12, 2)
 	input := withEstimate(t, realInput(t), twoCurrencies)
 	input.EstimateNote = &note
@@ -376,7 +380,7 @@ func TestResourcesWithNoChargeAreSaidToBeKnown(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if strings.Count(body, "\n"+line+"\n") != 1 || strings.Contains(body, missingLead) || strings.Contains(body, "not available") {
+		if strings.Count(body, "\n"+line+"\n") != 1 || strings.Contains(body, missingLead) || strings.Contains(body, usageFile) || strings.Contains(body, "not available") {
 			t.Errorf("amounts %v: the comment reads:\n%s", amounts, readable(body))
 		}
 	}

@@ -279,6 +279,9 @@ type infrastructureView struct {
 	// quantities, after MissingLead, and MissingMore says how many more the
 	// estimate's log names.
 	MissingLead, MissingMore string
+	// UsageFile names the command that writes the usage file, when a part
+	// waits for a value.
+	UsageFile string
 	// ByUse says how many resources cost only what their use adds.
 	ByUse string
 	// NoCharge says how many resources are free or billed as part of
@@ -438,6 +441,9 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown boo
 	if note.ByUse > 0 {
 		v.ByUse = fmt.Sprintf("%d %s no fixed monthly charge, and no figure here holds what %s use adds. The estimate's log names the usage-file keys that state it.",
 			note.ByUse, plural(note.ByUse, "resource has", "resources have"), plural(note.ByUse, "its", "their"))
+	}
+	if note.ByUse > 0 || len(note.Missing) > 0 {
+		v.UsageFile = "`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold."
 	}
 	v.NoCharge = note.NoCharge()
 	if len(note.Missing) == 0 {

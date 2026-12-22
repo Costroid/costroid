@@ -30,6 +30,9 @@ type Options struct {
 	// At is the moment the prices hold at, and its UTC month is the month
 	// priced.
 	At time.Time
+
+	// probe, when set, asks one resource which usage keys it reads.
+	probe *probe
 }
 
 // Result is a plan's resources, each priced or said not to be.
@@ -151,6 +154,9 @@ type Priced struct {
 	// zero when the bundle does not say.
 	Spot     bool
 	SpotRead time.Time
+
+	// sensitive says the plan marks a value the part reads as sensitive.
+	sensitive bool
 }
 
 // LeftOut is a part of a resource's cost left out of the total.
@@ -313,6 +319,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 		in.HasLocalZone = func(region string) bool { return hasLocalZone(o.Bundle, provider, region) }
 		in.SkuAttr = func(part mapping.Part, column string) (string, error) {
 			return skuAttr(o, provider, part, column)
+		}
+		if o.probe != nil && side.after {
+			in.Usage, in.Asked = o.probe.usage(in.Usage), o.probe.heard
 		}
 		parts, err := m.Evaluate(in)
 		if err != nil {
@@ -707,7 +716,7 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		Component: part.Component, Service: part.Service, Category: part.Category, Region: location,
 		SkuID: row.SkuId, SkuPriceID: row.SkuPriceId, Unit: row.PricingUnit, Provider: row.ServiceProviderName,
 		UnitPrice: unitPrice, Quantity: part.Quantity, Cost: cost,
-		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row),
+		Quality: part.Quality, Reasons: part.Reasons, Spot: spot(provider, row), sensitive: part.Sensitive,
 	}
 	if priced.Spot {
 		priced.SpotRead, _, _ = readOf(o.Bundle.Manifest, provider)

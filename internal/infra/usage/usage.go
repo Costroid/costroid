@@ -48,6 +48,20 @@ type entry struct {
 	stars  int
 	prefix string
 	values map[string]Value
+	// empty holds the keys the entry names with no value, which state
+	// nothing.
+	empty map[string]bool
+}
+
+// applies says whether the entry is of the resource.
+func (e entry) applies(address, resourceType string) bool {
+	switch e.kind {
+	case exact:
+		return e.key == address
+	case wildcard:
+		return e.pattern.MatchString(address)
+	}
+	return e.key == resourceType
 }
 
 const (
@@ -68,7 +82,8 @@ type document struct {
 
 // Parse reads a usage file. A key that is neither an address, an address
 // with *, nor a resource type is refused, and so is a value that is neither a
-// number from 0 nor a text.
+// number from 0 nor a text. A key with no value is one no one filled in yet:
+// it states nothing.
 func Parse(data []byte) (*File, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the usage file is over %d bytes", MaxBytes)
@@ -84,7 +99,7 @@ func Parse(data []byte) (*File, error) {
 	}
 	f := &File{}
 	for key, values := range doc.Resources {
-		e := entry{key: key, values: map[string]Value{}}
+		e := entry{key: key, values: map[string]Value{}, empty: map[string]bool{}}
 		switch {
 		case strings.Contains(key, "*"):
 			e.kind, e.stars = wildcard, strings.Count(key, "*")
@@ -104,6 +119,10 @@ func Parse(data []byte) (*File, error) {
 		for name, node := range values {
 			if !valueKey.MatchString(name) {
 				return nil, fmt.Errorf("the usage file's %s: %q is not a usage key: write lower-case letters, digits and _", key, name)
+			}
+			if node.Kind == yaml.ScalarNode && node.ShortTag() == "!!null" {
+				e.empty[name] = true
+				continue
 			}
 			value, err := read(node)
 			if err != nil {
@@ -149,20 +168,18 @@ func (f *File) Lookup(address, resourceType, key string) (Value, bool) {
 		return Value{}, false
 	}
 	for _, e := range f.entries {
-		var applies bool
-		switch e.kind {
-		case exact:
-			applies = e.key == address
-		case wildcard:
-			applies = e.pattern.MatchString(address)
-		case typeDefault:
-			applies = e.key == resourceType
-		}
-		if value, ok := e.values[key]; applies && ok {
+		if value, ok := e.values[key]; ok && e.applies(address, resourceType) {
 			return value, true
 		}
 	}
 	return Value{}, false
+}
+
+// names are the keys the entry names, with a value or without one.
+func (e entry) names() []string {
+	names := slices.AppendSeq(slices.Collect(maps.Keys(e.values)), maps.Keys(e.empty))
+	slices.Sort(names)
+	return names
 }
 
 // Check refuses a key the mappings do not read: declared, given a resource
@@ -172,7 +189,7 @@ func (f *File) Lookup(address, resourceType, key string) (Value, bool) {
 func (f *File) Check(declared func(resourceType, key string) (known, mapped bool), someMapping func(key string) bool) error {
 	for _, e := range f.entries {
 		resourceType, _, _ := strings.Cut(strings.TrimPrefix(e.key, "data."), ".")
-		for _, name := range slices.Sorted(maps.Keys(e.values)) {
+		for _, name := range e.names() {
 			known, mapped := declared(resourceType, name)
 			switch {
 			case mapped && !known:
