@@ -687,6 +687,8 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Network/publicIPAddresses` | `azurerm_public_ip` |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | `azurerm_virtual_network_peering` |
 | `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
+| `Microsoft.OperationalInsights/workspaces/dataExports` | `azurerm_log_analytics_data_export_rule` |
+| `Microsoft.OperationalInsights/workspaces/tables` | `azurerm_log_analytics_workspace_table` |
 | `Microsoft.Storage/storageAccounts` | `azurerm_storage_account` |
 
 More than 110 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.

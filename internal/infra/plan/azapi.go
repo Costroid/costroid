@@ -103,6 +103,8 @@ type azapiSetting struct {
 	Words []string `yaml:"words"`
 	// On is the text that turns on what the attribute says with true.
 	On string `yaml:"on"`
+	// Unset is the number that says the same as to leave the property out.
+	Unset json.Number `yaml:"unset"`
 	// Default is what Azure takes when the body does not state the property,
 	// and Needs says that no price is told without it.
 	Default any  `yaml:"default"`
@@ -457,6 +459,10 @@ func (a *Azure) mark(name string, v Value) {
 
 // read turns the property's value into the attribute's.
 func (s azapiSetting) read(v *Value) error {
+	if n, isNumber := v.Raw.(json.Number); isNumber && s.Unset != "" && n == s.Unset {
+		*v = Value{State: Null}
+		return nil
+	}
 	text, isText := v.Raw.(string)
 	if v.State != Known || !isText {
 		return nil

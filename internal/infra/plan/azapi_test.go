@@ -66,6 +66,8 @@ func TestABodyReadsAsTheAttributesOfAzurerm(t *testing.T) {
 			`{"location":"westeurope","name":"a","scale_units":2,"sku":"Basic"}`, ""},
 		{"a text for a yes", "Microsoft.RecoveryServices/vaults@2024-04-01", `{"properties": {"redundancySettings": {"crossRegionRestore": "Enabled"}}}`, "{}", "azurerm_recovery_services_vault",
 			`{"cross_region_restore_enabled":true,"location":"westeurope","name":"a"}`, ""},
+		{"a number that states nothing", "Microsoft.OperationalInsights/workspaces/tables@2025-07-01", `{"properties": {"retentionInDays": -1, "totalRetentionInDays": 365}}`, "{}", "azurerm_log_analytics_workspace_table",
+			`{"location":"westeurope","name":"a","total_retention_in_days":365}`, ""},
 		{"a block", "Microsoft.EventHub/namespaces/eventhubs@2024-01-01", `{"properties": {"captureDescription": {"enabled": true}}}`, "{}", "azurerm_eventhub",
 			`{"capture_description":[{"enabled":true}],"location":"westeurope","name":"a"}`, ""},
 	} {
