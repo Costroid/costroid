@@ -299,3 +299,107 @@ groups:
       - aws_lambda_permission
       - aws_lambda_resource_policy
       - aws_lambda_runtime_management_config
+  - source:
+      url: https://aws.amazon.com/ecs/pricing/
+      retrieved: 2026-12-20
+      for: a cluster is free, and Container Insights on it is not; its tasks are priced on the service that runs them
+      quote: "There is no additional charge for Amazon ECS orchestration."
+    unless: ["setting[0].value=enabled", "setting[0].value=enhanced"]
+    types:
+      - aws_ecs_cluster
+  - source:
+      url: https://aws.amazon.com/ecs/pricing/
+      retrieved: 2026-12-20
+      for: a task definition and a cluster's choice of capacity are free; the tasks are priced on the service that runs them
+      quote: "There is no additional charge for Amazon ECS orchestration."
+    types:
+      - aws_ecs_cluster_capacity_providers
+      - aws_ecs_task_definition
+  - source:
+      url: https://aws.amazon.com/kms/pricing/
+      retrieved: 2026-12-20
+      for: a key is charged for the month and for its requests, not for its names, its policy or its grants
+      quote: "Each AWS KMS key that you create in AWS KMS costs"
+    part_of: aws_kms_key
+    types:
+      - aws_kms_alias
+      - aws_kms_grant
+      - aws_kms_key_policy
+  - source:
+      url: https://aws.amazon.com/secrets-manager/pricing/
+      retrieved: 2026-12-21
+      for: a secret is charged for the month and for its calls, not for its versions, its policy or its rotation; the function that rotates it is priced as a function
+      quote: "You are not charged for creating new versions."
+    part_of: aws_secretsmanager_secret
+    types:
+      - aws_secretsmanager_secret_policy
+      - aws_secretsmanager_secret_rotation
+      - aws_secretsmanager_secret_version
+  - source:
+      url: https://aws.amazon.com/sqs/pricing/
+      retrieved: 2026-12-21
+      for: a queue is charged for its requests, not for its policies
+      quote: "you pay only for what you use and there is no minimum fee"
+    part_of: aws_sqs_queue
+    types:
+      - aws_sqs_queue_policy
+      - aws_sqs_queue_redrive_allow_policy
+      - aws_sqs_queue_redrive_policy
+  - source:
+      url: https://aws.amazon.com/sns/pricing/
+      retrieved: 2026-12-21
+      for: a topic is charged for its requests and what it delivers, which its usage states; a filter on the message body is charged by the data it reads
+      quote: "Every publish, publish batch, topic owner operation, and subscription owner operation counts as a request."
+    part_of: aws_sns_topic
+    unless: [filter_policy_scope=MessageBody]
+    types:
+      - aws_sns_topic_subscription
+  - source:
+      url: https://aws.amazon.com/sns/pricing/
+      retrieved: 2026-12-21
+      for: a topic is charged for its requests and what it delivers, not for its policy
+      quote: "Every publish, publish batch, topic owner operation, and subscription owner operation counts as a request."
+    part_of: aws_sns_topic
+    types:
+      - aws_sns_topic_policy
+  - source:
+      url: https://aws.amazon.com/route53/pricing/
+      retrieved: 2026-12-21
+      for: a zone holds its records without a charge for each, and one that holds more states them in its usage
+      quote: "A hosted zone includes up to 10,000 records."
+    part_of: aws_route53_zone
+    types:
+      - aws_route53_record
+      - aws_route53_records_exclusive
+  - source:
+      url: https://aws.amazon.com/route53/pricing/
+      retrieved: 2026-12-21
+      for: a private zone answers the networks it is associated with for free
+      quote: "Queries on private hosted zones are provided at no additional cost to Route 53 customers."
+    part_of: aws_route53_zone
+    types:
+      - aws_route53_vpc_association_authorization
+      - aws_route53_zone_association
+  - source:
+      url: https://aws.amazon.com/ecr/pricing/
+      retrieved: 2026-12-21
+      for: a repository is charged for what it stores, not for its policies
+      quote: "You pay only for the amount of data you store in your public or private repositories"
+    part_of: aws_ecr_repository
+    types:
+      - aws_ecr_lifecycle_policy
+      - aws_ecr_repository_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/20261218175304/aws-other/index.csv
+      retrieved: 2026-12-21
+      for: the product families of CloudFront's price list and the groups of its fees, none of which is a policy, an origin's access or a viewer's key
+      quote: "Data Transfer [...] Fee [...] CF-Invalidations [...] CF-SSL-Cert-Custom [...] CF-StaticIP-IPv4 [...] RealTime [...] Request"
+    part_of: aws_cloudfront_distribution
+    types:
+      - aws_cloudfront_cache_policy
+      - aws_cloudfront_key_group
+      - aws_cloudfront_origin_access_control
+      - aws_cloudfront_origin_access_identity
+      - aws_cloudfront_origin_request_policy
+      - aws_cloudfront_public_key
+      - aws_cloudfront_response_headers_policy

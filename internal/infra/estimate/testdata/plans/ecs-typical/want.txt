@@ -35,15 +35,15 @@ aws_ecs_service.worker
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the service's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_ecs_task_definition.agent
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_ecs_task_definition.api
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_ecs_task_definition.batch
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_ecs_task_definition.reports
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_ecs_task_definition.worker
-  unsupported: no mapping prices aws_ecs_task_definition of hashicorp/aws yet
+  free: https://aws.amazon.com/ecs/pricing/
 aws_eks_fargate_profile.jobs
   after pod vcpu: 372 Hours x 0.051 USD = 18.972 USD, EKSSKU0310.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpu_hours is 372, from the usage file's aws_eks_fargate_profile.jobs
   after pod memory: 744.5 Hours x 0.0061 USD = 4.54145 USD, EKSSKU0311.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_memory_gb_hours is 744.5, from the usage file's aws_eks_fargate_profile.jobs
