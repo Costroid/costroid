@@ -4310,6 +4310,42 @@
         "type": "string"
       }
     },
+    "aws_sfn_state_machine": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "creation_date": "string",
+        "definition": "string",
+        "description": "string",
+        "encryption_configuration": "list",
+        "encryption_configuration[].kms_data_key_reuse_period_seconds": "number",
+        "encryption_configuration[].kms_key_id": "string",
+        "encryption_configuration[].type": "string",
+        "id": "string",
+        "logging_configuration": "list",
+        "logging_configuration[].include_execution_data": "bool",
+        "logging_configuration[].level": "string",
+        "logging_configuration[].log_destination": "string",
+        "name": "string",
+        "name_prefix": "string",
+        "publish": "bool",
+        "region": "string",
+        "revision_id": "string",
+        "role_arn": "string",
+        "state_machine_version_arn": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "tracing_configuration": "list",
+        "tracing_configuration[].enabled": "bool",
+        "type": "string",
+        "version_description": "string"
+      }
+    },
     "aws_sns_topic": {
       "schema_version": 0,
       "paths": {

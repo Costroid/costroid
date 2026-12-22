@@ -1,0 +1,93 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sfn_state_machine
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonStates/20261210175543/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the groups of the state transitions of a standard workflow, and of the requests and the duration of an express one with its tiers
+    sha256: 306990c553b04f8115bb7c1aa0de1e8e9d27ba70d8544ec21a45ed4162dfdebb
+  - url: https://aws.amazon.com/step-functions/pricing/
+    retrieved: 2026-12-22
+    for: a standard workflow is billed by its state transitions
+    quote: "You are charged based on the number of state transitions required to execute your application."
+  - url: https://aws.amazon.com/step-functions/pricing/
+    retrieved: 2026-12-22
+    for: an express workflow is billed by its requests and their duration
+    quote: "You are charged based on the number of requests for your workflow and its duration."
+  - url: https://aws.amazon.com/step-functions/pricing/
+    retrieved: 2026-12-22
+    for: the duration is counted in steps of 100 milliseconds and 64 MB
+    quote: "rounded up to the nearest 100ms, and the amount of memory used in the execution of your workflow, billed in 64-MB chunks."
+  - url: https://aws.amazon.com/step-functions/pricing/
+    retrieved: 2026-12-22
+    for: the free transitions are the account's, so they are said beside the price and not taken off
+    quote: "The Step Functions free tier includes 4,000 free state transitions per month."
+location: region()
+usage:
+  state_transitions:
+    kind: number
+    unit: transitions
+    description: The state transitions of a standard workflow in a month, over all of its runs. A retry counts as one more.
+  requests:
+    kind: number
+    unit: requests
+    description: The times an express workflow starts in a month.
+  average_duration_ms:
+    kind: number
+    unit: milliseconds
+    description: How long a run of an express workflow is billed for on average, in whole milliseconds. AWS rounds each run up to the next 100.
+  memory_mb:
+    kind: number
+    unit: MB
+    description: The memory a run of an express workflow is billed for on average, in whole MB. AWS rounds it up to the next 64.
+let:
+  express: 'configured("type") && attr("type") == "EXPRESS"'
+not_priced:
+  - name: free tier
+    note: true
+    when: '!express && usage_stated("state_transitions")'
+    reason: AWS gives each account 4,000 state transitions a month free, shared by all its state machines. The estimate states the list price and takes nothing off for it.
+  - name: traces
+    when: 'configured("tracing_configuration") && attr("tracing_configuration[0].enabled")'
+    reason: X-Ray bills the traces of the runs, which depend on the traffic.
+components:
+  - name: state transitions
+    service: AmazonStates
+    class: ondemand
+    category: Integration
+    unit: StateTransitions
+    when: '!express'
+    where:
+      Group: '"SFN-StateTransitions"'
+      Region Code: 'region()'
+    quantity: 'usage("state_transitions")'
+  - name: requests
+    service: AmazonStates
+    class: ondemand
+    category: Integration
+    unit: Requests
+    when: 'express'
+    where:
+      Group: '"SFN-ExpressWorkflows-Requests"'
+      Region Code: 'region()'
+    quantity: 'usage("requests")'
+  - name: duration
+    service: AmazonStates
+    class: ondemand
+    category: Integration
+    unit: GB-Seconds
+    when: 'express'
+    where:
+      Group: '"SFN-ExpressWorkflows-Duration"'
+      Region Code: 'region()'
+    tier_minimum: "0"
+    tiers:
+      - {from: "3600000", name: duration second tier}
+      - {from: "18000000", name: duration third tier}
+    quantity: '(usage("requests") * usage("average_duration_ms") * usage("memory_mb", 64) + 1023999) / 1024000'

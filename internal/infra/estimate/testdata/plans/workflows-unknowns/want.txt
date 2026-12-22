@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 0.15
+aws_sfn_state_machine.kind
+  unsupported: state transitions: type is not known until apply, and the mapping gives no default; requests: type is not known until apply, and the mapping gives no default; duration: type is not known until apply, and the mapping gives no default
+  left out state transitions: type is not known until apply, and the mapping gives no default
+  left out requests: type is not known until apply, and the mapping gives no default
+  left out duration: type is not known until apply, and the mapping gives no default
+  note on free tier: AWS gives each account 4,000 state transitions a month free, shared by all its state machines. The estimate states the list price and takes nothing off for it.
+aws_sfn_state_machine.traces
+  after state transitions: 5000 StateTransitions x 0.00003 USD = 0.15 USD, SFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: state_transitions is 5000, from the usage file's aws_sfn_state_machine.traces
+  note on free tier: AWS gives each account 4,000 state transitions a month free, shared by all its state machines. The estimate states the list price and takes nothing off for it.
+  left out traces: X-Ray bills the traces of the runs, which depend on the traffic.
+terraform_data.choice
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.definition
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

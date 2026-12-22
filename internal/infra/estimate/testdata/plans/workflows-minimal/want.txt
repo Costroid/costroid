@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_sfn_activity.review
+  free: https://aws.amazon.com/step-functions/pricing/ aws_sfn_state_machine
+aws_sfn_alias.live
+  free: https://aws.amazon.com/step-functions/pricing/ aws_sfn_state_machine
+aws_sfn_state_machine.orders
+  unsupported: state transitions: state_transitions is not set in the usage file, so the quantity is not known; the price is USD 0.00003 per unit StateTransitions
+  left out state transitions: state_transitions is not set in the usage file, so the quantity is not known; the price is USD 0.00003 per unit StateTransitions
+terraform_data.definition
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

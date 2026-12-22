@@ -1,0 +1,16 @@
+version: 1
+resources:
+  aws_sfn_state_machine.orders:
+    state_transitions: 2500000
+  aws_sfn_state_machine.traced:
+    state_transitions: 100
+  aws_sfn_state_machine.events:
+    requests: 1000000
+    average_duration_ms: 300
+  aws_sfn_state_machine.odd:
+    requests: 1
+    average_duration_ms: 100
+  aws_sfn_state_machine.busy:
+    requests: 90000000
+    average_duration_ms: 2000
+    memory_mb: 128
