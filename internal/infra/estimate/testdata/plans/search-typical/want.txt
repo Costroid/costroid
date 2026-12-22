@@ -1,0 +1,70 @@
+month 2026-12, 744 hours; before 0, after 12529.7875
+aws_elasticsearch_domain.archive
+  after data nodes: 1488 Hours x 0.18 USD = 267.84 USD, ESSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after cluster manager nodes: 2232 Hours x 0.04 USD = 89.28 USD, ESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after warm nodes: 1488 Hours x 0.31 USD = 461.28 USD, ESSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support data nodes: 1488 Hours x 0.198 USD = 294.624 USD, ESSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support managers: 2232 Hours x 0.044 USD = 98.208 USD, ESSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support warm nodes: 1488 Hours x 0.341 USD = 507.408 USD, ESSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.21 USD = 42 USD, ESSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 2000 IOPS-Months x 0.11 USD = 220 USD, ESSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after managed storage: 900 GB x 0.031 USD = 27.9 USD, ESSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: managed_storage_gb is 900, from the usage file's aws_elasticsearch_domain.archive
+aws_elasticsearch_domain.metrics
+  after data nodes: 2232 Hours x 0.18 USD = 401.76 USD, ESSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support: 8928 Hours x 0.011 USD = 98.208 USD, ESSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 513 GB-Months x 0.17 USD = 87.21 USD, ESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 1500 IOPS-Months x 0.013 USD = 19.5 USD, ESSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 30 MiBps-Months x 0.09 USD = 2.7 USD, ESSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearch_domain.local
+  after data nodes: 1488 Hours x 0.33 USD = 491.04 USD, ESSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearch_domain.logs
+  after data nodes: 2232 Hours x 0.21 USD = 468.72 USD, ESSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after cluster manager nodes: 2232 Hours x 0.16 USD = 357.12 USD, ESSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after warm nodes: 2976 Hours x 0.31 USD = 922.56 USD, ESSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after coordinator nodes: 1488 Hours x 0.36 USD = 535.68 USD, ESSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 600 GB-Months x 0.17 USD = 102 USD, ESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 3000 IOPS-Months x 0.013 USD = 39 USD, ESSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 150 MiBps-Months x 0.09 USD = 13.5 USD, ESSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after managed storage: 4000 GB x 0.031 USD = 124 USD, ESSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: managed_storage_gb is 4000, from the usage file's aws_opensearch_domain.logs
+aws_opensearch_domain.old
+  after data nodes: 1488 Hours x 0.21 USD = 312.48 USD, ESSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after cluster manager nodes: 2232 Hours x 0.04 USD = 89.28 USD, ESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after warm nodes: 1488 Hours x 0.31 USD = 461.28 USD, ESSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after coordinator nodes: 1488 Hours x 0.18 USD = 267.84 USD, ESSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support data nodes: 1488 Hours x 0.231 USD = 343.728 USD, ESSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support managers: 2232 Hours x 0.044 USD = 98.208 USD, ESSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support warm nodes: 1488 Hours x 0.341 USD = 507.408 USD, ESSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support coordinators: 1488 Hours x 0.198 USD = 294.624 USD, ESSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.19 USD = 38 USD, ESSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out managed storage: managed_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.031 per unit GB
+aws_opensearch_domain.older
+  after data nodes: 1488 Hours x 0.36 USD = 535.68 USD, ESSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after cluster manager nodes: 2232 Hours x 0.04 USD = 89.28 USD, ESSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended support: 14136 Hours x 0.011 USD = 155.496 USD, ESSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_config[0].node_options[0].node_config[0].enabled defaulted to false
+  after storage: 200 GB-Months x 0.09 USD = 18 USD, ESSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearch_domain.orders
+  after data nodes: 1488 Hours x 0.16 USD = 238.08 USD, ESSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.21 USD = 42 USD, ESSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 4000 IOPS-Months x 0.11 USD = 440 USD, ESSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_opensearch_domain.vectors
+  after data nodes: 1488 Hours x 0.27 USD = 401.76 USD, ESSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 8000 GB-Months x 0.17 USD = 1360 USD, ESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 iops: 2000 IOPS-Months x 0.013 USD = 26 USD, ESSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after gp3 throughput: 186 MiBps-Months x 0.09 USD = 16.74 USD, ESSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after managed storage: 650.5 GB x 0.031 USD = 20.1655 USD, ESSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: managed_storage_gb is 650.5, from the usage file's aws_opensearch_domain.vectors
+aws_opensearchserverless_collection.agents
+  unsupported: indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours; search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+  left out indexing compute: indexing_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit OCU-Hours
+  left out search compute: search_ocu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.36 per unit OCU-Hours
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+aws_opensearchserverless_collection.docs
+  after indexing compute: 372 OCU-Hours x 0.35 USD = 130.2 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: indexing_ocu_hours is 372, from the usage file's aws_opensearchserverless_collection.docs
+  after search compute: 400.5 OCU-Hours x 0.36 USD = 144.18 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: search_ocu_hours is 400.5, from the usage file's aws_opensearchserverless_collection.docs
+  after storage: 60 GB-Months x 0.033 USD = 1.98 USD, ESSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 60, from the usage file's aws_opensearchserverless_collection.docs
+  note on shared compute: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+aws_opensearchserverless_collection.guides
+  unsupported: storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.033 per unit GB-Months
+  note on shared compute: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+aws_osis_pipeline.logs
+  after compute: 2232 OCU-Hours x 0.37 USD = 825.84 USD, ESSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ocus is 3, from the usage file's aws_osis_pipeline.logs

@@ -1,0 +1,102 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_opensearchserverless_collection
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the compute of a collection and of its storage
+    sha256: e4a1ad561e000478839bd1e8676dddd0f5d565f8add14e2143895676f56e7eb1
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: the least the first classic collection of an account is billed for
+    quote: "You will be billed at least for a minimum of 2 OCUs"
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: half of that least is for indexing and half for search
+    quote: "1 OCU [0.5 x 2] indexing includes primary and standby"
+  - url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-scale-to-zero.html
+    retrieved: 2026-12-22
+    for: a NextGen collection, which has no least compute, is in a collection group
+    quote: "Scale to zero is only available for NextGen collections that are part of a collection group."
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: collections share their compute
+    quote: "All subsequent collections using the same encryption key can share those OCUs."
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: storage is billed by the gigabyte-month
+    quote: "Data stored on managed storage will be billed by gigabyte-months."
+usage:
+  indexing_ocu_hours:
+    kind: number
+    unit: OCU-Hours
+    description: The hours of OpenSearch compute units (OCUs) that indexing uses in a month. Collections with the same encryption key share them, so state them on one.
+  search_ocu_hours:
+    kind: number
+    unit: OCU-Hours
+    description: The hours of OCUs that search uses in a month, stated in the same way.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the collection holds on average in a month.
+let:
+  first: '!configured("collection_group_name") && rank_in_region() == 1'
+  shares: '!configured("collection_group_name") && rank_in_region() > 1'
+  least_hours: 'attr("standby_replicas", "ENABLED") == "DISABLED" ? month_hours() / 2 : month_hours()'
+location: region()
+not_priced:
+  - name: shared compute
+    note: true
+    when: 'shares'
+    reason: AWS bills the compute of collections with the same encryption key once. The least of it is priced on the plan's first collection in the Region.
+components:
+  - name: indexing compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    when: 'usage_stated("indexing_ocu_hours") || !first && !shares'
+    where:
+      operation: '"IndexingOCU"'
+    quantity: 'usage("indexing_ocu_hours")'
+  - name: least indexing compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    when: '!usage_stated("indexing_ocu_hours") && first'
+    where:
+      operation: '"IndexingOCU"'
+    quantity: 'usage("indexing_ocu_hours", least_hours, "AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour")'
+  - name: search compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    when: 'usage_stated("search_ocu_hours") || !first && !shares'
+    where:
+      operation: '"SearchOCU"'
+    quantity: 'usage("search_ocu_hours")'
+  - name: least search compute
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: OCU-Hours
+    when: '!usage_stated("search_ocu_hours") && first'
+    where:
+      operation: '"SearchOCU"'
+    quantity: 'usage("search_ocu_hours", least_hours, "AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour")'
+  - name: storage
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"StorageUsedInS3ByteHour"'
+    quantity: 'usage("storage_gb")'

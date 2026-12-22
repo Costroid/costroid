@@ -1,0 +1,286 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elasticsearch_domain
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonES/20261210175508/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types that pick the price of each node, of the storage of its volume by type, of managed storage and of Extended Support
+    sha256: e4a1ad561e000478839bd1e8676dddd0f5d565f8add14e2143895676f56e7eb1
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: cluster manager nodes cost what data nodes do
+    quote: "Amazon OpenSearch Service does not differentiate between cluster manager and Data nodes when applying"
+  - url: https://aws.amazon.com/opensearch-service/pricing/
+    retrieved: 2026-12-22
+    for: what managed storage holds, whose size a plan does not state
+    quote: "Managed storage pricing is applicable to UltraWarm data, cold storage data and OR1 remote store data."
+  - url: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
+    retrieved: 2026-12-22
+    for: the IOPS a gp3 volume includes, which are 3 for each GiB past 1,024 GiB
+    quote: "3,000 IOPS for volume size up to 1,024 GiB"
+  - url: https://aws.amazon.com/blogs/big-data/lower-your-amazon-opensearch-service-storage-cost-with-gp3-amazon-ebs-volumes/
+    retrieved: 2026-12-22
+    for: the throughput a gp3 volume includes, which grows by 250 MiB/s for every 3 TiB
+    quote: "125 MiB/s free for volume size up to 170 GiB, or 250 MiB/s free for volume above 170 GiB."
+  - url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+    retrieved: 2026-12-22
+    for: the price of Extended Support of most versions, by the size of each instance
+    quote: "NIH is computed as a factor of the instance size (e.g. medium, large), and number of instance hours."
+  - url: https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html
+    retrieved: 2026-12-22
+    for: from November 7, 2026 the oldest versions pay the price of their instances again
+    quote: "For these versions, the Extended Support charges are equal to your instance pricing for the extension period. Storage costs are not affected."
+usage:
+  managed_storage_gb:
+    kind: number
+    unit: GB
+    description: The data on average in UltraWarm, in cold storage and in the managed storage of OpenSearch optimized instances (OR1, OR2, OM2 and OI2).
+let:
+  version: '"Elasticsearch_" + attr("elasticsearch_version")'
+  data_type: 'attr("cluster_config[0].instance_type")'
+  data_nodes: 'attr("cluster_config[0].instance_count", 1)'
+  data_size: 'data_type.split(".")[0] + "." + data_type.split(".")[1]'
+  managers: 'attr("cluster_config[0].dedicated_master_enabled", false) ? attr("cluster_config[0].dedicated_master_count") : 0'
+  manager_type: 'attr("cluster_config[0].dedicated_master_type")'
+  manager_size: 'manager_type.split(".")[0] + "." + manager_type.split(".")[1]'
+  warm: 'attr("cluster_config[0].warm_enabled", false) ? attr("cluster_config[0].warm_count") : 0'
+  warm_type: 'attr("cluster_config[0].warm_type")'
+  warm_size: 'warm_type.split(".")[0] + "." + warm_type.split(".")[1]'
+  dated: 'version in table("extended_support_starts")'
+  flat_hours: 'dated ? month_hours_from(timestamp(table("extended_support_starts")[version])) - month_hours_from(timestamp(table("flat_rate_ends")[version])) : 0'
+  again_hours: 'dated ? month_hours_from(timestamp(table("flat_rate_ends")[version])) - month_hours_from(timestamp(table("extended_support_ends")[version])) : 0'
+  factors: '(data_nodes > 0 ? data_nodes * int(table("normalized_factors")[data_size.split(".")[1]]) : 0) + (managers > 0 ? managers * int(table("normalized_factors")[manager_size.split(".")[1]]) : 0) + (warm > 0 ? warm * int(table("normalized_factors")[warm_size.split(".")[1]]) : 0)'
+  volume_type: 'attr("ebs_options[0].volume_type")'
+  volume_gb: 'attr("ebs_options[0].volume_size")'
+  typed: 'attr("ebs_options[0].ebs_enabled", false) && known("ebs_options[0].volume_type")'
+  gp3: 'typed && volume_type == "gp3"'
+  free_iops: 'volume_gb > 1024 ? volume_gb * 3 : 3000'
+  free_throughput: 'volume_gb > 170 ? 250 * ((volume_gb - 1) / 3072 + 1) : 125'
+tables:
+  extended_support_starts:
+    description: The moment each version's standard support ends and its Extended Support starts, in UTC.
+    values:
+      Elasticsearch_1.5: "2025-11-07T00:00:00Z"
+      Elasticsearch_2.3: "2025-11-07T00:00:00Z"
+      Elasticsearch_5.1: "2025-11-07T00:00:00Z"
+      Elasticsearch_5.3: "2025-11-07T00:00:00Z"
+      Elasticsearch_5.5: "2025-11-07T00:00:00Z"
+      Elasticsearch_5.6: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.0: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.2: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.3: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.4: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.5: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.7: "2025-11-07T00:00:00Z"
+      Elasticsearch_6.8: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.1: "2025-11-07T00:00:00Z"
+      Elasticsearch_7.4: "2025-11-07T00:00:00Z"
+      Elasticsearch_7.7: "2025-11-07T00:00:00Z"
+      Elasticsearch_7.8: "2025-11-07T00:00:00Z"
+      Elasticsearch_7.9: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.10: "2027-11-07T00:00:00Z"
+  flat_rate_ends:
+    description: The moment each version stops paying Extended Support by the normalized instance hour, in UTC. The oldest versions then pay the price of their instances again.
+    values:
+      Elasticsearch_1.5: "2026-11-07T00:00:00Z"
+      Elasticsearch_2.3: "2026-11-07T00:00:00Z"
+      Elasticsearch_5.1: "2026-11-07T00:00:00Z"
+      Elasticsearch_5.3: "2026-11-07T00:00:00Z"
+      Elasticsearch_5.5: "2026-11-07T00:00:00Z"
+      Elasticsearch_5.6: "2028-11-07T00:00:00Z"
+      Elasticsearch_6.0: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.2: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.3: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.4: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.5: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.7: "2026-11-07T00:00:00Z"
+      Elasticsearch_6.8: "2030-11-07T00:00:00Z"
+      Elasticsearch_7.1: "2026-11-07T00:00:00Z"
+      Elasticsearch_7.4: "2026-11-07T00:00:00Z"
+      Elasticsearch_7.7: "2026-11-07T00:00:00Z"
+      Elasticsearch_7.8: "2026-11-07T00:00:00Z"
+      Elasticsearch_7.9: "2028-11-07T00:00:00Z"
+      Elasticsearch_7.10: "2030-11-07T00:00:00Z"
+  extended_support_ends:
+    description: The moment each version's Extended Support ends, in UTC.
+    values:
+      Elasticsearch_1.5: "2027-11-07T00:00:00Z"
+      Elasticsearch_2.3: "2027-11-07T00:00:00Z"
+      Elasticsearch_5.1: "2027-11-07T00:00:00Z"
+      Elasticsearch_5.3: "2027-11-07T00:00:00Z"
+      Elasticsearch_5.5: "2027-11-07T00:00:00Z"
+      Elasticsearch_5.6: "2028-11-07T00:00:00Z"
+      Elasticsearch_6.0: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.2: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.3: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.4: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.5: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.7: "2027-11-07T00:00:00Z"
+      Elasticsearch_6.8: "2030-11-07T00:00:00Z"
+      Elasticsearch_7.1: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.4: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.7: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.8: "2027-11-07T00:00:00Z"
+      Elasticsearch_7.9: "2028-11-07T00:00:00Z"
+      Elasticsearch_7.10: "2030-11-07T00:00:00Z"
+  normalized_factors:
+    description: Four times the normalized hours AWS counts for an hour of each instance size, a whole number for the smallest too.
+    values:
+      nano: "1"
+      micro: "2"
+      small: "4"
+      medium: "8"
+      large: "16"
+      xlarge: "32"
+      2xlarge: "64"
+      4xlarge: "128"
+      8xlarge: "256"
+      9xlarge: "288"
+      10xlarge: "320"
+      12xlarge: "384"
+      16xlarge: "512"
+      18xlarge: "576"
+      24xlarge: "768"
+      32xlarge: "1024"
+location: region()
+not_priced:
+  - name: extended support version
+    when: '!dated'
+    reason: The version is not in the table of support dates this release holds, so whether the domain pays for Extended Support is not known.
+  - name: support after extended support
+    when: 'dated && month_hours_from(timestamp(table("extended_support_ends")[version])) > 0'
+    reason: The version's Extended Support has ended, and the plan does not state what AWS then does with the domain.
+components:
+  - name: data nodes
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"ESInstance:" + data_size'
+    quantity: 'data_nodes * month_hours()'
+  - name: cluster manager nodes
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'managers > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"ESInstance:" + manager_size'
+    quantity: 'managers * month_hours()'
+  - name: warm nodes
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'warm > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"ESInstance:" + warm_size'
+    quantity: 'warm * month_hours()'
+  - name: extended support
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'flat_hours > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"OpenSearchExtendedSupport"'
+    quantity: 'factors * flat_hours'
+    times: "0.25"
+  - name: extended support data nodes
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'again_hours > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"EnhancedOSExtendedSupport:" + data_size'
+    quantity: 'data_nodes * again_hours'
+  - name: extended support managers
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'again_hours > 0 && managers > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"EnhancedOSExtendedSupport:" + manager_size'
+    quantity: 'managers * again_hours'
+  - name: extended support warm nodes
+    service: AmazonES
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'again_hours > 0 && warm > 0'
+    where:
+      operation: '"ESDomain"'
+    where_ends:
+      usageType: '"EnhancedOSExtendedSupport:" + warm_size'
+    quantity: 'warm * again_hours'
+  - name: storage
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'attr("ebs_options[0].ebs_enabled", false)'
+    where:
+      operation: '"ESDomain"'
+      Storage Media: '{"gp3": "GP3", "gp2": "GP2", "io1": "PIOPS-Storage", "standard": "Magnetic"}[volume_type]'
+    quantity: 'volume_gb * data_nodes'
+  - name: iops
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'typed && volume_type == "io1"'
+    where:
+      operation: '"ESDomain"'
+      Storage Media: '"PIOPS"'
+    quantity: 'attr("ebs_options[0].iops") * data_nodes'
+  - name: gp3 iops
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'gp3 && attr("ebs_options[0].iops", 0) > free_iops'
+    where:
+      operation: '"ESDomain"'
+      Storage Media: '"GP3-PIOPS-Storage"'
+    quantity: '(attr("ebs_options[0].iops") - free_iops) * data_nodes'
+  - name: gp3 throughput
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    when: 'gp3 && attr("ebs_options[0].throughput", 0) > free_throughput'
+    where:
+      operation: '"ESDomain"'
+      Storage Media: '"GP3-ThroughPut-Storage"'
+    quantity: '(attr("ebs_options[0].throughput") - free_throughput) * data_nodes'
+  - name: managed storage
+    service: AmazonES
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'usage_stated("managed_storage_gb") || warm > 0 || known("cluster_config[0].instance_type") && ["or1", "or2", "om2", "oi2"].exists(f, data_type.startsWith(f))'
+    where:
+      operation: '"ESDomain"'
+      Storage Media: '"Managed-Storage"'
+    quantity: 'usage("managed_storage_gb")'
