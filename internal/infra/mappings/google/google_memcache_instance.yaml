@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_memcache_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/memorystore/docs/memcached/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged by the hour for the vCPUs and the memory of its nodes
+    quote: "The total number of vCPUs and total memory of an instance is equal to the vCPUs and Memory for one node multiplied by the number of nodes in the instance."
+  - url: https://cloud.google.com/memorystore/docs/memcached/pricing
+    retrieved: 2026-12-22
+    for: the price of the memory depends on the size of a node
+    quote: "Node ≤ 4 GiB [...] Node > 4 GiB"
+  - url: https://cloud.google.com/memorystore/docs/memcached/pricing
+    retrieved: 2026-12-22
+    for: data to and from it is free
+    quote: "There is no charge for ingress to or egress from Memorystore for Memcached."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Memorystore for Memcached "Custom Core M1 Frankfurt", "Custom RAM M2 Frankfurt"'
+location: region()
+let:
+  size: 'attr("node_config[0].memory_size_mb")'
+  # The band the price of a GiB depends on.
+  band: 'size <= 4096 ? "M1" : "M2"'
+components:
+  - name: vcpus
+    service: Cloud Memorystore for Memcached
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where_starts:
+      description: '"Custom Core " + band + " "'
+    unsold: '"vCPU " + band'
+    quantity: 'month_hours() * attr("node_count") * attr("node_config[0].cpu_count")'
+  - name: memory
+    service: Cloud Memorystore for Memcached
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    where_starts:
+      description: '"Custom RAM " + band + " "'
+    unsold: '"memory " + band'
+    quantity: 'month_hours() * attr("node_count") * size'
+    times: "0.0009765625"

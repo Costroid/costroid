@@ -1,0 +1,8 @@
+{"serviceId": "9C2E-5AAC-D058", "displayName": "Cloud Memorystore for Memcached", "skus": [
+    {"id": "E2B5-70D9-6A1F", "description": "Custom Core M1 Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.083"]], "family": "ApplicationServices", "group": "Memcache"},
+    {"id": "4D9A-1FC3-E860", "description": "Custom Core M2 Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.087"]], "family": "ApplicationServices", "group": "Memcache"},
+    {"id": "BC07-85E4-29F1", "description": "Custom RAM M1 Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0077"]], "family": "ApplicationServices", "group": "Memcache"},
+    {"id": "53F1-D26B-0A8E", "description": "Custom RAM M2 Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0152"]], "family": "ApplicationServices", "group": "Memcache"},
+    {"id": "96A4-3E0C-F7B8", "description": "Custom Core M2 Tel Aviv", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.091"]], "family": "ApplicationServices", "group": "Memcache"},
+    {"id": "0E8D-C5B7-41A2", "description": "Custom RAM M2 Tel Aviv", "place": "me-west1", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0159"]], "family": "ApplicationServices", "group": "Memcache"}
+]}

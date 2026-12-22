@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 273.52
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_filestore_instance.capacity
+  unsupported: capacity: file_shares[0].capacity_gb is not known until apply, and the mapping gives no default; small instance fee: file_shares[0].capacity_gb is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced
+  left out capacity: file_shares[0].capacity_gb is not known until apply, and the mapping gives no default
+  left out small instance fee: file_shares[0].capacity_gb is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.iops
+  after instance: 1 Months x 38 USD = 38 USD, 09C2-A7E5-4F180 in europe-west3, complete
+  after custom performance capacity: 1024 GiB-Months x 0.23 USD = 235.52 USD, 75E0-F81B-2A9C0 in europe-west3, complete
+  left out iops: performance_config[0].fixed_iops[0].max_iops is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_filestore_instance.tier
+  unsupported: capacity: tier is not known until apply, and the mapping gives no default; small instance fee: tier is not known until apply, and the mapping gives no default; instance: tier is not known until apply, and the mapping gives no default; custom performance capacity: tier is not known until apply, and the mapping gives no default; iops: tier is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced
+  left out capacity: tier is not known until apply, and the mapping gives no default
+  left out small instance fee: tier is not known until apply, and the mapping gives no default
+  left out instance: tier is not known until apply, and the mapping gives no default
+  left out custom performance capacity: tier is not known until apply, and the mapping gives no default
+  left out iops: tier is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_memcache_instance.memory
+  unsupported: vcpus: node_config[0].memory_size_mb is not known until apply, and the mapping gives no default; memory: node_config[0].memory_size_mb is not known until apply, and the mapping gives no default
+  left out vcpus: node_config[0].memory_size_mb is not known until apply, and the mapping gives no default
+  left out memory: node_config[0].memory_size_mb is not known until apply, and the mapping gives no default
+google_memcache_instance.nodes
+  unsupported: vcpus: node_count is not known until apply, and the mapping gives no default; memory: node_count is not known until apply, and the mapping gives no default
+  left out vcpus: node_count is not known until apply, and the mapping gives no default
+  left out memory: node_count is not known until apply, and the mapping gives no default

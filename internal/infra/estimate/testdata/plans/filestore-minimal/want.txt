@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 446.3608
+google_filestore_backup.home
+  no fixed monthly charge
+  left out backup storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.17 per unit GiB-Months
+  left out data transfer: A backup kept in another region than its instance is charged for the data sent there. It is not priced.
+google_filestore_instance.home
+  after capacity: 1024 GiB-Months x 0.37 USD = 378.88 USD, A15C-27E9-3B400 in europe-west3, complete
+  left out data transfer: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+google_memcache_instance.cache
+  after vcpus: 744 Hours x 0.083 USD = 61.752 USD, E2B5-70D9-6A1F0 in europe-west3, complete
+  after memory: 744 GiB-Hours x 0.0077 USD = 5.7288 USD, BC07-85E4-29F10 in europe-west3, complete

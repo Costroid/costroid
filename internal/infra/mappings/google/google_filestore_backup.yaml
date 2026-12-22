@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_filestore_backup
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: a backup is charged by the bytes it stores
+    quote: "You are charged for Filestore backups based on the number of stored bytes with a minimum charge of one hour of usage."
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: a backup in another region pays for the data sent
+    quote: "Networking charges apply when a backup is stored in a different region from the Filestore instance it was created from."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Filestore "Filestore Backup Usage Frankfurt"'
+location: attr("location")
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The compressed data the backup stores, on average over the month.
+not_priced:
+  - name: data transfer
+    reason: A backup kept in another region than its instance is charged for the data sent there. It is not priced.
+components:
+  - name: backup storage
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where_starts:
+      description: '"Filestore Backup Usage "'
+    unsold: '"backup storage"'
+    quantity: usage("storage_gb")

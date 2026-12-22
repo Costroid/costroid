@@ -1,0 +1,111 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_filestore_instance
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged for the capacity it is made with
+    quote: "You are charged based on the provisioned capacity, not based on the capacity used."
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: what Custom Performance changes
+    quote: "When 'Custom Performance' is configured, the price composed of 3 elements: Per instance charge: A fixed price per instance. Per Instance capacity [...] Note that storage pricing changes when \"Custom Performance\" is enabled. Per Instance performance: A charge according to the provisioned IOPS."
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: a small Basic HDD instance pays a fee
+    quote: "Filestore Basic HDD below 1TiB are charged instance fee that is waived when the instance reaches 1TiB."
+  - url: https://cloud.google.com/filestore/pricing
+    retrieved: 2026-12-22
+    for: a month is a month, whatever its hours
+    quote: "Hourly pricing varies by month. The exact hourly pricing can be calculated by dividing the monthly pricing by the number of hours in the desired month."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/filestore_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the tiers
+    quote: "Possible values include: STANDARD, PREMIUM, BASIC_HDD, BASIC_SSD, HIGH_SCALE_SSD, ZONAL, REGIONAL and ENTERPRISE"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Filestore "Filestore Capacity Zonal and High Scale Frankfurt", "Filestore Instance Capacity Regional Frankfurt", "Filestore Instance Count Regional Frankfurt", "Filestore Instance IOPS Regional Frankfurt", "Filestore Small Instance Provisioning Fee Frankfurt"'
+location: region()
+tables:
+  tiers:
+    description: The name Google's price list gives each service tier.
+    values:
+      BASIC_HDD: Basic HDD (Standard)
+      BASIC_SSD: Basic SSD (Premium)
+      ENTERPRISE: Regional and Enterprise
+      HIGH_SCALE_SSD: Zonal and High Scale
+      PREMIUM: Basic SSD (Premium)
+      REGIONAL: Regional and Enterprise
+      STANDARD: Basic HDD (Standard)
+      ZONAL: Zonal and High Scale
+let:
+  tier: 'attr("tier")'
+  capacity: 'attr("file_shares[0].capacity_gb")'
+  custom: 'attr("performance_config", []).size() > 0'
+  place: 'tier == "REGIONAL" ? "Regional" : "Zonal"'
+  # One number for the instance, or one for each TiB, to the nearest thousand.
+  iops: 'attr("performance_config[0].fixed_iops", []).size() > 0 ? attr("performance_config[0].fixed_iops[0].max_iops") : (attr("performance_config[0].iops_per_tb[0].max_iops_per_tb") * capacity / 1024 + 500) / 1000 * 1000'
+not_priced:
+  - name: tier
+    when: 'known("tier") && !(tier in table("tiers"))'
+    reason: The tier is not one the pricing page names, so the instance is not priced.
+  - name: data transfer
+    reason: Data the instance sends to a client in another zone is charged by the GiB and is not priced.
+components:
+  - name: capacity
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'tier in table("tiers") && !custom'
+    where_starts:
+      description: '"Filestore Capacity " + table("tiers")[tier] + " "'
+    unsold: 'tier'
+    quantity: 'capacity'
+  - name: small instance fee
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'tier in ["STANDARD", "BASIC_HDD"] && capacity < 1024'
+    where_starts:
+      description: '"Filestore Small Instance Provisioning Fee "'
+    unsold: '"small instance fee"'
+    quantity: '1'
+  - name: instance
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'tier in table("tiers") && custom'
+    where_starts:
+      description: '"Filestore Instance Count " + place + " "'
+    unsold: 'place + " instance"'
+    quantity: '1'
+  - name: custom performance capacity
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'tier in table("tiers") && custom'
+    where_starts:
+      description: '"Filestore Instance Capacity " + place + " "'
+    unsold: 'place + " capacity"'
+    quantity: 'capacity'
+  - name: iops
+    service: Cloud Filestore
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: 'tier in table("tiers") && custom'
+    where_starts:
+      description: '"Filestore Instance IOPS " + place + " "'
+    unsold: 'place + " IOPS"'
+    quantity: 'iops'
