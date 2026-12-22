@@ -1476,6 +1476,33 @@
         "timeouts.update": "string"
       }
     },
+    "aws_db_cluster_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "allocated_storage": "number",
+        "availability_zones": "list",
+        "db_cluster_identifier": "string",
+        "db_cluster_snapshot_arn": "string",
+        "db_cluster_snapshot_identifier": "string",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "license_model": "string",
+        "port": "number",
+        "region": "string",
+        "shared_accounts": "list",
+        "snapshot_type": "string",
+        "source_db_cluster_snapshot_arn": "string",
+        "status": "string",
+        "storage_encrypted": "bool",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
+      }
+    },
     "aws_db_instance": {
       "schema_version": 2,
       "paths": {
@@ -1583,6 +1610,156 @@
         "username": "string",
         "vpc_security_group_ids": "list",
         "warning_event_categories": "list"
+      }
+    },
+    "aws_db_instance_automated_backups_replication": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "kms_key_id": "string",
+        "pre_signed_url": "string",
+        "region": "string",
+        "retention_period": "number",
+        "source_db_instance_arn": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string"
+      }
+    },
+    "aws_db_proxy": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "auth": "list",
+        "auth[].auth_scheme": "string",
+        "auth[].client_password_auth_type": "string",
+        "auth[].description": "string",
+        "auth[].iam_auth": "string",
+        "auth[].secret_arn": "string",
+        "auth[].username": "string",
+        "debug_logging": "bool",
+        "default_auth_scheme": "string",
+        "endpoint": "string",
+        "endpoint_network_type": "string",
+        "engine_family": "string",
+        "id": "string",
+        "idle_client_timeout": "number",
+        "name": "string",
+        "region": "string",
+        "require_tls": "bool",
+        "role_arn": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "target_connection_network_type": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "vpc_security_group_ids": "list",
+        "vpc_subnet_ids": "list"
+      }
+    },
+    "aws_db_proxy_endpoint": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "db_proxy_endpoint_name": "string",
+        "db_proxy_name": "string",
+        "endpoint": "string",
+        "id": "string",
+        "is_default": "bool",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "target_role": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "vpc_id": "string",
+        "vpc_security_group_ids": "list",
+        "vpc_subnet_ids": "list"
+      }
+    },
+    "aws_db_proxy_target": {
+      "schema_version": 0,
+      "paths": {
+        "db_cluster_identifier": "string",
+        "db_instance_identifier": "string",
+        "db_proxy_name": "string",
+        "endpoint": "string",
+        "id": "string",
+        "port": "number",
+        "rds_resource_id": "string",
+        "region": "string",
+        "target_arn": "string",
+        "target_group_name": "string",
+        "tracked_cluster_id": "string",
+        "type": "string"
+      }
+    },
+    "aws_db_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "allocated_storage": "number",
+        "availability_zone": "string",
+        "db_instance_identifier": "string",
+        "db_snapshot_arn": "string",
+        "db_snapshot_identifier": "string",
+        "encrypted": "bool",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "iops": "number",
+        "kms_key_id": "string",
+        "license_model": "string",
+        "option_group_name": "string",
+        "port": "number",
+        "region": "string",
+        "shared_accounts": "list",
+        "snapshot_type": "string",
+        "source_db_snapshot_identifier": "string",
+        "source_region": "string",
+        "status": "string",
+        "storage_type": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
+      }
+    },
+    "aws_db_snapshot_copy": {
+      "schema_version": 0,
+      "paths": {
+        "allocated_storage": "number",
+        "availability_zone": "string",
+        "copy_tags": "bool",
+        "db_snapshot_arn": "string",
+        "destination_region": "string",
+        "encrypted": "bool",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "iops": "number",
+        "kms_key_id": "string",
+        "license_model": "string",
+        "option_group_name": "string",
+        "port": "number",
+        "presigned_url": "string",
+        "region": "string",
+        "shared_accounts": "list",
+        "snapshot_type": "string",
+        "source_db_snapshot_identifier": "string",
+        "source_region": "string",
+        "storage_type": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "target_custom_availability_zone": "string",
+        "target_db_snapshot_identifier": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
       }
     },
     "aws_db_subnet_group": {
@@ -1804,6 +1981,28 @@
         "timeouts.delete": "string",
         "timeouts.update": "string",
         "writer": "bool"
+      }
+    },
+    "aws_docdb_cluster_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "availability_zones": "list",
+        "db_cluster_identifier": "string",
+        "db_cluster_snapshot_arn": "string",
+        "db_cluster_snapshot_identifier": "string",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "port": "number",
+        "region": "string",
+        "snapshot_type": "string",
+        "source_db_cluster_snapshot_arn": "string",
+        "status": "string",
+        "storage_encrypted": "bool",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
       }
     },
     "aws_dynamodb_global_secondary_index": {
@@ -4796,6 +4995,25 @@
         "tls_enabled": "bool"
       }
     },
+    "aws_memorydb_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "cluster_configuration": "list",
+        "cluster_name": "string",
+        "id": "string",
+        "kms_key_arn": "string",
+        "name": "string",
+        "name_prefix": "string",
+        "region": "string",
+        "source": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string"
+      }
+    },
     "aws_mq_broker": {
       "schema_version": 0,
       "paths": {
@@ -5229,6 +5447,30 @@
         "timeouts.delete": "string",
         "timeouts.update": "string",
         "writer": "bool"
+      }
+    },
+    "aws_neptune_cluster_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "allocated_storage": "number",
+        "availability_zones": "list",
+        "db_cluster_identifier": "string",
+        "db_cluster_snapshot_arn": "string",
+        "db_cluster_snapshot_identifier": "string",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "license_model": "string",
+        "port": "number",
+        "region": "string",
+        "snapshot_type": "string",
+        "source_db_cluster_snapshot_arn": "string",
+        "status": "string",
+        "storage_encrypted": "bool",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
       }
     },
     "aws_networkfirewall_firewall": {
@@ -5886,6 +6128,58 @@
         "writer": "bool"
       }
     },
+    "aws_rds_cluster_snapshot_copy": {
+      "schema_version": 0,
+      "paths": {
+        "allocated_storage": "number",
+        "copy_tags": "bool",
+        "db_cluster_snapshot_arn": "string",
+        "destination_region": "string",
+        "engine": "string",
+        "engine_version": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "license_model": "string",
+        "presigned_url": "string",
+        "region": "string",
+        "shared_accounts": "list",
+        "snapshot_type": "string",
+        "source_db_cluster_snapshot_identifier": "string",
+        "storage_encrypted": "bool",
+        "storage_type": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "target_db_cluster_snapshot_identifier": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "vpc_id": "string"
+      }
+    },
+    "aws_rds_export_task": {
+      "schema_version": 0,
+      "paths": {
+        "export_only": "list",
+        "export_task_identifier": "string",
+        "failure_cause": "string",
+        "iam_role_arn": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "percent_progress": "number",
+        "region": "string",
+        "s3_bucket_name": "string",
+        "s3_prefix": "string",
+        "snapshot_time": "string",
+        "source_arn": "string",
+        "source_type": "string",
+        "status": "string",
+        "task_end_time": "string",
+        "task_start_time": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "warning_message": "string"
+      }
+    },
     "aws_redshift_cluster": {
       "schema_version": 0,
       "paths": {
@@ -5946,6 +6240,33 @@
         "vpc_security_group_ids": "list"
       }
     },
+    "aws_redshift_cluster_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "cluster_identifier": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "manual_snapshot_retention_period": "number",
+        "owner_account": "string",
+        "region": "string",
+        "snapshot_identifier": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_redshift_snapshot_copy": {
+      "schema_version": 0,
+      "paths": {
+        "cluster_identifier": "string",
+        "destination_region": "string",
+        "id": "string",
+        "manual_snapshot_retention_period": "number",
+        "region": "string",
+        "retention_period": "number",
+        "snapshot_copy_grant_name": "string"
+      }
+    },
     "aws_redshiftserverless_namespace": {
       "schema_version": 0,
       "paths": {
@@ -5968,6 +6289,23 @@
         "region": "string",
         "tags": "map",
         "tags_all": "map"
+      }
+    },
+    "aws_redshiftserverless_snapshot": {
+      "schema_version": 0,
+      "paths": {
+        "accounts_with_provisioned_restore_access": "list",
+        "accounts_with_restore_access": "list",
+        "admin_username": "string",
+        "arn": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "namespace_arn": "string",
+        "namespace_name": "string",
+        "owner_account": "string",
+        "region": "string",
+        "retention_period": "number",
+        "snapshot_name": "string"
       }
     },
     "aws_redshiftserverless_workgroup": {

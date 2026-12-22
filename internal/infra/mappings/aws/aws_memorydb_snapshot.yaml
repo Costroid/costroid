@@ -1,0 +1,40 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_memorydb_snapshot
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMemoryDB/20260911124452/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of snapshot storage, by engine
+    sha256: 94f983923a5921668795faa56b1866ef40574730ed12995b9c65b80a3c7f5c73
+  - url: https://aws.amazon.com/memorydb/pricing/
+    retrieved: 2026-12-22
+    for: snapshots are free up to the storage of the clusters
+    quote: "There is no additional charge for snapshot storage of up to 100% of your total MemoryDB cluster storage for a region."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The storage of the snapshot that is billed on average in a month. Leave out what backup_storage_gb of the cluster already states.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free storage
+    note: true
+    reason: AWS keeps backups free up to the storage of the clusters of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+components:
+  - name: snapshot storage
+    service: AmazonMemoryDB
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateSnapshot"'
+    where_ends:
+      usageType: '"SnapshotUsage" + (ref_attr("cluster_name", "aws_memorydb_cluster", "engine", "redis") == "valkey" ? ":Valkey" : "")'
+    quantity: 'usage("storage_gb")'

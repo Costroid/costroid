@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_rds_cluster_instance.elastic:
+    acu_hours: 1488
+  aws_rds_cluster_instance.kept_elastic:
+    acu_hours: 744

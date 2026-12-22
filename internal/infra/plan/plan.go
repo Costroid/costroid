@@ -697,6 +697,17 @@ func (p *Plan) Referrers(r Resource, resourceType, path string, after bool) ([]O
 	return objects, known
 }
 
+// ReferencedReferrers is Referrers for the resource of resourceType that the
+// attribute at path of r refers to, as the instances of the cluster a proxy
+// serves. It is false when that reference is not resolved too.
+func (p *Plan) ReferencedReferrers(r Resource, path, resourceType, other, otherPath string, after bool) ([]Object, bool) {
+	found, _, ok := p.referenced(r, path, resourceType, true)
+	if !ok {
+		return nil, false
+	}
+	return p.Referrers(found, other, otherPath, after)
+}
+
 // ReferrerAddresses answers the addresses of the resources Referrers
 // answers, each once.
 func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bool) ([]string, bool) {

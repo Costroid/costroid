@@ -1,0 +1,90 @@
+month 2026-12, 744 hours; before 0, after 118951.2656
+aws_db_instance.ha
+  after instance hours: 744 Hours x 0.4 USD = 297.6 USD, RDSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after storage: 20 GB-Months x 0.2 USD = 4 USD, RDSSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.orders
+  after instance hours: 744 Hours x 2.52 USD = 1874.88 USD, PRXSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out storage: EU (Frankfurt), eu-central-1, sells no gp3 storage for RDS mariadb
+  left out backup storage: EU (Frankfurt), eu-central-1, sells no backup storage for RDS mariadb
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.tiny
+  after instance hours: 744 Hours x 0.769 USD = 572.136 USD, PRXSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out storage: EU (Frankfurt), eu-central-1, sells no gp2 storage for RDS mysql
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_proxy.mysql
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy.postgres
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_default_target_group.mysql
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_default_target_group.postgres
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_endpoint.elsewhere
+  after endpoint hours: 2232 Hours x 0.013 USD = 29.016 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.012 per unit GB
+aws_db_proxy_endpoint.readers
+  after endpoint hours: 1488 Hours x 0.013 USD = 19.344 USD, VPCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data processed: 1048576 GB x 0.012 USD = 12582.912 USD, VPCSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_db_proxy_endpoint.readers
+  after data processed next 4 pb: 4194304 GB x 0.007 USD = 29360.128 USD, VPCSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_db_proxy_endpoint.readers
+  after data processed over 5 pb: 757120 GB x 0.003 USD = 2271.36 USD, VPCSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: data_processed_gb is 6000000, from the usage file's aws_db_proxy_endpoint.readers
+aws_db_proxy_target.app
+  after proxy: 17856 Hours x 1.884 USD = 33640.704 USD, PRXSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after proxy of serverless instances: 5952 ACU-Hours x 0.2763 USD = 1644.5376 USD, PRXSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: acu_hours defaulted to 5952: the least AWS bills, 8 for each hour
+aws_db_proxy_target.ha
+  after proxy: 1488 Hours x 1.771 USD = 2635.248 USD, PRXSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on standby: AWS does not say whether the standby of a Multi-AZ instance counts. The estimate counts the instance alone.
+aws_db_proxy_target.orders
+  after proxy: 2976 Hours x 1.238 USD = 3684.288 USD, PRXSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_db_proxy_target.reports
+  after proxy: 2976 Hours x 2.503 USD = 7448.928 USD, PRXSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_db_proxy_target.stated
+  after proxy: 6696 Hours x 2.503 USD = 16760.088 USD, PRXSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpus is 9, from the usage file's aws_db_proxy_target.stated
+aws_db_proxy_target.tiny
+  after proxy: 1488 Hours x 0.859 USD = 1278.192 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_rds_cluster.app
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster.reports
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster_instance.elastic
+  unsupported: serverless capacity: acu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit ACU-Hours; data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb
+  left out serverless capacity: acu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit ACU-Hours
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_cluster_instance.readers[0]
+  after instance hours: 744 Hours x 2.087 USD = 1552.728 USD, PRXSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_cluster_instance.readers[1]
+  after instance hours: 744 Hours x 2.087 USD = 1552.728 USD, PRXSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_cluster_instance.reports[0]
+  after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_cluster_instance.reports[1]
+  after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_cluster_instance.writer
+  after instance hours: 744 Hours x 1.762 USD = 1310.928 USD, PRXSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_rds_instance_state.orders
+  free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance
+aws_subnet.a
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_subnet.b
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.main
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 3318.14
+month 2026-12, 744 hours; before 0, after 3622.5848
 aws_db_instance.ancient
   after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
   after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
@@ -63,10 +63,10 @@ aws_db_instance.replica
 aws_db_instance.watched
   after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
   after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false, storage_type defaulted to gp3
+  after insights retention first month: 1488 vCPU-Hours x 0.2046 USD = 304.4448 USD, DBISKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: database_insights_mode defaulted to standard
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
   left out enhanced monitoring: enhanced_monitoring_gb is not set in the usage file, so the quantity is not known; the price is USD 0.65 per unit GB
   left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
-  left out performance insights retention: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
   left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.data
   free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance

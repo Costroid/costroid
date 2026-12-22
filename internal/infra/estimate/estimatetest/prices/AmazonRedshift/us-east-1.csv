@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonRedshift
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+RSUSKU0000,JRTCKXETXF,RSUSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Redshift:PaidSnapshots, invented",2026-11-01,0,51200,GB-Mo,0.1606000000,USD,Storage Snapshot,AmazonRedshift,US East (N. Virginia),AWS Region,Redshift:PaidSnapshots,,us-east-1
+RSUSKU0000,JRTCKXETXF,RSUSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Redshift:PaidSnapshots, invented",2026-11-01,51200,512000,GB-Mo,0.0452000000,USD,Storage Snapshot,AmazonRedshift,US East (N. Virginia),AWS Region,Redshift:PaidSnapshots,,us-east-1
+RSUSKU0000,JRTCKXETXF,RSUSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"Redshift:PaidSnapshots, invented",2026-11-01,512000,Inf,GB-Mo,0.2573000000,USD,Storage Snapshot,AmazonRedshift,US East (N. Virginia),AWS Region,Redshift:PaidSnapshots,,us-east-1

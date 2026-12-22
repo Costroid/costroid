@@ -1,0 +1,90 @@
+month 2026-12, 744 hours; before 0, after 226903.54015
+aws_db_cluster_snapshot.app
+  after snapshot storage: 300 GB-Months x 0.021 USD = 6.3 USD, RDSSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_db_cluster_snapshot.app
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_cluster_snapshot.three
+  after snapshot storage: 100 GB-Months x 0.0731 USD = 7.31 USD, PRXSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 100, from the usage file's aws_db_cluster_snapshot.three
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_instance.orders
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance_automated_backups_replication.orders
+  after snapshot storage: 35 GB-Months x 0.0219 USD = 0.7665 USD, RDUSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 35, from the usage file's aws_db_instance_automated_backups_replication.orders
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+  left out data transfer: AWS also bills the data that leaves the Region of the database, which depends on what the database writes.
+aws_db_snapshot.before_upgrade
+  after snapshot storage: 20 GB-Months x 0.0731 USD = 1.462 USD, PRXSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_db_snapshot.before_upgrade
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_snapshot_copy.far
+  after snapshot storage: 22.5 GB-Months x 0.0219 USD = 0.49275 USD, RDUSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 22.5, from the usage file's aws_db_snapshot_copy.far
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+  left out data transfer: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
+aws_db_snapshot_copy.kept
+  after snapshot storage: 21 GB-Months x 0.0731 USD = 1.5351 USD, PRXSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 21, from the usage file's aws_db_snapshot_copy.kept
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_docdb_cluster_snapshot.documents
+  after snapshot storage: 80 GB-Months x 0.193 USD = 15.44 USD, DOCSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 80, from the usage file's aws_docdb_cluster_snapshot
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_memorydb_cluster.sessions
+  after nodes: 1488 Hours x 0.28 USD = 416.64 USD, MDBSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written to valkey: data_written_gb is not set in the usage file, so the quantity is not known; the price is USD 0 per unit GB-Months
+aws_memorydb_snapshot.old
+  after snapshot storage: 13 GB-Months x 0.03 USD = 0.39 USD, MDBSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_memorydb_cluster that cluster_name refers to, so engine defaulted to redis, storage_gb is 13, from the usage file's aws_memorydb_snapshot
+  note on free storage: AWS keeps backups free up to the storage of the clusters of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_memorydb_snapshot.sessions
+  after snapshot storage: 13 GB-Months x 0.028 USD = 0.364 USD, MDBSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 13, from the usage file's aws_memorydb_snapshot
+  note on free storage: AWS keeps backups free up to the storage of the clusters of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_neptune_cluster_snapshot.graph
+  after snapshot storage: 90 GB-Months x 0.2959 USD = 26.631 USD, NEPSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 90, from the usage file's aws_neptune_cluster_snapshot
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_rds_cluster.app
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster.three
+  after storage: 100 GB-Months x 0.27 USD = 27 USD, RDSSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after provisioned iops: 3000 IOPS-Months x 0.25 USD = 750 USD, RDSSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out instance hours: AWS's pricing pages and user guide do not say how the hours of a Multi-AZ DB cluster's three instances count against this price; the price is USD 0.6 per unit Hours
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster_snapshot_copy.far
+  after snapshot storage: 320 GB-Months x 0.0316 USD = 10.112 USD, RDUSKU0001.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 320, from the usage file's aws_rds_cluster_snapshot_copy.far
+  left out data transfer: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
+  note on cluster of rds: The copy is priced as one of an Aurora cluster. A copy of the snapshot of a Multi-AZ DB cluster has the price of RDS backups.
+aws_rds_cluster_snapshot_copy.kept
+  after snapshot storage: 310 GB-Months x 0.021 USD = 6.51 USD, RDSSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 310, from the usage file's aws_rds_cluster_snapshot_copy.kept
+  note on cluster of rds: The copy is priced as one of an Aurora cluster. A copy of the snapshot of a Multi-AZ DB cluster has the price of RDS backups.
+aws_rds_export_task.app
+  after snapshot export: 301 GB x 0.1052 USD = 31.6652 USD, PRXSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: exported_gb is 301, from the usage file's aws_rds_export_task.app
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_rds_export_task.old_cluster
+  after snapshot export: 40 GB x 0.1052 USD = 4.208 USD, PRXSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: exported_gb is 40, from the usage file's aws_rds_export_task.old_cluster
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_rds_export_task.orders
+  after snapshot export: 20 GB x 0.312 USD = 6.24 USD, PRXSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: exported_gb is 20, from the usage file's aws_rds_export_task.orders
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_redshift_cluster.new
+  after nodes: 744 Hours x 1.237 USD = 920.328 USD, REDSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
+  left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2075 per unit GB-Months
+  left out snapshots of rg nodes: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0764 per unit GB-Months
+  left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+aws_redshift_cluster_snapshot.large
+  after snapshot storage: 51200 GB-Months x 0.1686 USD = 8632.32 USD, REDSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
+  after snapshot storage next 450 tb: 460800 GB-Months x 0.3328 USD = 153354.24 USD, REDSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
+  after snapshot storage over 500 tb: 88000 GB-Months x 0.1197 USD = 10533.6 USD, REDSKU0012.JRTCKXETXF.D42MF2PVJS in eu-central-1, defaulted_attribute: the plan does not tell the aws_redshift_cluster that cluster_identifier refers to, so node_type defaulted to ra3, storage_gb is 600000, from the usage file's aws_redshift_cluster_snapshot.large
+aws_redshift_cluster_snapshot.new
+  after snapshot storage of rg nodes: 500 GB-Months x 0.0764 USD = 38.2 USD, REDSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 500, from the usage file's aws_redshift_cluster_snapshot.new
+aws_redshift_snapshot_copy.large
+  after data copied: 700 GB x 0.3464 USD = 242.48 USD, RSCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: copied_gb is 700, from the usage file's aws_redshift_snapshot_copy.large
+  after snapshot storage: 51200 GB-Months x 0.1606 USD = 8222.72 USD, RSUSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
+  after snapshot storage next 450 tb: 460800 GB-Months x 0.0452 USD = 20828.16 USD, RSUSKU0000.JRTCKXETXF.PGHJ3S3EYE in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
+  after snapshot storage over 500 tb: 88000 GB-Months x 0.2573 USD = 22642.4 USD, RSUSKU0000.JRTCKXETXF.D42MF2PVJS in us-east-1, assumed_usage: storage_gb is 600000, from the usage file's aws_redshift_snapshot_copy.large
+aws_redshiftserverless_snapshot.reports
+  after snapshot storage: 64 GB-Months x 0.2779 USD = 17.7856 USD, REDSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 64, from the usage file's aws_redshiftserverless_snapshot

@@ -1,0 +1,16 @@
+version: 1
+resources:
+  aws_db_proxy_target.old:
+    vcpus: 8
+  aws_db_proxy_target.old_cluster:
+    vcpus: 1
+  aws_db_proxy_target.old_mysql_cluster:
+    vcpus: 32
+  aws_db_proxy_target.reports:
+    vcpus: 16
+  aws_db_proxy_target.three:
+    vcpus: 6
+  aws_db_proxy_target.orders:
+    vcpus: 64
+  aws_db_proxy_target.elastic:
+    acu_hours: 9000.5

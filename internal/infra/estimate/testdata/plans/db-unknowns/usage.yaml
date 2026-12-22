@@ -1,0 +1,17 @@
+version: 1
+resources:
+  aws_db_proxy_target.family:
+    vcpus: 8
+  aws_db_snapshot_copy.later:
+    storage_gb: 10
+  aws_db_cluster_snapshot.engine:
+    storage_gb: 10
+  aws_rds_export_task.later:
+    exported_gb: 10
+  aws_memorydb_snapshot.later:
+    storage_gb: 10
+  aws_redshift_cluster_snapshot.later:
+    storage_gb: 10
+  aws_redshift_snapshot_copy.later:
+    copied_gb: 10
+    storage_gb: 10
