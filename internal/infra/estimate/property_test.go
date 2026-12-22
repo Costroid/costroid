@@ -358,6 +358,7 @@ func together(kind string) bool {
 		"google_compute_instance",
 		"google_compute_node_",
 		"google_compute_region_instance_group_manager",
+		"google_compute_region_instance_template",
 		"google_compute_region_security_policy",
 		"google_compute_region_target_",
 		"google_compute_router_nat",

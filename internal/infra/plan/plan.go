@@ -942,6 +942,16 @@ func (p *Plan) referenced(r Resource, path, resourceType string, ownKey bool) (f
 	return Resource{}, false, false
 }
 
+// readAs answers the type a mapping refers to a resource of resourceType by.
+// Google's regional instance template has the attributes of the global one,
+// and a group of instances is made from either.
+func readAs(resourceType string) string {
+	if resourceType == "google_compute_region_instance_template" {
+		return "google_compute_instance_template"
+	}
+	return resourceType
+}
+
 // resolve answers the one resource instance of resourceType that refs, the
 // references of one expression of r, name; of any type when resourceType is
 // empty. An instance of a module refers to its own resources and to those of
@@ -961,7 +971,7 @@ func (p *Plan) resolve(r Resource, refs []string, resourceType string, ownKey bo
 	t := targets[0]
 	var found []Resource
 	for _, other := range p.configuredAt[t.address] {
-		if (resourceType == "" || other.Type == resourceType) && t.names(other, r) {
+		if (resourceType == "" || readAs(other.Type) == readAs(resourceType)) && t.names(other, r) {
 			found = append(found, other)
 		}
 	}
