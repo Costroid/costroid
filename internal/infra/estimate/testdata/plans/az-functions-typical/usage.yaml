@@ -1,0 +1,11 @@
+version: 1
+resources:
+  azurerm_service_plan.jobs:
+    executions: 3000000
+    execution_gb_seconds: 1100000
+  azurerm_service_plan.orders:
+    executions: 12000000
+    execution_gb_seconds: 2500000
+  azurerm_function_app_flex_consumption.orders:
+    always_ready_executions: 8000000
+    always_ready_gb_seconds: 900000
