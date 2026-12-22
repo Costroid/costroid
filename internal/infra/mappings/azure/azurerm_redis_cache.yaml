@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_redis_cache
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Redis%20Cache%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Redis Cache Basic", "Azure Redis Cache Standard" and "Azure Redis Cache Premium"; skuName "C1" or "P1"; meterName "C1 Cache" and "P1 Cache" for the cache, "P1 Cache Instance" for one node, by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/cache/
+    retrieved: 2026-12-21
+    for: a Basic cache is one node, and a Standard one is priced as two
+    quote: "A single node cache is a single node cache which is ideal for development/test and non-critical workloads. [...] By default, a replicated cache is a two-node primary/secondary configuration. [...] Price (two-node)"
+  - url: https://azure.microsoft.com/en-us/pricing/details/cache/
+    retrieved: 2026-12-21
+    for: a Premium cache is charged for each shard, as two nodes, and for each node past them
+    quote: "Pay As You Go (Per Shard, Two Node) [...] Pay as You Go Price per additional node"
+  - url: https://azure.microsoft.com/en-us/pricing/details/cache/
+    retrieved: 2026-12-21
+    for: each shard can have up to three replicas
+    quote: "Multi-replica support allows up to three replica nodes to be created per cache or shard"
+  - url: https://azure.microsoft.com/en-us/pricing/details/cache/
+    retrieved: 2026-12-21
+    for: the data between zones is charged beside the nodes
+    quote: "In addition to paying the standard charges for the primary and the replica cache nodes, you will also pay some charges for the data transfer between AZs."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/redis_cache.html.markdown
+    retrieved: 2026-12-21
+    for: shards and replicas are of the Premium tier, and two arguments state the replicas
+    quote: "*Only available when using the Premium SKU* The number of Shards to create on the Redis Cluster. [...] If both `replicas_per_primary` and `replicas_per_master` are set, they need to be equal."
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  tier: 'attr("sku_name")'
+  premium: 'tier == "Premium"'
+  size: '(premium ? "P" : "C") + string(attr("capacity"))'
+  # A cache with no shard_count is not clustered, which costs what one shard does.
+  shards: 'configured("shard_count") ? math.greatest(attr("shard_count"), 1) : 1'
+  replicas: 'configured("replicas_per_primary") ? attr("replicas_per_primary") : configured("replicas_per_master") ? attr("replicas_per_master") : 1'
+not_priced:
+  - name: data between zones
+    when: 'attr("zones", []).size() > 1'
+    reason: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
+  - name: copy in another region
+    when: 'premium && referred_by("azurerm_redis_linked_server", "target_redis_cache_name") > 0'
+    reason: The data the cache sends to its linked cache in another region is not priced.
+components:
+  - name: cache
+    service: Redis Cache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      productName: '"Azure Redis Cache " + tier'
+      skuName: 'size'
+      meterName: 'size + " Cache"'
+    quantity: 'month_hours() * (premium ? shards : 1)'
+  - name: additional replicas
+    service: Redis Cache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'premium && replicas > 1'
+    where:
+      productName: '"Azure Redis Cache Premium"'
+      skuName: 'size'
+      meterName: 'size + " Cache Instance"'
+    quantity: 'month_hours() * shards * (replicas - 1)'

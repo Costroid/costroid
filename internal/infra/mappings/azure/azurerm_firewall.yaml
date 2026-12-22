@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_firewall
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Firewall%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API; the Standard tier in a hub is named without the d of the others
+    quote: 'productName "Azure Firewall"; skuName "Basic", "Standard", "Premium", "Basic Secured Virtual Hub", "Standard Secure Virtual Hub" and "Premium Secured Virtual Hub"; meterName the skuName and "Deployment" by 1 Hour, or "Data Processed" by 1 GB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-firewall/
+    retrieved: 2026-12-21
+    for: a firewall is charged by the hour and by the GB it processes
+    quote: "A fixed hourly fee will be charged per a firewall deployment regardless of scale. In addition, data processing fee is billed per deployment for any data processed by your firewall."
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-firewall/
+    retrieved: 2026-12-21
+    for: a firewall in a virtual hub has its own prices
+    quote: "Secured Virtual Hubs Deployments $- per deployment hour [...] Secured Virtual Hubs Data Processed $- per GB processed"
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-firewall/
+    retrieved: 2026-12-21
+    for: capacity units are charged only with prescaling, which the provider has no argument for
+    quote: "No additional Capacity Unit charges apply unless prescaling is explicitly enabled."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the firewall processes in a month.
+let:
+  told: 'known("sku_tier") && known("sku_name")'
+  hub: 'attr("sku_name") == "AZFW_Hub"'
+  kind: 'attr("sku_tier") + (!hub ? "" : attr("sku_tier") == "Standard" ? " Secure Virtual Hub" : " Secured Virtual Hub")'
+not_priced:
+  - name: tier
+    when: 'known_later("sku_tier") || known_later("sku_name")'
+    reason: The tier and the place of the firewall choose every price, and one of them is not known until apply.
+  - name: public addresses
+    when: 'known("sku_name") && hub'
+    reason: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+components:
+  - name: deployment
+    service: Azure Firewall
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'told'
+    where:
+      productName: '"Azure Firewall"'
+      skuName: 'kind'
+      meterName: 'kind + " Deployment"'
+    quantity: month_hours()
+  - name: data processed
+    service: Azure Firewall
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'told'
+    where:
+      productName: '"Azure Firewall"'
+      skuName: 'kind'
+      meterName: 'kind + " Data Processed"'
+    quantity: usage("data_processed_gb")

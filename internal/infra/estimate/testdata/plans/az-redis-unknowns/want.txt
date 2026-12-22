@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 476.904
+azurerm_redis_cache.placeless
+  unsupported: cache: location is not known until apply, and the mapping gives no default
+  left out cache: location is not known until apply, and the mapping gives no default
+azurerm_redis_cache.replicated_later
+  after cache: 744 Hours x 0.641 USD = 476.904 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  left out additional replicas: replicas_per_primary is not known until apply, and the mapping gives no default
+azurerm_redis_cache.sharded_later
+  unsupported: cache: shard_count is not known until apply, and the mapping gives no default
+  left out cache: shard_count is not known until apply, and the mapping gives no default
+azurerm_redis_cache.sizeless
+  unsupported: cache: capacity is not known until apply, and the mapping gives no default
+  left out cache: capacity is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

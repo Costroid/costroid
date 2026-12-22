@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 11845.16448
+azurerm_redis_cache.catalog
+  after cache: 2232 Hours x 1.287 USD = 2872.584 USD, 42fb7fdb-e89f-49d4-854b-aad60b7e8c93/DZH318Z0BQGP/0053/P2 Cache/Consumption/0 in westeurope, complete
+  left out data between zones: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
+azurerm_redis_cache.copy
+  after cache: 1488 Hours x 0.641 USD = 953.808 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+azurerm_redis_cache.orders
+  after cache: 1488 Hours x 0.641 USD = 953.808 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  after additional replicas: 2976 Hours x 0.33973 USD = 1011.03648 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
+  left out data between zones: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
+  left out copy in another region: The data the cache sends to its linked cache in another region is not priced.
+azurerm_redis_cache.scratch
+  after cache: 744 Hours x 0.0261 USD = 19.4184 USD, c7107dc5-43b9-4d42-9ba8-161345a976a3/DZH318Z0BQH5/00CF/C0 Cache/Consumption/0 in westeurope, complete
+azurerm_redis_cache.search
+  after cache: 744 Hours x 5.13 USD = 3816.72 USD, 2e7e68c6-6ee8-4c78-bb27-551240cf729b/DZH318Z0BQGP/0036/P4 Cache/Consumption/0 in westeurope, complete
+  after additional replicas: 744 Hours x 2.7189 USD = 2022.8616 USD, 277fb9a2-da91-46cb-b52c-8857cfcc4afb/DZH318Z0BQGP/0036/P4 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_redis_cache.sessions
+  after cache: 744 Hours x 0.262 USD = 194.928 USD, 7c8f5b20-386c-4078-85de-14d64b3e059d/DZH318Z0BQH2/00C0/C2 Cache/Consumption/0 in westeurope, complete
+azurerm_redis_linked_server.orders
+  free: https://azure.microsoft.com/en-us/pricing/details/cache/ azurerm_redis_cache
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

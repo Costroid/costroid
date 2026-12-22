@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 1069.51488
+azurerm_firewall.edge
+  after deployment: 744 Hours x 1.43 USD = 1063.92 USD, e90604a4-719b-454b-879d-b85523882c92/DZH318Z0BZ06/000P/Standard Deployment/Consumption/0 in westeurope, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit GB
+azurerm_firewall_policy.edge
+  note on one firewall: Azure charges nothing for a policy that one firewall uses, or none.
+azurerm_public_ip.edge
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.firewall
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

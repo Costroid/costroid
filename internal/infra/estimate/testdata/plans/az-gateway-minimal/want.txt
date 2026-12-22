@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 171.50688
+azurerm_local_network_gateway.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_public_ip.office
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.gateway
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network_gateway.office
+  after vpn gateway: 744 Hours x 0.223 USD = 165.912 USD, f7f36e66-5b21-445a-9df1-f192e56ed76c/DZH318Z0BNXL/00GK/VpnGw1AZ/Consumption/0 in westeurope, complete
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway_connection.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway

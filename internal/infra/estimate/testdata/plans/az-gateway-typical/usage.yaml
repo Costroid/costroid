@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_virtual_network_gateway.people:
+    p2s_connections: 129
+  azurerm_virtual_network_gateway.few:
+    p2s_connections: 128
+  azurerm_virtual_network_gateway.scaled:
+    scale_units: 5

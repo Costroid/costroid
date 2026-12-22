@@ -364,3 +364,35 @@ groups:
       - azurerm_eventhub_namespace_customer_managed_key
       - azurerm_eventhub_namespace_disaster_recovery_config
       - azurerm_eventhub_namespace_schema_group
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/cache/
+      retrieved: 2026-12-22
+      for: a cache is charged for its nodes, and a link between two caches for the data it carries
+      quote: "In addition to paying the standard charges for the primary and the replica cache nodes, you will also pay some charges for the data transfer between AZs."
+    part_of: azurerm_redis_cache
+    types:
+      - azurerm_redis_cache_access_policy
+      - azurerm_redis_cache_access_policy_assignment
+      - azurerm_redis_firewall_rule
+      - azurerm_redis_linked_server
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/azure-firewall/
+      retrieved: 2026-12-22
+      for: a firewall is charged for its hours and its data, whatever rules it holds
+      quote: "A fixed hourly fee will be charged per a firewall deployment regardless of scale. In addition, data processing fee is billed per deployment for any data processed by your firewall."
+    part_of: azurerm_firewall
+    types:
+      - azurerm_firewall_application_rule_collection
+      - azurerm_firewall_nat_rule_collection
+      - azurerm_firewall_network_rule_collection
+      - azurerm_firewall_policy_rule_collection_group
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md
+      retrieved: 2026-12-22
+      for: a connection is charged with its gateway, and the description of the network at the other end is not
+      quote: "You pay for two things: the hourly compute costs for the virtual network gateway, and the egress data transfer from the virtual network gateway."
+    part_of: azurerm_virtual_network_gateway
+    types:
+      - azurerm_local_network_gateway
+      - azurerm_virtual_network_gateway_connection
+      - azurerm_virtual_network_gateway_nat_rule

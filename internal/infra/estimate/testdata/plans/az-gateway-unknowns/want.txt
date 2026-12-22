@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 430.41888
+azurerm_public_ip.office
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.gateway
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network_gateway.clients
+  after vpn gateway: 744 Hours x 0.571 USD = 424.824 USD, 685a81da-cbd5-4c39-9b90-4ca776cd5a0d/DZH318Z0BNXL/00GG/VpnGw2AZ/Consumption/0 in westeurope, complete
+  left out client connections: p2s_connections is not set in the usage file, so the quantity is not known; the price is USD 0.0124 per unit Hours
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.kindless
+  unsupported: sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply
+  left out sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
+azurerm_virtual_network_gateway.old
+  unsupported: retired sku: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them; data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here
+  left out retired sku: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them.
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.placeless
+  unsupported: vpn gateway: location is not known until apply, and the mapping gives no default; data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here
+  left out vpn gateway: location is not known until apply, and the mapping gives no default
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.skuless
+  unsupported: sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply
+  left out sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

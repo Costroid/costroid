@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 118.296
+azurerm_redis_cache.sessions
+  after cache: 744 Hours x 0.159 USD = 118.296 USD, 37c8dbd7-412b-4892-a31a-915b96a66885/DZH318Z0BQH2/00C4/C1 Cache/Consumption/0 in westeurope, complete
+azurerm_redis_firewall_rule.office
+  free: https://azure.microsoft.com/en-us/pricing/details/cache/ azurerm_redis_cache
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

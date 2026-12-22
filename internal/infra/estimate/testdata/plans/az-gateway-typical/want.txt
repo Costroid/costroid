@@ -1,0 +1,92 @@
+month 2026-12, 744 hours; before 0, after 6221.7
+azurerm_local_network_gateway.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_public_ip.branches
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.few
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.lab
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.office
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.people
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.gateway
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network_gateway.branches
+  after vpn gateway: 744 Hours x 0.571 USD = 424.824 USD, 685a81da-cbd5-4c39-9b90-4ca776cd5a0d/DZH318Z0BNXL/00GG/VpnGw2AZ/Consumption/0 in westeurope, complete
+  after tunnels past ten: 744 Hours x 0.018 USD = 13.392 USD, 816ba1c2-08c7-4e91-9c72-318058b1a670/DZH318Z0BNXL/00GG/S2S Connection/Consumption/0 in westeurope, complete
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.circuit
+  after expressroute gateway: 744 Hours x 0.757 USD = 563.208 USD, 74ee2502-1613-407d-a437-f445625d1172/DZH318Z0BXM7/0024/ErGw2AZ Gateway/Consumption/0 in westeurope, complete
+azurerm_virtual_network_gateway.few
+  after vpn gateway: 744 Hours x 0.223 USD = 165.912 USD, f7f36e66-5b21-445a-9df1-f192e56ed76c/DZH318Z0BNXL/00GK/VpnGw1AZ/Consumption/0 in westeurope, complete
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.fixed
+  after scale units: 2976 Hours x 0.177 USD = 526.752 USD, f114d982-98c1-5d48-8ae7-667bf48d5759/DZH318Z0BXM7/00B7/ErGwScale Unit/Consumption/0 in westeurope, complete
+azurerm_virtual_network_gateway.high
+  after expressroute gateway: 744 Hours x 0.563 USD = 418.872 USD, 2300a154-e1df-4476-9f87-c36378745baa/DZH318Z0BNXP/000J/High Performance Gateway/Consumption/0 in westeurope, complete
+azurerm_virtual_network_gateway.lab
+  after vpn gateway: 744 Hours x 0.0411 USD = 30.5784 USD, c90286c8-adf0-438e-a257-4468387df385/DZH318Z0BNXL/0096/Basic Gateway/Consumption/0 in westeurope, complete
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.office
+  after vpn gateway: 744 Hours x 1.43 USD = 1063.92 USD, 5dc9b160-8b1f-4a9c-83ed-7e458511912d/DZH318Z0BNXL/006J/VpnGw3/Consumption/0 in westeurope, complete
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.people
+  after vpn gateway: 744 Hours x 0.217 USD = 161.448 USD, 431b835b-2538-4faa-8763-8202f3fdbbb4/DZH318Z0BNXL/009K/VpnGw1/Consumption/0 in westeurope, complete
+  after client connections: 744 Hours x 0.0118 USD = 8.7792 USD, 7b735a32-e8c2-4db1-83bb-7f90bd8a168c/DZH318Z0BNXL/009K/P2S Connection/Consumption/0 in westeurope, assumed_usage: p2s_connections is 129, from the usage file's azurerm_virtual_network_gateway.people
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azurerm_virtual_network_gateway.scaled
+  after scale units: 3720 Hours x 0.177 USD = 658.44 USD, f114d982-98c1-5d48-8ae7-667bf48d5759/DZH318Z0BXM7/00B7/ErGwScale Unit/Consumption/0 in westeurope, assumed_usage: scale_units is 5, from the usage file's azurerm_virtual_network_gateway.scaled
+azurerm_virtual_network_gateway.standard
+  after expressroute gateway: 744 Hours x 0.219 USD = 162.936 USD, ec0d8d1f-d3ba-48aa-be63-02812d369dea/DZH318Z0BNXJ/000Q/Standard Gateway/Consumption/0 in westeurope, complete
+azurerm_virtual_network_gateway.ultra
+  after expressroute gateway: 744 Hours x 2.15 USD = 1599.6 USD, bc234a3d-532e-4117-b6f6-a16dc199cfd6/DZH318Z0BNVW/0016/Ultra High Performance Gateway/Consumption/0 in westeurope, complete
+azurerm_virtual_network_gateway.unmeasured
+  after scale units: 2232 Hours x 0.177 USD = 395.064 USD, f114d982-98c1-5d48-8ae7-667bf48d5759/DZH318Z0BXM7/00B7/ErGwScale Unit/Consumption/0 in westeurope, defaulted_attribute: scale_units defaulted to 3: the fewest it scales to
+azurerm_virtual_network_gateway_connection.branches[0]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[10]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[1]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[2]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[3]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[4]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[5]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[6]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[7]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[8]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.branches[9]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[0]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[1]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[2]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[3]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[4]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[5]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[6]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[7]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[8]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azurerm_virtual_network_gateway_connection.office[9]
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
