@@ -316,6 +316,8 @@ func together(kind string) bool {
 		"aws_db_",
 		"aws_dynamodb_",
 		"aws_ecs_",
+		"aws_ebs_volume",
+		"aws_ec2_fleet",
 		"aws_efs_",
 		"aws_eks_node_group",
 		"aws_elb",
@@ -324,9 +326,11 @@ func together(kind string) bool {
 		"aws_flow_log",
 		"aws_fsx_",
 		"aws_globalaccelerator_accelerator",
+		"aws_imagebuilder_",
 		"aws_kinesis_stream",
 		"aws_kms_",
 		"aws_lambda_",
+		"aws_lambdamicrovms_",
 		"aws_launch_",
 		"aws_lb",
 		"aws_networkfirewall_",
@@ -345,6 +349,7 @@ func together(kind string) bool {
 		"aws_neptune_cluster",
 		"aws_wafv2_web_acl_association",
 		"aws_sagemaker_endpoint",
+		"aws_spot_fleet_request",
 		"aws_shield_",
 		"aws_wafv2_",
 		"azurerm_api_management",
@@ -424,19 +429,39 @@ func together(kind string) bool {
 	return strings.Contains(kind, "virtual_machine")
 }
 
-// freePrices start the ids of the prices of zero the goldens meet: an
-// instance's on a Dedicated Host, which AWS bills through the host, the first
-// 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
-// rule groups of AWS WAF Fraud Control, the first 14 million invocations of
-// EventBridge Scheduler, the first 50 GB of a public repository, the small
-// RStudio server, the first gigabyte Macie reads, the first million evaluations
-// of the rules of Security Hub, the first five users of CodeCommit, a Free App
-// Service plan's, on Windows and on Linux, and the first 10 million pushes of a
-// Basic and of a Standard Notification Hubs namespace.
+// freePrices start the ids of the prices of zero the goldens meet. Each has
+// its own line, under what it is the price of.
 var freePrices = []string{
-	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0001.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0003.JRTCKXETXF.6YS6EN2CT7", "MACSKU0006.JRTCKXETXF.6YS6EN2CT7", "SHBSKU0009.JRTCKXETXF.6YS6EN2CT7", "CDCSKU0000.JRTCKXETXF.6YS6EN2CT7",
-	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
-	"2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0", "5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0",
+	// an instance on a Dedicated Host, which AWS bills through the host
+	"EUC1SKU0004.",
+	// the first 10 TB a month written to MemoryDB for Valkey
+	"MDBSKU0010.JRTCKXETXF.6YS6EN2CT7",
+	// the first 10,000 requests to AWS WAF Fraud Control
+	"WFSKU0010.JRTCKXETXF.6YS6EN2CT7",
+	// the first 14 million invocations of EventBridge Scheduler
+	"EVTSKU0009.JRTCKXETXF.6YS6EN2CT7",
+	// the first 50 GB of a public repository
+	"PUBSKU0001.JRTCKXETXF.6YS6EN2CT7",
+	// the small RStudio server
+	"SGMSKU0026.JRTCKXETXF.6YS6EN2CT7",
+	// the first 40 million samples of Managed Prometheus
+	"AMPSKU0001.JRTCKXETXF.6YS6EN2CT7",
+	// the first 10 GB of Managed Prometheus
+	"AMPSKU0003.JRTCKXETXF.6YS6EN2CT7",
+	// the first gigabyte Macie reads
+	"MACSKU0006.JRTCKXETXF.6YS6EN2CT7",
+	// the first million rule evaluations of Security Hub
+	"SHBSKU0009.JRTCKXETXF.6YS6EN2CT7",
+	// the first five users of CodeCommit
+	"CDCSKU0000.JRTCKXETXF.6YS6EN2CT7",
+	// a Free App Service plan, Windows
+	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/",
+	// a Free App Service plan, Linux
+	"a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
+	// the first 10 million pushes of a Basic Notification Hubs namespace
+	"2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0",
+	// the first 10 million pushes of a Standard one
+	"5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0",
 }
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
@@ -502,7 +527,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // and the rules of an organization have one price for each thing they count,
 // and a subscription to Shield Advanced has one fee. An API of AppSync, an
 // environment of AppConfig, a domain of CodeArtifact, the users of CodeCommit
-// and what an app of Amplify stores and serves have one price each.
+// and what an app of Amplify stores and serves have one price each. So have an
+// hour of fast restores, of a mirrored interface and of a peering, an analysis
+// of the network, and what Lambda Web and the snapshots of a MicroVM use.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -540,6 +567,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_redshift_snapshot_copy data copied": true, "aws_redshiftserverless_snapshot": true,
 	"aws_eks_cluster hybrid nodes": true, "aws_eks_cluster hybrid nodes next 576000 hours": true, "aws_eks_cluster hybrid nodes next 4608000 hours": true, "aws_eks_cluster hybrid nodes next 5760000 hours": true, "aws_eks_cluster hybrid nodes over 11520000 hours": true,
 	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
+	"aws_ami_from_instance": true, "aws_ebs_fast_snapshot_restore": true, "aws_ebs_volume_copy copy made once": true, "aws_ec2_network_insights_access_scope": true, "aws_ec2_network_insights_analysis": true, "aws_ec2_traffic_mirror_session": true, "aws_ec2_transit_gateway_peering_attachment_accepter": true,
+	"aws_ecs_express_gateway_service load balancer hours": true, "aws_lambdamicrovms_image": true, "aws_lambdamicrovms_microvm snapshot writes": true, "aws_lambdamicrovms_microvm snapshot reads": true, "aws_lambdamicrovms_microvm snapshot storage": true, "aws_lambdaweb_function": true,
 	"aws_amplify_app storage": true, "aws_amplify_app data served": true, "aws_appconfig_environment": true, "aws_appsync_api": true, "aws_appsync_graphql_api": true, "aws_codeartifact_domain": true, "aws_codecommit_repository": true,
 	"aws_auditmanager_assessment": true, "aws_config_organization_conformance_pack": true, "aws_config_organization_custom_policy_rule": true, "aws_config_organization_custom_rule": true, "aws_config_organization_managed_rule": true,
 	"aws_detective_graph": true, "aws_detective_member": true, "aws_guardduty_malware_protection_plan": true, "aws_macie2_classification_job": true, "aws_securityhub_account": true, "aws_securityhub_account_v2": true, "aws_shield_subscription": true,
@@ -579,6 +608,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
+	"aws_ami_copy": true, "aws_ebs_snapshot_import": true, "aws_imagebuilder_image storage": true, "aws_imagebuilder_image_pipeline": true, "aws_lambda_capacity_provider": true, "aws_lambdamicrovms_microvm vcpu": true, "aws_lambdamicrovms_microvm memory": true,
 	"aws_amplify_app build minutes": true, "aws_amplify_app firewall": true, "aws_guardduty_detector": true, "aws_macie2_account": true, "aws_macie2_member": true, "aws_shield_protection": true,
 	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true, "aws_transfer_connector": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,

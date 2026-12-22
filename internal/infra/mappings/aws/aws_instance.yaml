@@ -176,8 +176,9 @@ not_priced:
     when: 'usage_stated("cross_region_to") && usage("cross_region_to") == region()'
     reason: cross_region_to names the Region the data leaves from. Data to another zone of that Region is stated as cross_zone_gb.
   - name: dedicated host
+    elsewhere: true
     when: attr("tenancy", "default") == "host"
-    reason: An instance on a Dedicated Host is billed through the host, which is not priced yet. AWS states the instance's own price as 0.
+    reason: An instance on a Dedicated Host is billed through the host, which aws_ec2_host prices. AWS states the instance's own price as 0.
   - name: dedicated region fee
     when: attr("tenancy", "default") == "dedicated"
     reason: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.

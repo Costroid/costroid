@@ -1,0 +1,104 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_spot_fleet_request
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the attribute names and values that pick the price of an instance, as for aws_instance
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-fleet-instance-weighting-walkthrough.html
+    retrieved: 2026-12-22
+    for: the instances of a fleet are its target divided by the weight of their type
+    quote: "the EC2 Fleet launches either 20 `r3.2xlarge` instances (20 divided by 1), 10 `r3.4xlarge` instances (20 divided by 2)"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
+usage:
+  instance_type:
+    kind: text
+    description: The type the instances have, such as m7g.large, for a fleet that lists several.
+  instances:
+    kind: number
+    unit: instances
+    description: The On-Demand instances of the fleet on average in a month, when the plan states its capacity in vCPUs or memory, its types have different weights, or the fleet does not run at its target.
+  spot_instances:
+    kind: number
+    unit: instances
+    description: The Spot instances of the fleet on average in a month, as for instances.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+  operating_system:
+    kind: text
+    values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+let:
+  types: '(values("launch_specification[].instance_type") + values("launch_template_config[].overrides[].instance_type")).filter(t, t != "")'
+  one: 'types.size() > 0 && types.all(t, t == types[0])'
+  template_type: 'ref_state("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "instance_type")'
+  kind: 'usage_stated("instance_type") ? usage("instance_type") : one ? string(types[0]) : types.size() == 0 && template_type != "unset" ? ref_attr("launch_template_config[].launch_template_specification[].id or launch_template_config[].launch_template_specification[].name", "aws_launch_template", "instance_type") : usage("instance_type")'
+  weights: 'values("launch_specification[].weighted_capacity").filter(w, w != null && w != "").map(w, int(w)) + values("launch_template_config[].overrides[].weighted_capacity").filter(w, w != null && w != 0).map(w, int(w))'
+  weight: 'weights.size() > 0 ? int(weights[0]) : 1'
+  counted: 'attr("target_capacity_unit_type", "units") in ["", "units"] && (weights.size() == 0 || weights.size() == types.size() && weights.all(w, w == weights[0]))'
+  capacity: 'attr("target_capacity")'
+  on_demand_capacity: 'attr("on_demand_target_capacity", 0)'
+  on_demand: 'usage_stated("instances") || !counted ? usage("instances") : (on_demand_capacity + weight - 1) / weight'
+  spot: 'usage_stated("spot_instances") || !counted ? usage("spot_instances") : (capacity - on_demand_capacity + weight - 1) / weight'
+location: region()
+not_priced:
+  - name: instance types of the fleet
+    note: true
+    when: 'types.size() > 1 && !one'
+    reason: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  - name: spot prices
+    note: true
+    when: 'capacity - on_demand_capacity > 0'
+    reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: stated maximum spot price
+    note: true
+    when: '!usage_stated("spot_price_percent") && configured("spot_price")'
+    reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  - name: volumes
+    reason: Each instance also has its volumes, which are not priced yet for a fleet.
+  - name: data and addresses
+    reason: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+components:
+  - name: compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'on_demand_capacity > 0'
+    where:
+      Instance Type: 'kind'
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'on_demand * month_hours()'
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'capacity - on_demand_capacity > 0'
+    where:
+      Instance Type: 'kind'
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'spot * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"

@@ -1,0 +1,152 @@
+month 2026-12, 744 hours; before 0, after 198.928
+aws_ami_copy.region
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+  left out data from another region: A copy from another Region pays for the data sent between the two, by the size of the image, which is not priced yet.
+aws_ami_from_instance.app
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+aws_batch_compute_environment.kind
+  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, which are not priced yet for the environment; data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out compute: instance_type is not set in the usage file, and the price depends on it
+  left out volumes: Each instance also has its volumes, which are not priced yet for the environment.
+  left out data and addresses: What the jobs send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ebs_snapshot_import.tier
+  unsupported: storage: storage_tier is not known until apply, and the mapping gives no default; archive storage: storage_tier is not known until apply, and the mapping gives no default; archive retrieval: storage_tier is not known until apply, and the mapping gives no default
+  left out storage: storage_tier is not known until apply, and the mapping gives no default
+  left out archive storage: storage_tier is not known until apply, and the mapping gives no default
+  left out archive retrieval: storage_tier is not known until apply, and the mapping gives no default
+aws_ebs_volume.late
+  after storage: 40 GB-Months x 0.1 USD = 4 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: type defaulted to gp2
+  left out io1 iops, io2 iops, io2 iops tier 2, io2 iops tier 3 and standard io requests: type decides, and is not known until apply
+aws_ebs_volume_copy.nothing
+  unsupported: copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB; copied volume: The copy is as its source is, and the plan does not tell the source's type. State volume_type, size, iops and throughput on the copy to have it priced
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+  left out copied volume: The copy is as its source is, and the plan does not tell the source's type. State volume_type, size, iops and throughput on the copy to have it priced.
+aws_ebs_volume_copy.source
+  unsupported: storage, io1 iops, io2 iops, io2 iops tier 2, io2 iops tier 3 and standard io requests: type of the aws_ebs_volume that source_volume_id refers to decides, and is not known until apply; copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB; copied volume: The copy is as its source is, and the plan does not tell the source's type. State volume_type, size, iops and throughput on the copy to have it priced
+  left out storage, io1 iops, io2 iops, io2 iops tier 2, io2 iops tier 3 and standard io requests: type of the aws_ebs_volume that source_volume_id refers to decides, and is not known until apply
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+  left out copied volume: The copy is as its source is, and the plan does not tell the source's type. State volume_type, size, iops and throughput on the copy to have it priced.
+aws_ebs_volume_copy.type
+  unsupported: storage: volume_type is not known until apply, and the mapping gives no default; gp3 iops: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default; gp3 throughput: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default; io1 iops: volume_type is not known until apply, and the mapping gives no default; io2 iops: volume_type is not known until apply, and the mapping gives no default; io2 iops tier 2: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default; io2 iops tier 3: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default; standard io requests: volume_type is not known until apply, and the mapping gives no default; copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+  left out storage: volume_type is not known until apply, and the mapping gives no default
+  left out gp3 iops: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default
+  left out gp3 throughput: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default
+  left out io1 iops: volume_type is not known until apply, and the mapping gives no default
+  left out io2 iops: volume_type is not known until apply, and the mapping gives no default
+  left out io2 iops tier 2: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default
+  left out io2 iops tier 3: the plan does not tell the aws_ebs_volume that source_volume_id refers to, and the mapping gives no default
+  left out standard io requests: volume_type is not known until apply, and the mapping gives no default
+  left out copy made once: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0883 per unit GB
+aws_ec2_capacity_reservation.count
+  unsupported: unused capacity: instance_count is not known until apply, and the mapping gives no default
+  left out unused capacity: instance_count is not known until apply, and the mapping gives no default
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.platform
+  unsupported: unused capacity: instance_platform is not known until apply, and the mapping gives no default
+  left out unused capacity: instance_platform is not known until apply, and the mapping gives no default
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_capacity_reservation.type
+  unsupported: unused capacity: instance_type is not known until apply, and the mapping gives no default
+  left out unused capacity: instance_type is not known until apply, and the mapping gives no default
+  note on instances in the reservation: An instance that runs in the reservation is billed in its place. Where the plan holds such instances, state how many as used_instances, or the estimate counts them twice.
+aws_ec2_fleet.count
+  unsupported: spot compute: target_capacity_specification[0].total_target_capacity is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out spot compute: target_capacity_specification[0].total_target_capacity is not known until apply, and the mapping gives no default
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_fleet.type
+  unsupported: compute: launch_template_config[0].override[0].instance_type is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out compute: launch_template_config[0].override[0].instance_type is not known until apply, and the mapping gives no default
+  note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_ec2_host.type
+  unsupported: host hours: instance_type is not known until apply, and the mapping gives no default
+  left out host hours: instance_type is not known until apply, and the mapping gives no default
+  note on instances on the host: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+aws_ec2_network_insights_access_scope.internet
+  no fixed monthly charge
+  left out interfaces analyzed: interfaces_analyzed is not set in the usage file, so the quantity is not known; the price is USD 0.1904 per unit Assessments
+aws_ecs_express_gateway_service.cpu
+  after memory: 1488 Hours x 0.006 USD = 8.928 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: tasks defaulted to 1: a service starts at the least its scaling keeps
+  left out vcpu: cpu is not known until apply, and the mapping gives no default
+  left out load balancer hours: load_balancers is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit Hours
+  left out load balancer in use: What passes the load balancer is billed in capacity units, which is not priced yet.
+  left out data and logs: What the tasks send out, their public IPv4 addresses and their logs are not priced yet.
+aws_elastic_beanstalk_environment.balancer
+  after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.shape
+  unsupported: instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType; load balancer known later: The load balancer is decided by a setting that is not known until apply; root volumes: Each instance has a root volume, whose size and type the settings do not both state; data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet
+  left out instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType.
+  left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.sharing
+  after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instances defaulted to 1: an environment starts at its smallest size
+  left out load balancer known later: The load balancer is decided by a setting that is not known until apply.
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.size
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out instances known later: How many instances run is decided by a setting that is not known until apply. State instances in the usage file, unless it is the EnvironmentType.
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_elastic_beanstalk_environment.type
+  after load balancer hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out compute: instance_type is not set in the usage file, and the price depends on it
+  left out root volumes: Each instance has a root volume, whose size and type the settings do not both state.
+  left out load balancer in use: What passes the load balancer is billed in capacity units or gigabytes, which is not priced yet.
+  left out data and files: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, and what the environment keeps in S3, are not priced yet.
+aws_imagebuilder_image.late
+  unsupported: build hours: instance_type is not set in the usage file, and the price depends on it; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months; volumes of the build: The volumes of the instance that builds the image are not priced yet
+  left out build hours: instance_type is not set in the usage file, and the price depends on it
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+aws_imagebuilder_image_pipeline.late
+  unsupported: build hours: instance_type is not set in the usage file, and the price depends on it; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months; volumes of the build: The volumes of the instance that builds the image are not priced yet
+  left out build hours: instance_type is not set in the usage file, and the price depends on it
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB-Months
+  left out volumes of the build: The volumes of the instance that builds the image are not priced yet.
+aws_imagebuilder_infrastructure_configuration.late
+  free: https://aws.amazon.com/image-builder/ aws_imagebuilder_image
+aws_lambda_capacity_provider.late
+  unsupported: compute: instance_type is not set in the usage file, and the price depends on it; management fee: instance_type is not set in the usage file, and the price depends on it; volumes: Each instance also has its volumes, which are not priced yet for a capacity provider
+  left out compute: instance_type is not set in the usage file, and the price depends on it
+  left out management fee: instance_type is not set in the usage file, and the price depends on it
+  left out volumes: Each instance also has its volumes, which are not priced yet for a capacity provider.
+  note on requests: The requests to the functions are billed on each function.
+aws_lambdamicrovms_image.arm
+  no fixed monthly charge
+  left out snapshot writes: snapshot_written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1147 per unit GB
+  left out snapshot storage: snapshot_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0001129 per unit GB-Hours
+  note on shortest time: AWS bills the storage of an image for a week at least.
+aws_lambdaweb_function.site
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000004 per unit Requests
+  left out vcpu: vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00001284 per unit vCPU-Seconds
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00001474 per unit GB-Seconds
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+aws_launch_template.app
+  priced elsewhere instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an aws_autoscaling_group, an aws_ec2_fleet or an aws_instance.
+aws_spot_fleet_request.count
+  unsupported: spot compute: target_capacity is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out spot compute: target_capacity is not known until apply, and the mapping gives no default
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+aws_spot_fleet_request.type
+  unsupported: spot compute: launch_specification[0].instance_type is not known until apply, and the mapping gives no default; volumes: Each instance also has its volumes, which are not priced yet for a fleet; data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet
+  left out spot compute: launch_specification[0].instance_type is not known until apply, and the mapping gives no default
+  note on instance types of the fleet: The fleet is priced as one type. AWS launches the others it lists where they suit its strategy, and they may cost more or less.
+  note on spot prices: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  left out volumes: Each instance also has its volumes, which are not priced yet for a fleet.
+  left out data and addresses: What the instances send to the internet, to other zones and to other Regions, and their public IPv4 addresses, are not priced yet.
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

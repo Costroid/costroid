@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_imagebuilder_image_pipeline
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the attribute names and values that pick the price of an instance, as for aws_instance, and the usage type of the storage of a snapshot
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/image-builder/
+    retrieved: 2026-12-22
+    for: the instance that builds the image and the image are billed
+    quote: "Image Builder is offered at no cost, other than the cost of the underlying AWS resources"
+usage:
+  instance_type:
+    kind: text
+    description: The type of the instance that builds and tests the image, such as m7i.large, where its infrastructure configuration states none or several.
+  build_hours:
+    kind: number
+    unit: Hours
+    description: The hours that instances build and test images in a month, all added up.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the snapshots of the images are billed for on average in a month.
+  operating_system:
+    kind: text
+    values: [Linux, Windows, RHEL, SUSE, Red Hat Enterprise Linux with HA, Ubuntu Pro]
+    description: The operating system the AMI runs, as the price list names it. A plan names the AMI and not its operating system.
+let:
+  listed: 'ref_state("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "instance_types") == "known" ? ref_attr("infrastructure_configuration_arn", "aws_imagebuilder_infrastructure_configuration", "instance_types") : []'
+  kind: 'listed.size() == 1 ? string(listed.filter(t, true)[0]) : usage("instance_type")'
+  container: 'configured("container_recipe_arn")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: container image
+    elsewhere: true
+    when: 'container'
+    reason: The image is kept in ECR, which bills its storage on the repository.
+  - name: volumes of the build
+    reason: The volumes of the instance that builds the image are not priced yet.
+components:
+  - name: build hours
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      Instance Type: 'kind'
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'usage("build_hours")'
+  - name: storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!container'
+    where_ends:
+      usageType: '"EBS:SnapshotUsage"'
+    quantity: 'usage("storage_gb")'

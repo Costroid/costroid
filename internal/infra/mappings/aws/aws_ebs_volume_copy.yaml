@@ -1,0 +1,144 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ebs_volume_copy
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the storage of each volume type, of its IOPS and throughput, and of what a copy reads
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-22
+    for: the copy is a volume like any other
+    quote: "The resulting copied volume will be charged separately as a standard EBS volume."
+  - url: https://aws.amazon.com/ebs/pricing/
+    retrieved: 2026-12-22
+    for: making the copy is billed once
+    quote: "you are charged based on the size of the written blocks of the source volume at the time of clone creation."
+usage:
+  io_requests_millions:
+    kind: number
+    unit: million I/O requests
+    description: The millions of I/O requests a magnetic (standard) volume serves in a month.
+  copied_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of the source that hold data when the copy is made. They are billed once, in the month of the copy.
+let:
+  kind: 'configured("volume_type") ? attr("volume_type") : ref_state("source_volume_id", "aws_ebs_volume", "type") == "unset" ? "gp2" : ref_attr("source_volume_id", "aws_ebs_volume", "type")'
+  size: 'configured("size") ? attr("size") : ref_state("source_volume_id", "aws_ebs_volume", "size") == "unset" ? attr("size") : ref_attr("source_volume_id", "aws_ebs_volume", "size")'
+  iops_or_included: 'configured("iops") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? 3000 : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
+  iops: 'configured("iops") ? attr("iops") : ref_state("source_volume_id", "aws_ebs_volume", "iops") == "unset" ? attr("iops") : ref_attr("source_volume_id", "aws_ebs_volume", "iops")'
+  throughput_or_included: 'configured("throughput") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? 125 : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
+  throughput: 'configured("throughput") ? attr("throughput") : ref_state("source_volume_id", "aws_ebs_volume", "throughput") == "unset" ? attr("throughput") : ref_attr("source_volume_id", "aws_ebs_volume", "throughput")'
+  untold: '!configured("volume_type") && ref_state("source_volume_id", "aws_ebs_volume", "type") in ["unknown", "unresolved"]'
+location: region()
+not_priced:
+  - name: copied volume
+    when: 'untold'
+    reason: The copy is as its source is, and the plan does not tell the source's type. State volume_type, size, iops and throughput on the copy to have it priced.
+components:
+  - name: storage
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!untold'
+    where:
+      Product Family: '"Storage"'
+      Volume API Name: 'kind'
+    where_ends:
+      usageType: 'kind == "standard" ? "EBS:VolumeUsage" : "EBS:VolumeUsage." + (kind == "io1" ? "piops" : kind)'
+    quantity: size
+  - name: gp3 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '!untold && kind == "gp3" && iops_or_included > 3000'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.gp3"'
+    quantity: iops - 3000
+  - name: gp3 throughput
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GiBps-Months
+    when: '!untold && kind == "gp3" && throughput_or_included > 125'
+    where:
+      Volume API Name: '"gp3"'
+    where_ends:
+      usageType: '"EBS:VolumeP-Throughput.gp3"'
+    quantity: throughput - 125
+    times: "0.0009765625"
+  - name: io1 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '!untold && kind == "io1"'
+    where:
+      Volume API Name: '"io1"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.piops"'
+    quantity: iops
+  - name: io2 iops
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '!untold && kind == "io2"'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2"'
+    quantity: math.least(iops, 32000)
+  - name: io2 iops tier 2
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '!untold && kind == "io2" && iops > 32000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
+    quantity: math.least(iops - 32000, 32000)
+  - name: io2 iops tier 3
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: '!untold && kind == "io2" && iops > 64000'
+    where:
+      Volume API Name: '"io2"'
+    where_ends:
+      usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
+    quantity: iops - 64000
+  - name: standard io requests
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: '!untold && kind == "standard"'
+    where:
+      Volume API Name: '"standard"'
+    where_ends:
+      usageType: '"EBS:VolumeIOUsage"'
+    quantity: usage("io_requests_millions")
+    times: "1000000"
+  - name: copy made once
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB
+    where_ends:
+      usageType: '"EBS:VolumeClone"'
+    quantity: 'usage("copied_gb")'

@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_host
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261219005551/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an hour of a host, by the family of its instances
+    sha256: 0346878d4eaa9a75d2c0d8899b34e2b834a9f07a3217535d208c40f83b973aed
+  - url: https://aws.amazon.com/ec2/dedicated-hosts/pricing/
+    retrieved: 2026-12-22
+    for: a host is billed while it is allocated, whatever runs on it
+    quote: "you pay for each second (minimum of 60 seconds) that the Dedicated Host is active in your account (or allocated)."
+  - url: https://aws.amazon.com/ec2/dedicated-hosts/pricing/
+    retrieved: 2026-12-22
+    for: the shortest time of a Mac host
+    quote: "On-Demand EC2 Mac Dedicated Hosts have a minimum host allocation and billing duration of 24 hours."
+let:
+  family: 'configured("instance_family") ? attr("instance_family") : attr("instance_type").split(".")[0]'
+location: location("availability_zone")
+not_priced:
+  - name: host on an outpost
+    when: 'configured("outpost_arn")'
+    reason: A host on an Outpost is part of what the Outpost costs.
+  - name: instances on the host
+    note: true
+    when: '!configured("outpost_arn")'
+    reason: The instances on the host cost nothing by themselves. Their volumes, and the licence of an operating system that AWS provides, are billed on top.
+  - name: shortest time
+    note: true
+    when: 'known("instance_type") && configured("instance_type") && attr("instance_type").startsWith("mac") || known("instance_family") && configured("instance_family") && attr("instance_family").startsWith("mac")'
+    reason: A Mac host is billed for 24 hours at least.
+components:
+  - name: host hours
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!configured("outpost_arn")'
+    where:
+      operation: '"RunInstances"'
+    where_ends:
+      usageType: '"HostUsage:" + family'
+    unsold: 'family + " hosts"'
+    quantity: 'month_hours()'

@@ -1,0 +1,91 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambdamicrovms_microvm
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a second of a vCPU and of a gigabyte of memory, and of what a snapshot writes, reads and holds
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: a suspended machine costs what its snapshot costs
+    quote: "preserving its memory and disk state without paying compute charges"
+usage:
+  architecture:
+    kind: text
+    values: [x86_64, arm64]
+    description: The architecture of the image the machine runs.
+  vcpu_hours:
+    kind: number
+    unit: vCPU-hours
+    description: The vCPUs times the hours the machine runs in a month, the baseline all the time it runs and what it takes past that while it does.
+  memory_gb_hours:
+    kind: number
+    unit: GB-hours
+    description: The gigabytes of memory times the hours the machine runs in a month, counted as the vCPUs are.
+  snapshot_written_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes written to snapshots in a month, when the machine is suspended.
+  snapshot_read_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes read from snapshots in a month, when the machine starts or goes on.
+  snapshot_storage_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of snapshots held on average in a month, a whole number.
+let:
+  image: 'ref_state("image_arn", "aws_lambdamicrovms_image", "cpu_configuration[0].architecture")'
+  architecture: 'image == "known" ? (ref_attr("image_arn", "aws_lambdamicrovms_image", "cpu_configuration[0].architecture") == "ARM_64" ? "arm64" : "x86_64") : usage("architecture")'
+location: region()
+by_use: 'true'
+components:
+  - name: vcpu
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: vCPU-Seconds
+    where_ends:
+      usageType: '"Lambda-MicroVM-vCPU-Second" + (architecture == "arm64" ? "-ARM" : "")'
+    times: "3600"
+    quantity: 'usage("vcpu_hours")'
+  - name: memory
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Seconds
+    where_ends:
+      usageType: '"Lambda-MicroVM-Memory-GB-Second" + (architecture == "arm64" ? "-ARM" : "")'
+    times: "3600"
+    quantity: 'usage("memory_gb_hours")'
+  - name: snapshot writes
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB
+    where_ends:
+      usageType: '"Lambda-MicroVM-Snapshot-Write-GB"'
+    quantity: 'usage("snapshot_written_gb")'
+  - name: snapshot reads
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB
+    where_ends:
+      usageType: '"Lambda-MicroVM-Snapshot-Read-GB"'
+    quantity: 'usage("snapshot_read_gb")'
+  - name: snapshot storage
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    where_ends:
+      usageType: '"Lambda-MicroVM-Snapshot-Storage-GB-Hour"'
+    quantity: 'usage("snapshot_storage_gb") * month_hours()'

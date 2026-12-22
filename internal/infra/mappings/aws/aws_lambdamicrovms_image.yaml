@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambdamicrovms_image
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what a snapshot writes and holds
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: an image is held as a snapshot
+    quote: "preserving its memory and disk state without paying compute charges"
+usage:
+  snapshot_written_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes written in a month, each time the image is built.
+  snapshot_storage_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of the image and its versions held on average in a month, a whole number.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: shortest time
+    note: true
+    reason: AWS bills the storage of an image for a week at least.
+components:
+  - name: snapshot writes
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB
+    where_ends:
+      usageType: '"Lambda-MicroVM-Snapshot-Write-GB"'
+    quantity: 'usage("snapshot_written_gb")'
+  - name: snapshot storage
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    where_ends:
+      usageType: '"Lambda-MicroVM-Snapshot-Storage-GB-Hour"'
+    quantity: 'usage("snapshot_storage_gb") * month_hours()'
