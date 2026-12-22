@@ -1,0 +1,1023 @@
+package plan
+
+import (
+	"bytes"
+	"cmp"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"maps"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/Costroid/costroid/internal/infra/mappings"
+)
+
+// AWSCloudFormation is the provider of a resource of a change set whose type
+// CloudFormationTypes does not list, and aws the one the mappings of AWS are
+// written for.
+const (
+	AWSCloudFormation = "aws/cloudformation"
+	aws               = "hashicorp/aws"
+)
+
+// CloudFormationTypes is the file, among the mapping files, that says which
+// type of the aws provider a CloudFormation type is and which of its
+// properties state the attributes.
+const CloudFormationTypes = "aws/cloudformation/types.yaml"
+
+// cloudFormationSchema is the version of the format of CloudFormationTypes.
+const cloudFormationSchema = "costroid.cloudformation/v1"
+
+// awsSchema is the file that says of what kind each attribute of the aws
+// provider is. A change set writes a number and a yes or a no as texts.
+const awsSchema = "aws/schema.json"
+
+// nestedStack is the type of a stack in another.
+const nestedStack = "AWS::CloudFormation::Stack"
+
+// customResource is the type of a resource that a function or a topic of the
+// template's author makes, which the template may give a name of its own, as
+// Custom::Seed.
+const customResource = "AWS::CloudFormation::CustomResource"
+
+// CloudFormation is what a change set states of a resource.
+type CloudFormation struct {
+	// Type is the CloudFormation type, as AWS::EC2::EIP.
+	Type string
+	Body
+}
+
+// Stacks is what a plan states beside its resources when it is of change sets.
+type Stacks struct {
+	// Untold are the stacks whose change set has no template beside it and
+	// resources that name another a price may read, which it does not tell.
+	Untold []string
+}
+
+// cloudFormationType is the form of a CloudFormation type: AWS's, one of the
+// registry, a module's or a custom one.
+var cloudFormationType = regexp.MustCompile(`^[A-Za-z0-9]{2,64}(::[A-Za-z0-9_@-]{1,64}){1,3}$`)
+
+// cloudFormationTypes reads CloudFormationTypes once, by the names of the
+// types in lower case, as readTypes answers them.
+var cloudFormationTypes = sync.OnceValues(func() (map[string]azapiType, error) {
+	text, err := fs.ReadFile(mappings.Files, CloudFormationTypes)
+	if err != nil {
+		return nil, err
+	}
+	types, err := readTypes(text, CloudFormationTypes, cloudFormationSchema, cloudFormationType, "aws_")
+	if err != nil {
+		return nil, err
+	}
+	schema, err := fs.ReadFile(mappings.Files, awsSchema)
+	if err != nil {
+		return nil, err
+	}
+	var kinds struct {
+		Types map[string]struct {
+			Paths map[string]string `json:"paths"`
+		} `json:"types"`
+	}
+	if err := json.Unmarshal(schema, &kinds); err != nil {
+		return nil, fmt.Errorf("%s: %w", awsSchema, err)
+	}
+	for _, of := range types {
+		of.each(func(t azapiType) {
+			paths := map[string]string{}
+			for _, as := range t.makes() {
+				maps.Copy(paths, kinds.Types[as].Paths)
+			}
+			setKinds(t.Settings, "", paths)
+		})
+	}
+	return types, nil
+})
+
+// each calls do with the type and with each it holds.
+func (t azapiType) each(do func(azapiType)) {
+	do(t)
+	for _, own := range t.Also {
+		own.each(do)
+	}
+}
+
+// setKinds gives each setting the kind of its attribute, which paths states.
+func setKinds(settings map[string]azapiSetting, under string, paths map[string]string) {
+	for name, setting := range settings {
+		path := under + indexes.ReplaceAllString(name, "[]")
+		switch kind := paths[path]; {
+		case setting.Items != nil:
+			setKinds(setting.Items, path+"[].", paths)
+		case slices.Contains([]string{"number", "bool", "string"}, kind):
+			setting.kind = kind
+		}
+		settings[name] = setting
+	}
+}
+
+// changeSet is the part of what describe-change-set answers that this package
+// reads. It leaves out the parameters and the reason of the status, which may
+// hold a secret.
+type changeSet struct {
+	ChangeSetID string `json:"ChangeSetId"`
+	StackID     string `json:"StackId"`
+	StackName   string `json:"StackName"`
+	Status      string `json:"Status"`
+	Reason      string `json:"StatusReason"`
+	Created     string `json:"CreationTime"`
+	NextToken   string `json:"NextToken"`
+	Changes     []struct {
+		Change *stackChange `json:"ResourceChange"`
+	} `json:"Changes"`
+
+	region string
+	// template is the template beside the change set, nil without one.
+	template map[string]any
+	// in is the change set of the stack this one is nested in, and as its
+	// name there.
+	in *changeSet
+	as string
+	// nested are the change sets of the stacks nested in this one, by their
+	// names in it.
+	nested map[string]*changeSet
+	// listed holds the resources the change set names, by their logical ids.
+	listed map[string]*Resource
+}
+
+// stackChange is one resource of a change set.
+type stackChange struct {
+	PolicyAction string `json:"PolicyAction"`
+	Action       string `json:"Action"`
+	Replacement  string `json:"Replacement"`
+	LogicalID    string `json:"LogicalResourceId"`
+	PhysicalID   string `json:"PhysicalResourceId"`
+	Type         string `json:"ResourceType"`
+	ChangeSetID  string `json:"ChangeSetId"`
+	Before       string `json:"BeforeContext"`
+	After        string `json:"AfterContext"`
+}
+
+// ofCloudFormation says a file is what the AWS CLI writes of a change set, or
+// a template: the first of its keys that only one of the two forms has tells.
+func ofCloudFormation(data []byte) bool {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
+		// A template may be YAML.
+		return yamlTemplate.Match(data)
+	}
+	for decoder.More() {
+		key, err := decoder.Token()
+		if err != nil {
+			return false
+		}
+		switch key {
+		case "Changes", "ChangeSetName", "ChangeSetId", "StackId", "TemplateBody", "StagesAvailable", "AWSTemplateFormatVersion", "Resources":
+			return true
+		case "format_version", "resource_changes", "planned_values":
+			return false
+		}
+		var skip json.RawMessage
+		if decoder.Decode(&skip) != nil {
+			return false
+		}
+	}
+	return false
+}
+
+// yamlTemplate is a line that only a template in YAML has.
+var yamlTemplate = regexp.MustCompile(`(?m)^(AWSTemplateFormatVersion|Resources|Transform):`)
+
+// errNoChangeSet says what to give.
+var errNoChangeSet = errors.New("the file is a CloudFormation template with no change set. Give the output of aws cloudformation describe-change-set --include-property-values, which says what the template changes and with which values")
+
+// parseChangeSets reads the change sets of a file as one plan. The file holds
+// one JSON value after another: what describe-change-set answers for each
+// change set, those of nested stacks among them, and after any of them what
+// get-template answers for it. A template is read for the references in it
+// alone: a change set does not say which new resource another one names. No
+// error quotes the file, whose property values may be secrets.
+func parseChangeSets(data []byte) (*Plan, error) {
+	var sets []*changeSet
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	for {
+		var raw json.RawMessage
+		if err := decoder.Decode(&raw); errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			if len(sets) == 0 && yamlTemplate.Match(data) {
+				return nil, errNoChangeSet
+			}
+			return nil, fmt.Errorf("the change set is not the JSON of aws cloudformation describe-change-set: it does not read past byte %d", decoder.InputOffset())
+		}
+		var keys map[string]json.RawMessage
+		if json.Unmarshal(raw, &keys) != nil {
+			return nil, errors.New("the file holds a JSON value that is neither a change set nor a template")
+		}
+		if keys["StackId"] == nil {
+			template := templateOf(raw)
+			switch {
+			case template == nil:
+				return nil, errors.New("the file holds a JSON object that is neither the output of aws cloudformation describe-change-set nor of get-template")
+			case len(sets) == 0:
+				return nil, errNoChangeSet
+			case sets[len(sets)-1].template != nil:
+				return nil, fmt.Errorf("change set %d of the file has two templates after it: give each change set its own", len(sets))
+			}
+			sets[len(sets)-1].template = template
+			continue
+		}
+		set := &changeSet{}
+		if json.Unmarshal(raw, set) != nil {
+			return nil, fmt.Errorf("change set %d of the file is not what aws cloudformation describe-change-set writes: a key has a value of another kind", len(sets)+1)
+		}
+		sets = append(sets, set)
+	}
+	if err := check(sets); err != nil {
+		return nil, err
+	}
+	types, err := cloudFormationTypes()
+	if err != nil {
+		return nil, err
+	}
+	s := stacks{plan: newPlan(), types: types, sets: sets}
+	if err := s.read(); err != nil {
+		return nil, err
+	}
+	return s.plan, nil
+}
+
+// The names of a stack and of a resource in it. A module's has the names of
+// the modules around it in front.
+var (
+	stackName  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9-]{0,127}$`)
+	logicalID  = regexp.MustCompile(`^[A-Za-z0-9.]{1,255}$`)
+	stackIDs   = regexp.MustCompile(`^arn:aws[a-z-]*:cloudformation:([a-z]{2}(?:-[a-z]+)+-[0-9]{1,2}):[0-9]{12}:stack/`)
+	noChanges  = []string{"didn't contain changes", "No updates are to be performed"}
+	knownState = regexp.MustCompile(`^[A-Z_]{1,40}$`)
+)
+
+// check readies the change sets, and refuses a file with no change, or with a
+// change set that is not whole.
+func check(sets []*changeSet) error {
+	seen, changes := map[string]bool{}, false
+	for n, set := range sets {
+		if !stackName.MatchString(set.StackName) {
+			return fmt.Errorf("change set %d of the file names no stack", n+1)
+		}
+		fail := func(format string, args ...any) error {
+			return fmt.Errorf("the change set of stack %s %w", set.StackName, fmt.Errorf(format, args...))
+		}
+		region := stackIDs.FindStringSubmatch(set.StackID)
+		if region == nil {
+			return fail("states no StackId with a Region, which its prices need")
+		}
+		set.region, set.nested = region[1], map[string]*changeSet{}
+		if seen[set.ChangeSetID] || set.ChangeSetID == "" {
+			return fail("is in the file twice, or has no ChangeSetId")
+		}
+		seen[set.ChangeSetID] = true
+		empty := slices.ContainsFunc(noChanges, func(reason string) bool { return strings.Contains(set.Reason, reason) })
+		switch {
+		case set.Status == "FAILED" && empty, set.Status == "CREATE_COMPLETE" && len(set.Changes) == 0:
+			// A stack that stays as it is beside one that does not.
+			set.Changes = nil
+			continue
+		case set.Status == "FAILED":
+			return fail("failed, so it does not say what the stack becomes: its StatusReason says why")
+		case set.Status != "CREATE_COMPLETE" && knownState.MatchString(set.Status):
+			return fail("is in status %s: describe it again when it is in CREATE_COMPLETE", set.Status)
+		case set.Status != "CREATE_COMPLETE":
+			return fail("states no status")
+		case set.NextToken != "":
+			return fail("is one page of several: describe it without --max-items and --no-paginate")
+		}
+		set.listed = map[string]*Resource{}
+		stated := false
+		for _, change := range set.Changes {
+			of := change.Change
+			if of == nil {
+				continue
+			}
+			if !logicalID.MatchString(of.LogicalID) || !cloudFormationType.MatchString(of.Type) {
+				return fail("names a resource or a type in a form CloudFormation does not have")
+			}
+			if _, twice := set.listed[of.LogicalID]; twice {
+				return fail("lists %s twice", of.LogicalID)
+			}
+			set.listed[of.LogicalID] = nil
+			stated = stated || of.Before != "" || of.After != ""
+		}
+		if len(set.listed) > 0 && !stated {
+			return fail("states no property of its resources: describe it with --include-property-values")
+		}
+		changes = true
+	}
+	if !changes {
+		return errors.New("the change set holds no change, so it has nothing to price")
+	}
+	return nil
+}
+
+// stacks reads change sets into a plan.
+type stacks struct {
+	plan  *Plan
+	types map[string]azapiType
+	sets  []*changeSet
+	// physical are the resources by their physical ids, which name one that
+	// is there before the change.
+	physical map[string][]*Resource
+	// links are the attributes that may refer to another resource.
+	links []link
+}
+
+// link is an attribute of a resource and where its body states it.
+type link struct {
+	of         *Resource
+	set        *changeSet
+	logical    string
+	name, path string
+	value      Value
+	to         []string
+}
+
+// read adds the resources of every change set to the plan.
+func (s *stacks) read() error {
+	byID := map[string]*changeSet{}
+	for _, set := range s.sets {
+		byID[set.ChangeSetID] = set
+		if made, err := time.Parse(time.RFC3339, set.Created); err == nil && made.After(s.plan.Timestamp) {
+			s.plan.Timestamp = made.UTC()
+		}
+	}
+	for _, set := range s.sets {
+		for _, change := range set.Changes {
+			if of := change.Change; of != nil && of.Type == nestedStack && of.ChangeSetID != "" {
+				if child := byID[of.ChangeSetID]; child != nil && child != set {
+					child.in, child.as = set, of.LogicalID
+					set.nested[of.LogicalID] = child
+				}
+			}
+		}
+	}
+	var all []*Resource
+	s.physical = map[string][]*Resource{}
+	for _, set := range s.sets {
+		under, err := set.address()
+		if err != nil {
+			return err
+		}
+		for _, change := range set.Changes {
+			if change.Change == nil {
+				continue
+			}
+			made, err := s.resources(set, *change.Change, under+"/"+change.Change.LogicalID, byID)
+			if err != nil {
+				return err
+			}
+			for _, r := range made {
+				r.region = set.region
+				r.configAddress = fmt.Sprintf("%s.r%d", cmp.Or(strings.ToLower(notName.ReplaceAllString(r.Type, "_")), "x"), len(all))
+				r.steps = []addressStep{{name: r.configAddress}}
+				all = append(all, r)
+			}
+			set.listed[change.Change.LogicalID] = made[0]
+			if id := change.Change.PhysicalID; id != "" {
+				s.physical[id] = append(s.physical[id], made[0])
+			}
+		}
+	}
+	s.refer()
+	for _, r := range all {
+		s.plan.add(*r)
+	}
+	return nil
+}
+
+// notName are the characters of a CloudFormation type that the address of a
+// resource does not take.
+var notName = regexp.MustCompile(`[^A-Za-z0-9]+`)
+
+// maxNested bounds the stacks around a stack. CloudFormation has no limit of
+// its own.
+const maxNested = 64
+
+// address is the name of the stack, after those it is nested in.
+func (c *changeSet) address() (string, error) {
+	address := ""
+	for of, depth := c, 0; of != nil; of, depth = of.in, depth+1 {
+		if depth > maxNested {
+			return "", fmt.Errorf("the change sets name each other as nested stacks without end, or more than %d deep", maxNested)
+		}
+		name := of.StackName
+		if of.in != nil {
+			name = of.as
+		}
+		address = strings.TrimSuffix(name+"/"+address, "/")
+	}
+	return address, nil
+}
+
+// context is one side of a resource: BeforeContext or AfterContext.
+type context struct {
+	properties Object
+	stated     bool
+}
+
+// contextOf reads a side of a change.
+func contextOf(text string) (context, error) {
+	if text == "" {
+		return context{properties: Object{value: map[string]any{}}}, nil
+	}
+	decoder := json.NewDecoder(strings.NewReader(text))
+	decoder.UseNumber()
+	var stated struct {
+		Properties map[string]any `json:"Properties"`
+	}
+	if decoder.Decode(&stated) != nil {
+		return context{}, errors.New("states properties that do not read as JSON")
+	}
+	value, unknown := waiting(stated.Properties)
+	if value == nil {
+		value = map[string]any{}
+	}
+	return context{properties: Object{value: value, unknown: unknown, ofStack: true}, stated: true}, nil
+}
+
+// hidden is what CloudFormation writes for a value it does not show.
+var hidden = regexp.MustCompile(`^\*{4,}$`)
+
+// waiting splits a value in what it states and which parts of it only the
+// deployment tells: a value of another new resource, one of Secrets Manager
+// or the Parameter Store that a template resolves, and one that is not shown.
+func waiting(value any) (known, unknown any) {
+	switch v := value.(type) {
+	case string:
+		if strings.Contains(v, "{{changeSet:") || strings.Contains(v, "{{resolve:") || hidden.MatchString(v) {
+			return nil, true
+		}
+	case map[string]any:
+		stated, later := make(map[string]any, len(v)), map[string]any{}
+		for key, inner := range v {
+			value, unknown := waiting(inner)
+			if value != nil {
+				stated[key] = value
+			}
+			if unknown != nil {
+				later[key] = unknown
+			}
+		}
+		if len(later) == 0 {
+			return stated, nil
+		}
+		return stated, later
+	case []any:
+		stated, later, waits := make([]any, len(v)), make([]any, len(v)), false
+		for n, inner := range v {
+			stated[n], later[n] = waiting(inner)
+			waits = waits || later[n] != nil
+		}
+		if !waits {
+			return stated, nil
+		}
+		return stated, later
+	}
+	return value, nil
+}
+
+// The notes of a change that leaves something behind.
+const (
+	keptNote     = "Its DeletionPolicy or UpdateReplacePolicy keeps it when the stack lets go of it, so it goes on costing the same."
+	snapshotNote = "Its DeletionPolicy or UpdateReplacePolicy takes a snapshot before it is deleted, and the snapshot is billed by its size."
+)
+
+// resources answers the resource a change is of, and after it the ones
+// Terraform makes of its parts, or that the change leaves behind.
+func (s *stacks) resources(set *changeSet, of stackChange, address string, byID map[string]*changeSet) ([]*Resource, error) {
+	before, err := contextOf(of.Before)
+	if err == nil {
+		var after context
+		if after, err = contextOf(of.After); err == nil {
+			return s.changed(set, of, address, before, after, byID), nil
+		}
+	}
+	return nil, fmt.Errorf("the change set of stack %s: %s %w", set.StackName, of.LogicalID, err)
+}
+
+func (s *stacks) changed(set *changeSet, of stackChange, address string, before, after context, byID map[string]*changeSet) []*Resource {
+	one := func(address string, actions []string, before, after context, notes ...Part) []*Resource {
+		return s.make(set, of, address, actions, before, after, notes)
+	}
+	policy := func(action string) bool { return of.PolicyAction == action }
+	switch of.Action {
+	case "Add":
+		made := one(address, []string{"create"}, before, after)
+		if of.Type == nestedStack {
+			made[0].CloudFormation.UntoldAfter = nestedUntold(of, byID)
+		}
+		return made
+	case "Remove":
+		if policy("Retain") {
+			return one(address, []string{"no-op"}, before, before, Part{"what stays", keptNote})
+		}
+		var notes []Part
+		if policy("Snapshot") {
+			notes = append(notes, Part{"snapshot", snapshotNote})
+		}
+		gone := one(address, []string{"delete"}, before, after, notes...)
+		if of.Type == nestedStack {
+			gone[0].CloudFormation.UntoldBefore = nestedUntold(of, byID)
+		}
+		return gone
+	case "Import", "SyncWithActual":
+		// It is there before the change, and the change makes nothing.
+		return one(address, []string{"no-op"}, after, after)
+	}
+	actions := []string{"update"}
+	if of.Replacement == "True" {
+		actions = []string{"delete", "create"}
+	}
+	switch {
+	case policy("ReplaceAndRetain"):
+		// The one before goes on beside the new one.
+		kept := one(address+" (kept)", []string{"no-op"}, before, before, Part{"what stays", keptNote})
+		return append(one(address, []string{"create"}, context{}, after), kept...)
+	case policy("ReplaceAndSnapshot"):
+		return one(address, actions, before, after, Part{"snapshot", snapshotNote})
+	}
+	made := one(address, actions, before, after)
+	switch {
+	case of.Type == nestedStack:
+		made[0].CloudFormation.UntoldAfter = nestedUntold(of, byID)
+	case !after.stated && (before.stated || of.Action == "Dynamic"):
+		made[0].CloudFormation.UntoldAfter = "the change set does not state what it is after the change"
+	case !before.stated:
+		made[0].CloudFormation.UntoldBefore = "the change set does not state what it is before the change"
+	}
+	return made
+}
+
+// nestedUntold says why the resources of a nested stack are not in the plan,
+// and is empty when they are.
+func nestedUntold(of stackChange, byID map[string]*changeSet) string {
+	switch {
+	case of.ChangeSetID == "":
+		return "the change set does not say what changes in this nested stack: create it with --include-nested-stacks"
+	case byID[of.ChangeSetID] == nil:
+		return "what changes in this nested stack is in a change set of its own, which is not in the file: describe it too, with --include-property-values"
+	}
+	return ""
+}
+
+// make makes the resource of a change, and those Terraform makes of its parts.
+func (s *stacks) make(set *changeSet, of stackChange, address string, actions []string, before, after context, notes []Part) []*Resource {
+	stated := &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}, Notes: notes}}
+	r := &Resource{Address: address, Type: of.Type, Provider: AWSCloudFormation, Actions: actions, CloudFormation: stated}
+	if strings.HasPrefix(of.Type, "Custom::") {
+		r.Type = customResource
+	}
+	t, listed := s.types[strings.ToLower(of.Type)]
+	if !listed {
+		return []*Resource{r}
+	}
+	if t.Here != "" {
+		before.properties, after.properties = before.properties.here(t.Here, set.region), after.properties.here(t.Here, set.region)
+	}
+	s.translate(r, t, set, of, before.properties, after.properties, propertiesOf)
+	made := []*Resource{r}
+	for _, property := range slices.Sorted(maps.Keys(t.Also)) {
+		made = append(made, s.parts(r, t.Also[property], property, set, of, before.properties, after.properties)...)
+	}
+	return made
+}
+
+// here answers the properties with the object of a list that is for the
+// stack's own Region taken out of it, as the property Here.
+func (o Object) here(list, region string) Object {
+	items, _ := member(o.value, list).([]any)
+	n := slices.IndexFunc(items, func(item any) bool { return member(item, "Region") == region })
+	if n < 0 {
+		return o
+	}
+	without := func(properties any) any {
+		all, _ := properties.(map[string]any)
+		items, _ := all[list].([]any)
+		if n >= len(items) {
+			return properties
+		}
+		all = maps.Clone(all)
+		all["Here"], all[list] = items[n], slices.Delete(slices.Clone(items), n, n+1)
+		return all
+	}
+	return Object{value: without(o.value), unknown: without(o.unknown), ofStack: o.ofStack}
+}
+
+// propertiesOf is where a change set states the properties of a resource.
+const propertiesOf = "Properties"
+
+// translate gives r the attributes, from the properties of each side, which
+// are at path.
+func (s *stacks) translate(r *Resource, t azapiType, set *changeSet, of stackChange, before, after Object, path string) {
+	stated := r.CloudFormation
+	one := func(properties Object, last bool) (out Object, as, untold string, parts []Part) {
+		as, untold = t.kind(properties)
+		made := newSides()
+		if of.PhysicalID != "" && path == propertiesOf {
+			made.put("id", Value{State: Known, Raw: of.PhysicalID})
+		}
+		note := func(name, at string, v Value) {
+			stated.at[name] = at
+			if last && v.State != Null {
+				key := indexes.ReplaceAllString(name, "")
+				s.links = append(s.links, link{of: r, set: set, logical: of.LogicalID, name: name, path: at, value: v, to: t.refers(key)})
+			}
+		}
+		for name, setting := range t.Settings {
+			if setting.Parent {
+				made.put(name, Value{State: Unknown})
+				note(name, "", Value{State: Unknown})
+			}
+		}
+		told := made.fill(properties, path, t.Settings, note)
+		parts, whole := t.parts(properties)
+		for n := range parts {
+			parts[n].Reason = inProperties(parts[n].Reason, path)
+		}
+		return made.object(), as, inProperties(cmp.Or(untold, told, whole), path), parts
+	}
+	r.Provider = aws
+	if path == propertiesOf {
+		stated.settings = t.Settings
+	}
+	if !r.Creates() {
+		var as string
+		r.Before, as, stated.UntoldBefore, stated.UnreadBefore = one(before, r.Deletes())
+		stated.before = t.holds(before)
+		r.Type = as
+	}
+	if !r.Deletes() {
+		was := r.Type
+		after.made = slices.Contains(r.Actions, "create")
+		r.After, r.Type, stated.UntoldAfter, stated.UnreadAfter = one(after, true)
+		stated.after = t.holds(after)
+		if !r.Creates() && was != r.Type && stated.UntoldAfter == "" && stated.UntoldBefore == "" {
+			stated.UntoldBefore = otherKind
+		}
+	}
+}
+
+// inProperties names the place of a property in a reason by the path of the
+// object that holds it.
+func inProperties(reason, path string) string {
+	if rest, ok := strings.CutPrefix(reason, "body"); ok {
+		return path + rest
+	}
+	return reason
+}
+
+// refers answers the types the attribute at key refers to, key without the
+// indexes of its blocks.
+func (t azapiType) refers(key string) []string {
+	settings := t.Settings
+	for {
+		if setting, ok := settings[key]; ok && setting.Items == nil {
+			return setting.To
+		}
+		found := false
+		for name, setting := range settings {
+			plain := indexes.ReplaceAllString(name, "")
+			if plain == key && setting.Items == nil {
+				return setting.To
+			}
+			if rest, ok := strings.CutPrefix(key, plain+"."); ok && setting.Items != nil {
+				settings, key, found = setting.Items, rest, true
+				break
+			}
+		}
+		if !found {
+			return nil
+		}
+	}
+}
+
+// parts answers the resources Terraform makes of the objects a property
+// holds: one for an object, and one for each item of a list.
+func (s *stacks) parts(owner *Resource, t azapiType, property string, set *changeSet, of stackChange, before, after Object) []*Resource {
+	was, now := before.objects(property), after.objects(property)
+	var made []*Resource
+	for n := range max(len(was), len(now)) {
+		path := property
+		if len(was)+len(now) > 0 && (n < len(was) && was[n].listed || n < len(now) && now[n].listed) {
+			path = fmt.Sprintf("%s[%d]", property, n)
+		}
+		r := &Resource{Address: owner.Address + "." + path, Actions: owner.Actions}
+		var sides [2]Object
+		for i, side := range [][]part{was, now} {
+			if n < len(side) {
+				sides[i] = side[n].Object
+			}
+		}
+		switch isThere := n < len(now) && !owner.Deletes(); {
+		case n >= len(was) && !isThere || owner.Creates() && !isThere:
+			continue
+		case n >= len(was) || owner.Creates():
+			r.Actions = []string{"create"}
+		case !isThere:
+			r.Actions = []string{"delete"}
+		}
+		r.CloudFormation = &CloudFormation{Type: of.Type, Body: Body{at: map[string]string{}}}
+		s.translate(r, t, set, of, sides[0], sides[1], propertiesOf+"."+path)
+		if !r.Deletes() && sides[1].unknown == true {
+			r.CloudFormation.UntoldAfter = path + " is not known until the apply, and the price depends on it"
+		}
+		made = append(made, r)
+	}
+	return made
+}
+
+// part is an object a property holds, and whether it is the item of a list.
+type part struct {
+	Object
+	listed bool
+}
+
+// objects answers the objects of the property at path: the one it is, or the
+// items of its list.
+func (o Object) objects(path string) []part {
+	at, above := o.part(path)
+	switch {
+	case above != "" || at.unknown == true:
+		return []part{{Object: Object{unknown: true}}}
+	case at.value == nil:
+		return nil
+	}
+	list, isList := at.value.([]any)
+	if !isList {
+		return []part{{Object: at}}
+	}
+	out := make([]part, len(list))
+	for n := range list {
+		out[n] = part{Object{value: list[n], unknown: descend(at.unknown, step{index: n}), ofStack: true}, true}
+	}
+	return out
+}
+
+// unresolved is a reference to a value no reader follows.
+const unresolved = "local.unresolved"
+
+// refer writes what each attribute refers to where the configuration of a
+// Terraform plan has it.
+func (s *stacks) refer() {
+	p := s.plan
+	p.Stacks = &Stacks{}
+	for _, l := range s.links {
+		at := l.of.configAddress
+		if p.set[at] == nil {
+			p.set[at], p.references[at], p.blocks[at] = map[string]bool{}, map[string][]string{}, map[string][][]string{}
+		}
+		top, _, _ := strings.Cut(l.name, "[")
+		p.set[at][top] = true
+		refs := s.refsOf(l)
+		if len(refs) == 0 {
+			continue
+		}
+		key := indexes.ReplaceAllString(l.name, "")
+		p.references[at][key] = append(p.references[at][key], refs...)
+		if strings.Contains(l.name, "[") {
+			p.blocks[at][key] = append(p.blocks[at][key], refs)
+		}
+	}
+}
+
+// refsOf answers what an attribute refers to: the resources its property
+// names in the template, those whose physical id it has, and a value that no
+// reader follows when only the deployment tells it and nothing else is known.
+func (s *stacks) refsOf(l link) []string {
+	var found []*Resource
+	if l.path == "" {
+		// The resource its own body is a part of.
+		found = append(found, l.set.listed[l.logical])
+	} else {
+		found = l.set.named(l.logical, l.path)
+	}
+	if len(found) == 0 && l.value.State == Known && len(l.to) > 0 {
+		for _, text := range texts(l.value.Raw) {
+			for _, r := range s.physical[text] {
+				if slices.Contains(l.to, r.Type) {
+					found = append(found, r)
+				}
+			}
+		}
+	}
+	var refs []string
+	for _, r := range found {
+		if ref := r.configAddress + ".id"; r != l.of && !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
+		}
+	}
+	if len(refs) == 0 && l.value.State == Unknown {
+		refs = append(refs, unresolved)
+		if untold := &s.plan.Stacks.Untold; l.set.template == nil && len(l.to) > 0 && !slices.Contains(*untold, l.set.StackName) {
+			*untold = append(*untold, l.set.StackName)
+		}
+	}
+	return refs
+}
+
+// templateOf reads what get-template answers, whose template is an object or
+// the text of one in JSON or YAML, or a template by itself. It answers nil for
+// anything else.
+func templateOf(raw json.RawMessage) map[string]any {
+	var answer struct {
+		Body      any            `json:"TemplateBody"`
+		Resources map[string]any `json:"Resources"`
+	}
+	if json.Unmarshal(raw, &answer) != nil {
+		return nil
+	}
+	switch body := answer.Body.(type) {
+	case map[string]any:
+		return body
+	case string:
+		var node yaml.Node
+		if yaml.Unmarshal([]byte(body), &node) != nil || len(node.Content) != 1 {
+			return nil
+		}
+		template, _ := ofYAML(node.Content[0], 0).(map[string]any)
+		return template
+	}
+	if answer.Resources == nil {
+		return nil
+	}
+	var whole map[string]any
+	_ = json.Unmarshal(raw, &whole)
+	return whole
+}
+
+// maxDepth bounds the objects of a template inside each other.
+const maxDepth = 128
+
+// ofYAML reads a node of a template, with CloudFormation's short forms, as
+// !Ref, written out. A template has no aliases.
+func ofYAML(node *yaml.Node, depth int) any {
+	if depth > maxDepth {
+		return nil
+	}
+	var value any
+	switch node.Kind {
+	case yaml.MappingNode:
+		object := map[string]any{}
+		for n := 0; n+1 < len(node.Content); n += 2 {
+			object[node.Content[n].Value] = ofYAML(node.Content[n+1], depth+1)
+		}
+		value = object
+	case yaml.SequenceNode:
+		list := make([]any, len(node.Content))
+		for n, item := range node.Content {
+			list[n] = ofYAML(item, depth+1)
+		}
+		value = list
+	case yaml.ScalarNode:
+		value = node.Value
+	default:
+		return nil
+	}
+	short, isShort := strings.CutPrefix(node.Tag, "!")
+	if !isShort || strings.HasPrefix(short, "!") {
+		return value
+	}
+	if short == "Ref" || short == "Condition" {
+		return map[string]any{short: value}
+	}
+	return map[string]any{"Fn::" + short: value}
+}
+
+// named answers the resources of the change sets that the property at path of
+// a resource names in its template.
+func (c *changeSet) named(logical, path string) []*Resource {
+	if c.template == nil {
+		return nil
+	}
+	of, _ := member(c.template["Resources"], logical).(map[string]any)
+	found := finder{seen: map[string]bool{}}
+	found.at(c, of, strings.Split(path, "."))
+	return found.resources
+}
+
+// finder collects the resources a part of a template names.
+type finder struct {
+	resources []*Resource
+	// seen are the parameters, outputs and resources followed already.
+	seen map[string]bool
+}
+
+// at follows the steps of a path, as Properties and BlockDeviceMappings[0].
+// A function on the way may give any of its parts, so all of it is read.
+func (f *finder) at(c *changeSet, node any, steps []string) {
+	for _, name := range steps {
+		if isFunction(node) {
+			break
+		}
+		name, index, isItem := strings.Cut(strings.TrimSuffix(name, "]"), "[")
+		node = member(node, name)
+		list, isList := node.([]any)
+		if !isItem || !isList {
+			continue
+		}
+		var n int
+		_, _ = fmt.Sscan(index, &n)
+		if n >= len(list) || slices.ContainsFunc(list, func(item any) bool { return member(item, "Fn::If") != nil }) {
+			// An item with a condition may not be there.
+			break
+		}
+		node = list[n]
+	}
+	f.collect(c, node, 0)
+}
+
+// isFunction says a part of a template is a function, as Ref or Fn::If.
+func isFunction(node any) bool {
+	m, _ := node.(map[string]any)
+	if len(m) != 1 {
+		return false
+	}
+	for key := range m {
+		return key == "Ref" || strings.HasPrefix(key, "Fn::")
+	}
+	return false
+}
+
+// variable is a name in the text of an Fn::Sub, as ${Database.Arn}.
+var variable = regexp.MustCompile(`\$\{([A-Za-z0-9:.]+)\}`)
+
+// collect finds every resource a part of a template names.
+func (f *finder) collect(c *changeSet, node any, depth int) {
+	if depth > maxDepth {
+		return
+	}
+	switch v := node.(type) {
+	case []any:
+		for _, item := range v {
+			f.collect(c, item, depth+1)
+		}
+	case map[string]any:
+		for _, key := range slices.Sorted(maps.Keys(v)) {
+			switch inner := v[key]; key {
+			case "Ref":
+				name, _ := inner.(string)
+				f.name(c, name, "", depth)
+			case "Fn::GetAtt":
+				name, _ := inner.(string)
+				if parts, isList := inner.([]any); isList && len(parts) == 2 {
+					name = fmt.Sprint(parts[0]) + "." + fmt.Sprint(parts[1])
+				}
+				logical, attribute, _ := strings.Cut(name, ".")
+				f.name(c, logical, attribute, depth)
+			case "Fn::Sub":
+				text, _ := inner.(string)
+				if parts, isList := inner.([]any); isList && len(parts) == 2 {
+					text, _ = parts[0].(string)
+					f.collect(c, parts[1], depth+1)
+				}
+				for _, match := range variable.FindAllStringSubmatch(text, -1) {
+					logical, attribute, _ := strings.Cut(match[1], ".")
+					f.name(c, logical, attribute, depth)
+				}
+			default:
+				f.collect(c, inner, depth+1)
+			}
+		}
+	}
+}
+
+// name follows a name in a template: a resource, a parameter that the stack
+// around it gives, or an output of a nested stack.
+func (f *finder) name(c *changeSet, name, attribute string, depth int) {
+	key := c.ChangeSetID + " " + name + "." + attribute
+	if name == "" || f.seen[key] {
+		return
+	}
+	f.seen[key] = true
+	if output, isOutput := strings.CutPrefix(attribute, "Outputs."); isOutput {
+		if child := c.nested[name]; child != nil {
+			f.collect(child, member(member(child.template["Outputs"], output), "Value"), depth+1)
+		}
+		return
+	}
+	if r := c.listed[name]; r != nil {
+		f.resources = append(f.resources, r)
+		return
+	}
+	if c.in != nil && attribute == "" && member(c.template["Parameters"], name) != nil {
+		of := member(c.in.template["Resources"], c.as)
+		f.collect(c.in, member(member(member(of, "Properties"), "Parameters"), name), depth+1)
+	}
+}

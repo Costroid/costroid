@@ -1,8 +1,9 @@
 // Package plan reads the JSON that `terraform show -json` and `tofu show
-// -json` write of a saved plan, and that `az deployment group what-if
-// --no-pretty-print` writes for a Bicep file or an ARM template: the resources
-// it changes, each with its attributes before and after, and which of them are
-// not known until apply.
+// -json` write of a saved plan, that `az deployment group what-if
+// --no-pretty-print` writes for a Bicep file or an ARM template, and that
+// `aws cloudformation describe-change-set` writes: the resources it changes,
+// each with its attributes before and after, and which of them are not known
+// until apply.
 package plan
 
 import (
@@ -40,6 +41,9 @@ type Plan struct {
 	// WhatIf is set for the result of Azure's what-if, whose plan names no
 	// version and no time.
 	WhatIf *WhatIf
+	// Stacks is set for the change sets of CloudFormation, whose plan names no
+	// version.
+	Stacks *Stacks
 	// Timestamp is when the plan was made, zero when it states none or a
 	// time that does not read.
 	Timestamp time.Time
@@ -106,7 +110,11 @@ type Resource struct {
 	// Untold, when set, says why the plan does not tell what the resource is
 	// after the change, or was before it.
 	Untold string
+	// CloudFormation is set for a resource of a change set.
+	CloudFormation *CloudFormation
 
+	// region is the Region of a resource whose plan states it beside it.
+	region        string
 	configAddress string
 	// steps are the modules and the resource its address goes through.
 	steps []addressStep
@@ -117,6 +125,35 @@ type Resource struct {
 func (r Resource) Deletes() bool {
 	return len(r.Actions) == 1 && (r.Actions[0] == "delete" || r.Actions[0] == "forget")
 }
+
+// Body is what the body of a resource written in another provider's form or in
+// CloudFormation's states beside its attributes, nil for any other.
+func (r Resource) Body() *Body {
+	switch {
+	case r.CloudFormation != nil:
+		return &r.CloudFormation.Body
+	case r.Azure != nil:
+		return &r.Azure.Body
+	}
+	return nil
+}
+
+// WrittenAs is the type the resource is written as where that is another
+// than Type, as Microsoft.Network/publicIPAddresses or AWS::EC2::EIP, and
+// empty for any other.
+func (r Resource) WrittenAs() string {
+	switch {
+	case r.CloudFormation != nil:
+		return r.CloudFormation.Type
+	case r.Azure != nil:
+		return r.Azure.Type
+	}
+	return ""
+}
+
+// IsStack says the resource is a CloudFormation stack in another, whose cost
+// is that of the resources in it.
+func (r Resource) IsStack() bool { return r.CloudFormation != nil && r.Type == nestedStack }
 
 // Creates says the resource did not exist before the change.
 func (r Resource) Creates() bool {
@@ -207,6 +244,9 @@ func Parse(data []byte) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
 	}
+	if ofCloudFormation(data) {
+		return parseChangeSets(data)
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	var doc document
@@ -225,7 +265,7 @@ func Parse(data []byte) (*Plan, error) {
 			if p, err := whatIfOf(data); p != nil || err != nil {
 				return p, err
 			}
-			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, or of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template")
+			return nil, errors.New("the plan states no format_version: give the output of terraform show -json for a saved plan, of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a CloudFormation, SAM or CDK stack")
 		}
 		return nil, fmt.Errorf("the plan's format_version is %q, and this release reads 1.x", doc.FormatVersion)
 	}
@@ -264,9 +304,7 @@ func Parse(data []byte) (*Plan, error) {
 			}
 			azapi = true
 		}
-		p.Resources = append(p.Resources, r)
-		p.ofType[r.Type] = append(p.ofType[r.Type], r)
-		p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r)
+		p.add(r)
 	}
 	if azapi {
 		if err := p.linkAzapi(); err != nil {
@@ -289,6 +327,13 @@ func newPlan() *Plan {
 		configuredAt: map[string][]Resource{},
 		answers:      map[question]*answer{},
 	}
+}
+
+// add takes a resource into the plan.
+func (p *Plan) add(r Resource) {
+	p.Resources = append(p.Resources, r)
+	p.ofType[r.Type] = append(p.ofType[r.Type], r)
+	p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r)
 }
 
 // maxModuleDepth bounds the module calls configure follows.
@@ -421,6 +466,9 @@ func source(name string) string {
 // Region is the region the provider configuration of r states: a constant, or
 // a variable the plan states the value of. An error says why it is not known.
 func (p *Plan) Region(r Resource) (string, error) {
+	if r.region != "" {
+		return r.region, nil
+	}
 	var candidates []provider
 	if key, ok := p.configured[r.configAddress]; ok {
 		if config, ok := p.providers[key]; ok {
@@ -456,6 +504,12 @@ func (p *Plan) Region(r Resource) (string, error) {
 // Object is a resource's attributes on one side of the change.
 type Object struct {
 	value, unknown, sensitive any
+	// ofStack says the object is of a change set, which leaves out a property
+	// that has no value. An unknown one of it has one all the same, where one of
+	// a Terraform plan may turn out to be null.
+	ofStack bool
+	// made says it is the whole of what the change makes new.
+	made bool
 }
 
 // State says what a plan knows of an attribute.
@@ -857,14 +911,15 @@ func (p *Plan) refer(asked question) *answer {
 	key := strings.ReplaceAll(asked.path, "[].", ".")
 	list, isList := strings.CutSuffix(asked.path, "[]")
 	for _, r := range p.ofType[asked.to] {
-		// The body of a resource of azapi may hold what azurerm makes as
-		// resources of their own. It then stands for each of them.
-		if r.Azure == nil || asked.after && r.Deletes() || !asked.after && r.Creates() {
+		// The body of a resource may hold what the type of a mapping makes
+		// as resources of their own. It then stands for each of them.
+		body := r.Body()
+		if body == nil || asked.after && r.Deletes() || !asked.after && r.Creates() {
 			continue
 		}
-		inside := r.Azure.before
+		inside := body.before
 		if asked.after {
-			inside = r.Azure.after
+			inside = body.after
 		}
 		if inside[asked.from].unknown {
 			return nil

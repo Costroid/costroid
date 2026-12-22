@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -71,7 +72,8 @@ func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 		var raw struct {
 			Changes []changeOf `json:"resource_changes"`
 		}
-		if err := json.Unmarshal(data, &raw); err != nil {
+		// A file of change sets holds more than one value, and no such key.
+		if err := json.NewDecoder(bytes.NewReader(data)).Decode(&raw); err != nil {
 			t.Fatal(err)
 		}
 		var stated *usage.File

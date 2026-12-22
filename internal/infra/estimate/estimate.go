@@ -88,9 +88,10 @@ const GoogleStale = 7
 // Resource is one resource of the plan.
 type Resource struct {
 	Address, Type string
-	// Azure is the Azure type of a resource of the azapi provider, whose Type
-	// is the azurerm type that makes the same thing, when there is one.
-	Azure string
+	// WrittenAs is the type the plan writes where Type is the one a mapping
+	// prices: the Azure type of a resource of the azapi provider, or the
+	// CloudFormation type of one of a change set.
+	WrittenAs string
 	// Deleted says the change removes the resource.
 	Deleted bool
 	// Before and After are its parts priced before and after the change.
@@ -404,9 +405,9 @@ func changesNoPrice(mappings *mapping.Set, resource plan.Resource) (free mapping
 	return free, "", mapped && len(of.Sets) == 0 && !of.Acts
 }
 
-// readAzure adds the parts of an Azure body that no mapping reads, and names
-// an attribute that waits, or is not set, by its property of the body.
-func (r *Resource) readAzure(of *plan.Azure) {
+// readBody adds the parts of a body that no mapping reads, and names an
+// attribute that waits, or is not set, by its property of the body.
+func (r *Resource) readBody(of *plan.Body) {
 	for i, left := range r.LeftOut {
 		attribute, rest, _ := strings.Cut(left.Reason, " ")
 		if property := of.Property(attribute); property != "" && strings.HasPrefix(rest, "is not ") {
@@ -418,6 +419,9 @@ func (r *Resource) readAzure(of *plan.Azure) {
 	}
 	for _, part := range of.UnreadAfter {
 		r.LeftOut = append(r.LeftOut, LeftOut{Component: part.Name, Reason: part.Reason})
+	}
+	for _, note := range of.Notes {
+		r.LeftOut = append(r.LeftOut, LeftOut{Component: note.Name, Reason: note.Reason, Note: true})
 	}
 }
 
@@ -431,14 +435,16 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 }
 
 // words gives a sentence about the resource the words of the tool that names
-// it: Azure's for one of azapi or of a what-if, which no apply follows.
+// it: Azure's for one of azapi or of a what-if, and CloudFormation's for one of
+// a change set. No apply follows either of the last two.
 func (o Options) words(resource plan.Resource) func(string) string {
 	return func(sentence string) string {
-		if resource.Azure != nil {
-			sentence = resource.Azure.Words(sentence)
-		}
+		sentence = resource.Words(sentence)
 		if o.Plan.WhatIf != nil {
-			sentence = bodied.ReplaceAllString(deployed.Replace(sentence), "$1")
+			sentence = bodied.ReplaceAllString(sentence, "$1")
+		}
+		if o.Plan.WhatIf != nil || resource.CloudFormation != nil {
+			sentence = deployed.Replace(sentence)
 		}
 		return sentence
 	}
@@ -446,16 +452,12 @@ func (o Options) words(resource plan.Resource) func(string) string {
 
 // UsageOf is what an entry of the usage file can name the resource by.
 func UsageOf(resource plan.Resource) usage.Of {
-	of := usage.Of{Address: resource.Address, Type: resource.Type}
-	if resource.Azure != nil {
-		of.Azure = resource.Azure.Type
-	}
-	return of
+	return usage.Of{Address: resource.Address, Type: resource.Type, Written: resource.WrittenAs()}
 }
 
 var (
-	// deployed names what a what-if is followed by: a deployment, where a plan
-	// of Terraform is followed by an apply.
+	// deployed names what a what-if and a change set are followed by: a
+	// deployment, where a plan of Terraform is followed by an apply.
 	deployed = strings.NewReplacer("until the apply", "until the deployment", "until apply", "until the deployment")
 	// bodied is a property as azapi writes it. Bicep has no body above it.
 	bodied = regexp.MustCompile(`\bbody\.([a-z])`)
@@ -478,21 +480,19 @@ func (r *Resource) reword(words func(string) string) {
 
 // sides prices the resource before the change and after it.
 func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
-	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
-	if resource.Azure != nil {
-		out.Azure = resource.Azure.Type
-	}
+	out := Resource{Address: resource.Address, Type: resource.Type, WrittenAs: resource.WrittenAs(), Deleted: resource.Deletes()}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
-	if resource.Untold != "" {
-		if free, ok := o.Mappings.Free(resource.Provider, resource.Type); ok && free.Always() {
-			out.Free, out.PartOf = free.Source.URL, free.PartOf
-			return out, nil
-		}
-		out.Unsupported = resource.Untold
+	untold := resource.Untold
+	if of := resource.Body(); of != nil {
+		untold = cmp.Or(untold, of.UntoldAfter, of.UntoldBefore)
+	}
+	free, charged, isFree := freeOf(o.Plan, o.Mappings, resource)
+	if untold != "" && isFree && (!free.Always() || resource.IsStack()) || resource.Untold != "" && !isFree {
+		out.Unsupported = untold
 		return out, nil
 	}
-	if free, charged, ok := freeOf(o.Plan, o.Mappings, resource); ok {
+	if isFree {
 		if charged != "" {
 			out.Unsupported = charged
 			return out, nil
@@ -511,8 +511,8 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 		}
 		return out, nil
 	}
-	if of := resource.Azure; of != nil && cmp.Or(of.UntoldAfter, of.UntoldBefore) != "" {
-		out.Unsupported = cmp.Or(of.UntoldAfter, of.UntoldBefore)
+	if untold != "" {
+		out.Unsupported = untold
 		return out, nil
 	}
 	// refused says a part after the change has no price for a reason other
@@ -603,8 +603,8 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 			}
 		}
 	}
-	if resource.Azure != nil {
-		out.readAzure(resource.Azure)
+	if of := resource.Body(); of != nil {
+		out.readBody(of)
 	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has

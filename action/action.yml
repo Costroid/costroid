@@ -182,7 +182,9 @@ inputs:
     description: >-
       For stages run, read, estimate and all, the change's Terraform or OpenTofu plan: a saved
       plan file, as terraform plan -out writes it, or its terraform show -json output. Or the
-      JSON of az deployment group what-if --no-pretty-print, for Bicep and ARM. The action
+      JSON of az deployment group what-if --no-pretty-print, for Bicep and ARM, or of aws
+      cloudformation describe-change-set --include-property-values, for CloudFormation, SAM
+      and the CDK. The action
       prices the plan's resources from AWS's and Azure's public price lists, and from Google
       Cloud's with an API key in COSTROID_GCP_API_KEY, and their rows join the agent's as
       infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show

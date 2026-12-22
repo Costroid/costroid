@@ -1,0 +1,57 @@
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Address",
+    "ResourceType": "AWS::EC2::EIP",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"InstanceId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "ApiKey",
+    "ResourceType": "AWS::SecretsManager::Secret",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Web",
+    "ResourceType": "AWS::EC2::Instance",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"InstanceType\":\"m7i.large\",\"ImageId\":\"{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}\",\"BlockDeviceMappings\":[{\"DeviceName\":\"/dev/xvda\",\"Ebs\":{\"VolumeType\":\"gp3\",\"VolumeSize\":\"50\"}}]}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000d1",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/00000000-0000-4000-8000-0000000000d1",
+ "StackName": "shop",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true
+}
+{
+ "TemplateBody": "Resources:\n  Web:\n    Type: AWS::EC2::Instance\n    Properties:\n      InstanceType: m7i.large\n      ImageId: \"{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}\"\n      BlockDeviceMappings:\n        - DeviceName: /dev/xvda\n          Ebs: { VolumeType: gp3, VolumeSize: 50 }\n\n  Address:\n    Type: AWS::EC2::EIP\n    Properties: { InstanceId: !Ref Web }\n\n  ApiKey:\n    Type: AWS::SecretsManager::Secret\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}

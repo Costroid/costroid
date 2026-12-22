@@ -46,7 +46,7 @@ resources:
 	}
 	// A typing mistake is refused before anyone fills it in.
 	err = f.Check(Types{
-		Azure:    func(string) (string, []string) { return "", nil },
+		Written:  func(string) (string, []string) { return "", nil },
 		Declared: func(_, key string) (bool, bool) { return key != "availability_zones", true },
 		Reads:    func(string) bool { return true },
 	})

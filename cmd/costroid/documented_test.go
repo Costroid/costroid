@@ -111,6 +111,8 @@ var documentedBlocks = map[place]held{
 	{"docs/infrastructure.md", "Quality", "text"}:                                   {test: "TestTheInfrastructurePageQuotesAGoldenRow", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "Savings opportunities", "markdown"}:                 {test: thisTest, in: "internal/comment"},
 	{"docs/agents.md", "Savings opportunities", "json"}:                             {test: thisTest, in: "internal/comment"},
+
+	{"docs/infrastructure.md", "Estimate a CloudFormation, SAM or CDK stack", "text"}: {test: "TestTheStackOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 }
 
 // printedHere runs, for each block this test holds, the command that prints

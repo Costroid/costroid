@@ -1,0 +1,1409 @@
+{
+ "AWS::ACMPCA::CertificateAuthority": {
+  "RevocationConfiguration": "object",
+  "RevocationConfiguration.CrlConfiguration": "object",
+  "RevocationConfiguration.CrlConfiguration.Enabled": "boolean",
+  "RevocationConfiguration.OcspConfiguration": "object",
+  "RevocationConfiguration.OcspConfiguration.Enabled": "boolean",
+  "UsageMode": "string"
+ },
+ "AWS::APS::Scraper": {
+  "Destination": "object",
+  "Destination.CloudWatchConfiguration": "object"
+ },
+ "AWS::AccessAnalyzer::Analyzer": {
+  "Type": "string"
+ },
+ "AWS::AmazonMQ::Broker": {
+  "DataReplicationMode": "string",
+  "DeploymentMode": "string",
+  "EngineType": "string",
+  "HostInstanceType": "string",
+  "StorageType": "string"
+ },
+ "AWS::Amplify::App": {
+  "JobConfig": "object",
+  "JobConfig.BuildComputeType": "string",
+  "Platform": "string"
+ },
+ "AWS::ApiGateway::RestApi": {
+  "EndpointConfiguration": "object",
+  "EndpointConfiguration.Types": "list"
+ },
+ "AWS::ApiGateway::Stage": {
+  "CacheClusterEnabled": "boolean",
+  "CacheClusterSize": "string",
+  "TracingEnabled": "boolean"
+ },
+ "AWS::ApiGatewayV2::Api": {
+  "ProtocolType": "string"
+ },
+ "AWS::ApiGatewayV2::Stage": {
+  "DefaultRouteSettings": "object",
+  "DefaultRouteSettings.DetailedMetricsEnabled": "boolean",
+  "RouteSettings": "object"
+ },
+ "AWS::AppRunner::AutoScalingConfiguration": {
+  "MinSize": "integer"
+ },
+ "AWS::AppRunner::Service": {
+  "AutoScalingConfigurationArn": "string",
+  "InstanceConfiguration": "object",
+  "InstanceConfiguration.Cpu": "string",
+  "InstanceConfiguration.Memory": "string",
+  "SourceConfiguration": "object",
+  "SourceConfiguration.AutoDeploymentsEnabled": "boolean",
+  "SourceConfiguration.CodeRepository": "object"
+ },
+ "AWS::AppSync::Api": {
+  "EventConfig": "object"
+ },
+ "AWS::AppSync::ApiCache": {
+  "Type": "string"
+ },
+ "AWS::AppSync::GraphQLApi": {
+  "ApiType": "string",
+  "EnhancedMetricsConfig": "object",
+  "LogConfig": "object"
+ },
+ "AWS::ApplicationAutoScaling::ScalingPolicy": {
+  "ServiceNamespace": "string",
+  "TargetTrackingScalingPolicyConfiguration": "object",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification": "object",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification.MetricName": "string",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification.Metrics": "list",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat": "object",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat.Metric": "object",
+  "TargetTrackingScalingPolicyConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat.Metric.MetricName": "string",
+  "TargetTrackingScalingPolicyConfiguration.DisableScaleIn": "boolean",
+  "TargetTrackingScalingPolicyConfiguration.PredefinedMetricSpecification": "object",
+  "TargetTrackingScalingPolicyConfiguration.PredefinedMetricSpecification.PredefinedMetricType": "string"
+ },
+ "AWS::Athena::CapacityReservation": {
+  "TargetDpus": "integer"
+ },
+ "AWS::Athena::WorkGroup": {
+  "WorkGroupConfiguration": "object",
+  "WorkGroupConfiguration.EngineVersion": "object",
+  "WorkGroupConfiguration.EngineVersion.SelectedEngineVersion": "string"
+ },
+ "AWS::AutoScaling::AutoScalingGroup": {
+  "DesiredCapacity": "string",
+  "DesiredCapacityType": "string",
+  "LaunchConfigurationName": "string",
+  "LaunchTemplate": "object",
+  "LaunchTemplate.LaunchTemplateId": "string",
+  "LaunchTemplate.LaunchTemplateName": "string",
+  "MinSize": "string",
+  "MixedInstancesPolicy": "object",
+  "MixedInstancesPolicy.InstancesDistribution": "object",
+  "MixedInstancesPolicy.InstancesDistribution.OnDemandAllocationStrategy": "string",
+  "MixedInstancesPolicy.InstancesDistribution.OnDemandBaseCapacity": "integer",
+  "MixedInstancesPolicy.InstancesDistribution.OnDemandPercentageAboveBaseCapacity": "integer",
+  "MixedInstancesPolicy.InstancesDistribution.SpotMaxPrice": "string",
+  "MixedInstancesPolicy.LaunchTemplate": "object",
+  "MixedInstancesPolicy.LaunchTemplate.LaunchTemplateSpecification": "object",
+  "MixedInstancesPolicy.LaunchTemplate.LaunchTemplateSpecification.LaunchTemplateId": "string",
+  "MixedInstancesPolicy.LaunchTemplate.LaunchTemplateSpecification.LaunchTemplateName": "string",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides": "list",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].InstanceRequirements": "object",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].InstanceType": "string",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].LaunchTemplateSpecification": "object",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].LaunchTemplateSpecification.LaunchTemplateId": "string",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].LaunchTemplateSpecification.LaunchTemplateName": "string",
+  "MixedInstancesPolicy.LaunchTemplate.Overrides[].WeightedCapacity": "string",
+  "VPCZoneIdentifier": "list"
+ },
+ "AWS::AutoScaling::LaunchConfiguration": {
+  "AssociatePublicIpAddress": "boolean",
+  "BlockDeviceMappings": "list",
+  "BlockDeviceMappings[].DeviceName": "string",
+  "BlockDeviceMappings[].Ebs": "object",
+  "BlockDeviceMappings[].Ebs.Iops": "integer",
+  "BlockDeviceMappings[].Ebs.Throughput": "integer",
+  "BlockDeviceMappings[].Ebs.VolumeSize": "integer",
+  "BlockDeviceMappings[].Ebs.VolumeType": "string",
+  "BlockDeviceMappings[].NoDevice": "boolean",
+  "InstanceMonitoring": "boolean",
+  "InstanceType": "string",
+  "LaunchConfigurationName": "string",
+  "PlacementTenancy": "string",
+  "SpotPrice": "string"
+ },
+ "AWS::AutoScaling::ScalingPolicy": {
+  "TargetTrackingConfiguration": "object",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification": "object",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.MetricName": "string",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Metrics": "list",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat": "object",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat.Metric": "object",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat.Metric.MetricName": "string",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Metrics[].MetricStat.Period": "integer",
+  "TargetTrackingConfiguration.CustomizedMetricSpecification.Period": "integer",
+  "TargetTrackingConfiguration.DisableScaleIn": "boolean",
+  "TargetTrackingConfiguration.PredefinedMetricSpecification": "object",
+  "TargetTrackingConfiguration.PredefinedMetricSpecification.PredefinedMetricType": "string"
+ },
+ "AWS::Backup::BackupPlan": {
+  "BackupPlan": "object",
+  "BackupPlan.BackupPlanRule": "list",
+  "BackupPlan.BackupPlanRule[].CopyActions": "list",
+  "BackupPlan.BackupPlanRule[].CopyActions[].DestinationBackupVaultArn": "string"
+ },
+ "AWS::Batch::ComputeEnvironment": {
+  "ComputeResources": "object",
+  "ComputeResources.InstanceTypes": "list",
+  "ComputeResources.MinvCpus": "integer",
+  "ComputeResources.Type": "string",
+  "Type": "string"
+ },
+ "AWS::CertificateManager::Certificate": {
+  "CertificateAuthorityArn": "string",
+  "CertificateExport": "string"
+ },
+ "AWS::CloudFront::Distribution": {
+  "DistributionConfig": "object",
+  "DistributionConfig.CacheBehaviors": "list",
+  "DistributionConfig.CacheBehaviors[].FunctionAssociations": "list",
+  "DistributionConfig.CacheBehaviors[].FunctionAssociations[].EventType": "string",
+  "DistributionConfig.CacheBehaviors[].GrpcConfig": "object",
+  "DistributionConfig.CacheBehaviors[].GrpcConfig.Enabled": "boolean",
+  "DistributionConfig.CacheBehaviors[].LambdaFunctionAssociations": "list",
+  "DistributionConfig.CacheBehaviors[].LambdaFunctionAssociations[].EventType": "string",
+  "DistributionConfig.DefaultCacheBehavior": "object",
+  "DistributionConfig.DefaultCacheBehavior.FunctionAssociations": "list",
+  "DistributionConfig.DefaultCacheBehavior.FunctionAssociations[].EventType": "string",
+  "DistributionConfig.DefaultCacheBehavior.GrpcConfig": "object",
+  "DistributionConfig.DefaultCacheBehavior.GrpcConfig.Enabled": "boolean",
+  "DistributionConfig.DefaultCacheBehavior.LambdaFunctionAssociations": "list",
+  "DistributionConfig.DefaultCacheBehavior.LambdaFunctionAssociations[].EventType": "string",
+  "DistributionConfig.Origins": "list",
+  "DistributionConfig.Origins[].OriginShield": "object",
+  "DistributionConfig.Origins[].OriginShield.Enabled": "boolean",
+  "DistributionConfig.ViewerCertificate": "object",
+  "DistributionConfig.ViewerCertificate.CloudFrontDefaultCertificate": "boolean",
+  "DistributionConfig.ViewerCertificate.SslSupportMethod": "string"
+ },
+ "AWS::CloudFront::Function": {
+  "FunctionConfig": "object",
+  "FunctionConfig.KeyValueStoreAssociations": "list"
+ },
+ "AWS::CloudFront::MonitoringSubscription": {
+  "MonitoringSubscription": "object",
+  "MonitoringSubscription.RealtimeMetricsSubscriptionConfig": "object",
+  "MonitoringSubscription.RealtimeMetricsSubscriptionConfig.RealtimeMetricsSubscriptionStatus": "string"
+ },
+ "AWS::CloudTrail::Trail": {
+  "AdvancedEventSelectors": "list",
+  "AdvancedEventSelectors[].FieldSelectors": "list",
+  "AdvancedEventSelectors[].FieldSelectors[].Equals": "list",
+  "AdvancedEventSelectors[].FieldSelectors[].Field": "string",
+  "EventSelectors": "list",
+  "EventSelectors[].DataResources": "list",
+  "InsightSelectors": "list"
+ },
+ "AWS::CloudWatch::Alarm": {
+  "EvaluationCriteria": "object",
+  "Metrics": "list",
+  "Metrics[].Expression": "string",
+  "Metrics[].MetricStat": "object",
+  "Metrics[].MetricStat.Metric": "object",
+  "Metrics[].MetricStat.Metric.MetricName": "string",
+  "Metrics[].MetricStat.Period": "integer",
+  "Metrics[].Period": "integer",
+  "Period": "integer",
+  "ThresholdMetricId": "string"
+ },
+ "AWS::CloudWatch::MetricStream": {
+  "StatisticsConfigurations": "list"
+ },
+ "AWS::CodeBuild::Fleet": {
+  "BaseCapacity": "integer",
+  "ComputeConfiguration": "object",
+  "ComputeConfiguration.disk": "integer",
+  "ComputeConfiguration.instanceType": "string",
+  "ComputeConfiguration.machineType": "string",
+  "ComputeConfiguration.memory": "integer",
+  "ComputeConfiguration.vCpu": "integer",
+  "ComputeType": "string",
+  "EnvironmentType": "string",
+  "OverflowBehavior": "string",
+  "ScalingConfiguration": "object"
+ },
+ "AWS::CodeBuild::Project": {
+  "Environment": "object",
+  "Environment.ComputeType": "string",
+  "Environment.DockerServer": "object",
+  "Environment.Fleet": "object",
+  "Environment.Type": "string"
+ },
+ "AWS::CodeDeploy::DeploymentGroup": {
+  "OnPremisesInstanceTagFilters": "list"
+ },
+ "AWS::CodePipeline::Pipeline": {
+  "PipelineType": "string"
+ },
+ "AWS::Cognito::UserPool": {
+  "UserPoolAddOns": "object",
+  "UserPoolAddOns.AdvancedSecurityMode": "string",
+  "UserPoolTier": "string"
+ },
+ "AWS::Config::ConfigRule": {
+  "EvaluationModes": "list",
+  "EvaluationModes[].Mode": "string",
+  "Source": "object",
+  "Source.Owner": "string"
+ },
+ "AWS::Config::ConfigurationRecorder": {
+  "RecordingMode": "object",
+  "RecordingMode.RecordingFrequency": "string",
+  "RecordingMode.RecordingModeOverrides": "list",
+  "RecordingMode.RecordingModeOverrides[].RecordingFrequency": "string"
+ },
+ "AWS::Config::OrganizationConfigRule": {
+  "OrganizationCustomPolicyRuleMetadata": "object",
+  "OrganizationCustomRuleMetadata": "object",
+  "OrganizationManagedRuleMetadata": "object"
+ },
+ "AWS::DAX::Cluster": {
+  "NodeType": "string",
+  "ReplicationFactor": "integer"
+ },
+ "AWS::DMS::ReplicationInstance": {
+  "AllocatedStorage": "integer",
+  "MultiAZ": "boolean",
+  "ReplicationInstanceClass": "string"
+ },
+ "AWS::DirectConnect::Connection": {
+  "Bandwidth": "string",
+  "Location": "string"
+ },
+ "AWS::DirectConnect::PrivateVirtualInterface": {
+  "ConnectionId": "string",
+  "EnableSiteLink": "boolean"
+ },
+ "AWS::DirectConnect::PublicVirtualInterface": {
+  "ConnectionId": "string"
+ },
+ "AWS::DirectConnect::TransitVirtualInterface": {
+  "ConnectionId": "string",
+  "EnableSiteLink": "boolean"
+ },
+ "AWS::DirectoryService::MicrosoftAD": {
+  "Edition": "string"
+ },
+ "AWS::DirectoryService::SimpleAD": {
+  "Size": "string"
+ },
+ "AWS::DocDB::DBCluster": {
+  "EngineVersion": "string",
+  "GlobalClusterIdentifier": "string",
+  "StorageType": "string"
+ },
+ "AWS::DocDB::DBInstance": {
+  "DBClusterIdentifier": "string",
+  "DBInstanceClass": "string"
+ },
+ "AWS::DynamoDB::GlobalTable": {
+  "BillingMode": "string",
+  "GlobalSecondaryIndexes": "list",
+  "Replicas": "list",
+  "Replicas[].PointInTimeRecoverySpecification": "object",
+  "Replicas[].PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled": "boolean",
+  "Replicas[].Region": "string",
+  "StreamSpecification": "object",
+  "StreamSpecification.StreamViewType": "string",
+  "WarmThroughput": "object",
+  "WriteProvisionedThroughputSettings": "object",
+  "WriteProvisionedThroughputSettings.WriteCapacityAutoScalingSettings": "object",
+  "WriteProvisionedThroughputSettings.WriteCapacityAutoScalingSettings.MinCapacity": "integer"
+ },
+ "AWS::DynamoDB::Table": {
+  "BillingMode": "string",
+  "GlobalSecondaryIndexes": "list",
+  "GlobalSecondaryIndexes[].ProvisionedThroughput": "object",
+  "GlobalSecondaryIndexes[].ProvisionedThroughput.ReadCapacityUnits": "integer",
+  "GlobalSecondaryIndexes[].ProvisionedThroughput.WriteCapacityUnits": "integer",
+  "ImportSourceSpecification": "object",
+  "PointInTimeRecoverySpecification": "object",
+  "PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled": "boolean",
+  "ProvisionedThroughput": "object",
+  "ProvisionedThroughput.ReadCapacityUnits": "integer",
+  "ProvisionedThroughput.WriteCapacityUnits": "integer",
+  "StreamSpecification": "object",
+  "StreamSpecification.StreamViewType": "string",
+  "TableClass": "string",
+  "WarmThroughput": "object"
+ },
+ "AWS::EC2::CapacityReservation": {
+  "AvailabilityZone": "string",
+  "EndDate": "string",
+  "InstanceCount": "integer",
+  "InstancePlatform": "string",
+  "InstanceType": "string",
+  "OutPostArn": "string",
+  "Tenancy": "string"
+ },
+ "AWS::EC2::ClientVpnEndpoint": {
+  "TransitGatewayConfiguration": "object",
+  "TransitGatewayConfiguration.AvailabilityZoneIds": "list",
+  "TransitGatewayConfiguration.AvailabilityZones": "list"
+ },
+ "AWS::EC2::EC2Fleet": {
+  "LaunchTemplateConfigs": "list",
+  "LaunchTemplateConfigs[].LaunchTemplateSpecification": "object",
+  "LaunchTemplateConfigs[].LaunchTemplateSpecification.LaunchTemplateId": "string",
+  "LaunchTemplateConfigs[].LaunchTemplateSpecification.LaunchTemplateName": "string",
+  "LaunchTemplateConfigs[].Overrides": "list",
+  "LaunchTemplateConfigs[].Overrides[].InstanceType": "string",
+  "LaunchTemplateConfigs[].Overrides[].MaxPrice": "string",
+  "LaunchTemplateConfigs[].Overrides[].WeightedCapacity": "number",
+  "TargetCapacitySpecification": "object",
+  "TargetCapacitySpecification.DefaultTargetCapacityType": "string",
+  "TargetCapacitySpecification.OnDemandTargetCapacity": "integer",
+  "TargetCapacitySpecification.SpotTargetCapacity": "integer",
+  "TargetCapacitySpecification.TargetCapacityUnitType": "string",
+  "TargetCapacitySpecification.TotalTargetCapacity": "integer"
+ },
+ "AWS::EC2::EIP": {
+  "InstanceId": "string",
+  "IpamPoolId": "string",
+  "NetworkBorderGroup": "string",
+  "PublicIpv4Pool": "string"
+ },
+ "AWS::EC2::EIPAssociation": {
+  "AllocationId": "string",
+  "InstanceId": "string"
+ },
+ "AWS::EC2::FlowLog": {
+  "DestinationOptions": "object",
+  "DestinationOptions.FileFormat": "string",
+  "LogDestination": "string",
+  "LogDestinationType": "string"
+ },
+ "AWS::EC2::Host": {
+  "AvailabilityZone": "string",
+  "InstanceFamily": "string",
+  "InstanceType": "string",
+  "OutpostArn": "string"
+ },
+ "AWS::EC2::IPAM": {
+  "MeteredAccount": "string",
+  "Tier": "string"
+ },
+ "AWS::EC2::IPAMPool": {
+  "AddressFamily": "string",
+  "ProvisionedCidrs": "list",
+  "ProvisionedCidrs[].Cidr": "string",
+  "PublicIpSource": "string",
+  "SourceIpamPoolId": "string"
+ },
+ "AWS::EC2::IPAMPoolCidr": {
+  "Cidr": "string",
+  "IpamPoolId": "string",
+  "NetmaskLength": "integer"
+ },
+ "AWS::EC2::Instance": {
+  "AvailabilityZone": "string",
+  "BlockDeviceMappings": "list",
+  "BlockDeviceMappings[].DeviceName": "string",
+  "BlockDeviceMappings[].Ebs": "object",
+  "BlockDeviceMappings[].Ebs.Iops": "integer",
+  "BlockDeviceMappings[].Ebs.Throughput": "integer",
+  "BlockDeviceMappings[].Ebs.VolumeSize": "integer",
+  "BlockDeviceMappings[].Ebs.VolumeType": "string",
+  "CreditSpecification": "object",
+  "CreditSpecification.CPUCredits": "string",
+  "InstanceType": "string",
+  "LaunchTemplate": "object",
+  "LaunchTemplate.LaunchTemplateId": "string",
+  "LaunchTemplate.LaunchTemplateName": "string",
+  "Monitoring": "boolean",
+  "NetworkInterfaces": "list",
+  "NetworkInterfaces[].AssociatePublicIpAddress": "boolean",
+  "NetworkInterfaces[].NetworkInterfaceId": "string",
+  "SubnetId": "string",
+  "Tenancy": "string"
+ },
+ "AWS::EC2::LaunchTemplate": {
+  "LaunchTemplateData": "object",
+  "LaunchTemplateData.BlockDeviceMappings": "list",
+  "LaunchTemplateData.BlockDeviceMappings[].Ebs": "object",
+  "LaunchTemplateData.BlockDeviceMappings[].Ebs.Iops": "integer",
+  "LaunchTemplateData.BlockDeviceMappings[].Ebs.Throughput": "integer",
+  "LaunchTemplateData.BlockDeviceMappings[].Ebs.VolumeSize": "integer",
+  "LaunchTemplateData.BlockDeviceMappings[].Ebs.VolumeType": "string",
+  "LaunchTemplateData.CreditSpecification": "object",
+  "LaunchTemplateData.CreditSpecification.CpuCredits": "string",
+  "LaunchTemplateData.InstanceMarketOptions": "object",
+  "LaunchTemplateData.InstanceMarketOptions.MarketType": "string",
+  "LaunchTemplateData.InstanceMarketOptions.SpotOptions": "object",
+  "LaunchTemplateData.InstanceMarketOptions.SpotOptions.MaxPrice": "string",
+  "LaunchTemplateData.InstanceType": "string",
+  "LaunchTemplateData.Monitoring": "object",
+  "LaunchTemplateData.Monitoring.Enabled": "boolean",
+  "LaunchTemplateData.NetworkInterfaces": "list",
+  "LaunchTemplateData.NetworkInterfaces[].AssociatePublicIpAddress": "boolean",
+  "LaunchTemplateData.Placement": "object",
+  "LaunchTemplateData.Placement.Tenancy": "string",
+  "LaunchTemplateName": "string"
+ },
+ "AWS::EC2::NatGateway": {
+  "AllocationId": "string",
+  "AvailabilityMode": "string",
+  "AvailabilityZoneAddresses": "list",
+  "AvailabilityZoneAddresses[].AllocationIds": "list",
+  "ConnectivityType": "string",
+  "SecondaryAllocationIds": "list",
+  "SubnetId": "string"
+ },
+ "AWS::EC2::Snapshot": {
+  "StorageTier": "string"
+ },
+ "AWS::EC2::SpotFleet": {
+  "SpotFleetRequestConfigData": "object",
+  "SpotFleetRequestConfigData.LaunchSpecifications": "list",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].InstanceType": "string",
+  "SpotFleetRequestConfigData.LaunchSpecifications[].WeightedCapacity": "number",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs": "list",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].LaunchTemplateSpecification": "object",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].LaunchTemplateSpecification.LaunchTemplateId": "string",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].LaunchTemplateSpecification.LaunchTemplateName": "string",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides": "list",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides[].InstanceType": "string",
+  "SpotFleetRequestConfigData.LaunchTemplateConfigs[].Overrides[].WeightedCapacity": "number",
+  "SpotFleetRequestConfigData.OnDemandTargetCapacity": "integer",
+  "SpotFleetRequestConfigData.SpotPrice": "string",
+  "SpotFleetRequestConfigData.TargetCapacity": "integer",
+  "SpotFleetRequestConfigData.TargetCapacityUnitType": "string"
+ },
+ "AWS::EC2::Subnet": {
+  "AvailabilityZone": "string",
+  "MapPublicIpOnLaunch": "boolean"
+ },
+ "AWS::EC2::VPCEndpoint": {
+  "ServiceRegion": "string",
+  "SubnetIds": "list",
+  "VpcEndpointType": "string"
+ },
+ "AWS::EC2::VPCPeeringConnection": {
+  "PeerRegion": "string"
+ },
+ "AWS::EC2::VPNConnection": {
+  "EnableAcceleration": "boolean",
+  "OutsideIpAddressType": "string",
+  "TransitGatewayId": "string",
+  "TunnelBandwidth": "string",
+  "VpnConcentratorId": "string"
+ },
+ "AWS::EC2::Volume": {
+  "AvailabilityZone": "string",
+  "Iops": "integer",
+  "Size": "integer",
+  "Throughput": "integer",
+  "VolumeType": "string"
+ },
+ "AWS::ECR::RegistryScanningConfiguration": {
+  "ScanType": "string"
+ },
+ "AWS::ECR::ReplicationConfiguration": {
+  "ReplicationConfiguration": "object",
+  "ReplicationConfiguration.Rules": "list",
+  "ReplicationConfiguration.Rules[].Destinations": "list",
+  "ReplicationConfiguration.Rules[].Destinations[].Region": "string"
+ },
+ "AWS::ECS::CapacityProvider": {
+  "ManagedInstancesProvider": "object"
+ },
+ "AWS::ECS::Cluster": {
+  "ClusterSettings": "list",
+  "ClusterSettings[].Value": "string"
+ },
+ "AWS::ECS::ExpressGatewayService": {
+  "Cpu": "string",
+  "Memory": "string",
+  "ScalingTarget": "object"
+ },
+ "AWS::ECS::Service": {
+  "CapacityProviderStrategy": "list",
+  "CapacityProviderStrategy[].Base": "integer",
+  "CapacityProviderStrategy[].CapacityProvider": "string",
+  "CapacityProviderStrategy[].Weight": "integer",
+  "DeploymentController": "object",
+  "DeploymentController.Type": "string",
+  "DesiredCount": "integer",
+  "LaunchType": "string",
+  "NetworkConfiguration": "object",
+  "NetworkConfiguration.AwsvpcConfiguration": "object",
+  "NetworkConfiguration.AwsvpcConfiguration.AssignPublicIp": "string",
+  "TaskDefinition": "string",
+  "VolumeConfigurations": "list"
+ },
+ "AWS::ECS::TaskDefinition": {
+  "Cpu": "string",
+  "EphemeralStorage": "object",
+  "EphemeralStorage.SizeInGiB": "integer",
+  "Memory": "string",
+  "RuntimePlatform": "object",
+  "RuntimePlatform.CpuArchitecture": "string",
+  "RuntimePlatform.OperatingSystemFamily": "string"
+ },
+ "AWS::ECS::TaskSet": {
+  "CapacityProviderStrategy": "list",
+  "CapacityProviderStrategy[].Base": "integer",
+  "CapacityProviderStrategy[].CapacityProvider": "string",
+  "CapacityProviderStrategy[].Weight": "integer",
+  "LaunchType": "string",
+  "NetworkConfiguration": "object",
+  "NetworkConfiguration.AwsVpcConfiguration": "object",
+  "NetworkConfiguration.AwsVpcConfiguration.AssignPublicIp": "string",
+  "Scale": "object",
+  "Scale.Value": "number",
+  "Service": "string",
+  "TaskDefinition": "string"
+ },
+ "AWS::EFS::FileSystem": {
+  "AvailabilityZoneName": "string",
+  "BackupPolicy": "object",
+  "LifecyclePolicies": "list",
+  "LifecyclePolicies[].TransitionToArchive": "string",
+  "ProvisionedThroughputInMibps": "number",
+  "ReplicationConfiguration": "object",
+  "ReplicationConfiguration.Destinations": "list",
+  "ReplicationConfiguration.Destinations[].AvailabilityZoneName": "string",
+  "ReplicationConfiguration.Destinations[].FileSystemId": "string",
+  "ReplicationConfiguration.Destinations[].Region": "string",
+  "ThroughputMode": "string"
+ },
+ "AWS::EKS::Addon": {
+  "AddonName": "string"
+ },
+ "AWS::EKS::Capability": {
+  "Type": "string"
+ },
+ "AWS::EKS::Cluster": {
+  "ComputeConfig": "object",
+  "ComputeConfig.Enabled": "boolean",
+  "ControlPlaneScalingConfig": "object",
+  "ControlPlaneScalingConfig.Tier": "string",
+  "OutpostConfig": "object",
+  "RemoteNetworkConfig": "object",
+  "UpgradePolicy": "object",
+  "UpgradePolicy.SupportType": "string",
+  "Version": "string"
+ },
+ "AWS::EKS::Nodegroup": {
+  "AmiType": "string",
+  "CapacityType": "string",
+  "DiskSize": "integer",
+  "InstanceTypes": "list",
+  "LaunchTemplate": "object",
+  "LaunchTemplate.Id": "string",
+  "LaunchTemplate.Name": "string",
+  "ScalingConfig": "object",
+  "ScalingConfig.DesiredSize": "integer",
+  "Subnets": "list",
+  "WarmPoolConfig": "object"
+ },
+ "AWS::EMR::Cluster": {
+  "AutoTerminationPolicy": "object",
+  "EbsRootVolumeSize": "integer",
+  "Instances": "object",
+  "Instances.CoreInstanceFleet": "object",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs": "list",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].BidPrice": "string",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].BidPriceAsPercentageOfOnDemandPrice": "number",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration": "object",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].InstanceType": "string",
+  "Instances.CoreInstanceFleet.InstanceTypeConfigs[].WeightedCapacity": "integer",
+  "Instances.CoreInstanceFleet.TargetOnDemandCapacity": "integer",
+  "Instances.CoreInstanceFleet.TargetSpotCapacity": "integer",
+  "Instances.CoreInstanceGroup": "object",
+  "Instances.CoreInstanceGroup.BidPrice": "string",
+  "Instances.CoreInstanceGroup.EbsConfiguration": "object",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Throughput": "integer",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.CoreInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.CoreInstanceGroup.InstanceCount": "integer",
+  "Instances.CoreInstanceGroup.InstanceType": "string",
+  "Instances.CoreInstanceGroup.Market": "string",
+  "Instances.KeepJobFlowAliveWhenNoSteps": "boolean",
+  "Instances.MasterInstanceFleet": "object",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs": "list",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].BidPrice": "string",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].BidPriceAsPercentageOfOnDemandPrice": "number",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration": "object",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].InstanceType": "string",
+  "Instances.MasterInstanceFleet.InstanceTypeConfigs[].WeightedCapacity": "integer",
+  "Instances.MasterInstanceFleet.TargetOnDemandCapacity": "integer",
+  "Instances.MasterInstanceFleet.TargetSpotCapacity": "integer",
+  "Instances.MasterInstanceGroup": "object",
+  "Instances.MasterInstanceGroup.BidPrice": "string",
+  "Instances.MasterInstanceGroup.EbsConfiguration": "object",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Throughput": "integer",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.MasterInstanceGroup.EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.MasterInstanceGroup.InstanceCount": "integer",
+  "Instances.MasterInstanceGroup.InstanceType": "string",
+  "Instances.MasterInstanceGroup.Market": "string",
+  "Instances.TaskInstanceFleets": "list",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs": "list",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].BidPrice": "string",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].BidPriceAsPercentageOfOnDemandPrice": "number",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration": "object",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].InstanceType": "string",
+  "Instances.TaskInstanceFleets[].InstanceTypeConfigs[].WeightedCapacity": "integer",
+  "Instances.TaskInstanceFleets[].TargetOnDemandCapacity": "integer",
+  "Instances.TaskInstanceFleets[].TargetSpotCapacity": "integer",
+  "Instances.TaskInstanceGroups": "list",
+  "Instances.TaskInstanceGroups[].BidPrice": "string",
+  "Instances.TaskInstanceGroups[].EbsConfiguration": "object",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "Instances.TaskInstanceGroups[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "Instances.TaskInstanceGroups[].InstanceCount": "integer",
+  "Instances.TaskInstanceGroups[].InstanceType": "string",
+  "Instances.TaskInstanceGroups[].Market": "string",
+  "ReleaseLabel": "string"
+ },
+ "AWS::EMR::InstanceFleetConfig": {
+  "ClusterId": "string",
+  "InstanceTypeConfigs": "list",
+  "InstanceTypeConfigs[].BidPrice": "string",
+  "InstanceTypeConfigs[].BidPriceAsPercentageOfOnDemandPrice": "number",
+  "InstanceTypeConfigs[].EbsConfiguration": "object",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "InstanceTypeConfigs[].EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "InstanceTypeConfigs[].InstanceType": "string",
+  "InstanceTypeConfigs[].WeightedCapacity": "integer",
+  "TargetOnDemandCapacity": "integer",
+  "TargetSpotCapacity": "integer"
+ },
+ "AWS::EMR::InstanceGroupConfig": {
+  "BidPrice": "string",
+  "EbsConfiguration": "object",
+  "EbsConfiguration.EbsBlockDeviceConfigs": "list",
+  "EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification": "object",
+  "EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.Iops": "integer",
+  "EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.SizeInGB": "integer",
+  "EbsConfiguration.EbsBlockDeviceConfigs[].VolumeSpecification.VolumeType": "string",
+  "EbsConfiguration.EbsBlockDeviceConfigs[].VolumesPerInstance": "integer",
+  "InstanceCount": "integer",
+  "InstanceType": "string",
+  "JobFlowId": "string",
+  "Market": "string"
+ },
+ "AWS::EMRServerless::Application": {
+  "Architecture": "string",
+  "InitialCapacity": "list"
+ },
+ "AWS::ElastiCache::CacheCluster": {
+  "CacheNodeType": "string",
+  "Engine": "string",
+  "EngineVersion": "string",
+  "NumCacheNodes": "integer",
+  "SnapshotRetentionLimit": "integer"
+ },
+ "AWS::ElastiCache::GlobalReplicationGroup": {
+  "Members": "list",
+  "Members[].ReplicationGroupId": "string"
+ },
+ "AWS::ElastiCache::ReplicationGroup": {
+  "CacheNodeType": "string",
+  "Durability": "string",
+  "Engine": "string",
+  "EngineVersion": "string",
+  "GlobalReplicationGroupId": "string",
+  "NodeGroupConfiguration": "list",
+  "NodeGroupConfiguration[].ReplicaCount": "integer",
+  "NumCacheClusters": "integer",
+  "NumNodeGroups": "integer",
+  "ReplicasPerNodeGroup": "integer",
+  "SnapshotRetentionLimit": "integer"
+ },
+ "AWS::ElastiCache::ServerlessCache": {
+  "CacheUsageLimits": "object",
+  "CacheUsageLimits.DataStorage": "object",
+  "CacheUsageLimits.DataStorage.Minimum": "integer",
+  "CacheUsageLimits.ECPUPerSecond": "object",
+  "CacheUsageLimits.ECPUPerSecond.Minimum": "integer",
+  "Engine": "string",
+  "SnapshotRetentionLimit": "integer"
+ },
+ "AWS::ElasticBeanstalk::Environment": {
+  "OptionSettings": "list",
+  "OptionSettings[].Namespace": "string",
+  "OptionSettings[].OptionName": "string",
+  "OptionSettings[].Value": "string",
+  "PlatformArn": "string",
+  "SolutionStackName": "string",
+  "TemplateName": "string",
+  "Tier": "object"
+ },
+ "AWS::ElasticLoadBalancing::LoadBalancer": {
+  "Scheme": "string",
+  "Subnets": "list"
+ },
+ "AWS::ElasticLoadBalancingV2::LoadBalancer": {
+  "IpAddressType": "string",
+  "MinimumLoadBalancerCapacity": "object",
+  "MinimumLoadBalancerCapacity.CapacityUnits": "integer",
+  "Scheme": "string",
+  "SubnetMappings": "list",
+  "SubnetMappings[].AllocationId": "string",
+  "SubnetMappings[].SubnetId": "string",
+  "Subnets": "list",
+  "Type": "string"
+ },
+ "AWS::Elasticsearch::Domain": {
+  "EBSOptions": "object",
+  "EBSOptions.EBSEnabled": "boolean",
+  "EBSOptions.Iops": "integer",
+  "EBSOptions.VolumeSize": "integer",
+  "EBSOptions.VolumeType": "string",
+  "ElasticsearchClusterConfig": "object",
+  "ElasticsearchClusterConfig.DedicatedMasterCount": "integer",
+  "ElasticsearchClusterConfig.DedicatedMasterEnabled": "boolean",
+  "ElasticsearchClusterConfig.DedicatedMasterType": "string",
+  "ElasticsearchClusterConfig.InstanceCount": "integer",
+  "ElasticsearchClusterConfig.InstanceType": "string",
+  "ElasticsearchClusterConfig.WarmCount": "integer",
+  "ElasticsearchClusterConfig.WarmEnabled": "boolean",
+  "ElasticsearchClusterConfig.WarmType": "string",
+  "ElasticsearchVersion": "string"
+ },
+ "AWS::Events::EventBus": {
+  "EventSourceName": "string"
+ },
+ "AWS::FMS::Policy": {
+  "ResourceType": "string",
+  "ResourceTypeList": "list",
+  "SecurityServicePolicyData": "object",
+  "SecurityServicePolicyData.Type": "string"
+ },
+ "AWS::FSx::Backup": {
+  "FileSystemId": "string"
+ },
+ "AWS::FSx::FileSystem": {
+  "FileSystemType": "string",
+  "LustreConfiguration": "object",
+  "LustreConfiguration.AutomaticBackupRetentionDays": "integer",
+  "LustreConfiguration.DataReadCacheConfiguration": "object",
+  "LustreConfiguration.DataReadCacheConfiguration.SizeGiB": "integer",
+  "LustreConfiguration.DataReadCacheConfiguration.SizingMode": "string",
+  "LustreConfiguration.DeploymentType": "string",
+  "LustreConfiguration.DriveCacheType": "string",
+  "LustreConfiguration.MetadataConfiguration": "object",
+  "LustreConfiguration.MetadataConfiguration.Iops": "integer",
+  "LustreConfiguration.MetadataConfiguration.Mode": "string",
+  "LustreConfiguration.PerUnitStorageThroughput": "integer",
+  "LustreConfiguration.ThroughputCapacity": "integer",
+  "OntapConfiguration": "object",
+  "OntapConfiguration.AutomaticBackupRetentionDays": "integer",
+  "OntapConfiguration.DeploymentType": "string",
+  "OntapConfiguration.DiskIopsConfiguration": "object",
+  "OntapConfiguration.HAPairs": "integer",
+  "OntapConfiguration.ThroughputCapacity": "integer",
+  "OntapConfiguration.ThroughputCapacityPerHAPair": "integer",
+  "OpenZFSConfiguration": "object",
+  "OpenZFSConfiguration.AutomaticBackupRetentionDays": "integer",
+  "OpenZFSConfiguration.DeploymentType": "string",
+  "OpenZFSConfiguration.DiskIopsConfiguration": "object",
+  "OpenZFSConfiguration.ReadCacheConfiguration": "object",
+  "OpenZFSConfiguration.ReadCacheConfiguration.SizeGiB": "integer",
+  "OpenZFSConfiguration.ReadCacheConfiguration.SizingMode": "string",
+  "OpenZFSConfiguration.ThroughputCapacity": "integer",
+  "StorageCapacity": "integer",
+  "StorageType": "string",
+  "WindowsConfiguration": "object",
+  "WindowsConfiguration.AutomaticBackupRetentionDays": "integer",
+  "WindowsConfiguration.DeploymentType": "string",
+  "WindowsConfiguration.DiskIopsConfiguration": "object",
+  "WindowsConfiguration.DiskIopsConfiguration.Iops": "integer",
+  "WindowsConfiguration.DiskIopsConfiguration.Mode": "string",
+  "WindowsConfiguration.ThroughputCapacity": "integer"
+ },
+ "AWS::FSx::Volume": {
+  "VolumeType": "string"
+ },
+ "AWS::GlobalAccelerator::Accelerator": {
+  "IpAddresses": "list"
+ },
+ "AWS::Glue::Job": {
+  "Command": "object",
+  "Command.Name": "string",
+  "DefaultArguments": "object",
+  "ExecutionClass": "string",
+  "GlueVersion": "string",
+  "MaxCapacity": "number",
+  "NumberOfWorkers": "integer",
+  "WorkerType": "string"
+ },
+ "AWS::GuardDuty::Detector": {
+  "DataSources": "object",
+  "DataSources.Kubernetes": "object",
+  "DataSources.Kubernetes.AuditLogs": "object",
+  "DataSources.Kubernetes.AuditLogs.Enable": "boolean",
+  "DataSources.MalwareProtection": "object",
+  "DataSources.MalwareProtection.ScanEc2InstanceWithFindings": "object",
+  "DataSources.MalwareProtection.ScanEc2InstanceWithFindings.EbsVolumes": "boolean",
+  "DataSources.S3Logs": "object",
+  "DataSources.S3Logs.Enable": "boolean",
+  "Enable": "boolean",
+  "Features": "list",
+  "Features[].AdditionalConfiguration": "list",
+  "Features[].AdditionalConfiguration[].Name": "string",
+  "Features[].AdditionalConfiguration[].Status": "string",
+  "Features[].Name": "string",
+  "Features[].Status": "string"
+ },
+ "AWS::ImageBuilder::Image": {
+  "ContainerRecipeArn": "string",
+  "InfrastructureConfigurationArn": "string"
+ },
+ "AWS::ImageBuilder::ImagePipeline": {
+  "ContainerRecipeArn": "string",
+  "InfrastructureConfigurationArn": "string"
+ },
+ "AWS::ImageBuilder::InfrastructureConfiguration": {
+  "InstanceTypes": "list"
+ },
+ "AWS::KMS::Key": {
+  "EnableKeyRotation": "boolean",
+  "KeySpec": "string",
+  "Origin": "string"
+ },
+ "AWS::KMS::ReplicaKey": {
+  "PrimaryKeyArn": "string"
+ },
+ "AWS::KafkaConnect::Connector": {
+  "Capacity": "object",
+  "Capacity.AutoScaling": "object",
+  "Capacity.AutoScaling.McuCount": "integer",
+  "Capacity.AutoScaling.MinWorkerCount": "integer",
+  "Capacity.ProvisionedCapacity": "object",
+  "Capacity.ProvisionedCapacity.McuCount": "integer",
+  "Capacity.ProvisionedCapacity.WorkerCount": "integer"
+ },
+ "AWS::Kinesis::Stream": {
+  "DesiredShardLevelMetrics": "list",
+  "RetentionPeriodHours": "integer",
+  "ShardCount": "integer",
+  "StreamModeDetails": "object",
+  "StreamModeDetails.StreamMode": "string"
+ },
+ "AWS::Kinesis::StreamConsumer": {
+  "StreamARN": "string"
+ },
+ "AWS::KinesisFirehose::DeliveryStream": {
+  "AmazonOpenSearchServerlessDestinationConfiguration": "object",
+  "AmazonOpenSearchServerlessDestinationConfiguration.ProcessingConfiguration": "object",
+  "AmazonOpenSearchServerlessDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "AmazonOpenSearchServerlessDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "AmazonOpenSearchServerlessDestinationConfiguration.VpcConfiguration": "object",
+  "AmazonOpenSearchServerlessDestinationConfiguration.VpcConfiguration.RoleARN": "string",
+  "AmazonOpenSearchServerlessDestinationConfiguration.VpcConfiguration.SubnetIds": "list",
+  "AmazonopensearchserviceDestinationConfiguration": "object",
+  "AmazonopensearchserviceDestinationConfiguration.ProcessingConfiguration": "object",
+  "AmazonopensearchserviceDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "AmazonopensearchserviceDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "AmazonopensearchserviceDestinationConfiguration.VpcConfiguration": "object",
+  "AmazonopensearchserviceDestinationConfiguration.VpcConfiguration.RoleARN": "string",
+  "AmazonopensearchserviceDestinationConfiguration.VpcConfiguration.SubnetIds": "list",
+  "ElasticsearchDestinationConfiguration": "object",
+  "ElasticsearchDestinationConfiguration.ProcessingConfiguration": "object",
+  "ElasticsearchDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "ElasticsearchDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "ElasticsearchDestinationConfiguration.VpcConfiguration": "object",
+  "ElasticsearchDestinationConfiguration.VpcConfiguration.RoleARN": "string",
+  "ElasticsearchDestinationConfiguration.VpcConfiguration.SubnetIds": "list",
+  "ExtendedS3DestinationConfiguration": "object",
+  "ExtendedS3DestinationConfiguration.DataFormatConversionConfiguration": "object",
+  "ExtendedS3DestinationConfiguration.DataFormatConversionConfiguration.Enabled": "boolean",
+  "ExtendedS3DestinationConfiguration.DynamicPartitioningConfiguration": "object",
+  "ExtendedS3DestinationConfiguration.DynamicPartitioningConfiguration.Enabled": "boolean",
+  "ExtendedS3DestinationConfiguration.ProcessingConfiguration": "object",
+  "ExtendedS3DestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "ExtendedS3DestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "HttpEndpointDestinationConfiguration": "object",
+  "HttpEndpointDestinationConfiguration.ProcessingConfiguration": "object",
+  "HttpEndpointDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "HttpEndpointDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "IcebergDestinationConfiguration": "object",
+  "IcebergDestinationConfiguration.ProcessingConfiguration": "object",
+  "IcebergDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "IcebergDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "KinesisStreamSourceConfiguration": "object",
+  "MSKSourceConfiguration": "object",
+  "RedshiftDestinationConfiguration": "object",
+  "RedshiftDestinationConfiguration.ProcessingConfiguration": "object",
+  "RedshiftDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "RedshiftDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "S3DestinationConfiguration": "object",
+  "SnowflakeDestinationConfiguration": "object",
+  "SnowflakeDestinationConfiguration.ProcessingConfiguration": "object",
+  "SnowflakeDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "SnowflakeDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string",
+  "SplunkDestinationConfiguration": "object",
+  "SplunkDestinationConfiguration.ProcessingConfiguration": "object",
+  "SplunkDestinationConfiguration.ProcessingConfiguration.Processors": "list",
+  "SplunkDestinationConfiguration.ProcessingConfiguration.Processors[].Type": "string"
+ },
+ "AWS::Lambda::Alias": {
+  "FunctionName": "string",
+  "ProvisionedConcurrencyConfig": "object",
+  "ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions": "integer"
+ },
+ "AWS::Lambda::CapacityProvider": {
+  "InstanceRequirements": "object",
+  "InstanceRequirements.AllowedInstanceTypes": "list"
+ },
+ "AWS::Lambda::EventSourceMapping": {
+  "ProvisionedPollerConfig": "object",
+  "ProvisionedPollerConfig.MinimumPollers": "integer",
+  "ProvisionedPollerConfig.PollerGroupName": "string",
+  "Topics": "list"
+ },
+ "AWS::Lambda::Function": {
+  "Architectures": "list",
+  "CapacityProviderConfig": "object",
+  "DurableConfig": "object",
+  "EphemeralStorage": "object",
+  "EphemeralStorage.Size": "integer",
+  "MemorySize": "integer",
+  "Runtime": "string",
+  "SnapStart": "object",
+  "SnapStart.ApplyOn": "string",
+  "TenancyConfig": "object"
+ },
+ "AWS::Lambda::MicrovmImage": {
+  "CpuConfigurations": "list",
+  "CpuConfigurations[].Architecture": "string"
+ },
+ "AWS::Lambda::Version": {
+  "FunctionName": "string",
+  "ProvisionedConcurrencyConfig": "object",
+  "ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions": "integer"
+ },
+ "AWS::Logs::LogGroup": {
+  "LogGroupClass": "string"
+ },
+ "AWS::MSK::Cluster": {
+  "BrokerNodeGroupInfo": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity.ClientAuthentication": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity.ClientAuthentication.Sasl": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity.ClientAuthentication.Sasl.Iam": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity.ClientAuthentication.Sasl.Scram": "object",
+  "BrokerNodeGroupInfo.ConnectivityInfo.VpcConnectivity.ClientAuthentication.Tls": "object",
+  "BrokerNodeGroupInfo.InstanceType": "string",
+  "BrokerNodeGroupInfo.StorageInfo": "object",
+  "BrokerNodeGroupInfo.StorageInfo.EBSStorageInfo": "object",
+  "BrokerNodeGroupInfo.StorageInfo.EBSStorageInfo.ProvisionedThroughput": "object",
+  "BrokerNodeGroupInfo.StorageInfo.EBSStorageInfo.ProvisionedThroughput.Enabled": "boolean",
+  "BrokerNodeGroupInfo.StorageInfo.EBSStorageInfo.ProvisionedThroughput.VolumeThroughput": "integer",
+  "BrokerNodeGroupInfo.StorageInfo.EBSStorageInfo.VolumeSize": "integer",
+  "EnhancedMonitoring": "string",
+  "NumberOfBrokerNodes": "integer",
+  "StorageMode": "string"
+ },
+ "AWS::MWAA::Environment": {
+  "EnvironmentClass": "string",
+  "LoggingConfiguration": "object",
+  "MaxWebservers": "integer",
+  "MaxWorkers": "integer",
+  "MinWebservers": "integer",
+  "MinWorkers": "integer",
+  "Schedulers": "integer"
+ },
+ "AWS::Macie::Session": {
+  "Status": "string"
+ },
+ "AWS::MemoryDB::Cluster": {
+  "Engine": "string",
+  "MultiRegionClusterName": "string",
+  "NodeType": "string",
+  "NumReplicasPerShard": "integer",
+  "NumShards": "integer",
+  "SnapshotRetentionLimit": "integer"
+ },
+ "AWS::MemoryDB::Snapshot": {
+  "ClusterName": "string"
+ },
+ "AWS::Neptune::DBCluster": {
+  "GlobalClusterIdentifier": "string"
+ },
+ "AWS::Neptune::DBInstance": {
+  "DBClusterIdentifier": "string",
+  "DBInstanceClass": "string"
+ },
+ "AWS::NetworkFirewall::Firewall": {
+  "AvailabilityZoneMappings": "list",
+  "FirewallPolicyArn": "string",
+  "SubnetMappings": "list",
+  "TransitGatewayId": "string"
+ },
+ "AWS::NetworkFirewall::FirewallPolicy": {
+  "FirewallPolicy": "object",
+  "FirewallPolicy.TLSInspectionConfigurationArn": "string"
+ },
+ "AWS::NetworkFirewall::VpcEndpointAssociation": {
+  "SubnetMapping": "object"
+ },
+ "AWS::OSIS::Pipeline": {
+  "MinUnits": "integer"
+ },
+ "AWS::OpenSearchServerless::Collection": {
+  "CollectionGroupName": "string",
+  "StandbyReplicas": "string"
+ },
+ "AWS::OpenSearchService::Domain": {
+  "ClusterConfig": "object",
+  "ClusterConfig.DedicatedMasterCount": "integer",
+  "ClusterConfig.DedicatedMasterEnabled": "boolean",
+  "ClusterConfig.DedicatedMasterType": "string",
+  "ClusterConfig.InstanceCount": "integer",
+  "ClusterConfig.InstanceType": "string",
+  "ClusterConfig.NodeOptions": "list",
+  "ClusterConfig.NodeOptions[].NodeConfig": "object",
+  "ClusterConfig.NodeOptions[].NodeConfig.Count": "integer",
+  "ClusterConfig.NodeOptions[].NodeConfig.Enabled": "boolean",
+  "ClusterConfig.NodeOptions[].NodeConfig.Type": "string",
+  "ClusterConfig.WarmCount": "integer",
+  "ClusterConfig.WarmEnabled": "boolean",
+  "ClusterConfig.WarmType": "string",
+  "EBSOptions": "object",
+  "EBSOptions.EBSEnabled": "boolean",
+  "EBSOptions.Iops": "integer",
+  "EBSOptions.Throughput": "integer",
+  "EBSOptions.VolumeSize": "integer",
+  "EBSOptions.VolumeType": "string",
+  "EngineVersion": "string"
+ },
+ "AWS::RDS::ClusterSnapshot": {
+  "DBClusterIdentifier": "string"
+ },
+ "AWS::RDS::DBCluster": {
+  "AllocatedStorage": "integer",
+  "BacktrackWindow": "integer",
+  "ClusterScalabilityType": "string",
+  "DBClusterIdentifier": "string",
+  "DBClusterInstanceClass": "string",
+  "DBSubnetGroupName": "string",
+  "DatabaseInsightsMode": "string",
+  "EnableHttpEndpoint": "boolean",
+  "Engine": "string",
+  "EngineLifecycleSupport": "string",
+  "EngineMode": "string",
+  "EngineVersion": "string",
+  "GlobalClusterIdentifier": "string",
+  "Iops": "integer",
+  "PerformanceInsightsEnabled": "boolean",
+  "PerformanceInsightsRetentionPeriod": "integer",
+  "StorageType": "string"
+ },
+ "AWS::RDS::DBInstance": {
+  "AllocatedStorage": "string",
+  "AutomaticBackupReplicationRegion": "string",
+  "AvailabilityZone": "string",
+  "DBClusterIdentifier": "string",
+  "DBInstanceClass": "string",
+  "DBSubnetGroupName": "string",
+  "DatabaseInsightsMode": "string",
+  "EnablePerformanceInsights": "boolean",
+  "Engine": "string",
+  "EngineLifecycleSupport": "string",
+  "EngineVersion": "string",
+  "Iops": "integer",
+  "LicenseModel": "string",
+  "MonitoringInterval": "integer",
+  "MultiAZ": "boolean",
+  "PerformanceInsightsRetentionPeriod": "integer",
+  "SourceDBInstanceIdentifier": "string",
+  "StorageThroughput": "integer",
+  "StorageType": "string"
+ },
+ "AWS::RDS::DBProxy": {
+  "EngineFamily": "string"
+ },
+ "AWS::RDS::DBProxyEndpoint": {
+  "VpcSubnetIds": "list"
+ },
+ "AWS::RDS::DBProxyTargetGroup": {
+  "DBClusterIdentifiers": "list",
+  "DBInstanceIdentifiers": "list",
+  "DBProxyName": "string"
+ },
+ "AWS::RDS::DBSnapshot": {
+  "DBInstanceIdentifier": "string"
+ },
+ "AWS::RDS::DBSubnetGroup": {
+  "SubnetIds": "list"
+ },
+ "AWS::Redshift::Cluster": {
+  "ClusterType": "string",
+  "MultiAZ": "boolean",
+  "NodeType": "string",
+  "NumberOfNodes": "integer"
+ },
+ "AWS::Redshift::Snapshot": {
+  "ClusterIdentifier": "string"
+ },
+ "AWS::Route53::HealthCheck": {
+  "HealthCheckConfig": "object",
+  "HealthCheckConfig.FullyQualifiedDomainName": "string",
+  "HealthCheckConfig.IPAddress": "string",
+  "HealthCheckConfig.MeasureLatency": "boolean",
+  "HealthCheckConfig.RequestInterval": "integer",
+  "HealthCheckConfig.Type": "string"
+ },
+ "AWS::Route53::HostedZone": {
+  "HostedZoneFeatures": "object",
+  "HostedZoneFeatures.EnableAcceleratedRecovery": "boolean",
+  "VPCs": "list"
+ },
+ "AWS::Route53Resolver::FirewallDomainList": {
+  "Domains": "list"
+ },
+ "AWS::Route53Resolver::FirewallRuleGroup": {
+  "FirewallRules": "list",
+  "FirewallRules[].DnsThreatProtection": "string",
+  "Name": "string"
+ },
+ "AWS::Route53Resolver::FirewallRuleGroupAssociation": {
+  "FirewallRuleGroupId": "string"
+ },
+ "AWS::Route53Resolver::ResolverEndpoint": {
+  "IpAddresses": "list",
+  "RniEnhancedMetricsEnabled": "boolean",
+  "TargetNameServerMetricsEnabled": "boolean"
+ },
+ "AWS::S3::Bucket": {
+  "AccelerateConfiguration": "object",
+  "AccelerateConfiguration.AccelerationStatus": "string",
+  "AnalyticsConfigurations": "list",
+  "InventoryConfigurations": "list",
+  "InventoryConfigurations[].Enabled": "boolean",
+  "LifecycleConfiguration": "object",
+  "MetadataConfiguration": "object",
+  "MetadataConfiguration.InventoryTableConfiguration": "object",
+  "MetadataConfiguration.InventoryTableConfiguration.ConfigurationState": "string",
+  "MetricsConfigurations": "list",
+  "ReplicationConfiguration": "object",
+  "ReplicationConfiguration.Rules": "list",
+  "ReplicationConfiguration.Rules[].Destination": "object",
+  "ReplicationConfiguration.Rules[].Destination.ReplicationTime": "object",
+  "ReplicationConfiguration.Rules[].Destination.ReplicationTime.Status": "string"
+ },
+ "AWS::S3::StorageLens": {
+  "StorageLensConfiguration": "object",
+  "StorageLensConfiguration.AccountLevel": "object",
+  "StorageLensConfiguration.AccountLevel.ActivityMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.ActivityMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.AdvancedCostOptimizationMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.AdvancedCostOptimizationMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.AdvancedDataProtectionMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.AdvancedDataProtectionMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.AdvancedPerformanceMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.AdvancedPerformanceMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.ActivityMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.ActivityMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedCostOptimizationMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedCostOptimizationMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedDataProtectionMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedDataProtectionMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedPerformanceMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.AdvancedPerformanceMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.DetailedStatusCodesMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.DetailedStatusCodesMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.PrefixLevel": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.PrefixLevel.StorageMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.BucketLevel.PrefixLevel.StorageMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.AccountLevel.DetailedStatusCodesMetrics": "object",
+  "StorageLensConfiguration.AccountLevel.DetailedStatusCodesMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.DataExport": "object",
+  "StorageLensConfiguration.DataExport.CloudWatchMetrics": "object",
+  "StorageLensConfiguration.DataExport.CloudWatchMetrics.IsEnabled": "boolean",
+  "StorageLensConfiguration.IsEnabled": "boolean"
+ },
+ "AWS::S3Express::DirectoryBucket": {
+  "DataRedundancy": "string"
+ },
+ "AWS::SES::ConfigurationSet": {
+  "ReputationOptions": "object",
+  "ReputationOptions.ReputationMetricsEnabled": "boolean"
+ },
+ "AWS::SES::ConfigurationSetEventDestination": {
+  "EventDestination": "object",
+  "EventDestination.CloudWatchDestination": "object"
+ },
+ "AWS::SES::DedicatedIpPool": {
+  "ScalingMode": "string"
+ },
+ "AWS::SES::ReceiptRule": {
+  "Rule": "object",
+  "Rule.Enabled": "boolean"
+ },
+ "AWS::SNS::Subscription": {
+  "FilterPolicyScope": "string"
+ },
+ "AWS::SNS::Topic": {
+  "ArchivePolicy": "object",
+  "FifoTopic": "boolean"
+ },
+ "AWS::SQS::Queue": {
+  "FifoQueue": "boolean"
+ },
+ "AWS::SSM::Parameter": {
+  "Tier": "string"
+ },
+ "AWS::SageMaker::App": {
+  "AppType": "string",
+  "ResourceSpec": "object",
+  "ResourceSpec.InstanceType": "string"
+ },
+ "AWS::SageMaker::Domain": {
+  "DomainSettings": "object",
+  "DomainSettings.RStudioServerProDomainSettings": "object"
+ },
+ "AWS::SageMaker::Endpoint": {
+  "EndpointConfigName": "string"
+ },
+ "AWS::SageMaker::EndpointConfig": {
+  "AsyncInferenceConfig": "object",
+  "EndpointConfigName": "string",
+  "ProductionVariants": "list",
+  "ProductionVariants[].InitialInstanceCount": "integer",
+  "ProductionVariants[].InstanceType": "string",
+  "ProductionVariants[].ServerlessConfig": "object",
+  "ProductionVariants[].ServerlessConfig.MemorySizeInMB": "integer",
+  "ProductionVariants[].ServerlessConfig.ProvisionedConcurrency": "integer",
+  "ProductionVariants[].VolumeSizeInGB": "integer",
+  "ShadowProductionVariants": "list",
+  "ShadowProductionVariants[].InitialInstanceCount": "integer",
+  "ShadowProductionVariants[].InstanceType": "string",
+  "ShadowProductionVariants[].VolumeSizeInGB": "integer"
+ },
+ "AWS::SageMaker::FeatureGroup": {
+  "OfflineStoreConfig": "object",
+  "OnlineStoreConfig": "object",
+  "OnlineStoreConfig.EnableOnlineStore": "boolean",
+  "OnlineStoreConfig.StorageType": "string",
+  "ThroughputConfig": "object",
+  "ThroughputConfig.ProvisionedReadCapacityUnits": "integer",
+  "ThroughputConfig.ProvisionedWriteCapacityUnits": "integer",
+  "ThroughputConfig.ThroughputMode": "string"
+ },
+ "AWS::SageMaker::MlflowTrackingServer": {
+  "TrackingServerSize": "string"
+ },
+ "AWS::SageMaker::NotebookInstance": {
+  "InstanceType": "string",
+  "VolumeSizeInGB": "integer"
+ },
+ "AWS::SageMaker::Space": {
+  "SpaceSettings": "object",
+  "SpaceSettings.SpaceStorageSettings": "object",
+  "SpaceSettings.SpaceStorageSettings.EbsStorageSettings": "object",
+  "SpaceSettings.SpaceStorageSettings.EbsStorageSettings.EbsVolumeSizeInGb": "integer"
+ },
+ "AWS::SecretsManager::Secret": {
+  "ReplicaRegions": "list"
+ },
+ "AWS::SecurityHub::OrganizationConfiguration": {
+  "AutoEnable": "boolean",
+  "ConfigurationType": "string"
+ },
+ "AWS::SecurityLake::AwsLogSource": {
+  "SourceName": "string"
+ },
+ "AWS::ServiceDiscovery::Service": {
+  "HealthCheckConfig": "object"
+ },
+ "AWS::Shield::Protection": {
+  "ResourceArn": "string"
+ },
+ "AWS::StepFunctions::StateMachine": {
+  "StateMachineType": "string",
+  "TracingConfiguration": "object",
+  "TracingConfiguration.Enabled": "boolean"
+ },
+ "AWS::Synthetics::Canary": {
+  "Schedule": "object",
+  "Schedule.DurationInSeconds": "string",
+  "Schedule.Expression": "string",
+  "StartCanaryAfterCreation": "boolean"
+ },
+ "AWS::Transfer::Connector": {
+  "As2Config": "object",
+  "SftpConfig": "object"
+ },
+ "AWS::Transfer::Server": {
+  "Domain": "string",
+  "Protocols": "list"
+ },
+ "AWS::Transfer::WebApp": {
+  "WebAppUnits": "object",
+  "WebAppUnits.Provisioned": "integer"
+ },
+ "AWS::Transfer::Workflow": {
+  "Steps": "list",
+  "Steps[].Type": "string"
+ },
+ "AWS::WAFv2::RuleGroup": {
+  "Rules": "list",
+  "Scope": "string"
+ },
+ "AWS::WAFv2::WebACL": {
+  "AssociationConfig": "object",
+  "Rules": "list",
+  "Rules[].Statement": "object",
+  "Rules[].Statement.ManagedRuleGroupStatement": "object",
+  "Rules[].Statement.ManagedRuleGroupStatement.ManagedRuleGroupConfigs": "list",
+  "Rules[].Statement.ManagedRuleGroupStatement.ManagedRuleGroupConfigs[].AWSManagedRulesBotControlRuleSet": "object",
+  "Rules[].Statement.ManagedRuleGroupStatement.ManagedRuleGroupConfigs[].AWSManagedRulesBotControlRuleSet.InspectionLevel": "string",
+  "Rules[].Statement.ManagedRuleGroupStatement.Name": "string",
+  "Rules[].Statement.ManagedRuleGroupStatement.VendorName": "string",
+  "Rules[].Statement.RuleGroupReferenceStatement": "object",
+  "Rules[].Statement.RuleGroupReferenceStatement.Arn": "string",
+  "Scope": "string"
+ },
+ "AWS::WAFv2::WebACLAssociation": {
+  "ResourceArn": "string"
+ }
+}
