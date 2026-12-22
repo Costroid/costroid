@@ -1,0 +1,6 @@
+{"serviceId": "74B1-77CF-C302", "displayName": "Vertex AI Search", "skus": [
+    {"id": "AAAF-E785-EAD1", "description": "Vertex AI Search: Search API Request Count - Standard", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["10000", "0.00193"]], "family": "ApplicationServices", "group": "Search"},
+    {"id": "566D-2187-F88A", "description": "Vertex AI Search: Search API Request Count - Enterprise", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["10000", "0.00517"]], "family": "ApplicationServices", "group": "Search"},
+    {"id": "3194-F7A2-B373", "description": "Vertex AI Search: Advance Generative Answers Request Count", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00523"]], "family": "ApplicationServices", "group": "Search"},
+    {"id": "099A-7AD9-8A9E", "description": "Vertex AI Search and Conversation: Data Index", "place": "global", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["10", "6.43"]], "family": "ApplicationServices", "group": "Search"}
+]}

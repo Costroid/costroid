@@ -1,0 +1,20 @@
+version: 1
+resources:
+  google_dialogflow_cx_agent.support:
+    chat_requests: 40000
+    playbook_chat_requests: 9000
+    voice_seconds: 120000
+    playbook_voice_seconds: 30000
+  google_document_ai_processor.scans:
+    pages: 250000
+  google_document_ai_processor.invoices:
+    documents: 4000
+  google_discovery_engine_data_store.docs:
+    index_gb: 60
+  google_discovery_engine_search_engine.plain:
+    queries: 300000
+  google_discovery_engine_search_engine.site:
+    queries: 80000
+    advanced_answers: 20000
+  google_parallelstore_instance.kept:
+    transferred_gb: 5000
