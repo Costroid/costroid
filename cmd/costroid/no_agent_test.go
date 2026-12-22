@@ -113,3 +113,50 @@ func TestInitWithNoAgentWritesARecipeAndItsLimit(t *testing.T) {
 		t.Errorf("%s names no limit on the increase:\n%s", configFile, config)
 	}
 }
+
+// TestInitWithNoAgentPricesBicepWhereThereIsNoTerraform runs init in
+// repositories that hold Bicep files, Terraform files, both and neither. A
+// file of a hidden directory, or of a package npm installed, is not the
+// repository's own.
+func TestInitWithNoAgentPricesBicepWhereThereIsNoTerraform(t *testing.T) {
+	for name, c := range map[string]struct {
+		files []string
+		bicep bool
+	}{
+		"Bicep":                          {[]string{"infra/main.bicep"}, true},
+		"Bicep, and Terraform's cache":   {[]string{"infra/main.bicep", ".terraform/modules/a/main.tf", "node_modules/a/main.tf"}, true},
+		"both":                           {[]string{"a/main.bicep", "infra/main.tf"}, false},
+		"Bicep and OpenTofu":             {[]string{"main.bicep", "main.tofu"}, false},
+		"Terraform":                      {[]string{"infra/main.tf"}, false},
+		"neither":                        {nil, false},
+		"Bicep in a hidden directory":    {[]string{".cache/main.bicep"}, false},
+		"parameters and no file to them": {[]string{"main.bicepparam"}, false},
+	} {
+		root := t.TempDir()
+		for _, file := range c.files {
+			writeFile(t, filepath.Join(root, filepath.FromSlash(file)), "")
+		}
+		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, "github", "--agent", noAgent)
+		if code != 0 {
+			t.Fatalf("%s: exit %d: %s", name, code, stderr)
+		}
+		said := stdout + stderr
+		flat := strings.Join(strings.Fields(said), " ")
+		needs, secrets := planRecipeNeeds, []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}
+		if c.bicep {
+			needs, secrets = bicepRecipeNeeds, []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}
+		}
+		if !strings.Contains(flat, needs) || strings.Count(said, "gh secret set ") != len(secrets) {
+			t.Errorf("%s: init says:\n%s", name, said)
+		}
+		for _, secret := range secrets {
+			if !strings.Contains(said, "gh secret set "+secret+"\n") {
+				t.Errorf("%s: init does not name %s", name, secret)
+			}
+		}
+		written := readFile(t, filepath.Join(root, ".github", "workflows", "costroid.yml"))
+		if strings.Contains(written, "az deployment group what-if") != c.bicep || strings.Contains(written, "Copy to") {
+			t.Errorf("%s: init wrote:\n%s", name, written)
+		}
+	}
+}

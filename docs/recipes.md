@@ -116,6 +116,12 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 [`recipes/github-terraform-plan.yml`](../recipes/github-terraform-plan.yml) runs no agent. It plans a pull request's Terraform code, prices the plan and posts the check and the comment with the month's cost and what the change adds. It needs a cloud credential that can read, which the plan step alone gets, and no model key. `costroid init github --agent none` writes it, and [Price a plan with no agent](infrastructure.md#price-a-plan-with-no-agent) says what to set.
 
+## A Bicep deployment with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) does the same for Azure resources written in Bicep, with no Terraform. It asks Azure what a pull request's deployment would change, prices the answer and posts the check and the comment. It needs an Azure identity that can read and ask for a what-if, which the what-if step alone gets. In a repository that holds Bicep files and no Terraform, `costroid init github --agent none` writes it. [Price a Bicep deployment on each pull request](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) says what to set.
+
 ## codex-action
 
 `openai/codex-action` runs Codex itself, so `costroid run` cannot wrap it. [`recipes/github-codex-action.yml`](../recipes/github-codex-action.yml) runs its own `codex-action` step and adds Costroid around it: the step writes its rollout files to `codex-home`, a directory the job makes under `runner.temp`, and the action's `read` stage reads that directory in the same job. A separate job posts the comment. Put your own prompt in the step that writes it.

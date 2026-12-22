@@ -1056,6 +1056,87 @@
       }
     },
     {
+      "name": "github-bicep-what-if.yml, job plan",
+      "file": "recipes/github-bicep-what-if.yml",
+      "job": "plan",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout"
+      ],
+      "permissions": {
+        "contents": {
+          "level": "read",
+          "calls": [],
+          "steps": [
+            "actions/checkout"
+          ]
+        }
+      }
+    },
+    {
+      "name": "github-bicep-what-if.yml, job ingest",
+      "file": "recipes/github-bicep-what-if.yml",
+      "job": "ingest",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "action/ingest.sh",
+        "costroid export --platform-url"
+      ],
+      "permissions": {
+        "id-token": {
+          "level": "write",
+          "calls": [
+            "request-oidc-token"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
+      "name": "github-bicep-what-if.yml, job report",
+      "file": "recipes/github-bicep-what-if.yml",
+      "job": "report",
+      "token": "GITHUB_TOKEN",
+      "runs": [
+        "actions/checkout of another repository",
+        "costroid report",
+        "costroid review --post"
+      ],
+      "permissions": {
+        "checks": {
+          "level": "write",
+          "calls": [
+            "create-check-run",
+            "update-check-run",
+            "list-check-runs"
+          ],
+          "steps": []
+        },
+        "contents": {
+          "level": "read",
+          "calls": [
+            "list-commits",
+            "get-branch-head",
+            "read-file"
+          ],
+          "steps": []
+        },
+        "pull-requests": {
+          "level": "write",
+          "calls": [
+            "list-comments",
+            "create-comment",
+            "update-comment",
+            "get-pull-request",
+            "list-pull-requests",
+            "list-pull-commits",
+            "list-reviews"
+          ],
+          "steps": []
+        }
+      }
+    },
+    {
       "name": "github-claude-agent-sdk.yml, job agent",
       "file": "recipes/github-claude-agent-sdk.yml",
       "job": "agent",

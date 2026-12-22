@@ -1,20 +1,38 @@
 package recipelint
 
 import (
+	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
 
-const planRecipe = "github-terraform-plan.yml"
+const (
+	planRecipe  = "github-terraform-plan.yml"
+	bicepRecipe = "github-bicep-what-if.yml"
+)
 
-// TestOnlyThePlanStepGetsTheCloudCredential holds the recipe with no agent to
-// what its header and the guide say: in the job that plans, the secrets stand
-// in the plan step's environment and nowhere else, and Costroid's step starts
-// after it with no environment of its own.
+// TestOnlyThePlanStepGetsTheCloudCredential holds the recipes with no agent to
+// what their headers and the guide say: in the job that plans, the secrets
+// stand in the plan step's environment and nowhere else, and Costroid's step
+// starts after it with no environment of its own.
 func TestOnlyThePlanStepGetsTheCloudCredential(t *testing.T) {
-	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, planRecipe))))
+	for _, c := range []struct {
+		recipe, step string
+		secrets      []string
+	}{
+		{planRecipe, "Plan", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		{bicepRecipe, "What-if", []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}},
+	} {
+		t.Run(c.recipe, func(t *testing.T) { onlyStepGets(t, c.recipe, c.step, c.secrets) })
+	}
+}
+
+func onlyStepGets(t *testing.T, recipe, plans string, want []string) {
+	t.Helper()
+	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, recipe))))
 	if err != nil || len(documents) != 1 {
 		t.Fatalf("%d documents: %v", len(documents), err)
 	}
@@ -41,9 +59,9 @@ func TestOnlyThePlanStepGetsTheCloudCredential(t *testing.T) {
 			}
 		}
 		switch {
-		case name == "Plan":
+		case name == plans:
 			planned = true
-			if want := []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}; !slices.Equal(secrets, want) {
+			if !slices.Equal(secrets, want) {
 				t.Errorf("the plan step gets %v, want %v", secrets, want)
 			}
 		case costroidStage(step) != "":
@@ -55,7 +73,7 @@ func TestOnlyThePlanStepGetsTheCloudCredential(t *testing.T) {
 		}
 	}
 	if !planned {
-		t.Error("no step is named Plan")
+		t.Errorf("no step is named %s", plans)
 	}
 }
 
@@ -129,5 +147,62 @@ func TestTheEstimateStageFailsWithNothingToRead(t *testing.T) {
 	code, output, _ := newPlanRun(t, s, "", "build").step("Hold the estimate to its input", nil)
 	if want := "costroid: the estimate stage reads infrastructure-plan or infrastructure-file, and both are empty: name the plan an earlier step saved\n"; code != 125 || output != want {
 		t.Errorf("exit %d: %s", code, output)
+	}
+}
+
+// TestTheWhatIfStepKeepsAnAnswerOnlyOnceItSucceeded runs the step of the Bicep
+// recipe against a stand-in for az. An answer goes to the file the estimate
+// reads. A sign-in or a what-if that fails fails the step and leaves no such
+// file, so the comment says there is no estimate. The sign-in is gone either
+// way, and the password is on no line the step prints.
+func TestTheWhatIfStepKeepsAnAnswerOnlyOnceItSucceeded(t *testing.T) {
+	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, bicepRecipe))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := ""
+	for _, step := range sequence(field(field(field(documents[0], "jobs"), "plan"), "steps")) {
+		if scalarField(step, "name") == "What-if" {
+			script = scalarField(step, "run")
+		}
+	}
+	const az = `#!/bin/sh
+printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
+mkdir -p "$AZURE_CONFIG_DIR" && : >"$AZURE_CONFIG_DIR/token"
+case "$FAILS:$1" in
+"$1:$1") echo "ERROR: refused" >&2; exit 1 ;;
+*:deployment) echo '{"status":"Succeeded","changes":[]}' ;;
+esac
+`
+	for fails, kept := range map[string]bool{"": true, "login": false, "deployment": false} {
+		bin, temp := t.TempDir(), t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "az"), []byte(az), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		signedIn := filepath.Join(temp, "azure")
+		command := exec.Command("bash", "-e", "-c", script)
+		command.Env = []string{
+			"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "AZURE_CONFIG_DIR=" + signedIn, "FAILS=" + fails,
+			"AZURE_CLIENT_ID=client", "AZURE_CLIENT_SECRET=-pass word", "AZURE_TENANT_ID=tenant", "AZURE_SUBSCRIPTION_ID=subscription", "AZURE_RESOURCE_GROUP=shop",
+		}
+		printed, err := command.CombinedOutput()
+		answer, unread := os.ReadFile(filepath.Join(temp, "what-if.json"))
+		if (err == nil) != kept || (unread == nil) != kept || kept && !strings.HasPrefix(string(answer), "{") {
+			t.Errorf("az %q fails: %v, the answer %q, %v\n%s", fails, err, answer, unread, printed)
+		}
+		if _, err := os.Stat(signedIn); !os.IsNotExist(err) {
+			t.Errorf("az %q fails: the sign-in is still there: %v", fails, err)
+		}
+		if strings.Contains(string(printed), "pass word") {
+			t.Errorf("az %q fails: the step prints the password:\n%s", fails, printed)
+		}
+		if kept {
+			asked := read(t, filepath.Join(temp, "asked"))
+			for _, want := range []string{"--password=-pass word", "deployment group what-if --subscription subscription --resource-group shop", "--validation-level ProviderNoRbac --no-pretty-print"} {
+				if !strings.Contains(asked, want) {
+					t.Errorf("az was not asked with %q:\n%s", want, asked)
+				}
+			}
+		}
 	}
 }

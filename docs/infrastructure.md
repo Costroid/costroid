@@ -3,6 +3,7 @@
 `costroid infra estimate` answers two questions about a Terraform or OpenTofu plan: what will it cost a month, and what does this change add or take off? It prices the plan from the cloud providers' own price lists, on your machine or your runner. The estimate itself makes no network call, so your plan stays where you run it.
 
 - [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
+- [Estimate a Bicep or ARM deployment](#estimate-a-bicep-or-arm-deployment) does the same with no Terraform. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, and [the policy](#the-policy) holds it to a budget.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -154,6 +155,83 @@ The resources that `count` or `for_each` makes from one block share an entry whe
 
 Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference. [`policy.infrastructure_increase`](#hold-what-a-change-adds) holds that difference to an amount.
 
+## Estimate a Bicep or ARM deployment
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A team that deploys Azure with Bicep, or with ARM templates, needs no Terraform. Azure's own `what-if` compares the file with what runs and changes nothing, and the estimate reads its answer.
+
+You need Azure's CLI, `az`, and a resource group you can deploy to. Where you can only read, [an identity that can only read](#make-an-identity-that-can-only-read) says what to add. This `main.bicep` adds a second instance to an App Service plan that runs, and a Redis cache:
+
+```bicep
+param location string = resourceGroup().location
+
+// Runs on one instance today.
+resource plan 'Microsoft.Web/serverfarms@2024-11-01' = {
+  name: 'shop-plan'
+  location: location
+  kind: 'linux'
+  sku: { name: 'P1V3', capacity: 2 }
+  properties: { reserved: true }
+}
+
+resource site 'Microsoft.Web/sites@2024-11-01' = {
+  name: 'shop-web'
+  location: location
+  kind: 'app,linux'
+  properties: { serverFarmId: plan.id }
+}
+
+resource cache 'Microsoft.Cache/redis@2024-11-01' = {
+  name: 'shop-cache'
+  location: location
+  properties: {
+    sku: { name: 'Standard', family: 'C', capacity: 1 }
+  }
+}
+```
+
+```sh
+az login
+az deployment group what-if --resource-group shop --template-file main.bicep --no-pretty-print > what-if.json
+costroid infra estimate --plan what-if.json
+```
+
+`--no-pretty-print` makes the answer JSON. Add your parameters with `--parameters`, as you would to deploy. The answer can hold values of your resources, so do not commit it. The estimate prints:
+
+```text
+RESOURCE                        PART                    QUANTITY    UNIT PRICE  MONTHLY      QUALITY
+Microsoft.Cache/redis.cache     cache                   744 Hours   USD 0.159   USD 118.296  complete
+Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   USD 242.544  complete
+Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
+Microsoft.Web/serverfarms.plan  other data transfer                                          left out
+
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle b1eab625f24db8b4.
+```
+
+The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
+
+A resource is called by its type and its symbolic name in the file, and [the usage file](#the-usage-file) takes the same name. A template with no symbolic names gives the type and the resource's own name, such as `Microsoft.Web/serverfarms/shop-plan`.
+
+The other scopes work the same way: `az deployment sub what-if`, `az deployment mg what-if` and `az deployment tenant what-if`, with their usual flags.
+
+### What is read from a what-if
+
+Costroid prices [the Azure types of the `azapi` table](#azure-resources-of-the-azapi-provider), in any API version, and names every other type as not priced.
+
+| What-if says | In the estimate |
+| ------------ | --------------- |
+| `Create`, `Modify` | The month before the change and after it |
+| `NoChange` | The month's cost. The change adds nothing |
+| `Delete`, in complete mode | A cost that goes away |
+| `Ignore` | Left out, and counted on standard error: the resource is not in the deployment |
+| `Deploy`, `Unsupported`, or a change that only may happen | Named as not priced, with the reason |
+
+- **A value only the deployment knows**, such as a secure parameter that picks the size, is named. It never counts as zero.
+- **A module** is priced resource by resource, because what-if opens it. One from a template spec that it did not open is named. What-if stops at 500 nested templates, 800 resource groups or 5 minutes, and says `Ignore` of the rest.
+- **A what-if that failed** is refused, and the command exits 125. Azure's reason can quote your values, so Costroid does not repeat it.
+- **A deployment stack** has a what-if of its own, which is not read.
+
 ## Estimate a Terraform plan
 
 ```sh
@@ -171,7 +249,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, or the JSON of `az deployment group what-if --no-pretty-print` for Bicep and ARM. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
 | `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |
@@ -1873,6 +1951,42 @@ Costroid writes one check and one comment on a pull request. Where a workflow of
 
 In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
 
+## Price a Bicep deployment on each pull request
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) is the same workflow for a repository of Bicep code. It compiles the file, asks Azure what the deployment would change, prices the answer and comments with the month's cost and what the change adds. It deploys nothing, runs no coding agent and reads no model key.
+
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds Bicep files and no Terraform. Or copy it to `.github/workflows/costroid.yml`.
+2. Set `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` in the workflow. With no parameters file, take out the line that builds it and the `--parameters` line.
+3. [Make an identity that can only read](#make-an-identity-that-can-only-read), and set the four repository secrets.
+4. Open a pull request.
+
+The check, the comment and [the policy](#the-policy) then work as they do [for a Terraform plan](#price-a-plan-with-no-agent), and [the same pull requests get no estimate](#what-gets-no-estimate). When the what-if fails, the `plan` job fails with Azure's reason in its log, and the comment says there is no estimate.
+
+The credential stands in the what-if step alone. The step before it compiles the branch's files with none, and Costroid's step after it reads the answer from the runner's temp directory and a public price list. The answer is kept in no artifact.
+
+To deploy to a subscription, change `az deployment group what-if` to `az deployment sub what-if`, and its `--resource-group` line to `--location`. For ARM templates, take out the `Compile` step and name your own files in the what-if step. For modules from Microsoft's public registry, add the two hosts the workflow's comment names to `allowed-endpoints`.
+
+### Make an identity that can only read
+
+By default, what-if asks for the right to write each resource. The recipe passes `--validation-level ProviderNoRbac`, which `az` takes since 2.76 and which asks for the right to read them, so the identity needs two things: to read, as the Reader role can, and the action `Microsoft.Resources/deployments/whatIf/action`. These commands make a role with both and an identity that holds it on one resource group:
+
+```sh
+az role definition create --role-definition '{
+  "Name": "Read and what-if",
+  "Description": "Reads resources and previews deployments",
+  "Actions": ["*/read", "Microsoft.Resources/deployments/whatIf/action"],
+  "AssignableScopes": ["/subscriptions/<subscription id>"]
+}'
+az ad sp create-for-rbac --name costroid-what-if --role "Read and what-if" \
+  --scopes "/subscriptions/<subscription id>/resourceGroups/<resource group>"
+```
+
+A new role can take a few minutes to be found. The last command prints the values of three secrets: `appId` is `AZURE_CLIENT_ID`, `password` is `AZURE_CLIENT_SECRET` and `tenant` is `AZURE_TENANT_ID`. The fourth, `AZURE_SUBSCRIPTION_ID`, is your subscription's id.
+
+To sign in with no stored password, give the job `id-token: write`, put `azure/login` before the what-if step, and take the `az login` line, the `trap` line and `AZURE_CONFIG_DIR` out of that step. Such an action signs in the whole job, as [Sign in another way](#sign-in-another-way) says.
+
 ## Price a plan in the action
 
 On GitHub Actions, name the plan your job saved, and the action prices it:
@@ -1890,7 +2004,7 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 
 | Input                   | What it does |
 | ----------------------- | ------------ |
-| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Empty reads none |
+| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment). In no release yet: this is on `main`, after 1.0.0-alpha.49. Empty reads none |
 | `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
 
 If the job limits its egress, as the GitHub recipes do with `harden-runner`, add the hosts these steps reach to its `allowed-endpoints`. Otherwise the prices are not built, and the comment says so:
