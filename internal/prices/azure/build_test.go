@@ -349,6 +349,32 @@ func TestAPlansStorageIsReadOnlyForItsDisks(t *testing.T) {
 	}
 }
 
+// TestThePricesStatedWithNoRegionAreReadUnderANameOfTheirOwn builds the
+// licences of Linux images, whose armRegionName is empty, as a build for a
+// plan does: Red Hat's alone, under NoRegion.
+func TestThePricesStatedWithNoRegionAreReadUnderANameOfTheirOwn(t *testing.T) {
+	const service = "Virtual Machines Licenses"
+	stated := items(service, "", 3)
+	for i, product := range []string{"Red Hat Enterprise Linux", "Red Hat Enterprise Linux with HA", "SLES"} {
+		stated[i]["productName"] = product
+	}
+	server := &azuretest.Server{Parts: map[[2]string][]map[string]any{{service, ""}: stated, {service, NoRegion}: items(service, NoRegion, 5)}}
+	m, out, _, err := runNarrowed(t, server, []string{service}, []string{NoRegion}, ForPlan)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if source := m.Sources[0]; source.Rows != 1 || source.Region != NoRegion || !strings.Contains(source.URL, "armRegionName%20eq%20%27%27%20and%20%28productName%20eq%20%27Red%20Hat%20Enterprise%20Linux%27%29") {
+		t.Errorf("the part reads %+v", source)
+	}
+	rows, err := prices.ReadShard(filepath.Join(out, m.BundleID, "azure", service, NoRegion, prices.ClassOnDemand+".parquet"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 1 || rows[0].PricingRegionId != nil || !strings.HasPrefix(rows[0].SkuPriceDescription, "Red Hat Enterprise Linux, ") {
+		t.Errorf("the shard holds %+v", rows)
+	}
+}
+
 // TestARefusedNarrowedFilterReadsTheWholeServiceAndSaysSo refuses the clause
 // a plan's read of Storage adds, as the API might: the build reads every
 // Storage price instead, and the manifest says why.

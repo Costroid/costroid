@@ -43,8 +43,8 @@ var (
 	Services = []string{"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEKS", "AmazonElastiCache", "AmazonMemoryDB", "AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms"}
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
-	AzureRegions  = []string{"Global", "italynorth", "northeurope", "westeurope", "Zone 1"}
-	AzureServices = []string{"API Management", "Application Gateway", "Azure App Service", "Azure Container Apps", "Azure Cosmos DB", "Azure DNS", "Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Azure Monitor", "Bandwidth", "Container Registry", "Functions", "Key Vault", "Load Balancer", "Log Analytics", "Logic Apps", "NAT Gateway", "SQL Database", "Storage", "Virtual Machines", "Virtual Network"}
+	AzureRegions  = []string{"Global", "italynorth", azure.NoRegion, "northeurope", "westeurope", "Zone 1"}
+	AzureServices = []string{"API Management", "Application Gateway", "Azure App Service", "Azure Container Apps", "Azure Cosmos DB", "Azure DNS", "Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Kubernetes Service", "Azure Monitor", "Bandwidth", "Container Registry", "Functions", "Key Vault", "Load Balancer", "Log Analytics", "Logic Apps", "NAT Gateway", "SQL Database", "Storage", "Virtual Machines", "Virtual Machines Licenses", "Virtual Network"}
 	// GoogleRegions and GoogleServices are Google's: its SKUs are in
 	// prices/google/<service id>.json, in the short form of
 	// googletest.Fixture. "global" holds the prices Google states for every
@@ -105,10 +105,14 @@ func RetailPrices(t testing.TB) *azuretest.Server {
 		}
 		for _, item := range items {
 			service, _ := item["serviceName"].(string)
-			if !slices.Contains(AzureServices, service) || item["armRegionName"] != region {
+			stated := region
+			if region == azure.NoRegion {
+				stated = ""
+			}
+			if !slices.Contains(AzureServices, service) || item["armRegionName"] != stated {
 				t.Fatalf("%s holds a price of %q in %v, which the bundle is not built for", name, service, item["armRegionName"])
 			}
-			parts[[2]string{service, region}] = append(parts[[2]string{service, region}], item)
+			parts[[2]string{service, stated}] = append(parts[[2]string{service, stated}], item)
 		}
 	}
 	return &azuretest.Server{Parts: parts}
