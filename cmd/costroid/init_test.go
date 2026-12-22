@@ -218,6 +218,9 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 		}
 		if agent == noAgent {
 			sentence = planRecipeNeeds
+			if host == gitlabHost {
+				sentence = gitlabPlanNeeds[terraformPlan]
+			}
 		}
 		if sentence == "" || !strings.Contains(flat, sentence) {
 			t.Errorf("stderr lacks the per-push sentence %q:\n%s", sentence, stderr)
@@ -225,6 +228,9 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 		wantKeys := secretNames([]byte(written))
 		if host == gitlabHost {
 			wantKeys = []string{gitlabKeys[agent]}
+			if agent == noAgent {
+				wantKeys = []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", gitLabTokenVariable}
+			}
 		} else if agent != noAgent && len(wantKeys) != 1 {
 			t.Errorf("recipes/%s reads the secrets %v", recipe, wantKeys)
 		}
@@ -834,7 +840,7 @@ func TestInitRefusesWhatItCannotWrite(t *testing.T) {
 		{nil, "name the host", exitFailure},
 		{[]string{"bitbucket", "--agent", "claude"}, `not "bitbucket"`, exitUsage},
 		{[]string{"github"}, "name the agent with --agent", exitUsage},
-		{[]string{"gitlab", "--agent", "claude-code-action"}, "--agent on gitlab is one of claude, codex", exitUsage},
+		{[]string{"gitlab", "--agent", "claude-code-action"}, "--agent on gitlab is one of claude, codex, none", exitUsage},
 		{[]string{"github", "--agent", "claude", "--existing", "x.yml"}, "--existing reads a GitHub workflow that runs claude-code-action", exitUsage},
 		{[]string{"github", "--agent", "claude-code-action", "--existing", "x.yml", "--force"}, "--existing writes nothing", exitUsage},
 		{[]string{"github", "gitlab", "--agent", "claude"}, "init takes one host", exitUsage},
@@ -3264,7 +3270,7 @@ func TestInitWritesTheSDKRecipes(t *testing.T) {
 	}{
 		{[]string{"github", "--agent", "codex-sdk", "--post-review"}, "--post-review posts the agent's answer, and Costroid does not read what a program on --agent codex-sdk prints", exitUsage},
 		{[]string{"github", "--agent", "claude-agent-sdk", "--pr"}, "--pr opens a pull request whose run installs the program's packages from agent/package-lock.json, and the repository has none", exitFailure},
-		{[]string{"gitlab", "--agent", "codex-sdk"}, `--agent on gitlab is one of claude, codex, not "codex-sdk"`, exitUsage},
+		{[]string{"gitlab", "--agent", "codex-sdk"}, `--agent on gitlab is one of claude, codex, none, not "codex-sdk"`, exitUsage},
 	} {
 		root := t.TempDir()
 		code, stdout, stderr := runInit(t, root, releaseBuild, costroid.Recipes, refusal.args...)

@@ -86,16 +86,22 @@ type layout struct {
 
 // start runs GitLab and a runner with no network but loopback. The runner
 // shares GitLab's network namespace, so each reaches the other at 127.0.0.1,
-// and it runs jobs in its own container with the binary at binary.
+// and it runs jobs in its own container with the binary at binary. Its
+// terraform is testdata/terraform.sh.
 func start(t *testing.T, binary string) *instance {
 	t.Helper()
+	terraform, err := filepath.Abs("testdata/terraform.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
 	return launch(t, func(in *instance) layout {
 		return layout{
 			url: "http://127.0.0.1", port: "80",
 			executor: []string{"--executor", "shell"},
 			failed:   "Job failed: exit status %d",
 			gitlab:   []string{"--network", "none"},
-			runner:   []string{"--network", "container:" + in.gitlab, "--volume", binary + ":/usr/local/bin/costroid:ro"},
+			runner: []string{"--network", "container:" + in.gitlab, "--volume", binary + ":/usr/local/bin/costroid:ro",
+				"--volume", terraform + ":/usr/local/bin/terraform:ro"},
 		}
 	})
 }

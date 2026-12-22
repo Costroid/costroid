@@ -1,9 +1,10 @@
 //go:build gitlab
 
 // Package gitlab runs the GitLab recipe on a self-managed GitLab CE and a
-// GitLab Runner, both in Docker, on recorded rows, with no agent and no key.
-// One run has loopback only and a shell runner, with the binary built from
-// this checkout. The other has a Docker runner on a network that reaches
+// GitLab Runner, both in Docker, on recorded rows and on a recorded plan, with
+// no agent and no key. One run has loopback only and a shell runner, with the
+// binary built from this checkout, and holds two projects: one whose agent's
+// job copies the rows, and one that prices the plan. The other has a Docker runner on a network that reaches
 // GitLab and a mirror alone, and installs the release the recipe pins from
 // the mirror, which it fills first from github.com on this machine, as
 // docs/mirror.md does.
@@ -20,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -56,8 +58,16 @@ var (
 
 func TestGitLabSelfManagedMergeRequest(t *testing.T) {
 	gitlab := start(t, buildCostroid(t))
-	root := gitlab.rootToken()
-	project := newProject(t, gitlab, maintainer(t, root))
+	user := maintainer(t, gitlab.rootToken())
+	t.Run("a run of an agent", func(t *testing.T) { agentRunReported(t, gitlab, user) })
+	t.Run("a plan with no agent", func(t *testing.T) { infrastructurePricedWithNoAgent(t, gitlab, user) })
+}
+
+// agentRunReported runs the template on a labelled merge request, whose
+// agent's job copies recorded rows, across three pushes: two over the budget,
+// and one within it once the base raises it.
+func agentRunReported(t *testing.T, gitlab *instance, user *client) {
+	project := newProject(t, gitlab, user, "widgets")
 
 	project.commit("main", "", "Add the pipeline and the base budget",
 		create(".gitlab-ci.yml", read(t, "testdata/gitlab-ci.yml")),
@@ -65,7 +75,7 @@ func TestGitLabSelfManagedMergeRequest(t *testing.T) {
 		create("costroid.yml", budget("0.01")),
 		create("recorded-rows.jsonl", read(t, "../../cmd/costroid/demo/rows.jsonl")))
 	head := project.commit(sourceBranch, "main", "Start the change", create("change.txt", "one\n"))
-	request := project.openMergeRequest()
+	request := project.openMergeRequest(agentLabel)
 
 	project.expectGate(project.awaitPipeline(request, head), overBudget)
 	first := project.stickyNote(request, head, overBudget)
@@ -145,6 +155,11 @@ func maintainer(t *testing.T, root *client) *client {
 	return &client{t: t, http: root.http, root: root.root, token: token.Token}
 }
 
+// in is the client for one test, which every failure it meets then fails.
+func (c *client) in(t *testing.T) *client {
+	return &client{t: t, http: c.http, root: c.root, token: c.token}
+}
+
 // project is one GitLab project with the recipe's settings and a runner.
 type project struct {
 	*client
@@ -161,13 +176,14 @@ type project struct {
 // newProject creates the project, gives the report its token as docs/recipes.md
 // says, turns the gate on, makes the pipeline a merge check and registers the
 // instance's runner for the project.
-func newProject(t *testing.T, in *instance, user *client) *project {
+func newProject(t *testing.T, in *instance, user *client, name string) *project {
 	t.Helper()
+	user = user.in(t)
 	var created struct {
 		ID int64 `json:"id"`
 	}
 	user.must(http.MethodPost, "/projects", map[string]any{
-		"name": "widgets", "visibility": "private", "initialize_with_readme": true,
+		"name": name, "visibility": "private", "initialize_with_readme": true,
 		"only_allow_merge_if_pipeline_succeeds": true,
 	}, &created)
 	p := &project{client: user, t: t, path: fmt.Sprintf("/projects/%d", created.ID), until: in.until, failed: in.failed}
@@ -209,10 +225,12 @@ type action struct {
 	Action   string `json:"action"`
 	FilePath string `json:"file_path"`
 	Content  string `json:"content"`
+	// Encoding is base64 for a file that is no text, and empty for text.
+	Encoding string `json:"encoding,omitempty"`
 }
 
-func create(path, content string) action { return action{"create", path, content} }
-func update(path, content string) action { return action{"update", path, content} }
+func create(path, content string) action { return action{"create", path, content, ""} }
+func update(path, content string) action { return action{"update", path, content, ""} }
 
 // commit pushes one commit to branch through the API, creating the branch
 // from from when from is not empty, and returns the commit's id.
@@ -229,13 +247,13 @@ func (p *project) commit(branch, from, message string, actions ...action) string
 	return commit.ID
 }
 
-func (p *project) openMergeRequest() int {
+func (p *project) openMergeRequest(labels string) int {
 	p.t.Helper()
 	var request struct {
 		IID int `json:"iid"`
 	}
 	p.must(http.MethodPost, p.path+"/merge_requests", map[string]any{
-		"source_branch": sourceBranch, "target_branch": "main", "title": "Change", "labels": agentLabel,
+		"source_branch": sourceBranch, "target_branch": "main", "title": "Change", "labels": labels,
 	}, &request)
 	return request.IID
 }
@@ -276,9 +294,19 @@ type job struct {
 	AllowFailure bool   `json:"allow_failure"`
 }
 
-// expectGate checks that the agent's job and the report's .post job ran, that
-// the report exited as the gate says and that the pipeline shows it.
+// expectGate checks that the agent's job passed, and the report's as
+// expectReport does.
 func (p *project) expectGate(run pipeline, want gate) {
+	p.t.Helper()
+	jobs := p.jobs(run)
+	if len(jobs) != 2 || jobs[agentJob].Status != "success" {
+		p.t.Fatalf("pipeline %d ran %+v, want %s to pass and %s", run.ID, jobs, agentJob, reportJob)
+	}
+	p.expectReport(run, jobs[reportJob], want)
+}
+
+// jobs are the pipeline's jobs by name.
+func (p *project) jobs(run pipeline) map[string]job {
 	p.t.Helper()
 	var jobs []job
 	p.must(http.MethodGet, fmt.Sprintf("%s/pipelines/%d/jobs", p.path, run.ID), nil, &jobs)
@@ -286,15 +314,25 @@ func (p *project) expectGate(run pipeline, want gate) {
 	for _, j := range jobs {
 		byName[j.Name] = j
 	}
-	if len(jobs) != 2 || byName[agentJob].Status != "success" {
-		p.t.Fatalf("pipeline %d ran %+v, want %s to pass and %s", run.ID, jobs, agentJob, reportJob)
-	}
-	report := byName[reportJob]
+	return byName
+}
+
+// trace is a job's log.
+func (p *project) trace(ran job) string {
+	p.t.Helper()
+	var trace string
+	p.must(http.MethodGet, fmt.Sprintf("%s/jobs/%d/trace", p.path, ran.ID), nil, &trace)
+	return trace
+}
+
+// expectReport checks that the report's .post job exited as the gate says and
+// that the pipeline shows it.
+func (p *project) expectReport(run pipeline, report job, want gate) {
+	p.t.Helper()
 	if report.Stage != ".post" || report.Status != "failed" || report.AllowFailure != (want.exit == 3) {
 		p.t.Fatalf("pipeline %d: the report's job is %+v", run.ID, report)
 	}
-	var trace string
-	p.must(http.MethodGet, fmt.Sprintf("%s/jobs/%d/trace", p.path, report.ID), nil, &trace)
+	trace := p.trace(report)
 	for _, line := range []string{
 		fmt.Sprintf("costroid: the verdict is %s, so the report exits %d", want.verdict, want.exit),
 		fmt.Sprintf(p.failed, want.exit),
@@ -317,9 +355,19 @@ type note struct {
 	} `json:"author"`
 }
 
-// stickyNote returns the merge request's one note that is not GitLab's own,
-// and fails unless the report's token wrote it about head with the verdict.
+// stickyNote is oneNote where the note must state the recorded run's cost.
 func (p *project) stickyNote(request int, head string, want gate) note {
+	p.t.Helper()
+	sticky := p.oneNote(request, head, want)
+	if !strings.Contains(sticky.Body, "USD "+recordedCost) {
+		p.t.Fatalf("no USD %s in note %d:\n%s", recordedCost, sticky.ID, sticky.Body)
+	}
+	return sticky
+}
+
+// oneNote is the merge request's one note that is not GitLab's own, by the
+// report's token, about head and with the gate's verdict.
+func (p *project) oneNote(request int, head string, want gate) note {
 	p.t.Helper()
 	var all, written []note
 	p.must(http.MethodGet, fmt.Sprintf("%s/merge_requests/%d/notes?sort=asc&per_page=100", p.path, request), nil, &all)
@@ -335,7 +383,7 @@ func (p *project) stickyNote(request int, head string, want gate) note {
 	if sticky.Author.ID != p.bot || !strings.HasPrefix(sticky.Body, marker) {
 		p.t.Fatalf("note %d is by user %d, not the report's user %d, or lacks the marker", sticky.ID, sticky.Author.ID, p.bot)
 	}
-	for _, want := range []string{`"head_sha": "` + head + `"`, "USD " + recordedCost, `"conclusion": "` + want.verdict + `"`} {
+	for _, want := range []string{`"head_sha": "` + head + `"`, `"conclusion": "` + want.verdict + `"`} {
 		if !strings.Contains(sticky.Body, want) {
 			p.t.Fatalf("no %s in note %d:\n%s", want, sticky.ID, sticky.Body)
 		}
@@ -370,4 +418,9 @@ func (p *project) expectMerged(request int) {
 	if state.State != "merged" {
 		p.t.Fatalf("the merge request is %s after the merge", state.State)
 	}
+}
+
+// plain is a job's log without the colours and section marks the runner adds.
+func plain(trace string) string {
+	return regexp.MustCompile("(?m)^[0-9T:.-]+Z [0-9]{2}[OE][ +]|\\x1b\\[[0-9;]*[mK]|\r").ReplaceAllString(trace, "")
 }

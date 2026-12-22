@@ -59,6 +59,73 @@ func TestAWorkflowWithNoAgentAndNoEstimateSaysSo(t *testing.T) {
 	}
 }
 
+// TestTheNoteOnGitLabSaysEveryStateOfAPlan reports what the GitLab template's
+// plan jobs keep, as its report job does with COSTROID_GATE set. A plan over
+// its limit fails the pipeline. Every other state shows a warning and never a
+// clean pass, one within its limit included, because the job that priced the
+// plan runs what the branch says. The note states each.
+func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
+	bundle := estimatetest.Bundle(t)
+	whole := readFile(t, goldenPlan(t, "update"))
+	part := writeTemp(t, "part.json", strings.Replace(whole, `"complete":true`, `"complete":false`, 1))
+	unchanged := writeTemp(t, "unchanged.json", `{"Changes": []}`)
+	free := writeTemp(t, "free.json", `{"format_version":"1.2","terraform_version":"1.17.3","resource_changes":[{"address":"terraform_data.one","mode":"managed","type":"terraform_data","provider_name":"terraform.io/builtin/terraform","change":{"actions":["create"],"before":null,"after":{},"after_unknown":{}}}]}`)
+	limit := func(rule, amount string) string {
+		return "policy:\n  " + rule + ":\n    amount: " + amount + "\n    currency: USD\n  enforce: true\n"
+	}
+	plan := func(path string) []string {
+		return []string{"--plan", path, "--prices", bundle, "--at", "2026-12-15T12:00:00Z"}
+	}
+	for _, state := range []struct {
+		name     string
+		estimate []string
+		settings string
+		exit     int
+		opens    string
+		says     string
+	}{
+		{"no limit set", plan(goldenPlan(t, "update")), "", 3, "**Infrastructure, estimated: USD 91.68 for 2026-12. The change takes USD 18.88 a month off.**", ""},
+		{"within the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200"), 3, "**Within budget, by the job's own figures: an infrastructure estimate is USD 91.68 for 2026-12, within the USD 200.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**", ""},
+		{"over the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "50"), 1, "**Over budget: an infrastructure estimate is USD 91.68 for 2026-12, over the USD 50.00 infrastructure budget.**", ""},
+		{"part of the resources", plan(part), limit("infrastructure_increase", "200"), 3, "", "could not be judged"},
+		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
+		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
+		{"nothing priced", plan(free), limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: each resource of the plan is free or is one Costroid does not price yet, as the job log says", ""},
+		{"nothing changed", plan(unchanged), limit("infrastructure_budget", "200"), 3, "", "the template changes nothing in the stack, so there is nothing to price"},
+	} {
+		t.Run(state.name, func(t *testing.T) {
+			stub := gitLabEnvironment(t)
+			stub.Files[baseCommit] = map[string]string{configFile: state.settings}
+			t.Setenv(agentResultVariable, noAgentRuns)
+			rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+			if code, _, stderr := execute(t, append([]string{"infra", "estimate", "--out", rows}, state.estimate...)...); code != 0 {
+				t.Fatalf("exit %d: %s", code, stderr)
+			}
+			// The template's report job starts with a touch of the rows file.
+			file, err := os.OpenFile(rows, os.O_CREATE|os.O_APPEND, 0o644)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := file.Close(); err != nil {
+				t.Fatal(err)
+			}
+			code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
+			if len(stub.Notes) != 1 {
+				t.Fatalf("%d notes: %s", len(stub.Notes), stderr)
+			}
+			people, _, _ := strings.Cut(stub.Notes[0].Body, "<summary>Machine")
+			if code != state.exit || !strings.Contains(people, state.says) || !strings.HasPrefix(people, "<!-- costroid:comment -->\n"+state.opens) {
+				t.Errorf("exit %d, want %d, and the note reads\n%s", code, state.exit, people)
+			}
+			for _, never := range []string{"No agent run", "No figure", "The rows file holds no rows"} {
+				if strings.Contains(people, never) {
+					t.Errorf("the note says %q:\n%s", never, people)
+				}
+			}
+		})
+	}
+}
+
 // TestInitWithNoAgentRefusesWhatNeedsOne asks init for a workflow with no
 // agent beside each flag that only an agent takes, and in a repository whose
 // other workflow posts the check already. It writes nothing.
@@ -117,7 +184,8 @@ func TestInitWithNoAgentWritesARecipeAndItsLimit(t *testing.T) {
 // TestInitWithNoAgentPricesWhatTheRepositoryDeploys runs init in repositories
 // that hold Pulumi projects, Bicep files, CloudFormation templates, Terraform files, several of
 // them and none. A file of a hidden directory, or of a package npm installed,
-// is not the repository's own.
+// is not the repository's own. On GitHub each has a recipe of its own, and on
+// GitLab a job of the one template.
 func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 	const template, sam = "AWSTemplateFormatVersion: \"2010-09-09\"\nResources: {}\n", "Transform: AWS::Serverless-2016-10-31\n"
 	forms := map[string]struct {
@@ -178,6 +246,31 @@ func TestInitWithNoAgentPricesWhatTheRepositoryDeploys(t *testing.T) {
 		written := readFile(t, filepath.Join(root, ".github", "workflows", "costroid.yml"))
 		if !strings.Contains(written, want.runs) || strings.Contains(written, "Copy to") {
 			t.Errorf("%s: init wrote:\n%s", name, written)
+		}
+
+		// On GitLab the one template names the plan, and init says what that
+		// job needs. Nothing it says is of an agent, a label or a budget.
+		code, stdout, stderr = runInit(t, root, releaseBuild, costroid.Recipes, "gitlab", "--agent", noAgent, "--out", "ci/costroid.yml")
+		if code != 0 {
+			t.Fatalf("%s: on GitLab, exit %d: %s", name, code, stderr)
+		}
+		plan := strings.ToLower(c.want)
+		said = strings.Join(strings.Fields(stdout+stderr), " ")
+		for _, sentence := range []string{gitlabPlanNeeds[plan], gitlabPlanToken} {
+			if sentence == "" || !strings.Contains(said, sentence) {
+				t.Errorf("%s: on GitLab, init does not say %q:\n%s", name, sentence, said)
+			}
+		}
+		for _, never := range []string{"ANTHROPIC_API_KEY", "CODEX_API_KEY", agentLabel, "Each push"} {
+			if strings.Contains(said, never) {
+				t.Errorf("%s: on GitLab, init says %q:\n%s", name, never, said)
+			}
+		}
+		written = readFile(t, filepath.Join(root, "ci", "costroid.yml"))
+		for _, line := range []string{"\n  COSTROID_AGENT: none\n", "\n  COSTROID_PLAN: " + plan + "\n", "\ncostroid:" + plan + ":\n"} {
+			if strings.Count(written, line) != 1 {
+				t.Errorf("%s: on GitLab, the template holds %q %d times", name, line, strings.Count(written, line))
+			}
 		}
 	}
 }

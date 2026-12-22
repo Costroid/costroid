@@ -2,6 +2,8 @@
 
 On GitLab, `costroid report` posts one note on the merge request and no check. With the gate on, the report's exit code carries the verdict, and a run that breaks the policy on the base branch fails the pipeline. The gate is off until you set one variable. [`docs/recipes.md`](recipes.md#gitlab-ci) sets up the template first.
 
+The same gate holds [the infrastructure a merge request changes](gitlab-infrastructure.md), with no agent. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 ## Turn it on
 
 1. On the base branch, set the budget and end the warn-only period in `costroid.yml`:

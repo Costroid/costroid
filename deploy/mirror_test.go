@@ -725,15 +725,21 @@ const claudeInstaller = `node "$(npm root --global)/@anthropic-ai/claude-code/in
 func TestTheGitLabTemplateRunsNoPackageManager(t *testing.T) {
 	source, _ := readGitLabTemplate(t)
 	var root map[string]struct {
-		Image        any      `yaml:"image"`
-		BeforeScript []string `yaml:"before_script"`
-		Script       []string `yaml:"script"`
+		Image        any         `yaml:"image"`
+		BeforeScript []yaml.Node `yaml:"before_script"`
+		Script       []string    `yaml:"script"`
 	}
 	if err := yaml.Unmarshal([]byte(source), &root); err != nil {
 		t.Fatal(err)
 	}
 	for name, job := range root {
-		commands := append(slices.Clone(job.BeforeScript), job.Script...)
+		commands := slices.Clone(job.Script)
+		for _, command := range job.BeforeScript {
+			// A !reference repeats the commands of a job read here by its own name.
+			if command.Tag != "!reference" {
+				commands = append(commands, command.Value)
+			}
+		}
 		installsClaude := slices.ContainsFunc(commands, func(command string) bool {
 			found := agentInstall.FindStringSubmatch(strings.TrimSpace(command))
 			return found != nil && found[1] == "anthropic-ai/claude-code"

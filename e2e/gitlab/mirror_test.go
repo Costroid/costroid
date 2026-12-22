@@ -88,7 +88,7 @@ func TestTheTemplateInstallsOnARunnerThatReachesAMirrorAlone(t *testing.T) {
 	// after it.
 	mirror := startMirror(t, name+"-mirror", network, jobImage, files)
 	root := gitlab.rootToken()
-	project := newProject(t, gitlab, maintainer(t, root))
+	project := newProject(t, gitlab, maintainer(t, root), "widgets")
 	caPEM := string(read(t, filepath.Join(files, "tls", "ca.pem")))
 	for _, variable := range []map[string]any{
 		{"key": "COSTROID_MIRROR", "value": mirrorBase},
@@ -104,7 +104,7 @@ func TestTheTemplateInstallsOnARunnerThatReachesAMirrorAlone(t *testing.T) {
 		create("costroid.yml", budget("0.01")),
 		create("recorded-rows.jsonl", read(t, "../../cmd/costroid/demo/rows.jsonl")))
 	head := project.commit(sourceBranch, "main", "Start the change", create("change.txt", "one\n"))
-	request := project.openMergeRequest()
+	request := project.openMergeRequest(agentLabel)
 	run := project.awaitPipeline(request, head)
 	project.expectGate(run, overBudget)
 	project.stickyNote(request, head, overBudget)

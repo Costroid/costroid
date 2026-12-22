@@ -13,7 +13,7 @@ import (
 const (
 	gitLabRecipe = "gitlab-ci.yml"
 	agentLabel   = "/(^|,)costroid-agent(,|$)/"
-	reportRule   = `    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_LABELS !~ ` + agentLabel + "\n"
+	reportRule   = `    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ ` + agentLabel + ")\n"
 	reportStage  = "costroid:report:\n  extends: .costroid-install\n  stage: .post\n"
 	commitFlag   = ` \` + "\n" + `        --certificate-github-workflow-sha "${COSTROID_COMMIT}"`
 )
@@ -64,16 +64,17 @@ func TestGitLabReportFollowsTheLabelRule(t *testing.T) {
 }
 
 // A project whose own stages list lacks test or deploy could not create its
-// pipeline. .post exists in every pipeline, and the agent's stage is one key a
-// project can override.
+// pipeline. .post exists in every pipeline, and the stage of the agent's jobs
+// and of the plan's is one key each that a project can override.
 func TestGitLabUsesPostStage(t *testing.T) {
 	source, root := gitLabTemplate(t)
 	if !strings.Contains(source, reportStage) {
 		t.Fatal("the report's stage is not .post")
 	}
 	agentStage := field(field(root, ".costroid-agent"), "stage")
-	if agentStage == nil {
-		t.Fatal(".costroid-agent names no stage")
+	planStage := field(field(root, ".costroid-plan"), "stage")
+	if agentStage == nil || planStage == nil {
+		t.Fatal(".costroid-agent or .costroid-plan names no stage")
 	}
 	jobs := 0
 	for _, item := range entries(root) {
@@ -86,12 +87,12 @@ func TestGitLabUsesPostStage(t *testing.T) {
 		case stage == nil:
 			t.Errorf("%s names no stage", item.key.Value)
 		case stage.Value == ".post":
-		case stage != agentStage:
-			t.Errorf("%s runs in %s, which only .costroid-agent may set", item.key.Value, stage.Value)
+		case stage != agentStage && stage != planStage:
+			t.Errorf("%s runs in %s, which only .costroid-agent and .costroid-plan may set", item.key.Value, stage.Value)
 		}
 	}
-	if jobs != 5 {
-		t.Fatalf("read %d jobs, want 5", jobs)
+	if jobs != 9 {
+		t.Fatalf("read %d jobs, want 9", jobs)
 	}
 	for _, job := range []string{"costroid:report", "costroid:ingest"} {
 		if got := scalarField(field(root, job), "stage"); got != ".post" {
@@ -101,6 +102,11 @@ func TestGitLabUsesPostStage(t *testing.T) {
 	for _, job := range []string{"costroid:claude", "costroid:codex"} {
 		if got := firstField(chain(root, field(root, job)), "stage"); got != agentStage {
 			t.Errorf("%s does not take its stage from .costroid-agent", job)
+		}
+	}
+	for _, job := range planJobs {
+		if got := firstField(chain(root, field(root, job)), "stage"); got != planStage {
+			t.Errorf("%s does not take its stage from .costroid-plan", job)
 		}
 	}
 	snippet := includeSnippet(t)

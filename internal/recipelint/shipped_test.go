@@ -97,7 +97,7 @@ func TestEveryRuleBitesAShippedRecipe(t *testing.T) {
 		{"no environment", reportEnvironment, "", RuleReportJob},
 		{"a provider key in the report", "    GIT_STRATEGY: empty\n", "    GIT_STRATEGY: empty\n    ANTHROPIC_API_KEY: $KEY\n", RuleReportJob},
 		{"a cache in the report", reportEnvironment, reportEnvironment + "  cache:\n    paths:\n      - .cache\n", RuleReportJob},
-		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n", "    GIT_STRATEGY: empty\n", RuleReportJob},
+		{"the rows without needs", "    GIT_STRATEGY: empty\n  needs:\n    - job: costroid:claude\n      optional: true\n    - job: costroid:codex\n      optional: true\n" + planNeeds, "    GIT_STRATEGY: empty\n", RuleReportJob},
 		{"the agent in the report", "    - touch costroid-rows.jsonl\n", "    - touch costroid-rows.jsonl\n    - claude -p hello\n", RuleReportJob},
 	} {
 		t.Run("gitlab/"+change.name, func(t *testing.T) {
@@ -405,12 +405,19 @@ func (s *shell) gitlabScript(job string, env ...string) (int, string) {
 	for _, line := range sequence(field(field(documents[0], job), "script")) {
 		lines = append(lines, line.Value)
 	}
+	return s.runLines(s.root, lines, append([]string{"PATH=" + s.bin + ":" + os.Getenv("PATH")}, env...)...)
+}
+
+// runLines runs lines in directory as one script, stopping at the first that
+// fails.
+func (s *shell) runLines(directory string, lines []string, env ...string) (int, string) {
+	s.t.Helper()
 	command := exec.Command("bash", "-eo", "pipefail", "-c", strings.Join(lines, "\n"))
-	command.Dir = s.root
-	command.Env = append([]string{"PATH=" + s.bin + ":" + os.Getenv("PATH"), "HOME=" + s.root}, env...)
+	command.Dir = directory
+	command.Env = append([]string{"HOME=" + s.root}, env...)
 	var output bytes.Buffer
 	command.Stdout, command.Stderr = &output, &output
-	err = command.Run()
+	err := command.Run()
 	if err != nil && command.ProcessState == nil {
 		s.t.Fatal(err)
 	}

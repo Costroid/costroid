@@ -202,6 +202,9 @@ func gitlabVariableLines(templates []gitlabTemplate) []finding {
 	if len(templates) == 0 {
 		return nil
 	}
+	if templates[0].agent == noAgent {
+		return []finding{ok("on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and %s to costroid-report, as https://docs.costroid.com/gitlab-infrastructure says", gitLabTokenVariable)}
+	}
 	key := gitlabKeys[templates[0].agent]
 	if key == "" {
 		key = gitlabKeys["claude"]

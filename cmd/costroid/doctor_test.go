@@ -78,7 +78,7 @@ func ghHost(secrets, variables string) *fakeHost {
 
 func pinnedRecipe(t *testing.T, name, agent string) string {
 	t.Helper()
-	recipe, err := pinRecipe(name, shippedRecipe(t, name), pin{commit: testCommit, version: testRelease}, agent)
+	recipe, err := pinRecipe(name, shippedRecipe(t, name), pin{commit: testCommit, version: testRelease}, initFlags{agent: agent})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -544,7 +544,7 @@ func TestListingRecipeLints(t *testing.T) {
 
 func pinnedRecipeAt(t *testing.T, name string, release pin) string {
 	t.Helper()
-	recipe, err := pinRecipe(name, shippedRecipe(t, name), release, "")
+	recipe, err := pinRecipe(name, shippedRecipe(t, name), release, initFlags{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -977,6 +977,18 @@ func TestDoctorReadsAGitLabProject(t *testing.T) {
 			neverGitHub(t, host, stdout)
 		})
 	}
+
+	t.Run("a template with no agent", func(t *testing.T) {
+		root := initGitLab(t, "--agent", noAgent)
+		code, stdout, stderr := runDoctor(t, root, ghHost("", ""))
+		if code != 0 || strings.Contains(stdout, "warn: ") || strings.Contains(stdout, "fail: ") {
+			t.Fatalf("exit %d on what init wrote:\n%s%s", code, stdout, stderr)
+		}
+		want := "ok: on GitLab doctor reads no CI/CD variables; the template needs your cloud's credential scoped to the environment costroid-plan and COSTROID_GITLAB_TOKEN to costroid-report"
+		if lineWith(stdout, want) == "" {
+			t.Errorf("no line starts %q:\n%s", want, stdout)
+		}
+	})
 
 	for _, pin := range []struct{ label, from, to, want string }{
 		{"a branch", "COSTROID_COMMIT: " + testCommit, "COSTROID_COMMIT: main", "COSTROID_COMMIT main is not a full commit SHA: "},

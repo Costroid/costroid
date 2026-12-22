@@ -54,6 +54,8 @@ The agent's jobs run in the stage `test`. If your `.gitlab-ci.yml` lists its own
 
 The template pins one release in `COSTROID_VERSION` and the commit its tag names in `COSTROID_COMMIT`. It installs cosign at a pinned checksum, verifies that Costroid's release workflow signed the release's `SHA256SUMS` at that tag and that commit, and checks the binary against its line in that file, as [`docs/verify.md`](verify.md) describes. A tag can be moved and a commit cannot, so change the two together. Every job runs in `COSTROID_JOB_IMAGE`, which holds what the install needs, so no job runs a package manager to install Costroid. On a runner with no outbound access, `COSTROID_MIRROR` names a mirror the install reads every file from, as [`docs/mirror.md`](mirror.md) shows. Nothing is set by hand except `COSTROID_CREDENTIAL`, if you reconcile. Set `ANTHROPIC_API_KEY` or `CODEX_API_KEY` too, scoped to the environment `costroid-agent`, so the key reaches the agent's job alone. `COSTROID_AGENT` picks the agent. It reads `claude` unless you set `codex`.
 
+Set to `none`, the same template runs no agent and prices the infrastructure each merge request changes. [`docs/gitlab-infrastructure.md`](gitlab-infrastructure.md) starts from an empty project. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 Every merge request needs the label `costroid-agent`, because the template has no way to read whether an author is new. Without it, no Costroid job runs and no note posts. Merge requests from forks never run the agent.
 
 Each push to a labelled merge request runs the agent again, and each run has a budget of its own, `COSTROID_BUDGET_USD`.

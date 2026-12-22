@@ -52,10 +52,11 @@ to.`,
 		"costroid init github --agent claude --pr",
 		"costroid init gitlab --agent codex",
 		"costroid init github --agent none",
+		"costroid init gitlab --agent none",
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
-		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
+		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on either to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
 		{"--host HOST", "the host the recipe runs on"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
@@ -84,15 +85,16 @@ prints what each push can spend and the commands that are left. It runs none
 of them, unless --pr is given.`)}},
 		{Heading: "The host and the agent", Body: []cli.Block{cli.Text(`The host is the one the repository's remote names. github, gitlab or --host
 names it instead. --agent is claude, codex, claude-code-action, codex-action,
-claude-agent-sdk, codex-sdk or none on GitHub, and claude or codex on GitLab.
+claude-agent-sdk, codex-sdk or none on GitHub, and claude, codex or none on
+GitLab.
 
---agent none writes a workflow for GitHub that runs no agent and reads no
-model key. It prices the Terraform plan of a pull request and states what the
-month will cost and what the change adds. In a repository that holds no
-Terraform, it prices the stack of its Pulumi.yaml, the deployment of its Bicep
-files, or the stack of its CloudFormation template, SAM or CDK app. It refuses
-a repository where another workflow posts the costroid check already: name the
-plan there.
+--agent none writes a workflow or a GitLab template that runs no agent and
+reads no model key. It prices the Terraform plan of a pull request or a merge
+request and states what the month will cost and what the change adds. In a
+repository that holds no Terraform, it prices the stack of its Pulumi.yaml, the
+deployment of its Bicep files, or the stack of its CloudFormation template, SAM
+or CDK app. On GitHub, it refuses a repository where another workflow posts the
+costroid check already: name the plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
@@ -205,8 +207,21 @@ var initRecipes = map[string]map[string]string{
 	gitlabHost: {
 		"claude": "gitlab-ci.yml",
 		"codex":  "gitlab-ci.yml",
+		noAgent:  "gitlab-ci.yml",
 	},
 }
+
+// gitlabPlans names, for each recipe that prices what a repository deploys
+// with on GitHub, the plan the one GitLab template prices in its place.
+var gitlabPlans = map[string]string{
+	bicepRecipe:  "bicep",
+	stackRecipe:  "cloudformation",
+	pulumiRecipe: "pulumi",
+}
+
+// terraformPlan is the plan the GitLab template prices in any other
+// repository.
+const terraformPlan = "terraform"
 
 // sdkProgram is the program an SDK recipe runs, and sdkLockFile the lock file
 // npm ci installs its packages from, each from the repository's root.
@@ -275,6 +290,7 @@ var (
 	gitlabVersion  = regexp.MustCompile(`(?m)^( +COSTROID_VERSION: ).*$`)
 	gitlabCommit   = regexp.MustCompile(`(?m)^( +COSTROID_COMMIT: ).*$`)
 	gitlabAgent    = regexp.MustCompile(`(?m)^( +COSTROID_AGENT: ).*$`)
+	gitlabPlan     = regexp.MustCompile(`(?m)^( +COSTROID_PLAN: ).*$`)
 	gitlabBudget   = regexp.MustCompile(`(?m)^ +COSTROID_BUDGET_USD: "?([0-9]+(?:\.[0-9]+)?)"?$`)
 	agentStage     = regexp.MustCompile(`(?m)^( +)stage: (?:run|read)\n`)
 	reportStage    = regexp.MustCompile(`(?m)^( +)stage: report\n`)
@@ -454,6 +470,9 @@ type initFlags struct {
 	keyEnv, platformURL, budgetUSD              string
 	force, postReview, skills, pr, keepOrg      bool
 	reportWorkflow                              bool
+	// plan is what the GitLab template prices when it runs no agent, which
+	// init reads from the repository.
+	plan string
 }
 
 func parseInit(args []string, stdout, stderr io.Writer) (initFlags, error) {
@@ -726,6 +745,11 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 			does[agent] = recipeDoes(source)
 			if agent == noAgent {
+				// The two hosts name the request in their own words.
+				does[agent] = "Prices a pull request's Terraform plan, Pulumi, Bicep or CloudFormation"
+				if host == gitlabHost {
+					does[agent] = strings.Replace(does[agent], "pull", "merge", 1)
+				}
 				continue
 			}
 			key := gitlabKeys[agent]
@@ -755,7 +779,7 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 		}
 		if does[noAgent] != "" {
-			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  Prices a pull request's Terraform plan, Pulumi, Bicep or CloudFormation", noAgent))
+			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s", noAgent, does[noAgent]))
 		}
 	}
 	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
@@ -938,7 +962,12 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	said := cli.NotesFor(stderr)
 	name := initRecipes[flags.host][flags.agent]
 	if flags.agent == noAgent {
-		name = cmp.Or(deployedWith(repo.root), name)
+		deployed := deployedWith(repo.root)
+		if flags.host == gitlabHost {
+			flags.plan = cmp.Or(gitlabPlans[deployed], terraformPlan)
+		} else {
+			name = cmp.Or(deployed, name)
+		}
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
 	if err != nil {
@@ -966,7 +995,7 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(stderr, "costroid: init wrote nothing: recipes/%s breaks a rule of lint-recipes, which is a defect in costroid\n", name)
 		return exitRejected
 	}
-	if flags.agent == noAgent {
+	if flags.agent == noAgent && flags.host == githubHost {
 		other, err := reportingWorkflow(repo.root, shown)
 		if err != nil {
 			return cli.Fail(stderr, err)
@@ -1151,7 +1180,7 @@ func pinnedConnect(recipes fs.FS, release pin, stderr io.Writer) ([]byte, error)
 	if err != nil {
 		return nil, fmt.Errorf("read the shipped recipe: %w", err)
 	}
-	recipe, err := pinRecipe(connectRecipeName, source, release, "")
+	recipe, err := pinRecipe(connectRecipeName, source, release, initFlags{})
 	if err != nil {
 		return nil, err
 	}
@@ -1170,7 +1199,7 @@ func pinnedConnect(recipes fs.FS, release pin, stderr io.Writer) ([]byte, error)
 // without the header's sentence on where to copy it, and on a subscription's
 // token when --auth asks for one.
 func buildRecipe(name string, source []byte, release pin, flags initFlags) ([]byte, error) {
-	recipe, err := pinRecipe(name, source, release, flags.agent)
+	recipe, err := pinRecipe(name, source, release, flags)
 	if err != nil {
 		return nil, err
 	}
@@ -1202,8 +1231,8 @@ func addPostReview(name string, recipe []byte) ([]byte, error) {
 }
 
 // pinRecipe rewrites a shipped recipe's Costroid pins to release. On GitLab
-// it also sets the template's agent.
-func pinRecipe(name string, source []byte, release pin, agent string) ([]byte, error) {
+// it also sets the template's agent, and what it prices with none.
+func pinRecipe(name string, source []byte, release pin, flags initFlags) ([]byte, error) {
 	if !strings.HasPrefix(name, gitlabHost) {
 		count := len(actionPin.FindAllIndex(source, -1))
 		if count == 0 {
@@ -1212,10 +1241,15 @@ func pinRecipe(name string, source []byte, release pin, agent string) ([]byte, e
 		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
 		return workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow())), nil
 	}
-	for _, set := range []struct {
+	type setting struct {
 		line  *regexp.Regexp
 		value string
-	}{{gitlabVersion, release.version}, {gitlabCommit, release.commit}, {gitlabAgent, agent}} {
+	}
+	settings := []setting{{gitlabVersion, release.version}, {gitlabCommit, release.commit}, {gitlabAgent, flags.agent}}
+	if flags.plan != "" {
+		settings = append(settings, setting{gitlabPlan, flags.plan})
+	}
+	for _, set := range settings {
 		if count := len(set.line.FindAllIndex(source, -1)); count != 1 {
 			return nil, fmt.Errorf("recipes/%s has %d lines that match %s, want 1", name, count, set.line)
 		}
@@ -1422,7 +1456,7 @@ func perPushSentence(recipe []byte) string {
 func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []string, recipe []byte) {
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
-	if flags.agent == noAgent {
+	if flags.agent == noAgent && flags.host == githubHost {
 		needs := planRecipeNeeds
 		switch {
 		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
@@ -1440,7 +1474,9 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			commands = append(commands, "cd "+filepath.ToSlash(up))
 		}
 	}
-	if flags.host == gitlabHost {
+	if flags.host == gitlabHost && flags.agent == noAgent {
+		fmt.Fprint(said, "\n"+wrap(gitlabPlanNeeds[flags.plan], usageWidth)+"\n"+wrap(gitlabPlanToken, usageWidth))
+	} else if flags.host == gitlabHost {
 		fmt.Fprint(said, "\n"+wrap(fmt.Sprintf("Set %s as a CI/CD variable scoped to the environment costroid-agent, and COSTROID_GITLAB_TOKEN scoped to costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Every merge request needs the label %s.", gitlabKeys[flags.agent], agentLabel), usageWidth))
 	} else {
 		for _, name := range secretNames(recipe) {
@@ -1467,7 +1503,7 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 // printSpend says what each push can spend, and on a subscription what the
 // figures read.
 func printSpend(said io.Writer, flags initFlags, recipe []byte) {
-	if sentence := perPushSentence(recipe); sentence != "" {
+	if sentence := perPushSentence(recipe); sentence != "" && flags.agent != noAgent {
 		fmt.Fprint(said, "\n"+wrap(sentence, usageWidth))
 	}
 	if flags.auth == subscriptionAuth {
@@ -1586,6 +1622,17 @@ const (
 	planRecipeNeeds   = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
 	firstPlanComment  = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
 )
+
+// gitlabPlanNeeds is what the GitLab template with no agent leaves to the
+// person for each plan it prices, and gitlabPlanToken what it leaves for all.
+var gitlabPlanNeeds = map[string]string{
+	terraformPlan:             "The job costroid:terraform runs terraform in infra/. Set TF_DIRECTORY in the template to your own directory. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud has Azure's and Google Cloud's, and a role in place of a key.",
+	gitlabPlans[bicepRecipe]:  "This repository holds Bicep files and no Terraform, so the job costroid:bicep prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in the template to your own. Then set AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID and, unless the identity trusts your GitLab, AZURE_CLIENT_SECRET as CI/CD variables, to an identity that can only read and ask for a what-if. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make one.",
+	gitlabPlans[pulumiRecipe]: "This repository holds a Pulumi project and no Terraform, so the job costroid:pulumi prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in the template to your own. Then set PULUMI_ACCESS_TOKEN, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables. A preview runs the program of the merge request's branch beside them, so use a token that can only preview the stack and a key that can only read. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says how to make both, and has the other clouds'.",
+	gitlabPlans[stackRecipe]:  "This repository holds CloudFormation and no Terraform, so the job costroid:cloudformation prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in the template to your own. Then set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY as CI/CD variables, to a key that can make a change set and cannot execute one. https://docs.costroid.com/gitlab-infrastructure#sign-in-to-your-cloud says what the key needs, and how to use a role in its place.",
+}
+
+const gitlabPlanToken = "Give each of them the environment scope costroid-plan, so no other job has it, and leave it unprotected. Set COSTROID_GITLAB_TOKEN with the scope costroid-report. https://docs.costroid.com/recipes#give-the-report-a-token says which token. Merge requests need no label."
 
 // firstComment is said beside a costroid.yml that init commits for the first
 // time: a recipe's cap gives the check no budget to state, and the check reads

@@ -1,0 +1,16 @@
+# The project's pipeline: Costroid's recipe as it ships, pricing a Terraform
+# plan with no agent. The test has no network, so the install step uses the
+# binary built from this checkout, the prices come from a bundle in the
+# repository, and testdata/terraform.sh answers for terraform. The install step
+# also says which job holds the cloud's key.
+include:
+  - local: costroid-gitlab-ci.yml
+
+variables:
+  COSTROID_AGENT: none
+  COSTROID_PRICES: prices
+
+.costroid-install:
+  before_script:
+    - costroid version
+    - echo "cloud key:${AWS_SECRET_ACCESS_KEY:+ held}"

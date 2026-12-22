@@ -1,0 +1,286 @@
+# Price infrastructure on each merge request
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+With `COSTROID_AGENT` set to `none`, the GitLab template [`recipes/gitlab-ci.yml`](../recipes/gitlab-ci.yml) prices the infrastructure a merge request changes and posts one note: what the month will cost, and what the change adds. It reads a Terraform or OpenTofu plan, a Pulumi preview, a CloudFormation change set or a Bicep what-if. It runs no coding agent, reads no model key and deploys nothing.
+
+- [A first figure](#a-first-figure) starts from an empty project and needs no cloud account.
+- [Price your own repository](#price-your-own-repository) sets the job that plans it.
+- [Sign in to your cloud](#sign-in-to-your-cloud) gives the plan its credential, and [what each job can read and change](#what-each-job-can-read-and-change) says who else sees it.
+- [What the note says](#what-the-note-says) lists what you read when a plan fails, or goes over a limit.
+- [A runner that reaches only your network](#a-runner-that-reaches-only-your-network) names every host the jobs call, the clouds' price lists among them.
+
+## A first figure
+
+You need a GitLab project with a runner for Docker images, and `costroid` as [`docs/install.md`](install.md) installs it.
+
+1. In a clone of the project, on the default branch, let `init` write the template:
+
+   ```sh
+   costroid init gitlab --agent none
+   ```
+
+   It writes `.gitlab/costroid.yml` with `COSTROID_AGENT` set to `none`, and a `costroid.yml` that sets nothing yet. Include the first in `.gitlab-ci.yml`:
+
+   ```yaml
+   include:
+     - local: .gitlab/costroid.yml
+   ```
+
+2. [Give the report a token](recipes.md#give-the-report-a-token): a project access token with the Reporter role and the `api` scope. Store it as the CI/CD variable `COSTROID_GITLAB_TOKEN`, masked, not protected, with the environment scope `costroid-report`.
+3. Commit the files to the default branch and push.
+4. On a new branch, save the `main.tf` of [the infrastructure guide](infrastructure.md#a-first-figure) as `infra/main.tf`. It plans a server and a NAT gateway with no AWS account.
+5. Push the branch and open a merge request.
+
+The job `costroid:terraform` plans the file and prices it from AWS's public price list. The job `costroid:report` then posts the note. It opens with a line like this one:
+
+```markdown
+**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+```
+
+The next push edits the same note. A merge request needs no label, since no model is paid for.
+
+To hold a change to an amount, set it in the `costroid.yml` of the default branch, as [a budget for the month](infrastructure.md#the-policy) or [a limit on what a change adds](infrastructure.md#hold-what-a-change-adds):
+
+```yaml
+policy:
+  infrastructure_increase:
+    amount: 200
+    currency: USD
+  enforce: true
+```
+
+Then set the CI/CD variable `COSTROID_GATE` to `true`, so a change over the limit fails the pipeline. [`docs/gitlab.md`](gitlab.md#turn-it-on) has the setting that makes a failed pipeline stop the merge.
+
+## Price your own repository
+
+`COSTROID_PLAN` names what the repository deploys with, and each value has a job of its own. `costroid init` sets it from the files it finds: `terraform` where there are any `.tf` files, then `pulumi`, `bicep` and `cloudformation`.
+
+| `COSTROID_PLAN` | The job | Set in it |
+| --------------- | ------- | --------- |
+| `terraform` | `costroid:terraform` | `TF_DIRECTORY`, the directory you run `terraform` in |
+| `pulumi` | `costroid:pulumi` | `PULUMI_DIRECTORY`, and `PULUMI_STACK` as `organization/project/stack` |
+| `cloudformation` | `costroid:cloudformation` | `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` |
+| `bicep` | `costroid:bicep` | `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` |
+
+Set them in the template, or in the `.gitlab-ci.yml` that includes it, where they stay when you copy a newer template:
+
+```yaml
+include:
+  - local: .gitlab/costroid.yml
+
+costroid:terraform:
+  variables:
+    TF_DIRECTORY: environments/production
+```
+
+If your `.gitlab-ci.yml` lists its own `stages` without `test`, set `stage` on `.costroid-plan` to one of yours in the same way.
+
+- **Terraform.** The job installs the Terraform it pins, or uses the `terraform` or `tofu` your image holds. Name such an image in `COSTROID_JOB_IMAGE`. The plan runs with `-lock=false`, so it takes no lock and writes no state.
+- **Pulumi.** The job runs `pulumi install` and then `pulumi preview`, in Pulumi's image for TypeScript and JavaScript. For another language, name [Pulumi's image for it](https://hub.docker.com/u/pulumi), such as `pulumi/pulumi-python`, in `COSTROID_PLAN_IMAGE`, pinned by its digest.
+- **CloudFormation.** The job makes a change set, reads it and deletes it. [The guide's notes](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) on new stacks, parameters and large templates hold here too. For SAM or the CDK, build the template in a job of its own with no credential, keep it as that job's artifact, and add that job to `needs` of `costroid:cloudformation`.
+- **Bicep.** With no parameters file, take out the line that builds it and the `--parameters` line. For ARM templates, take out both `build` lines and name your own files.
+
+A `costroid-usage.yaml` in the repository's root is read as [the usage file](infrastructure.md#the-usage-file), which states what a plan cannot, such as the gigabytes a gateway carries.
+
+### State that GitLab keeps
+
+For [state in GitLab](https://docs.gitlab.com/user/infrastructure/iac/terraform_state/), with `backend "http" {}` in your configuration, let the job read it with its own token. The token has the role of the person who pushed, and a plan with `-lock=false` needs Developer:
+
+```yaml
+costroid:terraform:
+  variables:
+    TF_HTTP_ADDRESS: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/terraform/state/production
+    TF_HTTP_USERNAME: gitlab-ci-token
+    TF_HTTP_PASSWORD: ${CI_JOB_TOKEN}
+```
+
+## Sign in to your cloud
+
+A plan reads your resources and your state, so it needs a credential that can read and change nothing. Set it as CI/CD variables of the project, each with the environment scope `costroid-plan`. Only the plan's job is in that environment. Leave them unprotected, because a [protected variable](https://docs.gitlab.com/ci/variables/) does not reach an ordinary branch's merge request.
+
+Each cloud takes a stored key, or the job's [ID token](https://docs.gitlab.com/ci/secrets/id_token_authentication/) in place of one. The token lasts as long as the job, so nothing is stored in GitLab. Prefer it where your cloud can reach your GitLab.
+
+| Cloud | With a key | With the job's ID token |
+| ----- | ---------- | ----------------------- |
+| AWS | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `AWS_ROLE_ARN` |
+| Azure, Terraform and Pulumi | `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | The same without the secret, and `ARM_USE_OIDC` set to `true` |
+| Azure, Bicep | `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` | The same without the secret |
+| Google Cloud | `GOOGLE_CREDENTIALS`, the key file's content | `GOOGLE_WORKLOAD_IDENTITY_PROVIDER` |
+
+For Pulumi, set `PULUMI_ACCESS_TOKEN` too, or `PULUMI_BACKEND_URL` and `PULUMI_CONFIG_PASSPHRASE` where the state is in a bucket of yours. Its providers read the cloud variables that Terraform's do.
+
+Mask the secrets. GitLab cannot mask Google's key file, because a masked value holds [no spaces](https://docs.gitlab.com/ci/variables/), which is one more reason to use the ID token there.
+
+What the credential needs:
+
+- **Terraform:** to read what the configuration names, and the state. On AWS the managed policy `ReadOnlyAccess` does, on Azure the role Reader, on Google Cloud the role Viewer. State kept in a bucket needs the right to read that bucket.
+- **Pulumi:** [a token that can only preview, and a key that can only read](infrastructure.md#make-credentials-that-can-only-read).
+- **CloudFormation:** [a key that cannot deploy](infrastructure.md#make-a-key-that-cannot-deploy).
+- **Bicep:** [an identity that can only read](infrastructure.md#make-an-identity-that-can-only-read) and ask for a what-if.
+
+Google's price list needs a key of its own, `COSTROID_GCP_API_KEY`. Set it with the scope `costroid-plan` too. It opens nothing in your project, and [the guide](infrastructure.md#make-a-google-api-key) shows how to make one.
+
+### Trust the job's ID token
+
+The token's issuer and its audience are your GitLab's address, `https://gitlab.com` or your own. Its subject is `project_path:my-group/my-project:ref_type:branch:ref:my-branch`, with the branch the merge request comes from. Put your own values in place of the ones here. Any branch of the project can then use the role, so give the role nothing but reading.
+
+**AWS.** AWS must reach your GitLab from the internet to check the token ([GitLab's page](https://docs.gitlab.com/ci/cloud_services/aws/), read 2026-12-22). Add the identity provider once for an account:
+
+```sh
+aws iam create-open-id-connect-provider --url https://gitlab.com --client-id-list https://gitlab.com
+```
+
+Then make a role with this trust policy, and set `AWS_ROLE_ARN` to the role's ARN:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/gitlab.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "gitlab.com:aud": "https://gitlab.com"
+        },
+        "StringLike": {
+          "gitlab.com:sub": "project_path:my-group/my-project:ref_type:branch:ref:*"
+        }
+      }
+    }
+  ]
+}
+```
+
+**Google Cloud.** Google takes your GitLab's public keys as a file with `--jwk-json-path`, so it works for a GitLab the internet does not reach ([Google's page](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines), read 2026-12-22). The subject here is the project's id, which stands on the project's page:
+
+```sh
+gcloud iam workload-identity-pools create costroid --location=global
+gcloud iam workload-identity-pools providers create-oidc gitlab \
+  --location=global --workload-identity-pool=costroid \
+  --issuer-uri=https://gitlab.com --allowed-audiences=https://gitlab.com \
+  --attribute-mapping=google.subject=assertion.project_id \
+  --attribute-condition="assertion.project_id == '1234567'"
+gcloud projects add-iam-policy-binding my-project --role=roles/viewer \
+  --member="principal://iam.googleapis.com/projects/111122223333/locations/global/workloadIdentityPools/costroid/subject/1234567"
+```
+
+Set `GOOGLE_WORKLOAD_IDENTITY_PROVIDER` to `projects/111122223333/locations/global/workloadIdentityPools/costroid/providers/gitlab`, with the project's number.
+
+**Azure.** Azure must reach your GitLab as well ([GitLab's page](https://docs.gitlab.com/ci/cloud_services/azure/), read 2026-12-22). A federated credential names one whole subject, so it names one branch. To let it hold for every branch, shorten the subject to the project, with the setting `ci_id_token_sub_claim_components` of [GitLab's API](https://docs.gitlab.com/api/projects/). It changes the subject of every ID token of the project, so change what else trusts them at the same time:
+
+```sh
+curl --request PUT --header "PRIVATE-TOKEN: $TOKEN" \
+  --data 'ci_id_token_sub_claim_components[]=project_path' \
+  "https://gitlab.com/api/v4/projects/1234567"
+az ad app federated-credential create --id "$ARM_CLIENT_ID" --parameters '{
+  "name": "costroid-plan",
+  "issuer": "https://gitlab.com",
+  "subject": "project_path:my-group/my-project",
+  "audiences": ["https://gitlab.com"]
+}'
+```
+
+Where you cannot change that setting, store the secret.
+
+## What each job can read and change
+
+| Job | Holds | Can change |
+| --- | ----- | ---------- |
+| The plan's: `costroid:terraform`, `costroid:pulumi`, `costroid:cloudformation` or `costroid:bicep` | The repository, the cloud's credential and the ID token | What the credential allows: nothing, when it can only read. The CloudFormation job makes and deletes its change set |
+| `costroid:report` | `COSTROID_GITLAB_TOKEN` and the plan job's rows. No repository and no cloud credential | Costroid's note. [`docs/permissions.md`](permissions.md#gitlab-ciyml) lists each call |
+| `costroid:ingest` | The rows. It runs only when you set `COSTROID_INGEST_URL` | Nothing in GitLab |
+
+**The plan stays in its job.** A plan can hold passwords, and the members of a project can download a job's artifacts. So no artifact holds the plan. The job writes it to a directory that only its own user can read, prices it there with the credential's variables unset, and deletes the directory. For the same reason `terraform plan` prints nothing to the log but its errors, and a Pulumi preview that fails leaves out what the program said.
+
+What the job does keep:
+
+- For 7 days, as artifacts: `costroid-rows.jsonl`, with the names of the priced resources and their cost, and two files with what was left out and what the change does.
+- In the log: what the installs print, any error of Terraform's, the names of the parts Costroid left out, and the total.
+- In the runner's cache: the clouds' public prices, for the day. They serve later pushes. All branches of the project share the cache, so someone who can push a branch can change what it holds. For a cache for each merge request, set `cache:key` on `.costroid-plan` to `costroid-prices-$CI_MERGE_REQUEST_IID`.
+
+**Who can reach the credential.** Planning runs what the branch says. A Pulumi program, and Terraform's providers, modules and external programs, run beside the credential before anyone reviews them. Someone who can push a branch can also name `costroid-plan` in their own `.gitlab-ci.yml` and read its variables. Two things limit that: a credential that can only read, and, on Premium and Ultimate, a [protected environment](https://docs.gitlab.com/ci/environments/protected_environments/), which only the people you name can use.
+
+### A merge request from a fork
+
+The template runs none of its jobs for it, so there is no plan, no note and no estimate. GitLab runs a fork's pipeline [in the fork](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/), where your variables do not exist, and the template's rules drop the jobs there. For an estimate, push the change to a branch of the project itself.
+
+A member can also start that pipeline in your project, and then it runs with the fork's own `.gitlab-ci.yml` and your variables. Read the change first, or close that way in: [Forks](recipes.md#forks) names the setting.
+
+## What the note says
+
+| What happened | The note | The plan's job | The verdict |
+| ------------- | -------- | -------------- | ----------- |
+| The plan was priced, and no limit is set | The month and the change | Passes | Neutral |
+| It is over a limit | `Over budget` or `Over limit`, with both amounts | Passes | Failure, or neutral in the warn-only period |
+| It is within the limits | `Within budget` or `Within limit`, by the job's own figures | Passes | Neutral |
+| The plan leaves resources out | The month is that of a part, and is never called within a budget | Passes | Neutral, or failure when that part alone is over |
+| Nothing changes | That there is nothing to price, or that the change adds nothing | Passes | Neutral |
+| No resource could be priced | Which types have no price | Passes | Neutral |
+| The plan failed | That there is no estimate, as below | Fails | Neutral |
+| The prices could not be read | That there is no estimate, and why | Passes | Neutral |
+
+```markdown
+**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
+```
+
+With `COSTROID_GATE` set, a failure ends the report's job with exit code 1 and fails the pipeline, and a neutral verdict ends it with 3, which GitLab shows as a warning. So a merge request within its budget shows a warning too. Costroid states what the plan's job figured, and nothing outside that job checked it. A plan that failed fails the pipeline whether the gate is on or not.
+
+Three things work otherwise than on GitHub:
+
+- **No check.** GitLab has no neutral commit status, so the verdict is the report's exit code. [No check on GitLab](recipes.md#no-check-on-gitlab) has the reasons.
+- **The warn-only period** ends only with `enforce: true`. On GitLab, Costroid cannot read when the template reached the default branch.
+- **The pipeline is the branch's.** The limits are read from the default branch, so a merge request cannot raise its own. It can edit the template it runs, so read each change to it.
+
+## A runner that reaches only your network
+
+The jobs download more than Costroid. Each host has a setting that names your own copy in its place:
+
+| Host | Who calls it | Your own in its place |
+| ---- | ------------ | --------------------- |
+| Docker Hub, and `mcr.microsoft.com` for Bicep | The runner, for the image | `COSTROID_JOB_IMAGE`, and `COSTROID_PLAN_IMAGE` for Pulumi, CloudFormation and Bicep |
+| `github.com`, `release-assets.githubusercontent.com`, `tuf-repo-cdn.sigstore.dev` | Every job, to install Costroid | `COSTROID_MIRROR`, as [`docs/mirror.md`](mirror.md) shows |
+| `releases.hashicorp.com` | `costroid:terraform`, for Terraform itself | An image that holds `terraform` or `tofu` |
+| `registry.terraform.io` and `releases.hashicorp.com`, or `registry.opentofu.org` and `github.com` | `init`, for providers and modules | A [provider mirror](https://developer.hashicorp.com/terraform/cli/config/config-file#provider-installation), in a file that `TF_CLI_CONFIG_FILE` names |
+| `registry.npmjs.org`, or your language's own, and `get.pulumi.com` | `pulumi install`, for packages and providers | Your package registry, and an image that holds the providers |
+| `api.pulumi.com` | `costroid:pulumi`, for the state | `PULUMI_BACKEND_URL` |
+| `api.nuget.org` | `costroid:bicep`, for Bicep | An image that holds `bicep` |
+| Your cloud's own API | The plan | The route your deployments take |
+| `pricing.us-east-1.amazonaws.com` for AWS, `prices.azure.com` for Azure, `cloudbilling.googleapis.com` for Google Cloud | Costroid, for the public prices | `COSTROID_PRICE_LIST`, or a bundle in `COSTROID_PRICES` |
+
+A price list is asked for services and regions, never with your plan. The job calls only the lists of the clouds the plan names, and once a day for the same prices. Where a runner goes out through a proxy, set `HTTPS_PROXY` and allow those hosts.
+
+`COSTROID_PRICE_LIST` names an address that passes the lists on, such as a remote repository of your artifact manager: `aws=https://prices.example.com/aws,azure=https://prices.example.com/azure`.
+
+### No price list in reach
+
+Build the prices on a machine that reaches the lists, for a plan like the ones the job makes, and give the runner the result:
+
+```sh
+costroid prices build --for-plan plan.json --out prices
+```
+
+Commit the directory `prices` to the repository, or put it in the job's image, and set `COSTROID_PRICES` to its path. The job then calls no price list. When a merge request adds a service or a Region the bundle does not hold, the note names the resource as not priced, never at zero, and the log prints the command that builds what is missing.
+
+Build it again each month. [Old prices](infrastructure.md#old-prices) says when the note starts to warn. Google's terms limit keeping copies of its prices, so for Google Cloud let the runner reach the list instead.
+
+Without a list and without a bundle, the note says that there is no estimate because the prices could not be read. Prices the cache kept on one of the last seven days stand in before that.
+
+## Tested so far
+
+On 2026-12-22 the template ran with no agent on a self-managed GitLab CE 19.5.1 and GitLab Runner 19.5.1 in Docker, with no network. `go test -tags gitlab ./e2e/gitlab` runs it again. A recorded plan stood in for Terraform, with invented prices from a bundle in the repository.
+
+- Over its budget, the merge request got one note, and the pipeline failed.
+- A second push with a plan that failed edited the same note, and a third within a higher budget edited it again and could be merged.
+- The cloud's key was in the plan's job and not in the report's. No artifact and no log held a password the plan had in it.
+- The ID token held the issuer, the audience and the subject this page gives.
+
+The same day the script of `costroid:terraform` ran by itself with Terraform 1.17.3 on [the first figure's](infrastructure.md#a-first-figure) file and AWS's live price list, and took under 30 seconds.
+
+The commands of `costroid:pulumi` ran in its image on a small program with no cloud, and Costroid read the preview Pulumi 3.282.0 wrote.
+
+Nobody has yet run it on gitlab.com, signed in to a cloud from it, or run its Pulumi, CloudFormation and Bicep jobs against a cloud.

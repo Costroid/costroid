@@ -1,10 +1,20 @@
 # Runs Claude Code or Codex on a merge request under a cap and records what it cost.
 # Copy into your repository and include it. https://docs.costroid.com/recipes lists what it needs.
+# With COSTROID_AGENT set to none, it runs no agent, reads no model key and
+# waits for no label: it prices the infrastructure each merge request changes,
+# as https://docs.costroid.com/gitlab-infrastructure shows.
 # Each push to a labelled merge request runs the agent again, with a cap of
 # COSTROID_BUDGET_USD for each run.
 
 variables:
+  # claude, codex or none.
   COSTROID_AGENT: claude
+  # With no agent, what the repository deploys with: terraform, pulumi,
+  # cloudformation or bicep. The job of that name below holds what to set.
+  COSTROID_PLAN: terraform
+  # A bundle costroid prices build wrote, by its path in the repository or the
+  # image. Empty, the job builds the prices from the clouds' public price lists.
+  COSTROID_PRICES: ""
   COSTROID_BUDGET_USD: "5"
   # The release to install, and the commit its tag names. Its binary is checked
   # against the release's SHA256SUMS, once cosign shows Costroid's release
@@ -15,9 +25,10 @@ variables:
   # release's files, cosign and Sigstore's trusted root. Set, the install reads
   # every file from there and reaches no other host. https://docs.costroid.com/mirror has the list.
   COSTROID_MIRROR: ""
-  # The image of every job. It must hold bash or sh, curl, CA certificates and
-  # sha256sum, and git, Node.js and npm for the agent's jobs, so no job runs a
-  # package manager to install Costroid. Name your own, pinned by its digest.
+  # The image of every job but those with a COSTROID_PLAN_IMAGE. It must hold bash
+  # or sh, curl, CA certificates and sha256sum, and git, Node.js and npm for the
+  # agent's jobs, so no job runs a package manager to install Costroid. Name
+  # your own, pinned by its digest.
   COSTROID_JOB_IMAGE: node:24-bookworm@sha256:9a870218441ce75f25e49dff2ab2a8eefd47004b77da810b4b51986adf4cffcc
   COSTROID_PROMPT: >-
     Read pull-request.diff and the files it touches. List the bugs and the security problems
@@ -148,6 +159,255 @@ costroid:codex:
       costroid run --budget-usd "$COSTROID_BUDGET_USD" --out costroid-rows.jsonl --
       codex exec --sandbox read-only --config otel.log_user_prompt=false "$COSTROID_PROMPT" </dev/null
 
+# With no agent, one of the three jobs below asks what the merge request changes
+# and prices the answer. Your cloud's credential stands in that job alone: set
+# its variables with the environment scope costroid-plan. The answer can hold
+# secrets, and an artifact can be downloaded, so the job writes it outside the
+# checkout, prices it itself and deletes it. Its artifacts are the priced rows
+# and two notes for the report.
+.costroid-plan:
+  extends: .costroid-install
+  stage: test
+  timeout: 30 minutes
+  environment:
+    name: costroid-plan
+    action: access
+  id_tokens:
+    # What the job signs in to your cloud with, in place of a stored key.
+    COSTROID_CLOUD_TOKEN:
+      aud: $CI_SERVER_URL
+  # The public prices the job built, and nothing of the plan. They serve the
+  # day's later pushes, and stand in when a price list does not answer.
+  cache:
+    key: costroid-prices
+    paths:
+      - .costroid-prices/
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - costroid-rows.jsonl
+      # Why there is no estimate, or what the estimate left out.
+      - costroid-rows.infrastructure.json
+      # The resources the plan changes, which the report asks Costroid Platform about.
+      - costroid-rows.opportunities.json
+  before_script:
+    - !reference [.costroid-install, before_script]
+    - |
+      rm -f costroid-rows.jsonl costroid-rows.infrastructure.json costroid-rows.opportunities.json
+      # Only this job's user can read the directory.
+      private=$(mktemp -d)
+      reason=plan_failed
+      # Runs when the job's script ends, and when it fails. Costroid starts with
+      # the credential's variables unset. A plan that failed fails the job, and
+      # one that could not be priced does not: the note then says why.
+      estimate() {
+        status=$?
+        trap - EXIT
+        cd "$CI_PROJECT_DIR"
+        unset COSTROID_CLOUD_TOKEN AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN \
+          AWS_ROLE_ARN AWS_WEB_IDENTITY_TOKEN_FILE ARM_CLIENT_SECRET ARM_OIDC_TOKEN \
+          AZURE_CLIENT_SECRET GOOGLE_CREDENTIALS GOOGLE_APPLICATION_CREDENTIALS \
+          PULUMI_ACCESS_TOKEN PULUMI_CONFIG_PASSPHRASE
+        export XDG_CACHE_HOME="$CI_PROJECT_DIR/.costroid-prices"
+        if [ -f "$private/plan.json" ]; then
+          reason=
+          if ! costroid infra estimate --plan "$private/plan.json" ${COSTROID_PRICES:+--prices "$COSTROID_PRICES"} --out costroid-rows.jsonl; then
+            reason=prices_not_built
+            costroid prices build --for-plan "$private/plan.json" --cache-key >/dev/null || reason=plan_unreadable
+          fi
+        fi
+        [ -z "$reason" ] || costroid infra estimate --unavailable "$reason" --out costroid-rows.jsonl || status=1
+        rm -rf "$private"
+        exit "$status"
+      }
+      trap estimate EXIT
+      # Signs in with the job's ID token where a role is named. Terraform's
+      # Azure provider reads the token when ARM_USE_OIDC is true.
+      printf '%s' "$COSTROID_CLOUD_TOKEN" >"$private/token"
+      export ARM_OIDC_TOKEN="$COSTROID_CLOUD_TOKEN"
+      if [ -n "${AWS_ROLE_ARN:-}" ]; then
+        export AWS_WEB_IDENTITY_TOKEN_FILE="$private/token"
+      fi
+      if [ -n "${GOOGLE_WORKLOAD_IDENTITY_PROVIDER:-}" ]; then
+        export GOOGLE_APPLICATION_CREDENTIALS="$private/google.json"
+        printf '{"type": "external_account", "audience": "//iam.googleapis.com/%s", "subject_token_type": "urn:ietf:params:oauth:token-type:jwt", "token_url": "https://sts.googleapis.com/v1/token", "credential_source": {"file": "%s"}}' \
+          "$GOOGLE_WORKLOAD_IDENTITY_PROVIDER" "$private/token" >"$GOOGLE_APPLICATION_CREDENTIALS"
+      fi
+
+# The plan reads your state, so it holds the resources before the change and
+# after it. It takes no lock and writes no state.
+costroid:terraform:
+  extends: .costroid-plan
+  variables:
+    # The directory terraform runs in, from the repository's root.
+    TF_DIRECTORY: infra
+    # Installed when the image holds neither terraform nor tofu.
+    TERRAFORM_VERSION: 1.17.3
+    TERRAFORM_SHA256: c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    CHECKPOINT_DISABLE: "1"
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "terraform"
+  script:
+    - |
+      terraform=$(command -v terraform || command -v tofu || true)
+      if [ -z "$terraform" ]; then
+        curl --fail --silent --show-error --proto '=https' --output "$private/terraform.zip" \
+          "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+        echo "${TERRAFORM_SHA256}  $private/terraform.zip" | sha256sum --check --status ||
+          fail "terraform ${TERRAFORM_VERSION} does not match its pinned SHA-256"
+        unzip -q "$private/terraform.zip" terraform -d "$private/bin"
+        terraform="$private/bin/terraform"
+      fi
+      export TF_DATA_DIR="$private/terraform"
+      cd "$TF_DIRECTORY"
+      "$terraform" init -input=false
+      # The changes stay out of the log, which members can read. Errors reach it.
+      "$terraform" plan -input=false -lock=false -out="$private/plan.tfplan" >/dev/null
+      reason=show_failed
+      "$terraform" show -json "$private/plan.tfplan" >"$private/show.json"
+      mv "$private/show.json" "$private/plan.json"
+
+# A preview holds the resources before the change and after it, and changes
+# nothing. It runs the program of the branch beside the credential, so give the
+# job a cloud key that can only read and a Pulumi token that can only preview.
+costroid:pulumi:
+  extends: .costroid-plan
+  # Yours must hold pulumi, what your program is written in, and what
+  # COSTROID_JOB_IMAGE says every job needs. This one runs TypeScript and
+  # JavaScript. Pulumi has one for each other language.
+  image:
+    name: $COSTROID_PLAN_IMAGE
+    entrypoint: [""]
+  variables:
+    COSTROID_PLAN_IMAGE: pulumi/pulumi-nodejs:3.282.0@sha256:1f675050bc0826d1293948673a4da0ab8495312385a42bcc74a373c2cdd73a4c
+    # The directory of Pulumi.yaml, from the repository's root, and the stack.
+    PULUMI_DIRECTORY: .
+    PULUMI_STACK: my-organization/my-project/my-stack
+    PULUMI_SKIP_UPDATE_CHECK: "true"
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "pulumi"
+  script:
+    - |
+      cd "$PULUMI_DIRECTORY"
+      pulumi install
+      # Its reason can hold values of the program, so the log leaves it out.
+      if ! pulumi preview --stack "$PULUMI_STACK" --json --show-sames --non-interactive >"$private/answer.json"; then
+        echo "The preview of $PULUMI_STACK failed. Its reason can hold values of your program, so this log leaves it out. Run pulumi preview on your machine to read it."
+        exit 1
+      fi
+      mv "$private/answer.json" "$private/plan.json"
+
+# A change set holds the resources before the change and after it, and changes
+# nothing until someone executes it. The job deletes it. A stack that runs keeps
+# the parameters it has. For others, add --parameter-overrides as your
+# deployment has them.
+costroid:cloudformation:
+  extends: .costroid-plan
+  # Yours must hold the AWS CLI and what COSTROID_JOB_IMAGE says every job needs.
+  image:
+    name: $COSTROID_PLAN_IMAGE
+    entrypoint: [""]
+  variables:
+    COSTROID_PLAN_IMAGE: amazon/aws-cli:2.44.7@sha256:fb403a66a6ff9d8b166a20c18e6904b04aa25fcf8f27ce748752dcffece394f7
+    # The template, from the repository's root, and the stack it is deployed to.
+    TEMPLATE_FILE: template.yaml
+    STACK_NAME: my-stack
+    AWS_REGION: us-east-1
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "cloudformation"
+  script:
+    - |
+      aws cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset \
+        --stack-name "$STACK_NAME" \
+        --template-file "$TEMPLATE_FILE" \
+        --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$private/made.txt"
+      change_set=$(sed -n 's|.*\(arn:[^ ]*:changeSet/[^ ]*\).*|\1|p' "$private/made.txt")
+      if grep -q '^No changes to deploy' "$private/made.txt"; then
+        echo '{"Changes": []}' >"$private/plan.json"
+      else
+        [ -n "$change_set" ] || fail "the AWS CLI names no change set, so there is nothing to price"
+        read_change_set() {
+          aws cloudformation describe-change-set --change-set-name "$change_set" --include-property-values --output json &&
+            aws cloudformation get-template --change-set-name "$change_set" --template-stage Processed --output json
+        }
+        answered=0
+        read_change_set >"$private/answer.json" || answered=$?
+        aws cloudformation delete-change-set --change-set-name "$change_set"
+        [ "$answered" -eq 0 ] || exit "$answered"
+        mv "$private/answer.json" "$private/plan.json"
+      fi
+
+# What-if compares the template with what runs, so its answer holds the
+# resources before the change and after it, and it changes nothing.
+costroid:bicep:
+  extends: .costroid-plan
+  # Yours must hold the Azure CLI, bicep or python3, and what COSTROID_JOB_IMAGE
+  # says every job needs.
+  image:
+    name: $COSTROID_PLAN_IMAGE
+    entrypoint: [""]
+  variables:
+    COSTROID_PLAN_IMAGE: mcr.microsoft.com/azure-cli:2.94.1@sha256:32a819682322c5479caff119b47bf5d74ee2c745f779220b719046560c37903a
+    # The file you deploy and its parameters, from the repository's root, and
+    # the resource group it is deployed to.
+    BICEP_FILE: main.bicep
+    BICEP_PARAMETERS: main.bicepparam
+    AZURE_RESOURCE_GROUP: my-group
+    # Installed from Microsoft's package on nuget.org when the image holds no bicep.
+    BICEP_VERSION: 0.48.1
+    BICEP_SHA256: 7eb9a34180ebf4952771357db6ece73f80f5229e005a47d1dbf827106dec5ad3
+    AZURE_CORE_COLLECT_TELEMETRY: "false"
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+      when: never
+    - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
+      when: never
+    - if: $COSTROID_AGENT == "none" && $COSTROID_PLAN == "bicep"
+  script:
+    - |
+      bicep=$(command -v bicep || true)
+      if [ -z "$bicep" ]; then
+        curl --fail --silent --show-error --proto '=https' --output "$private/bicep.zip" \
+          "https://api.nuget.org/v3-flatcontainer/azure.bicep.commandline.linux-x64/${BICEP_VERSION}/azure.bicep.commandline.linux-x64.${BICEP_VERSION}.nupkg"
+        echo "${BICEP_SHA256}  $private/bicep.zip" | sha256sum --check --status ||
+          fail "bicep ${BICEP_VERSION} does not match its pinned SHA-256"
+        python3 -m zipfile -e "$private/bicep.zip" "$private/bicep"
+        bicep="$private/bicep/tools/bicep"
+        chmod 0755 "$bicep"
+      fi
+      # The Azure CLI's image has no ICU, which bicep looks for without this.
+      export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+      "$bicep" build "$BICEP_FILE" --outfile "$private/template.json"
+      "$bicep" build-params "$BICEP_PARAMETERS" --outfile "$private/parameters.json"
+      export AZURE_CONFIG_DIR="$private/azure"
+      if [ -n "${AZURE_CLIENT_SECRET:-}" ]; then
+        set -- --password="$AZURE_CLIENT_SECRET"
+      else
+        set -- --federated-token "$COSTROID_CLOUD_TOKEN"
+      fi
+      az login --service-principal --username "$AZURE_CLIENT_ID" "$@" --tenant "$AZURE_TENANT_ID" --output none
+      az deployment group what-if \
+        --subscription "$AZURE_SUBSCRIPTION_ID" \
+        --resource-group "$AZURE_RESOURCE_GROUP" \
+        --template-file "$private/template.json" \
+        --parameters "@$private/parameters.json" \
+        --validation-level ProviderNoRbac \
+        --no-pretty-print >"$private/answer.json"
+      mv "$private/answer.json" "$private/plan.json"
+
 # Ingest and report run in .post, a stage every pipeline has.
 costroid:ingest:
   extends: .costroid-install
@@ -158,11 +418,19 @@ costroid:ingest:
       optional: true
     - job: costroid:codex
       optional: true
+    - job: costroid:terraform
+      optional: true
+    - job: costroid:pulumi
+      optional: true
+    - job: costroid:cloudformation
+      optional: true
+    - job: costroid:bicep
+      optional: true
   id_tokens:
     COSTROID_ID_TOKEN:
       aud: $COSTROID_INGEST_AUDIENCE
   rules:
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/)
       when: never
     - if: $COSTROID_INGEST_URL
       when: always
@@ -193,9 +461,18 @@ costroid:report:
       optional: true
     - job: costroid:codex
       optional: true
+    - job: costroid:terraform
+      optional: true
+    - job: costroid:pulumi
+      optional: true
+    - job: costroid:cloudformation
+      optional: true
+    - job: costroid:bicep
+      optional: true
   rules:
     # The agent's jobs run only with the label, so the report waits for it too.
-    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/
+    # A plan is priced on every merge request.
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event" || ($COSTROID_AGENT != "none" && $CI_MERGE_REQUEST_LABELS !~ /(^|,)costroid-agent(,|$)/)
       when: never
     - if: $CI_MERGE_REQUEST_SOURCE_PROJECT_ID != $CI_MERGE_REQUEST_PROJECT_ID
       when: never
@@ -206,6 +483,7 @@ costroid:report:
       allow_failure: true
   script:
     - touch costroid-rows.jsonl
+    - if [ "$COSTROID_AGENT" = none ]; then export COSTROID_AGENT_RESULT=none; fi
     - costroid report --rows costroid-rows.jsonl ${COSTROID_GATE:+--exit-on-verdict}
 
 # Binds the project's namespace to its Costroid Platform tenant, so its rows
