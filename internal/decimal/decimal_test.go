@@ -174,6 +174,18 @@ func TestQuoRoundsHalfToEven(t *testing.T) {
 	}
 }
 
+func TestRoundKeepsItsPlaces(t *testing.T) {
+	for _, c := range []struct {
+		value  string
+		places int
+		want   string
+	}{{"12.016667", 2, "12.02"}, {"0.125", 2, "0.12"}, {"7", 0, "7"}, {"2.5", 0, "2"}, {"1.5", 4, "1.5"}} {
+		if got := MustParse(c.value).Round(c.places).String(); got != c.want {
+			t.Errorf("Round(%s, %d) = %s, want %s", c.value, c.places, got, c.want)
+		}
+	}
+}
+
 func TestQuoByZeroPanics(t *testing.T) {
 	defer func() {
 		if recover() == nil {

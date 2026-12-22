@@ -53,5 +53,5 @@ components:
     unit: GiB-Seconds
     where:
       description: '"Jobs Memory in " + attr("location").lowerAscii()'
-    times: "0.001"
-    quantity: '(usage("task_seconds") * quantities("template[0].template[0].containers[].resources[0].limits.memory", "512Mi", "Ki") * 125 + 131071) / 131072'
+    quantity: 'usage("task_seconds") * quantities("template[0].template[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
+    per: "1048576"

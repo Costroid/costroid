@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 427.5780212
+month 2026-12, 744 hours; before 0, after 427.578001325
 aws_sfn_state_machine.busy
   after requests: 90000000 Requests x 0.0000012 USD = 108 USD, SFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 90000000, from the usage file's aws_sfn_state_machine.busy
   after duration: 3600000 GB-Seconds x 0.00002 USD = 72 USD, SFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 90000000, from the usage file's aws_sfn_state_machine.busy, average_duration_ms is 2000, from the usage file's aws_sfn_state_machine.busy, memory_mb is 128, from the usage file's aws_sfn_state_machine.busy
@@ -10,7 +10,7 @@ aws_sfn_state_machine.events
   after duration: 18750 GB-Seconds x 0.00002 USD = 0.375 USD, SFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_sfn_state_machine.events, average_duration_ms is 300, from the usage file's aws_sfn_state_machine.events, memory_mb defaulted to 64
 aws_sfn_state_machine.odd
   after requests: 1 Requests x 0.0000012 USD = 0.0000012 USD, SFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1, from the usage file's aws_sfn_state_machine.odd
-  after duration: 1 GB-Seconds x 0.00002 USD = 0.00002 USD, SFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1, from the usage file's aws_sfn_state_machine.odd, average_duration_ms is 100, from the usage file's aws_sfn_state_machine.odd, memory_mb defaulted to 64
+  after duration: 0.00625 GB-Seconds x 0.00002 USD = 0.000000125 USD, SFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1, from the usage file's aws_sfn_state_machine.odd, average_duration_ms is 100, from the usage file's aws_sfn_state_machine.odd, memory_mb defaulted to 64
 aws_sfn_state_machine.orders
   after state transitions: 2500000 StateTransitions x 0.00003 USD = 75 USD, SFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: state_transitions is 2500000, from the usage file's aws_sfn_state_machine.orders
   note on free tier: AWS gives each account 4,000 state transitions a month free, shared by all its state machines. The estimate states the list price and takes nothing off for it.

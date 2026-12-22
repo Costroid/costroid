@@ -82,7 +82,8 @@ components:
     when: '!ray && !shell && !flex && !memory'
     where_ends:
       usageType: 'sixth ? "ETL-DPU-Hour-Gen2" : "ETL-DPU-Hour"'
-    quantity: '(usage("run_minutes") * dpus + 59) / 60'
+    quantity: 'usage("run_minutes") * dpus'
+    per: "60"
   - name: shell job runs
     service: AWSGlue
     class: ondemand
@@ -100,7 +101,8 @@ components:
     when: '!ray && flex'
     where_ends:
       usageType: 'sixth ? "ETL-Flex-DPU-Hour-Gen2" : "ETL-Flex-DPU-Hour"'
-    quantity: '(usage("run_minutes") * dpus + 59) / 60'
+    quantity: 'usage("run_minutes") * dpus'
+    per: "60"
   - name: job runs with more memory
     service: AWSGlue
     class: ondemand
@@ -109,4 +111,5 @@ components:
     when: '!ray && !flex && memory'
     where_ends:
       usageType: 'sixth ? "ETL-M-DPU-Hour-Gen2" : "ETL-M-DPU-Hour"'
-    quantity: '(usage("run_minutes") * dpus + 59) / 60'
+    quantity: 'usage("run_minutes") * dpus'
+    per: "60"

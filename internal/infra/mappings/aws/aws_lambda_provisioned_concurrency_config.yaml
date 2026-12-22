@@ -39,7 +39,8 @@ components:
     where:
       Group: '"AWS-Lambda-Provisioned-Concurrency" + ((ref_state("function_name", "aws_lambda_function", "architectures") != "unset" && "arm64" in ref_attr("function_name", "aws_lambda_function", "architectures")) ? "-ARM" : "")'
       Region Code: region()
-    quantity: '(attr("provisioned_concurrent_executions") * ref_attr("function_name", "aws_lambda_function", "memory_size") * month_hours() * 3600 + 1023) / 1024'
+    quantity: 'attr("provisioned_concurrent_executions") * ref_attr("function_name", "aws_lambda_function", "memory_size") * month_hours() * 3600'
+    per: "1024"
   - name: requests
     service: AWSLambda
     class: ondemand
@@ -57,4 +58,5 @@ components:
     where:
       Group: '"AWS-Lambda-Duration-Provisioned" + ((ref_state("function_name", "aws_lambda_function", "architectures") != "unset" && "arm64" in ref_attr("function_name", "aws_lambda_function", "architectures")) ? "-ARM" : "")'
       Region Code: region()
-    quantity: '(usage("requests") * usage("average_duration_ms") * ref_attr("function_name", "aws_lambda_function", "memory_size") + 1023999) / 1024000'
+    quantity: 'usage("requests") * usage("average_duration_ms") * ref_attr("function_name", "aws_lambda_function", "memory_size")'
+    per: "1024000"

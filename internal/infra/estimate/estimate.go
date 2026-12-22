@@ -663,6 +663,11 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		left.Missing = &Missing{Key: part.NotSet, Currency: currency, Unit: row.PricingUnit, UnitPrice: unitPrice}
 		return Priced{}, left
 	}
+	if part.Divided {
+		// The cost of a row is its price times its quantity to the last
+		// digit, so a price with many digits leaves the quantity fewer.
+		part.Quantity = part.Quantity.Round(max(0, min(part.Quantity.Scale(), maxScale-unitPrice.Scale())))
+	}
 	cost := unitPrice.Mul(part.Quantity)
 	if part.Quantity.Scale() > maxScale || cost.Scale() > maxScale {
 		return leave(fmt.Sprintf("the quantity %s times the price %s has more than %d digits after the point", part.Quantity, unitPrice, maxScale))
