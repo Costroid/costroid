@@ -1,0 +1,63 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_appsync_api
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAppSync/20260911124525/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an operation and a minute of connection of an Event API
+    sha256: d6515d322f71a0d81aeafc9cfc2e17dfe62606768021f13a0758c41cd7ee09d9
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: an API costs nothing until it is called
+    quote: "With AWS AppSync, you pay only for what you use with no minimum fees or mandatory service usage."
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: what an operation is
+    quote: "All inbound messages published, outbound messages broadcast, event handlers invoked, and WebSockets operations"
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: a large message counts as several
+    quote: "For example, an 8 KB payload is metered as two operations."
+usage:
+  operations:
+    kind: number
+    unit: Operations
+    description: "The operations of a month: messages published and sent, handlers called, connections, subscriptions and pings, each step of 5 KB counted as one."
+  connection_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes that clients are connected in a month, all added up.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: data out
+    reason: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  - name: free amounts
+    note: true
+    reason: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  - name: logs
+    when: 'attr("event_config", []).exists(c, has(c.log_config) && c.log_config.size() > 0)'
+    reason: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
+components:
+  - name: operations
+    service: AWSAppSync
+    class: ondemand
+    category: Integration
+    unit: Operations
+    where_ends:
+      usageType: '"EventAPI-Operation"'
+    quantity: 'usage("operations")'
+  - name: connection minutes
+    service: AWSAppSync
+    class: ondemand
+    category: Integration
+    unit: Minutes
+    where_ends:
+      usageType: '"EventAPI-ConnectionDuration"'
+    quantity: 'usage("connection_minutes")'

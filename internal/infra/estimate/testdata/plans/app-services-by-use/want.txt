@@ -1,0 +1,45 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_amplify_app.shop
+  no fixed monthly charge
+  left out build minutes: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0597 per unit Minutes
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB
+  left out data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB
+  left out server requests: ssr_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000428 per unit Requests
+  left out server memory: ssr_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00000111 per unit GB-Seconds
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_amplify_app.site
+  no fixed monthly charge
+  left out build minutes: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0597 per unit Minutes
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB
+  left out data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_appconfig_environment.production
+  no fixed monthly charge
+  left out configuration requests: configuration_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000079 per unit Requests
+  left out configurations received: configurations_received is not set in the usage file, so the quantity is not known; the price is USD 0.1563 per unit Configurations
+  left out experiment hours: experiment_hours is not set in the usage file, so the quantity is not known; the price is USD 0.1648 per unit Hours
+aws_appsync_api.events
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0000078 per unit Operations
+  left out connection minutes: connection_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00000655 per unit Minutes
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+aws_appsync_graphql_api.orders
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000493 per unit Requests
+  left out realtime updates: realtime_updates is not set in the usage file, so the quantity is not known; the price is USD 0.0000053 per unit Messages
+  left out connection minutes: connection_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00000343 per unit Minutes
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+aws_codeartifact_domain.packages
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0922 per unit GB-Months
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000499 per unit Requests
+  left out data out: What it sends to the internet or to another Region is billed by the gigabyte.
+  note on free amounts: AWS gives an account 2 GB of storage and 100,000 requests each month free. The estimate takes nothing off for them.
+aws_codecommit_repository.shop
+  no fixed monthly charge
+  left out users past the first five: active_users is not set in the usage file, so the quantity is not known; the price is USD 0.2513 per unit User-Months
+  left out storage and git requests: Each user brings an amount of storage and of Git requests, and more is billed at prices the price list does not hold.

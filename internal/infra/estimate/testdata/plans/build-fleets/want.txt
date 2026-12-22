@@ -1,0 +1,77 @@
+month 2026-12, 744 hours; before 0, after 242149.68
+aws_codebuild_fleet.arm
+  after machines: 133920 Minutes x 0.1888 USD = 25284.096 USD, BLDSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.arm_host
+  after machines: 44640 Minutes x 0.2346 USD = 10472.544 USD, BLDSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.custom
+  after machines by instance type: 44640 Minutes x 0.0601 USD = 2682.864 USD, BLDSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out disk of the instance: A custom instance comes with 64 GB of disk. What it has beyond that is billed by the gigabyte, which is not priced yet.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.custom_arm
+  after machines by instance type: 89280 Minutes x 0.2206 USD = 19695.168 USD, BLDSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.custom_windows
+  after machines by instance type: 44640 Minutes x 0.2171 USD = 9691.344 USD, BLDSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.exact
+  after machines by attributes: 89280 Minutes x 0.1195 USD = 10668.96 USD, BLDSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.fast_disk
+  after machines by attributes: 44640 Minutes x 0.2365 USD = 10557.36 USD, BLDSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.gpu
+  after machines: 44640 Minutes x 0.0536 USD = 2392.704 USD, BLDSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.gpu_exact
+  after machines by attributes: 44640 Minutes x 0.1858 USD = 8294.112 USD, BLDSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.large
+  after machines: 44640 Minutes x 0.0871 USD = 3888.144 USD, BLDSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.mac
+  after machines: 44640 Minutes x 0.2306 USD = 10293.984 USD, BLDSKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.mac_exact
+  after machines by attributes: 44640 Minutes x 0.0641 USD = 2861.424 USD, BLDSKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.near
+  after machines by attributes: 44640 Minutes x 0.1195 USD = 5334.48 USD, BLDSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: machine is 36cpu.72gib, from the usage file's aws_codebuild_fleet.near
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.near_unstated
+  unsupported: machines by attributes: eu-central-1 sells no ARM_CONTAINER with exactly the vCPUs and memory asked for
+  left out machines by attributes: eu-central-1 sells no ARM_CONTAINER with exactly the vCPUs and memory asked for
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.scales
+  after machines: 178560 Minutes x 0.2993 USD = 53443.008 USD, BLDSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: machines is 4, from the usage file's aws_codebuild_fleet.scales
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.scales_unstated
+  after machines: 44640 Minutes x 0.2993 USD = 13360.752 USD, BLDSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out machines added by scaling: The fleet adds machines when builds wait, up to max_capacity. They are priced once the usage file states machines.
+  left out builds past the fleet: Builds that find no free machine run on demand and are billed by the minute.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.small
+  after machines: 89280 Minutes x 0.2993 USD = 26721.504 USD, BLDSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.windows
+  after machines: 44640 Minutes x 0.2856 USD = 12749.184 USD, BLDSKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.windows_2019
+  after machines: 44640 Minutes x 0.0594 USD = 2651.616 USD, BLDSKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.windows_exact
+  after machines by attributes: 44640 Minutes x 0.2488 USD = 11106.432 USD, BLDSKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.windows_small
+  unsupported: machines: eu-central-1 sells no WINDOWS_CONTAINER of size BUILD_GENERAL1_SMALL
+  left out machines: eu-central-1 sells no WINDOWS_CONTAINER of size BUILD_GENERAL1_SMALL
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_project.app
+  priced elsewhere builds on a fleet: A project with a fleet builds on machines that are kept ready, which aws_codebuild_fleet prices.

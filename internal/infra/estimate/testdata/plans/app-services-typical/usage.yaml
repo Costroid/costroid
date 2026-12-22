@@ -1,0 +1,36 @@
+version: 1
+resources:
+  aws_appsync_graphql_api.orders:
+    operations: 40000000
+    realtime_updates: 90000000
+    connection_minutes: 120000000
+  aws_appsync_graphql_api.merged:
+    operations: 5000000
+  aws_appsync_api.events:
+    operations: 60000000
+    connection_minutes: 30000000
+  aws_appconfig_environment.production:
+    configuration_requests: 1200000
+    configurations_received: 400
+    experiment_hours: 300
+  aws_codeartifact_domain.packages:
+    storage_gb: 80
+    requests: 3000000
+  aws_codecommit_repository.shop:
+    active_users: 23
+  aws_amplify_app.site:
+    build_minutes: 300
+    storage_gb: 4
+    served_gb: 120
+  aws_amplify_app.shop:
+    build_minutes: 900
+    storage_gb: 12
+    served_gb: 700
+    ssr_requests: 8000000
+    ssr_gb_hours: 250
+  aws_amplify_app.large:
+    build_minutes: 60
+    storage_gb: 1
+    served_gb: 5
+    ssr_requests: 1000
+    ssr_gb_hours: 2

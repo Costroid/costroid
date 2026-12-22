@@ -1,0 +1,19 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSAppSync
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+ASYSKU0000,JRTCKXETXF,ASYSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:1.55GB, invented",2026-11-01,0,Inf,Hrs,1.6350000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:1.55GB,RunInstances,eu-central-1
+ASYSKU0001,JRTCKXETXF,ASYSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:101.38GB, invented",2026-11-01,0,Inf,Hrs,1.3920000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:101.38GB,RunInstances,eu-central-1
+ASYSKU0002,JRTCKXETXF,ASYSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:12.3GB, invented",2026-11-01,0,Inf,Hrs,0.5410000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:12.3GB,RunInstances,eu-central-1
+ASYSKU0003,JRTCKXETXF,ASYSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:203.26GB, invented",2026-11-01,0,Inf,Hrs,2.5750000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:203.26GB,RunInstances,eu-central-1
+ASYSKU0004,JRTCKXETXF,ASYSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:25.05GB, invented",2026-11-01,0,Inf,Hrs,1.4350000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:25.05GB,RunInstances,eu-central-1
+ASYSKU0005,JRTCKXETXF,ASYSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:3.22GB, invented",2026-11-01,0,Inf,Hrs,0.4980000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:3.22GB,RunInstances,eu-central-1
+ASYSKU0006,JRTCKXETXF,ASYSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:317.77GB, invented",2026-11-01,0,Inf,Hrs,1.9060000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:317.77GB,RunInstances,eu-central-1
+ASYSKU0007,JRTCKXETXF,ASYSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppSyncCacheUsage:50.47GB, invented",2026-11-01,0,Inf,Hrs,1.7890000000,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-AppSyncCacheUsage:50.47GB,RunInstances,eu-central-1
+ASYSKU0008,JRTCKXETXF,ASYSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ConnectionDuration, invented",2026-11-01,0,Inf,Minutes,0.0000034300,USD,RealTime,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-ConnectionDuration,,eu-central-1
+ASYSKU0009,JRTCKXETXF,ASYSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EventAPI-ConnectionDuration, invented",2026-11-01,0,Inf,Minute,0.0000065500,USD,RealTime,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-EventAPI-ConnectionDuration,,eu-central-1
+ASYSKU0010,JRTCKXETXF,ASYSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EventAPI-Operation, invented",2026-11-01,0,Inf,Operation,0.0000078000,USD,RealTime,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-EventAPI-Operation,,eu-central-1
+ASYSKU0011,JRTCKXETXF,ASYSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-GraphQLInvocation, invented",2026-11-01,0,Inf,Requests,0.0000049300,USD,API Calls,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-GraphQLInvocation,,eu-central-1
+ASYSKU0012,JRTCKXETXF,ASYSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-GraphQLNotification, invented",2026-11-01,0,Inf,Messages,0.0000053000,USD,RealTime,AWSAppSync,EU (Frankfurt),AWS Region,EUC1-GraphQLNotification,,eu-central-1

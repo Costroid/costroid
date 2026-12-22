@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_codecommit_repository
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodeCommit/20260911124535/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a user, and that the first five of an account are free
+    sha256: 62dd2325abbf526080f0f70770b00e7a8c1c9a9ef6ce8458c884f24e884a8fd3
+  - url: https://aws.amazon.com/codecommit/pricing/
+    retrieved: 2026-12-22
+    for: the user is what is billed
+    quote: "An active user is any unique AWS identity"
+  - url: https://aws.amazon.com/codecommit/pricing/
+    retrieved: 2026-12-22
+    for: the usage of all Regions counts together
+    quote: "Your usage is calculated each month across all AWS Regions and automatically applied to your bill."
+usage:
+  active_users:
+    kind: number
+    unit: User-Months
+    description: The people and roles who use any repository of the account in a month, the five free ones included. State them on one repository.
+location: '"aws-other"'
+by_use: 'true'
+not_priced:
+  - name: storage and git requests
+    reason: Each user brings an amount of storage and of Git requests, and more is billed at prices the price list does not hold.
+components:
+  - name: first five users
+    service: AWSCodeCommit
+    class: ondemand
+    category: Developer Tools
+    unit: User-Months
+    when: 'usage_stated("active_users")'
+    where_ends:
+      usageType: '"User-Month"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "5", name: more users}
+    quantity: 'usage("active_users")'
+  - name: users past the first five
+    service: AWSCodeCommit
+    class: ondemand
+    category: Developer Tools
+    unit: User-Months
+    when: '!usage_stated("active_users")'
+    where_ends:
+      usageType: '"User-Month"'
+    tier_minimum: "5"
+    quantity: 'usage("active_users")'

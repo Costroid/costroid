@@ -5,9 +5,7 @@ aws_codebuild_project.docker
   after build minutes: 1300 Minutes x 0.1129 USD = 146.77 USD, BLDSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
   left out docker server: A Docker server that is kept for the builds is billed for the time it runs, which is not priced yet.
 aws_codebuild_project.fleet
-  unsupported: builds on a fleet: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet
-  left out builds on a fleet: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet.
-  note on free minutes: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
+  priced elsewhere builds on a fleet: A project with a fleet builds on machines that are kept ready, which aws_codebuild_fleet prices.
 aws_codebuild_project.gpu
   after build minutes: 1300 Minutes x 0.2104 USD = 273.52 USD, BLDSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
 aws_codebuild_project.lambda

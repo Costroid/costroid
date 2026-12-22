@@ -118,6 +118,55 @@
         "zone_id": "string"
       }
     },
+    "aws_amplify_app": {
+      "schema_version": 0,
+      "paths": {
+        "access_token": "string",
+        "arn": "string",
+        "auto_branch_creation_config": "list",
+        "auto_branch_creation_config[].basic_auth_credentials": "string",
+        "auto_branch_creation_config[].build_spec": "string",
+        "auto_branch_creation_config[].enable_auto_build": "bool",
+        "auto_branch_creation_config[].enable_basic_auth": "bool",
+        "auto_branch_creation_config[].enable_performance_mode": "bool",
+        "auto_branch_creation_config[].enable_pull_request_preview": "bool",
+        "auto_branch_creation_config[].environment_variables": "map",
+        "auto_branch_creation_config[].framework": "string",
+        "auto_branch_creation_config[].pull_request_environment_name": "string",
+        "auto_branch_creation_config[].stage": "string",
+        "auto_branch_creation_patterns": "list",
+        "basic_auth_credentials": "string",
+        "build_spec": "string",
+        "cache_config": "list",
+        "cache_config[].type": "string",
+        "compute_role_arn": "string",
+        "custom_headers": "string",
+        "custom_rule": "list",
+        "custom_rule[].condition": "string",
+        "custom_rule[].source": "string",
+        "custom_rule[].status": "string",
+        "custom_rule[].target": "string",
+        "default_domain": "string",
+        "description": "string",
+        "enable_auto_branch_creation": "bool",
+        "enable_basic_auth": "bool",
+        "enable_branch_auto_build": "bool",
+        "enable_branch_auto_deletion": "bool",
+        "environment_variables": "map",
+        "iam_service_role_arn": "string",
+        "id": "string",
+        "job_config": "list",
+        "job_config[].build_compute_type": "string",
+        "name": "string",
+        "oauth_token": "string",
+        "platform": "string",
+        "production_branch": "list",
+        "region": "string",
+        "repository": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
     "aws_api_gateway_rest_api": {
       "schema_version": 0,
       "paths": {
@@ -215,6 +264,24 @@
         "version": "string"
       }
     },
+    "aws_appconfig_environment": {
+      "schema_version": 0,
+      "paths": {
+        "application_id": "string",
+        "arn": "string",
+        "description": "string",
+        "environment_id": "string",
+        "id": "string",
+        "monitor": "list",
+        "monitor[].alarm_arn": "string",
+        "monitor[].alarm_role_arn": "string",
+        "name": "string",
+        "region": "string",
+        "state": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
     "aws_apprunner_auto_scaling_configuration_version": {
       "schema_version": 0,
       "paths": {
@@ -298,6 +365,117 @@
         "status": "string",
         "tags": "map",
         "tags_all": "map"
+      }
+    },
+    "aws_appsync_api": {
+      "schema_version": 0,
+      "paths": {
+        "api_arn": "string",
+        "api_id": "string",
+        "dns": "map",
+        "event_config": "list",
+        "event_config[].auth_provider": "list",
+        "event_config[].auth_provider[].auth_type": "string",
+        "event_config[].auth_provider[].cognito_config": "list",
+        "event_config[].auth_provider[].cognito_config[].app_id_client_regex": "string",
+        "event_config[].auth_provider[].cognito_config[].aws_region": "string",
+        "event_config[].auth_provider[].cognito_config[].user_pool_id": "string",
+        "event_config[].auth_provider[].lambda_authorizer_config": "list",
+        "event_config[].auth_provider[].lambda_authorizer_config[].authorizer_result_ttl_in_seconds": "number",
+        "event_config[].auth_provider[].lambda_authorizer_config[].authorizer_uri": "string",
+        "event_config[].auth_provider[].lambda_authorizer_config[].identity_validation_expression": "string",
+        "event_config[].auth_provider[].openid_connect_config": "list",
+        "event_config[].auth_provider[].openid_connect_config[].auth_ttl": "number",
+        "event_config[].auth_provider[].openid_connect_config[].client_id": "string",
+        "event_config[].auth_provider[].openid_connect_config[].iat_ttl": "number",
+        "event_config[].auth_provider[].openid_connect_config[].issuer": "string",
+        "event_config[].connection_auth_mode": "list",
+        "event_config[].connection_auth_mode[].auth_type": "string",
+        "event_config[].default_publish_auth_mode": "list",
+        "event_config[].default_publish_auth_mode[].auth_type": "string",
+        "event_config[].default_subscribe_auth_mode": "list",
+        "event_config[].default_subscribe_auth_mode[].auth_type": "string",
+        "event_config[].log_config": "list",
+        "event_config[].log_config[].cloudwatch_logs_role_arn": "string",
+        "event_config[].log_config[].log_level": "string",
+        "name": "string",
+        "owner_contact": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "waf_web_acl_arn": "string",
+        "xray_enabled": "bool"
+      }
+    },
+    "aws_appsync_api_cache": {
+      "schema_version": 0,
+      "paths": {
+        "api_caching_behavior": "string",
+        "api_id": "string",
+        "at_rest_encryption_enabled": "bool",
+        "id": "string",
+        "region": "string",
+        "transit_encryption_enabled": "bool",
+        "ttl": "number",
+        "type": "string"
+      }
+    },
+    "aws_appsync_graphql_api": {
+      "schema_version": 0,
+      "paths": {
+        "additional_authentication_provider": "list",
+        "additional_authentication_provider[].authentication_type": "string",
+        "additional_authentication_provider[].lambda_authorizer_config": "list",
+        "additional_authentication_provider[].lambda_authorizer_config[].authorizer_result_ttl_in_seconds": "number",
+        "additional_authentication_provider[].lambda_authorizer_config[].authorizer_uri": "string",
+        "additional_authentication_provider[].lambda_authorizer_config[].identity_validation_expression": "string",
+        "additional_authentication_provider[].openid_connect_config": "list",
+        "additional_authentication_provider[].openid_connect_config[].auth_ttl": "number",
+        "additional_authentication_provider[].openid_connect_config[].client_id": "string",
+        "additional_authentication_provider[].openid_connect_config[].iat_ttl": "number",
+        "additional_authentication_provider[].openid_connect_config[].issuer": "string",
+        "additional_authentication_provider[].user_pool_config": "list",
+        "additional_authentication_provider[].user_pool_config[].app_id_client_regex": "string",
+        "additional_authentication_provider[].user_pool_config[].aws_region": "string",
+        "additional_authentication_provider[].user_pool_config[].user_pool_id": "string",
+        "api_type": "string",
+        "arn": "string",
+        "authentication_type": "string",
+        "enhanced_metrics_config": "list",
+        "enhanced_metrics_config[].data_source_level_metrics_behavior": "string",
+        "enhanced_metrics_config[].operation_level_metrics_config": "string",
+        "enhanced_metrics_config[].resolver_level_metrics_behavior": "string",
+        "id": "string",
+        "introspection_config": "string",
+        "lambda_authorizer_config": "list",
+        "lambda_authorizer_config[].authorizer_result_ttl_in_seconds": "number",
+        "lambda_authorizer_config[].authorizer_uri": "string",
+        "lambda_authorizer_config[].identity_validation_expression": "string",
+        "log_config": "list",
+        "log_config[].cloudwatch_logs_role_arn": "string",
+        "log_config[].exclude_verbose_content": "bool",
+        "log_config[].field_log_level": "string",
+        "merged_api_execution_role_arn": "string",
+        "name": "string",
+        "openid_connect_config": "list",
+        "openid_connect_config[].auth_ttl": "number",
+        "openid_connect_config[].client_id": "string",
+        "openid_connect_config[].iat_ttl": "number",
+        "openid_connect_config[].issuer": "string",
+        "query_depth_limit": "number",
+        "region": "string",
+        "resolver_count_limit": "number",
+        "schema": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "uris": "map",
+        "user_pool_config": "list",
+        "user_pool_config[].app_id_client_regex": "string",
+        "user_pool_config[].aws_region": "string",
+        "user_pool_config[].default_action": "string",
+        "user_pool_config[].user_pool_id": "string",
+        "visibility": "string",
+        "xray_enabled": "bool"
       }
     },
     "aws_athena_capacity_reservation": {
@@ -1115,6 +1293,60 @@
         "timeouts.update": "string"
       }
     },
+    "aws_codeartifact_domain": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "asset_size_bytes": "string",
+        "created_time": "string",
+        "domain": "string",
+        "encryption_key": "string",
+        "id": "string",
+        "owner": "string",
+        "region": "string",
+        "repository_count": "number",
+        "s3_bucket_arn": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_codebuild_fleet": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "base_capacity": "number",
+        "compute_configuration": "list",
+        "compute_configuration[].disk": "number",
+        "compute_configuration[].instance_type": "string",
+        "compute_configuration[].machine_type": "string",
+        "compute_configuration[].memory": "number",
+        "compute_configuration[].vcpu": "number",
+        "compute_type": "string",
+        "created": "string",
+        "environment_type": "string",
+        "fleet_service_role": "string",
+        "id": "string",
+        "image_id": "string",
+        "last_modified": "string",
+        "name": "string",
+        "overflow_behavior": "string",
+        "region": "string",
+        "scaling_configuration": "list",
+        "scaling_configuration[].desired_capacity": "number",
+        "scaling_configuration[].max_capacity": "number",
+        "scaling_configuration[].scaling_type": "string",
+        "scaling_configuration[].target_tracking_scaling_configs": "list",
+        "scaling_configuration[].target_tracking_scaling_configs[].metric_type": "string",
+        "scaling_configuration[].target_tracking_scaling_configs[].target_value": "number",
+        "status": "list",
+        "tags": "map",
+        "tags_all": "map",
+        "vpc_config": "list",
+        "vpc_config[].security_group_ids": "list",
+        "vpc_config[].subnets": "list",
+        "vpc_config[].vpc_id": "string"
+      }
+    },
     "aws_codebuild_project": {
       "schema_version": 0,
       "paths": {
@@ -1245,6 +1477,23 @@
         "vpc_config[].security_group_ids": "list",
         "vpc_config[].subnets": "list",
         "vpc_config[].vpc_id": "string"
+      }
+    },
+    "aws_codecommit_repository": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "clone_url_http": "string",
+        "clone_url_ssh": "string",
+        "default_branch": "string",
+        "description": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "region": "string",
+        "repository_id": "string",
+        "repository_name": "string",
+        "tags": "map",
+        "tags_all": "map"
       }
     },
     "aws_codepipeline": {
@@ -11686,6 +11935,17 @@
         "visibility_config[].cloudwatch_metrics_enabled": "bool",
         "visibility_config[].metric_name": "string",
         "visibility_config[].sampled_requests_enabled": "bool"
+      }
+    },
+    "aws_wafv2_web_acl_association": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "region": "string",
+        "resource_arn": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "web_acl_arn": "string"
       }
     },
     "aws_wafv2_web_acl_rule": {

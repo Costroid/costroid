@@ -1,0 +1,64 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_codeartifact_domain
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodeArtifact/20260911124531/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of storage and of a request
+    sha256: 42e44d19586ad388728acdc48aa1978a5ffdceea9471ede26d654927f00ac919
+  - url: https://aws.amazon.com/codeartifact/pricing/
+    retrieved: 2026-12-22
+    for: storage is billed
+    quote: "You pay for storing artifacts in CodeArtifact."
+  - url: https://aws.amazon.com/codeartifact/pricing/
+    retrieved: 2026-12-22
+    for: requests are billed
+    quote: "You pay for requests made against CodeArtifact."
+  - url: https://docs.aws.amazon.com/cli/latest/reference/codeartifact/create-domain.html
+    retrieved: 2026-12-22
+    for: the repositories of a domain share their storage
+    quote: "An asset is stored only once in a domain, even if it’s in multiple repositories."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes of packages held on average in a month in all the repositories of the domain, which keeps one copy of each.
+  requests:
+    kind: number
+    unit: Requests
+    description: The requests of a month to all the repositories of the domain, each file of a package counted as one.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: data out
+    reason: What it sends to the internet or to another Region is billed by the gigabyte.
+  - name: free amounts
+    note: true
+    reason: AWS gives an account 2 GB of storage and 100,000 requests each month free. The estimate takes nothing off for them.
+components:
+  - name: storage
+    service: AWSCodeArtifact
+    class: ondemand
+    category: Developer Tools
+    unit: GB-Months
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"TimedStorage-ByteHrs"'
+    quantity: 'usage("storage_gb")'
+  - name: requests
+    service: AWSCodeArtifact
+    class: ondemand
+    category: Developer Tools
+    unit: Requests
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"Requests"'
+    quantity: 'usage("requests")'
