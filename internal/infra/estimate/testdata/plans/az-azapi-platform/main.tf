@@ -192,3 +192,149 @@ resource "azapi_resource" "small_gateway" {
     }
   }
 }
+
+resource "azapi_resource" "apps" {
+  type      = "Microsoft.App/managedEnvironments@2025-01-01"
+  name      = "example-apps"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      workloadProfiles = [
+        {
+          name                = "Consumption"
+          workloadProfileType = "Consumption"
+        },
+        {
+          name                = "steady"
+          workloadProfileType = "D4"
+          minimumCount        = 1
+          maximumCount        = 3
+        },
+      ]
+    }
+  }
+}
+
+resource "azapi_resource" "api" {
+  type      = "Microsoft.App/containerApps@2025-01-01"
+  name      = "example-api"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      environmentId = azapi_resource.apps.id
+      configuration = {
+        activeRevisionsMode = "Single"
+        ingress = {
+          external   = true
+          targetPort = 8080
+        }
+      }
+      template = {
+        containers = [
+          {
+            name  = "api"
+            image = "mcr.microsoft.com/k8se/quickstart:latest"
+            resources = {
+              cpu    = 0.5
+              memory = "1Gi"
+            }
+          },
+          {
+            name  = "proxy"
+            image = "mcr.microsoft.com/k8se/quickstart:latest"
+            resources = {
+              cpu    = 0.25
+              memory = "0.5Gi"
+            }
+          },
+        ]
+        scale = {
+          minReplicas = 2
+          maxReplicas = 10
+        }
+      }
+    }
+  }
+}
+
+# The environment pays for the instances this one runs on.
+resource "azapi_resource" "worker" {
+  type      = "Microsoft.App/containerApps@2025-01-01"
+  name      = "example-worker"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      managedEnvironmentId = azapi_resource.apps.id
+      workloadProfileName  = "steady"
+      template = {
+        containers = [
+          {
+            name  = "worker"
+            image = "mcr.microsoft.com/k8se/quickstart:latest"
+            resources = {
+              cpu    = 1
+              memory = "2Gi"
+            }
+          },
+        ]
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "unsized" {
+  type      = "Microsoft.App/containerApps@2025-01-01"
+  name      = "example-unsized"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      environmentId = azapi_resource.apps.id
+      template = {
+        containers = [
+          {
+            name  = "app"
+            image = "mcr.microsoft.com/k8se/quickstart:latest"
+          },
+        ]
+        scale = {
+          minReplicas = 1
+        }
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "nightly" {
+  type      = "Microsoft.App/jobs@2025-01-01"
+  name      = "example-nightly"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      environmentId = azapi_resource.apps.id
+      configuration = {
+        triggerType    = "Schedule"
+        replicaTimeout = 1800
+        scheduleTriggerConfig = {
+          cronExpression = "0 2 * * *"
+        }
+      }
+      template = {
+        containers = [
+          {
+            name  = "job"
+            image = "mcr.microsoft.com/k8se/quickstart:latest"
+            resources = {
+              cpu    = 1
+              memory = "2Gi"
+            }
+          },
+        ]
+      }
+    }
+  }
+}

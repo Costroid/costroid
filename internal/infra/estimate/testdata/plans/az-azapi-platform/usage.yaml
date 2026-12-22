@@ -7,3 +7,8 @@ resources:
     nodes: 3
   azapi_resource.gateway:
     capacity_units: 35
+  azapi_resource.api:
+    active_replica_seconds: 500000
+    requests: 3000000
+  azapi_resource.nightly:
+    active_replica_seconds: 27000

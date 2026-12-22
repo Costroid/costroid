@@ -94,6 +94,14 @@ sources:
     retrieved: 2026-12-22
     for: the SKU, instances and autoscaling of an application gateway
     quote: "Name of an application gateway SKU. [...] Capacity (instance count) of an application gateway. [...] Lower bound on number of Application Gateway capacity."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/app/resource-manager/Microsoft.App/ContainerApps/stable/2025-07-01/ContainerApps.json
+    retrieved: 2026-12-22
+    for: an app has one active revision, and no address outside its environment, unless its body says so
+    quote: "Single: Only one revision can be active at a time. Revision weights can not be used in this mode. If no value if provided, this is the default. [...] Bool indicating if app exposes an external http endpoint"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/app/resource-manager/Microsoft.App/ContainerApps/stable/2025-07-01/CommonDefinitions.json
+    retrieved: 2026-12-22
+    for: the vCPUs, the memory and the least replicas of an app or a job
+    quote: "Required CPU in cores, e.g. 0.5 [...] Required memory, e.g. \"250Mb\" [...] Optional. Minimum number of container replicas."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -117,6 +125,43 @@ types:
     as: azurerm_api_management_product
   Microsoft.ApiManagement/service/subscriptions:
     as: azurerm_api_management_subscription
+  Microsoft.App/containerApps:
+    as: azurerm_container_app
+    settings:
+      container_app_environment_id: {from: properties.environmentId, or: [properties.managedEnvironmentId], to: azurerm_container_app_environment}
+      ingress: {from: properties.configuration.ingress, items: {external_enabled: {from: external}}}
+      revision_mode: {from: properties.configuration.activeRevisionsMode, words: [Multiple, Single], default: Single}
+      template:
+        from: properties.template
+        items:
+          container:
+            from: containers
+            items:
+              cpu: {from: resources.cpu, needs: true}
+              memory: {from: resources.memory, needs: true}
+          min_replicas: {from: scale.minReplicas}
+      workload_profile_name: {from: properties.workloadProfileName}
+  Microsoft.App/jobs:
+    as: azurerm_container_app_job
+    settings:
+      container_app_environment_id: {from: properties.environmentId, to: azurerm_container_app_environment}
+      template:
+        from: properties.template
+        items:
+          container:
+            from: containers
+            items:
+              cpu: {from: resources.cpu, needs: true}
+              memory: {from: resources.memory, needs: true}
+      workload_profile_name: {from: properties.workloadProfileName}
+  Microsoft.App/managedEnvironments:
+    as: azurerm_container_app_environment
+    settings:
+      workload_profile:
+        from: properties.workloadProfiles
+        items:
+          minimum_count: {from: minimumCount}
+          workload_profile_type: {from: workloadProfileType}
   Microsoft.App/managedEnvironments/certificates:
     as: azurerm_container_app_environment_certificate
   Microsoft.App/managedEnvironments/daprComponents:

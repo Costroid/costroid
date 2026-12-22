@@ -671,11 +671,14 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 
 | Azure type | Priced as |
 | ---------- | --------- |
+| `Microsoft.App/containerApps` | `azurerm_container_app` |
+| `Microsoft.App/jobs` | `azurerm_container_app_job` |
+| `Microsoft.App/managedEnvironments` | `azurerm_container_app_environment` |
 | `Microsoft.Cache/redis` | `azurerm_redis_cache` |
 | `Microsoft.Cache/redisEnterprise` | `azurerm_managed_redis` |
 | `Microsoft.Compute/disks` | `azurerm_managed_disk` |
-| `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
 | `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
+| `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
 | `Microsoft.ContainerRegistry/registries` | `azurerm_container_registry` |
 | `Microsoft.ContainerService/managedClusters/agentPools` | `azurerm_kubernetes_cluster_node_pool` |
 | `Microsoft.ContainerService/managedClusters` | `azurerm_kubernetes_cluster` |

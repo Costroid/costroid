@@ -485,7 +485,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 
 // lists are the properties whose value is a list of what a block states, and
 // not one object.
-var lists = []string{"agentPoolProfiles", "dataDisks", "ipConfigurations", "networkInterfaceConfigurations", "profiles"}
+var lists = []string{"agentPoolProfiles", "containers", "dataDisks", "ipConfigurations", "networkInterfaceConfigurations", "profiles", "workloadProfiles"}
 
 // writeBlock states the instances of a block. A value inside one that waits
 // for the apply is in the body when the configuration refers to it.

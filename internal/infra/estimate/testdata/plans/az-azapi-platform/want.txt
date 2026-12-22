@@ -1,4 +1,17 @@
-month 2026-12, 744 hours; before 0, after 3179.43072
+month 2026-12, 744 hours; before 0, after 3708.10434
+azapi_resource.api
+  after idle replicas cpu: 3642600 Seconds x 0.0000043 USD = 15.66318 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
+  after idle replicas memory: 7285200 GiB-Seconds x 0.0000037 USD = 26.95524 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
+  after cpu: 375000 Seconds x 0.000037 USD = 13.875 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
+  after memory: 750000 GiB-Seconds x 0.0000046 USD = 3.45 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 500000, from the usage file's azapi_resource.api
+  after requests: 3 1000000 Units x 0.53 USD = 1.59 USD, b110d175-46b6-5bbc-adde-cf3438ed87f0/DZH318Z0B0NC/0001/Standard Requests/Consumption/0 in westeurope, assumed_usage: requests is 3000000, from the usage file's azapi_resource.api
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azapi_resource.apps
+  after plan management: 744 Hours x 0.121 USD = 90.024 USD, 22a00751-ba5c-53e3-897a-9243f11a4508/DZH318Z0B0NC/002T/Dedicated Plan Management/Consumption/0 in westeurope, complete
+  after profile 2 vcpu: 2976 Hours x 0.0931 USD = 277.0656 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 2 memory: 11904 Hours x 0.0083 USD = 98.8032 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  left out profile 2 extra vcpu: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0931 per unit Hours
+  left out profile 2 extra memory: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0083 per unit Hours
 azapi_resource.automatic
   unsupported: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.
 azapi_resource.cluster
@@ -25,6 +38,10 @@ azapi_resource.inline
   left out other node pools: The first pool of the body is priced as the default one. The others are not priced yet. Make them as resources of Microsoft.ContainerService/managedClusters/agentPools to price them.
 azapi_resource.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.nightly
+  after cpu: 27000 Seconds x 0.000037 USD = 0.999 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 27000, from the usage file's azapi_resource.nightly
+  after memory: 54000 GiB-Seconds x 0.0000046 USD = 0.2484 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 27000, from the usage file's azapi_resource.nightly
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azapi_resource.sizes
   unsupported: The pool states several sizes of VMs, each with a count of its own, which are not read yet.
 azapi_resource.small_gateway
@@ -34,7 +51,11 @@ azapi_resource.small_gateway
 azapi_resource.spot
   after spot nodes: 2232 Hours x 0.03376 USD = 75.35232 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, assumed_usage: nodes is 3, from the usage file's azapi_resource.spot
   left out os disks of a chosen type: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
+azapi_resource.unsized
+  unsupported: body.properties.template.containers[0].resources.cpu is not stated, and the price depends on it
 azapi_resource.windows
   after nodes: 1488 Hours x 0.58672 USD = 873.03936 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
   after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
   left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
+azapi_resource.worker
+  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
