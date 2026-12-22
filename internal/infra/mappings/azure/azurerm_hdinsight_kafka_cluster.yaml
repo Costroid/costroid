@@ -152,7 +152,7 @@ not_priced:
     reason: The disks are also charged for their operations, by the 10,000. They are not priced.
   - name: management nodes
     when: 'attr("rest_proxy", []).size() > 0'
-    reason: The REST proxy runs on management nodes, and the plan does not state how many. They are not priced.
+    reason: The REST proxy runs on management nodes, which are charged as well. They are not priced.
 components:
   - name: head nodes
     service: HDInsight

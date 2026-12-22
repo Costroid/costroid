@@ -1,11 +1,11 @@
 month 2026-12, 744 hours; before 0, after 289.94576
 azurerm_function_app_flex_consumption.mail
-  priced elsewhere executions on demand: What the app runs on demand is charged by its use, which the usage file states on its azurerm_service_plan.
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, on its azurerm_service_plan.
 azurerm_function_app_flex_consumption.orders
   after always ready instances: 32140800 GB-Seconds x 0.0000047 USD = 151.06176 USD, 5f7e3ceb-b762-516d-9fdc-703c1cccc7f7/DZH318Z0DW2R/0097/Always Ready Baseline/Consumption/0 in westeurope, complete
   after always ready execution time: 900000 GB-Seconds x 0.0000187 USD = 16.83 USD, 03fbba7c-b45b-5f90-aaf1-1bc7a1c15381/DZH318Z0DW2R/0097/Always Ready Execution Time/Consumption/0 in westeurope, assumed_usage: always_ready_gb_seconds is 900000, from the usage file's azurerm_function_app_flex_consumption.orders
   after always ready executions: 800000 10 Units x 0.0000048 USD = 3.84 USD, a0b6c046-1589-5e4b-a148-1a395d3deb03/DZH318Z0DW2R/0097/Always Ready Total Executions/Consumption/0 in westeurope, assumed_usage: always_ready_executions is 8000000, from the usage file's azurerm_function_app_flex_consumption.orders
-  priced elsewhere executions on demand: What the app runs on demand is charged by its use, which the usage file states on its azurerm_service_plan.
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, on its azurerm_service_plan.
 azurerm_linux_web_app.site
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan
 azurerm_resource_group.main

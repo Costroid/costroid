@@ -206,13 +206,14 @@ resource "azapi_resource" "template_later" {
 
 # A type with no translation yet.
 resource "azapi_resource" "unread" {
-  type      = "Microsoft.Search/searchServices@2023-11-01"
+  type      = "Microsoft.Purview/accounts@2021-12-01"
   name      = "unread"
   parent_id = azapi_resource.main.id
   location  = azapi_resource.main.location
   body = {
     sku = {
-      name = "basic"
+      name     = "Standard"
+      capacity = 1
     }
   }
 }

@@ -1,0 +1,57 @@
+month 2026-12, 744 hours; before 0, after 9929.59588
+azapi_resource.basic_hub
+  note on basic hub: Microsoft charges nothing for a hub of a Basic virtual WAN.
+azapi_resource.basic_wan
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md Microsoft.Network/virtualHubs
+azapi_resource.branch
+  after branch connection: 744 Hours x 0.067 USD = 49.848 USD, 7e3db99e-39cc-4014-b742-16c39c0e5a3c/DZH318Z0BZ5L/0047/VPN S2S Connection Unit/Consumption/0 in westeurope, complete
+azapi_resource.circuit
+  after circuit: 1 Months x 61 USD = 61 USD, 16336d11-4cef-4d26-a3f5-43b7ffa896d8/DZH318Z0BP53/01NS/Standard Metered Data 50 Mbps Circuit/Consumption/0 in Zone 1, complete
+  left out data out: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0317 per unit GB
+  note on provider: The connectivity provider charges for its own service. That is no part of the Azure bill.
+azapi_resource.express
+  after scale units: 744 Hours x 0.533 USD = 396.552 USD, 976b8d24-b49f-4df2-be8e-9c81d7fdb264/DZH318Z0BZ5L/007Q/ExpressRoute Scale Unit/Consumption/0 in westeurope, complete
+  left out circuit connections of the body: Each circuit connected to the gateway is charged by the hour. Make them as resources of Microsoft.Network/expressRouteGateways/expressRouteConnections to price them.
+azapi_resource.flows
+  no fixed monthly charge
+  left out logs: collected_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.5719 per unit GB
+  left out traffic analytics: analytics_gb is not set in the usage file, so the quantity is not known; the price is USD 2.6237 per unit GB
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azapi_resource.hub
+  after hub: 744 Hours x 0.613 USD = 456.072 USD, 3ddf58dc-8fb3-5ae2-8f71-6c97a9d1987b/DZH318Z0BZ5L/00NH/Standard Hub with Firewall policies for Third party security provider(s) Unit/Consumption/0 in westeurope, complete
+  after routing units: 744 Hours x 0.137 USD = 101.928 USD, 4130b07a-39e2-5b19-83af-5c97e9a8d1d0/DZH318Z0BZ5L/00VJ/Routing Infrastructure Unit/Consumption/0 in westeurope, defaulted_attribute: routing_units defaulted to 3: the fewest the hub keeps
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.031 per unit GB
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.partner
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md Microsoft.Network/virtualHubs
+azapi_resource.port
+  after port pair: 1 Months x 7310 USD = 7310 USD, f3c57c8d-8b81-4aab-8ea2-59d86f3e81a6/DZH318Z0BZHP/006L/Port 10 Gbps Port/Consumption/0 in Zone 1, assumed_usage: zone is 1, from the usage file's Microsoft.Network/expressRoutePorts
+  note on metro: A pair of ports across two places, ExpressRoute Metro Direct, has another price. The estimate takes a pair in one place unless the name of the place holds Metro.
+azapi_resource.prefix
+  after addresses: 2976 Hours x 0.00713 USD = 21.21888 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
+azapi_resource.reach
+  after tests: 1 Units x 0.337 USD = 0.337 USD, 107a126b-d7f4-42f3-8101-23aeace56c6c/DZH318Z0BNXK/000J/Standard Connection Monitor Test/Consumption/10 in westeurope, complete
+  note on free tests: Azure takes the first 10 tests of a month off the bill of a subscription. The estimate states the price without it.
+azapi_resource.route_server
+  after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete
+  note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The estimate prices a server without them.
+  left out routing units of the body: A route server is charged for the routing infrastructure units its body adds. They are not priced yet.
+azapi_resource.servers
+  after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete
+  note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The estimate prices a server without them.
+azapi_resource.spoke
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.to_spoke
+  no fixed monthly charge
+  left out received data: received_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0131 per unit GB
+  left out sent data: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+azapi_resource.vpn
+  after scale units: 1488 Hours x 0.447 USD = 665.136 USD, a7f1b555-20bf-4e26-8e8e-b846a35a9a8d/DZH318Z0BZ5L/003B/VPN S2S Scale Unit/Consumption/0 in westeurope, complete
+  priced elsewhere connections: Each branch connected to the gateway is charged by the hour. The estimate prices it on its Microsoft.Network/vpnGateways/vpnConnections.
+  left out branch connections of the body: Each branch connected to the gateway is charged by the hour. Make them as resources of Microsoft.Network/vpnGateways/vpnConnections to price them.
+azapi_resource.wan
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md Microsoft.Network/virtualHubs
+azapi_resource.watcher
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/network-watcher-overview.md

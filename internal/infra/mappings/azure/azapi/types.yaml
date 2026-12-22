@@ -145,31 +145,305 @@ sources:
     retrieved: 2026-12-22
     for: what an item protects, by its type
     quote: "IaaS VM workload-specific backup item representing the Azure Resource Manager VM. [...] Azure File Share workload-specific backup item."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/analysisservices/resource-manager/Microsoft.AnalysisServices/AnalysisServices/stable/2017-08-01/analysisservices.json
+    retrieved: 2026-12-22
+    for: the size of an Analysis Services server, and how many replicas answer its queries
+    quote: "Name of the SKU level. [...] The number of instances in the read only query pool."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/apimanagement/resource-manager/Microsoft.ApiManagement/ApiManagement/stable/2024-05-01/apimdeployment.json
+    retrieved: 2026-12-22
+    for: the units of an API Management service, and of each further location
+    quote: "Capacity of the SKU (number of deployed units of the SKU). For Consumption SKU capacity must be specified as 0. [...] Additional datacenter locations of the API Management service."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/apimanagement/resource-manager/Microsoft.ApiManagement/ApiManagement/stable/2024-05-01/apigateway.json
+    retrieved: 2026-12-22
+    for: the units of a gateway of a workspace
+    quote: "Capacity of the SKU (number of deployed units of the SKU)"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/appconfiguration/resource-manager/Microsoft.AppConfiguration/AppConfiguration/stable/2024-06-01/appconfiguration.json
+    retrieved: 2026-12-22
+    for: the tier of a configuration store
+    quote: "The SKU name of the configuration store."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/applicationinsights/resource-manager/Microsoft.Insights/ApplicationInsights/stable/2022-06-15/webTests_API.json
+    retrieved: 2026-12-22
+    for: how often a web test runs, from where, and whether it is on
+    quote: "Interval in seconds between test runs for this WebTest. Default value is 300. [...] The kind of web test this is, valid choices are ping, multistep and standard. [...] Is the test actively being monitored."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/automation/resource-manager/Microsoft.Automation/Automation/stable/2024-10-23/openapi.json
+    retrieved: 2026-12-22
+    for: the plan of an Automation account
+    quote: "Gets or sets the SKU name of the account."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/azure-kusto/resource-manager/Microsoft.Kusto/Kusto/stable/2025-02-14/kusto.json
+    retrieved: 2026-12-22
+    for: the instances of a Data Explorer cluster, and the least an autoscale keeps
+    quote: "The number of instances of the cluster. [...] Minimum allowed instances count."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/batch/resource-manager/Microsoft.Batch/Batch/stable/2026-10-01/openapi.json
+    retrieved: 2026-12-22
+    for: the nodes of a Batch pool, their size, licence and operating system
+    quote: "This property and autoScale are mutually exclusive and one of the properties must be specified. [...] A formula for the desired number of compute nodes in the pool."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/botservice/resource-manager/Microsoft.BotService/BotService/stable/2022-09-15/botservice.json
+    retrieved: 2026-12-22
+    for: the kind and the tier of a bot
+    quote: "Required. Gets or sets the Kind of the resource. [...] The sku name"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/compute/resource-manager/Microsoft.Compute/Compute/stable/2026-03-03/GalleryRP.json
+    retrieved: 2026-12-22
+    for: the regions, copies and storage of an image version
+    quote: "The target regions where the Image Version is going to be replicated to. This property is updatable. [...] The number of replicas of the Image Version to be created per region. This property is updatable."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/containerinstance/resource-manager/Microsoft.ContainerInstance/ContainerInstance/stable/2026-07-01/containerInstance.json
+    retrieved: 2026-12-22
+    for: the CPU and memory of each container of a group, its SKU, priority and system
+    quote: "The CPU request of this container instance. [...] The memory request in GB of this container instance. [...] The SKU for a container group."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/dashboard/resource-manager/Microsoft.Dashboard/Dashboard/stable/2025-08-01/grafana.json
+    retrieved: 2026-12-22
+    for: the size and the zone redundancy of a Grafana workspace
+    quote: "Specifies the capacity tier of the Grafana instance. [...] The zone redundancy setting of the Grafana instance."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/datafactory/resource-manager/Microsoft.DataFactory/DataFactory/stable/2018-06-01/openapi.json
+    retrieved: 2026-12-22
+    for: the type, nodes and licence of an integration runtime
+    quote: "Type of integration runtime. [...] The required number of nodes for managed integration runtime. [...] License type for bringing your own license scenario."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/dataprotection/resource-manager/Microsoft.DataProtection/DataProtection/stable/2026-07-01/dataprotection.json
+    retrieved: 2026-12-22
+    for: what a backup instance protects, and the redundancy of its vault
+    quote: "DatasourceType of the resource. [...] CrossRegionRestore state"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/domainservices/resource-manager/Microsoft.AAD/DomainServices/stable/2022-12-01/domainservices.json
+    retrieved: 2026-12-22
+    for: the SKU and the replica sets of a managed domain
+    quote: "Sku Type [...] List of ReplicaSets"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/elasticsan/resource-manager/Microsoft.ElasticSan/ElasticSan/stable/2025-09-01/elasticsan.json
+    retrieved: 2026-12-22
+    for: the base and the extended size of an Elastic SAN
+    quote: "Base size of the Elastic San appliance in TiB. [...] Extended size of the Elastic San appliance in TiB."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/eventgrid/resource-manager/Microsoft.EventGrid/EventGrid/stable/2025-02-15/EventGrid.json
+    retrieved: 2026-12-22
+    for: the throughput units of an Event Grid namespace, and whether it takes MQTT clients
+    quote: "Specifies the number of Throughput Units that defines the capacity for the namespace. The property default value is 1 which signifies 1 Throughput Unit = 1MB/s ingress and 2MB/s egress per namespace. [...] Indicate if Topic Spaces Configuration is enabled for the namespace. Default is Disabled."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/eventhub/resource-manager/Microsoft.EventHub/Eventhub/stable/2026-01-01/openapi.json
+    retrieved: 2026-12-22
+    for: the units of an Event Hubs namespace and of a dedicated cluster
+    quote: "The quantity of Event Hubs Cluster Capacity Units contained in this cluster. [...] Value that indicates whether AutoInflate is enabled for eventhub namespace."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/fabric/resource-manager/Microsoft.Fabric/Fabric/stable/2023-11-01/fabric.json
+    retrieved: 2026-12-22
+    for: the size of a Fabric capacity
+    quote: "The name of the SKU level."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/hdinsight/resource-manager/Microsoft.HDInsight/HDInsight/stable/2021-06-01/cluster.json
+    retrieved: 2026-12-22
+    for: the kind of an HDInsight cluster, and the nodes of each of its roles
+    quote: "The type of cluster. [...] The list of roles in the cluster. [...] The instance count of the cluster."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/iotcentral/resource-manager/Microsoft.IoTCentral/IoTCentral/stable/2021-06-01/iotcentral.json
+    retrieved: 2026-12-22
+    for: the plan of an IoT Central application
+    quote: "The name of the SKU."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/iothub/resource-manager/Microsoft.Devices/IoTHub/stable/2026-11-01/iothub.json
+    retrieved: 2026-12-22
+    for: the units of an IoT hub
+    quote: "The number of provisioned IoT Hub units."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/keyvault/resource-manager/Microsoft.KeyVault/KeyVault/stable/2026-05-15/openapi.json
+    retrieved: 2026-12-22
+    for: the type and the size of a key
+    quote: "The type of the key. For valid values, see JsonWebKeyType. [...] The key size in bits. For example: 2048, 3072, or 4096 for RSA. Default for RSA and RSA-HSM keys is 2048. Exception made for bring your own key (BYOK), key exchange keys default to 4096."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/logic/resource-manager/Microsoft.Logic/Logic/stable/2019-05-01/logic.json
+    retrieved: 2026-12-22
+    for: the tier of an integration account
+    quote: "The sku name."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/monitor/resource-manager/Microsoft.Insights/Insights/stable/2026-03-01/scheduledQueryRule_API.json
+    retrieved: 2026-12-22
+    for: the kind of a rule that queries logs, how often it runs and what it splits by
+    quote: "Indicates the type of scheduled query rule. The default is LogAlert. [...] How often the scheduled query rule is evaluated represented in ISO 8601 duration format. Relevant and required only for rules of the kind LogAlert."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-05-01/expressRoute.json
+    retrieved: 2026-12-22
+    for: the bandwidth, tier and billing of a circuit and of a port
+    quote: "The bandwidth of the circuit when the circuit is provisioned on an ExpressRoutePort resource. [...] The billing type of the ExpressRoutePort resource."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-05-01/networkWatcher.json
+    retrieved: 2026-12-22
+    for: the tests of a connection monitor, and the traffic analytics of a flow log
+    quote: "Value indicating whether test group is disabled. [...] The interval in minutes which would decide how frequently TA service should do flow analytics."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-05-01/virtualWan.json
+    retrieved: 2026-12-22
+    for: the hub, gateways and connections of a virtual WAN
+    quote: "The VirtualWAN to which the VirtualHub belongs. [...] The minimum number of scale units for VirtualHub Router. [...] The scale unit for this vpn gateway."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/notificationhubs/resource-manager/Microsoft.NotificationHubs/NotificationHubs/stable/2023-09-01/notificationhubs.json
+    retrieved: 2026-12-22
+    for: the tier of a Notification Hubs namespace
+    quote: "Namespace SKU name."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/powerbidedicated/resource-manager/Microsoft.PowerBIdedicated/PowerBIDedicated/stable/2021-01-01/openapi.json
+    retrieved: 2026-12-22
+    for: the size of a Power BI Embedded capacity
+    quote: "Name of the SKU level."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/recoveryservicessiterecovery/resource-manager/Microsoft.RecoveryServices/SiteRecovery/stable/2026-11-01/service.json
+    retrieved: 2026-12-22
+    for: which way of replication a protected machine has
+    quote: "The class type."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/search/resource-manager/Microsoft.Search/Search/stable/2026-11-01/search.json
+    retrieved: 2026-12-22
+    for: the replicas and the partitions of a search service
+    quote: "The number of replicas in the dedicated search service. If specified, it must be a value between 1 and 12 inclusive for standard SKUs or between 1 and 3 inclusive for basic SKU. [...] The number of partitions in the dedicated search service; if specified, it can be 1, 2, 3, 4, 6, or 12. Values greater than 1 are only valid for standard SKUs."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/servicebus/resource-manager/Microsoft.ServiceBus/ServiceBus/stable/2026-01-01/servicebus.json
+    retrieved: 2026-12-22
+    for: the messaging units of a premium namespace
+    quote: "Messaging units for your service bus premium namespace. Valid capacities are {1, 2, 4, 8, 16} multiples of your properties.premiumMessagingPartitions setting."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/signalr/resource-manager/Microsoft.SignalRService/SignalRService/stable/2024-03-01/signalr.json
+    retrieved: 2026-12-22
+    for: the units a SignalR service has when its body states none
+    quote: "Optional, integer. The unit count of the resource. 1 for Free_F1/Standard_S1/Premium_P1, 100 for Premium_P2 by default."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/webpubsub/resource-manager/Microsoft.SignalRService/SignalRService/stable/2024-03-01/webpubsub.json
+    retrieved: 2026-12-22
+    for: the units a Web PubSub service has when its body states none
+    quote: "Optional, integer. The unit count of the resource. 1 for Free_F1/Standard_S1/Premium_P1, 100 for Premium_P2 by default."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/storage/resource-manager/Microsoft.Storage/Storage/stable/2026-09-01/openapi.json
+    retrieved: 2026-12-22
+    for: the size and the access tier of a share
+    quote: "Access tier for specific share. GpV2 account can choose between TransactionOptimized (default), Hot, and Cool. FileStorage account can choose Premium. [...] The provisioned size of the share, in gibibytes. Must be greater than 0, and less than or equal to 5TB (5120). For Large File Shares, the maximum size is 102400."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/storagecache/resource-manager/Microsoft.StorageCache/StorageCache/stable/2026-08-01/openapi.json
+    retrieved: 2026-12-22
+    for: the size of a Managed Lustre file system
+    quote: "The size of the AML file system, in TiB. This might be rounded up."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/streamanalytics/resource-manager/Microsoft.StreamAnalytics/StreamAnalytics/stable/2020-03-01/clusters.json
+    retrieved: 2026-12-22
+    for: the units of a Stream Analytics cluster
+    quote: "Denotes the number of streaming units the cluster can support. Valid values for this property are multiples of 36 with a minimum value of 36 and maximum value of 216."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/streamanalytics/resource-manager/Microsoft.StreamAnalytics/StreamAnalytics/stable/2020-03-01/streamingjobs.json
+    retrieved: 2026-12-22
+    for: the type of a Stream Analytics job, and the cluster it runs on
+    quote: "Describes the type of the job. Valid modes are `Cloud` and 'Edge'. [...] The resource id of cluster."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/synapse/resource-manager/Microsoft.Synapse/Synapse/stable/2021-06-01/bigDataPool.json
+    retrieved: 2026-12-22
+    for: the size of the nodes of a Spark pool
+    quote: "The level of compute power that each node in the Big Data pool has. [...] The kind of nodes that the Big Data pool provides."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/synapse/resource-manager/Microsoft.Synapse/Synapse/stable/2021-06-01/workspace.json
+    retrieved: 2026-12-22
+    for: what says that a Synapse workspace has a managed virtual network
+    quote: "Setting this to 'default' will ensure that all compute for this workspace is in a virtual network managed on behalf of the user."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/web/resource-manager/Microsoft.Web/AppService/stable/2026-09-01/openapi.json
+    retrieved: 2026-12-22
+    for: the kinds of an app, the instances a Flex Consumption app keeps ready and where an app runs
+    quote: "'Always Ready' configuration for the function app. [...] Azure Resource Manager ID of the customer's selected Managed Environment on which to host this app."
 types:
+  Microsoft.AAD/domainServices:
+    as: azurerm_active_directory_domain_service
+    settings:
+      domain_configuration_type: {from: properties.domainConfigurationType, words: [FullySynced, ResourceTrusting]}
+      sku: {from: properties.sku, words: [Enterprise, Premium, Standard], needs: true}
+    unread:
+      - name: further replica sets
+        from: properties.replicaSets
+        after: 1
+        reason: Each replica set past the first is charged as the first is. They are not priced yet.
+  Microsoft.AlertsManagement/actionRules:
+    as: azurerm_monitor_alert_processing_rule_action_group
   Microsoft.AlertsManagement/prometheusRuleGroups:
     as: azurerm_monitor_alert_prometheus_rule_group
+  Microsoft.AnalysisServices/servers:
+    as: azurerm_analysis_services_server
+    settings:
+      sku: {from: sku.name, needs: true}
+    unread:
+      - name: query replicas
+        when: {sku.capacity: ["2", "3", "4", "5", "6", "7", "8"]}
+        reason: Azure charges each replica that answers queries as it charges the server. They are not priced yet.
+  Microsoft.ApiManagement/gateways:
+    kinds:
+      - {as: azurerm_api_management_standalone_gateway, when: {sku.name: [WorkspaceGatewayPremium]}}
+      - when: {sku.name: stated}
+        reason: it is a gateway of a SKU other than WorkspaceGatewayPremium, whose price is not read yet
+    settings:
+      sku[0].capacity: {from: sku.capacity}
+  Microsoft.ApiManagement/service:
+    as: azurerm_api_management
+    settings:
+      additional_location: {from: properties.additionalLocations, items: {capacity: {from: sku.capacity}, location: {from: location}}}
+      sku_name: {from: sku.name, words: [Basic, BasicV2, Consumption, Developer, Premium, PremiumV2, Standard, StandardV2], suffix: {from: sku.capacity}, needs: true}
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
+  Microsoft.ApiManagement/service/apis/diagnostics:
+    as: azurerm_api_management_api_diagnostic
   Microsoft.ApiManagement/service/apis/operations:
     as: azurerm_api_management_api_operation
   Microsoft.ApiManagement/service/apis/operations/policies:
     as: azurerm_api_management_api_operation_policy
+  Microsoft.ApiManagement/service/apis/operations/tags:
+    as: azurerm_api_management_api_operation_tag
   Microsoft.ApiManagement/service/apis/policies:
     as: azurerm_api_management_api_policy
+  Microsoft.ApiManagement/service/apis/releases:
+    as: azurerm_api_management_api_release
+  Microsoft.ApiManagement/service/apis/schemas:
+    as: azurerm_api_management_api_schema
+  Microsoft.ApiManagement/service/apis/tagDescriptions:
+    as: azurerm_api_management_api_tag_description
+  Microsoft.ApiManagement/service/apis/tags:
+    as: azurerm_api_management_api_tag
   Microsoft.ApiManagement/service/apiVersionSets:
     as: azurerm_api_management_api_version_set
+  Microsoft.ApiManagement/service/authorizationServers:
+    as: azurerm_api_management_authorization_server
   Microsoft.ApiManagement/service/backends:
     as: azurerm_api_management_backend
+  Microsoft.ApiManagement/service/caches:
+    as: azurerm_api_management_redis_cache
+  Microsoft.ApiManagement/service/certificates:
+    as: azurerm_api_management_certificate
+  Microsoft.ApiManagement/service/diagnostics:
+    as: azurerm_api_management_diagnostic
+  Microsoft.ApiManagement/service/gateways:
+    as: azurerm_api_management_gateway
+    settings:
+      api_management_id: {parent: true}
+  Microsoft.ApiManagement/service/gateways/apis:
+    as: azurerm_api_management_gateway_api
+  Microsoft.ApiManagement/service/gateways/certificateAuthorities:
+    as: azurerm_api_management_gateway_certificate_authority
+  Microsoft.ApiManagement/service/gateways/hostnameConfigurations:
+    as: azurerm_api_management_gateway_host_name_configuration
+  Microsoft.ApiManagement/service/groups:
+    as: azurerm_api_management_group
+  Microsoft.ApiManagement/service/groups/users:
+    as: azurerm_api_management_group_user
+  Microsoft.ApiManagement/service/identityProviders:
+    as: azurerm_api_management_identity_provider_aad
   Microsoft.ApiManagement/service/loggers:
     as: azurerm_api_management_logger
   Microsoft.ApiManagement/service/namedValues:
     as: azurerm_api_management_named_value
+  Microsoft.ApiManagement/service/notifications/recipientEmails:
+    as: azurerm_api_management_notification_recipient_email
+  Microsoft.ApiManagement/service/notifications/recipientUsers:
+    as: azurerm_api_management_notification_recipient_user
+  Microsoft.ApiManagement/service/openidConnectProviders:
+    as: azurerm_api_management_openid_connect_provider
   Microsoft.ApiManagement/service/policies:
     as: azurerm_api_management_policy
+  Microsoft.ApiManagement/service/policyFragments:
+    as: azurerm_api_management_policy_fragment
   Microsoft.ApiManagement/service/products:
     as: azurerm_api_management_product
+  Microsoft.ApiManagement/service/products/apis:
+    as: azurerm_api_management_product_api
+  Microsoft.ApiManagement/service/products/groups:
+    as: azurerm_api_management_product_group
+  Microsoft.ApiManagement/service/products/policies:
+    as: azurerm_api_management_product_policy
+  Microsoft.ApiManagement/service/products/tags:
+    as: azurerm_api_management_product_tag
+  Microsoft.ApiManagement/service/schemas:
+    as: azurerm_api_management_global_schema
   Microsoft.ApiManagement/service/subscriptions:
     as: azurerm_api_management_subscription
+  Microsoft.ApiManagement/service/tags:
+    as: azurerm_api_management_tag
+  Microsoft.ApiManagement/service/templates:
+    as: azurerm_api_management_email_template
+  Microsoft.ApiManagement/service/users:
+    as: azurerm_api_management_user
+  Microsoft.ApiManagement/service/workspaces:
+    as: azurerm_api_management_workspace
+    settings:
+      api_management_id: {parent: true}
+  Microsoft.ApiManagement/service/workspaces/apiVersionSets:
+    as: azurerm_api_management_workspace_api_version_set
+  Microsoft.ApiManagement/service/workspaces/certificates:
+    as: azurerm_api_management_workspace_certificate
+  Microsoft.ApiManagement/service/workspaces/namedValues:
+    as: azurerm_api_management_workspace_named_value
+  Microsoft.ApiManagement/service/workspaces/policies:
+    as: azurerm_api_management_workspace_policy
+  Microsoft.ApiManagement/service/workspaces/policyFragments:
+    as: azurerm_api_management_workspace_policy_fragment
   Microsoft.App/containerApps:
     as: azurerm_container_app
     settings:
@@ -215,6 +489,14 @@ types:
     as: azurerm_container_app_environment_managed_certificate
   Microsoft.App/managedEnvironments/storages:
     as: azurerm_container_app_environment_storage
+  Microsoft.AppConfiguration/configurationStores:
+    as: azurerm_app_configuration
+    settings:
+      sku: {from: sku.name, words: [developer, free, premium, standard], needs: true}
+    ignores:
+      replica: a replica is a resource of its own in Azure's API
+  Microsoft.AppConfiguration/configurationStores/keyValues:
+    as: azurerm_app_configuration_key
   Microsoft.Authorization/locks:
     as: azurerm_management_lock
   Microsoft.Authorization/policyAssignments:
@@ -229,6 +511,72 @@ types:
     as: azurerm_role_assignment
   Microsoft.Authorization/roleDefinitions:
     as: azurerm_role_definition
+  Microsoft.Automation/automationAccounts:
+    as: azurerm_automation_account
+    settings:
+      sku_name: {from: properties.sku.name, words: [Basic, Free]}
+  Microsoft.Automation/automationAccounts/certificates:
+    as: azurerm_automation_certificate
+  Microsoft.Automation/automationAccounts/connections:
+    as: azurerm_automation_connection
+  Microsoft.Automation/automationAccounts/connectionTypes:
+    as: azurerm_automation_connection_type
+  Microsoft.Automation/automationAccounts/credentials:
+    as: azurerm_automation_credential
+  Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups:
+    as: azurerm_automation_hybrid_runbook_worker_group
+  Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups/hybridRunbookWorkers:
+    as: azurerm_automation_hybrid_runbook_worker
+  Microsoft.Automation/automationAccounts/jobSchedules:
+    as: azurerm_automation_job_schedule
+  Microsoft.Automation/automationAccounts/modules:
+    as: azurerm_automation_module
+  Microsoft.Automation/automationAccounts/powerShell72Modules:
+    as: azurerm_automation_powershell72_module
+  Microsoft.Automation/automationAccounts/python3Packages:
+    as: azurerm_automation_python3_package
+  Microsoft.Automation/automationAccounts/runbooks:
+    as: azurerm_automation_runbook
+  Microsoft.Automation/automationAccounts/runtimeEnvironments:
+    as: azurerm_automation_runtime_environment
+  Microsoft.Automation/automationAccounts/runtimeEnvironments/packages:
+    as: azurerm_automation_runtime_environment_package
+  Microsoft.Automation/automationAccounts/schedules:
+    as: azurerm_automation_schedule
+  Microsoft.Automation/automationAccounts/sourceControls:
+    as: azurerm_automation_source_control
+  Microsoft.Automation/automationAccounts/variables:
+    as: azurerm_automation_variable_string
+  Microsoft.Automation/automationAccounts/watchers:
+    as: azurerm_automation_watcher
+  Microsoft.Automation/automationAccounts/webhooks:
+    as: azurerm_automation_webhook
+  Microsoft.Batch/batchAccounts:
+    as: azurerm_batch_account
+  Microsoft.Batch/batchAccounts/applications:
+    as: azurerm_batch_application
+  Microsoft.Batch/batchAccounts/pools:
+    as: azurerm_batch_pool
+    settings:
+      account_name: {parent: true}
+      auto_scale: {from: properties.scaleSettings.autoScale, items: {formula: {from: formula}}}
+      fixed_scale:
+        from: properties.scaleSettings.fixedScale
+        items:
+          target_dedicated_nodes: {from: targetDedicatedNodes, default: 0}
+          target_low_priority_nodes: {from: targetLowPriorityNodes, default: 0}
+      license_type: {from: properties.deploymentConfiguration.virtualMachineConfiguration.licenseType, words: [Windows_Client, Windows_Server]}
+      node_agent_sku_id: {from: properties.deploymentConfiguration.virtualMachineConfiguration.nodeAgentSkuId, needs: true}
+      vm_size: {from: properties.vmSize, needs: true}
+  Microsoft.BotService/botServices:
+    kinds:
+      - {as: azurerm_bot_service_azure_bot, when: {kind: [azurebot]}}
+      - {as: azurerm_bot_channels_registration, when: {kind: [bot]}}
+      - {as: azurerm_bot_web_app, when: {kind: [designer, function, sdk]}}
+    settings:
+      sku: {from: sku.name, words: [F0, S1], needs: true}
+  Microsoft.BotService/botServices/channels:
+    as: azurerm_bot_channel_directline
   Microsoft.Cache/redis:
     as: azurerm_redis_cache
     settings:
@@ -301,6 +649,14 @@ types:
     as: azurerm_cognitive_account_rai_blocklist
   Microsoft.CognitiveServices/accounts/raiPolicies:
     as: azurerm_cognitive_account_rai_policy
+  Microsoft.Communication/communicationServices:
+    as: azurerm_communication_service
+  Microsoft.Communication/emailServices:
+    as: azurerm_email_communication_service
+  Microsoft.Communication/emailServices/domains:
+    as: azurerm_email_communication_service_domain
+  Microsoft.Communication/emailServices/domains/senderUsernames:
+    as: azurerm_email_communication_service_domain_sender_username
   Microsoft.Compute/availabilitySets:
     as: azurerm_availability_set
   Microsoft.Compute/diskEncryptionSets:
@@ -317,8 +673,24 @@ types:
       tier: {from: properties.tier}
   Microsoft.Compute/galleries:
     as: azurerm_shared_image_gallery
+  Microsoft.Compute/galleries/applications:
+    as: azurerm_gallery_application
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
+  Microsoft.Compute/galleries/images/versions:
+    as: azurerm_shared_image_version
+    settings:
+      replication_mode: {from: properties.publishingProfile.replicationMode, words: [Full, Shallow]}
+      target_region:
+        from: properties.publishingProfile.targetRegions
+        items:
+          name: {from: name}
+          regional_replica_count: {from: regionalReplicaCount}
+          storage_account_type: {from: storageAccountType, words: [Premium_LRS, Standard_LRS, Standard_ZRS]}
+    unread:
+      - name: replicas
+        when: {properties.publishingProfile.targetRegions: not stated}
+        reason: The body lists no targetRegions, so it does not say how many copies Azure keeps. They are not priced.
   Microsoft.Compute/hostGroups:
     as: azurerm_dedicated_host_group
   Microsoft.Compute/hostGroups/hosts:
@@ -326,6 +698,15 @@ types:
     settings:
       license_type: {from: properties.licenseType}
       sku_name: {from: sku.name}
+  Microsoft.Compute/images:
+    as: azurerm_image
+    settings:
+      zone_resilient: {from: properties.storageProfile.zoneResilient}
+  Microsoft.Compute/snapshots:
+    as: azurerm_snapshot
+    unread:
+      - when: {sku.name: [Premium_LRS, Standard_ZRS]}
+        reason: The snapshot is kept on another storage than Standard_LRS, whose price is not read yet.
   Microsoft.Compute/virtualMachineScaleSets:
     else: the body does not tell whether it runs Linux or Windows
     kinds:
@@ -428,6 +809,25 @@ types:
     as: azurerm_virtual_machine_extension
   Microsoft.Compute/virtualMachines/runCommands:
     as: azurerm_virtual_machine_run_command
+  Microsoft.Compute/virtualMachineScaleSets/extensions:
+    as: azurerm_virtual_machine_scale_set_extension
+  Microsoft.Consumption/budgets:
+    as: azurerm_consumption_budget_resource_group
+  Microsoft.ContainerInstance/containerGroups:
+    as: azurerm_container_group
+    settings:
+      container:
+        from: properties.containers
+        items:
+          cpu: {from: properties.resources.requests.cpu, needs: true}
+          memory: {from: properties.resources.requests.memoryInGB, needs: true}
+      os_type: {from: properties.osType, words: [Linux, Windows]}
+      priority: {from: properties.priority, words: [Regular, Spot]}
+      restart_policy: {from: properties.restartPolicy, words: [Always, Never, OnFailure]}
+      sku: {from: properties.sku, words: [Confidential, Dedicated, Standard]}
+    unread:
+      - when: {properties.containers: not stated}
+        reason: The body lists no container, and the price depends on their CPU and memory.
   Microsoft.ContainerRegistry/registries:
     as: azurerm_container_registry
     settings:
@@ -436,6 +836,10 @@ types:
       georeplications: a replication is a resource of its own in Azure's API
   Microsoft.ContainerRegistry/registries/cacheRules:
     as: azurerm_container_registry_cache_rule
+  Microsoft.ContainerRegistry/registries/connectedRegistries:
+    as: azurerm_container_connected_registry
+    settings:
+      container_registry_id: {parent: true}
   Microsoft.ContainerRegistry/registries/credentialSets:
     as: azurerm_container_registry_credential_set
   Microsoft.ContainerRegistry/registries/scopeMaps:
@@ -512,6 +916,20 @@ types:
       - name: os disks of a chosen type
         when: {properties.osDiskType: not stated}
         reason: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
+  Microsoft.CostManagement/exports:
+    as: azurerm_resource_group_cost_management_export
+  Microsoft.CostManagement/scheduledActions:
+    as: azurerm_cost_management_scheduled_action
+  Microsoft.CostManagement/views:
+    as: azurerm_resource_group_cost_management_view
+  Microsoft.Dashboard/grafana:
+    as: azurerm_dashboard_grafana
+    settings:
+      sku_size: {from: sku.size, words: [X1, X2], default: X1}
+      zone_redundancy_enabled: {from: properties.zoneRedundancy, on: Enabled, default: false}
+    unread:
+      - when: {sku.name: [Essential]}
+        reason: It is a workspace of the Essential tier, whose price is not read yet.
   Microsoft.Databricks/accessConnectors:
     as: azurerm_databricks_access_connector
   Microsoft.Databricks/workspaces:
@@ -524,6 +942,59 @@ types:
           compliance_security_profile_enabled: {from: complianceSecurityProfile.value, on: Enabled}
           enhanced_security_monitoring_enabled: {from: enhancedSecurityMonitoring.value, on: Enabled}
       sku: {from: sku.name, words: [premium, standard, trial]}
+  Microsoft.DataFactory/factories:
+    as: azurerm_data_factory
+  Microsoft.DataFactory/factories/credentials:
+    as: azurerm_data_factory_credential_user_managed_identity
+  Microsoft.DataFactory/factories/dataflows:
+    as: azurerm_data_factory_data_flow
+  Microsoft.DataFactory/factories/datasets:
+    as: azurerm_data_factory_custom_dataset
+  Microsoft.DataFactory/factories/integrationRuntimes:
+    kinds:
+      - {as: azurerm_data_factory_integration_runtime_self_hosted, when: {properties.type: [SelfHosted]}}
+      - {as: azurerm_data_factory_integration_runtime_azure_ssis, when: {properties.type: [Managed], properties.typeProperties.ssisProperties: stated}}
+      - {as: azurerm_data_factory_integration_runtime_azure, when: {properties.type: [Managed]}}
+    else: the body does not tell whether Azure runs it or it is self-hosted
+    settings:
+      catalog_info: {from: properties.typeProperties.ssisProperties.catalogInfo, items: {}}
+      compute_type: {from: properties.typeProperties.computeProperties.dataFlowProperties.computeType, words: [ComputeOptimized, General, MemoryOptimized], default: General}
+      data_factory_id: {parent: true}
+      edition: {from: properties.typeProperties.ssisProperties.edition, words: [Enterprise, Standard], default: Standard}
+      license_type: {from: properties.typeProperties.ssisProperties.licenseType, words: [BasePrice, LicenseIncluded], default: LicenseIncluded}
+      location: {from: properties.typeProperties.computeProperties.location, default: AutoResolve}
+      node_size: {from: properties.typeProperties.computeProperties.nodeSize}
+      number_of_nodes: {from: properties.typeProperties.computeProperties.numberOfNodes}
+      virtual_network_enabled: {from: properties.managedVirtualNetwork.type, on: ManagedVirtualNetworkReference}
+  Microsoft.DataFactory/factories/linkedservices:
+    as: azurerm_data_factory_linked_custom_service
+  Microsoft.DataFactory/factories/pipelines:
+    as: azurerm_data_factory_pipeline
+  Microsoft.DataFactory/factories/triggers:
+    as: azurerm_data_factory_trigger_schedule
+  Microsoft.DataProtection/backupVaults:
+    as: azurerm_data_protection_backup_vault
+    settings:
+      cross_region_restore_enabled: {from: properties.featureSettings.crossRegionRestoreSettings.state, on: Enabled}
+      redundancy: {from: 'properties.storageSettings[0].type', words: [GeoRedundant, LocallyRedundant, ZoneRedundant]}
+  Microsoft.DataProtection/backupVaults/backupInstances:
+    kinds:
+      - {as: azurerm_data_protection_backup_instance_blob_storage, when: {properties.dataSourceInfo.datasourceType: [Microsoft.Storage/storageAccounts/blobServices]}}
+      - {as: azurerm_data_protection_backup_instance_cosmosdb_account, when: {properties.dataSourceInfo.datasourceType: [Microsoft.DocumentDB/databaseAccounts]}}
+      - {as: azurerm_data_protection_backup_instance_data_lake_storage, when: {properties.dataSourceInfo.datasourceType: [Microsoft.Storage/storageAccounts/adlsBlobServices]}}
+      - {as: azurerm_data_protection_backup_instance_disk, when: {properties.dataSourceInfo.datasourceType: [Microsoft.Compute/disks]}}
+      - {as: azurerm_data_protection_backup_instance_kubernetes_cluster, when: {properties.dataSourceInfo.datasourceType: [Microsoft.ContainerService/managedClusters]}}
+      - {as: azurerm_data_protection_backup_instance_postgresql_flexible_server, when: {properties.dataSourceInfo.datasourceType: [Microsoft.DBforPostgreSQL/flexibleServers]}}
+      - when: {properties.dataSourceInfo.datasourceType: stated}
+        reason: it protects something whose backup has no price in this release yet
+    settings:
+      data_protection_backup_vault_id: {parent: true}
+      storage_account_container_names: {from: 'properties.policyInfo.policyParameters.backupDatasourceParametersList[0].containersList'}
+      vault_id: {parent: true}
+  Microsoft.DataProtection/backupVaults/backupPolicies:
+    as: azurerm_data_protection_backup_policy_blob_storage
+  Microsoft.DataProtection/backupVaults/backupResourceGuardProxies:
+    as: azurerm_data_protection_backup_vault_resource_guard_association
   Microsoft.DBforMySQL/flexibleServers:
     as: azurerm_mysql_flexible_server
     settings:
@@ -561,6 +1032,33 @@ types:
     as: azurerm_postgresql_flexible_server_firewall_rule
   Microsoft.DBforPostgreSQL/flexibleServers/virtualEndpoints:
     as: azurerm_postgresql_flexible_server_virtual_endpoint
+  Microsoft.DesktopVirtualization/applicationGroups:
+    as: azurerm_virtual_desktop_application_group
+  Microsoft.DesktopVirtualization/applicationGroups/applications:
+    as: azurerm_virtual_desktop_application
+  Microsoft.DesktopVirtualization/scalingPlans:
+    as: azurerm_virtual_desktop_scaling_plan
+  Microsoft.DesktopVirtualization/workspaces:
+    as: azurerm_virtual_desktop_workspace
+  Microsoft.Devices/IotHubs:
+    as: azurerm_iothub
+    settings:
+      sku[0].capacity: {from: sku.capacity}
+      sku[0].name: {from: sku.name, words: [B1, B2, B3, F1, S1, S2, S3], needs: true}
+  Microsoft.Devices/IotHubs/certificates:
+    as: azurerm_iothub_certificate
+  Microsoft.Devices/IotHubs/eventHubEndpoints/ConsumerGroups:
+    as: azurerm_iothub_consumer_group
+  Microsoft.Devices/provisioningServices:
+    as: azurerm_iothub_dps
+  Microsoft.Devices/provisioningServices/certificates:
+    as: azurerm_iothub_dps_certificate
+  Microsoft.DigitalTwins/digitalTwinsInstances:
+    as: azurerm_digital_twins_instance
+  Microsoft.DigitalTwins/digitalTwinsInstances/endpoints:
+    as: azurerm_digital_twins_endpoint_eventgrid
+  Microsoft.DigitalTwins/digitalTwinsInstances/timeSeriesDatabaseConnections:
+    as: azurerm_digital_twins_time_series_database_connection
   Microsoft.DocumentDB/databaseAccounts:
     as: azurerm_cosmosdb_account
     settings:
@@ -650,8 +1148,52 @@ types:
       account_name: {parent: true}
       autoscale_settings: {from: properties.options.autoscaleSettings, items: {max_throughput: {from: maxThroughput}}}
       throughput: {from: properties.options.throughput}
+  Microsoft.ElasticSan/elasticSans:
+    as: azurerm_elastic_san
+    settings:
+      base_size_in_tib: {from: properties.baseSizeTiB, needs: true}
+      extended_size_in_tib: {from: properties.extendedCapacitySizeTiB}
+      sku[0].name: {from: properties.sku.name, words: [Premium_LRS, Premium_ZRS], needs: true}
+  Microsoft.ElasticSan/elasticSans/volumegroups:
+    as: azurerm_elastic_san_volume_group
+  Microsoft.ElasticSan/elasticSans/volumegroups/volumes:
+    as: azurerm_elastic_san_volume
+  Microsoft.EventGrid/domains:
+    as: azurerm_eventgrid_domain
+  Microsoft.EventGrid/domains/topics:
+    as: azurerm_eventgrid_domain_topic
+  Microsoft.EventGrid/eventSubscriptions:
+    as: azurerm_eventgrid_event_subscription
+    settings:
+      scope: {parent: true}
+  Microsoft.EventGrid/namespaces:
+    as: azurerm_eventgrid_namespace
+    settings:
+      capacity: {from: sku.capacity}
+      topic_spaces_configuration: {from: properties.topicSpacesConfiguration, where: {state: [Enabled]}, items: {}}
+  Microsoft.EventGrid/namespaces/topics:
+    as: azurerm_eventgrid_namespace_topic
+  Microsoft.EventGrid/systemTopics:
+    as: azurerm_eventgrid_system_topic
+  Microsoft.EventGrid/systemTopics/eventSubscriptions:
+    as: azurerm_eventgrid_system_topic_event_subscription
+  Microsoft.EventGrid/topics:
+    as: azurerm_eventgrid_topic
+  Microsoft.EventHub/clusters:
+    as: azurerm_eventhub_cluster
+    settings:
+      sku_name: {from: sku.name, words: [Dedicated], suffix: {from: sku.capacity}, needs: true}
+  Microsoft.EventHub/namespaces:
+    as: azurerm_eventhub_namespace
+    settings:
+      auto_inflate_enabled: {from: properties.isAutoInflateEnabled}
+      capacity: {from: sku.capacity}
+      dedicated_cluster_id: {from: properties.clusterArmId, to: azurerm_eventhub_cluster}
+      sku: {from: sku.name, words: [Basic, Premium, Standard], needs: true}
   Microsoft.EventHub/namespaces/authorizationRules:
     as: azurerm_eventhub_namespace_authorization_rule
+  Microsoft.EventHub/namespaces/disasterRecoveryConfigs:
+    as: azurerm_eventhub_namespace_disaster_recovery_config
   Microsoft.EventHub/namespaces/eventhubs:
     as: azurerm_eventhub
     settings:
@@ -661,6 +1203,48 @@ types:
     as: azurerm_eventhub_authorization_rule
   Microsoft.EventHub/namespaces/eventhubs/consumergroups:
     as: azurerm_eventhub_consumer_group
+  Microsoft.EventHub/namespaces/schemagroups:
+    as: azurerm_eventhub_namespace_schema_group
+  Microsoft.Fabric/capacities:
+    as: azurerm_fabric_capacity
+    settings:
+      sku[0].name: {from: sku.name, needs: true}
+  Microsoft.HDInsight/clusters:
+    kinds:
+      - {as: azurerm_hdinsight_hadoop_cluster, when: {properties.clusterDefinition.kind: [Hadoop]}}
+      - {as: azurerm_hdinsight_hbase_cluster, when: {properties.clusterDefinition.kind: [HBase]}}
+      - {as: azurerm_hdinsight_interactive_query_cluster, when: {properties.clusterDefinition.kind: [InteractiveHive]}}
+      - {as: azurerm_hdinsight_kafka_cluster, when: {properties.clusterDefinition.kind: [Kafka]}}
+      - {as: azurerm_hdinsight_spark_cluster, when: {properties.clusterDefinition.kind: [Spark]}}
+      - when: {properties.clusterDefinition.kind: stated}
+        reason: it is a cluster of a kind other than Hadoop, HBase, InteractiveHive, Kafka and Spark, which is not read yet
+    settings:
+      rest_proxy: {from: properties.kafkaRestProperties, items: {}}
+      roles:
+        from: properties.computeProfile
+        items:
+          edge_node:
+            from: roles
+            where: {name: [edgenode]}
+            items:
+              target_instance_count: {from: targetInstanceCount}
+              vm_size: {from: hardwareProfile.vmSize}
+          head_node: {from: roles, where: {name: [headnode]}, items: {vm_size: {from: hardwareProfile.vmSize}}}
+          worker_node:
+            from: roles
+            where: {name: [workernode]}
+            items:
+              # Pulumi calls it by the other name.
+              autoscale: {from: autoscale, or: [autoscaleConfiguration], items: {capacity: {from: capacity, items: {min_instance_count: {from: minInstanceCount}}}}}
+              number_of_disks_per_node: {from: 'dataDisksGroups[0].disksPerNode'}
+              target_instance_count: {from: targetInstanceCount}
+              vm_size: {from: hardwareProfile.vmSize}
+          zookeeper_node: {from: roles, where: {name: [zookeepernode]}, items: {vm_size: {from: hardwareProfile.vmSize}}}
+      tier: {from: properties.tier, words: [Premium, Standard], default: Standard}
+  Microsoft.HybridCompute/machines:
+    as: azurerm_arc_machine
+  Microsoft.HybridCompute/machines/extensions:
+    as: azurerm_arc_machine_extension
   Microsoft.Insights/actionGroups:
     as: azurerm_monitor_action_group
     settings:
@@ -689,6 +1273,8 @@ types:
           - azurerm_windows_virtual_machine_scale_set
   Microsoft.Insights/components:
     as: azurerm_application_insights
+  Microsoft.Insights/components/ProactiveDetectionConfigs:
+    as: azurerm_application_insights_smart_detection_rule
   Microsoft.Insights/dataCollectionEndpoints:
     as: azurerm_monitor_data_collection_endpoint
   Microsoft.Insights/dataCollectionRuleAssociations:
@@ -722,16 +1308,100 @@ types:
     as: azurerm_monitor_private_link_scope
   Microsoft.Insights/privateLinkScopes/scopedResources:
     as: azurerm_monitor_private_link_scoped_service
+  Microsoft.Insights/scheduledQueryRules:
+    kinds:
+      - {as: azurerm_monitor_scheduled_query_rules_alert_v2, when: {properties.criteria: stated}}
+      - {as: azurerm_monitor_scheduled_query_rules_alert, when: {properties.action.trigger: stated}}
+    else: the body states no criteria and no trigger, so it does not tell which rule it is
+    settings:
+      criteria: {from: properties.criteria.allOf, items: {dimension: {from: dimensions, items: {}}, resource_id_column: {from: resourceIdColumn}}}
+      enabled: {from: properties.enabled}
+      evaluation_frequency: {from: properties.evaluationFrequency}
+      frequency: {from: properties.schedule.frequencyInMinutes}
+      target_resource_types: {from: properties.targetResourceTypes}
+      trigger: {from: properties.action.trigger, items: {metric_trigger: {from: metricTrigger, items: {metric_column: {from: metricColumn}}}}}
+    unread:
+      - when: {kind: [LogToMetric, SimpleLogAlert]}
+        reason: Of the rules that query logs only one of the kind LogAlert is priced yet.
+  Microsoft.Insights/webtests:
+    kinds:
+      - {as: azurerm_application_insights_standard_web_test, when: {properties.Kind: [standard]}}
+      - {as: azurerm_application_insights_web_test, when: {properties.Kind: [multistep, ping]}}
+    settings:
+      enabled: {from: properties.Enabled}
+      frequency: {from: properties.Frequency}
+      geo_locations: {from: properties.Locations}
+      kind: {from: properties.Kind, words: [multistep, ping, standard]}
+    unread:
+      - name: runs of a test with no state
+        when: {properties.Enabled: not stated, properties.Kind: [multistep, standard]}
+        reason: The body does not say whether the test is on. One that is on is charged, and is not in the figure.
   Microsoft.Insights/workbooks:
     as: azurerm_application_insights_workbook
+  Microsoft.Insights/workbooktemplates:
+    as: azurerm_application_insights_workbook_template
+  Microsoft.IoTCentral/iotApps:
+    as: azurerm_iotcentral_application
+    settings:
+      sku: {from: sku.name, words: [ST0, ST1, ST2], needs: true}
+  Microsoft.KeyVault/managedHSMs:
+    as: azurerm_key_vault_managed_hardware_security_module
+    settings:
+      sku_name: {from: sku.name, needs: true}
   Microsoft.KeyVault/vaults:
     as: azurerm_key_vault
     settings:
       sku_name: {from: properties.sku.name, words: [premium, standard], needs: true}
   Microsoft.KeyVault/vaults/accessPolicies:
     as: azurerm_key_vault_access_policy
+  Microsoft.KeyVault/vaults/keys:
+    as: azurerm_key_vault_key
+    settings:
+      key_size: {from: properties.keySize, default: 2048}
+      key_type: {from: properties.kty, words: [EC, EC-HSM, RSA, RSA-HSM], needs: true}
+      key_vault_id: {parent: true}
   Microsoft.KeyVault/vaults/secrets:
     as: azurerm_key_vault_secret
+  Microsoft.Kusto/clusters:
+    as: azurerm_kusto_cluster
+    settings:
+      optimized_auto_scale: {from: properties.optimizedAutoscale, where: {isEnabled: ["true"]}, items: {minimum_instances: {from: minimum}}}
+      sku[0].capacity: {from: sku.capacity}
+      sku[0].name: {from: sku.name, needs: true}
+  Microsoft.Kusto/clusters/attachedDatabaseConfigurations:
+    as: azurerm_kusto_attached_database_configuration
+  Microsoft.Kusto/clusters/databases:
+    as: azurerm_kusto_database
+  Microsoft.Kusto/clusters/databases/dataConnections:
+    as: azurerm_kusto_eventhub_data_connection
+  Microsoft.Kusto/clusters/databases/principalAssignments:
+    as: azurerm_kusto_database_principal_assignment
+  Microsoft.Kusto/clusters/databases/scripts:
+    as: azurerm_kusto_script
+  Microsoft.Kusto/clusters/principalAssignments:
+    as: azurerm_kusto_cluster_principal_assignment
+  Microsoft.Logic/integrationAccounts:
+    as: azurerm_logic_app_integration_account
+    settings:
+      sku_name: {from: sku.name, words: [Basic, Free, Standard], needs: true}
+  Microsoft.Logic/integrationAccounts/agreements:
+    as: azurerm_logic_app_integration_account_agreement
+  Microsoft.Logic/integrationAccounts/assemblies:
+    as: azurerm_logic_app_integration_account_assembly
+  Microsoft.Logic/integrationAccounts/batchConfigurations:
+    as: azurerm_logic_app_integration_account_batch_configuration
+  Microsoft.Logic/integrationAccounts/certificates:
+    as: azurerm_logic_app_integration_account_certificate
+  Microsoft.Logic/integrationAccounts/maps:
+    as: azurerm_logic_app_integration_account_map
+  Microsoft.Logic/integrationAccounts/partners:
+    as: azurerm_logic_app_integration_account_partner
+  Microsoft.Logic/integrationAccounts/schemas:
+    as: azurerm_logic_app_integration_account_schema
+  Microsoft.Logic/integrationAccounts/sessions:
+    as: azurerm_logic_app_integration_account_session
+  Microsoft.Logic/workflows:
+    as: azurerm_logic_app_workflow
   Microsoft.MachineLearningServices/workspaces:
     as: azurerm_machine_learning_workspace
   Microsoft.MachineLearningServices/workspaces/computes:
@@ -746,6 +1416,8 @@ types:
       virtual_machine_size: {from: properties.properties.vmSize}
       vm_priority: {from: properties.properties.vmPriority, words: [Dedicated, LowPriority]}
       vm_size: {from: properties.properties.vmSize}
+  Microsoft.MachineLearningServices/workspaces/datastores:
+    as: azurerm_machine_learning_datastore_blobstorage
   Microsoft.Maintenance/configurationAssignments:
     as: azurerm_maintenance_assignment_virtual_machine
   Microsoft.Maintenance/maintenanceConfigurations:
@@ -807,6 +1479,8 @@ types:
     as: azurerm_virtual_network_gateway_connection
     settings:
       virtual_network_gateway_id: {from: properties.virtualNetworkGateway1.id, to: azurerm_virtual_network_gateway}
+  Microsoft.Network/customIpPrefixes:
+    as: azurerm_custom_ip_prefix
   Microsoft.Network/ddosProtectionPlans:
     as: azurerm_network_ddos_protection_plan
   Microsoft.Network/dnsForwardingRulesets:
@@ -827,6 +1501,8 @@ types:
     as: azurerm_private_dns_resolver_inbound_endpoint
   Microsoft.Network/dnsResolvers/outboundEndpoints:
     as: azurerm_private_dns_resolver_outbound_endpoint
+  Microsoft.Network/dnsZones:
+    as: azurerm_dns_zone
   Microsoft.Network/dnsZones/A:
     as: azurerm_dns_a_record
   Microsoft.Network/dnsZones/AAAA:
@@ -845,6 +1521,37 @@ types:
     as: azurerm_dns_srv_record
   Microsoft.Network/dnsZones/TXT:
     as: azurerm_dns_txt_record
+  Microsoft.Network/expressRouteCircuits:
+    as: azurerm_express_route_circuit
+    settings:
+      bandwidth_in_gbps: {from: properties.bandwidthInGbps}
+      bandwidth_in_mbps: {from: properties.serviceProviderProperties.bandwidthInMbps}
+      express_route_port_id: {from: properties.expressRoutePort.id, to: azurerm_express_route_port}
+      peering_location: {from: properties.serviceProviderProperties.peeringLocation}
+      sku[0].family: {from: sku.family, words: [MeteredData, UnlimitedData], needs: true}
+      sku[0].tier: {from: sku.tier, words: [Basic, Local, Premium, Standard], needs: true}
+  Microsoft.Network/expressRouteCircuits/authorizations:
+    as: azurerm_express_route_circuit_authorization
+  Microsoft.Network/expressRouteCircuits/peerings:
+    as: azurerm_express_route_circuit_peering
+  Microsoft.Network/expressRouteGateways:
+    as: azurerm_express_route_gateway
+    settings:
+      scale_units: {from: properties.autoScaleConfiguration.bounds.min}
+    unread:
+      - name: circuit connections of the body
+        from: properties.expressRouteConnections
+        reason: Each circuit connected to the gateway is charged by the hour. Make them as resources of Microsoft.Network/expressRouteGateways/expressRouteConnections to price them.
+  Microsoft.Network/expressRouteGateways/expressRouteConnections:
+    as: azurerm_express_route_connection
+    settings:
+      express_route_gateway_id: {parent: true}
+  Microsoft.Network/expressRoutePorts:
+    as: azurerm_express_route_port
+    settings:
+      bandwidth_in_gbps: {from: properties.bandwidthInGbps, needs: true}
+      billing_type: {from: properties.billingType, words: [MeteredData, UnlimitedData], default: MeteredData}
+      peering_location: {from: properties.peeringLocation}
   Microsoft.Network/firewallPolicies:
     as: azurerm_firewall_policy
   Microsoft.Network/firewallPolicies/ruleCollectionGroups:
@@ -875,8 +1582,38 @@ types:
     settings:
       auxiliary_sku: {from: properties.auxiliarySku}
       ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id: {from: 'properties.ipConfigurations[].properties.gatewayLoadBalancer.id', to: azurerm_lb}
+  Microsoft.Network/networkManagerConnections:
+    as: azurerm_network_manager_subscription_connection
+  Microsoft.Network/networkManagers:
+    as: azurerm_network_manager
+  Microsoft.Network/networkManagers/connectivityConfigurations:
+    as: azurerm_network_manager_connectivity_configuration
   Microsoft.Network/networkManagers/ipamPools:
     as: azurerm_network_manager_ipam_pool
+  Microsoft.Network/networkManagers/ipamPools/staticCidrs:
+    as: azurerm_network_manager_ipam_pool_static_cidr
+  Microsoft.Network/networkManagers/networkGroups:
+    as: azurerm_network_manager_network_group
+  Microsoft.Network/networkManagers/networkGroups/staticMembers:
+    as: azurerm_network_manager_static_member
+  Microsoft.Network/networkManagers/routingConfigurations:
+    as: azurerm_network_manager_routing_configuration
+  Microsoft.Network/networkManagers/routingConfigurations/ruleCollections:
+    as: azurerm_network_manager_routing_rule_collection
+  Microsoft.Network/networkManagers/routingConfigurations/ruleCollections/rules:
+    as: azurerm_network_manager_routing_rule
+  Microsoft.Network/networkManagers/scopeConnections:
+    as: azurerm_network_manager_scope_connection
+  Microsoft.Network/networkManagers/securityAdminConfigurations:
+    as: azurerm_network_manager_security_admin_configuration
+  Microsoft.Network/networkManagers/securityAdminConfigurations/ruleCollections:
+    as: azurerm_network_manager_admin_rule_collection
+  Microsoft.Network/networkManagers/securityAdminConfigurations/ruleCollections/rules:
+    as: azurerm_network_manager_admin_rule
+  Microsoft.Network/networkManagers/verifierWorkspaces:
+    as: azurerm_network_manager_verifier_workspace
+  Microsoft.Network/networkManagers/verifierWorkspaces/reachabilityAnalysisIntents:
+    as: azurerm_network_manager_verifier_workspace_reachability_analysis_intent
   Microsoft.Network/networkSecurityGroups:
     as: azurerm_network_security_group
   Microsoft.Network/networkSecurityGroups/securityRules:
@@ -891,6 +1628,31 @@ types:
     as: azurerm_network_security_perimeter_association
   Microsoft.Network/networkWatchers:
     as: azurerm_network_watcher
+  Microsoft.Network/networkWatchers/connectionMonitors:
+    as: azurerm_network_connection_monitor
+    settings:
+      test_group:
+        from: properties.testGroups
+        items:
+          destination_endpoints: {from: destinations}
+          enabled: {from: disable, means: {"false": "true", "true": "false"}}
+          source_endpoints: {from: sources}
+          test_configuration_names: {from: testConfigurations}
+  Microsoft.Network/networkWatchers/flowLogs:
+    as: azurerm_network_watcher_flow_log
+    settings:
+      enabled: {from: properties.enabled, needs: true}
+      network_watcher_name: {parent: true}
+      target_resource_id: {from: properties.targetResourceId}
+      traffic_analytics:
+        from: properties.flowAnalyticsConfiguration.networkWatcherFlowAnalyticsConfiguration
+        items:
+          enabled: {from: enabled}
+          interval_in_minutes: {from: trafficAnalyticsInterval, default: 60}
+  Microsoft.Network/p2svpnGateways:
+    as: azurerm_point_to_site_vpn_gateway
+    settings:
+      scale_unit: {from: properties.vpnGatewayScaleUnit}
   Microsoft.Network/privateDnsZones:
     as: azurerm_private_dns_zone
   Microsoft.Network/privateDnsZones/A:
@@ -913,6 +1675,10 @@ types:
     as: azurerm_private_endpoint
     settings:
       private_service_connection[].private_connection_resource_id: {from: 'properties.privateLinkServiceConnections[].properties.privateLinkServiceId', to: azurerm_container_app_environment}
+  Microsoft.Network/privateLinkServices:
+    as: azurerm_private_link_service
+    settings:
+      destination_ip_address: { from: properties.destinationIPAddress }
   Microsoft.Network/publicIPAddresses:
     as: azurerm_public_ip
     settings:
@@ -924,10 +1690,21 @@ types:
       # An address of a body with no SKU may be a Basic one, at another price.
       sku: {from: sku.name, words: [Basic, Standard, StandardV2], needs: true}
       sku_tier: {from: sku.tier, words: [Global, Regional]}
+  Microsoft.Network/publicIPPrefixes:
+    as: azurerm_public_ip_prefix
+    settings:
+      custom_ip_prefix_id: {from: properties.customIPPrefix.id}
+      ip_version: {from: properties.publicIPAddressVersion, words: [IPv4, IPv6], default: IPv4}
+      prefix_length: {from: properties.prefixLength, needs: true}
+      sku_tier: {from: sku.tier, words: [Global, Regional], default: Regional}
   Microsoft.Network/routeTables:
     as: azurerm_route_table
   Microsoft.Network/routeTables/routes:
     as: azurerm_route
+  Microsoft.Network/securityPartnerProviders:
+    as: azurerm_virtual_hub_security_partner_provider
+    settings:
+      virtual_hub_id: {from: properties.virtualHub.id, to: azurerm_virtual_hub}
   Microsoft.Network/serviceEndpointPolicies:
     as: azurerm_subnet_service_endpoint_storage_policy
   Microsoft.Network/trafficManagerProfiles:
@@ -958,6 +1735,36 @@ types:
     settings:
       enabled: {from: properties.endpointStatus, on: Enabled}
       profile_id: {parent: true}
+  Microsoft.Network/virtualHubs:
+    kinds:
+      # A route server is a hub of no virtual WAN.
+      - {as: azurerm_virtual_hub, when: {properties.virtualWan: stated}}
+      - {as: azurerm_route_server, when: {properties.virtualWan: not stated}}
+    settings:
+      sku: {from: properties.sku, words: [Basic, Standard]}
+      virtual_router_auto_scale_min_capacity: {from: properties.virtualRouterAutoScaleConfiguration.minCapacity, default: 2}
+      virtual_wan_id: {from: properties.virtualWan.id, to: azurerm_virtual_wan}
+    unread:
+      - name: routing units of the body
+        when: {properties.virtualWan: not stated, properties.virtualRouterAutoScaleConfiguration.minCapacity: stated}
+        reason: A route server is charged for the routing infrastructure units its body adds. They are not priced yet.
+  Microsoft.Network/virtualHubs/bgpConnections:
+    as: azurerm_virtual_hub_bgp_connection
+  Microsoft.Network/virtualHubs/hubRouteTables:
+    as: azurerm_virtual_hub_route_table
+  Microsoft.Network/virtualHubs/hubVirtualNetworkConnections:
+    as: azurerm_virtual_hub_connection
+    settings:
+      remote_virtual_network_id: {from: properties.remoteVirtualNetwork.id, to: azurerm_virtual_network}
+      virtual_hub_id: {parent: true}
+  Microsoft.Network/virtualHubs/ipConfigurations:
+    as: azurerm_virtual_hub_ip
+  Microsoft.Network/virtualHubs/routeMaps:
+    as: azurerm_route_map
+    settings:
+      virtual_hub_id: {parent: true}
+  Microsoft.Network/virtualHubs/routingIntent:
+    as: azurerm_virtual_hub_routing_intent
   Microsoft.Network/virtualNetworkGateways:
     as: azurerm_virtual_network_gateway
     settings:
@@ -977,6 +1784,43 @@ types:
     settings:
       remote_virtual_network_id: {from: properties.remoteVirtualNetwork.id, to: azurerm_virtual_network}
       virtual_network_name: {parent: true}
+  Microsoft.Network/virtualWans:
+    as: azurerm_virtual_wan
+    settings:
+      type: {from: properties.type, words: [Basic, Standard]}
+  Microsoft.Network/vpnGateways:
+    as: azurerm_vpn_gateway
+    settings:
+      scale_unit: {from: properties.vpnGatewayScaleUnit}
+    unread:
+      - name: branch connections of the body
+        from: properties.connections
+        reason: Each branch connected to the gateway is charged by the hour. Make them as resources of Microsoft.Network/vpnGateways/vpnConnections to price them.
+  Microsoft.Network/vpnGateways/natRules:
+    as: azurerm_vpn_gateway_nat_rule
+  Microsoft.Network/vpnGateways/vpnConnections:
+    as: azurerm_vpn_gateway_connection
+    settings:
+      vpn_gateway_id: {parent: true}
+  Microsoft.Network/vpnServerConfigurations:
+    as: azurerm_vpn_server_configuration
+  Microsoft.Network/vpnServerConfigurations/configurationPolicyGroups:
+    as: azurerm_vpn_server_configuration_policy_group
+  Microsoft.Network/vpnSites:
+    as: azurerm_vpn_site
+  Microsoft.NotificationHubs/namespaces:
+    as: azurerm_notification_hub_namespace
+    settings:
+      sku_name: {from: sku.name, words: [Basic, Free, Standard], needs: true}
+      zone_redundancy_enabled: {from: properties.zoneRedundancy, on: Enabled}
+  Microsoft.NotificationHubs/namespaces/notificationHubs:
+    as: azurerm_notification_hub
+  Microsoft.NotificationHubs/namespaces/notificationHubs/authorizationRules:
+    as: azurerm_notification_hub_authorization_rule
+  Microsoft.OperationalInsights/clusters:
+    as: azurerm_log_analytics_cluster
+    settings:
+      size_gb: {from: sku.capacity, needs: true}
   Microsoft.OperationalInsights/queryPacks:
     as: azurerm_log_analytics_query_pack
   Microsoft.OperationalInsights/queryPacks/queries:
@@ -991,6 +1835,8 @@ types:
     as: azurerm_log_analytics_data_export_rule
     settings:
       workspace_resource_id: {parent: true}
+  Microsoft.OperationalInsights/workspaces/dataSources:
+    as: azurerm_log_analytics_datasource_windows_event
   Microsoft.OperationalInsights/workspaces/linkedServices:
     as: azurerm_log_analytics_linked_service
   Microsoft.OperationalInsights/workspaces/linkedStorageAccounts:
@@ -1009,6 +1855,12 @@ types:
     settings:
       # The product is OMSGallery/ and the name azurerm gives the solution.
       solution_name: {from: plan.product, match: '/(.+)$'}
+  Microsoft.PolicyInsights/remediations:
+    as: azurerm_resource_policy_remediation
+  Microsoft.PowerBIDedicated/capacities:
+    as: azurerm_powerbi_embedded
+    settings:
+      sku_name: {from: sku.name, needs: true}
   Microsoft.RecoveryServices/vaults:
     as: azurerm_recovery_services_vault
     settings:
@@ -1039,18 +1891,110 @@ types:
     as: azurerm_site_recovery_network_mapping
   Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers:
     as: azurerm_site_recovery_protection_container
+  Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectedItems:
+    kinds:
+      - {as: azurerm_site_recovery_replicated_vm, when: {properties.providerSpecificDetails.instanceType: [A2A]}}
+      - {as: azurerm_site_recovery_vmware_replicated_vm, when: {properties.providerSpecificDetails.instanceType: [InMageRcm]}}
+      - when: {properties.providerSpecificDetails.instanceType: stated}
+        reason: it protects a machine in a way other than from Azure to Azure or from VMware to Azure, which is not read yet
+    settings:
+      recovery_vault_id: {parent: true, to: azurerm_recovery_services_vault}
+      recovery_vault_name: {parent: true, to: azurerm_recovery_services_vault}
   Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectionContainerMappings:
     as: azurerm_site_recovery_protection_container_mapping
   Microsoft.RecoveryServices/vaults/replicationPolicies:
     as: azurerm_site_recovery_replication_policy
+  Microsoft.RecoveryServices/vaults/replicationRecoveryPlans:
+    as: azurerm_site_recovery_replication_recovery_plan
+  Microsoft.Relay/namespaces:
+    as: azurerm_relay_namespace
+  Microsoft.Relay/namespaces/authorizationRules:
+    as: azurerm_relay_namespace_authorization_rule
+  Microsoft.Relay/namespaces/hybridConnections:
+    as: azurerm_relay_hybrid_connection
+    settings:
+      relay_namespace_name: {parent: true}
+  Microsoft.Relay/namespaces/hybridConnections/authorizationRules:
+    as: azurerm_relay_hybrid_connection_authorization_rule
   Microsoft.Resources/resourceGroups:
     as: azurerm_resource_group
+  Microsoft.Search/searchServices:
+    as: azurerm_search_service
+    settings:
+      partition_count: {from: properties.partitionCount}
+      replica_count: {from: properties.replicaCount}
+      semantic_search_sku: {from: properties.semanticSearch, words: [free, standard], unset: disabled}
+      sku: {from: sku.name, words: [basic, free, standard, standard2, standard3, storage_optimized_l1, storage_optimized_l2], needs: true}
+  Microsoft.ServiceBus/namespaces:
+    as: azurerm_servicebus_namespace
+    settings:
+      capacity: {from: sku.capacity}
+      sku: {from: sku.name, words: [Basic, Premium, Standard], needs: true}
+  Microsoft.ServiceBus/namespaces/AuthorizationRules:
+    as: azurerm_servicebus_namespace_authorization_rule
+  Microsoft.ServiceBus/namespaces/disasterRecoveryConfigs:
+    as: azurerm_servicebus_namespace_disaster_recovery_config
   Microsoft.ServiceBus/namespaces/queues:
     as: azurerm_servicebus_queue
+  Microsoft.ServiceBus/namespaces/queues/authorizationRules:
+    as: azurerm_servicebus_queue_authorization_rule
   Microsoft.ServiceBus/namespaces/topics:
     as: azurerm_servicebus_topic
+  Microsoft.ServiceBus/namespaces/topics/authorizationRules:
+    as: azurerm_servicebus_topic_authorization_rule
   Microsoft.ServiceBus/namespaces/topics/subscriptions:
     as: azurerm_servicebus_subscription
+  Microsoft.ServiceBus/namespaces/topics/subscriptions/rules:
+    as: azurerm_servicebus_subscription_rule
+  Microsoft.ServiceLinker/linkers:
+    as: azurerm_app_service_connection
+  Microsoft.ServiceNetworking/trafficControllers:
+    as: azurerm_application_load_balancer
+  Microsoft.ServiceNetworking/trafficControllers/associations:
+    as: azurerm_application_load_balancer_subnet_association
+    settings:
+      application_load_balancer_id: {parent: true}
+  Microsoft.ServiceNetworking/trafficControllers/frontends:
+    as: azurerm_application_load_balancer_frontend
+    settings:
+      application_load_balancer_id: {parent: true}
+  Microsoft.ServiceNetworking/trafficControllers/securityPolicies:
+    as: azurerm_application_load_balancer_security_policy
+    settings:
+      application_load_balancer_id: {parent: true}
+  Microsoft.SignalRService/signalR:
+    as: azurerm_signalr_service
+    settings:
+      sku[0].capacity: {from: sku.capacity, default: 1}
+      sku[0].name: {from: sku.name, words: [Free_F1, Premium_P1, Premium_P2, Standard_S1], needs: true}
+    unread:
+      - when: {sku.name: [Premium_P2], sku.capacity: not stated}
+        reason: A Premium_P2 service with no sku.capacity in its body has 100 units, a size this release does not read from its name.
+  Microsoft.SignalRService/signalR/customCertificates:
+    as: azurerm_signalr_service_custom_certificate
+  Microsoft.SignalRService/signalR/customDomains:
+    as: azurerm_signalr_service_custom_domain
+  Microsoft.SignalRService/signalR/sharedPrivateLinkResources:
+    as: azurerm_signalr_shared_private_link_resource
+  Microsoft.SignalRService/webPubSub:
+    # One of the kind SocketIO is an azurerm_web_pubsub_socketio, at the same price.
+    as: azurerm_web_pubsub
+    settings:
+      capacity: {from: sku.capacity, default: 1}
+      sku: {from: sku.name, words: [Free_F1, Premium_P1, Premium_P2, Standard_S1], needs: true}
+    unread:
+      - when: {sku.name: [Premium_P2], sku.capacity: not stated}
+        reason: A Premium_P2 service with no sku.capacity in its body has 100 units, a size this release does not read from its name.
+  Microsoft.SignalRService/webPubSub/customCertificates:
+    as: azurerm_web_pubsub_custom_certificate
+  Microsoft.SignalRService/webPubSub/customDomains:
+    as: azurerm_web_pubsub_custom_domain
+  Microsoft.SignalRService/webPubSub/hubs:
+    as: azurerm_web_pubsub_hub
+  Microsoft.SignalRService/webPubSub/sharedPrivateLinkResources:
+    as: azurerm_web_pubsub_shared_private_link_resource
+  Microsoft.Sql/locations/instanceFailoverGroups:
+    as: azurerm_mssql_managed_instance_failover_group
   Microsoft.Sql/managedInstances:
     as: azurerm_mssql_managed_instance
     settings:
@@ -1137,7 +2081,7 @@ types:
       high_availability_replica_count: {from: properties.highAvailabilityReplicaCount}
       license_type: {from: properties.licenseType, words: [BasePrice, LicenseIncluded]}
       max_size_gb: {from: properties.maxSizeBytes, per: 1073741824}
-      sku[0].capacity: {from: sku.capacity, needs: true}
+      sku[0].capacity: {from: sku.capacity}
       sku[0].name: {from: sku.name, needs: true}
       zone_redundant: {from: properties.zoneRedundant}
   Microsoft.Sql/servers/encryptionProtector:
@@ -1146,6 +2090,18 @@ types:
     as: azurerm_mssql_failover_group
   Microsoft.Sql/servers/firewallRules:
     as: azurerm_mssql_firewall_rule
+  Microsoft.Sql/servers/jobAgents:
+    as: azurerm_mssql_job_agent
+    settings:
+      sku: {from: sku.name, words: [JA100, JA200, JA400, JA800], needs: true}
+  Microsoft.Sql/servers/jobAgents/credentials:
+    as: azurerm_mssql_job_credential
+  Microsoft.Sql/servers/jobAgents/jobs:
+    as: azurerm_mssql_job
+  Microsoft.Sql/servers/jobAgents/jobs/steps:
+    as: azurerm_mssql_job_step
+  Microsoft.Sql/servers/jobAgents/targetGroups:
+    as: azurerm_mssql_job_target_group
   Microsoft.Sql/servers/outboundFirewallRules:
     as: azurerm_mssql_outbound_firewall_rule
   Microsoft.Sql/servers/virtualNetworkRules:
@@ -1168,14 +2124,110 @@ types:
       table_encryption_key_type: {from: properties.encryption.services.table.keyType, words: [Account, Service]}
   Microsoft.Storage/storageAccounts/blobServices/containers:
     as: azurerm_storage_container
+  Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies:
+    as: azurerm_storage_container_immutability_policy
+  Microsoft.Storage/storageAccounts/encryptionScopes:
+    as: azurerm_storage_encryption_scope
+    settings:
+      storage_account_id: {parent: true}
+  Microsoft.Storage/storageAccounts/fileServices/shares:
+    as: azurerm_storage_share
+    settings:
+      access_tier: {from: properties.accessTier, words: [Cool, Hot, Premium, TransactionOptimized]}
+      quota: {from: properties.shareQuota}
+      storage_account_id: {parent: true, to: azurerm_storage_account}
+  Microsoft.Storage/storageAccounts/inventoryPolicies:
+    as: azurerm_storage_blob_inventory_policy
+    settings:
+      storage_account_id: {parent: true}
   Microsoft.Storage/storageAccounts/localUsers:
     as: azurerm_storage_account_local_user
   Microsoft.Storage/storageAccounts/managementPolicies:
     as: azurerm_storage_management_policy
+  Microsoft.Storage/storageAccounts/objectReplicationPolicies:
+    as: azurerm_storage_object_replication
   Microsoft.Storage/storageAccounts/queueServices:
     as: azurerm_storage_account_queue_properties
+  Microsoft.Storage/storageAccounts/queueServices/queues:
+    as: azurerm_storage_queue
+    settings:
+      storage_account_id: {parent: true, to: azurerm_storage_account}
   Microsoft.Storage/storageAccounts/tableServices:
     as: azurerm_storage_account_table_properties
+  Microsoft.Storage/storageAccounts/tableServices/tables:
+    as: azurerm_storage_table
+    settings:
+      storage_account_id: {parent: true, to: azurerm_storage_account}
+  Microsoft.StorageCache/amlFilesystems:
+    as: azurerm_managed_lustre_file_system
+    settings:
+      hsm_setting: {from: properties.hsm.settings, items: {}}
+      sku_name: {from: sku.name, needs: true}
+      storage_capacity_in_tb: {from: properties.storageCapacityTiB, needs: true}
+  Microsoft.StorageMover/storageMovers:
+    as: azurerm_storage_mover
+  Microsoft.StorageMover/storageMovers/agents:
+    as: azurerm_storage_mover_agent
+  Microsoft.StorageMover/storageMovers/endpoints:
+    as: azurerm_storage_mover_source_endpoint
+  Microsoft.StorageMover/storageMovers/projects:
+    as: azurerm_storage_mover_project
+  Microsoft.StorageMover/storageMovers/projects/jobDefinitions:
+    as: azurerm_storage_mover_job_definition
+  Microsoft.StorageSync/storageSyncServices:
+    as: azurerm_storage_sync
+  Microsoft.StorageSync/storageSyncServices/syncGroups:
+    as: azurerm_storage_sync_group
+  Microsoft.StorageSync/storageSyncServices/syncGroups/cloudEndpoints:
+    as: azurerm_storage_sync_cloud_endpoint
+  Microsoft.StorageSync/storageSyncServices/syncGroups/serverEndpoints:
+    as: azurerm_storage_sync_server_endpoint
+  Microsoft.StreamAnalytics/clusters:
+    as: azurerm_stream_analytics_cluster
+    settings:
+      streaming_capacity: {from: sku.capacity, needs: true}
+  Microsoft.StreamAnalytics/streamingjobs:
+    as: azurerm_stream_analytics_job
+    settings:
+      sku_name: {from: properties.sku.name, or: [sku.name], words: [Standard, StandardV2]}
+      stream_analytics_cluster_id: {from: properties.cluster.id, to: azurerm_stream_analytics_cluster}
+      streaming_units: {from: properties.transformation.properties.streamingUnits}
+      type: {from: properties.jobType, words: [Cloud, Edge]}
+  Microsoft.StreamAnalytics/streamingjobs/functions:
+    as: azurerm_stream_analytics_function_javascript_udf
+  Microsoft.StreamAnalytics/streamingjobs/inputs:
+    as: azurerm_stream_analytics_stream_input_blob
+  Microsoft.StreamAnalytics/streamingjobs/outputs:
+    as: azurerm_stream_analytics_output_blob
+  Microsoft.Synapse/workspaces:
+    as: azurerm_synapse_workspace
+    settings:
+      managed_virtual_network_enabled: {from: properties.managedVirtualNetwork, on: default}
+  Microsoft.Synapse/workspaces/administrators:
+    as: azurerm_synapse_workspace_aad_admin
+  Microsoft.Synapse/workspaces/bigDataPools:
+    as: azurerm_synapse_spark_pool
+    settings:
+      node_size: {from: properties.nodeSize, needs: true}
+      node_size_family: {from: properties.nodeSizeFamily, needs: true}
+      synapse_workspace_id: {parent: true}
+  Microsoft.Synapse/workspaces/firewallRules:
+    as: azurerm_synapse_firewall_rule
+  Microsoft.Synapse/workspaces/integrationRuntimes:
+    as: azurerm_synapse_integration_runtime_azure
+  Microsoft.Synapse/workspaces/keys:
+    as: azurerm_synapse_workspace_key
+  Microsoft.Synapse/workspaces/sqlAdministrators:
+    as: azurerm_synapse_workspace_sql_aad_admin
+  Microsoft.Synapse/workspaces/sqlPools:
+    as: azurerm_synapse_sql_pool
+    settings:
+      sku_name: {from: sku.name, needs: true}
+      synapse_workspace_id: {parent: true}
+  Microsoft.Synapse/workspaces/sqlPools/workloadGroups:
+    as: azurerm_synapse_sql_pool_workload_group
+  Microsoft.Synapse/workspaces/sqlPools/workloadGroups/workloadClassifiers:
+    as: azurerm_synapse_sql_pool_workload_classifier
   Microsoft.Web/certificates:
     as: azurerm_app_service_certificate
   Microsoft.Web/hostingEnvironments:
@@ -1202,7 +2254,40 @@ types:
         reason: The plan owns spot instances, which have a price of their own that is not read yet.
       - when: {properties.kubeEnvironmentProfile: stated}
         reason: The plan runs on a Kubernetes cluster of the customer's, whose machines pay for it.
+  Microsoft.Web/sites:
+    kinds:
+      - when: {properties.managedEnvironmentId: stated}
+        reason: it is an app that runs in a Container Apps environment, whose price is not read yet
+      - {as: azurerm_logic_app_standard, when: {kind: ['functionapp,linux,container,workflowapp', 'functionapp,linux,workflowapp', 'functionapp,workflowapp', 'functionapp,workflowapp,linux', 'functionapp,workflowapp,linux,container', workflowapp]}}
+      - {as: azurerm_function_app_flex_consumption, when: {properties.functionAppConfig: stated}}
+      - {as: azurerm_linux_web_app, when: {properties.managedEnvironmentId: not stated}}
+    else: the body does not tell which app it is
+    settings:
+      always_ready: {from: properties.functionAppConfig.scaleAndConcurrency.alwaysReady, items: {instance_count: {from: instanceCount}}}
+      instance_memory_in_mb: {from: properties.functionAppConfig.scaleAndConcurrency.instanceMemoryMB}
   Microsoft.Web/sites/hostNameBindings:
     as: azurerm_app_service_custom_hostname_binding
     settings:
       ssl_state: {from: properties.sslState, words: [Disabled, IpBasedEnabled, SniEnabled]}
+  Microsoft.Web/sites/hybridConnectionNamespaces/relays:
+    as: azurerm_web_app_hybrid_connection
+  Microsoft.Web/sites/networkConfig:
+    as: azurerm_app_service_virtual_network_swift_connection
+  Microsoft.Web/sites/publicCertificates:
+    as: azurerm_app_service_public_certificate
+  Microsoft.Web/sites/slots/hostNameBindings:
+    as: azurerm_app_service_slot_custom_hostname_binding
+    settings:
+      ssl_state: {from: properties.sslState, words: [Disabled, IpBasedEnabled, SniEnabled]}
+  Microsoft.Web/sites/slots/networkConfig:
+    as: azurerm_app_service_slot_virtual_network_swift_connection
+  Microsoft.Web/sites/slots/sourcecontrols:
+    as: azurerm_app_service_source_control_slot
+  Microsoft.Web/sites/sourcecontrols:
+    as: azurerm_app_service_source_control
+  Microsoft.Web/staticSites:
+    as: azurerm_static_web_app
+    settings:
+      sku_tier: {from: sku.tier, or: [sku.name], words: [Free, Standard], needs: true}
+  Microsoft.Web/staticSites/customDomains:
+    as: azurerm_static_web_app_custom_domain

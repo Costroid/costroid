@@ -412,6 +412,9 @@ func (w previewWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []by
 					continue
 				}
 				property := "parentName"
+				if attribute == "scope" {
+					property = attribute
+				}
 				if !setting.Parent {
 					property = own.named(strings.TrimPrefix(own.path+"."+setting.From, "."))
 				}

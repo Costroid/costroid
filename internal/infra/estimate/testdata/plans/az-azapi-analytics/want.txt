@@ -1,0 +1,97 @@
+month 2026-12, 744 hours; before 0, after 26758.348648
+azapi_resource.batch
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-technical-overview.md
+azapi_resource.charts
+  after node: 1488 Hours x 0.0471 USD = 70.0848 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
+  left out active users: active_users is not set in the usage file, so the quantity is not known; the price is USD 6.913 per unit Months
+azapi_resource.copy
+  unsupported: The snapshot is kept on another storage than Standard_LRS, whose price is not read yet.
+azapi_resource.custom
+  unsupported: it is a cluster of a kind other than Hadoop, HBase, InteractiveHive, Kafka and Spark, which is not read yet
+azapi_resource.domain
+  after replica set: 744 Hours x 0.523 USD = 389.112 USD, d148a09e-07a5-4e98-89b3-a10fe304be30/DZH318Z0BQFM/0010/Enterprise User Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+  left out further replica sets: Each replica set past the first is charged as the first is. They are not priced yet.
+azapi_resource.errors
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+  left out further time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.1761 per unit Months
+azapi_resource.essential
+  unsupported: It is a workspace of the Essential tier, whose price is not read yet.
+azapi_resource.fabric
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectedItems
+azapi_resource.fixed
+  after engine instances: 2232 Hours x 0.93 USD = 2075.76 USD, 52dc6690-c7c1-20db-5493-0bda6b751562/DZH2C52DC669/0C7C/E8ads v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after markup: 17856 Hours x 0.163 USD = 2910.528 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azapi_resource.grows
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.14672 per unit Hours
+  note on disks and network of its jobs: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azapi_resource.hadoop
+  after head nodes: 1488 Hours x 0.431 USD = 641.328 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.431 USD = 641.328 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after edge nodes: 744 Hours x 0.431 USD = 320.664 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  left out zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
+azapi_resource.hosts
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectedItems
+azapi_resource.image
+  unsupported: replicas: The body lists no targetRegions, so it does not say how many copies Azure keeps. They are not priced
+  left out replicas: The body lists no targetRegions, so it does not say how many copies Azure keeps. They are not priced.
+azapi_resource.intranet
+  after replica set: 744 Hours x 0.193 USD = 143.592 USD, 5ebd8165-26c0-4d5e-8444-155121adc72b/DZH318Z0BQFM/001C/Standard User Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azapi_resource.kafka
+  after head nodes: 1488 Hours x 0.431 USD = 641.328 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after worker nodes: 2232 Hours x 0.431 USD = 961.992 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  after worker disks: 6 Months x 53 USD = 318 USD, d888fe97-2689-4a71-aae7-f757ac5401e1/DZH318Z0BQN6/001M/S30 Disk/Consumption/0 in westeurope, complete
+  left out disk operations: The disks are also charged for their operations, by the 10,000. They are not priced.
+  left out management nodes: The REST proxy runs on management nodes, which are charged as well. They are not priced.
+azapi_resource.logs
+  unsupported: Of the rules that query logs only one of the kind LogAlert is priced yet.
+azapi_resource.lustre
+  after capacity: 36569088 GiB-Hours x 0.000271 USD = 9910.222848 USD, 4652a816-bad5-53b1-a552-d1de32241d85/DZH318Z0JPR7/000Q/Provisioned Capacity/Consumption/0 in westeurope, complete
+  priced elsewhere blob storage: The blobs a file system fills itself from, and writes back to, are charged on their storage account.
+azapi_resource.machine
+  unsupported: it protects a machine in a way other than from Azure to Azure or from VMware to Azure, which is not read yet
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.models
+  after server: 744 Hours x 2.47 USD = 1837.68 USD, fa22ebb4-a4dd-4407-a476-8ba85b72688f/DZH318Z0BQGV/002X/S1/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on query replicas: Replicas added to the server for queries are charged as another server each. They are not priced.
+  left out query replicas: Azure charges each replica that answers queries as it charges the server. They are not priced yet.
+azapi_resource.protected
+  after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
+  note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
+  left out replica disks: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+azapi_resource.recovery
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems
+azapi_resource.scaled
+  after engine instances: 1488 Hours x 0.93 USD = 1383.84 USD, 52dc6690-c7c1-20db-5493-0bda6b751562/DZH2C52DC669/0C7C/E8ads v5/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after markup: 11904 Hours x 0.163 USD = 1940.352 USD, 95db8dda-5f82-4071-81e7-d682cf1a2d9f/DZH318Z0BXMB/000T/Standard Engine Cluster Markup/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  note on scaling: The cluster is priced at its body.properties.optimizedAutoscale.minimum. Azure adds instances as the load asks for them.
+  left out data management: Azure also charges the VMs of the data management cluster that every cluster has, whose size its page does not state, and the storage and the network the cluster uses. They are not priced.
+azapi_resource.share
+  unsupported: it protects something whose backup has no price in this release yet
+azapi_resource.signing
+  after hsm key: 1 Units x 1.32 USD = 1.32 USD, 1b0fd2b5-5164-44c7-942d-02aac243b8c7/DZH318Z0BQG0/001Z/Premium HSM-protected RSA 2048-bit key/Consumption/0 in westeurope, defaulted_attribute: active_versions defaulted to 1: a key in use has one version in use, and each older one used in the last 30 days adds one
+  priced elsewhere operations: What is done with the key is charged as an operation of its Microsoft.KeyVault/vaults.
+azapi_resource.spare
+  no fixed monthly charge
+  left out nodes: node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.14672 per unit Hours
+  left out spot nodes: The price of the Spot nodes of a pool is not read yet. They are not priced.
+  note on disks and network of its jobs: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
+azapi_resource.spark
+  after head nodes: 1488 Hours x 0.431 USD = 641.328 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
+  after worker nodes: 1488 Hours x 0.431 USD = 641.328 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
+  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  left out enterprise security package: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.
+azapi_resource.stream
+  after streaming units v2: 730 Hours x 0.62 USD = 452.6 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+  after streaming units v2 over 730 hours: 162.8 Hours x 0.27 USD = 43.956 USD, 902d7561-1646-52db-8e9b-f055f6e8d738/DZH318Z0BQNN/007B/Standard V2 Streaming Unit/Job/Consumption/730 in westeurope, assumed_usage: running_hours defaulted to 744
+azapi_resource.vault
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units

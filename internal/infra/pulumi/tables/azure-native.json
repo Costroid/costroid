@@ -10,11 +10,32 @@
   "azapi_update_resource"
  ],
  "types": {
+  "azure-native:aad:DomainService": {
+   "as": "Microsoft.AAD/domainServices"
+  },
+  "azure-native:alertsmanagement:ActionRuleByName": {
+   "as": "Microsoft.AlertsManagement/actionRules"
+  },
+  "azure-native:alertsmanagement:AlertProcessingRuleByName": {
+   "as": "Microsoft.AlertsManagement/actionRules"
+  },
   "azure-native:alertsmanagement:PrometheusRuleGroup": {
    "as": "Microsoft.AlertsManagement/prometheusRuleGroups"
   },
+  "azure-native:analysisservices:ServerDetails": {
+   "as": "Microsoft.AnalysisServices/servers"
+  },
   "azure-native:apimanagement:Api": {
    "as": "Microsoft.ApiManagement/service/apis"
+  },
+  "azure-native:apimanagement:ApiDiagnostic": {
+   "as": "Microsoft.ApiManagement/service/apis/diagnostics"
+  },
+  "azure-native:apimanagement:ApiGateway": {
+   "as": "Microsoft.ApiManagement/gateways"
+  },
+  "azure-native:apimanagement:ApiManagementService": {
+   "as": "Microsoft.ApiManagement/service"
   },
   "azure-native:apimanagement:ApiOperation": {
    "as": "Microsoft.ApiManagement/service/apis/operations"
@@ -25,11 +46,59 @@
   "azure-native:apimanagement:ApiPolicy": {
    "as": "Microsoft.ApiManagement/service/apis/policies"
   },
+  "azure-native:apimanagement:ApiRelease": {
+   "as": "Microsoft.ApiManagement/service/apis/releases"
+  },
+  "azure-native:apimanagement:ApiSchema": {
+   "as": "Microsoft.ApiManagement/service/apis/schemas"
+  },
+  "azure-native:apimanagement:ApiTagDescription": {
+   "as": "Microsoft.ApiManagement/service/apis/tagDescriptions"
+  },
   "azure-native:apimanagement:ApiVersionSet": {
    "as": "Microsoft.ApiManagement/service/apiVersionSets"
   },
+  "azure-native:apimanagement:AuthorizationServer": {
+   "as": "Microsoft.ApiManagement/service/authorizationServers"
+  },
   "azure-native:apimanagement:Backend": {
    "as": "Microsoft.ApiManagement/service/backends"
+  },
+  "azure-native:apimanagement:Cache": {
+   "as": "Microsoft.ApiManagement/service/caches"
+  },
+  "azure-native:apimanagement:Certificate": {
+   "as": "Microsoft.ApiManagement/service/certificates"
+  },
+  "azure-native:apimanagement:Diagnostic": {
+   "as": "Microsoft.ApiManagement/service/diagnostics"
+  },
+  "azure-native:apimanagement:EmailTemplate": {
+   "as": "Microsoft.ApiManagement/service/templates"
+  },
+  "azure-native:apimanagement:Gateway": {
+   "as": "Microsoft.ApiManagement/service/gateways"
+  },
+  "azure-native:apimanagement:GatewayApiEntityTag": {
+   "as": "Microsoft.ApiManagement/service/gateways/apis"
+  },
+  "azure-native:apimanagement:GatewayCertificateAuthority": {
+   "as": "Microsoft.ApiManagement/service/gateways/certificateAuthorities"
+  },
+  "azure-native:apimanagement:GatewayHostnameConfiguration": {
+   "as": "Microsoft.ApiManagement/service/gateways/hostnameConfigurations"
+  },
+  "azure-native:apimanagement:GlobalSchema": {
+   "as": "Microsoft.ApiManagement/service/schemas"
+  },
+  "azure-native:apimanagement:Group": {
+   "as": "Microsoft.ApiManagement/service/groups"
+  },
+  "azure-native:apimanagement:GroupUser": {
+   "as": "Microsoft.ApiManagement/service/groups/users"
+  },
+  "azure-native:apimanagement:IdentityProvider": {
+   "as": "Microsoft.ApiManagement/service/identityProviders"
   },
   "azure-native:apimanagement:Logger": {
    "as": "Microsoft.ApiManagement/service/loggers"
@@ -37,14 +106,71 @@
   "azure-native:apimanagement:NamedValue": {
    "as": "Microsoft.ApiManagement/service/namedValues"
   },
+  "azure-native:apimanagement:NotificationRecipientEmail": {
+   "as": "Microsoft.ApiManagement/service/notifications/recipientEmails"
+  },
+  "azure-native:apimanagement:NotificationRecipientUser": {
+   "as": "Microsoft.ApiManagement/service/notifications/recipientUsers"
+  },
+  "azure-native:apimanagement:OpenIdConnectProvider": {
+   "as": "Microsoft.ApiManagement/service/openidConnectProviders"
+  },
   "azure-native:apimanagement:Policy": {
    "as": "Microsoft.ApiManagement/service/policies"
+  },
+  "azure-native:apimanagement:PolicyFragment": {
+   "as": "Microsoft.ApiManagement/service/policyFragments"
   },
   "azure-native:apimanagement:Product": {
    "as": "Microsoft.ApiManagement/service/products"
   },
+  "azure-native:apimanagement:ProductApi": {
+   "as": "Microsoft.ApiManagement/service/products/apis"
+  },
+  "azure-native:apimanagement:ProductGroup": {
+   "as": "Microsoft.ApiManagement/service/products/groups"
+  },
+  "azure-native:apimanagement:ProductPolicy": {
+   "as": "Microsoft.ApiManagement/service/products/policies"
+  },
+  "azure-native:apimanagement:Schema": {
+   "as": "Microsoft.ApiManagement/service/schemas"
+  },
   "azure-native:apimanagement:Subscription": {
    "as": "Microsoft.ApiManagement/service/subscriptions"
+  },
+  "azure-native:apimanagement:Tag": {
+   "as": "Microsoft.ApiManagement/service/tags"
+  },
+  "azure-native:apimanagement:TagByApi": {
+   "as": "Microsoft.ApiManagement/service/apis/tags"
+  },
+  "azure-native:apimanagement:TagByOperation": {
+   "as": "Microsoft.ApiManagement/service/apis/operations/tags"
+  },
+  "azure-native:apimanagement:TagByProduct": {
+   "as": "Microsoft.ApiManagement/service/products/tags"
+  },
+  "azure-native:apimanagement:User": {
+   "as": "Microsoft.ApiManagement/service/users"
+  },
+  "azure-native:apimanagement:Workspace": {
+   "as": "Microsoft.ApiManagement/service/workspaces"
+  },
+  "azure-native:apimanagement:WorkspaceApiVersionSet": {
+   "as": "Microsoft.ApiManagement/service/workspaces/apiVersionSets"
+  },
+  "azure-native:apimanagement:WorkspaceCertificate": {
+   "as": "Microsoft.ApiManagement/service/workspaces/certificates"
+  },
+  "azure-native:apimanagement:WorkspaceNamedValue": {
+   "as": "Microsoft.ApiManagement/service/workspaces/namedValues"
+  },
+  "azure-native:apimanagement:WorkspacePolicy": {
+   "as": "Microsoft.ApiManagement/service/workspaces/policies"
+  },
+  "azure-native:apimanagement:WorkspacePolicyFragment": {
+   "as": "Microsoft.ApiManagement/service/workspaces/policyFragments"
   },
   "azure-native:app:Certificate": {
    "as": "Microsoft.App/managedEnvironments/certificates"
@@ -67,11 +193,26 @@
   "azure-native:app:ManagedEnvironmentsStorage": {
    "as": "Microsoft.App/managedEnvironments/storages"
   },
+  "azure-native:appconfiguration:ConfigurationStore": {
+   "as": "Microsoft.AppConfiguration/configurationStores"
+  },
+  "azure-native:appconfiguration:KeyValue": {
+   "as": "Microsoft.AppConfiguration/configurationStores/keyValues"
+  },
   "azure-native:applicationinsights:Component": {
    "as": "Microsoft.Insights/components"
   },
+  "azure-native:applicationinsights:ProactiveDetectionConfiguration": {
+   "as": "Microsoft.Insights/components/ProactiveDetectionConfigs"
+  },
+  "azure-native:applicationinsights:WebTest": {
+   "as": "Microsoft.Insights/webtests"
+  },
   "azure-native:applicationinsights:Workbook": {
    "as": "Microsoft.Insights/workbooks"
+  },
+  "azure-native:applicationinsights:WorkbookTemplate": {
+   "as": "Microsoft.Insights/workbooktemplates"
   },
   "azure-native:authorization:ManagementLockAtResourceGroupLevel": {
    "as": "Microsoft.Authorization/locks"
@@ -108,6 +249,78 @@
   },
   "azure-native:authorization:RoleDefinition": {
    "as": "Microsoft.Authorization/roleDefinitions"
+  },
+  "azure-native:automation:AutomationAccount": {
+   "as": "Microsoft.Automation/automationAccounts"
+  },
+  "azure-native:automation:Certificate": {
+   "as": "Microsoft.Automation/automationAccounts/certificates"
+  },
+  "azure-native:automation:Connection": {
+   "as": "Microsoft.Automation/automationAccounts/connections"
+  },
+  "azure-native:automation:ConnectionType": {
+   "as": "Microsoft.Automation/automationAccounts/connectionTypes"
+  },
+  "azure-native:automation:Credential": {
+   "as": "Microsoft.Automation/automationAccounts/credentials"
+  },
+  "azure-native:automation:HybridRunbookWorker": {
+   "as": "Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups/hybridRunbookWorkers"
+  },
+  "azure-native:automation:HybridRunbookWorkerGroup": {
+   "as": "Microsoft.Automation/automationAccounts/hybridRunbookWorkerGroups"
+  },
+  "azure-native:automation:JobSchedule": {
+   "as": "Microsoft.Automation/automationAccounts/jobSchedules"
+  },
+  "azure-native:automation:Module": {
+   "as": "Microsoft.Automation/automationAccounts/modules"
+  },
+  "azure-native:automation:Package": {
+   "as": "Microsoft.Automation/automationAccounts/runtimeEnvironments/packages"
+  },
+  "azure-native:automation:PowerShell72Module": {
+   "as": "Microsoft.Automation/automationAccounts/powerShell72Modules"
+  },
+  "azure-native:automation:Python3Package": {
+   "as": "Microsoft.Automation/automationAccounts/python3Packages"
+  },
+  "azure-native:automation:Runbook": {
+   "as": "Microsoft.Automation/automationAccounts/runbooks"
+  },
+  "azure-native:automation:RuntimeEnvironment": {
+   "as": "Microsoft.Automation/automationAccounts/runtimeEnvironments"
+  },
+  "azure-native:automation:Schedule": {
+   "as": "Microsoft.Automation/automationAccounts/schedules"
+  },
+  "azure-native:automation:SourceControl": {
+   "as": "Microsoft.Automation/automationAccounts/sourceControls"
+  },
+  "azure-native:automation:Variable": {
+   "as": "Microsoft.Automation/automationAccounts/variables"
+  },
+  "azure-native:automation:Watcher": {
+   "as": "Microsoft.Automation/automationAccounts/watchers"
+  },
+  "azure-native:automation:Webhook": {
+   "as": "Microsoft.Automation/automationAccounts/webhooks"
+  },
+  "azure-native:batch:Application": {
+   "as": "Microsoft.Batch/batchAccounts/applications"
+  },
+  "azure-native:batch:BatchAccount": {
+   "as": "Microsoft.Batch/batchAccounts"
+  },
+  "azure-native:batch:Pool": {
+   "as": "Microsoft.Batch/batchAccounts/pools"
+  },
+  "azure-native:botservice:Bot": {
+   "as": "Microsoft.BotService/botServices"
+  },
+  "azure-native:botservice:Channel": {
+   "as": "Microsoft.BotService/botServices/channels"
   },
   "azure-native:cdn:AFDCustomDomain": {
    "as": "Microsoft.Cdn/profiles/customDomains"
@@ -160,6 +373,18 @@
   "azure-native:cognitiveservices:RaiPolicy": {
    "as": "Microsoft.CognitiveServices/accounts/raiPolicies"
   },
+  "azure-native:communication:CommunicationService": {
+   "as": "Microsoft.Communication/communicationServices"
+  },
+  "azure-native:communication:Domain": {
+   "as": "Microsoft.Communication/emailServices/domains"
+  },
+  "azure-native:communication:EmailService": {
+   "as": "Microsoft.Communication/emailServices"
+  },
+  "azure-native:communication:SenderUsername": {
+   "as": "Microsoft.Communication/emailServices/domains/senderUsernames"
+  },
   "azure-native:compute:AvailabilitySet": {
    "as": "Microsoft.Compute/availabilitySets"
   },
@@ -178,8 +403,20 @@
   "azure-native:compute:Gallery": {
    "as": "Microsoft.Compute/galleries"
   },
+  "azure-native:compute:GalleryApplication": {
+   "as": "Microsoft.Compute/galleries/applications"
+  },
   "azure-native:compute:GalleryImage": {
    "as": "Microsoft.Compute/galleries/images"
+  },
+  "azure-native:compute:GalleryImageVersion": {
+   "as": "Microsoft.Compute/galleries/images/versions"
+  },
+  "azure-native:compute:Image": {
+   "as": "Microsoft.Compute/images"
+  },
+  "azure-native:compute:Snapshot": {
+   "as": "Microsoft.Compute/snapshots"
   },
   "azure-native:compute:VirtualMachine": {
    "as": "Microsoft.Compute/virtualMachines"
@@ -193,8 +430,20 @@
   "azure-native:compute:VirtualMachineScaleSet": {
    "as": "Microsoft.Compute/virtualMachineScaleSets"
   },
+  "azure-native:compute:VirtualMachineScaleSetExtension": {
+   "as": "Microsoft.Compute/virtualMachineScaleSets/extensions"
+  },
+  "azure-native:consumption:Budget": {
+   "as": "Microsoft.Consumption/budgets"
+  },
+  "azure-native:containerinstance:ContainerGroup": {
+   "as": "Microsoft.ContainerInstance/containerGroups"
+  },
   "azure-native:containerregistry:CacheRule": {
    "as": "Microsoft.ContainerRegistry/registries/cacheRules"
+  },
+  "azure-native:containerregistry:ConnectedRegistry": {
+   "as": "Microsoft.ContainerRegistry/registries/connectedRegistries"
   },
   "azure-native:containerregistry:CredentialSet": {
    "as": "Microsoft.ContainerRegistry/registries/credentialSets"
@@ -271,11 +520,65 @@
   "azure-native:cosmosdb:TableResourceTable": {
    "as": "Microsoft.DocumentDB/databaseAccounts/tables"
   },
+  "azure-native:costmanagement:Export": {
+   "as": "Microsoft.CostManagement/exports"
+  },
+  "azure-native:costmanagement:ScheduledAction": {
+   "as": "Microsoft.CostManagement/scheduledActions"
+  },
+  "azure-native:costmanagement:ScheduledActionByScope": {
+   "as": "Microsoft.CostManagement/scheduledActions"
+  },
+  "azure-native:costmanagement:View": {
+   "as": "Microsoft.CostManagement/views"
+  },
+  "azure-native:costmanagement:ViewByScope": {
+   "as": "Microsoft.CostManagement/views"
+  },
+  "azure-native:dashboard:Grafana": {
+   "as": "Microsoft.Dashboard/grafana"
+  },
   "azure-native:databricks:AccessConnector": {
    "as": "Microsoft.Databricks/accessConnectors"
   },
   "azure-native:databricks:Workspace": {
    "as": "Microsoft.Databricks/workspaces"
+  },
+  "azure-native:datafactory:CredentialOperation": {
+   "as": "Microsoft.DataFactory/factories/credentials"
+  },
+  "azure-native:datafactory:DataFlow": {
+   "as": "Microsoft.DataFactory/factories/dataflows"
+  },
+  "azure-native:datafactory:Dataset": {
+   "as": "Microsoft.DataFactory/factories/datasets"
+  },
+  "azure-native:datafactory:Factory": {
+   "as": "Microsoft.DataFactory/factories"
+  },
+  "azure-native:datafactory:IntegrationRuntime": {
+   "as": "Microsoft.DataFactory/factories/integrationRuntimes"
+  },
+  "azure-native:datafactory:LinkedService": {
+   "as": "Microsoft.DataFactory/factories/linkedservices"
+  },
+  "azure-native:datafactory:Pipeline": {
+   "as": "Microsoft.DataFactory/factories/pipelines"
+  },
+  "azure-native:datafactory:Trigger": {
+   "as": "Microsoft.DataFactory/factories/triggers"
+  },
+  "azure-native:dataprotection:BackupInstance": {
+   "as": "Microsoft.DataProtection/backupVaults/backupInstances"
+  },
+  "azure-native:dataprotection:BackupPolicy": {
+   "as": "Microsoft.DataProtection/backupVaults/backupPolicies"
+  },
+  "azure-native:dataprotection:BackupVault": {
+   "as": "Microsoft.DataProtection/backupVaults"
+  },
+  "azure-native:dataprotection:DppResourceGuardProxy": {
+   "as": "Microsoft.DataProtection/backupVaults/backupResourceGuardProxies"
   },
   "azure-native:dbformysql:AzureADAdministrator": {
    "as": "Microsoft.DBforMySQL/flexibleServers/administrators"
@@ -313,8 +616,38 @@
   "azure-native:dbforpostgresql:VirtualEndpoint": {
    "as": "Microsoft.DBforPostgreSQL/flexibleServers/virtualEndpoints"
   },
+  "azure-native:desktopvirtualization:Application": {
+   "as": "Microsoft.DesktopVirtualization/applicationGroups/applications"
+  },
+  "azure-native:desktopvirtualization:ApplicationGroup": {
+   "as": "Microsoft.DesktopVirtualization/applicationGroups"
+  },
+  "azure-native:desktopvirtualization:ScalingPlan": {
+   "as": "Microsoft.DesktopVirtualization/scalingPlans"
+  },
+  "azure-native:desktopvirtualization:Workspace": {
+   "as": "Microsoft.DesktopVirtualization/workspaces"
+  },
+  "azure-native:deviceprovisioningservices:DpsCertificate": {
+   "as": "Microsoft.Devices/provisioningServices/certificates"
+  },
+  "azure-native:deviceprovisioningservices:IotDpsResource": {
+   "as": "Microsoft.Devices/provisioningServices"
+  },
+  "azure-native:digitaltwins:DigitalTwin": {
+   "as": "Microsoft.DigitalTwins/digitalTwinsInstances"
+  },
+  "azure-native:digitaltwins:DigitalTwinsEndpoint": {
+   "as": "Microsoft.DigitalTwins/digitalTwinsInstances/endpoints"
+  },
+  "azure-native:digitaltwins:TimeSeriesDatabaseConnection": {
+   "as": "Microsoft.DigitalTwins/digitalTwinsInstances/timeSeriesDatabaseConnections"
+  },
   "azure-native:dns:RecordSet": {
    "as": "Microsoft.Network/dnsZones/{recordType}"
+  },
+  "azure-native:dns:Zone": {
+   "as": "Microsoft.Network/dnsZones"
   },
   "azure-native:dnsresolver:DnsForwardingRuleset": {
    "as": "Microsoft.Network/dnsForwardingRulesets"
@@ -346,8 +679,47 @@
   "azure-native:dnsresolver:PrivateResolverVirtualNetworkLink": {
    "as": "Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks"
   },
+  "azure-native:elasticsan:ElasticSan": {
+   "as": "Microsoft.ElasticSan/elasticSans"
+  },
+  "azure-native:elasticsan:Volume": {
+   "as": "Microsoft.ElasticSan/elasticSans/volumegroups/volumes"
+  },
+  "azure-native:elasticsan:VolumeGroup": {
+   "as": "Microsoft.ElasticSan/elasticSans/volumegroups"
+  },
+  "azure-native:eventgrid:Domain": {
+   "as": "Microsoft.EventGrid/domains"
+  },
+  "azure-native:eventgrid:DomainTopic": {
+   "as": "Microsoft.EventGrid/domains/topics"
+  },
+  "azure-native:eventgrid:EventSubscription": {
+   "as": "Microsoft.EventGrid/eventSubscriptions"
+  },
+  "azure-native:eventgrid:Namespace": {
+   "as": "Microsoft.EventGrid/namespaces"
+  },
+  "azure-native:eventgrid:NamespaceTopic": {
+   "as": "Microsoft.EventGrid/namespaces/topics"
+  },
+  "azure-native:eventgrid:SystemTopic": {
+   "as": "Microsoft.EventGrid/systemTopics"
+  },
+  "azure-native:eventgrid:SystemTopicEventSubscription": {
+   "as": "Microsoft.EventGrid/systemTopics/eventSubscriptions"
+  },
+  "azure-native:eventgrid:Topic": {
+   "as": "Microsoft.EventGrid/topics"
+  },
+  "azure-native:eventhub:Cluster": {
+   "as": "Microsoft.EventHub/clusters"
+  },
   "azure-native:eventhub:ConsumerGroup": {
    "as": "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+  },
+  "azure-native:eventhub:DisasterRecoveryConfig": {
+   "as": "Microsoft.EventHub/namespaces/disasterRecoveryConfigs"
   },
   "azure-native:eventhub:EventHub": {
    "as": "Microsoft.EventHub/namespaces/eventhubs"
@@ -355,14 +727,50 @@
   "azure-native:eventhub:EventHubAuthorizationRule": {
    "as": "Microsoft.EventHub/namespaces/eventhubs/authorizationRules"
   },
+  "azure-native:eventhub:Namespace": {
+   "as": "Microsoft.EventHub/namespaces"
+  },
   "azure-native:eventhub:NamespaceAuthorizationRule": {
    "as": "Microsoft.EventHub/namespaces/authorizationRules"
+  },
+  "azure-native:eventhub:SchemaRegistry": {
+   "as": "Microsoft.EventHub/namespaces/schemagroups"
+  },
+  "azure-native:fabric:FabricCapacity": {
+   "as": "Microsoft.Fabric/capacities"
   },
   "azure-native:frontdoor:Policy": {
    "as": "Microsoft.Network/frontDoorWebApplicationFirewallPolicies"
   },
+  "azure-native:hdinsight:Cluster": {
+   "as": "Microsoft.HDInsight/clusters"
+  },
+  "azure-native:hybridcompute:Machine": {
+   "as": "Microsoft.HybridCompute/machines"
+  },
+  "azure-native:hybridcompute:MachineExtension": {
+   "as": "Microsoft.HybridCompute/machines/extensions"
+  },
+  "azure-native:iotcentral:App": {
+   "as": "Microsoft.IoTCentral/iotApps"
+  },
+  "azure-native:iothub:Certificate": {
+   "as": "Microsoft.Devices/IotHubs/certificates"
+  },
+  "azure-native:iothub:IotHubResource": {
+   "as": "Microsoft.Devices/IotHubs"
+  },
+  "azure-native:iothub:IotHubResourceEventHubConsumerGroup": {
+   "as": "Microsoft.Devices/IotHubs/eventHubEndpoints/ConsumerGroups"
+  },
   "azure-native:keyvault:AccessPolicy": {
    "as": "Microsoft.KeyVault/vaults/accessPolicies"
+  },
+  "azure-native:keyvault:Key": {
+   "as": "Microsoft.KeyVault/vaults/keys"
+  },
+  "azure-native:keyvault:ManagedHsm": {
+   "as": "Microsoft.KeyVault/managedHSMs"
   },
   "azure-native:keyvault:Secret": {
    "as": "Microsoft.KeyVault/vaults/secrets"
@@ -370,8 +778,77 @@
   "azure-native:keyvault:Vault": {
    "as": "Microsoft.KeyVault/vaults"
   },
+  "azure-native:kusto:AttachedDatabaseConfiguration": {
+   "as": "Microsoft.Kusto/clusters/attachedDatabaseConfigurations"
+  },
+  "azure-native:kusto:Cluster": {
+   "as": "Microsoft.Kusto/clusters"
+  },
+  "azure-native:kusto:ClusterPrincipalAssignment": {
+   "as": "Microsoft.Kusto/clusters/principalAssignments"
+  },
+  "azure-native:kusto:CosmosDbDataConnection": {
+   "as": "Microsoft.Kusto/clusters/databases/dataConnections"
+  },
+  "azure-native:kusto:DatabasePrincipalAssignment": {
+   "as": "Microsoft.Kusto/clusters/databases/principalAssignments"
+  },
+  "azure-native:kusto:EventGridDataConnection": {
+   "as": "Microsoft.Kusto/clusters/databases/dataConnections"
+  },
+  "azure-native:kusto:EventHubDataConnection": {
+   "as": "Microsoft.Kusto/clusters/databases/dataConnections"
+  },
+  "azure-native:kusto:IotHubDataConnection": {
+   "as": "Microsoft.Kusto/clusters/databases/dataConnections"
+  },
+  "azure-native:kusto:ReadOnlyFollowingDatabase": {
+   "as": "Microsoft.Kusto/clusters/databases"
+  },
+  "azure-native:kusto:ReadWriteDatabase": {
+   "as": "Microsoft.Kusto/clusters/databases"
+  },
+  "azure-native:kusto:Script": {
+   "as": "Microsoft.Kusto/clusters/databases/scripts"
+  },
+  "azure-native:logic:IntegrationAccount": {
+   "as": "Microsoft.Logic/integrationAccounts"
+  },
+  "azure-native:logic:IntegrationAccountAgreement": {
+   "as": "Microsoft.Logic/integrationAccounts/agreements"
+  },
+  "azure-native:logic:IntegrationAccountAssembly": {
+   "as": "Microsoft.Logic/integrationAccounts/assemblies"
+  },
+  "azure-native:logic:IntegrationAccountBatchConfiguration": {
+   "as": "Microsoft.Logic/integrationAccounts/batchConfigurations"
+  },
+  "azure-native:logic:IntegrationAccountCertificate": {
+   "as": "Microsoft.Logic/integrationAccounts/certificates"
+  },
+  "azure-native:logic:IntegrationAccountMap": {
+   "as": "Microsoft.Logic/integrationAccounts/maps"
+  },
+  "azure-native:logic:IntegrationAccountPartner": {
+   "as": "Microsoft.Logic/integrationAccounts/partners"
+  },
+  "azure-native:logic:IntegrationAccountSchema": {
+   "as": "Microsoft.Logic/integrationAccounts/schemas"
+  },
+  "azure-native:logic:IntegrationAccountSession": {
+   "as": "Microsoft.Logic/integrationAccounts/sessions"
+  },
+  "azure-native:logic:Workflow": {
+   "as": "Microsoft.Logic/workflows"
+  },
   "azure-native:machinelearningservices:Compute": {
    "as": "Microsoft.MachineLearningServices/workspaces/computes"
+  },
+  "azure-native:machinelearningservices:Datastore": {
+   "as": "Microsoft.MachineLearningServices/workspaces/datastores"
+  },
+  "azure-native:machinelearningservices:MachineLearningDatastore": {
+   "as": "Microsoft.MachineLearningServices/workspaces/datastores"
   },
   "azure-native:machinelearningservices:Workspace": {
    "as": "Microsoft.MachineLearningServices/workspaces"
@@ -433,6 +910,9 @@
   "azure-native:monitor:PrivateLinkScopedResource": {
    "as": "Microsoft.Insights/privateLinkScopes/scopedResources"
   },
+  "azure-native:monitor:ScheduledQueryRule": {
+   "as": "Microsoft.Insights/scheduledQueryRules"
+  },
   "azure-native:monitor:SubscriptionDiagnosticSetting": {
    "as": "Microsoft.Insights/diagnosticSettings"
   },
@@ -460,6 +940,12 @@
   "azure-native:netapp:SnapshotPolicy": {
    "as": "Microsoft.NetApp/netAppAccounts/snapshotPolicies"
   },
+  "azure-native:network:AdminRule": {
+   "as": "Microsoft.Network/networkManagers/securityAdminConfigurations/ruleCollections/rules"
+  },
+  "azure-native:network:AdminRuleCollection": {
+   "as": "Microsoft.Network/networkManagers/securityAdminConfigurations/ruleCollections"
+  },
   "azure-native:network:ApplicationGateway": {
    "as": "Microsoft.Network/applicationGateways"
   },
@@ -472,14 +958,56 @@
   "azure-native:network:BastionHost": {
    "as": "Microsoft.Network/bastionHosts"
   },
+  "azure-native:network:ConfigurationPolicyGroup": {
+   "as": "Microsoft.Network/vpnServerConfigurations/configurationPolicyGroups"
+  },
+  "azure-native:network:ConnectionMonitor": {
+   "as": "Microsoft.Network/networkWatchers/connectionMonitors"
+  },
+  "azure-native:network:ConnectivityConfiguration": {
+   "as": "Microsoft.Network/networkManagers/connectivityConfigurations"
+  },
+  "azure-native:network:CustomIPPrefix": {
+   "as": "Microsoft.Network/customIpPrefixes"
+  },
   "azure-native:network:DdosProtectionPlan": {
    "as": "Microsoft.Network/ddosProtectionPlans"
+  },
+  "azure-native:network:DefaultAdminRule": {
+   "as": "Microsoft.Network/networkManagers/securityAdminConfigurations/ruleCollections/rules"
+  },
+  "azure-native:network:ExpressRouteCircuit": {
+   "as": "Microsoft.Network/expressRouteCircuits"
+  },
+  "azure-native:network:ExpressRouteCircuitAuthorization": {
+   "as": "Microsoft.Network/expressRouteCircuits/authorizations"
+  },
+  "azure-native:network:ExpressRouteCircuitPeering": {
+   "as": "Microsoft.Network/expressRouteCircuits/peerings"
+  },
+  "azure-native:network:ExpressRouteConnection": {
+   "as": "Microsoft.Network/expressRouteGateways/expressRouteConnections"
+  },
+  "azure-native:network:ExpressRouteGateway": {
+   "as": "Microsoft.Network/expressRouteGateways"
+  },
+  "azure-native:network:ExpressRoutePort": {
+   "as": "Microsoft.Network/expressRoutePorts"
   },
   "azure-native:network:FirewallPolicy": {
    "as": "Microsoft.Network/firewallPolicies"
   },
   "azure-native:network:FirewallPolicyRuleCollectionGroup": {
    "as": "Microsoft.Network/firewallPolicies/ruleCollectionGroups"
+  },
+  "azure-native:network:FlowLog": {
+   "as": "Microsoft.Network/networkWatchers/flowLogs"
+  },
+  "azure-native:network:HubRouteTable": {
+   "as": "Microsoft.Network/virtualHubs/hubRouteTables"
+  },
+  "azure-native:network:HubVirtualNetworkConnection": {
+   "as": "Microsoft.Network/virtualHubs/hubVirtualNetworkConnections"
   },
   "azure-native:network:InboundNatRule": {
    "as": "Microsoft.Network/loadBalancers/inboundNatRules"
@@ -499,11 +1027,26 @@
   "azure-native:network:LocalNetworkGateway": {
    "as": "Microsoft.Network/localNetworkGateways"
   },
+  "azure-native:network:ManagementGroupNetworkManagerConnection": {
+   "as": "Microsoft.Network/networkManagerConnections"
+  },
   "azure-native:network:NatGateway": {
    "as": "Microsoft.Network/natGateways"
   },
+  "azure-native:network:NatRule": {
+   "as": "Microsoft.Network/vpnGateways/natRules"
+  },
+  "azure-native:network:NetworkGroup": {
+   "as": "Microsoft.Network/networkManagers/networkGroups"
+  },
   "azure-native:network:NetworkInterface": {
    "as": "Microsoft.Network/networkInterfaces"
+  },
+  "azure-native:network:NetworkManager": {
+   "as": "Microsoft.Network/networkManagers"
+  },
+  "azure-native:network:NetworkManagerRoutingConfiguration": {
+   "as": "Microsoft.Network/networkManagers/routingConfigurations"
   },
   "azure-native:network:NetworkSecurityGroup": {
    "as": "Microsoft.Network/networkSecurityGroups"
@@ -532,20 +1075,56 @@
   "azure-native:network:NspProfile": {
    "as": "Microsoft.Network/networkSecurityPerimeters/profiles"
   },
+  "azure-native:network:P2sVpnGateway": {
+   "as": "Microsoft.Network/p2svpnGateways"
+  },
   "azure-native:network:PrivateDnsZoneGroup": {
    "as": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups"
   },
   "azure-native:network:PrivateEndpoint": {
    "as": "Microsoft.Network/privateEndpoints"
   },
+  "azure-native:network:PrivateLinkService": {
+   "as": "Microsoft.Network/privateLinkServices"
+  },
   "azure-native:network:PublicIPAddress": {
    "as": "Microsoft.Network/publicIPAddresses"
+  },
+  "azure-native:network:PublicIPPrefix": {
+   "as": "Microsoft.Network/publicIPPrefixes"
+  },
+  "azure-native:network:ReachabilityAnalysisIntent": {
+   "as": "Microsoft.Network/networkManagers/verifierWorkspaces/reachabilityAnalysisIntents"
   },
   "azure-native:network:Route": {
    "as": "Microsoft.Network/routeTables/routes"
   },
+  "azure-native:network:RouteMap": {
+   "as": "Microsoft.Network/virtualHubs/routeMaps"
+  },
   "azure-native:network:RouteTable": {
    "as": "Microsoft.Network/routeTables"
+  },
+  "azure-native:network:RoutingConfiguration": {
+   "as": "Microsoft.Network/networkManagers/routingConfigurations"
+  },
+  "azure-native:network:RoutingIntent": {
+   "as": "Microsoft.Network/virtualHubs/routingIntent"
+  },
+  "azure-native:network:RoutingRule": {
+   "as": "Microsoft.Network/networkManagers/routingConfigurations/ruleCollections/rules"
+  },
+  "azure-native:network:RoutingRuleCollection": {
+   "as": "Microsoft.Network/networkManagers/routingConfigurations/ruleCollections"
+  },
+  "azure-native:network:ScopeConnection": {
+   "as": "Microsoft.Network/networkManagers/scopeConnections"
+  },
+  "azure-native:network:SecurityAdminConfiguration": {
+   "as": "Microsoft.Network/networkManagers/securityAdminConfigurations"
+  },
+  "azure-native:network:SecurityPartnerProvider": {
+   "as": "Microsoft.Network/securityPartnerProviders"
   },
   "azure-native:network:SecurityRule": {
    "as": "Microsoft.Network/networkSecurityGroups/securityRules"
@@ -553,8 +1132,29 @@
   "azure-native:network:ServiceEndpointPolicy": {
    "as": "Microsoft.Network/serviceEndpointPolicies"
   },
+  "azure-native:network:StaticCidr": {
+   "as": "Microsoft.Network/networkManagers/ipamPools/staticCidrs"
+  },
+  "azure-native:network:StaticMember": {
+   "as": "Microsoft.Network/networkManagers/networkGroups/staticMembers"
+  },
   "azure-native:network:Subnet": {
    "as": "Microsoft.Network/virtualNetworks/subnets"
+  },
+  "azure-native:network:SubscriptionNetworkManagerConnection": {
+   "as": "Microsoft.Network/networkManagerConnections"
+  },
+  "azure-native:network:VerifierWorkspace": {
+   "as": "Microsoft.Network/networkManagers/verifierWorkspaces"
+  },
+  "azure-native:network:VirtualHub": {
+   "as": "Microsoft.Network/virtualHubs"
+  },
+  "azure-native:network:VirtualHubBgpConnection": {
+   "as": "Microsoft.Network/virtualHubs/bgpConnections"
+  },
+  "azure-native:network:VirtualHubIpConfiguration": {
+   "as": "Microsoft.Network/virtualHubs/ipConfigurations"
   },
   "azure-native:network:VirtualNetwork": {
    "as": "Microsoft.Network/virtualNetworks"
@@ -571,11 +1171,41 @@
   "azure-native:network:VirtualNetworkPeering": {
    "as": "Microsoft.Network/virtualNetworks/virtualNetworkPeerings"
   },
+  "azure-native:network:VirtualWan": {
+   "as": "Microsoft.Network/virtualWans"
+  },
+  "azure-native:network:VpnConnection": {
+   "as": "Microsoft.Network/vpnGateways/vpnConnections"
+  },
+  "azure-native:network:VpnGateway": {
+   "as": "Microsoft.Network/vpnGateways"
+  },
+  "azure-native:network:VpnServerConfiguration": {
+   "as": "Microsoft.Network/vpnServerConfigurations"
+  },
+  "azure-native:network:VpnSite": {
+   "as": "Microsoft.Network/vpnSites"
+  },
   "azure-native:network:WebApplicationFirewallPolicy": {
    "as": "Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies"
   },
+  "azure-native:notificationhubs:Namespace": {
+   "as": "Microsoft.NotificationHubs/namespaces"
+  },
+  "azure-native:notificationhubs:NotificationHub": {
+   "as": "Microsoft.NotificationHubs/namespaces/notificationHubs"
+  },
+  "azure-native:notificationhubs:NotificationHubAuthorizationRule": {
+   "as": "Microsoft.NotificationHubs/namespaces/notificationHubs/authorizationRules"
+  },
+  "azure-native:operationalinsights:Cluster": {
+   "as": "Microsoft.OperationalInsights/clusters"
+  },
   "azure-native:operationalinsights:DataExport": {
    "as": "Microsoft.OperationalInsights/workspaces/dataExports"
+  },
+  "azure-native:operationalinsights:DataSource": {
+   "as": "Microsoft.OperationalInsights/workspaces/dataSources"
   },
   "azure-native:operationalinsights:LinkedService": {
    "as": "Microsoft.OperationalInsights/workspaces/linkedServices"
@@ -600,6 +1230,21 @@
   },
   "azure-native:operationsmanagement:Solution": {
    "as": "Microsoft.OperationsManagement/solutions"
+  },
+  "azure-native:policyinsights:RemediationAtManagementGroup": {
+   "as": "Microsoft.PolicyInsights/remediations"
+  },
+  "azure-native:policyinsights:RemediationAtResource": {
+   "as": "Microsoft.PolicyInsights/remediations"
+  },
+  "azure-native:policyinsights:RemediationAtResourceGroup": {
+   "as": "Microsoft.PolicyInsights/remediations"
+  },
+  "azure-native:policyinsights:RemediationAtSubscription": {
+   "as": "Microsoft.PolicyInsights/remediations"
+  },
+  "azure-native:powerbidedicated:CapacityDetails": {
+   "as": "Microsoft.PowerBIDedicated/capacities"
   },
   "azure-native:privatedns:PrivateRecordSet": {
    "as": "Microsoft.Network/privateDnsZones/{recordType}"
@@ -628,8 +1273,14 @@
   "azure-native:recoveryservices:ReplicationPolicy": {
    "as": "Microsoft.RecoveryServices/vaults/replicationPolicies"
   },
+  "azure-native:recoveryservices:ReplicationProtectedItem": {
+   "as": "Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectedItems"
+  },
   "azure-native:recoveryservices:ReplicationProtectionContainerMapping": {
    "as": "Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectionContainerMappings"
+  },
+  "azure-native:recoveryservices:ReplicationRecoveryPlan": {
+   "as": "Microsoft.RecoveryServices/vaults/replicationRecoveryPlans"
   },
   "azure-native:recoveryservices:ResourceGuardProxy": {
    "as": "Microsoft.RecoveryServices/vaults/backupResourceGuardProxies"
@@ -667,6 +1318,18 @@
   "azure-native:redisenterprise:RedisEnterprise": {
    "as": "Microsoft.Cache/redisEnterprise"
   },
+  "azure-native:relay:HybridConnection": {
+   "as": "Microsoft.Relay/namespaces/hybridConnections"
+  },
+  "azure-native:relay:HybridConnectionAuthorizationRule": {
+   "as": "Microsoft.Relay/namespaces/hybridConnections/authorizationRules"
+  },
+  "azure-native:relay:Namespace": {
+   "as": "Microsoft.Relay/namespaces"
+  },
+  "azure-native:relay:NamespaceAuthorizationRule": {
+   "as": "Microsoft.Relay/namespaces/authorizationRules"
+  },
   "azure-native:resources:Deployment": {
    "as": "Microsoft.Resources/deployments"
   },
@@ -685,14 +1348,65 @@
   "azure-native:resources:ResourceGroup": {
    "as": "Microsoft.Resources/resourceGroups"
   },
+  "azure-native:search:Service": {
+   "as": "Microsoft.Search/searchServices"
+  },
+  "azure-native:servicebus:DefaultRule": {
+   "as": "Microsoft.ServiceBus/namespaces/topics/subscriptions/rules"
+  },
+  "azure-native:servicebus:DisasterRecoveryConfig": {
+   "as": "Microsoft.ServiceBus/namespaces/disasterRecoveryConfigs"
+  },
+  "azure-native:servicebus:Namespace": {
+   "as": "Microsoft.ServiceBus/namespaces"
+  },
+  "azure-native:servicebus:NamespaceAuthorizationRule": {
+   "as": "Microsoft.ServiceBus/namespaces/AuthorizationRules"
+  },
   "azure-native:servicebus:Queue": {
    "as": "Microsoft.ServiceBus/namespaces/queues"
+  },
+  "azure-native:servicebus:QueueAuthorizationRule": {
+   "as": "Microsoft.ServiceBus/namespaces/queues/authorizationRules"
+  },
+  "azure-native:servicebus:Rule": {
+   "as": "Microsoft.ServiceBus/namespaces/topics/subscriptions/rules"
   },
   "azure-native:servicebus:Subscription": {
    "as": "Microsoft.ServiceBus/namespaces/topics/subscriptions"
   },
   "azure-native:servicebus:Topic": {
    "as": "Microsoft.ServiceBus/namespaces/topics"
+  },
+  "azure-native:servicebus:TopicAuthorizationRule": {
+   "as": "Microsoft.ServiceBus/namespaces/topics/authorizationRules"
+  },
+  "azure-native:servicelinker:Linker": {
+   "as": "Microsoft.ServiceLinker/linkers"
+  },
+  "azure-native:servicenetworking:AssociationsInterface": {
+   "as": "Microsoft.ServiceNetworking/trafficControllers/associations"
+  },
+  "azure-native:servicenetworking:FrontendsInterface": {
+   "as": "Microsoft.ServiceNetworking/trafficControllers/frontends"
+  },
+  "azure-native:servicenetworking:SecurityPoliciesInterface": {
+   "as": "Microsoft.ServiceNetworking/trafficControllers/securityPolicies"
+  },
+  "azure-native:servicenetworking:TrafficControllerInterface": {
+   "as": "Microsoft.ServiceNetworking/trafficControllers"
+  },
+  "azure-native:signalrservice:SignalR": {
+   "as": "Microsoft.SignalRService/signalR"
+  },
+  "azure-native:signalrservice:SignalRCustomCertificate": {
+   "as": "Microsoft.SignalRService/signalR/customCertificates"
+  },
+  "azure-native:signalrservice:SignalRCustomDomain": {
+   "as": "Microsoft.SignalRService/signalR/customDomains"
+  },
+  "azure-native:signalrservice:SignalRSharedPrivateLinkResource": {
+   "as": "Microsoft.SignalRService/signalR/sharedPrivateLinkResources"
   },
   "azure-native:sql:Database": {
    "as": "Microsoft.Sql/servers/databases"
@@ -711,6 +1425,24 @@
   },
   "azure-native:sql:FirewallRule": {
    "as": "Microsoft.Sql/servers/firewallRules"
+  },
+  "azure-native:sql:InstanceFailoverGroup": {
+   "as": "Microsoft.Sql/locations/instanceFailoverGroups"
+  },
+  "azure-native:sql:Job": {
+   "as": "Microsoft.Sql/servers/jobAgents/jobs"
+  },
+  "azure-native:sql:JobAgent": {
+   "as": "Microsoft.Sql/servers/jobAgents"
+  },
+  "azure-native:sql:JobCredential": {
+   "as": "Microsoft.Sql/servers/jobAgents/credentials"
+  },
+  "azure-native:sql:JobStep": {
+   "as": "Microsoft.Sql/servers/jobAgents/jobs/steps"
+  },
+  "azure-native:sql:JobTargetGroup": {
+   "as": "Microsoft.Sql/servers/jobAgents/targetGroups"
   },
   "azure-native:sql:ManagedDatabase": {
    "as": "Microsoft.Sql/managedInstances/databases"
@@ -745,8 +1477,23 @@
   "azure-native:storage:BlobContainer": {
    "as": "Microsoft.Storage/storageAccounts/blobServices/containers"
   },
+  "azure-native:storage:BlobContainerImmutabilityPolicy": {
+   "as": "Microsoft.Storage/storageAccounts/blobServices/containers/immutabilityPolicies"
+  },
+  "azure-native:storage:BlobInventoryPolicy": {
+   "as": "Microsoft.Storage/storageAccounts/inventoryPolicies"
+  },
   "azure-native:storage:BlobServiceProperties": {
    "as": "Microsoft.Storage/storageAccounts/blobServices"
+  },
+  "azure-native:storage:EncryptionScope": {
+   "as": "Microsoft.Storage/storageAccounts/encryptionScopes"
+  },
+  "azure-native:storage:FileServiceProperties": {
+   "as": "Microsoft.Storage/storageAccounts/fileServices"
+  },
+  "azure-native:storage:FileShare": {
+   "as": "Microsoft.Storage/storageAccounts/fileServices/shares"
   },
   "azure-native:storage:LocalUser": {
    "as": "Microsoft.Storage/storageAccounts/localUsers"
@@ -754,14 +1501,98 @@
   "azure-native:storage:ManagementPolicy": {
    "as": "Microsoft.Storage/storageAccounts/managementPolicies"
   },
+  "azure-native:storage:ObjectReplicationPolicy": {
+   "as": "Microsoft.Storage/storageAccounts/objectReplicationPolicies"
+  },
+  "azure-native:storage:Queue": {
+   "as": "Microsoft.Storage/storageAccounts/queueServices/queues"
+  },
   "azure-native:storage:QueueServiceProperties": {
    "as": "Microsoft.Storage/storageAccounts/queueServices"
   },
   "azure-native:storage:StorageAccount": {
    "as": "Microsoft.Storage/storageAccounts"
   },
+  "azure-native:storage:Table": {
+   "as": "Microsoft.Storage/storageAccounts/tableServices/tables"
+  },
   "azure-native:storage:TableServiceProperties": {
    "as": "Microsoft.Storage/storageAccounts/tableServices"
+  },
+  "azure-native:storagecache:AmlFilesystem": {
+   "as": "Microsoft.StorageCache/amlFilesystems"
+  },
+  "azure-native:storagemover:Agent": {
+   "as": "Microsoft.StorageMover/storageMovers/agents"
+  },
+  "azure-native:storagemover:Endpoint": {
+   "as": "Microsoft.StorageMover/storageMovers/endpoints"
+  },
+  "azure-native:storagemover:JobDefinition": {
+   "as": "Microsoft.StorageMover/storageMovers/projects/jobDefinitions"
+  },
+  "azure-native:storagemover:Project": {
+   "as": "Microsoft.StorageMover/storageMovers/projects"
+  },
+  "azure-native:storagemover:StorageMover": {
+   "as": "Microsoft.StorageMover/storageMovers"
+  },
+  "azure-native:storagesync:CloudEndpoint": {
+   "as": "Microsoft.StorageSync/storageSyncServices/syncGroups/cloudEndpoints"
+  },
+  "azure-native:storagesync:ServerEndpoint": {
+   "as": "Microsoft.StorageSync/storageSyncServices/syncGroups/serverEndpoints"
+  },
+  "azure-native:storagesync:StorageSyncService": {
+   "as": "Microsoft.StorageSync/storageSyncServices"
+  },
+  "azure-native:storagesync:SyncGroup": {
+   "as": "Microsoft.StorageSync/storageSyncServices/syncGroups"
+  },
+  "azure-native:streamanalytics:Cluster": {
+   "as": "Microsoft.StreamAnalytics/clusters"
+  },
+  "azure-native:streamanalytics:Function": {
+   "as": "Microsoft.StreamAnalytics/streamingjobs/functions"
+  },
+  "azure-native:streamanalytics:Input": {
+   "as": "Microsoft.StreamAnalytics/streamingjobs/inputs"
+  },
+  "azure-native:streamanalytics:Output": {
+   "as": "Microsoft.StreamAnalytics/streamingjobs/outputs"
+  },
+  "azure-native:streamanalytics:StreamingJob": {
+   "as": "Microsoft.StreamAnalytics/streamingjobs"
+  },
+  "azure-native:synapse:BigDataPool": {
+   "as": "Microsoft.Synapse/workspaces/bigDataPools"
+  },
+  "azure-native:synapse:IntegrationRuntime": {
+   "as": "Microsoft.Synapse/workspaces/integrationRuntimes"
+  },
+  "azure-native:synapse:IpFirewallRule": {
+   "as": "Microsoft.Synapse/workspaces/firewallRules"
+  },
+  "azure-native:synapse:Key": {
+   "as": "Microsoft.Synapse/workspaces/keys"
+  },
+  "azure-native:synapse:SqlPool": {
+   "as": "Microsoft.Synapse/workspaces/sqlPools"
+  },
+  "azure-native:synapse:SqlPoolWorkloadClassifier": {
+   "as": "Microsoft.Synapse/workspaces/sqlPools/workloadGroups/workloadClassifiers"
+  },
+  "azure-native:synapse:SqlPoolWorkloadGroup": {
+   "as": "Microsoft.Synapse/workspaces/sqlPools/workloadGroups"
+  },
+  "azure-native:synapse:Workspace": {
+   "as": "Microsoft.Synapse/workspaces"
+  },
+  "azure-native:synapse:WorkspaceAadAdmin": {
+   "as": "Microsoft.Synapse/workspaces/administrators"
+  },
+  "azure-native:synapse:WorkspaceSqlAadAdmin": {
+   "as": "Microsoft.Synapse/workspaces/sqlAdministrators"
   },
   "azure-native:trafficmanager:Endpoint": {
    "as": "Microsoft.Network/trafficManagerProfiles/{endpointType}"
@@ -777,6 +1608,12 @@
   },
   "azure-native:web:Certificate": {
    "as": "Microsoft.Web/certificates"
+  },
+  "azure-native:web:StaticSite": {
+   "as": "Microsoft.Web/staticSites"
+  },
+  "azure-native:web:StaticSiteCustomDomain": {
+   "as": "Microsoft.Web/staticSites/customDomains"
   },
   "azure-native:web:WebApp": {
    "as": "Microsoft.Web/sites"
@@ -838,11 +1675,20 @@
   "azure-native:web:WebAppHostNameBinding": {
    "as": "Microsoft.Web/sites/hostNameBindings"
   },
+  "azure-native:web:WebAppHostNameBindingSlot": {
+   "as": "Microsoft.Web/sites/slots/hostNameBindings"
+  },
+  "azure-native:web:WebAppHybridConnection": {
+   "as": "Microsoft.Web/sites/hybridConnectionNamespaces/relays"
+  },
   "azure-native:web:WebAppMetadata": {
    "as": "Microsoft.Web/sites/config"
   },
   "azure-native:web:WebAppMetadataSlot": {
    "as": "Microsoft.Web/sites/slots/config"
+  },
+  "azure-native:web:WebAppPublicCertificate": {
+   "as": "Microsoft.Web/sites/publicCertificates"
   },
   "azure-native:web:WebAppScmAllowed": {
    "as": "Microsoft.Web/sites/basicPublishingCredentialsPolicies"
@@ -858,6 +1704,33 @@
   },
   "azure-native:web:WebAppSlotConfigurationNames": {
    "as": "Microsoft.Web/sites/config"
+  },
+  "azure-native:web:WebAppSourceControl": {
+   "as": "Microsoft.Web/sites/sourcecontrols"
+  },
+  "azure-native:web:WebAppSourceControlSlot": {
+   "as": "Microsoft.Web/sites/slots/sourcecontrols"
+  },
+  "azure-native:web:WebAppSwiftVirtualNetworkConnection": {
+   "as": "Microsoft.Web/sites/networkConfig"
+  },
+  "azure-native:web:WebAppSwiftVirtualNetworkConnectionSlot": {
+   "as": "Microsoft.Web/sites/slots/networkConfig"
+  },
+  "azure-native:webpubsub:WebPubSub": {
+   "as": "Microsoft.SignalRService/webPubSub"
+  },
+  "azure-native:webpubsub:WebPubSubCustomCertificate": {
+   "as": "Microsoft.SignalRService/webPubSub/customCertificates"
+  },
+  "azure-native:webpubsub:WebPubSubCustomDomain": {
+   "as": "Microsoft.SignalRService/webPubSub/customDomains"
+  },
+  "azure-native:webpubsub:WebPubSubHub": {
+   "as": "Microsoft.SignalRService/webPubSub/hubs"
+  },
+  "azure-native:webpubsub:WebPubSubSharedPrivateLinkResource": {
+   "as": "Microsoft.SignalRService/webPubSub/sharedPrivateLinkResources"
   }
  }
 }

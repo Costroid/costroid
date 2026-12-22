@@ -31,8 +31,12 @@ let:
 not_priced:
   - name: disabled test
     note: true
-    when: '!runs'
-    reason: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+    when: '!runs && known("enabled")'
+    reason: A test costs nothing while it is disabled.
+  - name: test with no state
+    note: true
+    when: '!runs && !known("enabled")'
+    reason: The plan does not turn the test on, and a test that is off costs nothing.
 components:
   - name: test runs
     service: Azure Monitor

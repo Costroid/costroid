@@ -6,13 +6,13 @@ azurerm_application_insights_standard_web_test.checkout
 azurerm_application_insights_standard_web_test.home
   after test runs: 26784 Units x 0.000593 USD = 15.882912 USD, 301dd520-69b3-52a7-9ad2-3cd457b79fb8/DZH318Z0BQLB/08LV/Standard Web Test Execution/Consumption/0 in westeurope, complete
 azurerm_application_insights_standard_web_test.off
-  note on disabled test: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+  note on disabled test: A test costs nothing while it is disabled.
 azurerm_application_insights_standard_web_test.unsaid
-  note on disabled test: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+  note on test with no state: The plan does not turn the test on, and a test that is off costs nothing.
 azurerm_application_insights_web_test.login
   after test of several steps: 1 Months x 11.7 USD = 11.7 USD, 2ddca0e5-8666-449c-ad26-8a3009a15c34/DZH318Z0BQKW/0009/Multi-step Web Test/Consumption/0 in westeurope, complete
 azurerm_application_insights_web_test.login_off
-  note on disabled test: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+  note on test with no state: The plan does not turn the test on, and a test that is off costs nothing.
 azurerm_application_insights_web_test.ping
   note on ping test: Azure charges nothing for a ping test.
 azurerm_key_vault.main

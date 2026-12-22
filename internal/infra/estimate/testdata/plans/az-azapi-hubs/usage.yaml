@@ -1,0 +1,4 @@
+version: 1
+resources:
+  Microsoft.Network/expressRoutePorts:
+    zone: 1

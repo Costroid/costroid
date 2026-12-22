@@ -250,7 +250,8 @@ type azapiSetting struct {
 	// which only the resource it refers to is read. Parent says it is the
 	// resource's parent_id instead, and Of that it is the same attribute of the
 	// parent, which the attribute Of names: a container's account is that of
-	// its database.
+	// its database. With To it is the nearest resource of those types the
+	// resource is a part of: a share's account is that of its file service.
 	From   string `yaml:"from"`
 	Parent bool   `yaml:"parent"`
 	Of     string `yaml:"of"`
@@ -804,7 +805,7 @@ func (o Object) part(path string) (at Object, above string) {
 				n++
 			}
 		}
-		if o.flat && name == "properties" && member(o.value, name) == nil && member(o.unknown, name) == nil {
+		if wraps := name == "properties" || name == "typeProperties"; o.flat && wraps && member(o.value, name) == nil && member(o.unknown, name) == nil {
 			continue
 		}
 		hidden := o.sensitive == true
@@ -1230,6 +1231,11 @@ func (s azapiSetting) convert(v *Value, text string, of Object, under func(strin
 			return nil
 		}
 	}
+	if _, isBool := v.Raw.(bool); isBool && (text == "true" || text == "false") {
+		// A yes that means a no, as a test that is disabled is not enabled.
+		v.Raw = text == "true"
+		return nil
+	}
 	v.Raw = text
 	return nil
 }
@@ -1333,7 +1339,7 @@ func (p *Plan) linkAzapi() error {
 			var refs []string
 			switch {
 			case setting.Parent:
-				refs = own["parent_id"]
+				refs = p.climb(r, own["parent_id"], setting.To)
 				r.Azure.ofParent[name] = setting.Of != ""
 			case len(setting.To) > 0:
 				refs = p.naming(r, p.parents(r, own["body"]), setting.To)
@@ -1355,6 +1361,36 @@ func (p *Plan) linkAzapi() error {
 		}
 	}
 	return nil
+}
+
+// climb replaces a reference to an azapi resource of the module that is none
+// of the types to by what that one is a part of, as a share is a part of the
+// file service of its account. All of refs are answered when to is empty.
+func (p *Plan) climb(r Resource, refs, to []string) []string {
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	for range maxInputDepth {
+		var above []string
+		for _, ref := range refs {
+			match, next := reference.FindStringSubmatch(ref), []string{ref}
+			if len(to) > 0 && match != nil && strings.HasPrefix(ref, azapiResource+".") {
+				at := prefix + match[1]
+				named := slices.ContainsFunc(p.configuredAt[at], func(other Resource) bool { return slices.Contains(to, other.Type) })
+				if parent := p.references[at]["parent_id"]; !named && len(parent) > 0 {
+					next = parent
+				}
+			}
+			for _, ref := range next {
+				if !slices.Contains(above, ref) {
+					above = append(above, ref)
+				}
+			}
+		}
+		if slices.Equal(above, refs) {
+			break
+		}
+		refs = above
+	}
+	return refs
 }
 
 // parents replaces a reference to the parent_id of another azapi resource of

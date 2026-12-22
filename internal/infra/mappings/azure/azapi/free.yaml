@@ -39,6 +39,23 @@ groups:
     types:
       - Microsoft.Storage/storageAccounts/blobServices
   - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/files/understanding-billing.md
+      retrieved: 2026-12-22
+      for: what the settings of the shares of an account keep is charged as the data of its shares
+      quote: "Deleted classic file shares in storage accounts with soft-delete enabled are billed based on the used storage capacity of the deleted share for the defined retention period."
+    part_of: azurerm_storage_share
+    types:
+      - Microsoft.Storage/storageAccounts/fileServices
+  - source:
+      url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/storage/resource-manager/Microsoft.Storage/Storage/stable/2026-09-01/openapi.json
+      retrieved: 2026-12-22
+      for: the settings of the queues or the tables of an account are its CORS rules
+      quote: "Specifies CORS rules for the Queue service. You can include up to five CorsRule elements in the request. [...] Specifies CORS rules for the Table service."
+    part_of: azurerm_storage_account
+    types:
+      - Microsoft.Storage/storageAccounts/queueServices
+      - Microsoft.Storage/storageAccounts/tableServices
+  - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md
       retrieved: 2026-12-22
       for: the plan's instances are charged, not the web and function apps that share them, nor their slots and settings
@@ -47,7 +64,6 @@ groups:
     # Such an app runs in a Container Apps environment, not on a plan.
     unless: [body.properties.managedEnvironmentId]
     types:
-      - Microsoft.Web/sites
       - Microsoft.Web/sites/basicPublishingCredentialsPolicies
       - Microsoft.Web/sites/config
       - Microsoft.Web/sites/functions

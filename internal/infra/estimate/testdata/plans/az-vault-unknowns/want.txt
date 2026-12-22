@@ -7,11 +7,11 @@ azurerm_key_vault.later
   left out key rotations: sku_name is not known until apply, and the mapping gives no default
 azurerm_key_vault_key.elsewhere
   left out hsm key: the plan does not tell the azurerm_key_vault that key_vault_id refers to, and the mapping gives no default
-  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+  priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.
 azurerm_key_vault_key.sized
   left out hsm key: key_size is not known until apply, and the mapping gives no default
   left out advanced hsm key: key_size is not known until apply, and the mapping gives no default
-  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+  priced elsewhere operations: What is done with the key is charged as an operation of its azurerm_key_vault.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_virtual_network.seed

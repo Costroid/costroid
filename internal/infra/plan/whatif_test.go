@@ -450,6 +450,12 @@ func TestAWhatIfRefersByID(t *testing.T) {
 		}
 	}
 
+	storage := aGroup + "/providers/Microsoft.Storage/storageAccounts/shop"
+	p = whatIfOfChanges(t, created(storage, "", ""), created(storage+"/fileServices/default", "", ""), created(storage+"/fileServices/default/shares/work", "", ""))
+	if _, ok := p.Referenced(at(t, p, "Microsoft.Storage/storageAccounts/fileServices/shares/shop/default/work"), "storage_account_id", "azurerm_storage_account"); !ok {
+		t.Error("a share names no account")
+	}
+
 	pool, database := aGroup+"/providers/Microsoft.Sql/servers/shop/elasticPools/shared", aGroup+"/providers/Microsoft.Sql/servers/shop/databases/orders"
 	p = whatIfOfChanges(t, created(pool, "", ""), created(database, `, "properties": {"elasticPoolId": "`+pool+`"}`, ""))
 	if types := p.Types(); len(types) != 2 || !slices.Contains(types, "azurerm_mssql_elasticpool") {

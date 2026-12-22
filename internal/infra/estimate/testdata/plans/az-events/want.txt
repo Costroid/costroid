@@ -16,7 +16,7 @@ azurerm_eventgrid_event_subscription.account_quiet
   no fixed monthly charge
   left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit 100000 Units
 azurerm_eventgrid_event_subscription.domain
-  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced there.
 azurerm_eventgrid_event_subscription.elsewhere
   unsupported: operations of the source: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price
   left out operations of the source: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price.
@@ -30,9 +30,9 @@ azurerm_eventgrid_event_subscription.registry
   after operations: 1.1 100000 Units x 0.083 USD = 0.0913 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 110000, from the usage file's azurerm_eventgrid_event_subscription.registry
   note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
 azurerm_eventgrid_event_subscription.system
-  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced there.
 azurerm_eventgrid_event_subscription.topic
-  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced there.
 azurerm_eventgrid_event_subscription.vault
   after operations: 0.03 100000 Units x 0.083 USD = 0.00249 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 3000, from the usage file's azurerm_eventgrid_event_subscription.vault
   note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.

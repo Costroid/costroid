@@ -51,11 +51,11 @@ azurerm_hdinsight_kafka_cluster.main
   after worker disks: 6 Months x 53 USD = 318 USD, d888fe97-2689-4a71-aae7-f757ac5401e1/DZH318Z0BQN6/001M/S30 Disk/Consumption/0 in westeurope, complete
   left out disk operations: The disks are also charged for their operations, by the 10,000. They are not priced.
 azurerm_hdinsight_kafka_cluster.unnamed
-  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced; management nodes: The REST proxy runs on management nodes, and the plan does not state how many. They are not priced
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced; management nodes: The REST proxy runs on management nodes, which are charged as well. They are not priced
   left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
   left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
   left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
-  left out management nodes: The REST proxy runs on management nodes, and the plan does not state how many. They are not priced.
+  left out management nodes: The REST proxy runs on management nodes, which are charged as well. They are not priced.
 azurerm_hdinsight_spark_cluster.days
   after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
   after worker nodes: 3720 Hours x 0.443 USD = 1647.96 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, assumed_usage: worker_nodes is 5, from the usage file's azurerm_hdinsight_spark_cluster.days
