@@ -5,4 +5,4 @@ google_compute_instance.infer
   after boot disk: 200 GiB-Months x 0.125 USD = 25 USD, B1B5-0BAA-CB310 in europe-west3, complete
   after gpu: 744 Hours x 0.691 USD = 514.104 USD, D8F8-12AA-CE070 in europe-west3, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
-  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

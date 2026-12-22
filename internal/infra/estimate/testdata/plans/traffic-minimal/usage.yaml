@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_compute_instance.api:
+    cross_zone_gb: 900

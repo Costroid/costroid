@@ -4,4 +4,4 @@ google_compute_instance.web
   after memory: 2976 GiB-Hours x 0.0036 USD = 10.7136 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disk: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: boot_disk[0].initialize_params[0].type defaulted to pd-standard: Google makes a boot disk of type pd-standard when the plan names none
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
-  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

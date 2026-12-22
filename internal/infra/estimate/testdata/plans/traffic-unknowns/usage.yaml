@@ -1,0 +1,25 @@
+version: 1
+resources:
+  google_compute_instance.placeless:
+    cross_zone_gb: 900
+    cross_region_gb: 250
+    cross_region_to: us-east4
+  google_compute_instance.nowhere:
+    cross_region_gb: 250
+  google_compute_instance.unmeasured:
+    cross_region_to: us-east4
+  google_compute_instance.home:
+    cross_region_gb: 250
+    cross_region_to: europe-west3
+  google_compute_instance.unsold:
+    cross_region_gb: 250
+    cross_region_to: europe-west12
+  google_compute_region_instance_group_manager.home:
+    cross_region_gb: 250
+    cross_region_to: europe-west3
+  google_compute_instance_group_manager.batch:
+    cross_region_gb: 250
+    cross_region_to: europe-west3
+  google_container_node_pool.main:
+    cross_region_gb: 250
+    cross_region_to: europe-west3

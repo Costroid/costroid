@@ -49,7 +49,7 @@ var (
 	// prices/google/<service id>.json, in the short form of
 	// googletest.Fixture. "global" holds the prices Google states for every
 	// region.
-	GoogleRegions  = []string{"europe-west3", "global", "me-west1"}
+	GoogleRegions  = []string{"europe-west3", "global", "me-west1", "southamerica-east1"}
 	GoogleServices = []string{"Artifact Registry", "Cloud DNS", "Cloud Key Management Service (KMS)", "Cloud Pub/Sub", "Cloud Run", "Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking", "Secret Manager"}
 )
 
