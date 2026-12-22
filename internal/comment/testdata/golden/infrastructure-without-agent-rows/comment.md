@@ -5,10 +5,10 @@
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
+Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.
+
 <details>
 <summary>Infrastructure figures</summary>
-
-Infrastructure, estimated: EUR 35.008 for 2026-12, from `infrastructure`.
 
 The agent figure and these infrastructure figures are not added together.
 

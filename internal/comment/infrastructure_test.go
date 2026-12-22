@@ -3,6 +3,7 @@ package comment
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -454,5 +455,119 @@ func TestASpotLineSaysTheDayItsPriceWasRead(t *testing.T) {
 	}
 	if strings.Count(body, "Spot") != 1 {
 		t.Errorf("the comment names Spot %d times, and only the batch VM's line is Spot:\n%s", strings.Count(body, "Spot"), body)
+	}
+}
+
+// statedRow is one row of a plan's estimate, as infra estimate writes it: the
+// part of a resource, and on the resource's first row its cost before the
+// change and what the change moves.
+func statedRow(address, cost, prior, change string) string {
+	notes := "resource name " + address
+	if prior != "" {
+		notes += "; prior monthly cost " + prior + "; monthly change " + change
+	}
+	return strings.NewReplacer("RESOURCE", notes, "COST", cost).Replace(
+		`{"BillingCurrency":"USD","ChargeDescription":"RESOURCE","ChargePeriodStart":"2026-12-01T00:00:00Z","ChargePeriodEnd":"2027-01-01T00:00:00Z","ListCost":"COST","ServiceName":"Amazon EC2",` +
+			`"Tags":{"costroid/cost_basis":"estimate","costroid/cost_source":"infrastructure","costroid/estimate_quality":"complete"}}` + "\n")
+}
+
+func readStated(t *testing.T, rows ...string) Infrastructure {
+	t.Helper()
+	ledger, err := ReadRows(strings.NewReader(strings.Join(rows, "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ledger.Infrastructure
+}
+
+// TestTheResourcesTheChangeMovesMostComeFirst reads a plan of a hundred
+// resources, most of which the change leaves alone, and holds the table to
+// the ones it moves: the largest first, up or down, each with all its rows.
+func TestTheResourcesTheChangeMovesMostComeFirst(t *testing.T) {
+	var rows []string
+	for n := range 100 {
+		address := fmt.Sprintf("aws_instance.kept[%d]", n)
+		switch n {
+		case 70:
+			rows = append(rows, statedRow("aws_instance.new", "10", "0", "12.5"), statedRow("aws_instance.new", "2.5", "0", "0"))
+		case 80:
+			rows = append(rows, statedRow("aws_instance.gone", "0", "300", "-300"))
+		case 90:
+			rows = append(rows, statedRow("aws_db_instance.grown", "90", "40", "50"))
+		}
+		rows = append(rows, statedRow(address, "7", "7", "0"))
+	}
+	read := readStated(t, rows...)
+	if len(read.Rows) != maxInfrastructureRows || read.RowsOmitted != 104-maxInfrastructureRows {
+		t.Fatalf("the table holds %d rows and leaves out %d", len(read.Rows), read.RowsOmitted)
+	}
+	table := read.view(true, true).Rows
+	for n, want := range []infrastructureRowView{
+		{Resource: "`aws_instance.gone`", Amount: "USD 0.00", Change: "-USD 300.00"},
+		{Resource: "`aws_db_instance.grown`", Amount: "USD 90.00", Change: "+USD 50.00"},
+		{Resource: "`aws_instance.new`", Amount: "USD 10.00", Change: "+USD 12.50"},
+		{Resource: "`aws_instance.new`", Amount: "USD 2.50"},
+		{Resource: "`aws_instance.kept[0]`", Amount: "USD 7.00", Change: "USD 0.00"},
+		{Resource: "`aws_instance.kept[1]`", Amount: "USD 7.00", Change: "USD 0.00"},
+	} {
+		if got := table[n]; got.Resource != want.Resource || got.Amount != want.Amount || got.Change != want.Change {
+			t.Errorf("row %d reads %s %s %q, want %s %s %q", n, got.Resource, got.Amount, got.Change, want.Resource, want.Amount, want.Change)
+		}
+	}
+	want := "Infrastructure, estimated: USD 802.50 for 2026-12, from `infrastructure`. The change takes USD 237.50 a month off the estimate."
+	if open := read.openLines(true); len(open) != 1 || open[0] != want {
+		t.Errorf("the open lines read %q, want %q", open, want)
+	}
+}
+
+// TestRowsThatStateNoChangeKeepTheirOrder holds a FOCUS file's rows, which
+// state no change, to the order of the file and to a table with no column for
+// the change, past the resources the tally holds at once.
+func TestRowsThatStateNoChangeKeepTheirOrder(t *testing.T) {
+	var rows []string
+	for n := range 3 * maxInfrastructureRows {
+		rows = append(rows, statedRow(fmt.Sprintf("vm-%d", n), "1", "", ""))
+	}
+	read := readStated(t, rows...)
+	for n, row := range read.Rows {
+		if want := Data(fmt.Sprintf("vm-%d", n)); row.Resource != want {
+			t.Errorf("row %d is %s, want %s", n, row.Resource, want)
+		}
+	}
+	if view := read.view(true, true); view.ShowChanges || len(view.Rows) != maxInfrastructureRows {
+		t.Errorf("the table holds %d rows and a column for the change: %v", len(view.Rows), view.ShowChanges)
+	}
+}
+
+// TestAFigureInTheOpenIsNotSaidTwice holds the section to what the open lines
+// leave unsaid, and each figure past the third to the section alone.
+func TestAFigureInTheOpenIsNotSaidTwice(t *testing.T) {
+	var rows []string
+	for n := range 4 {
+		row := statedRow(fmt.Sprintf("vm-%d", n), "1", "0.5", "0.5")
+		rows = append(rows, strings.ReplaceAll(row, `"infrastructure"`, fmt.Sprintf(`"estimator-%d"`, n)))
+	}
+	read := readStated(t, rows...)
+	open := read.openLines(true)
+	if len(open) != 4 || open[3] != "1 more infrastructure figure is in the section below." {
+		t.Fatalf("the open lines read %q", open)
+	}
+	section := strings.Join(read.view(true, true).Lines, "\n")
+	for _, want := range []string{
+		"The USD figure for 2026-12, from `estimator-0`: Before the change the estimate was USD 0.50 a month. Rows by quality: complete 1.",
+		"Infrastructure, estimated: USD 1.00 for 2026-12, from `estimator-3`.\nBefore the change the estimate was USD 0.50 a month. The change adds USD 0.50 a month to the estimate. Rows by quality: complete 1.",
+	} {
+		if !strings.Contains(section, want) {
+			t.Errorf("the section lacks %q:\n%s", want, section)
+		}
+	}
+	if strings.Count(section, "The change adds") != 1 {
+		t.Errorf("the section says again what stands in the open:\n%s", section)
+	}
+	if lines := read.openLines(false); lines != nil {
+		t.Errorf("a comment that withholds amounts opens %q", lines)
+	}
+	if withheld := read.view(false, true).Lines; len(withheld) != 8 || !strings.HasPrefix(withheld[0], "Infrastructure, estimated, in USD for 2026-12, from `estimator-0`.") {
+		t.Errorf("the withheld section reads %q", withheld)
 	}
 }

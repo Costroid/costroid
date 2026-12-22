@@ -1356,13 +1356,19 @@ The comment never restates a figure to another period. A file that holds two mon
 
 ## What the comment shows
 
-Under the agent's figure and its table, the comment folds a section labelled `Infrastructure figures`. In it stand one line per currency, basis, source and period, then one sentence that the figures are not added together, then the rows, folded again into a table of at most 20 rows, each with its amount and its basis:
+Under the agent's figure and its table stands one line for each currency, basis, source and period, at most three. When the rows state the cost before the change, the line says what the change adds or takes off. It also counts the resources and parts that are left out of the figure.
+
+In no release yet: this is on `main`, after 1.0.0-alpha.49. That release folds these lines with the rest.
 
 ```markdown
 Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
 
 Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
+```
 
+Below them, the comment folds a section labelled `Infrastructure figures`. It says what the figures rest on and that they are not added together. The rows are folded again inside it, in a table of at most 20 rows:
+
+```markdown
 The agent figure and these infrastructure figures are not added together, and no currency is added to another.
 
 <details>
@@ -1376,7 +1382,9 @@ The agent figure and these infrastructure figures are not added together, and no
 </details>
 ```
 
-Each currency stands alone, and none is converted. A comment whose amounts are withheld names each figure's currency, period and source without its amount.
+The resources whose monthly cost the change moves most come first, up or down, and a `Monthly change` column states the move beside the resource's first row. When no row states a change, the table has no such column and keeps the order of the file.
+
+Each currency stands alone, and none is converted. A comment whose amounts are withheld names each figure's currency, period and source without its amount, in the folded section alone.
 
 The check run's machine block states the same figures in `estimates`, apart from the agent's `figures`, as [`result/v0.10`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.10) defines them: one entry per currency, source and period at the basis `estimate`, with its amount, its rows and its period's two instants. The agent's figures, the cap, the pull request's total and the verdict read the agent's rows alone, as they do without an estimate. The comment's copy of the block leaves the amounts out where the comment withholds them. A report with no estimate and no note writes `costroid.result/0.9`, the object it wrote before, byte for byte. The block's `rows_sha256` and `rows_file_sha256` digest every row of the rows file, the estimate's rows included.
 
@@ -1462,12 +1470,16 @@ The command reads the estimate's totals and its two resource counts. It does not
 
 ### What the comment adds
 
-The figure stands in the `Infrastructure figures` section with every other estimate. Under its line, one paragraph says who stated the currency, what the change moves, and how many resources are unmatched:
+The figure stands under the agent's, with what the change moves:
 
 ```markdown
-Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`.
+Infrastructure, estimated: USD 164.27 for 2026-12, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+```
 
-The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. The change adds USD 45.85 a month to the estimate. 1 of 9 resources is unmatched, and no figure here holds its cost.
+In the `Infrastructure figures` section, one paragraph says who stated the currency, what the month cost before the change, and how many resources are unmatched:
+
+```markdown
+The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 ```
 
 Where the comment withholds amounts, the paragraph keeps the currency and the count, and drops the two amounts.

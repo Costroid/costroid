@@ -622,6 +622,9 @@ type view struct {
 	DetailsSummary string
 	detailsHolds   []string
 	Traces         []traceBlock
+	// InfrastructureLines state the infrastructure figures in the open, a
+	// paragraph each, with what the change moves.
+	InfrastructureLines []string
 	// Infrastructure states the figures that are not an agent's, nil when the
 	// rows hold none. It opens the section Beside folds.
 	Infrastructure *infrastructureView
@@ -687,6 +690,7 @@ func (i Input) view() view {
 		ExportURL:      exportURL,
 		CheckRunID:     i.CheckRunID,
 	}
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown)
 	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns)
 	result.Infrastructure.withMissing(i.EstimateNote, shown)
 	// An estimate that was not there is named in the label only when no

@@ -16,21 +16,21 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
+Infrastructure, estimated: EUR 164.27 for 2026-12, from `hcp-terraform`. The change adds EUR 45.85 a month to the estimate. 1 resource is left out of it.
+
 <details>
 <summary>Infrastructure figures</summary>
 
-Infrastructure, estimated: EUR 164.27 for 2026-12, from `hcp-terraform`.
-
-The estimate states no currency, so EUR is the currency the workflow stated. Before the change the estimate was EUR 118.42 a month. The change adds EUR 45.85 a month to the estimate. 1 of 9 resources is unmatched, and no figure here holds its cost.
+The estimate states no currency, so EUR is the currency the workflow stated. Before the change the estimate was EUR 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
 
 The agent figure and these infrastructure figures are not added together.
 
 <details>
 <summary>Infrastructure rows</summary>
 
-| Resource | Service | Period | Amount | Basis |
-| --- | --- | --- | --- | --- |
-| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | EUR 164.27 | Estimated |
+| Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | EUR 164.27 | +EUR 45.85 | Estimated |
 
 </details>
 
