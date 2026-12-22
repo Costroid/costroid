@@ -171,6 +171,15 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `google_alloydb_backup` "},
 	{"infrastructure.md", "| `storage_gb`           | `google_alloydb"},
 	{"infrastructure.md", "| `backup_storage_gb`    | `google_alloydb"},
+	{"infrastructure.md", "| `azurerm_virtual_hub` "},
+	{"infrastructure.md", "| `azurerm_vpn_gateway`, `azurerm_vpn_gateway_connection` "},
+	{"infrastructure.md", "| `azurerm_point_to_site_vpn_gateway` "},
+	{"infrastructure.md", "| `azurerm_express_route_gateway`"},
+	{"infrastructure.md", "| `azurerm_virtual_network_peering`"},
+	{"infrastructure.md", "| `routing_units`"},
+	{"infrastructure.md", "| `processed_gb`         | `azurerm_virtual_hub"},
+	{"infrastructure.md", "| `received_gb`, `sent_gb`"},
+	{"infrastructure.md", "| `p2s_connections`      | `azurerm_point"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

@@ -1,0 +1,37 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_vpn_gateway_connection
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20WAN%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Virtual WAN"; skuName and meterName "VPN S2S Connection Unit", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md
+    retrieved: 2026-12-22
+    for: a connection unit is one branch, one user or one circuit, by the hour
+    quote: "For Site-to-site VPN, this value implies branches. For User VPN (Point-to-site), this value implies remote users. For ExpressRoute, this value implies ExpressRoute circuit connections."
+location: 'ref_attr("vpn_gateway_id", "azurerm_vpn_gateway", "location").lowerAscii().replace(" ", "")'
+let:
+  placed: 'ref_state("vpn_gateway_id", "azurerm_vpn_gateway", "location") != "unresolved"'
+not_priced:
+  - name: region
+    when: '!placed'
+    reason: The region of the gateway sets the price of the connection, and the plan does not hold the gateway.
+components:
+  - name: branch connection
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'placed'
+    where:
+      productName: '"Virtual WAN"'
+      skuName: '"VPN S2S Connection Unit"'
+      meterName: '"VPN S2S Connection Unit"'
+    quantity: month_hours()

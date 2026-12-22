@@ -1,0 +1,90 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_virtual_network_peering
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Virtual Network Peering" with skuName "Intra-Region", in the region Global, or "Global Virtual Network Peering" with skuName "Inter-Region"; meterName the skuName with "Ingress" or "Egress", by 1 GB'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-faq.md
+    retrieved: 2026-12-22
+    for: a peering is free and the data through it is charged
+    quote: "There's no charge for creating a virtual network peering connection. Data transfer across peering connections is charged."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-peering-overview.md
+    retrieved: 2026-12-22
+    for: data is charged in both directions
+    quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
+location: 'ref_attr("virtual_network_name", "azurerm_virtual_network", "location").lowerAscii().replace(" ", "")'
+by_use: "true"
+usage:
+  received_gb:
+    kind: number
+    unit: GB
+    description: The data a month the network receives through the peering.
+  sent_gb:
+    kind: number
+    unit: GB
+    description: The data a month the network sends through the peering.
+let:
+  placed: 'ref_state("virtual_network_name", "azurerm_virtual_network", "location") != "unresolved" && ref_state("remote_virtual_network_id", "azurerm_virtual_network", "location") != "unresolved"'
+  here: 'ref_attr("virtual_network_name", "azurerm_virtual_network", "location").lowerAscii().replace(" ", "")'
+  there: 'ref_attr("remote_virtual_network_id", "azurerm_virtual_network", "location").lowerAscii().replace(" ", "")'
+not_priced:
+  - name: regions
+    when: '!placed'
+    reason: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data.
+components:
+  - name: received data
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'placed && here == there'
+    location: '"Global"'
+    where:
+      productName: '"Virtual Network Peering"'
+      skuName: '"Intra-Region"'
+      meterName: '"Intra-Region Ingress"'
+    quantity: usage("received_gb")
+  - name: received data across regions
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'placed && here != there'
+    location: 'here'
+    where:
+      productName: '"Global Virtual Network Peering"'
+      skuName: '"Inter-Region"'
+      meterName: '"Inter-Region Ingress"'
+    quantity: usage("received_gb")
+  - name: sent data
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'placed && here == there'
+    location: '"Global"'
+    where:
+      productName: '"Virtual Network Peering"'
+      skuName: '"Intra-Region"'
+      meterName: '"Intra-Region Egress"'
+    quantity: usage("sent_gb")
+  - name: sent data across regions
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'placed && here != there'
+    location: 'here'
+    where:
+      productName: '"Global Virtual Network Peering"'
+      skuName: '"Inter-Region"'
+      meterName: '"Inter-Region Egress"'
+    quantity: usage("sent_gb")

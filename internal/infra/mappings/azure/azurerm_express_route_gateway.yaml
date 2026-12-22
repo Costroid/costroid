@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_express_route_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20WAN%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Virtual WAN"; skuName and meterName "ExpressRoute Scale Unit" and "ExpressRoute Additional Scale Unit", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md
+    retrieved: 2026-12-22
+    for: the sixth unit and those after it have a price of their own
+    quote: "**5 ER scale units** would imply a total of 10-Gbps ER gateway inside a virtual hub VNet priced at [...]*5/hr. ER increments [...]/hr from the 6th to 10th scale unit."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-wan/
+    retrieved: 2026-12-22
+    for: the same on the pricing page
+    quote: "Scale unit 6 to 10 are charged in an increment of $-/hour."
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  units: 'attr("scale_units")'
+not_priced:
+  - name: connections
+    elsewhere: true
+    when: 'referred_by("azurerm_express_route_connection", "express_route_gateway_id") > 0'
+    reason: Each circuit connected to the gateway is charged by the hour. The estimate prices it on its azurerm_express_route_connection.
+components:
+  - name: scale units
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Virtual WAN"'
+      skuName: '"ExpressRoute Scale Unit"'
+      meterName: '"ExpressRoute Scale Unit"'
+    quantity: 'month_hours() * (units > 5 ? 5 : units)'
+  - name: scale units past five
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'units > 5'
+    where:
+      productName: '"Virtual WAN"'
+      skuName: '"ExpressRoute Additional Scale Unit"'
+      meterName: '"ExpressRoute Additional Scale Unit"'
+    quantity: 'month_hours() * (units - 5)'

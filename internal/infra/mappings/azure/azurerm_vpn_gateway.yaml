@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_vpn_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20WAN%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Virtual WAN"; skuName and meterName "VPN S2S Scale Unit", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md
+    retrieved: 2026-12-22
+    for: what a scale unit is, and that each one is charged by the hour
+    quote: "A **scale unit** provides the unit for aggregate capacity of Site-to-site (S2S), Point-to-site (P2S), and ExpressRoute (ER) in a virtual hub."
+location: attr("location").lowerAscii().replace(" ", "")
+not_priced:
+  - name: connections
+    elsewhere: true
+    when: 'referred_by("azurerm_vpn_gateway_connection", "vpn_gateway_id") > 0'
+    reason: Each branch connected to the gateway is charged by the hour. The estimate prices it on its azurerm_vpn_gateway_connection.
+components:
+  - name: scale units
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Virtual WAN"'
+      skuName: '"VPN S2S Scale Unit"'
+      meterName: '"VPN S2S Scale Unit"'
+    quantity: 'month_hours() * attr("scale_unit")'

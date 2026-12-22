@@ -1,0 +1,92 @@
+month 2026-12, 744 hours; before 0, after 9227.97067
+azurerm_express_route_connection.office
+  after circuit connection: 744 Hours x 0.061 USD = 45.384 USD, 200b8a50-6513-44aa-ae5b-290392135207/DZH318Z0BZ5L/00B9/ExpressRoute Connection Unit/Consumption/0 in westeurope, complete
+azurerm_express_route_connection.shared
+  unsupported: region: The region of the gateway sets the price of the connection, and the plan does not hold the gateway
+  left out region: The region of the gateway sets the price of the connection, and the plan does not hold the gateway.
+azurerm_express_route_gateway.large
+  after scale units: 3720 Hours x 0.533 USD = 1982.76 USD, 976b8d24-b49f-4df2-be8e-9c81d7fdb264/DZH318Z0BZ5L/007Q/ExpressRoute Scale Unit/Consumption/0 in westeurope, complete
+  after scale units past five: 744 Hours x 0.377 USD = 280.488 USD, 546c9869-6734-4641-87a5-0f151b040926/DZH318Z0BZ5L/00F6/ExpressRoute Additional Scale Unit/Consumption/0 in westeurope, complete
+azurerm_express_route_gateway.small
+  after scale units: 3720 Hours x 0.533 USD = 1982.76 USD, 976b8d24-b49f-4df2-be8e-9c81d7fdb264/DZH318Z0BZ5L/007Q/ExpressRoute Scale Unit/Consumption/0 in westeurope, complete
+  priced elsewhere connections: Each circuit connected to the gateway is charged by the hour. The estimate prices it on its azurerm_express_route_connection.
+azurerm_point_to_site_vpn_gateway.users
+  after scale units: 1488 Hours x 0.463 USD = 688.944 USD, 88edecb8-386d-4b88-9f4b-69447b15a1a7/DZH318Z0BZ5L/006N/VPN P2S Scale Unit/Consumption/0 in westeurope, complete
+  after user connections: 26040 Hours x 0.0193 USD = 502.572 USD, 66e928df-3d75-4a52-b9b2-9f85429795a0/DZH318Z0BZ5L/0098/VPN P2S Connection Unit/Consumption/0 in westeurope, assumed_usage: p2s_connections is 35, from the usage file's azurerm_point_to_site_vpn_gateway.users
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_route_map.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub
+azurerm_virtual_hub.basic
+  note on basic hub: Microsoft charges nothing for a hub of a Basic virtual WAN.
+azurerm_virtual_hub.elsewhere
+  after hub: 744 Hours x 0.317 USD = 235.848 USD, 00b7a8b4-65d4-4adf-a00b-62baa8b597c4/DZH318Z0BZ5L/00CG/Standard Hub Unit/Consumption/0 in westeurope, complete
+  after routing units: 744 Hours x 0.137 USD = 101.928 USD, 4130b07a-39e2-5b19-83af-5c97e9a8d1d0/DZH318Z0BZ5L/00VJ/Routing Infrastructure Unit/Consumption/0 in westeurope, defaulted_attribute: routing_units defaulted to 3: the fewest the hub keeps
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB
+  note on virtual wan: The plan does not hold the virtual WAN of the hub. The estimate takes a Standard one; a hub of a Basic one costs nothing.
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_hub.main
+  after hub: 744 Hours x 0.317 USD = 235.848 USD, 00b7a8b4-65d4-4adf-a00b-62baa8b597c4/DZH318Z0BZ5L/00CG/Standard Hub Unit/Consumption/0 in westeurope, complete
+  after routing units: 2232 Hours x 0.137 USD = 305.784 USD, 4130b07a-39e2-5b19-83af-5c97e9a8d1d0/DZH318Z0BZ5L/00VJ/Routing Infrastructure Unit/Consumption/0 in westeurope, defaulted_attribute: routing_units defaulted to 5: the fewest the hub keeps
+  after data processed: 1500.5 GB x 0.027 USD = 40.5135 USD, 86c962a5-5dba-5f71-a522-2a51d5ecf223/DZH318Z0BZ5L/00CG/Standard Hub Data Processed/Consumption/0 in westeurope, assumed_usage: processed_gb is 1500.5, from the usage file's azurerm_virtual_hub.main
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_hub.mapped
+  after hub: 744 Hours x 0.613 USD = 456.072 USD, 3ddf58dc-8fb3-5ae2-8f71-6c97a9d1987b/DZH318Z0BZ5L/00NH/Standard Hub with Firewall policies for Third party security provider(s) Unit/Consumption/0 in westeurope, complete
+  after data processed: 90 GB x 0.031 USD = 2.79 USD, aff15d2f-8cda-52d3-8223-ca2b8928372e/DZH318Z0BZ5L/00NH/Standard Hub with Firewall policies for Third party security provider(s) Data Processed/Consumption/0 in westeurope, assumed_usage: processed_gb is 90, from the usage file's azurerm_virtual_hub.mapped
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_hub.north
+  after hub: 744 Hours x 0.33919 USD = 252.35736 USD, 00b7a8b4-65d4-4adf-a00b-62baa8b597c4/DZH318Z0BZ5L/00CF/Standard Hub Unit/Consumption/0 in northeurope, complete
+  after routing units: 1488 Hours x 0.1471 USD = 218.8848 USD, 4130b07a-39e2-5b19-83af-5c97e9a8d1d0/DZH318Z0BZ5L/00VH/Routing Infrastructure Unit/Consumption/0 in northeurope, assumed_usage: routing_units is 4, from the usage file's azurerm_virtual_hub.north
+  after data processed: 200 GB x 0.02889 USD = 5.778 USD, 86c962a5-5dba-5f71-a522-2a51d5ecf223/DZH318Z0BZ5L/00CF/Standard Hub Data Processed/Consumption/0 in northeurope, assumed_usage: processed_gb is 200, from the usage file's azurerm_virtual_hub.north
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_hub.partner
+  after hub: 744 Hours x 0.613 USD = 456.072 USD, 3ddf58dc-8fb3-5ae2-8f71-6c97a9d1987b/DZH318Z0BZ5L/00NH/Standard Hub with Firewall policies for Third party security provider(s) Unit/Consumption/0 in westeurope, complete
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.031 per unit GB
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_hub.stated
+  note on basic hub: Microsoft charges nothing for a hub of a Basic virtual WAN.
+azurerm_virtual_hub_connection.apps
+  after received data: 400 GB x 0.0131 USD = 5.24 USD, 59bc01e3-9d3e-4b9f-baef-35e696aad6c4/DZH318Z0BNVV/0004/Intra-Region Ingress/Consumption/0 in Global, assumed_usage: received_gb is 400, from the usage file's azurerm_virtual_hub_connection.apps
+  after sent data: 120.5 GB x 0.0137 USD = 1.65085 USD, bbe2e768-80fd-44f3-b76c-dc4a13bb4e64/DZH318Z0BNVV/0004/Intra-Region Egress/Consumption/0 in Global, assumed_usage: sent_gb is 120.5, from the usage file's azurerm_virtual_hub_connection.apps
+azurerm_virtual_hub_connection.north
+  after received data across regions: 70 GB x 0.04601 USD = 3.2207 USD, a0267d01-4ed0-4864-8c7f-8b5f57af50e6/DZH318Z0BNXQ/0016/Inter-Region Ingress/Consumption/0 in northeurope, assumed_usage: received_gb is 70, from the usage file's azurerm_virtual_hub_connection.north
+  after sent data across regions: 30 GB x 0.05029 USD = 1.5087 USD, 6e7b8c6a-46af-441d-b6e3-49e5f7424f75/DZH318Z0BNXQ/0016/Inter-Region Egress/Consumption/0 in northeurope, assumed_usage: sent_gb is 30, from the usage file's azurerm_virtual_hub_connection.north
+azurerm_virtual_hub_security_partner_provider.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub
+azurerm_virtual_network.apps
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.data
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.north
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network_peering.apps
+  after received data: 900 GB x 0.0131 USD = 11.79 USD, 59bc01e3-9d3e-4b9f-baef-35e696aad6c4/DZH318Z0BNVV/0004/Intra-Region Ingress/Consumption/0 in Global, assumed_usage: received_gb is 900, from the usage file's azurerm_virtual_network_peering.apps
+  after sent data: 60 GB x 0.0137 USD = 0.822 USD, bbe2e768-80fd-44f3-b76c-dc4a13bb4e64/DZH318Z0BNVV/0004/Intra-Region Egress/Consumption/0 in Global, assumed_usage: sent_gb is 60, from the usage file's azurerm_virtual_network_peering.apps
+azurerm_virtual_network_peering.data
+  no fixed monthly charge
+  left out received data: received_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0131 per unit GB
+  left out sent data: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+azurerm_virtual_network_peering.elsewhere
+  unsupported: regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data
+  left out regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data.
+azurerm_virtual_network_peering.north
+  after received data across regions: 80 GB x 0.043 USD = 3.44 USD, a0267d01-4ed0-4864-8c7f-8b5f57af50e6/DZH318Z0BNXQ/0014/Inter-Region Ingress/Consumption/0 in westeurope, assumed_usage: received_gb is 80, from the usage file's azurerm_virtual_network_peering.north
+  after sent data across regions: 45 GB x 0.047 USD = 2.115 USD, 6e7b8c6a-46af-441d-b6e3-49e5f7424f75/DZH318Z0BNXQ/0014/Inter-Region Egress/Consumption/0 in westeurope, assumed_usage: sent_gb is 45, from the usage file's azurerm_virtual_network_peering.north
+azurerm_virtual_wan.basic
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub
+azurerm_virtual_wan.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub
+azurerm_vpn_gateway.main
+  after scale units: 2232 Hours x 0.447 USD = 997.704 USD, a7f1b555-20bf-4e26-8e8e-b846a35a9a8d/DZH318Z0BZ5L/003B/VPN S2S Scale Unit/Consumption/0 in westeurope, complete
+  priced elsewhere connections: Each branch connected to the gateway is charged by the hour. The estimate prices it on its azurerm_vpn_gateway_connection.
+azurerm_vpn_gateway.north
+  after scale units: 744 Hours x 0.47829 USD = 355.84776 USD, a7f1b555-20bf-4e26-8e8e-b846a35a9a8d/DZH318Z0BZ5L/003S/VPN S2S Scale Unit/Consumption/0 in northeurope, complete
+azurerm_vpn_gateway_connection.elsewhere
+  unsupported: region: The region of the gateway sets the price of the connection, and the plan does not hold the gateway
+  left out region: The region of the gateway sets the price of the connection, and the plan does not hold the gateway.
+azurerm_vpn_gateway_connection.office
+  after branch connection: 744 Hours x 0.067 USD = 49.848 USD, 7e3db99e-39cc-4014-b742-16c39c0e5a3c/DZH318Z0BZ5L/0047/VPN S2S Connection Unit/Consumption/0 in westeurope, complete
+azurerm_vpn_server_configuration.users
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub
+azurerm_vpn_site.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub

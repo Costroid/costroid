@@ -1,0 +1,94 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_virtual_hub
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20WAN%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Virtual WAN"; skuName "Standard Hub" or "Standard Hub with Firewall policies for Third party security provider(s)"; meterName the same with "Unit", by 1 Hour, or "Data Processed", by 1 GB; "Routing Infrastructure Unit", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md
+    retrieved: 2026-12-22
+    for: a hub of a Standard virtual WAN has a base fee and one of a Basic virtual WAN has none
+    quote: "There's no base fee or data processing fee for hubs in a Basic virtual WAN. [...] There's a base fee for the hub [...] There's also a charge for data processing in the virtual hub router for VNet-to-VNet transit connectivity."
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-wan/
+    retrieved: 2026-12-22
+    for: a hub with route maps or a partner's firewall has another price
+    quote: "Standard Virtual WAN Hub with route maps or a Firewall Manager Policy for 3rd Party Integrations $-/hour 1 per Deployment Hour"
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-wan/
+    retrieved: 2026-12-22
+    for: a routing infrastructure unit past the first two is charged by the hour
+    quote: "Routing Infrastructure Unit $-/hour 1 Unit Per Deployment Hour [...] After the initial 2,000 VMs connected to the Hub, the Virtual Hub Router will scale by 1 unit for additional 1,000 VMs"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/hub-settings.md
+    retrieved: 2026-12-22
+    for: a hub has two routing infrastructure units when it is made
+    quote: "By default, the virtual hub router is automatically configured to deploy with a virtual hub capacity of 2 routing infrastructure units. This supports 3-Gbps aggregate throughput and 2,000 connected VMs"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  routing_units:
+    kind: number
+    unit: units
+    description: The routing infrastructure units the hub runs on average over the month, the two it starts with counted.
+  processed_gb:
+    kind: number
+    unit: GB
+    description: The data a month the router of the hub passes from one virtual network to another.
+let:
+  # A hub that states no SKU has the type of its virtual WAN.
+  kind: 'configured("sku") ? attr("sku") : ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") != "unresolved" ? ref_attr("virtual_wan_id", "azurerm_virtual_wan", "type") : "Standard"'
+  standard: 'kind == "Standard"'
+  basic: '(configured("sku") ? known("sku") : ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "known") && !standard'
+  special: 'referred_by("azurerm_route_map", "virtual_hub_id") + referred_by("azurerm_virtual_hub_security_partner_provider", "virtual_hub_id") > 0'
+  hub: 'special ? "Standard Hub with Firewall policies for Third party security provider(s)" : "Standard Hub"'
+  units: 'usage("routing_units", attr("virtual_router_auto_scale_min_capacity"), "the fewest the hub keeps")'
+not_priced:
+  - name: basic hub
+    note: true
+    when: 'basic'
+    reason: Microsoft charges nothing for a hub of a Basic virtual WAN.
+  - name: virtual wan
+    note: true
+    when: '!configured("sku") && ref_state("virtual_wan_id", "azurerm_virtual_wan", "type") == "unresolved"'
+    reason: The plan does not hold the virtual WAN of the hub. The estimate takes a Standard one; a hub of a Basic one costs nothing.
+  - name: data transfer
+    when: '!basic'
+    reason: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+components:
+  - name: hub
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'standard'
+    where:
+      productName: '"Virtual WAN"'
+      skuName: hub
+      meterName: hub + " Unit"
+    quantity: month_hours()
+  - name: routing units
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'standard && units > 2'
+    where:
+      productName: '"Virtual WAN"'
+      skuName: '"Routing Infrastructure Unit"'
+      meterName: '"Routing Infrastructure Unit"'
+    quantity: 'month_hours() * (units - 2)'
+  - name: data processed
+    service: Virtual WAN
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'standard'
+    where:
+      productName: '"Virtual WAN"'
+      skuName: hub
+      meterName: hub + " Data Processed"
+    quantity: usage("processed_gb")

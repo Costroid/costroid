@@ -648,3 +648,22 @@ groups:
     types:
       - azurerm_express_route_circuit_authorization
       - azurerm_express_route_circuit_peering
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md
+      retrieved: 2026-12-22
+      for: the charges are those of the hubs, the scale units, the connections and the data; a virtual WAN, a site, a route or a rule has none of its own
+      quote: "The following diagram shows the typical data routes in a network involving Virtual WAN, and the different components of pricing per hour and per GB. [...] Deployment hour [...] VPN S2S Scale Unit [...] VPN S2S Connection Unit [...] ExpressRoute Scale Unit [...] ExpressRoute Connection Unit [...] VPN P2S Scale Unit [...] VPN P2S Connection Unit [...] NVA Infrastructure Unit"
+    part_of: azurerm_virtual_hub
+    types:
+      - azurerm_route_map
+      - azurerm_virtual_hub_bgp_connection
+      - azurerm_virtual_hub_ip
+      - azurerm_virtual_hub_route_table
+      - azurerm_virtual_hub_route_table_route
+      - azurerm_virtual_hub_routing_intent
+      - azurerm_virtual_hub_security_partner_provider
+      - azurerm_virtual_wan
+      - azurerm_vpn_gateway_nat_rule
+      - azurerm_vpn_server_configuration
+      - azurerm_vpn_server_configuration_policy_group
+      - azurerm_vpn_site

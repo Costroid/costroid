@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 235.848
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_hub.main
+  after hub: 744 Hours x 0.317 USD = 235.848 USD, 00b7a8b4-65d4-4adf-a00b-62baa8b597c4/DZH318Z0BZ5L/00CG/Standard Hub Unit/Consumption/0 in westeurope, complete
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
+azurerm_virtual_wan.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md azurerm_virtual_hub

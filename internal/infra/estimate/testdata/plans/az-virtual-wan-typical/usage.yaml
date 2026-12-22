@@ -1,0 +1,23 @@
+version: 1
+resources:
+  azurerm_virtual_hub.main:
+    processed_gb: 1500.5
+  azurerm_virtual_hub.north:
+    routing_units: 4
+    processed_gb: 200
+  azurerm_virtual_hub.mapped:
+    processed_gb: 90
+  azurerm_point_to_site_vpn_gateway.users:
+    p2s_connections: 35
+  azurerm_virtual_hub_connection.apps:
+    received_gb: 400
+    sent_gb: 120.5
+  azurerm_virtual_hub_connection.north:
+    received_gb: 70
+    sent_gb: 30
+  azurerm_virtual_network_peering.apps:
+    received_gb: 900
+    sent_gb: 60
+  azurerm_virtual_network_peering.north:
+    received_gb: 80
+    sent_gb: 45

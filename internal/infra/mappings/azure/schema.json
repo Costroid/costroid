@@ -1373,6 +1373,49 @@
         "timeouts.update": "string"
       }
     },
+    "azurerm_express_route_connection": {
+      "schema_version": 0,
+      "paths": {
+        "authorization_key": "string",
+        "express_route_circuit_peering_id": "string",
+        "express_route_gateway_bypass_enabled": "bool",
+        "express_route_gateway_id": "string",
+        "id": "string",
+        "internet_security_enabled": "bool",
+        "name": "string",
+        "routing": "list",
+        "routing[].associated_route_table_id": "string",
+        "routing[].inbound_route_map_id": "string",
+        "routing[].outbound_route_map_id": "string",
+        "routing[].propagated_route_table": "list",
+        "routing[].propagated_route_table[].labels": "list",
+        "routing[].propagated_route_table[].route_table_ids": "list",
+        "routing_weight": "number",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_express_route_gateway": {
+      "schema_version": 0,
+      "paths": {
+        "allow_non_virtual_wan_traffic": "bool",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "scale_units": "number",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string"
+      }
+    },
     "azurerm_firewall": {
       "schema_version": 0,
       "paths": {
@@ -3546,6 +3589,38 @@
         "zones": "list"
       }
     },
+    "azurerm_point_to_site_vpn_gateway": {
+      "schema_version": 0,
+      "paths": {
+        "connection_configuration": "list",
+        "connection_configuration[].internet_security_enabled": "bool",
+        "connection_configuration[].name": "string",
+        "connection_configuration[].route": "list",
+        "connection_configuration[].route[].associated_route_table_id": "string",
+        "connection_configuration[].route[].inbound_route_map_id": "string",
+        "connection_configuration[].route[].outbound_route_map_id": "string",
+        "connection_configuration[].route[].propagated_route_table": "list",
+        "connection_configuration[].route[].propagated_route_table[].ids": "list",
+        "connection_configuration[].route[].propagated_route_table[].labels": "list",
+        "connection_configuration[].vpn_client_address_pool": "list",
+        "connection_configuration[].vpn_client_address_pool[].address_prefixes": "list",
+        "dns_servers": "list",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "routing_preference_internet_enabled": "bool",
+        "scale_unit": "number",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string",
+        "vpn_server_configuration_id": "string"
+      }
+    },
     "azurerm_postgresql_flexible_server": {
       "schema_version": 0,
       "paths": {
@@ -3789,6 +3864,33 @@
         "timeouts.create": "string",
         "timeouts.delete": "string",
         "timeouts.read": "string"
+      }
+    },
+    "azurerm_route_map": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "name": "string",
+        "rule": "list",
+        "rule[].action": "list",
+        "rule[].action[].parameter": "list",
+        "rule[].action[].parameter[].as_path": "list",
+        "rule[].action[].parameter[].community": "list",
+        "rule[].action[].parameter[].route_prefix": "list",
+        "rule[].action[].type": "string",
+        "rule[].match_criterion": "list",
+        "rule[].match_criterion[].as_path": "list",
+        "rule[].match_criterion[].community": "list",
+        "rule[].match_criterion[].match_condition": "string",
+        "rule[].match_criterion[].route_prefix": "list",
+        "rule[].name": "string",
+        "rule[].next_step_if_matched": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string"
       }
     },
     "azurerm_service_plan": {
@@ -4072,6 +4174,78 @@
         "url": "string"
       }
     },
+    "azurerm_virtual_hub": {
+      "schema_version": 0,
+      "paths": {
+        "address_prefix": "string",
+        "branch_to_branch_traffic_enabled": "bool",
+        "default_route_table_id": "string",
+        "hub_routing_preference": "string",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "route": "list",
+        "route[].address_prefixes": "list",
+        "route[].next_hop_ip_address": "string",
+        "sku": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_router_asn": "number",
+        "virtual_router_auto_scale_min_capacity": "number",
+        "virtual_router_ips": "list",
+        "virtual_wan_id": "string"
+      }
+    },
+    "azurerm_virtual_hub_connection": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "internet_security_enabled": "bool",
+        "name": "string",
+        "remote_virtual_network_id": "string",
+        "routing": "list",
+        "routing[].associated_route_table_id": "string",
+        "routing[].inbound_route_map_id": "string",
+        "routing[].outbound_route_map_id": "string",
+        "routing[].propagated_route_table": "list",
+        "routing[].propagated_route_table[].labels": "list",
+        "routing[].propagated_route_table[].route_table_ids": "list",
+        "routing[].static_vnet_local_route_override_criteria": "string",
+        "routing[].static_vnet_propagate_static_routes_enabled": "bool",
+        "routing[].static_vnet_route": "list",
+        "routing[].static_vnet_route[].address_prefixes": "list",
+        "routing[].static_vnet_route[].name": "string",
+        "routing[].static_vnet_route[].next_hop_ip_address": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string"
+      }
+    },
+    "azurerm_virtual_hub_security_partner_provider": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "security_provider_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string"
+      }
+    },
     "azurerm_virtual_machine": {
       "schema_version": 0,
       "paths": {
@@ -4179,6 +4353,39 @@
         "timeouts.update": "string",
         "virtual_machine_id": "string",
         "write_accelerator_enabled": "bool"
+      }
+    },
+    "azurerm_virtual_network": {
+      "schema_version": 0,
+      "paths": {
+        "address_space": "list",
+        "advertised_gateway_prefixes": "list",
+        "bgp_community": "string",
+        "ddos_protection_plan": "list",
+        "ddos_protection_plan[].enable": "bool",
+        "ddos_protection_plan[].id": "string",
+        "dns_servers": "list",
+        "edge_zone": "string",
+        "encryption": "list",
+        "encryption[].enforcement": "string",
+        "flow_timeout_in_minutes": "number",
+        "guid": "string",
+        "id": "string",
+        "ip_address_pool": "list",
+        "ip_address_pool[].allocated_ip_address_prefixes": "list",
+        "ip_address_pool[].id": "string",
+        "ip_address_pool[].number_of_ip_addresses": "string",
+        "location": "string",
+        "name": "string",
+        "private_endpoint_vnet_policies": "string",
+        "resource_group_name": "string",
+        "subnet": "list",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_virtual_network_gateway": {
@@ -4313,6 +4520,135 @@
         "type": "string",
         "use_policy_based_traffic_selectors": "bool",
         "virtual_network_gateway_id": "string"
+      }
+    },
+    "azurerm_virtual_network_peering": {
+      "schema_version": 0,
+      "paths": {
+        "allow_forwarded_traffic": "bool",
+        "allow_gateway_transit": "bool",
+        "allow_virtual_network_access": "bool",
+        "id": "string",
+        "local_subnet_names": "list",
+        "name": "string",
+        "only_ipv6_peering_enabled": "bool",
+        "peer_complete_virtual_networks_enabled": "bool",
+        "remote_subnet_names": "list",
+        "remote_virtual_network_id": "string",
+        "resource_group_name": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "triggers": "map",
+        "use_remote_gateways": "bool",
+        "virtual_network_name": "string"
+      }
+    },
+    "azurerm_virtual_wan": {
+      "schema_version": 0,
+      "paths": {
+        "allow_branch_to_branch_traffic": "bool",
+        "disable_vpn_encryption": "bool",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "office365_local_breakout_category": "string",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "type": "string"
+      }
+    },
+    "azurerm_vpn_gateway": {
+      "schema_version": 0,
+      "paths": {
+        "bgp_route_translation_for_nat_enabled": "bool",
+        "bgp_settings": "list",
+        "bgp_settings[].asn": "number",
+        "bgp_settings[].bgp_peering_address": "string",
+        "bgp_settings[].instance_0_bgp_peering_address": "list",
+        "bgp_settings[].instance_0_bgp_peering_address[].custom_ips": "list",
+        "bgp_settings[].instance_0_bgp_peering_address[].default_ips": "list",
+        "bgp_settings[].instance_0_bgp_peering_address[].ip_configuration_id": "string",
+        "bgp_settings[].instance_0_bgp_peering_address[].tunnel_ips": "list",
+        "bgp_settings[].instance_1_bgp_peering_address": "list",
+        "bgp_settings[].instance_1_bgp_peering_address[].custom_ips": "list",
+        "bgp_settings[].instance_1_bgp_peering_address[].default_ips": "list",
+        "bgp_settings[].instance_1_bgp_peering_address[].ip_configuration_id": "string",
+        "bgp_settings[].instance_1_bgp_peering_address[].tunnel_ips": "list",
+        "bgp_settings[].peer_weight": "number",
+        "id": "string",
+        "ip_configuration": "list",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "routing_preference": "string",
+        "scale_unit": "number",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "virtual_hub_id": "string"
+      }
+    },
+    "azurerm_vpn_gateway_connection": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "internet_security_enabled": "bool",
+        "name": "string",
+        "remote_vpn_site_id": "string",
+        "routing": "list",
+        "routing[].associated_route_table": "string",
+        "routing[].inbound_route_map_id": "string",
+        "routing[].outbound_route_map_id": "string",
+        "routing[].propagated_route_table": "list",
+        "routing[].propagated_route_table[].labels": "list",
+        "routing[].propagated_route_table[].route_table_ids": "list",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "traffic_selector_policy": "list",
+        "traffic_selector_policy[].local_address_ranges": "list",
+        "traffic_selector_policy[].remote_address_ranges": "list",
+        "vpn_gateway_id": "string",
+        "vpn_link": "list",
+        "vpn_link[].bandwidth_mbps": "number",
+        "vpn_link[].bgp_enabled": "bool",
+        "vpn_link[].connection_mode": "string",
+        "vpn_link[].custom_bgp_address": "list",
+        "vpn_link[].custom_bgp_address[].ip_address": "string",
+        "vpn_link[].custom_bgp_address[].ip_configuration_id": "string",
+        "vpn_link[].dpd_timeout_seconds": "number",
+        "vpn_link[].egress_nat_rule_ids": "list",
+        "vpn_link[].ingress_nat_rule_ids": "list",
+        "vpn_link[].ipsec_policy": "list",
+        "vpn_link[].ipsec_policy[].dh_group": "string",
+        "vpn_link[].ipsec_policy[].encryption_algorithm": "string",
+        "vpn_link[].ipsec_policy[].ike_encryption_algorithm": "string",
+        "vpn_link[].ipsec_policy[].ike_integrity_algorithm": "string",
+        "vpn_link[].ipsec_policy[].integrity_algorithm": "string",
+        "vpn_link[].ipsec_policy[].pfs_group": "string",
+        "vpn_link[].ipsec_policy[].sa_data_size_kb": "number",
+        "vpn_link[].ipsec_policy[].sa_lifetime_sec": "number",
+        "vpn_link[].local_azure_ip_address_enabled": "bool",
+        "vpn_link[].name": "string",
+        "vpn_link[].policy_based_traffic_selector_enabled": "bool",
+        "vpn_link[].protocol": "string",
+        "vpn_link[].ratelimit_enabled": "bool",
+        "vpn_link[].route_weight": "number",
+        "vpn_link[].shared_key": "string",
+        "vpn_link[].vpn_site_link_id": "string"
       }
     },
     "azurerm_windows_virtual_machine": {
