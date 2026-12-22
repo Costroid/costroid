@@ -24,6 +24,14 @@ sources:
     retrieved: 2026-12-22
     for: a cluster has three ZooKeeper nodes
     quote: 'Zookeeper coordinates tasks between the nodes that are doing data processing. [...] The number of ZooKeeper nodes is fixed at three.'
+  - url: https://azure.microsoft.com/en-us/pricing/details/hdinsight/
+    retrieved: 2026-12-22
+    for: the ZooKeeper nodes of a Spark cluster are charged, but for those of size A1
+    quote: 'Spark clusters for HDInsight are deployed with three roles: [...] Zookeeper nodes (3 nodes) (Free for A1 zookeepers)'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/hdinsight_spark_cluster.html.markdown
+    retrieved: 2026-12-22
+    for: the provider calls the sizes A0 to A4 by their older names, and A1 is Small
+    quote: 'Possible values are `ExtraSmall`, `Small`, `Medium`, `Large`, `ExtraLarge`, `A5`, `A6`, `A7`'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   worker_nodes:
@@ -130,8 +138,12 @@ not_priced:
     when: 'known("roles[0].worker_node[0].vm_size") && !(worker in table("sizes"))'
     reason: Azure's prices do not name a node of this size, so the worker nodes are not priced.
   - name: zookeeper nodes
-    when: 'known("roles[0].zookeeper_node[0].vm_size") && !(zookeeper in table("sizes"))'
+    when: 'known("roles[0].zookeeper_node[0].vm_size") && zookeeper != "small" && !(zookeeper in table("sizes"))'
     reason: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+  - name: free zookeeper nodes
+    note: true
+    when: 'zookeeper == "small"'
+    reason: Azure does not charge for the three ZooKeeper nodes of a Spark cluster at the size A1.
   - name: enterprise security package
     when: 'attr("tier").lowerAscii() == "premium"'
     reason: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.

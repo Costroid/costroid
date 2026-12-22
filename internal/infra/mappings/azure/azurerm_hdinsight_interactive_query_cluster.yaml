@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: a cluster has three ZooKeeper nodes
     quote: 'Zookeeper coordinates tasks between the nodes that are doing data processing. [...] The number of ZooKeeper nodes is fixed at three.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/hdinsight/hdinsight-supported-node-configuration.md
+    retrieved: 2026-12-22
+    for: the ZooKeeper nodes of an Interactive Query cluster have a size of their own. The page on prices does not list the roles of such a cluster, so its nodes follow this page and the one above
+    quote: '| Cluster type | Hadoop | HBase | Interactive Query | Spark | Kafka | [...] | ZooKeeper: default VM size | | A4_v2 | A4_v2 | | A4_v2 |'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   worker_nodes:

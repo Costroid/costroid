@@ -307,6 +307,7 @@ resource "azurerm_hdinsight_spark_cluster" "main" {
   }
 }
 
+# Its ZooKeeper nodes are of size A1, which Azure does not charge for.
 resource "azurerm_hdinsight_spark_cluster" "scales" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
@@ -352,7 +353,7 @@ resource "azurerm_hdinsight_spark_cluster" "scales" {
     }
 
     zookeeper_node {
-      vm_size  = "Standard_A2_V2"
+      vm_size  = "Small"
       username = "nodes"
       password = "Example-Password-1"
     }

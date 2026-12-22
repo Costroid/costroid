@@ -24,6 +24,10 @@ sources:
     retrieved: 2026-12-22
     for: a cluster has three ZooKeeper nodes
     quote: 'Zookeeper coordinates tasks between the nodes that are doing data processing. [...] The number of ZooKeeper nodes is fixed at three.'
+  - url: https://azure.microsoft.com/en-us/pricing/details/hdinsight/
+    retrieved: 2026-12-22
+    for: the ZooKeeper nodes of an HBase cluster are charged
+    quote: 'HBase clusters for HDInsight are deployed with three roles: Head servers (2 nodes) Region servers (at least 1 node) Master/Zookeeper nodes (3 nodes)'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   worker_nodes:

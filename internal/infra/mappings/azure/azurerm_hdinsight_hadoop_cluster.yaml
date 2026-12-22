@@ -20,10 +20,10 @@ sources:
     retrieved: 2026-12-22
     for: a cluster has two head nodes
     quote: 'Head node (2 nodes) [...] Data node (at least 1 node)'
-  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/hdinsight/hdinsight-virtual-network-architecture.md
+  - url: https://azure.microsoft.com/en-us/pricing/details/hdinsight/
     retrieved: 2026-12-22
-    for: a cluster has three ZooKeeper nodes
-    quote: 'Zookeeper coordinates tasks between the nodes that are doing data processing. [...] The number of ZooKeeper nodes is fixed at three.'
+    for: a Hadoop cluster is billed for its head nodes and workers
+    quote: 'Hadoop clusters for HDInsight are deployed with two roles: Head node (2 nodes) Data node (at least 1 node) [...] If you run a cluster for 100 hours in US East with two D13 v2 head nodes and three D12 v2 data nodes, the billing would be [...] 100 hours x (2 x $-/hour + 3 x $-/hour)'
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   worker_nodes:
@@ -120,7 +120,6 @@ tables:
 let:
   head: 'attr("roles[0].head_node[0].vm_size").lowerAscii().replace("standard_", "")'
   worker: 'attr("roles[0].worker_node[0].vm_size").lowerAscii().replace("standard_", "")'
-  zookeeper: 'attr("roles[0].zookeeper_node[0].vm_size").lowerAscii().replace("standard_", "")'
   workers: 'attr("roles[0].worker_node[0].autoscale", []).size() > 0 ? usage("worker_nodes", attr("roles[0].worker_node[0].autoscale[0].capacity", []).size() > 0 ? attr("roles[0].worker_node[0].autoscale[0].capacity[0].min_instance_count") : attr("roles[0].worker_node[0].target_instance_count"), "the cluster scales by itself, and the fewest nodes it runs are priced") : attr("roles[0].worker_node[0].target_instance_count")'
   edge: 'attr("roles[0].edge_node[0].vm_size").lowerAscii().replace("standard_", "")'
 not_priced:
@@ -131,8 +130,7 @@ not_priced:
     when: 'known("roles[0].worker_node[0].vm_size") && !(worker in table("sizes"))'
     reason: Azure's prices do not name a node of this size, so the worker nodes are not priced.
   - name: zookeeper nodes
-    when: 'known("roles[0].zookeeper_node[0].vm_size") && !(zookeeper in table("sizes"))'
-    reason: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+    reason: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
   - name: enterprise security package
     when: 'attr("tier").lowerAscii() == "premium"'
     reason: A cluster with the Enterprise Security Package pays for each core of its nodes as well. It is not priced.
@@ -160,16 +158,6 @@ components:
       productName: 'table("sizes")[worker].split("|")[0]'
       skuName: 'table("sizes")[worker].split("|")[1]'
     quantity: 'workers * month_hours()'
-  - name: zookeeper nodes
-    service: HDInsight
-    class: ondemand
-    category: Analytics
-    unit: Hours
-    when: 'zookeeper in table("sizes")'
-    where:
-      productName: 'table("sizes")[zookeeper].split("|")[0]'
-      skuName: 'table("sizes")[zookeeper].split("|")[1]'
-    quantity: '3 * month_hours()'
   - name: edge nodes
     service: HDInsight
     class: ondemand

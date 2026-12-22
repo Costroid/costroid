@@ -1,22 +1,22 @@
-month 2026-12, 744 hours; before 0, after 26507.544
+month 2026-12, 744 hours; before 0, after 24980.856
 azurerm_hdinsight_hadoop_cluster.days
   after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
   after worker nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
-  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  left out zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
 azurerm_hdinsight_hadoop_cluster.main
   after head nodes: 1488 Hours x 0.863 USD = 1284.144 USD, 25e78bdc-41af-43e0-ac56-aeba945f6ba7/DZH318Z0BQK1/007V/Dv213/Consumption/0 in westeurope, complete
   after worker nodes: 2232 Hours x 0.431 USD = 961.992 USD, 95e9dcdd-4a5a-46b8-ac41-593121295732/DZH318Z0BQK1/007Z/Dv212/Consumption/0 in westeurope, complete
-  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
   after edge nodes: 1488 Hours x 0.367 USD = 546.096 USD, 9234b88d-2dae-4a75-a49e-ea8c89b90ef6/DZH318Z0BXZ4/006R/A4 v2/Consumption/0 in westeurope, complete
+  left out zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
 azurerm_hdinsight_hadoop_cluster.scales
   after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
   after worker nodes: 1488 Hours x 0.881 USD = 1310.928 USD, 488ea92f-bdd1-4f78-b649-254746e9fa2c/DZH318Z0BXMF/002J/E8s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
-  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  left out zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
 azurerm_hdinsight_hadoop_cluster.unnamed
-  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced; edge nodes: Azure's prices do not name a node of this size, so the edge nodes are not priced
+  unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced; edge nodes: Azure's prices do not name a node of this size, so the edge nodes are not priced
   left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
   left out worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced.
-  left out zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced.
+  left out zookeeper nodes: Azure's page on prices bills a Hadoop cluster for its head nodes and workers, and its example leaves the three ZooKeeper nodes out. They are not priced.
   left out edge nodes: Azure's prices do not name a node of this size, so the edge nodes are not priced.
 azurerm_hdinsight_hbase_cluster.days
   after head nodes: 1488 Hours x 0.337 USD = 501.456 USD, a4026cdc-acc1-52a1-86ca-d9168a90fb9a/DZH318Z0BQK1/00NP/D4a v4/D4as v4/Consumption/0 in westeurope, complete
@@ -72,7 +72,7 @@ azurerm_hdinsight_spark_cluster.main
 azurerm_hdinsight_spark_cluster.scales
   after head nodes: 1488 Hours x 0.443 USD = 659.184 USD, e6931676-46cc-46e1-bc8d-949c85ee9d05/DZH318Z0BXP2/006X/E4 v3/E4s v3/Consumption/0 in westeurope, complete
   after worker nodes: 1488 Hours x 0.881 USD = 1310.928 USD, 488ea92f-bdd1-4f78-b649-254746e9fa2c/DZH318Z0BXMF/002J/E8s v3/Consumption/0 in westeurope, defaulted_attribute: worker_nodes defaulted to 2: the cluster scales by itself, and the fewest nodes it runs are priced
-  after zookeeper nodes: 2232 Hours x 0.171 USD = 381.672 USD, 219c9cab-726d-425b-ab16-b0c4cb9c5b20/DZH318Z0BXZ4/006Q/A2 v2/Consumption/0 in westeurope, complete
+  note on free zookeeper nodes: Azure does not charge for the three ZooKeeper nodes of a Spark cluster at the size A1.
 azurerm_hdinsight_spark_cluster.unnamed
   unsupported: head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced; worker nodes: Azure's prices do not name a node of this size, so the worker nodes are not priced; zookeeper nodes: Azure's prices do not name a node of this size, so the zookeeper nodes are not priced
   left out head nodes: Azure's prices do not name a node of this size, so the head nodes are not priced.
