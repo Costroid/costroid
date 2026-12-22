@@ -1,0 +1,353 @@
+{
+ "changes": [
+  {
+   "after": {
+    "apiVersion": "2025-06-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Storage/storageAccounts/shopimages",
+    "location": "West Europe",
+    "name": "shopimages",
+    "type": "Microsoft.Storage/storageAccounts",
+    "kind": "StorageV2",
+    "properties": {},
+    "sku": {
+     "name": "[parameters('storageSku')]"
+    }
+   },
+   "before": null,
+   "changeType": "Create",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Storage/storageAccounts/shopimages",
+   "symbolicName": "images",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/databases/orders",
+    "location": "westeurope",
+    "name": "orders",
+    "type": "Microsoft.Sql/servers/databases",
+    "properties": {
+     "elasticPoolId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/elasticPools/shared"
+    }
+   },
+   "before": null,
+   "changeType": "Create",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/databases/orders",
+   "symbolicName": "orders",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/databases/stock",
+    "location": "westeurope",
+    "name": "stock",
+    "type": "Microsoft.Sql/servers/databases",
+    "properties": {
+     "maxSizeBytes": 107374182400,
+     "requestedBackupStorageRedundancy": "Local"
+    },
+    "sku": {
+     "name": "GP_Gen5",
+     "tier": "GeneralPurpose",
+     "family": "Gen5",
+     "capacity": 2
+    }
+   },
+   "before": null,
+   "changeType": "Create",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/databases/stock",
+   "symbolicName": "stock",
+   "unsupportedReason": null
+  },
+  {
+   "after": null,
+   "before": {
+    "apiVersion": "2024-05-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Network/publicIPAddresses/old-egress",
+    "location": "westeurope",
+    "name": "old-egress",
+    "type": "Microsoft.Network/publicIPAddresses",
+    "properties": {
+     "publicIPAllocationMethod": "Static",
+     "publicIPAddressVersion": "IPv4"
+    },
+    "sku": {
+     "name": "Standard",
+     "tier": "Regional"
+    }
+   },
+   "changeType": "Delete",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Network/publicIPAddresses/old-egress",
+   "symbolicName": null,
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/elasticPools/shared",
+    "location": "westeurope",
+    "name": "shared",
+    "type": "Microsoft.Sql/servers/elasticPools",
+    "properties": {
+     "maxSizeBytes": 274877906944
+    },
+    "sku": {
+     "name": "GP_Gen5",
+     "tier": "GeneralPurpose",
+     "capacity": 8
+    }
+   },
+   "before": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/elasticPools/shared",
+    "location": "westeurope",
+    "name": "shared",
+    "type": "Microsoft.Sql/servers/elasticPools",
+    "properties": {
+     "maxSizeBytes": 274877906944
+    },
+    "sku": {
+     "name": "GP_Gen5",
+     "tier": "GeneralPurpose",
+     "capacity": 8
+    }
+   },
+   "changeType": "Ignore",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql/elasticPools/shared",
+   "symbolicName": null,
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+    "location": "westeurope",
+    "name": "shop-plan",
+    "type": "Microsoft.Web/serverfarms",
+    "kind": "linux",
+    "properties": {
+     "reserved": true
+    },
+    "sku": {
+     "name": "P1V3",
+     "capacity": 3
+    }
+   },
+   "before": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+    "location": "westeurope",
+    "name": "shop-plan",
+    "type": "Microsoft.Web/serverfarms",
+    "kind": "linux",
+    "properties": {
+     "reserved": true
+    },
+    "sku": {
+     "name": "P1V3",
+     "capacity": 1
+    }
+   },
+   "changeType": "Modify",
+   "delta": [],
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+   "symbolicName": "plan",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+    "location": "westeurope",
+    "name": "shop-web",
+    "type": "Microsoft.Web/sites",
+    "kind": "app,linux",
+    "properties": {
+     "serverFarmId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+     "siteConfig": {
+      "appSettings": [
+       {
+        "name": "DB_PASSWORD",
+        "value": "[parameters('dbPassword')]"
+       }
+      ]
+     }
+    }
+   },
+   "before": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+    "location": "westeurope",
+    "name": "shop-web",
+    "type": "Microsoft.Web/sites",
+    "kind": "app,linux",
+    "properties": {
+     "serverFarmId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan"
+    }
+   },
+   "changeType": "Modify",
+   "delta": [],
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+   "symbolicName": "site",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2025-05-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop",
+    "location": "westeurope",
+    "name": "shop",
+    "type": "Microsoft.ContainerService/managedClusters",
+    "properties": {
+     "agentPoolProfiles": [
+      {
+       "count": 1,
+       "mode": "System",
+       "name": "system",
+       "osDiskSizeGB": 128,
+       "osDiskType": "Managed",
+       "osType": "Linux",
+       "vmSize": "Standard_D2s_v5"
+      }
+     ]
+    },
+    "sku": {
+     "name": "Base",
+     "tier": "Standard"
+    }
+   },
+   "before": {
+    "apiVersion": "2025-05-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop",
+    "location": "westeurope",
+    "name": "shop",
+    "type": "Microsoft.ContainerService/managedClusters",
+    "properties": {
+     "agentPoolProfiles": [
+      {
+       "count": 1,
+       "mode": "System",
+       "name": "system",
+       "osDiskSizeGB": 128,
+       "osDiskType": "Managed",
+       "osType": "Linux",
+       "vmSize": "Standard_D2s_v5"
+      },
+      {
+       "count": 2,
+       "mode": "User",
+       "name": "user",
+       "osDiskSizeGB": 128,
+       "osDiskType": "Managed",
+       "osType": "Linux",
+       "vmSize": "Standard_D2s_v5"
+      }
+     ]
+    },
+    "sku": {
+     "name": "Base",
+     "tier": "Standard"
+    }
+   },
+   "changeType": "Modify",
+   "delta": [],
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop",
+   "symbolicName": "cluster",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2025-05-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop/agentPools/user",
+    "name": "user",
+    "type": "Microsoft.ContainerService/managedClusters/agentPools",
+    "properties": {
+     "count": 3,
+     "mode": "User",
+     "osDiskSizeGB": 128,
+     "osDiskType": "Managed",
+     "osType": "Linux",
+     "vmSize": "Standard_D2s_v5"
+    }
+   },
+   "before": {
+    "apiVersion": "2025-05-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop/agentPools/user",
+    "name": "user",
+    "type": "Microsoft.ContainerService/managedClusters/agentPools",
+    "properties": {
+     "count": 2,
+     "mode": "User",
+     "osDiskSizeGB": 128,
+     "osDiskType": "Managed",
+     "osType": "Linux",
+     "vmSize": "Standard_D2s_v5"
+    }
+   },
+   "changeType": "Modify",
+   "delta": [],
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.ContainerService/managedClusters/shop/agentPools/user",
+   "symbolicName": "user",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql",
+    "location": "westeurope",
+    "name": "shop-sql",
+    "type": "Microsoft.Sql/servers",
+    "properties": {
+     "administratorLogin": "shop",
+     "version": "12.0"
+    }
+   },
+   "before": {
+    "apiVersion": "2023-08-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql",
+    "location": "westeurope",
+    "name": "shop-sql",
+    "type": "Microsoft.Sql/servers",
+    "properties": {
+     "administratorLogin": "shop",
+     "version": "12.0"
+    }
+   },
+   "changeType": "NoChange",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Sql/servers/shop-sql",
+   "symbolicName": "server",
+   "unsupportedReason": null
+  },
+  {
+   "after": null,
+   "before": null,
+   "changeType": "Unsupported",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "[format('{0}/providers/Microsoft.Storage/storageAccounts/{1}', resourceGroup().id, reference('site').outboundIpAddresses)]",
+   "symbolicName": "reports",
+   "unsupportedReason": "The resource ID could not be calculated."
+  }
+ ],
+ "diagnostics": null,
+ "error": null,
+ "potentialChanges": null,
+ "status": "Succeeded"
+}

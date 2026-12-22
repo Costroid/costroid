@@ -425,7 +425,27 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	if err == nil && !slices.Contains(local, resource.Provider) {
 		out.compare(resource.Creates())
 	}
+	if o.Plan.WhatIf != nil {
+		out.sayDeployment()
+	}
 	return out, err
+}
+
+// sayDeployment has the reasons name what a what-if is followed by: a
+// deployment, where a plan of Terraform is followed by an apply.
+func (r *Resource) sayDeployment() {
+	words := strings.NewReplacer("until the apply", "until the deployment", "until apply", "until the deployment")
+	r.Unsupported = words.Replace(r.Unsupported)
+	for n := range r.LeftOut {
+		r.LeftOut[n].Reason = words.Replace(r.LeftOut[n].Reason)
+	}
+	for _, side := range [][]Priced{r.Before, r.After} {
+		for _, part := range side {
+			for n := range part.Reasons {
+				part.Reasons[n] = words.Replace(part.Reasons[n])
+			}
+		}
+	}
 }
 
 // sides prices the resource before the change and after it.
@@ -436,6 +456,14 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
+	if resource.Untold != "" {
+		if free, ok := o.Mappings.Free(resource.Provider, resource.Type); ok && free.Always() {
+			out.Free, out.PartOf = free.Source.URL, free.PartOf
+			return out, nil
+		}
+		out.Unsupported = resource.Untold
+		return out, nil
+	}
 	if free, charged, ok := freeOf(o.Plan, o.Mappings, resource); ok {
 		if charged != "" {
 			out.Unsupported = charged

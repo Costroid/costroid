@@ -171,7 +171,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it                                               |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, or the JSON of `az deployment group what-if --no-pretty-print` for Bicep and ARM. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
 | `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |

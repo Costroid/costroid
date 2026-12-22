@@ -1,0 +1,195 @@
+{
+ "status": "Succeeded",
+ "properties": {
+  "changes": [
+   {
+    "after": {
+     "apiVersion": "2024-03-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu",
+     "location": "westeurope",
+     "name": "shop-eu",
+     "type": "Microsoft.Resources/resourceGroups"
+    },
+    "changeType": "Create",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu",
+    "symbolicName": "eu"
+   },
+   {
+    "after": {
+     "apiVersion": "2024-03-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs",
+     "location": "northeurope",
+     "name": "shop-jobs",
+     "type": "Microsoft.Resources/resourceGroups"
+    },
+    "before": {
+     "apiVersion": "2024-03-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs",
+     "location": "northeurope",
+     "name": "shop-jobs",
+     "type": "Microsoft.Resources/resourceGroups"
+    },
+    "changeType": "NoChange",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs",
+    "symbolicName": "jobs"
+   },
+   {
+    "after": {
+     "apiVersion": "2025-04-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/web",
+     "name": "web",
+     "type": "Microsoft.Resources/deployments",
+     "properties": {
+      "template": {
+       "resources": []
+      }
+     }
+    },
+    "changeType": "Create",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/web",
+    "symbolicName": "web"
+   },
+   {
+    "after": {
+     "apiVersion": "2025-04-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/network",
+     "name": "network",
+     "type": "Microsoft.Resources/deployments",
+     "properties": {
+      "templateLink": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/specs/providers/Microsoft.Resources/templateSpecs/network/versions/3"
+      }
+     }
+    },
+    "changeType": "Create",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/network",
+    "symbolicName": "network"
+   },
+   {
+    "after": {
+     "apiVersion": "2024-11-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Web/serverfarms/shop-plan",
+     "location": "[resourceGroup().location]",
+     "name": "shop-plan",
+     "type": "Microsoft.Web/serverfarms",
+     "kind": "linux",
+     "properties": {
+      "reserved": true
+     },
+     "sku": {
+      "name": "P1V3",
+      "capacity": 1
+     }
+    },
+    "changeType": "Create",
+    "deploymentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/web",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Web/serverfarms/shop-plan",
+    "symbolicName": "plan"
+   },
+   {
+    "after": {
+     "apiVersion": "2023-08-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Sql/servers/shop-eu-sql",
+     "location": "[resourceGroup().location]",
+     "name": "shop-eu-sql",
+     "type": "Microsoft.Sql/servers",
+     "properties": {
+      "version": "12.0"
+     },
+     "resources": [
+      {
+       "type": "databases",
+       "apiVersion": "2023-08-01",
+       "name": "orders",
+       "location": "[resourceGroup().location]",
+       "sku": {
+        "name": "GP_Gen5",
+        "tier": "GeneralPurpose",
+        "capacity": 2
+       },
+       "properties": {
+        "maxSizeBytes": 107374182400,
+        "requestedBackupStorageRedundancy": "Local"
+       }
+      }
+     ]
+    },
+    "changeType": "Create",
+    "deploymentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Resources/deployments/web",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-eu/providers/Microsoft.Sql/servers/shop-eu-sql",
+    "symbolicName": "server"
+   },
+   {
+    "after": {
+     "apiVersion": "2024-11-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Web/serverfarms/shop-plan",
+     "location": "westeurope",
+     "name": "shop-plan",
+     "type": "Microsoft.Web/serverfarms",
+     "kind": "app",
+     "properties": {
+      "reserved": false
+     },
+     "sku": {
+      "name": "S1",
+      "capacity": 1
+     }
+    },
+    "before": {
+     "apiVersion": "2024-11-01",
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Web/serverfarms/shop-plan",
+     "location": "westeurope",
+     "name": "shop-plan",
+     "type": "Microsoft.Web/serverfarms",
+     "kind": "app",
+     "properties": {
+      "reserved": false
+     },
+     "sku": {
+      "name": "S1",
+      "capacity": 1
+     }
+    },
+    "changeType": "NoChange",
+    "deploymentId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Resources/deployments/jobs",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Web/serverfarms/shop-plan",
+    "symbolicName": "plan"
+   },
+   {
+    "after": {
+     "displayName": "Shop",
+     "uniqueName": "shop"
+    },
+    "changeType": "Create",
+    "extension": {
+     "alias": "graph",
+     "name": "MicrosoftGraph",
+     "version": "1.0.0"
+    },
+    "identifiers": {
+     "uniqueName": "shop"
+    },
+    "symbolicName": "login"
+   }
+  ],
+  "potentialChanges": [
+   {
+    "changeType": "Modify",
+    "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Network/publicIPAddresses/jobs-egress"
+   }
+  ],
+  "diagnostics": [
+   {
+    "level": "Warning",
+    "code": "NestedDeploymentShortCircuited",
+    "message": "A nested deployment got short-circuited and all its resources got skipped from validation.",
+    "target": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop-jobs/providers/Microsoft.Resources/deployments/alerts"
+   },
+   {
+    "level": "Info",
+    "code": "Noted",
+    "message": "Nothing to see."
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 79.608, after 1540.45088
+Microsoft.Network/publicIPAddresses/jobs-egress
+  unsupported: what-if says it may change and not that it does, so it is in no figure
+Microsoft.Resources/deployments.network
+  unsupported: what-if does not list the resources of this nested deployment, so none of them is in the estimate
+Microsoft.Resources/resourceGroups.eu
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+Microsoft.Resources/resourceGroups.jobs
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+Microsoft.Sql/servers.server
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+Microsoft.Sql/servers/databases/shop-eu-sql/orders
+  after compute: 744 Hours x 0.80832 USD = 601.39008 USD, 884e9998-256e-44c6-85d9-71630deb9799/DZH9A88CD0E2/75AD/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 1488 Hours x 0.48 USD = 714.24 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
+  after storage: 100 GB-Months x 0.18416 USD = 18.416 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 30 GB-Months x 0.18416 USD = 5.5248 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.16016 per unit GB-Months
+MicrosoftGraph.login
+  unsupported: it is a resource of an extension of Bicep, and no mapping prices those yet
+shop-eu/Microsoft.Web/serverfarms/shop-plan
+  after instance hours: 744 Hours x 0.163 USD = 121.272 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+shop-jobs/Microsoft.Web/serverfarms/shop-plan
+  before instance hours: 744 Hours x 0.107 USD = 79.608 USD, 505db374-df8a-44df-9d8c-13c14b61dee1/DZH318Z0BQJJ/003Q/S1 App/Consumption/0 in westeurope, complete
+  after instance hours: 744 Hours x 0.107 USD = 79.608 USD, 505db374-df8a-44df-9d8c-13c14b61dee1/DZH318Z0BQJJ/003Q/S1 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.

@@ -83,7 +83,7 @@ var pricesUsage = cli.Page{
 		{"--sign-key FILE", "with build, a cosign private key that signs the manifest"},
 		{"--price-list URL", "with build, a mirror to read from: of " + aws.PriceList + ", with azure of " + azure.RetailPrices + ", or with google of " + google.CatalogAPI + "; for a plan of several, aws=URL,azure=URL,google=URL"},
 		{"--provider NAME", "with build and lookup, the provider: aws unless given, azure or google"},
-		{"--for-plan FILE", "with build, a plan as terraform show -json writes it: build only the services and places its resources are priced in, in place of --region, --service, --class and --provider"},
+		{"--for-plan FILE", "with build, a plan as infra estimate reads it: build only the services and places its resources are priced in, in place of --region, --service, --class and --provider"},
 		{"--usage FILE", "with --for-plan, the usage file the estimate will read; " + defaultUsageFile + " in the working directory when it is there"},
 		{"--at TIME", "with --for-plan, the moment the estimate will price, as 2006-01-02T15:04:05Z; now unless given"},
 		{"--cache-key", "with --for-plan, print a key that names this release and the prices the plan needs, and build nothing: the same key means the same bundle on the same day"},

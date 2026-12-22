@@ -43,12 +43,21 @@ func readDocument(t *testing.T, dir string) document {
 }
 
 func (d document) changes() []map[string]any {
+	list, _ := d["resource_changes"].([]any)
+	if d.ofWhatIf() {
+		if list, _ = d["changes"].([]any); list == nil {
+			list = d["properties"].(map[string]any)["changes"].([]any)
+		}
+	}
 	var out []map[string]any
-	for _, change := range d["resource_changes"].([]any) {
+	for _, change := range list {
 		out = append(out, change.(map[string]any))
 	}
 	return out
 }
+
+// ofWhatIf says the plan is the result of Azure's what-if.
+func (d document) ofWhatIf() bool { return d["format_version"] == nil }
 
 // replicated answers the addresses of the root module's read replicas and
 // the sources they refer to.
@@ -83,7 +92,16 @@ func (d document) with(changes []map[string]any) []byte {
 	for n, change := range changes {
 		list[n] = change
 	}
-	copied["resource_changes"] = list
+	switch properties, _ := d["properties"].(map[string]any); {
+	case !d.ofWhatIf():
+		copied["resource_changes"] = list
+	case properties == nil:
+		copied["changes"] = list
+	default:
+		properties = maps.Clone(properties)
+		properties["changes"] = list
+		copied["properties"] = properties
+	}
 	data, err := json.Marshal(copied)
 	if err != nil {
 		panic(err)
@@ -176,6 +194,10 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 	var resources atomic.Int64
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
+		if doc.ofWhatIf() {
+			// TestAWhatIfAddsWhatItsChangeTypeSays holds them.
+			return
+		}
 		for _, change := range doc.changes() {
 			if change["change"].(map[string]any)["after"] == nil {
 				continue
@@ -268,11 +290,15 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // balancers, whose use of the address prices it, and the health checks, which
 // are priced by what they check. An instance stays with the launch templates,
 // one of which may ask for the Spot market. The resources of the azapi
-// provider, which are one type whatever they make, stay together.
+// provider, which are one type whatever they make, stay together, and so do
+// those of a what-if.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
+		if doc.ofWhatIf() {
+			return
+		}
 		replicated := doc.replicated()
 		holds := func(kind string) bool {
 			return slices.ContainsFunc(doc.changes(), func(change map[string]any) bool { return change["type"] == kind })
@@ -666,6 +692,16 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
 		var changes []map[string]any
 		for _, change := range doc.changes() {
+			if doc.ofWhatIf() {
+				after, _ := change["after"].(map[string]any)
+				for key := range after {
+					if !slices.Contains([]string{"id", "name", "type"}, key) {
+						after[key] = "[reference('later').value]"
+					}
+				}
+				changes = append(changes, change)
+				continue
+			}
 			inner := change["change"].(map[string]any)
 			after, ok := inner["after"].(map[string]any)
 			if !ok {
