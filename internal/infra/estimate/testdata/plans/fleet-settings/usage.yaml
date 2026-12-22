@@ -1,0 +1,4 @@
+version: 1
+resources:
+  aws_ec2_fleet.half_weighted:
+    instance_type: m7i.xlarge

@@ -1,0 +1,43 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpc_ipam_pool_cidr
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the hour of an address of a contiguous block
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://aws.amazon.com/vpc/pricing/
+    retrieved: 2026-12-22
+    for: each address of a block from Amazon is billed by the hour
+    quote: "All public IPv4 addresses in Amazon-provided contiguous IPv4 block are charged"
+let:
+  pool: 'ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "address_family")'
+  amazon: 'pool != "unresolved" && ref_attr("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source", "byoip") == "amazon" && ref_attr("ipam_pool_id", "aws_vpc_ipam_pool", "address_family") == "ipv4" && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "source_ipam_pool_id") == "unset"'
+  size: 'configured("netmask_length") ? attr("netmask_length") : int(attr("cidr").split("/")[1])'
+location: region()
+not_priced:
+  - name: addresses
+    when: 'pool == "unresolved"'
+    reason: The pool is not in the plan. Public IPv4 addresses that Amazon provides are billed by the hour, and any others cost nothing.
+  - name: addresses that cost nothing
+    elsewhere: true
+    when: 'pool != "unresolved" && ref_state("ipam_pool_id", "aws_vpc_ipam_pool", "public_ip_source") != "unknown" && !amazon'
+    reason: AWS bills the public IPv4 addresses that it provides itself, once, on the pool they enter first. This block holds none of them.
+components:
+  - name: public ipv4 addresses
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'amazon'
+    where:
+      operation: '"ProvisionIpamPoolCidr"'
+    where_ends:
+      usageType: '"PublicIPv4:ContiguousBlock"'
+    quantity: 'math.bitShiftLeft(1, 32 - size) * month_hours()'

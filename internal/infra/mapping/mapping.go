@@ -1711,9 +1711,9 @@ func planValuesMacro(schema schemaFile) cel.MacroFactory {
 }
 
 // refReferrersMacro turns ref_referrers(path, type, other, other_path,
-// attribute) into the texts the attribute holds, checking that path and
-// other_path are text attributes that refer to a resource and the attribute
-// is a text.
+// attribute) into the texts the attribute holds, empty for a resource that
+// does not set it, checking that path and other_path are text attributes that
+// refer to a resource and the attribute is a text.
 func refReferrersMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
 		if _, _, err := referenceOf(eh, schema, paths, refReferrers, args); err != nil {
@@ -2898,7 +2898,7 @@ func (e *evaluation) refReferrers(_ string, args ...ref.Val) ref.Val {
 			return errStop
 		}
 		text, ok := value.Raw.(string)
-		if value.State != plan.Known || !ok {
+		if value.State != plan.Null && (value.State != plan.Known || !ok) {
 			e.failed = fmt.Sprintf("%s of one %s that refers to the %s of %s is not known until apply", attribute, other, resourceType, path)
 			return errStop
 		}

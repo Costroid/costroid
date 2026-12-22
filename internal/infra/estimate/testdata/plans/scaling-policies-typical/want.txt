@@ -1,0 +1,55 @@
+month 2026-12, 744 hours; before 0, after 3.32
+aws_appautoscaling_policy.backlog
+  unsupported: alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  left out alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_appautoscaling_policy.counted
+  after alarms of the policy: 4 Alarms x 0.12 USD = 0.48 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: alarm_metrics is 4, from the usage file's aws_appautoscaling_policy.counted
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_appautoscaling_policy.fast
+  after alarms of the policy: 2 Alarms x 0.35 USD = 0.7 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+aws_appautoscaling_policy.jobs
+  after alarms of the policy: 2 Alarms x 0.12 USD = 0.24 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_appautoscaling_policy.step
+  free: https://aws.amazon.com/autoscaling/pricing/
+aws_appautoscaling_policy.table
+  unsupported: alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  left out alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_appautoscaling_policy.web
+  after alarms of the policy: 2 Alarms x 0.12 USD = 0.24 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an ECS service that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.backlog
+  after alarms of the policy: 4 Alarms x 0.12 USD = 0.48 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: alarm_metrics is 4, from the usage file's aws_autoscaling_policy.backlog
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.cpu
+  after alarms of the policy: 2 Alarms x 0.12 USD = 0.24 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.minute
+  after alarms of the policy: 2 Alarms x 0.12 USD = 0.24 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.out_only
+  unsupported: alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  left out alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+aws_autoscaling_policy.queue
+  after alarms of the policy: 2 Alarms x 0.35 USD = 0.7 USD, CWSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+aws_autoscaling_policy.step
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md
+aws_autoscaling_policy.uncounted
+  unsupported: alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  left out alarms of the policy: alarm_metrics is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit Alarms
+  note on alarms made by aws: AWS makes the CloudWatch alarms of this policy and bills them, and the plan does not show them. AWS states two of them, one to scale out and one to scale in, for a policy of an Auto Scaling group that reads one metric and scales both ways. For any other, it states no count.
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.

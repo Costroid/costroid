@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 2.194522
+aws_cloudformation_stack.hooks
+  after handler operations: 20000 Requests x 0.00000174 USD = 0.0348 USD, CFNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: handler_operations is 20000, from the usage file's aws_cloudformation_stack.hooks
+  left out resources of the template: The template makes resources of its own, which the plan does not list. AWS bills them as if they were made without CloudFormation. To see them priced, state them in Terraform.
+aws_cloudformation_stack.network
+  unsupported: resources of the template: The template makes resources of its own, which the plan does not list. AWS bills them as if they were made without CloudFormation. To see them priced, state them in Terraform
+  left out resources of the template: The template makes resources of its own, which the plan does not list. AWS bills them as if they were made without CloudFormation. To see them priced, state them in Terraform.
+aws_cloudformation_stack_instances.baseline
+  free: https://aws.amazon.com/cloudformation/pricing/ aws_cloudformation_stack_set
+aws_cloudformation_stack_set.baseline
+  after handler operations: 300 Requests x 0.00000174 USD = 0.000522 USD, CFNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: handler_operations is 300, from the usage file's aws_cloudformation_stack_set.baseline
+  left out resources of the template: The template makes resources of its own in each account and Region it is deployed to, which the plan does not list. AWS bills them as if they were made without CloudFormation.
+aws_cloudformation_stack_set.plain
+  unsupported: resources of the template: The template makes resources of its own in each account and Region it is deployed to, which the plan does not list. AWS bills them as if they were made without CloudFormation
+  left out resources of the template: The template makes resources of its own in each account and Region it is deployed to, which the plan does not list. AWS bills them as if they were made without CloudFormation.
+aws_cloudfront_monitoring_subscription.off
+  priced elsewhere metrics turned off: The additional metrics are turned off, and the setting costs nothing.
+aws_cloudfront_monitoring_subscription.on
+  after additional metrics: 8 Metrics x 0.2699 USD = 2.1592 USD, CWVSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.

@@ -1,0 +1,62 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_bedrock_custom_model
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonBedrock/20261222070400/us-east-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a month of storage of a custom model
+    sha256: 39951e11f000f179d68b91b2475d3bd4610c09b0440c0ce26a123ddc2a52e275
+  - url: https://aws.amazon.com/bedrock/pricing/
+    retrieved: 2026-12-22
+    for: a custom model is billed for each month it is kept
+    quote: "Price to store each trained model per month."
+  - url: https://docs.aws.amazon.com/bedrock/latest/userguide/custom-model-supported.html
+    retrieved: 2026-12-22
+    for: the models that can be customized, and their ids
+    quote: "meta.llama3-3-70b-instruct-v1:0:128k"
+let:
+  arn: 'attr("base_model_identifier")'
+  model: 'arn.split("/")[1].split(":")[0]'
+tables:
+  names:
+    description: The models, by the first part of their id, as the usage types of the price list name them.
+    values:
+      amazon.nova-2-lite-v1: Nova2.0Lite
+      amazon.nova-canvas-v1: NovaCanvas
+      amazon.nova-lite-v1: NovaLite
+      amazon.nova-micro-v1: NovaMicro
+      amazon.nova-pro-v1: NovaPro
+      amazon.titan-embed-image-v1: TitanEmbeddingsG1-Image
+      amazon.titan-embed-text-v1: TitanEmbeddingsG1-Text
+      amazon.titan-image-generator-v2: TitanImageGeneratorV2
+      meta.llama3-1-70b-instruct-v1: Llama3-1-70B
+      meta.llama3-1-8b-instruct-v1: Llama3-1-8B
+      meta.llama3-2-11b-instruct-v1: Llama3-2-11B
+      meta.llama3-2-1b-instruct-v1: Llama3-2-1B
+      meta.llama3-2-3b-instruct-v1: Llama3-2-3B
+      meta.llama3-2-90b-instruct-v1: Llama3-2-90B
+      meta.llama3-3-70b-instruct-v1: Llama3-3-70B
+location: region()
+not_priced:
+  - name: training
+    reason: The customization job is billed once, for the tokens it trains on or the images it makes steps for, which the plan does not state.
+  - name: storage of a model with no price
+    when: '!known_later("base_model_identifier") && !(model in table("names"))'
+    reason: AWS's price list states no price for storing a customized model of this kind.
+components:
+  - name: storage
+    service: AmazonBedrock
+    class: ondemand
+    category: Storage
+    unit: Model-Months
+    when: 'model in table("names")'
+    where_ends:
+      usageType: 'table("names")[model] + "-Customization-Storage"'
+    unsold: '"storage of customized " + model'
+    quantity: '1'

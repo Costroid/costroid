@@ -1,0 +1,33 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53_resolver_firewall_domain_list
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a month of a domain name in a list
+    sha256: d7ee6de199b621883d1e42e527433ee2aecb7a48c145d48d78854f35eabe7c99
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: each name in a list of your own is billed
+    quote: "We charge a fee for each domain name stored in a domain list within a rule group."
+usage:
+  domain_names:
+    kind: number
+    unit: names
+    description: The domain names the list holds on average in a month, when the plan does not list them, as for a list that is imported from a file.
+location: region()
+components:
+  - name: domain names
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Months
+    where_ends:
+      usageType: '"DNS-FirewallDomainName"'
+    quantity: 'usage_stated("domain_names") || !configured("domains") ? usage("domain_names") : attr("domains").size()'

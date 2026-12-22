@@ -312,6 +312,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 func together(kind string) bool {
 	for _, prefix := range []string{
 		"aws_autoscaling_group",
+		"aws_bedrock_",
 		"aws_cloudwatch_log_group",
 		"aws_db_",
 		"aws_dynamodb_",
@@ -335,6 +336,7 @@ func together(kind string) bool {
 		"aws_lb",
 		"aws_networkfirewall_",
 		"aws_opensearchserverless_",
+		"aws_route53_resolver_firewall_",
 		"aws_memorydb_",
 		"aws_rds_",
 		"aws_redshift_",
@@ -351,6 +353,7 @@ func together(kind string) bool {
 		"aws_sagemaker_endpoint",
 		"aws_spot_fleet_request",
 		"aws_shield_",
+		"aws_vpc_ipam",
 		"aws_wafv2_",
 		"azurerm_active_directory_domain_service",
 		"azurerm_api_management",
@@ -537,7 +540,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // environment of AppConfig, a domain of CodeArtifact, the users of CodeCommit
 // and what an app of Amplify stores and serves have one price each. So have an
 // hour of fast restores, of a mirrored interface and of a peering, an analysis
-// of the network, and what Lambda Web and the snapshots of a MicroVM use.
+// of the network, and what Lambda Web and the snapshots of a MicroVM use. So
+// have an operation of a CloudFormation hook and a query a DNS firewall reads.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -577,6 +581,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
 	"aws_ami_from_instance": true, "aws_ebs_fast_snapshot_restore": true, "aws_ebs_volume_copy copy made once": true, "aws_ec2_network_insights_access_scope": true, "aws_ec2_network_insights_analysis": true, "aws_ec2_traffic_mirror_session": true, "aws_ec2_transit_gateway_peering_attachment_accepter": true,
 	"aws_ecs_express_gateway_service load balancer hours": true, "aws_lambdamicrovms_image": true, "aws_lambdamicrovms_microvm snapshot writes": true, "aws_lambdamicrovms_microvm snapshot reads": true, "aws_lambdamicrovms_microvm snapshot storage": true, "aws_lambdaweb_function": true,
+	"aws_cloudformation_stack": true, "aws_cloudformation_stack_set": true, "aws_route53_resolver_firewall_rule_group_association queries": true, "aws_route53_resolver_firewall_rule_group_association queries over 1 billion": true,
 	"aws_amplify_app storage": true, "aws_amplify_app data served": true, "aws_appconfig_environment": true, "aws_appsync_api": true, "aws_appsync_graphql_api": true, "aws_codeartifact_domain": true, "aws_codecommit_repository": true,
 	"aws_auditmanager_assessment": true, "aws_config_organization_conformance_pack": true, "aws_config_organization_custom_policy_rule": true, "aws_config_organization_custom_rule": true, "aws_config_organization_managed_rule": true,
 	"aws_detective_graph": true, "aws_detective_member": true, "aws_guardduty_malware_protection_plan": true, "aws_macie2_classification_job": true, "aws_securityhub_account": true, "aws_securityhub_account_v2": true, "aws_shield_subscription": true,
@@ -624,7 +629,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 var chosenByConfiguration = map[string]bool{
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
 	"aws_ami_copy": true, "aws_ebs_snapshot_import": true, "aws_imagebuilder_image storage": true, "aws_imagebuilder_image_pipeline": true, "aws_lambda_capacity_provider": true, "aws_lambdamicrovms_microvm vcpu": true, "aws_lambdamicrovms_microvm memory": true,
-	"aws_amplify_app build minutes": true, "aws_amplify_app firewall": true, "aws_guardduty_detector": true, "aws_macie2_account": true, "aws_macie2_member": true, "aws_shield_protection": true,
+	"aws_route53_resolver_firewall_domain_list": true,
+	"aws_amplify_app build minutes":             true, "aws_amplify_app firewall": true, "aws_guardduty_detector": true, "aws_macie2_account": true, "aws_macie2_member": true, "aws_shield_protection": true,
 	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true, "aws_transfer_connector": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
 

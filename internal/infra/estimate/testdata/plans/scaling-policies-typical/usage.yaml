@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_autoscaling_policy.backlog:
+    alarm_metrics: 4
+  aws_appautoscaling_policy.counted:
+    alarm_metrics: 4

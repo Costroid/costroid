@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudfront_monitoring_subscription
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/us-east-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a month of a metric, with its price tiers
+    sha256: 70fcd283f6036777834c3685047ad15fb0506485ff2e3d17f17939807b6123ac
+  - url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/viewing-cloudfront-metrics.html
+    retrieved: 2026-12-22
+    for: each metric is billed once a month, and a distribution has eight at the most
+    quote: "This rate is charged only once per month, per metric (up to 8 metrics per distribution)."
+  - url: https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/viewing-cloudfront-metrics.html
+    retrieved: 2026-12-22
+    for: the metrics are in us-east-1, wherever the plan is
+    quote: "CloudFront sends up to 8 metrics to CloudWatch in the US East (N. Virginia) Region."
+let:
+  status: 'attr("monitoring_subscription[0].realtime_metrics_subscription_config[0].realtime_metrics_subscription_status")'
+location: '"us-east-1"'
+not_priced:
+  - name: metrics turned off
+    elsewhere: true
+    when: '!known_later("monitoring_subscription[0].realtime_metrics_subscription_config[0].realtime_metrics_subscription_status") && status == "Disabled"'
+    reason: The additional metrics are turned off, and the setting costs nothing.
+  - name: free metrics
+    note: true
+    when: '!known_later("monitoring_subscription[0].realtime_metrics_subscription_config[0].realtime_metrics_subscription_status") && status == "Enabled"'
+    reason: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
+components:
+  - name: additional metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    when: 'status == "Enabled"'
+    where:
+      Region Code: '"us-east-1"'
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    quantity: '8'
