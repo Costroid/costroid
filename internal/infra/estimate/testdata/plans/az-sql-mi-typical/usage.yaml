@@ -1,0 +1,12 @@
+version: 1
+resources:
+  azurerm_mssql_managed_instance.critical:
+    backup_gb_past_free: 250
+    long_term_backup_gb: 1200
+  azurerm_mssql_managed_instance.main:
+    backup_gb_past_free: 40
+    long_term_backup_gb: 300
+  azurerm_mssql_managed_instance.own:
+    backup_gb_past_free: 15.5
+  azurerm_mssql_managed_instance.zones:
+    backup_gb_past_free: 10
