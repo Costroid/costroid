@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 9.1512
+azurerm_mssql_server.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+azurerm_private_endpoint.sql
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.private
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

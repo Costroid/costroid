@@ -1,0 +1,10 @@
+version: 1
+resources:
+  azurerm_private_endpoint.sql:
+    data_in_gb: 120
+    data_out_gb: 480.5
+  azurerm_private_endpoint.blob:
+    data_in_gb: 1500000
+    data_out_gb: 6000000
+  azurerm_private_endpoint.queue:
+    data_in_gb: 40

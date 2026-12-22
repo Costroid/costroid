@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_dns_zone.main:
+    queries: 40000000
+  azurerm_dns_zone.api:
+    queries: 1500000000
+  azurerm_private_dns_zone.sql:
+    queries: 2500000

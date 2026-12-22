@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_private_endpoint
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27%20and%20armRegionName%20eq%20%27Global%27
+    retrieved: 2026-12-22
+    for: the names that pick a private endpoint's prices, which the API states under armRegionName Global and in no region
+    quote: 'productName "Virtual Network Private Link", skuName "Standard"; meterName "Standard Private Endpoint" by 1 Hour, "Standard Data Processed - Ingress" and "Standard Data Processed - Egress" by 1 GB, each from 0, 1,000,000 and 5,000,000'
+  - url: https://azure.microsoft.com/en-us/pricing/details/private-link/
+    retrieved: 2026-12-22
+    for: an endpoint is charged by the hour, and the data that passes it in each direction
+    quote: "Private endpoint | $- per hour; Inbound Data Processed | 0-1 PB - $- per GB; 1-5 PB - $- per GB; 5+ PB - $- per GB; Outbound Data Processed | 0-1 PB - $- per GB; 1-5 PB - $- per GB; 5+ PB - $- per GB"
+  - url: https://azure.microsoft.com/en-us/pricing/details/private-link/
+    retrieved: 2026-12-22
+    for: which direction is which
+    quote: "e.g. if you are writing to a Storage account through Private Endpoint you will pay for Outbound Data Processed. Similarly, if you are reading from a Storage account through Private Endpoint you will pay for Inbound Data Processed."
+location: '"Global"'
+usage:
+  data_in_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes a month read from the service through the endpoint.
+  data_out_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes a month written to the service through the endpoint.
+components:
+  - name: hours
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Virtual Network Private Link"'
+      meterName: '"Standard Private Endpoint"'
+    quantity: month_hours()
+  - name: data in
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Virtual Network Private Link"'
+      meterName: '"Standard Data Processed - Ingress"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000", name: data in past 1 pb}
+      - {from: "5000000", name: data in past 5 pb}
+    quantity: usage("data_in_gb")
+  - name: data out
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      productName: '"Virtual Network Private Link"'
+      meterName: '"Standard Data Processed - Egress"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000", name: data out past 1 pb}
+      - {from: "5000000", name: data out past 5 pb}
+    quantity: usage("data_out_gb")
