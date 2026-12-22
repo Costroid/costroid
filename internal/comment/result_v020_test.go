@@ -24,7 +24,7 @@ var resultV020SchemaPath = filepath.Join("testdata", "result-v0.20.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.20/result.schema.json | sha256sum
-const resultV020SchemaSHA256 = "196d667255dc4442e67594c67640f8804dc4498dde2b797e70b4eff2938914a7"
+const resultV020SchemaSHA256 = "7d42bbd183310f8b9920a942e9ca68129102c294314eb1ae873ca60fcccb8a6c"
 
 // resultKeysAddedIn020 are the keys of a policy result that result/v0.20
 // added, both infrastructure_increase's.
