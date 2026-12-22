@@ -1,0 +1,13 @@
+month 2026-12, 744 hours; before 0, after 316.944
+azurerm_managed_redis.nodes
+  after nodes: 1488 Hours x 0.213 USD = 316.944 USD, 2fecb9b5-b5f2-50b6-8cc1-43299d265718/DZH318Z08MJT/006D/B5 Cache Instance/Consumption/0 in westeurope, defaulted_attribute: high_availability_enabled defaulted to true
+azurerm_managed_redis.place
+  unsupported: nodes: location is not known until apply, and the mapping gives no default
+  left out nodes: location is not known until apply, and the mapping gives no default
+azurerm_managed_redis.size
+  unsupported: nodes: sku_name is not known until apply, and the mapping gives no default
+  left out nodes: sku_name is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
