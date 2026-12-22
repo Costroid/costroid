@@ -724,3 +724,73 @@ func TestEachQuestionOfWhatRefersKeepsItsOwnAnswer(t *testing.T) {
 		}
 	}
 }
+
+// keyedPlan holds groups that pick their template by their own key: with
+// for_each, with count, through a module's input, and in the ways that do
+// not say which template is meant.
+const keyedPlan = `{"format_version": "1.2", "resource_changes": [
+ {"address": "aws_launch_template.t[\"a.b\"]", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "one"}}},
+ {"address": "aws_launch_template.t[\"c\"]", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "two"}}},
+ {"address": "aws_launch_template.n[0]", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "zero"}}},
+ {"address": "aws_launch_template.n[1]", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "first"}}},
+ {"address": "aws_launch_template.one", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "only"}}},
+ {"address": "aws_autoscaling_group.each[\"a.b\"]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_autoscaling_group.each[\"other\"]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_autoscaling_group.counted[1]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_autoscaling_group.value[\"c\"]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_autoscaling_group.both[\"c\"]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "aws_autoscaling_group.single[\"c\"]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "module.pool[\"c\"].aws_autoscaling_group.g[0]", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}},
+ {"address": "module.pool[\"a.b\"].aws_launch_template.own", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "of a.b"}}},
+ {"address": "module.pool[\"c\"].aws_launch_template.own", "mode": "managed", "type": "aws_launch_template", "change": {"actions": ["create"], "after": {"instance_type": "of c"}}},
+ {"address": "module.pool[\"c\"].aws_autoscaling_group.own", "mode": "managed", "type": "aws_autoscaling_group", "change": {"actions": ["create"], "after": {}}}
+], "configuration": {"root_module": {"resources": [
+ {"address": "aws_autoscaling_group.each", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.t", "each.key"]}}]}},
+ {"address": "aws_autoscaling_group.counted", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.n", "count.index"]}}]}},
+ {"address": "aws_autoscaling_group.value", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.t", "each.value"]}}]}},
+ {"address": "aws_autoscaling_group.both", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.t", "each.key", "each.value.old", "each.value"]}}]}},
+ {"address": "aws_autoscaling_group.single", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.one.id", "aws_launch_template.one", "each.key"]}}]}}
+], "module_calls": {"pool": {"expressions": {"template": {"references": ["aws_launch_template.t", "each.key"]}}, "module": {"resources": [
+ {"address": "aws_autoscaling_group.g", "expressions": {"launch_template": [{"id": {"references": ["var.template"]}}]}},
+ {"address": "aws_autoscaling_group.own", "expressions": {"launch_template": [{"id": {"references": ["aws_launch_template.own.id", "aws_launch_template.own"]}}]}}
+]}}}}}}`
+
+// TestAReferenceByEachKeyIsReadAsTheOneWithTheSameKey resolves a template
+// picked by the group's own key and says it did, takes the key of the module
+// call for a module's input, and leaves open one picked by a value, by more
+// than the key, or by a key no template has. A module's instance refers to
+// its own resources, which takes no reading.
+func TestAReferenceByEachKeyIsReadAsTheOneWithTheSameKey(t *testing.T) {
+	p, err := Parse([]byte(keyedPlan))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for address, want := range map[string][2]string{
+		`aws_autoscaling_group.each["a.b"]`:           {"one", `aws_launch_template.t["a.b"]`},
+		`aws_autoscaling_group.each["other"]`:         {"not told", ""},
+		`aws_autoscaling_group.counted[1]`:            {"first", `aws_launch_template.n[1]`},
+		`aws_autoscaling_group.value["c"]`:            {"not told", ""},
+		`aws_autoscaling_group.both["c"]`:             {"not told", ""},
+		`aws_autoscaling_group.single["c"]`:           {"only", ""},
+		`module.pool["c"].aws_autoscaling_group.g[0]`: {"two", `aws_launch_template.t["c"]`},
+		`module.pool["c"].aws_autoscaling_group.own`:  {"of c", ""},
+	} {
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+		got := "not told"
+		if template, ok := p.Referenced(r, "launch_template[].id", "aws_launch_template"); ok {
+			value, err := template.Get("instance_type")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = value.Raw.(string)
+		}
+		if by := p.ReadByKey(r, "launch_template[].id", "aws_launch_template"); got != want[0] || by != want[1] {
+			t.Errorf("%s: %s, read by its key as %q; want %s, %q", address, got, by, want[0], want[1])
+		}
+	}
+	// What refers to a template is not known by a reading.
+	template := p.Resources[0]
+	if _, known := p.Referring(template, "aws_autoscaling_group", "launch_template[].id", true); known {
+		t.Error("the groups of a template picked by a key are counted")
+	}
+}

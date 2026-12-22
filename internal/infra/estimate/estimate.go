@@ -356,6 +356,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Refers: func(path string) bool {
 			return p.Refers(resource, path)
 		},
+		ReadByKey: func(path, resourceType string) string {
+			return p.ReadByKey(resource, path, resourceType)
+		},
 		RefConfigured: func(path, resourceType, name string) bool {
 			return p.ReferencedConfigured(resource, path, resourceType, name)
 		},
