@@ -1,0 +1,96 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_log_analytics_workspace
+provider_version: 5.16.0
+schema_version: 3
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Log%20Analytics%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices by the GB, read from the API
+    quote: 'productName "Log Analytics", skuName "Analytics Logs"; meterName "Analytics Logs Data Ingestion" and "Analytics Logs Data Retention"'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices of a commitment, read from the API
+    quote: 'productName "Azure Monitor"; meterName "100 GB Commitment Tier Capacity Reservation" to "50000 GB Commitment Tier Capacity Reservation"'
+  - url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+    retrieved: 2026-12-22
+    for: data is charged by the GB taken in, or by the day at a commitment
+    quote: "The default pricing for Log Analytics is a pay-as-you-go model that's based on ingested data volume and data retention. [...] Billing for the commitment tiers is done per workspace on a daily basis."
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-22
+    for: the first 31 days of retention are part of the price of the data
+    quote: "Data ingested into your Log Analytics workspace can be retained at no charge for: [...] 31 days – data ingested into Analytics Logs [...] Data retained beyond these no-charge periods will be charged for each GB of data retained for a month (pro-rated daily)."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/log_analytics_workspace.html.markdown
+    retrieved: 2026-12-22
+    for: the tier of a workspace that states none
+    quote: "Defaults to `PerGB2018`."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: 'tier == "PerGB2018"'
+usage:
+  ingested_gb:
+    kind: number
+    unit: GB
+    description: The data the workspace takes in in a month, billed as Analytics logs.
+  retained_gb:
+    kind: number
+    unit: GB
+    description: The data the workspace keeps past the days Azure charges nothing for, on average over the month. Those are 31, or 90 for Application Insights data and with Microsoft Sentinel.
+let:
+  # A workspace that states no tier has the pay-as-you-go one.
+  tier: 'known("sku") || known_later("sku") ? attr("sku") : "PerGB2018"'
+  told: '!known_later("sku")'
+  committed: 'told && tier == "CapacityReservation"'
+not_priced:
+  - name: pricing tier
+    when: 'told && !(tier in ["PerGB2018", "CapacityReservation", "LACluster"])'
+    reason: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced.
+  - name: cluster
+    when: 'told && tier == "LACluster"'
+    reason: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet.
+  - name: free data
+    note: true
+    when: 'usage_stated("ingested_gb") && told && tier == "PerGB2018"'
+    reason: Azure takes the first 5 GB of each month off the bill of a billing account. The estimate states the price without it.
+  - name: data past the commitment
+    when: 'committed'
+    reason: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  - name: other plans
+    reason: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+components:
+  - name: commitment
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: Days
+    when: 'tier == "CapacityReservation"'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: 'string(attr("reservation_capacity_in_gb_per_day")) + " GB Commitment Tier Capacity Reservation"'
+    quantity: month_days()
+  - name: data ingested
+    service: Log Analytics
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'tier == "PerGB2018"'
+    where:
+      productName: '"Log Analytics"'
+      skuName: '"Analytics Logs"'
+      meterName: '"Analytics Logs Data Ingestion"'
+    tier_minimum: "5"
+    quantity: usage("ingested_gb")
+  - name: data retained
+    service: Log Analytics
+    class: ondemand
+    category: Management and Governance
+    unit: GB-Months
+    when: 'tier in ["PerGB2018", "CapacityReservation"] && (usage_stated("retained_gb") || known_later("retention_in_days") || known("retention_in_days") && attr("retention_in_days") > 31)'
+    where:
+      productName: '"Log Analytics"'
+      skuName: '"Analytics Logs"'
+      meterName: '"Analytics Logs Data Retention"'
+    quantity: usage("retained_gb")

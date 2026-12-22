@@ -1,0 +1,153 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_registry
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Container%20Registry%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Container Registry"; meterName "Basic Registry Unit", "Standard Registry Unit", "Premium Registry Unit", "Premium Registry Replication Unit", "Data Stored", "Task vCPU Duration"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-registry/
+    retrieved: 2026-12-22
+    for: a registry is charged by the day, storage past what its tier includes by the GB, and tasks by the vCPU-second
+    quote: "Price per day [...] Additional storage is available at a daily rate for all service tiers. You're not prevented from storing more than the included storage limits for each tier, but you are charged a daily rate for image storage beyond the specified limits. [...] Container Build | Basic, Standard, Premium | $-/second of task running"
+  - url: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus
+    retrieved: 2026-12-22
+    for: the storage each tier includes
+    quote: "Included storage1 (GiB) | 10 | 100 | 500 [...] 1 Storage included in the daily rate for each tier. Additional storage may be used, up to the registry storage limit, at an additional daily rate per GiB."
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-registry/
+    retrieved: 2026-12-22
+    for: each region a Premium registry is replicated to has a price of its own
+    quote: "Geo Replication | Not Supported | Not Supported | Supported $- per replicated region"
+  - url: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-geo-replication
+    retrieved: 2026-12-22
+    for: what a replica keeps is charged apart, and the page does not say how much its price includes
+    quote: "Storage is billed per geo-replica. For example, a 1 GiB image replicated to 5 geo-replicas is charged as 5 GiB of storage (1 GiB × 5 geo-replicas)."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The images the registry keeps, on average over the month, in a whole number of GB. What the tier includes is taken off.
+  task_vcpu_seconds:
+    kind: number
+    unit: vCPU-seconds
+    description: The vCPU-seconds the registry tasks build images for in a month.
+tables:
+  included:
+    description: The GB of storage the price of each tier includes.
+    values:
+      Basic: "10"
+      Standard: "100"
+      Premium: "500"
+let:
+  included: 'int(table("included")[attr("sku")])'
+not_priced:
+  - name: further replicas
+    when: 'attr("georeplications", []).size() > 5'
+    reason: The estimate prices the first 5 replicas of a registry. The others are not priced.
+  - name: replica storage
+    when: 'attr("georeplications", []).size() > 0'
+    reason: What each replica keeps is charged by the GB. The page does not say how much of it the price of the replica includes, so it is not priced.
+  - name: free task time
+    note: true
+    when: 'usage_stated("task_vcpu_seconds")'
+    reason: Azure takes the first 6,000 vCPU-seconds of tasks a month off the bill. The estimate states the price without it.
+components:
+  - name: registry
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    where:
+      productName: '"Container Registry"'
+      skuName: 'attr("sku")'
+      meterName: 'attr("sku") + " Registry Unit"'
+    quantity: month_days()
+  - name: replica 1
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    location: 'attr("georeplications[0].location").lowerAscii().replace(" ", "")'
+    when: 'attr("georeplications", []).size() > 0'
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Registry Replication Unit"'
+    quantity: month_days()
+  - name: replica 2
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    location: 'attr("georeplications[1].location").lowerAscii().replace(" ", "")'
+    when: 'attr("georeplications", []).size() > 1'
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Registry Replication Unit"'
+    quantity: month_days()
+  - name: replica 3
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    location: 'attr("georeplications[2].location").lowerAscii().replace(" ", "")'
+    when: 'attr("georeplications", []).size() > 2'
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Registry Replication Unit"'
+    quantity: month_days()
+  - name: replica 4
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    location: 'attr("georeplications[3].location").lowerAscii().replace(" ", "")'
+    when: 'attr("georeplications", []).size() > 3'
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Registry Replication Unit"'
+    quantity: month_days()
+  - name: replica 5
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Days
+    location: 'attr("georeplications[4].location").lowerAscii().replace(" ", "")'
+    when: 'attr("georeplications", []).size() > 4'
+    where:
+      productName: '"Container Registry"'
+      skuName: '"Premium"'
+      meterName: '"Premium Registry Replication Unit"'
+    quantity: month_days()
+  - name: storage
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: GB-Months
+    when: '!usage_stated("storage_gb") || usage("storage_gb") > included'
+    where:
+      productName: '"Container Registry"'
+      skuName: 'attr("sku")'
+      meterName: '"Data Stored"'
+    quantity: usage("storage_gb") - included
+  - name: task time
+    service: Container Registry
+    class: ondemand
+    category: Developer Tools
+    unit: Seconds
+    where:
+      productName: '"Container Registry"'
+      skuName: 'attr("sku")'
+      meterName: '"Task vCPU Duration"'
+    tier_minimum: "6000"
+    quantity: usage("task_vcpu_seconds")

@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 344.9022
+azurerm_container_registry.images
+  after registry: 31 Days x 1.92 USD = 59.52 USD, 2f8e1105-47d0-4105-a934-b2175c766a71/DZH318Z0BQV5/000W/Premium Registry Unit/Consumption/0 in westeurope, complete
+  after replica 1: 31 Days x 2.068 USD = 64.108 USD, 4fa21bb8-5bcf-55ba-b467-2787a81bf48e/DZH318Z0BQV5/007V/Premium Registry Replication Unit/Consumption/0 in italynorth, complete
+  after replica 2: 31 Days x 1.9552 USD = 60.6112 USD, 4fa21bb8-5bcf-55ba-b467-2787a81bf48e/DZH318Z0BQV5/0019/Premium Registry Replication Unit/Consumption/0 in northeurope, complete
+  after storage: 700 GB-Months x 0.127 USD = 88.9 USD, 6331e61c-1b44-4a10-9fb1-e9c0b470c4d5/DZH318Z0BQV5/000W/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 1200, from the usage file's azurerm_container_registry.images
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+  left out replica storage: What each replica keeps is charged by the GB. The page does not say how much of it the price of the replica includes, so it is not priced.
+azurerm_container_registry.small
+  after registry: 31 Days x 0.193 USD = 5.983 USD, 5c9e7a65-5784-494c-9718-7749d4075dd9/DZH318Z0BQV5/002P/Basic Registry Unit/Consumption/0 in westeurope, complete
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+azurerm_container_registry.team
+  after registry: 31 Days x 0.77 USD = 23.87 USD, 984c39d8-2499-4233-8a97-fb002a809f8f/DZH318Z0BQV5/002H/Standard Registry Unit/Consumption/0 in westeurope, complete
+  after storage: 240 GB-Months x 0.127 USD = 30.48 USD, 6331e61c-1b44-4a10-9fb1-e9c0b470c4d5/DZH318Z0BQV5/002H/Data Stored/Consumption/0 in westeurope, assumed_usage: storage_gb is 340, from the usage file's azurerm_container_registry.team
+  after task time: 90000 Seconds x 0.000127 USD = 11.43 USD, bb93fa13-a4e2-4027-85b9-b06e3353ffc3/DZH318Z0BQV5/002H/Task vCPU Duration/Consumption/6000 in westeurope, assumed_usage: task_vcpu_seconds is 90000, from the usage file's azurerm_container_registry.team
+  note on free task time: Azure takes the first 6,000 vCPU-seconds of tasks a month off the bill. The estimate states the price without it.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
