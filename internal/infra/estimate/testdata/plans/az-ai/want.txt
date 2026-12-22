@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 121359.23
+month 2026-12, 744 hours; before 0, after 132519.23
 azurerm_cognitive_account.models
   priced on azurerm_cognitive_deployment.bought, deployments: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
 azurerm_cognitive_account.speech
@@ -33,7 +33,7 @@ azurerm_cognitive_deployment.picture
   unsupported: model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones
   left out model: This release does not know what this model costs under this sku. It prices provisioned throughput of OpenAI's models, and the tokens of the more common ones.
 azurerm_cognitive_deployment.regional
-  after provisioned throughput: 18600 Hours x 2.71 USD = 50406 USD, 3ceeea22-b83d-5688-bc68-6da11cee9003/DZH318Z0HHG7/1889/Provisioned Managed Regional Unit/Consumption/0 in westeurope, complete
+  after provisioned throughput: 18600 Hours x 3.31 USD = 61566 USD, 3ceeea22-b83d-5688-bc68-6da11cee9003/DZH318Z0HHG7/1889/Provisioned Managed Regional Unit/Consumption/0 in westeurope, complete
 azurerm_cognitive_deployment.search
   after input tokens: 640000 1000 Units x 0.00021 USD = 134.4 USD, ed182da7-238b-5008-8467-2f6d7d0d3dd7/DZH318Z0HHG7/17P2/text-embedding-3-large-glbl Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 640000000, from the usage file's azurerm_cognitive_deployment.search
 azurerm_cognitive_deployment.silent
