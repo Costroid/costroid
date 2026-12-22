@@ -55,11 +55,11 @@ The first comment says `No budget set`: a budget in `costroid.yml` applies once 
 2. Set its one secret, `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
 3. Open a pull request.
 
-Costroid's action installs its own binary. On a private repository, [`harden-runner`](docs/recipes.md#egress-in-the-agents-job) limits egress only with StepSecurity's subscription.
+Costroid's action installs its own binary. On private repositories, [`harden-runner`](docs/recipes.md#egress-in-the-agents-job) limits egress only with StepSecurity's subscription.
 
 ## Add it to the workflow you have
 
-Already on `claude-code-action`, or on `openai/codex-action`:
+Already on `claude-code-action` or `openai/codex-action`:
 
 ```sh
 costroid lint                  # judges the agent workflows in .github/workflows
@@ -78,7 +78,7 @@ costroid run --budget-usd 5 --out rows.jsonl -- claude -p "Fix the failing test.
 costroid report --preview --rows rows.jsonl
 ```
 
-`run` prints, for a recorded subscription run:
+A recorded subscription run prints:
 
 ```text
 costroid: running claude-code under a cap of USD 5.00
@@ -93,22 +93,19 @@ Each row is one request's token class, such as `"SkuMeter":"input_uncached"`.
 
 ## Price a Terraform plan
 
-What will the plan cost a month, and what does the change add? Costroid answers from the cloud providers' price lists. AWS's and Azure's need no account and no key:
-
 ```sh
-terraform plan -out=plan.bin && terraform show -json plan.bin > plan.json
-costroid prices build --for-plan plan.json --out prices
-costroid infra estimate --plan plan.json --prices prices
+terraform plan -out=plan.bin
+terraform show -json plan.bin > plan.json
+costroid prices build --for-plan plan.json --out prices  # the price lists it needs; AWS and Azure take no key
+costroid infra estimate --plan plan.json --prices prices # each charge, the month's cost, and the cost before the change
 ```
 
-It prints a line for each charge. For an `m7i.large` server with a 30 GB disk and a NAT gateway in Frankfurt, at the prices AWS listed on 2026-12-22, it ends:
+For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:
 
 ```text
 USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
 6 parts are left out, and no figure here holds their cost: stderr names each.
 ```
-
-A part left out depends on use, such as the data the gateway carries, until you state it. [`docs/infrastructure.md`](docs/infrastructure.md) starts from an empty directory, and puts the figure on a pull request.
 
 ## More
 
