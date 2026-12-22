@@ -109,6 +109,12 @@ resource "aws_dynamodb_table" "profiles" {
   }
 
   replica {
+    region_name            = "us-east-1"
+    point_in_time_recovery = true
+  }
+
+  # The invented price list has no prices of this Region.
+  replica {
     region_name = "eu-west-1"
   }
 }
@@ -127,7 +133,7 @@ resource "aws_dynamodb_table" "history" {
   }
 
   replica {
-    region_name = "eu-west-1"
+    region_name = "us-east-1"
   }
 }
 
@@ -145,7 +151,7 @@ resource "aws_dynamodb_table" "stock" {
   }
 
   replica {
-    region_name = "eu-west-1"
+    region_name = "us-east-1"
   }
 }
 
@@ -164,7 +170,7 @@ resource "aws_dynamodb_table" "logs" {
   }
 
   replica {
-    region_name = "eu-west-1"
+    region_name = "us-east-1"
   }
 }
 

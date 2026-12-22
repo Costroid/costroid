@@ -1,0 +1,103 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53_health_check
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a health check and of an optional feature, of an endpoint on AWS and of any other, which AWS states once for every Region, under aws-other, and that the first 50 of an endpoint on AWS are a quantity tier of their own
+    sha256: 630c1024d80377ab2af3a64024454ff169411dbe6068f29c1120c17c41b45209
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: what makes an endpoint one on AWS
+    quote: "An AWS endpoint is a resource running within AWS (e.g., an Amazon EC2 instance)"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: a load balancer is checked at no charge
+    quote: "You are not billed for health checks of Elastic Load Balancing resources"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: a check of other checks or of a metric costs what one of an endpoint on AWS does
+    quote: "are billed as health checks of an AWS endpoint"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: each optional feature is billed on its own
+    quote: "(including HTTPS, string matching; fast request interval, and latency measurement)"
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: the first 50 of an account's checks of endpoints on AWS cost nothing, so they are said beside the price and not taken off
+    quote: "New and existing customers can create up to 50 health checks for AWS endpoints"
+  - url: https://docs.aws.amazon.com/Route53/latest/APIReference/API_HealthCheckConfig.html
+    retrieved: 2026-12-22
+    for: a disabled check is billed as any other
+    quote: "Charges for a health check still apply when the health check is disabled."
+  - url: https://docs.aws.amazon.com/Route53/latest/APIReference/API_HealthCheckConfig.html
+    retrieved: 2026-12-22
+    for: a check that states no interval has the usual one of 30 seconds
+    quote: "the default value is `30` seconds."
+usage:
+  endpoint:
+    kind: text
+    values: [aws, other]
+    description: Whether what is checked runs on AWS, for a check whose address does not name a resource of the plan. aws when it is not set.
+let:
+  # A check of other checks or of a metric has no endpoint.
+  kind_known: known("type")
+  calls: 'kind_known && !(attr("type") in ["CALCULATED", "CLOUDWATCH_METRIC", "RECOVERY_CONTROL"])'
+  on_balancer: 'calls && (ref_state("fqdn", "aws_lb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_alb", "dns_name") != "unresolved" || ref_state("fqdn", "aws_elb", "dns_name") != "unresolved")'
+  on_aws: '!calls || ref_state("ip_address", "aws_eip", "public_ip") != "unresolved" || ref_state("ip_address", "aws_instance", "public_ip") != "unresolved" || ref_state("fqdn", "aws_instance", "public_dns") != "unresolved" || ref_state("fqdn", "aws_cloudfront_distribution", "domain_name") != "unresolved" || usage("endpoint", "aws") == "aws"'
+  features: '(attr("type") in ["HTTPS", "HTTPS_STR_MATCH"] ? 1 : 0) + (attr("type") in ["HTTP_STR_MATCH", "HTTPS_STR_MATCH"] ? 1 : 0) + (attr("request_interval", 30) == 10 ? 1 : 0) + (attr("measure_latency", false) ? 1 : 0)'
+location: '"aws-other"'
+by_use: on_balancer
+not_priced:
+  - name: free health checks
+    note: true
+    when: 'kind_known && !on_balancer && attr("type") != "RECOVERY_CONTROL" && on_aws'
+    reason: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+  - name: kind
+    when: '!kind_known'
+    reason: The plan does not say yet what kind of check this is, which decides what it costs.
+  - name: load balancer check
+    note: true
+    when: on_balancer
+    reason: AWS does not bill for a health check of a load balancer.
+  - name: interval and latency
+    when: 'calls && !on_balancer && (configured("request_interval") && !known("request_interval") || configured("measure_latency") && !known("measure_latency"))'
+    reason: A check every 10 seconds and the measuring of latency are billed as optional features, and the plan does not say yet whether this check has them.
+  - name: routing control check
+    when: 'kind_known && attr("type") == "RECOVERY_CONTROL"'
+    reason: A check of a routing control belongs to a cluster of Application Recovery Controller. AWS's price page does not say what the check itself costs.
+components:
+  - name: health check
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'kind_known && !on_balancer && attr("type") != "RECOVERY_CONTROL" && on_aws'
+    where:
+      usageType: '"Health-Check-AWS"'
+    tier_minimum: "50"
+    quantity: '1'
+  - name: health check outside aws
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'calls && !on_balancer && !on_aws'
+    where:
+      usageType: '"Health-Check-Non-AWS"'
+    quantity: '1'
+  - name: optional features
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'calls && !on_balancer && features > 0'
+    where:
+      usageType: 'on_aws ? "Health-Check-Option-AWS" : "Health-Check-Option-Non-AWS"'
+    quantity: 'features'

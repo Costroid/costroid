@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_route53_health_check.shop:
+    endpoint: aws
+  aws_route53_health_check.partner:
+    endpoint: other
+  aws_route53_health_check.partner_port:
+    endpoint: other
+  aws_route53_health_check.build:
+    endpoint: other
+  aws_route53_health_check.site:
+    endpoint: other
+  aws_cloudfront_function.rewrite:
+    invocations: 40000000

@@ -1,0 +1,11 @@
+version: 1
+resources:
+  aws_ecs_task_set.blue:
+    internet_egress_gb: 300
+  aws_ecs_task_set.steady:
+    fargate_tasks: 3
+  aws_ecs_task_set.default:
+    fargate_tasks: 2
+  aws_ecs_task_set.worker:
+    fargate_tasks: 4
+    internet_egress_gb: 200000

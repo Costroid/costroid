@@ -1,0 +1,7 @@
+version: 1
+resources:
+  aws_cloudfront_function.headers:
+    invocations: 60000000
+  aws_cloudfront_function.routes:
+    invocations: 9000000
+    key_value_reads: 18000000

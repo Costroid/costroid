@@ -1,0 +1,21 @@
+version: 1
+resources:
+  aws_dynamodb_table.orders:
+    storage_gb: 60
+  aws_dynamodb_table_replica.orders:
+    storage_gb: 60
+    recovery_storage_gb: 45.5
+  aws_dynamodb_table.sessions:
+    read_request_units: 5000000
+    write_request_units: 7000000
+    storage_gb: 9
+  aws_dynamodb_table_replica.sessions:
+    read_request_units: 3000000
+    write_request_units: 7000000
+    storage_gb: 9
+  aws_dynamodb_table_replica.events:
+    read_request_units: 1000000
+    write_request_units: 2500000
+    storage_gb: 700
+  aws_dynamodb_table_replica.archive:
+    storage_gb: 1500

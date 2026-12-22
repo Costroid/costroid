@@ -1,0 +1,4 @@
+month 2026-12, 744 hours; before 0, after 0.7
+aws_route53_health_check.site
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: endpoint defaulted to aws
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.

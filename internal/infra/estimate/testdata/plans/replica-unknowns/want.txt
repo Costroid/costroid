@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 5.6544
+aws_dynamodb_table.orders
+  after read capacity: 14880 ReadCapacityUnit-Hours x 0.0002 USD = 2.976 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out replicated write capacity: write_capacity is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table_replica.elsewhere
+  unsupported: table: The plan does not hold the table this is a replica of, so its class, its billing mode and its capacity are not known
+  left out table: The plan does not hold the table this is a replica of, so its class, its billing mode and its capacity are not known.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_dynamodb_table_replica.orders
+  after read capacity: 14880 ReadCapacityUnit-Hours x 0.00018 USD = 2.6784 USD, DDBSKU0100.JRTCKXETXF.PGHJ3S3EYE in us-east-1, complete
+  left out replicated write capacity: write_capacity of the aws_dynamodb_table that global_table_arn refers to is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.315 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+terraform_data.capacity
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

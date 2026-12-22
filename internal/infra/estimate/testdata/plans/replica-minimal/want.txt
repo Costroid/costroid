@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_dynamodb_table.orders
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out replicated write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000095 per unit ReplicatedWriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table_replica.orders
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000018 per unit ReadRequestUnits
+  left out replicated write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.000000855 per unit ReplicatedWriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.315 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.

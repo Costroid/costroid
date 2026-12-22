@@ -68,6 +68,10 @@ sources:
     retrieved: 2026-12-21
     for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-type-external.html
+    retrieved: 2026-12-22
+    for: with an external deployment controller the task sets of the service say what runs, and where
+    quote: "All other service parameters are specified when creating a task set within the service."
 usage:
   fargate_tasks:
     kind: number
@@ -78,10 +82,11 @@ usage:
     unit: GB
     description: The data the service's Fargate tasks send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
 let:
+  external: 'attr("deployment_controller[0].type", "ECS") == "EXTERNAL"'
   # The FARGATE provider is On-Demand and FARGATE_SPOT is Spot. Every other
   # provider is the cluster's own instances.
   providers: 'configured("capacity_provider_strategy") ? values("capacity_provider_strategy[].capacity_provider") : []'
-  runs_on: 'configured("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
+  runs_on: 'external ? "task sets" : configured("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
   on_fargate: 'runs_on in ["fargate", "several"] || runs_on == "cluster default" && usage_stated("fargate_tasks")'
   task_known: 'ref_state("task_definition", "aws_ecs_task_definition", "cpu") != "unresolved"'
   tasks: 'runs_on == "fargate" && !usage_stated("fargate_tasks") && known("desired_count") ? attr("desired_count") : usage("fargate_tasks")'
@@ -96,6 +101,10 @@ let:
 location: region()
 by_use: 'runs_on == "fargate" && attr("desired_count", 1) == 0'
 not_priced:
+  - name: tasks of task sets
+    elsewhere: true
+    when: external
+    reason: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
   - name: tasks on instances
     elsewhere: true
     when: runs_on == "instances"

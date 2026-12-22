@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 15.06
+aws_cloudfront_function.headers
+  after invocations: 60000000 Executions x 0.0000002 USD = 12 USD, CFSKU0011.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: invocations is 60000000, from the usage file's aws_cloudfront_function.headers
+  note on free invocations: AWS gives each account 2 million invocations and 2 million key value store reads a month free. The estimate states the list price and takes nothing off for it.
+  left out network calls: Calls the function's code makes over the network are billed for each call. The price list read does not state the price, and a plan does not say whether the code makes any.
+aws_cloudfront_function.routes
+  after invocations: 9000000 Executions x 0.0000002 USD = 1.8 USD, CFSKU0011.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: invocations is 9000000, from the usage file's aws_cloudfront_function.routes
+  after key value store reads: 18000000 Reads x 0.00000007 USD = 1.26 USD, CFSKU0012.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: key_value_reads is 18000000, from the usage file's aws_cloudfront_function.routes
+  note on free invocations: AWS gives each account 2 million invocations and 2 million key value store reads a month free. The estimate states the list price and takes nothing off for it.
+  left out network calls: Calls the function's code makes over the network are billed for each call. The price list read does not state the price, and a plan does not say whether the code makes any.

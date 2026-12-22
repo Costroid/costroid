@@ -123,7 +123,7 @@ var units = map[string]string{
 	"LCU-Hrs": "LCU-Hours", "ReservedLCU-Hr": "LCU-Hours",
 	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Calls": "Requests",
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
-	"HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "URL": "URLs",
+	"FunctionExecutions": "Executions", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "URL": "URLs",
 	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
 }

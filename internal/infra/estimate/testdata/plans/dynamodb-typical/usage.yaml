@@ -21,7 +21,9 @@ resources:
   aws_dynamodb_table.profiles:
     read_request_units: 20000000
     write_request_units: 4000000
+    replica_read_request_units: 6000000
     storage_gb: 40
+    recovery_storage_gb: 35
   aws_dynamodb_table.search:
     read_capacity_units: 60
     write_capacity_units: 25

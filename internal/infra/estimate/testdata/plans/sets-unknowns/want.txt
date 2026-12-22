@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_ecs_service.web
+  priced elsewhere tasks of task sets: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
+aws_ecs_task_definition.web
+  free: https://aws.amazon.com/ecs/pricing/
+aws_ecs_task_set.elsewhere
+  unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
+  left out memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_task_set.unknown
+  unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
+  left out memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_ecs_task_set.unstated
+  unsupported: vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours; memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  left out vcpu: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit Hours
+  left out memory: fargate_tasks is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+terraform_data.scale
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
