@@ -4,6 +4,9 @@
 # that the azurerm type's price reads. The API version in a type is not read:
 # no property below has another place in any version of the API that has it.
 #
+# A type that azurerm makes no resource of is priced as itself, by a mapping in
+# this directory. Its settings are the paths that schema.json lists.
+#
 # A setting with items is a block: the object the property is, or each item of
 # its list, is one instance. A type with kinds is the first azurerm type whose
 # conditions the body meets. The parts under unread cost money and have no
@@ -807,6 +810,12 @@ types:
     as: azurerm_private_dns_resolver_forwarding_rule
   Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks:
     as: azurerm_private_dns_resolver_virtual_network_link
+  Microsoft.Network/dnsResolverDomainLists:
+    as: Microsoft.Network/dnsResolverDomainLists
+    settings:
+      domains: {from: properties.domains}
+  Microsoft.Network/dnsResolverPolicies:
+    as: Microsoft.Network/dnsResolverPolicies
   Microsoft.Network/dnsResolvers:
     as: azurerm_private_dns_resolver
   Microsoft.Network/dnsResolvers/inboundEndpoints:

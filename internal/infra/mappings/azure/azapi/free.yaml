@@ -70,3 +70,12 @@ groups:
     types:
       - azapi_update_resource
       - azapi_resource_action
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/dns/
+      retrieved: 2026-12-22
+      for: a policy pays for its queries and a domain list for its domains, and nothing for a rule or a link to a network
+      quote: "DNS security policy [...] Queries (when rules are configured) $- per million queries [...] Domain Lists $-/month per 1,000 domains in a domain list"
+    part_of: Microsoft.Network/dnsResolverPolicies
+    types:
+      - Microsoft.Network/dnsResolverPolicies/dnsSecurityRules
+      - Microsoft.Network/dnsResolverPolicies/virtualNetworkLinks

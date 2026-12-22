@@ -1,0 +1,19 @@
+{
+  "provider": "registry.terraform.io/azure/azapi",
+  "version": "2.14.0",
+  "types": {
+    "Microsoft.Network/dnsResolverDomainLists": {
+      "schema_version": 2,
+      "paths": {
+        "domains": "list",
+        "location": "string"
+      }
+    },
+    "Microsoft.Network/dnsResolverPolicies": {
+      "schema_version": 2,
+      "paths": {
+        "location": "string"
+      }
+    }
+  }
+}

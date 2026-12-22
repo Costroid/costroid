@@ -206,7 +206,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle 38b3e885bc767893.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle daf2a802e3b758a6.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -818,6 +818,13 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Web/serverfarms` | `azurerm_service_plan` |
 | `Microsoft.Web/sites/hostNameBindings` | `azurerm_app_service_custom_hostname_binding` |
 
+These Azure types have no `azurerm` type and are priced under their own names:
+
+| Azure type | Priced | Not priced |
+| ---------- | ------ | ---------- |
+| `Microsoft.Network/dnsResolverPolicies` | The queries from the networks linked to the policy, from the usage file. Microsoft charges them once the policy has a rule | In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `Microsoft.Network/dnsResolverDomainLists` | Its domains, at the price of 1,000 domains for the month. The domains of a list filled from a file, from the usage file | In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+
 More than 160 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
 
 A virtual machine, or a scale set, is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. A flexible scale set of Windows VMs states a `windowsConfiguration` in its `osProfile`. The data disks the body of a VM lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there. The endpoints the body of a Traffic Manager profile lists are named the same way.
@@ -1358,6 +1365,8 @@ resources:
 | `extra_instance_hours` | `azurerm_container_app_environment` | The hours a month of the instances beyond the minimum of its one dedicated profile, added up over them. No fallback |
 | `requests` | `azurerm_container_app` | The requests a month from outside the environment. No fallback |
 | `run_seconds`          | `azurerm_container_group` | The seconds a month a group runs whose `restart_policy` is `OnFailure` or `Never`, a whole number. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `queries`              | `Microsoft.Network/dnsResolverPolicies` | The DNS queries a month from the networks linked to the policy, once it has a rule. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `domain_count`         | `Microsoft.Network/dnsResolverDomainLists` | The domains of a list whose body does not tell them, as one filled from a file. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `queries`              | `azurerm_traffic_manager_profile` | The DNS queries a month the profile answers, a whole number. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `api_requests` | `azurerm_api_management` | The API requests a month in every region, on the Consumption tier and on Basic v2 and Standard v2, which include 10 and 50 million. No fallback |
 | `autoscale_ru_per_second` | The `azurerm_cosmosdb_` types with `autoscale_settings` | The highest RU/s of each hour, on average over the hours of the month. No fallback. A tenth of the maximum is priced without it |

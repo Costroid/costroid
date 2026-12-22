@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azapi_resource.policy:
+    queries: 40000000
+  azapi_resource.feed:
+    domain_count: 25000

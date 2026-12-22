@@ -105,6 +105,7 @@ package mapping
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -540,7 +541,6 @@ var (
 // their expressions takes longer than to price a plan that uses ten of them. A
 // mapping's file is named after its type.
 func Load(files fs.FS, types []string) (*Set, error) {
-	compiled := func(resourceType string) bool { return types == nil || slices.Contains(types, resourceType) }
 	set := &Set{files: files, byType: map[string]*Mapping{}, free: map[string]Free{}, logical: map[string]Free{}}
 	if err := set.readLogical(files); err != nil {
 		return nil, err
@@ -553,39 +553,13 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		if !dir.IsDir() {
 			continue
 		}
-		text, err := fs.ReadFile(files, path.Join(dir.Name(), "schema.json"))
-		if err != nil {
-			return nil, err
-		}
-		var schema schemaFile
-		if err := json.Unmarshal(text, &schema); err != nil {
-			return nil, fmt.Errorf("%s/schema.json: %w", dir.Name(), err)
-		}
 		common, err := readShared(files, dir.Name())
 		if err != nil {
 			return nil, err
 		}
-		names, err := fs.Glob(files, path.Join(dir.Name(), "*.yaml"))
+		schema, err := set.readMappings(files, directory{path: dir.Name(), names: "*.yaml", tables: common}, types)
 		if err != nil {
 			return nil, err
-		}
-		for _, name := range names {
-			if base := path.Base(name); base == SharedTables || base == FreeTypes {
-				continue
-			}
-			m := &Mapping{
-				file: name, Provider: strings.TrimPrefix(schema.Provider, "registry.terraform.io/"),
-				Type: strings.TrimSuffix(path.Base(name), ".yaml"),
-			}
-			set.byType[m.Provider+" "+m.Type] = m
-			if !compiled(m.Type) {
-				continue
-			}
-			ready, err := parse(files, name, schema, common)
-			if err != nil {
-				return nil, err
-			}
-			*m = *ready
 		}
 		provider := strings.TrimPrefix(schema.Provider, "registry.terraform.io/")
 		if err := set.readFree(files, freeTypes{
@@ -593,11 +567,69 @@ func Load(files fs.FS, types []string) (*Set, error) {
 		}); err != nil {
 			return nil, err
 		}
+		// Azure's own types read the tables of azurerm's, and a plan's
+		// resource of one is read as a resource of azurerm.
+		if provider == azurerm {
+			if _, err := set.readMappings(files, directory{path: path.Dir(AzapiFree), names: "*/*.yaml", provider: azurerm, tables: common}, types); err != nil {
+				return nil, err
+			}
+		}
 	}
-	if err := set.readFree(files, freeTypes{file: AzapiFree, provider: plan.Azapi, payer: "hashicorp/azurerm", form: azapiName}); err != nil {
+	if err := set.readFree(files, freeTypes{file: AzapiFree, provider: plan.Azapi, payer: azurerm, form: azapiName}); err != nil {
 		return nil, err
 	}
 	return set, nil
+}
+
+// azurerm is the provider whose types an Azure type is priced as.
+const azurerm = "hashicorp/azurerm"
+
+// directory holds mappings: its path, and the pattern of their files' names in
+// it. provider is that of the plan's resources, when it is not the one of the
+// directory's schema.json.
+type directory struct {
+	path, names, provider string
+	tables                map[string]Table
+}
+
+// readMappings adds the mappings of a directory to the set, with those of the
+// types named ready to price, and answers the directory's schema. The name of
+// a file is its type's.
+func (s *Set) readMappings(files fs.FS, of directory, types []string) (schemaFile, error) {
+	var schema schemaFile
+	text, err := fs.ReadFile(files, path.Join(of.path, "schema.json"))
+	if errors.Is(err, fs.ErrNotExist) && of.provider != "" {
+		return schema, nil
+	}
+	if err != nil {
+		return schema, err
+	}
+	if err := json.Unmarshal(text, &schema); err != nil {
+		return schema, fmt.Errorf("%s/schema.json: %w", of.path, err)
+	}
+	names, err := fs.Glob(files, path.Join(of.path, of.names))
+	if err != nil {
+		return schema, err
+	}
+	for _, name := range names {
+		if base := path.Base(name); base == SharedTables || base == FreeTypes {
+			continue
+		}
+		m := &Mapping{
+			file: name, Provider: strings.TrimPrefix(schema.Provider, "registry.terraform.io/"),
+			Type: strings.TrimSuffix(strings.TrimPrefix(name, of.path+"/"), ".yaml"),
+		}
+		s.byType[cmp.Or(of.provider, m.Provider)+" "+m.Type] = m
+		if types != nil && !slices.Contains(types, m.Type) {
+			continue
+		}
+		ready, err := parse(files, name, schema, of.tables)
+		if err != nil {
+			return schema, err
+		}
+		*m = *ready
+	}
+	return schema, nil
 }
 
 // readShared reads the tables a provider's directory shares among its
@@ -660,7 +692,7 @@ func read(files fs.FS, file string) (*Mapping, error) {
 	if err := decoder.Decode(m); err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	if path.Base(file) != m.Type+".yaml" {
+	if !strings.HasSuffix(file, "/"+m.Type+".yaml") {
 		return nil, fmt.Errorf("%s: is the mapping of %q, and is not named after it", file, m.Type)
 	}
 	return m, nil

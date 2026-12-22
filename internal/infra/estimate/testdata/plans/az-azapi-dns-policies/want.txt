@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 42.65228
+azapi_resource.block
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/ Microsoft.Network/dnsResolverPolicies
+azapi_resource.blocked
+  after domains: 0.003 Units x 0.57 USD = 0.00171 USD, 2c07d6aa-668f-5277-b1e9-d2590a4a2dc5/DZH318Z0BNX0/004C/DNS Security Policy Domains Managed Domain/Consumption/0 in Zone 1, complete
+azapi_resource.feed
+  after domains: 25 Units x 0.57 USD = 14.25 USD, 2c07d6aa-668f-5277-b1e9-d2590a4a2dc5/DZH318Z0BNX0/004C/DNS Security Policy Domains Managed Domain/Consumption/0 in Zone 1, assumed_usage: domain_count is 25000, from the usage file's azapi_resource.feed
+azapi_resource.later
+  unsupported: domains: domain_count is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Units
+  left out domains: domain_count is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Units
+azapi_resource.link
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/ Microsoft.Network/dnsResolverPolicies
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.policy
+  after queries: 40 1000000 Units x 0.71 USD = 28.4 USD, 2c83b664-ff92-59cd-9c6a-4f8ad99e1a7a/DZH318Z0BNX0/004D/DNS Security Policy Queries/Consumption/0 in Zone 1, assumed_usage: queries is 40000000, from the usage file's azapi_resource.policy
+azapi_resource.quiet
+  no fixed monthly charge
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.71 per unit 1000000 Units
+azapi_resource.single
+  after domains: 0.001 Units x 0.57 USD = 0.00057 USD, 2c07d6aa-668f-5277-b1e9-d2590a4a2dc5/DZH318Z0BNX0/004C/DNS Security Policy Domains Managed Domain/Consumption/0 in Zone 1, complete
+azapi_resource.unstated
+  unsupported: domains: domain_count is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Units
+  left out domains: domain_count is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Units

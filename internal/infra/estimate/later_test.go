@@ -139,6 +139,11 @@ func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	own, err := fs.Glob(mappings.Files, "azure/azapi/*/*.yaml")
+	if err != nil || len(own) == 0 {
+		t.Fatalf("no mapping of a type of Azure's own: %v", err)
+	}
+	files = append(files, own...)
 	for _, file := range files {
 		data, err := mappings.Files.ReadFile(file)
 		if err != nil {
@@ -200,7 +205,7 @@ func linesOf(t *testing.T, m *mapping.Mapping, in mapping.Input) []string {
 // providers' schemas state them.
 func kindsOfAttributes(t *testing.T) map[string]map[string]string {
 	kinds := map[string]map[string]string{}
-	for _, provider := range []string{"aws", "azure", "google"} {
+	for _, provider := range []string{"aws", "azure", "azure/azapi", "google"} {
 		data, err := mappings.Files.ReadFile(provider + "/schema.json")
 		if err != nil {
 			t.Fatal(err)

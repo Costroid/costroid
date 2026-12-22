@@ -25,7 +25,11 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 	if err != nil || len(names) == 0 {
 		t.Fatalf("no mappings: %v", err)
 	}
-	for _, name := range names {
+	azures, err := fs.Glob(mappings.Files, "azure/azapi/*/*.yaml")
+	if err != nil || len(azures) == 0 {
+		t.Fatalf("no mapping of a type of Azure's own: %v", err)
+	}
+	for _, name := range append(names, azures...) {
 		switch path.Base(name) {
 		case mapping.SharedTables:
 			continue
@@ -35,7 +39,10 @@ func TestTheInfrastructurePageNamesEveryTypeAMappingPrices(t *testing.T) {
 			}
 			continue
 		}
-		kind := strings.TrimSuffix(path.Base(name), ".yaml")
+		kind := strings.TrimSuffix(strings.TrimPrefix(name, "azure/azapi/"), ".yaml")
+		if !strings.HasPrefix(name, "azure/azapi/") {
+			kind = strings.TrimSuffix(path.Base(name), ".yaml")
+		}
 		if !strings.Contains(page, "`"+kind+"`") {
 			t.Errorf("docs/infrastructure.md does not name %s", kind)
 		}

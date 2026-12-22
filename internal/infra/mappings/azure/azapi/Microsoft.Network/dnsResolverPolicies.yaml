@@ -1,0 +1,45 @@
+schema: costroid.mapping/v1
+provider: azure/azapi
+type: Microsoft.Network/dnsResolverPolicies
+provider_version: 2.14.0
+schema_version: 2
+sources:
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/dnsresolver/resource-manager/Microsoft.Network/DnsResolver/stable/2025-05-01/openapi.json
+    retrieved: 2026-12-22
+    for: a policy states nothing of its own, and its rules and its links to networks are resources under it
+    quote: "Describes a DNS resolver policy. [...] The provisioning state of the DNS resolver policy. This is a read-only property [...] The resourceGuid property of the DNS resolver policy resource."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20DNS%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'armRegionName "Zone 1"; productName "Azure DNS"; skuName "DNS Security Policy Queries"; meterName "DNS Security Policy Queries", by 1M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: a policy pays for the queries it looks at, and the price list calls it a DNS security policy
+    quote: "DNS security policy [...] Queries (when rules are configured) $- per million queries"
+let:
+  here: 'attr("location").lowerAscii().replace(" ", "")'
+  listed: 'here in table("dns_zone")'
+  zone: 'listed ? table("dns_zone")[here] : table("continent")[here] in ["Europe", "North America"] ? "Zone 1" : table("continent")[here] in ["Asia", "Oceania"] ? "Zone 2" : "Zone 3"'
+location: 'zone'
+by_use: true
+usage:
+  queries:
+    kind: number
+    unit: queries
+    description: The queries a month from the virtual networks linked to the policy, once it has a rule. A policy with no rule pays for none.
+not_priced:
+  - name: price zone
+    note: true
+    when: 'known("location") && !listed && here in table("continent")'
+    reason: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+components:
+  - name: queries
+    service: Azure DNS
+    class: ondemand
+    category: Networking
+    unit: 1000000 Units
+    where:
+      productName: '"Azure DNS"'
+      meterName: '"DNS Security Policy Queries"'
+    times: "0.000001"
+    quantity: usage("queries")

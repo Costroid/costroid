@@ -1,0 +1,44 @@
+schema: costroid.mapping/v1
+provider: azure/azapi
+type: Microsoft.Network/dnsResolverDomainLists
+provider_version: 2.14.0
+schema_version: 2
+sources:
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/dnsresolver/resource-manager/Microsoft.Network/DnsResolver/stable/2025-05-01/openapi.json
+    retrieved: 2026-12-22
+    for: a list holds its domains, or is filled from a file afterwards and holds none in its body
+    quote: "The domains in the domain list. Will be null if user is using large domain list."
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20DNS%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'armRegionName "Zone 1"; productName "Azure DNS"; skuName "DNS Security Policy Domains"; meterName "DNS Security Policy Domains Managed Domain", by 1'
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: a list has a price for each 1,000 of its domains, whatever rule reads it
+    quote: "DNS security policy [...] Domain Lists $-/month per 1,000 domains in a domain list prorated to hours if discontinued earlier"
+let:
+  here: 'attr("location").lowerAscii().replace(" ", "")'
+  listed: 'here in table("dns_zone")'
+  zone: 'listed ? table("dns_zone")[here] : table("continent")[here] in ["Europe", "North America"] ? "Zone 1" : table("continent")[here] in ["Asia", "Oceania"] ? "Zone 2" : "Zone 3"'
+location: 'zone'
+usage:
+  domain_count:
+    kind: number
+    unit: domains
+    description: The domains of a list whose body does not tell them, as one filled from a file, at most 100,000.
+not_priced:
+  - name: price zone
+    note: true
+    when: 'known("location") && !listed && here in table("continent")'
+    reason: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+components:
+  - name: domains
+    service: Azure DNS
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      productName: '"Azure DNS"'
+      meterName: '"DNS Security Policy Domains Managed Domain"'
+    times: "0.001"
+    quantity: 'attr("domains", []).size() > 0 ? attr("domains").size() : usage("domain_count")'

@@ -42,8 +42,10 @@ type Azure struct {
 	// Type is the Azure type, as Microsoft.Network/publicIPAddresses, with no
 	// API version.
 	Type string
-	// As is the azurerm type that makes the same thing, empty when AzapiTypes
-	// lists none. The attributes of the Resource are then that type's.
+	// As is the azurerm type that makes the same thing, or Type when azurerm
+	// has none and a mapping of Azure's own prices it, and empty when
+	// AzapiTypes lists neither. The attributes of the Resource are then those
+	// of As.
 	As string
 	// UnreadBefore and UnreadAfter are the parts of the body of that side that
 	// cost money and that no attribute of As states.
@@ -104,8 +106,9 @@ type azapiFile struct {
 	Types map[string]azapiType `yaml:"types"`
 }
 
-// azapiType is an Azure type: the azurerm type that makes the same thing, and
-// where the body states each attribute of it that a price reads.
+// azapiType is an Azure type: the azurerm type that makes the same thing, or
+// itself when none does, and where the body states each attribute of it that a
+// price reads.
 type azapiType struct {
 	As string `yaml:"as"`
 	// Kinds are the azurerm types of an Azure type that makes what several
@@ -300,8 +303,8 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 		} else if of.As != "" {
 			return nil, fail("needs one of as and kinds")
 		}
-		if !azureType.MatchString(name) || slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, "azurerm_") }) {
-			return nil, fail("needs the form of an Azure type and the azurerm type that makes the same thing")
+		if !azureType.MatchString(name) || slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, "azurerm_") && kind != name }) {
+			return nil, fail("needs the form of an Azure type and the azurerm type that makes the same thing, or its own name when none does")
 		}
 		if (len(of.telling()) > 1) != (of.Else != "") {
 			return nil, fail("needs what a body of no kind does not tell when more than one property tells the kind, and only then")

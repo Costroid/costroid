@@ -138,12 +138,16 @@ func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no mapping of azurerm: %v", err)
 	}
-	for _, file := range files {
+	ownTypes, err := fs.Glob(mappings.Files, "azure/azapi/*/*.yaml")
+	if err != nil || len(ownTypes) == 0 {
+		t.Fatalf("no mapping of a type of Azure's own: %v", err)
+	}
+	for _, file := range append(files, ownTypes...) {
 		text, err := fs.ReadFile(mappings.Files, file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		kind := strings.TrimSuffix(filepath.Base(file), ".yaml")
+		kind := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(file, "azure/"), "azapi/"), ".yaml")
 		for _, match := range ownPath.FindAllStringSubmatch(string(text), -1) {
 			read(kind, match[1])
 		}
@@ -261,7 +265,7 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 	}
 	for name, of := range types {
 		for _, as := range of.makes() {
-			if _, priced := set.Lookup(azurerm, as); priced && compared[as] == 0 {
+			if _, priced := set.Lookup(azurerm, as); priced && as != name && compared[as] == 0 {
 				t.Errorf("no golden plan holds a %s to compare %s with", as, name)
 			}
 		}
@@ -269,8 +273,8 @@ func TestAPlanOfAzapiCostsWhatTheSamePlanOfAzurermDoes(t *testing.T) {
 }
 
 // TestTheGuideListsTheAzureTypesWithAPrice holds the table of the guide to
-// the types a mapping prices, its count to the others, and its example to a
-// resource of a golden plan.
+// the types a mapping prices, its next one to those azurerm has no type for,
+// its count to the others, and its example to a resource of a golden plan.
 func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 	text, err := os.ReadFile("../../../docs/infrastructure.md")
 	if err != nil {
@@ -296,7 +300,11 @@ func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 	others := 0
 	for name, of := range azapiTypes(t) {
 		as := of.makes()
-		if _, ok := set.Lookup(azurerm, as[0]); ok {
+		if as[0] == name {
+			if !regexp.MustCompile("(?m)^\\| `" + name + "` \\| [A-Z]").Match(text) {
+				t.Errorf("the guide does not say what the price of %s holds", name)
+			}
+		} else if _, ok := set.Lookup(azurerm, as[0]); ok {
 			priced[name] = "`" + strings.Join(as, "` or `") + "`"
 			if last := len(as) - 1; last > 1 {
 				priced[name] = "`" + strings.Join(as[:last], "`, `") + "` or `" + as[last] + "`"
