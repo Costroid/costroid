@@ -267,7 +267,9 @@ type writtenResource struct {
 func (w stackWriter) write(t *testing.T, p *plan.Plan, data []byte) (text []byte, renamed map[string]string, ignores map[string]bool) {
 	t.Helper()
 	var doc map[string]any
-	if err := json.Unmarshal(data, &doc); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	if err := decoder.Decode(&doc); err != nil {
 		t.Fatal(err)
 	}
 	configs, inputs := map[string]map[string]any{}, map[string]map[string]any{}
@@ -430,8 +432,6 @@ func texts(value any) any {
 		return out
 	case nil, string:
 		return v
-	case float64:
-		return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf("%.6f", v), "0"), ".")
 	}
 	return fmt.Sprint(value)
 }
