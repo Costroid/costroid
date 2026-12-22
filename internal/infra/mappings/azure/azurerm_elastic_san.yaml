@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_elastic_san
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Elastic SAN"; skuName "Premium LRS" and "Premium ZRS"; meterName "<skuName> Provisioned Base Unit" and "<skuName> Provisioned Capacity Unit", by 1 GiB/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/elastic-san/elastic-san-planning.md
+    retrieved: 2026-12-22
+    for: a SAN is allocated and charged as base capacity and additional capacity
+    quote: 'You can either allocate base capacity or additional capacity. Each TiB of base capacity also increases your SAN''s IOPS and throughput (MB/s) but costs more than each TiB of additional capacity.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/elastic-san/elastic-san-introduction.md
+    retrieved: 2026-12-22
+    for: its volumes and volume groups are not charged apart from it
+    quote: 'The Elastic SAN is like an on-premises SAN appliance and is where billing and provisioning are handled'
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  tier: 'attr("sku[0].name").replace("_", " ")'
+components:
+  - name: base capacity
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where:
+      productName: '"Azure Elastic SAN"'
+      skuName: 'tier'
+      meterName: 'tier + " Provisioned Base Unit"'
+    quantity: 'attr("base_size_in_tib") * 1024'
+  - name: additional capacity
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'attr("extended_size_in_tib", 0) > 0'
+    where:
+      productName: '"Azure Elastic SAN"'
+      skuName: 'tier'
+      meterName: 'tier + " Provisioned Capacity Unit"'
+    quantity: 'attr("extended_size_in_tib") * 1024'

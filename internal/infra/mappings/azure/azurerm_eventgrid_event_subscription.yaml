@@ -1,0 +1,59 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_eventgrid_event_subscription
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Event%20Grid%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Event Grid"; skuName "Standard"; meterName "Standard Operations", by 100K'
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-grid/
+    retrieved: 2026-12-22
+    for: a subscription costs nothing but for the operations of the topic it reads
+    quote: 'Event Grid Basic tier is priced as pay-per-use based on operations performed. Operations include published events, advanced filtering and delivery attempts to custom topics, system topics, partner topics and domains. [...] Free usage per month [...] 100,000 operations'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/event-grid/system-topics.md
+    retrieved: 2026-12-22
+    for: a subscription to the events of an Azure resource has a system topic of its own
+    quote: 'Create an [event subscription on an Azure resource as an extension resource](/rest/api/eventgrid/controlplane-preview/event-subscriptions/create-or-update), which automatically creates a system topic'
+location: 'on_group ? "Global" : (ref_state("scope", "azurerm_storage_account", "location") != "unresolved" ? ref_attr("scope", "azurerm_storage_account", "location") : ref_state("scope", "azurerm_key_vault", "location") != "unresolved" ? ref_attr("scope", "azurerm_key_vault", "location") : ref_state("scope", "azurerm_container_registry", "location") != "unresolved" ? ref_attr("scope", "azurerm_container_registry", "location") : ref_attr("scope", "azurerm_iothub", "location")).lowerAscii().replace(" ", "")'
+by_use: true
+usage:
+  operations:
+    kind: number
+    unit: operations
+    description: The events of its source the subscription matches, the attempts to deliver them and the matches of advanced filters in a month, one for each 64 KB of an event.
+let:
+  on_topic: 'ref_state("scope", "azurerm_eventgrid_topic", "location") != "unresolved" || ref_state("scope", "azurerm_eventgrid_domain", "location") != "unresolved" || ref_state("scope", "azurerm_eventgrid_system_topic", "location") != "unresolved"'
+  on_group: 'ref_state("scope", "azurerm_resource_group", "location") != "unresolved"'
+  on_source: 'on_group || ref_state("scope", "azurerm_storage_account", "location") != "unresolved" || ref_state("scope", "azurerm_key_vault", "location") != "unresolved" || ref_state("scope", "azurerm_container_registry", "location") != "unresolved" || ref_state("scope", "azurerm_iothub", "location") != "unresolved"'
+not_priced:
+  - name: operations
+    elsewhere: true
+    when: 'on_topic'
+    reason: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+  - name: operations of the source
+    when: '!on_topic && !on_source'
+    reason: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price.
+  - name: free operations
+    note: true
+    when: 'on_source && usage_stated("operations")'
+    reason: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+components:
+  - name: operations
+    service: Event Grid
+    class: ondemand
+    category: Integration
+    unit: 100000 Units
+    when: 'on_source'
+    where:
+      productName: '"Event Grid"'
+      skuName: '"Standard"'
+      meterName: '"Standard Operations"'
+    tier_minimum: "1"
+    times: "0.00001"
+    quantity: 'usage("operations")'

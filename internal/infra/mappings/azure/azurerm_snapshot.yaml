@@ -21,6 +21,7 @@ sources:
     for: it is charged for the space in use, not for the size of the disk
     quote: "if you're using a managed disk with a provisioned size of 128 GiB, with 100 GiB used, the first incremental snapshot is billed only for the used size of 100 GiB."
 location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
 usage:
   snapshot_gb:
     kind: number

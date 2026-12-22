@@ -1,0 +1,29 @@
+version: 1
+resources:
+  azurerm_notification_hub_namespace.basic:
+    pushes: 14000000
+  azurerm_notification_hub_namespace.standard:
+    pushes: 130500000
+  azurerm_eventgrid_namespace.main:
+    mqtt_operations: 7500000
+    event_operations: 3250000
+  azurerm_eventgrid_namespace.capacity_later:
+    event_operations: 1100000
+  azurerm_eventgrid_topic.main:
+    operations: 4500000
+  azurerm_eventgrid_domain.main:
+    operations: 120000
+  azurerm_eventgrid_system_topic.account:
+    operations: 900000
+  azurerm_eventgrid_system_topic.group:
+    operations: 60000
+  azurerm_eventgrid_event_subscription.account:
+    operations: 2200000
+  azurerm_eventgrid_event_subscription.vault:
+    operations: 3000
+  azurerm_eventgrid_event_subscription.registry:
+    operations: 110000
+  azurerm_eventgrid_event_subscription.hub:
+    operations: 5100000
+  azurerm_eventgrid_event_subscription.group:
+    operations: 70000

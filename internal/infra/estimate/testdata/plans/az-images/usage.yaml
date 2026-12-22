@@ -1,0 +1,18 @@
+version: 1
+resources:
+  azurerm_image.main:
+    image_gb: 12.5
+  azurerm_image.zones:
+    image_gb: 40
+  azurerm_shared_image_version.main:
+    image_gb: 10
+  azurerm_shared_image_version.premium:
+    image_gb: 7
+  azurerm_shared_image_version.shallow:
+    image_gb: 10
+  azurerm_shared_image_version.replicas_later:
+    image_gb: 10
+  azurerm_shared_image_version.type_later:
+    image_gb: 10
+  azurerm_shared_image_version.mode_later:
+    image_gb: 10

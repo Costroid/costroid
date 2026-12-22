@@ -17351,5 +17351,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1 Count",
   "unitPrice": 9.7
+ },
+ {
+  "armRegionName": "northeurope",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "EU North",
+  "meterId": "9c924766-a456-4b6b-858d-792220ff24ec",
+  "meterName": "ZRS Snapshots",
+  "productId": "DZH318Z0BP0L",
+  "productName": "Standard HDD Managed Disks",
+  "retailPrice": 0.061,
+  "serviceFamily": "Storage",
+  "serviceId": "DZH317F1HKN0",
+  "serviceName": "Storage",
+  "skuId": "DZH318Z0BP0L/01DW",
+  "skuName": "Snapshots ZRS",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 GB/Month",
+  "unitPrice": 0.061
  }
 ]

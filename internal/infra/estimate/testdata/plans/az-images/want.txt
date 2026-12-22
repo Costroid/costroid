@@ -1,0 +1,41 @@
+month 2026-12, 744 hours; before 0, after 37.74495
+azurerm_image.main
+  after image: 12.5 GB-Months x 0.0573 USD = 0.71625 USD, 78dd126f-f855-4670-8038-fd66cf0f43b9/DZH318Z0BP0L/01DK/LRS Snapshots/Consumption/0.0 in westeurope, assumed_usage: image_gb is 12.5, from the usage file's azurerm_image.main
+azurerm_image.quiet
+  no fixed monthly charge
+  left out image: image_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azurerm_image.zones
+  after image: 40 GB-Months x 0.063 USD = 2.52 USD, 6c0e8a96-2c8e-48c1-b7f3-8e80f89ba34e/DZH318Z0BP0L/01DL/ZRS Snapshots/Consumption/0 in westeurope, assumed_usage: image_gb is 40, from the usage file's azurerm_image.zones
+azurerm_managed_disk.os
+  after disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_shared_image.main
+  free: https://learn.microsoft.com/en-us/azure/virtual-machines/azure-compute-gallery
+azurerm_shared_image_gallery.main
+  free: https://learn.microsoft.com/en-us/azure/virtual-machines/azure-compute-gallery
+azurerm_shared_image_version.main
+  after replicas: 20 GB-Months x 0.0573 USD = 1.146 USD, 78dd126f-f855-4670-8038-fd66cf0f43b9/DZH318Z0BP0L/01DK/LRS Snapshots/Consumption/0.0 in westeurope, assumed_usage: image_gb is 10, from the usage file's azurerm_shared_image_version.main
+  after replicas 2: 10 GB-Months x 0.061 USD = 0.61 USD, 9c924766-a456-4b6b-858d-792220ff24ec/DZH318Z0BP0L/01DW/ZRS Snapshots/Consumption/0 in northeurope, assumed_usage: image_gb is 10, from the usage file's azurerm_shared_image_version.main
+  left out copies to other regions: Azure charges the data of the first copy to each region but that of the image. It is not priced.
+azurerm_shared_image_version.mode_later
+  after replicas: 10 GB-Months x 0.0573 USD = 0.573 USD, 78dd126f-f855-4670-8038-fd66cf0f43b9/DZH318Z0BP0L/01DK/LRS Snapshots/Consumption/0.0 in westeurope, defaulted_attribute: replication_mode defaulted to Full, image_gb is 10, from the usage file's azurerm_shared_image_version.mode_later
+  left out shallow replicas: replication_mode decides, and is not known until apply
+azurerm_shared_image_version.premium
+  after replicas 2: 21 GB-Months x 0.0567 USD = 1.1907 USD, 5590d778-a6e7-40ec-bc83-c1440ed75c75/DZH318Z0BP0L/01DX/LRS Snapshots/Consumption/0.0 in northeurope, assumed_usage: image_gb is 7, from the usage file's azurerm_shared_image_version.premium
+  left out premium replicas: The pages read do not state a price for a replica on premium storage, so the replicas of a region with storage_account_type Premium_LRS are not priced.
+  left out copies to other regions: Azure charges the data of the first copy to each region but that of the image. It is not priced.
+azurerm_shared_image_version.replicas_later
+  unsupported: replicas: target_region[0].regional_replica_count is not known until apply, and the mapping gives no default
+  left out replicas: target_region[0].regional_replica_count is not known until apply, and the mapping gives no default
+azurerm_shared_image_version.shallow
+  unsupported: shallow replicas: The pages read do not say what a version with replication_mode Shallow stores, so it is not priced
+  left out shallow replicas: The pages read do not say what a version with replication_mode Shallow stores, so it is not priced.
+azurerm_shared_image_version.type_later
+  after replicas: 10 GB-Months x 0.0573 USD = 0.573 USD, 78dd126f-f855-4670-8038-fd66cf0f43b9/DZH318Z0BP0L/01DK/LRS Snapshots/Consumption/0.0 in westeurope, defaulted_attribute: target_region[0].storage_account_type defaulted to Standard_LRS, image_gb is 10, from the usage file's azurerm_shared_image_version.type_later
+  left out premium replicas: The pages read do not state a price for a replica on premium storage, so the replicas of a region with storage_account_type Premium_LRS are not priced.
+azurerm_shared_image_version.without_use
+  no fixed monthly charge
+  left out replicas: image_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

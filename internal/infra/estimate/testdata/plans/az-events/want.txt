@@ -1,0 +1,113 @@
+month 2026-12, 744 hours; before 0, after 2072.83079
+azurerm_container_registry.main
+  after registry: 31 Days x 0.193 USD = 5.983 USD, 5c9e7a65-5784-494c-9718-7749d4075dd9/DZH318Z0BQV5/002P/Basic Registry Unit/Consumption/0 in westeurope, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+azurerm_eventgrid_domain.main
+  after operations: 1.2 100000 Units x 0.083 USD = 0.0996 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 120000, from the usage file's azurerm_eventgrid_domain.main
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_domain.quiet
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit 100000 Units
+azurerm_eventgrid_event_subscription.account
+  after operations: 22 100000 Units x 0.083 USD = 1.826 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 2200000, from the usage file's azurerm_eventgrid_event_subscription.account
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_event_subscription.account_quiet
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit 100000 Units
+azurerm_eventgrid_event_subscription.domain
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+azurerm_eventgrid_event_subscription.elsewhere
+  unsupported: operations of the source: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price
+  left out operations of the source: Azure charges the events this subscription matches and the attempts to deliver them. Costroid prices them where the scope is a storage account, a key vault, a container registry, an IoT hub or a resource group of the plan, whose region sets the price.
+azurerm_eventgrid_event_subscription.group
+  after operations: 0.7 100000 Units x 0.083 USD = 0.0581 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/0011/Standard Operations/Consumption/1 in Global, assumed_usage: operations is 70000, from the usage file's azurerm_eventgrid_event_subscription.group
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_event_subscription.hub
+  after operations: 51 100000 Units x 0.083 USD = 4.233 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 5100000, from the usage file's azurerm_eventgrid_event_subscription.hub
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_event_subscription.registry
+  after operations: 1.1 100000 Units x 0.083 USD = 0.0913 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 110000, from the usage file's azurerm_eventgrid_event_subscription.registry
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_event_subscription.system
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+azurerm_eventgrid_event_subscription.topic
+  priced elsewhere operations: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+azurerm_eventgrid_event_subscription.vault
+  after operations: 0.03 100000 Units x 0.083 USD = 0.00249 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 3000, from the usage file's azurerm_eventgrid_event_subscription.vault
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_namespace.capacity_later
+  after throughput units: 744 Hours x 0.047 USD = 34.968 USD, e25dfd03-6fc0-5da6-aab0-8e6dd4e0d8ad/DZH318Z0BQG3/000H/Standard Throughput Unit/Consumption/0 in westeurope, defaulted_attribute: capacity defaulted to 1
+  after event operations: 1.1 1000000 Units x 0.71 USD = 0.781 USD, a96eca0a-e6d7-599a-9eff-f3c62eed9602/DZH318Z0BQG3/000H/Standard Event Operations/Consumption/1 in westeurope, assumed_usage: event_operations is 1100000, from the usage file's azurerm_eventgrid_namespace.capacity_later
+  left out mqtt operations: mqtt_operations is not set in the usage file, so the quantity is not known; the price is USD 1.17 per unit 1000000 Units
+  note on free operations: Azure takes the first million operations of each kind and month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_namespace.main
+  after throughput units: 1488 Hours x 0.047 USD = 69.936 USD, e25dfd03-6fc0-5da6-aab0-8e6dd4e0d8ad/DZH318Z0BQG3/000H/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  after mqtt operations: 7.5 1000000 Units x 1.17 USD = 8.775 USD, 56b2e1ea-9d93-58b4-b9cb-e3dfc62c8dbf/DZH318Z0BQG3/000H/Standard MQTT Operations/Consumption/1 in westeurope, assumed_usage: mqtt_operations is 7500000, from the usage file's azurerm_eventgrid_namespace.main
+  after event operations: 3.25 1000000 Units x 0.71 USD = 2.3075 USD, a96eca0a-e6d7-599a-9eff-f3c62eed9602/DZH318Z0BQG3/000H/Standard Event Operations/Consumption/1 in westeurope, assumed_usage: event_operations is 3250000, from the usage file's azurerm_eventgrid_namespace.main
+  note on free operations: Azure takes the first million operations of each kind and month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_namespace.quiet
+  after throughput units: 744 Hours x 0.047 USD = 34.968 USD, e25dfd03-6fc0-5da6-aab0-8e6dd4e0d8ad/DZH318Z0BQG3/000H/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  left out event operations: event_operations is not set in the usage file, so the quantity is not known; the price is USD 0.71 per unit 1000000 Units
+azurerm_eventgrid_system_topic.account
+  after operations: 9 100000 Units x 0.083 USD = 0.747 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 900000, from the usage file's azurerm_eventgrid_system_topic.account
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_system_topic.group
+  after operations: 0.6 100000 Units x 0.083 USD = 0.0498 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/0011/Standard Operations/Consumption/1 in Global, assumed_usage: operations is 60000, from the usage file's azurerm_eventgrid_system_topic.group
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_system_topic.quiet
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit 100000 Units
+azurerm_eventgrid_topic.main
+  after operations: 45 100000 Units x 0.083 USD = 3.735 USD, d207c4bb-d8a3-4f48-bc91-4b324a1399c2/DZH318Z0BQG3/000H/Standard Operations/Consumption/1 in westeurope, assumed_usage: operations is 4500000, from the usage file's azurerm_eventgrid_topic.main
+  note on free operations: Azure takes the first 100,000 operations of each month off the bill of a subscription. The estimate states the price without it.
+azurerm_eventgrid_topic.quiet
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit 100000 Units
+azurerm_iothub.main
+  note on free tier: Microsoft charges nothing for a hub of the Free tier.
+azurerm_key_vault.main
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azurerm_notification_hub.main
+  free: https://azure.microsoft.com/en-us/pricing/details/notification-hubs/ azurerm_notification_hub_namespace
+azurerm_notification_hub_namespace.basic
+  after namespace: 1 Months x 11.3 USD = 11.3 USD, f6bdc96f-65a3-41c7-913b-34b518bff0ff/DZH318Z0BQBH/0032/Basic Unit/Consumption/0 in westeurope, complete
+  after basic pushes: 10 1000000 Units x 0 USD = 0 USD, 2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0 in westeurope, assumed_usage: pushes is 14000000, from the usage file's azurerm_notification_hub_namespace.basic
+  after basic pushes over 10 million: 4 1000000 Units x 1.13 USD = 4.52 USD, 2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/10 in westeurope, assumed_usage: pushes is 14000000, from the usage file's azurerm_notification_hub_namespace.basic
+azurerm_notification_hub_namespace.free
+  note on namespace: A namespace of the Free tier costs nothing.
+azurerm_notification_hub_namespace.quiet
+  after namespace: 1 Months x 217 USD = 217 USD, 5d75ae84-1488-4711-80a1-831f1e8bf851/DZH318Z0BQBH/0030/Standard Unit/Consumption/0 in westeurope, complete
+  left out standard pushes: pushes is not set in the usage file, so the quantity is not known; the price is USD 0 per unit 1000000 Units
+azurerm_notification_hub_namespace.standard
+  after namespace: 1 Months x 217 USD = 217 USD, 5d75ae84-1488-4711-80a1-831f1e8bf851/DZH318Z0BQBH/0030/Standard Unit/Consumption/0 in westeurope, complete
+  after availability zones: 1 Months x 313 USD = 313 USD, c5f7e589-241b-514f-b9e9-61fa40eb94e5/DZH318Z0BQBH/007G/Availability Zones Unit/Consumption/0 in westeurope, complete
+  after standard pushes: 10 1000000 Units x 0 USD = 0 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
+  after standard pushes over 10 million: 90 1000000 Units x 11.7 USD = 1053 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/10 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
+  after standard pushes over 100 million: 30.5 1000000 Units x 2.9 USD = 88.45 USD, 5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/100 in westeurope, assumed_usage: pushes is 130500000, from the usage file's azurerm_notification_hub_namespace.standard
+azurerm_notification_hub_namespace.tier_later
+  unsupported: namespace: sku_name is not known until apply, and the mapping gives no default; basic pushes: sku_name is not known until apply, and the mapping gives no default; standard pushes: sku_name is not known until apply, and the mapping gives no default
+  left out namespace: sku_name is not known until apply, and the mapping gives no default
+  left out basic pushes: sku_name is not known until apply, and the mapping gives no default
+  left out standard pushes: sku_name is not known until apply, and the mapping gives no default
+azurerm_notification_hub_namespace.zones_later
+  unsupported: availability zones: zone_redundancy_enabled decides, and is not known until apply
+  left out availability zones: zone_redundancy_enabled decides, and is not known until apply
+  note on namespace: A namespace of the Free tier costs nothing.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_signalr_service.main
+  note on free tier: Microsoft charges nothing for a service of the Free tier.
+azurerm_storage_account.main
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

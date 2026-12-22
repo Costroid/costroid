@@ -30,5 +30,5 @@ azurerm_data_protection_backup_vault.main
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_snapshot.main
-  unsupported: snapshot: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+  no fixed monthly charge
   left out snapshot: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months

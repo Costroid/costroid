@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_netapp_pool.cool:
+    cool_data_gib: 1500
+  azurerm_netapp_pool.cool_later:
+    cool_data_gib: 500

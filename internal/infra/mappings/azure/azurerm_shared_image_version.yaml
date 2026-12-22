@@ -1,0 +1,57 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_shared_image_version
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Standard HDD Managed Disks"; skuName "Snapshots LRS" and "Snapshots ZRS"; meterName "LRS Snapshots" and "ZRS Snapshots", by 1 GB/Month'
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/azure-compute-gallery
+    retrieved: 2026-12-22
+    for: each replica in each region is charged as a snapshot
+    quote: 'Storage costs for each replica. For images, the storage cost is charged as a snapshot. It''s based on the occupied size of the image version, the number of replicas of the image version, and the number of regions that the version is replicated to. [...] There are six total snapshots, each using 10 GB.'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/shared_image_version.html.markdown
+    retrieved: 2026-12-22
+    for: a region that names no storage account type has standard storage
+    quote: '`storage_account_type` - (Optional) The storage account type for the image version. Possible values are `Standard_LRS`, `Premium_LRS` and `Standard_ZRS`. Defaults to `Standard_LRS`.'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  image_gb:
+    kind: number
+    unit: GB
+    description: "The space one replica of the image takes, a whole number: what its disks have in use, not their size."
+let:
+  full: 'attr("replication_mode", "Full") == "Full"'
+not_priced:
+  - name: shallow replicas
+    when: '!full'
+    reason: The pages read do not say what a version with replication_mode Shallow stores, so it is not priced.
+  - name: premium replicas
+    when: 'values("target_region[].storage_account_type").exists(t, t == "Premium_LRS")'
+    reason: The pages read do not state a price for a replica on premium storage, so the replicas of a region with storage_account_type Premium_LRS are not priced.
+  - name: copies to other regions
+    when: 'attr("target_region", []).size() > 1'
+    reason: Azure charges the data of the first copy to each region but that of the image. It is not priced.
+components:
+  - name: replicas
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'full && attr("target_region[each].storage_account_type", "Standard_LRS") != "Premium_LRS"'
+    each:
+      name: replicas
+      blocks: attr("target_region", []).size()
+    location: 'attr("target_region[each].name").lowerAscii().replace(" ", "")'
+    where:
+      productName: '"Standard HDD Managed Disks"'
+      skuName: 'attr("target_region[each].storage_account_type", "Standard_LRS") == "Standard_ZRS" ? "Snapshots ZRS" : "Snapshots LRS"'
+      meterName: 'attr("target_region[each].storage_account_type", "Standard_LRS") == "Standard_ZRS" ? "ZRS Snapshots" : "LRS Snapshots"'
+    quantity: 'usage("image_gb") * attr("target_region[each].regional_replica_count")'

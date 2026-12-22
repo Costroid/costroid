@@ -488,6 +488,23 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `write_operations`, `batch_write_operations`, `read_operations`, `scan_operations`, `list_operations`, `delete_operations` | `azurerm_storage_table`"},
 	{"infrastructure.md", "| `class_1_operations`, `class_2_operations` | `azurerm_storage_queue`"},
 	{"infrastructure.md", "| `input_tokens`, `cached_input_tokens`, `output_tokens` | `azurerm_cognitive_deployment`"},
+	{"infrastructure.md", "| `azurerm_image` |"},
+	{"infrastructure.md", "| `azurerm_shared_image_version` |"},
+	{"infrastructure.md", "| `azurerm_elastic_san` |"},
+	{"infrastructure.md", "| `azurerm_netapp_pool` |"},
+	{"infrastructure.md", "| `azurerm_databricks_workspace` |"},
+	{"infrastructure.md", "| `azurerm_powerbi_embedded` |"},
+	{"infrastructure.md", "| `azurerm_eventgrid_namespace` |"},
+	{"infrastructure.md", "| `azurerm_eventgrid_topic`, `azurerm_eventgrid_domain`, `azurerm_eventgrid_system_topic` |"},
+	{"infrastructure.md", "| `azurerm_eventgrid_event_subscription` |"},
+	{"infrastructure.md", "| `azurerm_notification_hub_namespace` |"},
+	{"infrastructure.md", "| `image_gb`             | `azurerm_image`"},
+	{"infrastructure.md", "| `cool_data_gib`        | `azurerm_netapp_pool` with `cool_access_enabled`"},
+	{"infrastructure.md", "| `running_hours`        | `azurerm_powerbi_embedded`"},
+	{"infrastructure.md", "| `all_purpose_dbus`, `jobs_dbus`, `sql_dbus`, `sql_pro_dbus`, `serverless_sql_dbus`, `serverless_jobs_dbus`, `serverless_notebook_dbus` | `azurerm_databricks_workspace`"},
+	{"infrastructure.md", "| `mqtt_operations`, `event_operations` | `azurerm_eventgrid_namespace`"},
+	{"infrastructure.md", "| `operations`           | `azurerm_eventgrid_topic`"},
+	{"infrastructure.md", "| `pushes`               | `azurerm_notification_hub_namespace`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

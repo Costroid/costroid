@@ -1,0 +1,66 @@
+month 2026-12, 744 hours; before 0, after 7137.551424
+azurerm_elastic_san.extended_later
+  after base capacity: 1024 GiB-Months x 0.091 USD = 93.184 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+  left out additional capacity: extended_size_in_tib decides, and is not known until apply
+azurerm_elastic_san.main
+  after base capacity: 1024 GiB-Months x 0.091 USD = 93.184 USD, 5fbefe54-6e1e-524c-a7ac-dd063b6cf385/DZH318Z0B598/0026/Premium LRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+  after additional capacity: 1024 GiB-Months x 0.067 USD = 68.608 USD, 41f90a9e-f3c5-583b-ab6c-c7648073c757/DZH318Z0B598/0026/Premium LRS Provisioned Capacity Unit/Consumption/0 in westeurope, complete
+azurerm_elastic_san.sku_later
+  unsupported: base capacity: sku[0].name is not known until apply, and the mapping gives no default
+  left out base capacity: sku[0].name is not known until apply, and the mapping gives no default
+azurerm_elastic_san.zones
+  after base capacity: 3072 GiB-Months x 0.137 USD = 420.864 USD, a9a417d4-fab7-55b6-b7ee-c0e9cd693497/DZH318Z0B598/0027/Premium ZRS Provisioned Base Unit/Consumption/0 in westeurope, complete
+azurerm_elastic_san_volume_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/elastic-san/elastic-san-introduction.md azurerm_elastic_san
+azurerm_netapp_account.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md azurerm_netapp_pool
+azurerm_netapp_pool.baseline
+  after capacity: 761856 GiB-Hours x 0.000251 USD = 191.225856 USD, cdee3dae-47dc-52f5-83b3-9532777d035f/DZH318Z0BXV9/03MM/Flexible Service Level Capacity/Consumption/0 in westeurope, complete
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.cool
+  after capacity: 1931424 GiB-Hours x 0.000447 USD = 863.346528 USD, 79aeb19b-37b2-4c77-8c58-9b158fec3549/DZH318Z0BXV9/000L/Premium Capacity/Consumption/0 in westeurope, assumed_usage: cool_data_gib is 1500, from the usage file's azurerm_netapp_pool.cool
+  after cool data: 1116000 GiB-Hours x 0.0000973 USD = 108.5868 USD, afbad019-6796-52be-b8e3-f5c089992e04/DZH318Z0BXV9/0164/Standard Storage with Cool Access Capacity/Consumption/0 in westeurope, assumed_usage: cool_data_gib is 1500, from the usage file's azurerm_netapp_pool.cool
+  left out cool access: The pool can move data to its cool tier, which costs less at rest and is charged by the GiB as data goes in and out. Until the usage file states cool_data_gib, all of the pool is priced as data that stays. The transfer is not priced.
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.cool_later
+  after capacity: 3047424 GiB-Hours x 0.000231 USD = 703.954944 USD, eda83171-1090-4e5a-baeb-6dd06c79535e/DZH318Z0BXV9/001G/Standard Capacity/Consumption/0 in westeurope, defaulted_attribute: cool_access_enabled defaulted to false
+  left out cool data and cool access: cool_access_enabled decides, and is not known until apply
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.cool_quiet
+  after capacity: 3047424 GiB-Hours x 0.000231 USD = 703.954944 USD, eda83171-1090-4e5a-baeb-6dd06c79535e/DZH318Z0BXV9/001G/Standard Capacity/Consumption/0 in westeurope, complete
+  left out cool access: The pool can move data to its cool tier, which costs less at rest and is charged by the GiB as data goes in and out. Until the usage file states cool_data_gib, all of the pool is priced as data that stays. The transfer is not priced.
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.double
+  after capacity: 1523712 GiB-Hours x 0.000944 USD = 1438.384128 USD, 12c1bf29-748c-593c-845e-1513187398fd/DZH318Z0BXV9/00J0/Ultra Double Encrypted Capacity/Consumption/0 in westeurope, complete
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.encryption_later
+  after capacity: 3047424 GiB-Hours x 0.000447 USD = 1362.198528 USD, 79aeb19b-37b2-4c77-8c58-9b158fec3549/DZH318Z0BXV9/000L/Premium Capacity/Consumption/0 in westeurope, defaulted_attribute: encryption_type defaulted to Single
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.flexible
+  after capacity: 761856 GiB-Hours x 0.000251 USD = 191.225856 USD, cdee3dae-47dc-52f5-83b3-9532777d035f/DZH318Z0BXV9/03MM/Flexible Service Level Capacity/Consumption/0 in westeurope, complete
+  after throughput: 744 Hours x 0.00491 USD = 3.65304 USD, f5cfc247-6e0e-5863-b998-ec6c0ecbbd68/DZH318Z0BXV9/03MM/Flexible Service Level Throughput MiBps/Consumption/0 in westeurope, complete
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.flexible_double
+  unsupported: capacity: Azure states no price for a pool of this service level and encryption; backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced
+  left out capacity: Azure states no price for a pool of this service level and encryption.
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.level_later
+  unsupported: capacity: service_level is not known until apply, and the mapping gives no default; throughput: service_level is not known until apply, and the mapping gives no default; backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced
+  left out capacity: service_level is not known until apply, and the mapping gives no default
+  left out throughput: service_level is not known until apply, and the mapping gives no default
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.size_later
+  unsupported: capacity: size_in_tb is not known until apply, and the mapping gives no default; backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced
+  left out capacity: size_in_tb is not known until apply, and the mapping gives no default
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.standard
+  after capacity: 3047424 GiB-Hours x 0.000231 USD = 703.954944 USD, eda83171-1090-4e5a-baeb-6dd06c79535e/DZH318Z0BXV9/001G/Standard Capacity/Consumption/0 in westeurope, complete
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_netapp_pool.throughput_later
+  after capacity: 761856 GiB-Hours x 0.000251 USD = 191.225856 USD, cdee3dae-47dc-52f5-83b3-9532777d035f/DZH318Z0BXV9/03MM/Flexible Service Level Capacity/Consumption/0 in westeurope, complete
+  left out throughput: custom_throughput_mibps decides, and is not known until apply
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

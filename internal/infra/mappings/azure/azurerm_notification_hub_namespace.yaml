@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_notification_hub_namespace
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Notification%20Hubs%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Notification Hubs"; skuName "Basic" and "Standard"; meterName "<skuName> Unit", by 1/Month, and "<skuName> Pushes", by 1M; skuName "Availability Zones SKU", meterName "Availability Zones Unit", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/notification-hubs/
+    retrieved: 2026-12-22
+    for: a namespace pays a base charge, and its subscription for the pushes past those included
+    quote: 'Base charge and quotas are applied at the namespace level. Pushes exceeding included amounts are aggregated at the subscription level for each tier. [...] Base charge per namespace [...] 0-10 million pushes - Included [...] 10-100 million pushes [...] 100+ million pushes'
+  - url: https://azure.microsoft.com/en-us/pricing/details/notification-hubs/
+    retrieved: 2026-12-22
+    for: availability zones are an extra charge in each tier
+    quote: 'Availability Zones [...] Add-on $-/month [...] Add-on $-/month [...] Add-on $-/month'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  pushes:
+    kind: number
+    unit: pushes
+    description: The notifications the hubs of the namespace send in a month, the 10 million included. They are priced as if the namespace were the only one of its tier in the subscription, which is where Azure adds them up.
+not_priced:
+  - name: namespace
+    note: true
+    when: '!known_later("sku_name") && attr("sku_name") == "Free"'
+    reason: A namespace of the Free tier costs nothing.
+components:
+  - name: namespace
+    service: Notification Hubs
+    class: ondemand
+    category: Integration
+    unit: Months
+    when: 'attr("sku_name") != "Free"'
+    where:
+      productName: '"Notification Hubs"'
+      skuName: 'attr("sku_name")'
+      meterName: 'attr("sku_name") + " Unit"'
+    quantity: '1'
+  - name: availability zones
+    service: Notification Hubs
+    class: ondemand
+    category: Integration
+    unit: Months
+    when: 'attr("zone_redundancy_enabled", false)'
+    where:
+      productName: '"Notification Hubs"'
+      skuName: '"Availability Zones SKU"'
+      meterName: '"Availability Zones Unit"'
+    quantity: '1'
+  - name: basic pushes
+    service: Notification Hubs
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'attr("sku_name") == "Basic"'
+    where:
+      productName: '"Notification Hubs"'
+      skuName: '"Basic"'
+      meterName: '"Basic Pushes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10", name: basic pushes over 10 million}
+    times: "0.000001"
+    quantity: 'usage("pushes")'
+  - name: standard pushes
+    service: Notification Hubs
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'attr("sku_name") == "Standard"'
+    where:
+      productName: '"Notification Hubs"'
+      skuName: '"Standard"'
+      meterName: '"Standard Pushes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10", name: standard pushes over 10 million}
+      - {from: "100", name: standard pushes over 100 million}
+    times: "0.000001"
+    quantity: 'usage("pushes")'

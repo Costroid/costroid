@@ -1,0 +1,83 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_netapp_pool
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20NetApp%20Files%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure NetApp Files"; skuName "Standard", "Premium", "Ultra", each also with " Double Encrypted", "Flexible Service Level" and "Standard Storage with Cool Access"; meterName "<skuName> Capacity", by 1 GiB/Hour, and "Flexible Service Level Throughput MiBps", by 1/Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md
+    retrieved: 2026-12-22
+    for: a pool is charged for its whole size by the hour, whatever its volumes hold
+    quote: 'You incur charges based on the service level for the provisioned size of the pool, regardless of how much of that capacity you allocate to volumes. [...] The service measures capacity pool allocation every hour.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md
+    retrieved: 2026-12-22
+    for: a Flexible pool also pays for its throughput past the first 128 MiB/s
+    quote: 'The pool includes a baseline throughput allocation of 128 MiB/s [...] Billing for a Flexible service level pool has two components: a per-GiB-hour charge for provisioned capacity, plus a per-MiB/s-hour charge for provisioned throughput above the baseline.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md
+    retrieved: 2026-12-22
+    for: data in the cool tier pays the cool price in place of the price of the pool, at every service level
+    quote: 'Every service level supports storage with cool access. [...] data in the cool tier is billed separately, doesn''t count toward hot-tier capacity pool provisioning [...] 550 TiB of file-share data on a Standard capacity pool [...] With storage with cool access | 110 TiB hot [...] + 440 TiB cool'
+  - url: https://azure.microsoft.com/en-us/pricing/details/netapp/
+    retrieved: 2026-12-22
+    for: the price of double encryption, and that a Flexible pool has none
+    quote: 'Standard Storage [...] Premium Storage [...] Ultra Storage [...] Price (Single Encryption) [...] Price (Double Encryption) [...] Flexible storage [...] Price (Single Encryption)'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  cool_data_gib:
+    kind: number
+    unit: GiB
+    description: The data that lies in the cool tier on average in a month, a whole number. It is part of the size of the pool.
+let:
+  level: 'attr("service_level") == "Flexible" ? "Flexible Service Level" : attr("service_level") + (attr("encryption_type", "Single") == "Double" ? " Double Encrypted" : "")'
+  priced: 'attr("service_level") in ["Standard", "Premium", "Ultra"] || attr("service_level") == "Flexible" && attr("encryption_type", "Single") != "Double"'
+  cool: 'attr("cool_access_enabled", false) && usage_stated("cool_data_gib")'
+not_priced:
+  - name: capacity
+    when: 'known("service_level") && known("encryption_type") && !priced'
+    reason: Azure states no price for a pool of this service level and encryption.
+  - name: cool access
+    when: 'attr("cool_access_enabled", false)'
+    reason: The pool can move data to its cool tier, which costs less at rest and is charged by the GiB as data goes in and out. Until the usage file states cool_data_gib, all of the pool is priced as data that stays. The transfer is not priced.
+  - name: backups and replication
+    reason: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+components:
+  - name: capacity
+    service: Azure NetApp Files
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    when: 'priced'
+    where:
+      productName: '"Azure NetApp Files"'
+      skuName: 'level'
+      meterName: 'level + " Capacity"'
+    quantity: 'month_hours() * (attr("size_in_tb") * 1024 - (cool ? usage("cool_data_gib") : 0))'
+  - name: throughput
+    service: Azure NetApp Files
+    class: ondemand
+    category: Storage
+    unit: Hours
+    when: 'attr("service_level") == "Flexible" && attr("custom_throughput_mibps", 128) > 128'
+    where:
+      productName: '"Azure NetApp Files"'
+      skuName: '"Flexible Service Level"'
+      meterName: '"Flexible Service Level Throughput MiBps"'
+    quantity: 'month_hours() * (attr("custom_throughput_mibps") - 128)'
+  - name: cool data
+    service: Azure NetApp Files
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    when: 'cool'
+    where:
+      productName: '"Azure NetApp Files"'
+      skuName: '"Standard Storage with Cool Access"'
+      meterName: '"Standard Storage with Cool Access Capacity"'
+    quantity: 'month_hours() * usage("cool_data_gib")'

@@ -59,7 +59,7 @@ var Services = []string{"Virtual Machines"}
 var ForPlan = map[string]string{"Storage": "(contains(productName, 'Managed Disks') or productName eq 'Ultra Disks' or productName eq 'Azure Premium SSD v2'" +
 	" or productName eq 'General Block Blob v2' or productName eq 'Azure Data Lake Storage Gen2 Hierarchical Namespace' or productName eq 'Blob Storage'" +
 	" or productName eq 'Premium Block Blob' or productName eq 'Files v2' or productName eq 'Premium Files'" +
-	" or productName eq 'Tables' or productName eq 'Queues' or productName eq 'Queues v2' or productName eq 'Blob Features')",
+	" or productName eq 'Tables' or productName eq 'Queues' or productName eq 'Queues v2' or productName eq 'Blob Features' or productName eq 'Azure Elastic SAN')",
 	"Virtual Machines Licenses": "(productName eq 'Red Hat Enterprise Linux')"}
 
 // Options say what to build.

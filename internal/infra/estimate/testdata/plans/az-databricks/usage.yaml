@@ -1,0 +1,20 @@
+version: 1
+resources:
+  azurerm_databricks_workspace.premium:
+    all_purpose_dbus: 1250.5
+    jobs_dbus: 4800
+    sql_dbus: 300
+    sql_pro_dbus: 410
+    serverless_sql_dbus: 975
+    serverless_jobs_dbus: 640
+    serverless_notebook_dbus: 88
+  azurerm_databricks_workspace.standard:
+    all_purpose_dbus: 200
+    jobs_dbus: 900
+    sql_dbus: 15
+  azurerm_databricks_workspace.secure:
+    jobs_dbus: 100
+  azurerm_databricks_workspace.sku_later:
+    jobs_dbus: 100
+  azurerm_powerbi_embedded.paused:
+    running_hours: 220

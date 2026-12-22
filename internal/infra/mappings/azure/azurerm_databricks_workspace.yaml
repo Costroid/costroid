@@ -1,0 +1,148 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_databricks_workspace
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Databricks%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Databricks"; skuName "Premium All-purpose Compute", "Premium Jobs Compute" and "Premium SQL Analytics", each also as "Standard"; productName "Azure Databricks Regional"; skuName "Premium SQL Compute Pro", "Premium Serverless SQL", "Premium Automated Serverless Compute" and "Premium Interactive Serverless Compute"; meterName "<skuName> DBU", by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/databricks/
+    retrieved: 2026-12-22
+    for: a workspace costs nothing by itself, only the VMs of its clusters and the DBUs they use
+    quote: 'Azure Databricks bills* you for virtual machines (VMs) provisioned in clusters and Databricks Units (DBUs) based on the VM instance selected. [...] *In addition to virtual machines, Azure Databricks will also bill for managed, disk, blob storage, Public IP Address. **Enabling Photon will increase DBU count.'
+  - url: https://azure.microsoft.com/en-us/pricing/details/databricks/
+    retrieved: 2026-12-22
+    for: enhanced security adds to the bill of a workspace
+    quote: 'It is offered at 10% of list price added to the Azure Databricks product spend in a selected workspace.'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  all_purpose_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of all-purpose clusters, those people run notebooks on.
+  jobs_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of jobs clusters.
+  sql_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of classic SQL warehouses, SQL Compute on the price page.
+  sql_pro_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of pro SQL warehouses, SQL Pro Compute on the price page.
+  serverless_sql_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of serverless SQL warehouses.
+  serverless_jobs_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of serverless jobs, Automated Serverless Compute on the price page.
+  serverless_notebook_dbus:
+    kind: number
+    unit: DBU
+    description: The DBUs a month of serverless notebooks, Interactive Serverless Compute on the price page.
+let:
+  tier: 'attr("sku") == "standard" ? "Standard" : "Premium"'
+  priced: 'attr("sku") in ["standard", "premium"]'
+not_priced:
+  - name: trial
+    note: true
+    when: 'known("sku") && !priced'
+    reason: A trial workspace pays nothing for its DBUs while the trial lasts. The VMs of its clusters are charged.
+  - name: virtual machines
+    when: 'priced'
+    reason: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  - name: other workloads
+    when: 'priced'
+    reason: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+  - name: enhanced security
+    when: 'attr("enhanced_security_compliance[0].compliance_security_profile_enabled", false) || attr("enhanced_security_compliance[0].enhanced_security_monitoring_enabled", false) || attr("enhanced_security_compliance[0].automatic_cluster_update_enabled", false)'
+    reason: Enhanced security and compliance adds 10% to the DBUs of the workspace, which the estimate leaves out.
+components:
+  - name: all purpose compute
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'priced'
+    where:
+      productName: '"Azure Databricks"'
+      skuName: 'tier + " All-purpose Compute"'
+      meterName: 'tier + " All-purpose Compute DBU"'
+    quantity: 'usage("all_purpose_dbus")'
+  - name: jobs compute
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'priced'
+    where:
+      productName: '"Azure Databricks"'
+      skuName: 'tier + " Jobs Compute"'
+      meterName: 'tier + " Jobs Compute DBU"'
+    quantity: 'usage("jobs_dbus")'
+  - name: sql compute
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'priced'
+    where:
+      productName: '"Azure Databricks"'
+      skuName: 'tier + " SQL Analytics"'
+      meterName: 'tier + " SQL Analytics DBU"'
+    quantity: 'usage("sql_dbus")'
+  - name: sql pro compute
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("sku") == "premium"'
+    where:
+      productName: '"Azure Databricks Regional"'
+      skuName: '"Premium SQL Compute Pro"'
+      meterName: '"Premium SQL Compute Pro DBU"'
+    quantity: 'usage("sql_pro_dbus")'
+  - name: serverless sql
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("sku") == "premium"'
+    where:
+      productName: '"Azure Databricks Regional"'
+      skuName: '"Premium Serverless SQL"'
+      meterName: '"Premium Serverless SQL DBU"'
+    quantity: 'usage("serverless_sql_dbus")'
+  - name: serverless jobs
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("sku") == "premium"'
+    where:
+      productName: '"Azure Databricks Regional"'
+      skuName: '"Premium Automated Serverless Compute"'
+      meterName: '"Premium Automated Serverless Compute DBU"'
+    quantity: 'usage("serverless_jobs_dbus")'
+  - name: serverless notebooks
+    service: Azure Databricks
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("sku") == "premium"'
+    where:
+      productName: '"Azure Databricks Regional"'
+      skuName: '"Premium Interactive Serverless Compute"'
+      meterName: '"Premium Interactive Serverless Compute DBU"'
+    quantity: 'usage("serverless_notebook_dbus")'

@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 5916.115
+azurerm_databricks_workspace.premium
+  after all purpose compute: 1250.5 Hours x 0.61 USD = 762.805 USD, aad24629-5578-4bfb-b890-62e2779afe8a/DZH318Z0BWQJ/0040/Premium All-purpose Compute DBU/Consumption/0 in westeurope, assumed_usage: all_purpose_dbus is 1250.5, from the usage file's azurerm_databricks_workspace.premium
+  after jobs compute: 4800 Hours x 0.34 USD = 1632 USD, 8ee07b23-82ae-430e-a417-a050463ff4ee/DZH318Z0BWQJ/0043/Premium Jobs Compute DBU/Consumption/0 in westeurope, assumed_usage: jobs_dbus is 4800, from the usage file's azurerm_databricks_workspace.premium
+  after sql compute: 300 Hours x 0.26 USD = 78 USD, 8a209c1f-5dbd-57c5-983c-b8cc52bdce70/DZH318Z0BWQJ/00QD/Premium SQL Analytics DBU/Consumption/0 in westeurope, assumed_usage: sql_dbus is 300, from the usage file's azurerm_databricks_workspace.premium
+  after sql pro compute: 410 Hours x 0.81 USD = 332.1 USD, b17d1e67-e58c-5118-a655-6fff30973a65/DZH318Z0HS2D/00JC/Premium SQL Compute Pro DBU/Consumption/0 in westeurope, assumed_usage: sql_pro_dbus is 410, from the usage file's azurerm_databricks_workspace.premium
+  after serverless sql: 975 Hours x 1.03 USD = 1004.25 USD, 490cf1aa-bf33-521c-a77e-1ac3ed5ba43e/DZH318Z0HS2D/001F/Premium Serverless SQL DBU/Consumption/0 in westeurope, assumed_usage: serverless_sql_dbus is 975, from the usage file's azurerm_databricks_workspace.premium
+  after serverless jobs: 640 Hours x 0.57 USD = 364.8 USD, 32b20bde-34e6-594f-aab4-df69f472e16e/DZH318Z0HS2D/015X/Premium Automated Serverless Compute DBU/Consumption/0 in westeurope, assumed_usage: serverless_jobs_dbus is 640, from the usage file's azurerm_databricks_workspace.premium
+  after serverless notebooks: 88 Hours x 1.13 USD = 99.44 USD, f899db25-140a-5c09-9515-b35b1919cc9b/DZH318Z0HS2D/01FK/Premium Interactive Serverless Compute DBU/Consumption/0 in westeurope, assumed_usage: serverless_notebook_dbus is 88, from the usage file's azurerm_databricks_workspace.premium
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+azurerm_databricks_workspace.quiet
+  no fixed monthly charge
+  left out all purpose compute: all_purpose_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.61 per unit Hours
+  left out jobs compute: jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.34 per unit Hours
+  left out sql compute: sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.26 per unit Hours
+  left out sql pro compute: sql_pro_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.81 per unit Hours
+  left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
+  left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
+  left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+azurerm_databricks_workspace.secure
+  after jobs compute: 100 Hours x 0.34 USD = 34 USD, 8ee07b23-82ae-430e-a417-a050463ff4ee/DZH318Z0BWQJ/0043/Premium Jobs Compute DBU/Consumption/0 in westeurope, assumed_usage: jobs_dbus is 100, from the usage file's azurerm_databricks_workspace.secure
+  left out all purpose compute: all_purpose_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.61 per unit Hours
+  left out sql compute: sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.26 per unit Hours
+  left out sql pro compute: sql_pro_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.81 per unit Hours
+  left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
+  left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
+  left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+  left out enhanced security: Enhanced security and compliance adds 10% to the DBUs of the workspace, which the estimate leaves out.
+azurerm_databricks_workspace.sku_later
+  unsupported: all purpose compute: sku is not known until apply, and the mapping gives no default; jobs compute: sku is not known until apply, and the mapping gives no default; sql compute: sku is not known until apply, and the mapping gives no default; sql pro compute: sku is not known until apply, and the mapping gives no default; serverless sql: sku is not known until apply, and the mapping gives no default; serverless jobs: sku is not known until apply, and the mapping gives no default; serverless notebooks: sku is not known until apply, and the mapping gives no default; virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced; other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced
+  left out all purpose compute: sku is not known until apply, and the mapping gives no default
+  left out jobs compute: sku is not known until apply, and the mapping gives no default
+  left out sql compute: sku is not known until apply, and the mapping gives no default
+  left out sql pro compute: sku is not known until apply, and the mapping gives no default
+  left out serverless sql: sku is not known until apply, and the mapping gives no default
+  left out serverless jobs: sku is not known until apply, and the mapping gives no default
+  left out serverless notebooks: sku is not known until apply, and the mapping gives no default
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+azurerm_databricks_workspace.standard
+  after all purpose compute: 200 Hours x 0.47 USD = 94 USD, 1c96d414-32bd-4360-acbf-48f233d03005/DZH318Z0BWQJ/003V/Standard All-purpose Compute DBU/Consumption/0 in westeurope, assumed_usage: all_purpose_dbus is 200, from the usage file's azurerm_databricks_workspace.standard
+  after jobs compute: 900 Hours x 0.19 USD = 171 USD, b92c6b5b-9507-421b-bf4e-16d33d68575c/DZH318Z0BWQJ/0041/Standard Jobs Compute DBU/Consumption/0 in westeurope, assumed_usage: jobs_dbus is 900, from the usage file's azurerm_databricks_workspace.standard
+  after sql compute: 15 Hours x 0.24 USD = 3.6 USD, 2534da7d-119b-5f27-b666-8c705b011250/DZH318Z0BWQJ/00Q4/Standard SQL Analytics DBU/Consumption/0 in westeurope, assumed_usage: sql_dbus is 15, from the usage file's azurerm_databricks_workspace.standard
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+azurerm_databricks_workspace.trial
+  note on trial: A trial workspace pays nothing for its DBUs while the trial lasts. The VMs of its clusters are charged.
+azurerm_powerbi_embedded.main
+  after node: 744 Hours x 1.13 USD = 840.72 USD, b7e5d08b-32bb-4c42-87c5-8823c7aa6f30/DZH318Z0BQN2/004Q/A1 Node/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
+azurerm_powerbi_embedded.paused
+  after node: 220 Hours x 2.27 USD = 499.4 USD, 41698604-0115-4679-8625-f786909f8e40/DZH318Z0BQN2/004F/A2 Node/Consumption/0 in westeurope, assumed_usage: running_hours is 220, from the usage file's azurerm_powerbi_embedded.paused
+azurerm_powerbi_embedded.sku_later
+  unsupported: node: sku_name is not known until apply, and the mapping gives no default
+  left out node: sku_name is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

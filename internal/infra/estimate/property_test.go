@@ -374,6 +374,10 @@ func together(kind string) bool {
 		"azurerm_signalr_service",
 		"azurerm_storage_",
 		"azurerm_synapse_",
+		"azurerm_container_registry",
+		"azurerm_eventgrid_",
+		"azurerm_iothub",
+		"azurerm_resource_group",
 		"azurerm_express_route_",
 		"azurerm_virtual_hub",
 		"azurerm_virtual_network",
@@ -424,10 +428,13 @@ func together(kind string) bool {
 // rule groups of AWS WAF Fraud Control, the first 14 million invocations of
 // EventBridge Scheduler, the first 50 GB of a public repository, the small
 // RStudio server, the first gigabyte Macie reads, the first million evaluations
-// of the rules of Security Hub, and a Free App Service plan's, on Windows and on Linux.
+// of the rules of Security Hub, a Free App Service plan's, on Windows and on
+// Linux, and the first 10 million pushes of a Basic and of a Standard
+// Notification Hubs namespace.
 var freePrices = []string{
 	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0001.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0003.JRTCKXETXF.6YS6EN2CT7", "MACSKU0006.JRTCKXETXF.6YS6EN2CT7", "SHBSKU0009.JRTCKXETXF.6YS6EN2CT7",
 	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
+	"2be0cde9-a26f-41ec-8682-b0b9c3c37012/DZH318Z0BQBH/0032/Basic Pushes/Consumption/0", "5d392d84-c8d6-45d4-a758-790ed34f49c7/DZH318Z0BQBH/0030/Standard Pushes/Consumption/0",
 }
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
@@ -570,6 +577,9 @@ var chosenByConfiguration = map[string]bool{
 	"aws_guardduty_detector": true, "aws_macie2_account": true, "aws_macie2_member": true, "aws_shield_protection": true,
 	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true, "aws_transfer_connector": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
+
+	// Azure.
+	"azurerm_eventgrid_event_subscription": true,
 
 	// Google Cloud.
 	"google_eventarc_trigger events published": true,

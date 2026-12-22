@@ -1140,3 +1140,102 @@ groups:
     types:
       - azurerm_storage_account_queue_properties
       - azurerm_storage_account_table_properties
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/virtual-machines/azure-compute-gallery
+      retrieved: 2026-12-22
+      for: a gallery and the definitions in it cost nothing, only the replicas of their versions do
+      quote: "There's no extra charge for using the Azure Compute Gallery service. However, you're charged for the following resources: Storage costs for each replica."
+    types:
+      - azurerm_gallery_application
+      - azurerm_shared_image
+      - azurerm_shared_image_gallery
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/virtual-machines/disk-encryption
+      retrieved: 2026-12-22
+      for: encrypting disks with a key of the customer costs nothing extra; the key is priced on its vault
+      quote: "Azure Storage encryption doesn't impact the performance of managed disks and there's no extra cost."
+    types:
+      - azurerm_disk_encryption_set
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/virtual-desktop/
+      retrieved: 2026-12-22
+      for: groups, workspaces, applications and scaling plans have no price of their own, only the session hosts and the rights of the users do
+      quote: "the pricing includes two parts: user access rights entitling your end-users to access Azure Virtual Desktop, and the Azure infrastructure costs associated with running and maintaining your deployment."
+    types:
+      - azurerm_virtual_desktop_application
+      - azurerm_virtual_desktop_application_group
+      - azurerm_virtual_desktop_host_pool_registration_info
+      - azurerm_virtual_desktop_scaling_plan
+      - azurerm_virtual_desktop_scaling_plan_host_pool_association
+      - azurerm_virtual_desktop_workspace
+      - azurerm_virtual_desktop_workspace_application_group_association
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md
+      retrieved: 2026-12-22
+      for: the pool is charged for its whole size, whatever volumes, snapshots and policies are in it
+      quote: "You incur charges based on the service level for the provisioned size of the pool, regardless of how much of that capacity you allocate to volumes."
+    part_of: azurerm_netapp_pool
+    types:
+      - azurerm_netapp_account
+      - azurerm_netapp_account_encryption
+      - azurerm_netapp_backup_policy
+      - azurerm_netapp_backup_vault
+      - azurerm_netapp_snapshot
+      - azurerm_netapp_snapshot_policy
+      - azurerm_netapp_volume
+      - azurerm_netapp_volume_bucket
+      - azurerm_netapp_volume_bucket_with_server
+      - azurerm_netapp_volume_group_oracle
+      - azurerm_netapp_volume_group_sap_hana
+      - azurerm_netapp_volume_quota_rule
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/elastic-san/elastic-san-introduction.md
+      retrieved: 2026-12-22
+      for: volumes and volume groups share the storage the SAN is charged for
+      quote: "The Elastic SAN is like an on-premises SAN appliance and is where billing and provisioning are handled"
+    part_of: azurerm_elastic_san
+    types:
+      - azurerm_elastic_san_volume
+      - azurerm_elastic_san_volume_group
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/notification-hubs/
+      retrieved: 2026-12-22
+      for: the base charge and the pushes are of the namespace, however many hubs it has
+      quote: "Base charge and quotas are applied at the namespace level."
+    part_of: azurerm_notification_hub_namespace
+    types:
+      - azurerm_notification_hub
+      - azurerm_notification_hub_authorization_rule
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/event-grid/
+      retrieved: 2026-12-22
+      for: a topic of a domain costs nothing but for the operations of the domain
+      quote: "Event Grid Basic tier is priced as pay-per-use based on operations performed. Operations include published events, advanced filtering and delivery attempts to custom topics, system topics, partner topics and domains."
+    part_of: azurerm_eventgrid_domain
+    types:
+      - azurerm_eventgrid_domain_topic
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/event-grid/
+      retrieved: 2026-12-22
+      for: a subscription costs nothing but for the operations of its system topic
+      quote: "Event Grid Basic tier is priced as pay-per-use based on operations performed. Operations include published events, advanced filtering and delivery attempts to custom topics, system topics, partner topics and domains."
+    part_of: azurerm_eventgrid_system_topic
+    types:
+      - azurerm_eventgrid_system_topic_event_subscription
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/event-grid/
+      retrieved: 2026-12-22
+      for: topics are part of the namespace, which pays for its throughput units and operations
+      quote: "Pricing is pay-per-use based on the number of throughput units and operations performed."
+    part_of: azurerm_eventgrid_namespace
+    types:
+      - azurerm_eventgrid_namespace_topic
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/databricks/
+      retrieved: 2026-12-22
+      for: a workspace is charged for the VMs of its clusters and the DBUs they use
+      quote: "Azure Databricks bills* you for virtual machines (VMs) provisioned in clusters and Databricks Units (DBUs) based on the VM instance selected."
+    part_of: azurerm_databricks_workspace
+    types:
+      - azurerm_databricks_access_connector
+      - azurerm_databricks_workspace_root_dbfs_customer_managed_key

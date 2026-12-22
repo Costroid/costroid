@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_eventgrid_namespace
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Event%20Grid%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Event Grid"; skuName "Standard"; meterName "Standard Throughput Unit", by 1 Hour, "Standard MQTT Operations" and "Standard Event Operations", by 1M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-grid/
+    retrieved: 2026-12-22
+    for: a namespace pays for its throughput units by the hour and for its operations
+    quote: 'Pricing is pay-per-use based on the number of throughput units and operations performed. [...] Throughput unit per hour per unit [...] Price per million MQTT operations [...] Price per million event operations [...] Each operation is charged per 64 KB unit of data.'
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  mqtt_operations:
+    kind: number
+    unit: operations
+    description: The MQTT operations of the namespace in a month, such as a message published or delivered, one for each 64 KB of it.
+  event_operations:
+    kind: number
+    unit: operations
+    description: "The event operations of the namespace in a month: events published, delivered or received, and MQTT messages enriched or routed, one for each 64 KB of them."
+not_priced:
+  - name: free operations
+    note: true
+    when: 'usage_stated("mqtt_operations") || usage_stated("event_operations")'
+    reason: Azure takes the first million operations of each kind and month off the bill of a subscription. The estimate states the price without it.
+components:
+  - name: throughput units
+    service: Event Grid
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Event Grid"'
+      skuName: '"Standard"'
+      meterName: '"Standard Throughput Unit"'
+    quantity: 'month_hours() * attr("capacity", 1)'
+  - name: mqtt operations
+    service: Event Grid
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'usage_stated("mqtt_operations") || configured("topic_spaces_configuration")'
+    where:
+      productName: '"Event Grid"'
+      skuName: '"Standard"'
+      meterName: '"Standard MQTT Operations"'
+    tier_minimum: "1"
+    times: "0.000001"
+    quantity: 'usage("mqtt_operations")'
+  - name: event operations
+    service: Event Grid
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    where:
+      productName: '"Event Grid"'
+      skuName: '"Standard"'
+      meterName: '"Standard Event Operations"'
+    tier_minimum: "1"
+    times: "0.000001"
+    quantity: 'usage("event_operations")'
