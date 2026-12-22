@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 56.6928
+google_compute_forwarding_rule.external_untold
+  after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  note on target: The plan does not tell the rule's target. A rule in front of a classic VPN gateway is free, and the estimate reads this one as a load balancer's.
+google_compute_forwarding_rule.scheme_untold
+  left out proxy instances, service endpoint and endpoint data: load_balancing_scheme decides, and is not known until apply
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.external_untold, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  note on load balancing scheme: The plan does not know the rule's load balancing scheme, which decides its price. The estimate reads it as EXTERNAL.
+google_compute_forwarding_rule.target_untold
+  unsupported: first five rules, proxy instances, inbound data and outbound data: target decides, and is not known until apply; proxy: The rule belongs to a proxy load balancer, and the plan does not tell whether its target is an HTTP or a TCP proxy, which choose different prices
+  left out first five rules, proxy instances, inbound data and outbound data: target decides, and is not known until apply
+  left out proxy: The rule belongs to a proxy load balancer, and the plan does not tell whether its target is an HTTP or a TCP proxy, which choose different prices.
+google_compute_global_forwarding_rule.scheme_untold
+  after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, defaulted_attribute: load_balancing_scheme defaulted to EXTERNAL_MANAGED
+  left out first five internal rules, proxy instances and service endpoint: load_balancing_scheme decides, and is not known until apply
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+  note on load balancing scheme: The plan does not know the rule's load balancing scheme, which decides its price. The estimate reads it as EXTERNAL_MANAGED.
+google_compute_global_forwarding_rule.subnet_untold
+  unsupported: proxy instances: the plan does not tell the google_compute_subnetwork that subnetwork refers to, and the mapping gives no default; data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state
+  left out proxy instances: the plan does not tell the google_compute_subnetwork that subnetwork refers to, and the mapping gives no default
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+google_compute_global_forwarding_rule.target_untold
+  unsupported: first five rules, first five internal rules, proxy instances and service endpoint: target decides, and is not known until apply; proxy: The rule belongs to an internal load balancer, and the plan does not tell whether its target is an HTTP or a TCP proxy, which choose different prices; data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state
+  left out first five rules, first five internal rules, proxy instances and service endpoint: target decides, and is not known until apply
+  left out proxy: The rule belongs to an internal load balancer, and the plan does not tell whether its target is an HTTP or a TCP proxy, which choose different prices.
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+terraform_data.settings
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

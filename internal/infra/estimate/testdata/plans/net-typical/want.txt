@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 280.2128
+month 2026-12, 744 hours; before 0, after 297.6224
 google_compute_address.nat[0]
   priced on google_compute_router_nat.reserved, address used by a nat gateway: An address a NAT gateway uses is billed by the hour at the NAT rate, which the gateway's estimate prices as one of its ip addresses.
 google_compute_address.nat[1]
@@ -6,33 +6,40 @@ google_compute_address.nat[1]
 google_compute_address.web
   priced on google_compute_instance.web, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
 google_compute_forwarding_rule.service[0]
-  after first five rules: 744 Hours x 0.031 USD = 23.064 USD, C68C-D380-ED830 in europe-west3, complete
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after first five rules: 744 Hours x 0.0391 USD = 29.0904 USD, C68C-D380-ED830 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
 google_compute_forwarding_rule.service[1]
-  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_forwarding_rule.service[2]
-  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_forwarding_rule.service[3]
-  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_forwarding_rule.service[4]
-  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.service[0], shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_forwarding_rule.service[5]
-  after additional rule: 744 Hours x 0.0125 USD = 9.3 USD, D1D7-F3FB-53CC0 in europe-west3, complete
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after additional rule: 744 Hours x 0.0161 USD = 11.9784 USD, D1D7-F3FB-53CC0 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
 google_compute_forwarding_rule.service[6]
-  after additional rule: 744 Hours x 0.0125 USD = 9.3 USD, D1D7-F3FB-53CC0 in europe-west3, complete
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after additional rule: 744 Hours x 0.0161 USD = 11.9784 USD, D1D7-F3FB-53CC0 in europe-west3, complete
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
 google_compute_global_address.edge
 google_compute_global_address.reserved
   after unused static address: 744 Hours x 0.012 USD = 8.928 USD, 66A2-68EA-56BE0 in global, complete
   left out unused address: Whether the plan's other resources use the address is read from the references it states. An address a resource outside the plan uses is billed at the rate of one in use.
 google_compute_global_forwarding_rule.edge
-  after first five rules: 744 Hours x 0.029 USD = 21.576 USD, DEE3-C42E-3E4D0 in global, complete
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after first five rules: 744 Hours x 0.0371 USD = 27.6024 USD, DEE3-C42E-3E4D0 in global, complete
+  left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 google_compute_instance.web
   after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, complete

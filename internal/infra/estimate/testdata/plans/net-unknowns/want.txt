@@ -1,10 +1,10 @@
-month 2026-12, 744 hours; before 0, after 23.956
+month 2026-12, 744 hours; before 0, after 102.7456
 google_compute_address.bastion
   priced on google_compute_instance.bastion, address in use on a vm: An external address in use on a VM is billed by the hour at the rate of an address in use, which the VM's estimate prices as its external ip address.
 google_compute_forwarding_rule.internal
-  unsupported: proxy load balancer: A rule of a regional proxy load balancer is priced by SKUs of its own, with charges for the proxies it runs, which are not priced yet; data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state
-  left out proxy load balancer: A rule of a regional proxy load balancer is priced by SKUs of its own, with charges for the proxies it runs, which are not priced yet.
-  left out data processing: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+  after proxy instances: 2232 Hours x 0.0353 USD = 78.7896 USD, C086-CD27-DB1F0 in europe-west3, defaulted_attribute: proxy_instances defaulted to 3: Google runs three proxies for a rule at the least
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0127 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0128 per unit GiB
 google_compute_instance.bastion
   after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, complete

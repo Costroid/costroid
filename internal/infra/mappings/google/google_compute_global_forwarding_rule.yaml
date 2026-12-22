@@ -8,27 +8,76 @@ sources:
     retrieved: 2026-12-20
     for: the attribute paths, from terraform providers schema -json
     sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
-  - url: https://cloud.google.com/skus/sku-groups/networking
-    retrieved: 2026-12-20
-    for: the forwarding rule SKUs
-    quote: 'Networking "Cloud Load Balancer Forwarding Rule Minimum for Frankfurt (europe-west3)", "Cloud Load Balancer Forwarding Rule Additional for Frankfurt (europe-west3)", "Cloud Load Balancer Forwarding Rule Minimum Global", "Cloud Load Balancer Forwarding Rule Additional Global"'
+  - url: https://cloud.google.com/skus/sku-groups/cloud-load-balancing
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Cloud Load Balancer Forwarding Rule Minimum Global", "Cloud Load Balancer Forwarding Rule Additional Global", "Cross Regional Internal Application Load Balancer Proxy Instance Charge for Frankfurt (europe-west3)", "Cross Regional Internal Proxy Network Load Balancer Forwarding Rule Minimum for Frankfurt (europe-west3)"'
   - url: https://cloud.google.com/vpc/network-pricing
-    retrieved: 2026-12-20
+    retrieved: 2026-12-22
     for: up to five forwarding rules of a project cost one price, and each rule past five a price of its own
-    quote: 'You can create up to 5 forwarding rules for the price of ... If you have 3 forwarding rules, you are still charged ...'
+    quote: "You can create up to 5 forwarding rules for the price of ... If you have 3 forwarding rules, you are still charged ..."
   - url: https://cloud.google.com/vpc/network-pricing
-    retrieved: 2026-12-20
+    retrieved: 2026-12-22
     for: global and regional forwarding rules are counted apart, and by project
-    quote: 'Google Cloud charges for global forwarding rules and regional forwarding rules separately, and also per project.'
+    quote: "Google Cloud charges for global forwarding rules and regional forwarding rules separately, and also per project."
+  - url: https://cloud.google.com/load-balancing/pricing
+    retrieved: 2026-12-22
+    for: an internal application load balancer is charged for its proxies, three for each rule at the least, across regions too
+    quote: "The following charges apply to both regional internal Application Load Balancers and cross-region internal Application Load Balancers. [...] After a forwarding rule (with load balancing scheme INTERNAL_MANAGED) is deployed to your project, you start to accrue proxy instance charges. Additional forwarding rules incur additional proxy instance charges as described previously (in other words, three additional proxy instances per forwarding rule)."
+  - url: https://cloud.google.com/load-balancing/pricing
+    retrieved: 2026-12-22
+    for: the data of a global load balancer is charged in the region that takes it in
+    quote: "There are no global data processing charges. Data processing is charged by the region, depending on where the traffic is processed."
+  - url: https://cloud.google.com/vpc/pricing
+    retrieved: 2026-12-22
+    for: an endpoint for the Google APIs is charged by the hour and not for its data
+    quote: "Private Service Connect endpoint (forwarding rule) used to access Google APIs"
+  - url: https://cloud.google.com/skus/sku-groups/networking
+    retrieved: 2026-12-22
+    for: the SKU of an endpoint, which names no region
+    quote: 'Networking "Networking Private Service Connect Consumer End Point"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_global_forwarding_rule.html.markdown
+    retrieved: 2026-12-22
+    for: the targets of an endpoint for the Google APIs, and the scheme of a rule that states none
+    quote: "For Private Service Connect forwarding rules that forward traffic to Google APIs, provide the name of a supported Google API bundle: `vpc-sc` [...] `all-apis` [...] Default value is `EXTERNAL_MANAGED`."
 location: region()
+rank_by: kind
+usage:
+  proxy_instances:
+    kind: number
+    unit: instances
+    description: The proxy instances the load balancer needs on average over the month, as a whole number and never fewer than three.
+let:
+  scheme: 'attr("load_balancing_scheme", "EXTERNAL_MANAGED")'
+  # The target is a resource of the plan, whose type tells the kind of the rule. A target written out tells it by its text.
+  followed: 'ref_state("target", "google_compute_target_grpc_proxy", "name") != "unresolved" || ref_state("target", "google_compute_target_http_proxy", "name") != "unresolved" || ref_state("target", "google_compute_target_https_proxy", "name") != "unresolved" || ref_state("target", "google_compute_target_ssl_proxy", "name") != "unresolved" || ref_state("target", "google_compute_target_tcp_proxy", "name") != "unresolved"'
+  target: '!followed && known("target") ? attr("target") : ""'
+  endpoint: 'scheme == "" || target in ["all-apis", "vpc-sc"]'
+  internal: '!endpoint && scheme == "INTERNAL_MANAGED"'
+  tcp: 'target.contains("/targetTcpProxies/") || ref_state("target", "google_compute_target_tcp_proxy", "name") != "unresolved"'
+  web: 'target.contains("/targetHttp") || ref_state("target", "google_compute_target_http_proxy", "name") != "unresolved" || ref_state("target", "google_compute_target_https_proxy", "name") != "unresolved"'
+  told: '!internal || tcp || web'
+  subnet: 'known("subnetwork") && attr("subnetwork").contains("/regions/")'
+  # An internal rule stands in the region of its subnet, whose prices it takes.
+  place: 'subnet ? attr("subnetwork").split("/regions/")[1].split("/")[0] : ref_attr("subnetwork", "google_compute_subnetwork", "region")'
+  counted: 'told && !endpoint && !(internal && web)'
+  kind: 'endpoint ? "endpoint" : internal && web ? "proxies" : internal ? "internal " + place : "global"'
 not_priced:
   - name: shared minimum
     elsewhere: true
-    when: 'true && rank_in_region() > 1 && rank_in_region() <= 5'
+    when: 'counted && rank_in_region() > 1 && rank_in_region() <= 5'
     priced_on: first_in_region()
-    reason: Google prices up to five forwarding rules of a project's global rules as one. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+    reason: Google prices up to five global forwarding rules of a project as one, and up to five of an internal proxy network load balancer in each region. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+  - name: proxy
+    when: '!told'
+    reason: The rule belongs to an internal load balancer, and the plan does not tell whether its target is an HTTP or a TCP proxy, which choose different prices.
   - name: data processing
-    reason: A load balancer bills the data it processes by the GiB, which depends on traffic the plan does not state.
+    when: '!endpoint'
+    reason: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
+  - name: load balancing scheme
+    note: true
+    when: 'known_later("load_balancing_scheme")'
+    reason: The plan does not know the rule's load balancing scheme, which decides its price. The estimate reads it as EXTERNAL_MANAGED.
 components:
   - name: first five rules
     service: Networking
@@ -36,17 +85,57 @@ components:
     category: Networking
     unit: Hours
     location: '"global"'
-    when: 'true && rank_in_region() == 1'
+    when: 'counted && !internal && rank_in_region() == 1'
     where_starts:
       description: '"Cloud Load Balancer Forwarding Rule Minimum Global"'
-    quantity: month_hours()
+    quantity: 'month_hours()'
   - name: additional rule
     service: Networking
     class: ondemand
     category: Networking
     unit: Hours
     location: '"global"'
-    when: 'true && rank_in_region() > 5'
+    when: 'counted && !internal && rank_in_region() > 5'
     where_starts:
       description: '"Cloud Load Balancer Forwarding Rule Additional Global"'
-    quantity: month_hours()
+    quantity: 'month_hours()'
+  - name: first five internal rules
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: 'place'
+    when: 'counted && internal && rank_in_region() == 1'
+    where_starts:
+      description: '"Cross Regional Internal Proxy Network Load Balancer Forwarding Rule Minimum for"'
+    quantity: 'month_hours()'
+  - name: additional internal rule
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: 'place'
+    when: 'counted && internal && rank_in_region() > 5'
+    where_starts:
+      description: '"Cross Regional Internal Proxy Network Load Balancer Forwarding Rule Additional for"'
+    quantity: 'month_hours()'
+  - name: proxy instances
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: 'place'
+    when: 'internal && web'
+    where_starts:
+      description: '"Cross Regional Internal Application Load Balancer Proxy Instance Charge for"'
+    quantity: 'month_hours() * math.greatest(usage("proxy_instances", 3, "Google runs three proxies for a rule at the least"), 3)'
+  - name: service endpoint
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    location: '"global"'
+    when: 'endpoint'
+    where_starts:
+      description: '"Networking Private Service Connect Consumer End Point"'
+    quantity: 'month_hours()'

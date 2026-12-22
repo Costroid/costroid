@@ -1,0 +1,28 @@
+version: 1
+resources:
+  google_compute_forwarding_rule.app:
+    proxy_instances: 5
+    inbound_gb: 1000
+    outbound_gb: 3000
+  google_compute_forwarding_rule.app_secure:
+    proxy_instances: 2
+    inbound_gb: 10
+    outbound_gb: 20
+  google_compute_forwarding_rule.public[0]:
+    inbound_gb: 200
+    outbound_gb: 900
+  google_compute_forwarding_rule.queue[6]:
+    inbound_gb: 40
+    outbound_gb: 50
+  google_compute_forwarding_rule.queue_public:
+    inbound_gb: 60
+    outbound_gb: 70
+  google_compute_forwarding_rule.database:
+    inbound_gb: 80
+    outbound_gb: 90
+  google_compute_forwarding_rule.game:
+    inbound_gb: 100
+    outbound_gb: 110
+  google_compute_forwarding_rule.partner:
+    inbound_gb: 1000000
+    outbound_gb: 6000000

@@ -58,6 +58,9 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `exported_gb` "},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
 	{"troubleshooting.md", "| `costroid: <address>, <parts>, are left out: <path> decides, and is not known until apply`"},
+	{"infrastructure.md", "| `google_compute_vpn_tunnel` "},
+	{"infrastructure.md", "| `inbound_gb`, `outbound_gb` "},
+	{"infrastructure.md", "| `proxy_instances` "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

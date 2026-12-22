@@ -49,6 +49,36 @@ func TestRankInRegionWithANameCountsAmongTheOnesThatStateTheSame(t *testing.T) {
 	}
 }
 
+// TestRankGroupIsWhatRankByAnswers reads rank_by for a resource: the text it
+// answers, nothing when the file states none or the plan does not tell what it
+// reads, and an expression that is no text does not load.
+func TestRankGroupIsWhatRankByAnswers(t *testing.T) {
+	with := func(rankBy string) (*Mapping, error) {
+		set, err := load(t, strings.Replace(testMapping(`where: {Kind: '"x"'}`, `quantity: "rank_in_region()"`), "components:\n", rankBy+"components:\n", 1))
+		if err != nil {
+			return nil, err
+		}
+		m, _ := set.Lookup("example/cloud", "example_disk")
+		return m, nil
+	}
+	for _, c := range []struct{ rankBy, after, unknown, want string }{
+		{"rank_by: 'attr(\"kind\") + \"s\"'\n", `{"kind": "disk"}`, `{}`, "disks"},
+		{"rank_by: 'attr(\"kind\") + \"s\"'\n", `{}`, `{"kind": true}`, ""},
+		{"", `{"kind": "disk"}`, `{}`, ""},
+	} {
+		m, err := with(c.rankBy)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := m.RankGroup(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, c.after, c.unknown)}); got != c.want {
+			t.Errorf("%q of %s: %q, want %q", c.rankBy, c.after, got, c.want)
+		}
+	}
+	if _, err := with("rank_by: \"1\"\n"); err == nil || !strings.Contains(err.Error(), "rank_by") {
+		t.Errorf("a number: %v", err)
+	}
+}
+
 // TestNumbersAnswersTheWholeNumbersOfAText reads a custom machine type's
 // vCPUs and MiB, and leaves out every word that is not all digits.
 func TestNumbersAnswersTheWholeNumbersOfAText(t *testing.T) {
