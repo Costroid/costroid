@@ -39,13 +39,18 @@ func goldens(t testing.TB) []string {
 }
 
 // eachGolden holds every golden to check, several at a time, as they read
-// one fixture and change nothing of it.
+// one fixture and change nothing of it. Under the race detector it holds one
+// golden in three: the check job holds them all, and the detector looks for
+// what two goldens share, not for a price.
 func eachGolden(t *testing.T, check func(t *testing.T, dir string)) {
 	t.Helper()
 	// The group ends when its last golden does, so that a test can count
 	// over all of them after it.
 	t.Run("goldens", func(t *testing.T) {
-		for _, dir := range goldens(t) {
+		for i, dir := range goldens(t) {
+			if i%raceSlowdown != 0 {
+				continue
+			}
 			t.Run(filepath.Base(dir), func(t *testing.T) {
 				t.Parallel()
 				check(t, dir)
