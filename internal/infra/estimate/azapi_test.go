@@ -25,20 +25,36 @@ import (
 	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
-// azapiSetting and azapiType are what these tests read of plan.AzapiTypes.
+// azapiSetting and azapiType are what these tests read of plan.AzapiTypes and
+// plan.CloudFormationTypes.
 type azapiSetting struct {
 	From   string                  `yaml:"from"`
 	Parent bool                    `yaml:"parent"`
 	Of     string                  `yaml:"of"`
 	On     string                  `yaml:"on"`
 	Number bool                    `yaml:"number"`
-	Where  map[string][]string     `yaml:"where"`
+	Where  map[string]any          `yaml:"where"`
 	Items  map[string]azapiSetting `yaml:"items"`
 	Prefix *azapiPart              `yaml:"prefix"`
 	Suffix *azapiPart              `yaml:"suffix"`
 	Means  map[string]string       `yaml:"means"`
 	Times  int64                   `yaml:"times"`
 	Per    int64                   `yaml:"per"`
+	Which  map[string]any          `yaml:"which"`
+	// Default is what stands for an attribute no property states, and New what
+	// does for one of a new resource.
+	Default any `yaml:"default"`
+	New     any `yaml:"new"`
+}
+
+// UnmarshalYAML reads a setting, or the text that is its From alone.
+func (s *azapiSetting) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		s.From = node.Value
+		return nil
+	}
+	type fields azapiSetting
+	return node.Decode((*fields)(s))
 }
 
 type azapiPart struct {
@@ -53,11 +69,13 @@ type azapiType struct {
 		// When is stated, not stated or a list of texts, by the property.
 		When map[string]any `yaml:"when"`
 	} `yaml:"kinds"`
+	Here     string                  `yaml:"here"`
 	Settings map[string]azapiSetting `yaml:"settings"`
 	Ignores  map[string]string       `yaml:"ignores"`
+	Also     map[string]azapiType    `yaml:"also"`
 }
 
-// makes answers the azurerm types that make the same thing.
+// makes answers the types of Terraform that make the same thing.
 func (of azapiType) makes() []string {
 	if of.As != "" {
 		return []string{of.As}
@@ -109,21 +127,14 @@ var (
 	ownPath = regexp.MustCompile(`\b(?:attr|known|known_later|configured|values|quantities|thousandths)\("([^"]+)"`)
 	// otherPaths are the texts a mapping writes after another type, among
 	// them the attributes it reads of a resource of that type.
-	otherPaths = regexp.MustCompile(`"(azurerm_[a-z0-9_]+)"((?:, "[^"]*")+)`)
+	otherPaths = regexp.MustCompile(`"((?:azurerm|aws)_[a-z0-9_]+)"((?:, "[^"]*")+)`)
 )
 
-// TestEveryAttributeAPriceReadsHasItsPlaceInTheBody holds every attribute of
-// azurerm that a mapping reads, of its own resource or of one it refers to,
-// to a property of the body of each Azure type that makes the same thing, or
-// to the reason there is none. A mapping that starts to read another
-// attribute fails here until its property is found.
-func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
-	set, err := shipped()
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Every resource has these, and they are not the body's.
-	own := []string{"id", "location", "name", "tags"}
+// attributesRead answers, by the type of Terraform, the attributes that the
+// mappings of a provider read, of their own resource or of one it refers to.
+// own are those every resource has, which are not the body's.
+func attributesRead(t *testing.T, provider string, own ...string) map[string]map[string]bool {
+	t.Helper()
 	reads := map[string]map[string]bool{}
 	read := func(kind, path string) {
 		if reads[kind] == nil {
@@ -134,9 +145,9 @@ func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
 		}
 	}
 	kinds := kindsOfAttributes(t)
-	files, err := fs.Glob(mappings.Files, "azure/azurerm_*.yaml")
+	files, err := fs.Glob(mappings.Files, provider)
 	if err != nil || len(files) == 0 {
-		t.Fatalf("no mapping of azurerm: %v", err)
+		t.Fatalf("no mapping is in %s: %v", provider, err)
 	}
 	for _, file := range files {
 		text, err := fs.ReadFile(mappings.Files, file)
@@ -155,6 +166,20 @@ func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
 			}
 		}
 	}
+	return reads
+}
+
+// TestEveryAttributeAPriceReadsHasItsPlaceInTheBody holds every attribute of
+// azurerm that a mapping reads, of its own resource or of one it refers to,
+// to a property of the body of each Azure type that makes the same thing, or
+// to the reason there is none. A mapping that starts to read another
+// attribute fails here until its property is found.
+func TestEveryAttributeAPriceReadsHasItsPlaceInTheBody(t *testing.T) {
+	set, err := shipped()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := attributesRead(t, "azure/azurerm_*.yaml", "id", "location", "name", "tags")
 	makes := map[string]string{}
 	for name, of := range azapiTypes(t) {
 		unread := maps.Clone(of.Ignores)
@@ -411,7 +436,7 @@ func (of azapiType) write(name, as string, change, given map[string]any) {
 		of.choose(as, body)
 		if of.As == "azurerm_log_analytics_solution" {
 			if solution, ok := values["solution_name"].(string); ok {
-				place(body, "plan.product", "OMSGallery/"+solution)
+				put(body, "plan.product", "OMSGallery/"+solution)
 			}
 		}
 		change[side] = out
@@ -432,7 +457,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 		switch {
 		case setting.Parent:
 		case setting.Items != nil && unknown[top] == true:
-			place(bodyLater, setting.From, configured)
+			put(bodyLater, setting.From, configured)
 		case setting.Items != nil:
 			writeBlock(as, setting, list(values[top]), list(unknown[top]), given[top], body, bodyLater)
 		case nested:
@@ -449,26 +474,26 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			for i, block := range blocks {
 				item, itemLater := map[string]any{}, map[string]any{}
 				if block[inner] != nil && block[inner] != "" {
-					place(item, property, block[inner])
+					put(item, property, block[inner])
 				}
 				// Azure answers one no configuration gives it.
 				if i < len(laters) && laters[i][inner] == true && len(refsIn(object(itemAt(given[top], i))[inner])) > 0 {
-					place(itemLater, property, true)
+					put(itemLater, property, true)
 				}
 				items[i], itemsLater[i] = item, itemLater
 			}
-			place(body, at, items)
-			place(bodyLater, at, itemsLater)
+			put(body, at, items)
+			put(bodyLater, at, itemsLater)
 		case unknown[top] == true:
 			if configured {
-				place(bodyLater, setting.From, true)
+				put(bodyLater, setting.From, true)
 			}
 		case setting.On != "":
 			if values[top] == true || values[top] == false && configured {
 				setting.state(body, values[top])
 			}
 		case top == "os_type" && values[top] == "WindowsContainer":
-			place(body, "properties.hyperV", true)
+			put(body, "properties.hyperV", true)
 		case values[top] != nil && values[top] != "":
 			value := values[top]
 			if setting.From == "sku.name" && as == "azurerm_storage_account" {
@@ -480,7 +505,7 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 				replication, _ := values["account_replication_type"].(string)
 				if tier == "" || replication == "" {
 					// Half a name is one that waits for the apply.
-					place(bodyLater, setting.From, true)
+					put(bodyLater, setting.From, true)
 					continue
 				}
 				value = tier + version + "_" + replication
@@ -516,8 +541,8 @@ func writeBlock(as string, setting azapiSetting, blocks, laters []map[string]any
 			}
 		}
 		writeSettings(as, setting.Items, block, unknown, gives, item, itemLater)
-		for property, words := range setting.Where {
-			place(item, property, words[0])
+		for property, says := range setting.Where {
+			put(item, property, says.([]any)[0])
 		}
 		items[i], itemsLater[i] = item, itemLater
 	}
@@ -527,13 +552,13 @@ func writeBlock(as string, setting azapiSetting, blocks, laters []map[string]any
 		// Two blocks may be one list of the body.
 		before, _ := stated(body, setting.From).([]any)
 		beforeLater, _ := stated(bodyLater, setting.From).([]any)
-		place(body, setting.From, append(before, items...))
-		place(bodyLater, setting.From, append(beforeLater, itemsLater...))
+		put(body, setting.From, append(before, items...))
+		put(bodyLater, setting.From, append(beforeLater, itemsLater...))
 	case len(blocks) > 0 && path[len(path)-1] == "useAadAuth":
-		place(body, setting.From, true)
+		put(body, setting.From, true)
 	case len(blocks) > 0:
-		place(body, setting.From, items[0])
-		place(bodyLater, setting.From, itemsLater[0])
+		put(body, setting.From, items[0])
+		put(bodyLater, setting.From, itemsLater[0])
 	}
 }
 
@@ -563,7 +588,7 @@ func (of azapiType) choose(as string, body map[string]any) {
 		}
 	}
 	for path, value := range least {
-		place(body, path, value)
+		put(body, path, value)
 	}
 }
 
@@ -595,7 +620,7 @@ func (s azapiSetting) state(body map[string]any, value any) {
 		var tier string
 		tier, text, _ = strings.Cut(text, "_")
 		value = text
-		place(body, s.Prefix.From, stands(s.Prefix.Means, tier))
+		put(body, s.Prefix.From, stands(s.Prefix.Means, tier))
 	}
 	if s.Means != nil && text != "" {
 		text = stands(s.Means, text)
@@ -607,12 +632,12 @@ func (s azapiSetting) state(body map[string]any, value any) {
 	if parts := sized.FindStringSubmatch(text); s.Suffix != nil && parts != nil {
 		value = parts[1]
 		capacity, _ := strconv.Atoi(parts[2])
-		place(body, s.Suffix.From, capacity)
+		put(body, s.Suffix.From, capacity)
 	}
 	if s.Number {
 		value = fmt.Sprint(value)
 	}
-	place(body, s.From, value)
+	put(body, s.From, value)
 }
 
 // stands is the first text that means another, or that one.
@@ -678,20 +703,6 @@ func refsIn(expression any) []any {
 		return out
 	}
 	return nil
-}
-
-// place sets the property at path of a body.
-func place(body map[string]any, path string, value any) {
-	names := strings.Split(path, ".")
-	for _, name := range names[:len(names)-1] {
-		inner, ok := body[name].(map[string]any)
-		if !ok {
-			inner = map[string]any{}
-			body[name] = inner
-		}
-		body = inner
-	}
-	body[names[len(names)-1]] = value
 }
 
 func object(value any) map[string]any {

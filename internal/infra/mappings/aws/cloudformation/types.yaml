@@ -1,0 +1,2858 @@
+# The CloudFormation types, each with the type of the aws provider that makes
+# the same thing. One mapping prices both: a type's settings say which property
+# states each attribute that the price reads, in the form azure/azapi/types.yaml
+# has too. SAM and the CDK write templates of these types.
+#
+# A type under also is a part of the resource that the aws provider makes as a
+# resource of its own, as a rule for a bucket's inventory. later says AWS gives
+# the resource a value of its own when the template states none, so the price
+# waits for it or takes the mapping's default, and new is what it gives a
+# resource that is new. The parts under unread cost money and have no attribute
+# of the aws provider, so the estimate names them.
+schema: costroid.cloudformation/v1
+sources:
+  - url: https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip
+    retrieved: 2026-12-22
+    for: the properties of every type, and what AWS takes when one is not stated
+    quote: "For new services, if a desired count is not specified, a default value of ``1`` is used."
+    sha256: b3b0b78cc5d27c22ebdc30727e8372e72ddeacca245af3a2ac5be73fedf8f715
+  - url: https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ResourceChange.html
+    retrieved: 2026-12-22
+    for: a change set states the properties of a resource before the change and after it
+    quote: "An encoded JSON string that contains the context of the resource after the change is executed."
+types:
+  AWS::ACMPCA::Certificate:
+    as: aws_acmpca_certificate
+  AWS::ACMPCA::CertificateAuthority:
+    as: aws_acmpca_certificate_authority
+    settings:
+      revocation_configuration:
+        from: RevocationConfiguration
+        items:
+          crl_configuration: {from: CrlConfiguration, items: {enabled: Enabled}}
+          ocsp_configuration: {from: OcspConfiguration, items: {enabled: Enabled}}
+      usage_mode: {from: UsageMode, later: true}
+  AWS::ACMPCA::CertificateAuthorityActivation:
+    as: aws_acmpca_certificate_authority_certificate
+  AWS::ACMPCA::Permission:
+    as: aws_acmpca_permission
+  AWS::APS::ResourcePolicy:
+    as: aws_prometheus_resource_policy
+  AWS::APS::RuleGroupsNamespace:
+    as: aws_prometheus_rule_group_namespace
+  AWS::APS::Scraper:
+    as: aws_prometheus_scraper
+    settings:
+      destination:
+        from: Destination
+        items:
+          cloudwatch: {from: CloudWatchConfiguration, items: {}}
+  AWS::APS::Workspace:
+    as: aws_prometheus_workspace
+  AWS::AccessAnalyzer::Analyzer:
+    as: aws_accessanalyzer_analyzer
+    settings:
+      type: Type
+  AWS::AccessAnalyzer::ArchiveRule:
+    as: aws_accessanalyzer_archive_rule
+  AWS::AmazonMQ::Broker:
+    as: aws_mq_broker
+    settings:
+      data_replication_mode: {from: DataReplicationMode, later: true}
+      deployment_mode: DeploymentMode
+      engine_type: EngineType
+      host_instance_type: HostInstanceType
+      storage_type: {from: StorageType, later: true}
+  AWS::AmazonMQ::Configuration:
+    as: aws_mq_configuration
+  AWS::AmazonMQ::ConfigurationAssociation:
+    as: aws_mq_configuration
+  AWS::Amplify::App:
+    as: aws_amplify_app
+    settings:
+      job_config: {from: JobConfig, items: {build_compute_type: {from: BuildComputeType, later: true}}}
+      platform: Platform
+  AWS::Amplify::Branch:
+    as: aws_amplify_branch
+  AWS::Amplify::Domain:
+    as: aws_amplify_domain_association
+  AWS::Amplify::Webhook:
+    as: aws_amplify_webhook
+  AWS::ApiGateway::Account:
+    as: aws_api_gateway_account
+  AWS::ApiGateway::ApiKey:
+    as: aws_api_gateway_api_key
+  AWS::ApiGateway::Authorizer:
+    as: aws_api_gateway_authorizer
+  AWS::ApiGateway::BasePathMapping:
+    as: aws_api_gateway_base_path_mapping
+  AWS::ApiGateway::ClientCertificate:
+    as: aws_api_gateway_client_certificate
+  AWS::ApiGateway::Deployment:
+    as: aws_api_gateway_deployment
+  AWS::ApiGateway::DocumentationPart:
+    as: aws_api_gateway_documentation_part
+  AWS::ApiGateway::DocumentationVersion:
+    as: aws_api_gateway_documentation_version
+  AWS::ApiGateway::DomainName:
+    as: aws_api_gateway_domain_name
+  AWS::ApiGateway::DomainNameAccessAssociation:
+    as: aws_api_gateway_domain_name_access_association
+  AWS::ApiGateway::GatewayResponse:
+    as: aws_api_gateway_gateway_response
+  AWS::ApiGateway::Method:
+    as: aws_api_gateway_method
+  AWS::ApiGateway::Model:
+    as: aws_api_gateway_model
+  AWS::ApiGateway::RequestValidator:
+    as: aws_api_gateway_request_validator
+  AWS::ApiGateway::Resource:
+    as: aws_api_gateway_resource
+  AWS::ApiGateway::RestApi:
+    as: aws_api_gateway_rest_api
+    settings:
+      endpoint_configuration: {from: EndpointConfiguration, items: {types: Types}}
+  AWS::ApiGateway::Stage:
+    as: aws_api_gateway_stage
+    settings:
+      cache_cluster_enabled: CacheClusterEnabled
+      cache_cluster_size: CacheClusterSize
+      xray_tracing_enabled: TracingEnabled
+  AWS::ApiGateway::UsagePlan:
+    as: aws_api_gateway_usage_plan
+  AWS::ApiGateway::UsagePlanKey:
+    as: aws_api_gateway_usage_plan_key
+  AWS::ApiGateway::VpcLink:
+    as: aws_api_gateway_vpc_link
+  AWS::ApiGatewayV2::Api:
+    as: aws_apigatewayv2_api
+    settings:
+      protocol_type: ProtocolType
+  AWS::ApiGatewayV2::ApiMapping:
+    as: aws_apigatewayv2_api_mapping
+  AWS::ApiGatewayV2::Authorizer:
+    as: aws_apigatewayv2_authorizer
+  AWS::ApiGatewayV2::Deployment:
+    as: aws_apigatewayv2_deployment
+  AWS::ApiGatewayV2::DomainName:
+    as: aws_apigatewayv2_domain_name
+  AWS::ApiGatewayV2::Integration:
+    as: aws_apigatewayv2_integration
+  AWS::ApiGatewayV2::IntegrationResponse:
+    as: aws_apigatewayv2_integration_response
+  AWS::ApiGatewayV2::Model:
+    as: aws_apigatewayv2_model
+  AWS::ApiGatewayV2::Route:
+    as: aws_apigatewayv2_route
+  AWS::ApiGatewayV2::RouteResponse:
+    as: aws_apigatewayv2_route_response
+  AWS::ApiGatewayV2::RoutingRule:
+    as: aws_apigatewayv2_routing_rule
+  AWS::ApiGatewayV2::Stage:
+    as: aws_apigatewayv2_stage
+    settings:
+      default_route_settings: {from: DefaultRouteSettings, items: {detailed_metrics_enabled: DetailedMetricsEnabled}}
+      route_settings: {from: RouteSettings, by_key: true, items: {detailed_metrics_enabled: DetailedMetricsEnabled}}
+  AWS::ApiGatewayV2::VpcLink:
+    as: aws_apigatewayv2_vpc_link
+  AWS::AppConfig::Application:
+    as: aws_appconfig_application
+  AWS::AppConfig::ConfigurationProfile:
+    as: aws_appconfig_configuration_profile
+  AWS::AppConfig::Deployment:
+    as: aws_appconfig_deployment
+  AWS::AppConfig::DeploymentStrategy:
+    as: aws_appconfig_deployment_strategy
+  AWS::AppConfig::Environment:
+    as: aws_appconfig_environment
+  AWS::AppConfig::Extension:
+    as: aws_appconfig_extension
+  AWS::AppConfig::ExtensionAssociation:
+    as: aws_appconfig_extension_association
+  AWS::AppConfig::HostedConfigurationVersion:
+    as: aws_appconfig_hosted_configuration_version
+  AWS::AppMesh::GatewayRoute:
+    as: aws_appmesh_gateway_route
+  AWS::AppMesh::Mesh:
+    as: aws_appmesh_mesh
+  AWS::AppMesh::Route:
+    as: aws_appmesh_route
+  AWS::AppMesh::VirtualGateway:
+    as: aws_appmesh_virtual_gateway
+  AWS::AppMesh::VirtualNode:
+    as: aws_appmesh_virtual_node
+  AWS::AppMesh::VirtualRouter:
+    as: aws_appmesh_virtual_router
+  AWS::AppMesh::VirtualService:
+    as: aws_appmesh_virtual_service
+  AWS::AppRunner::AutoScalingConfiguration:
+    as: aws_apprunner_auto_scaling_configuration_version
+    settings:
+      min_size: MinSize
+  AWS::AppRunner::ObservabilityConfiguration:
+    as: aws_apprunner_observability_configuration
+  AWS::AppRunner::Service:
+    as: aws_apprunner_service
+    settings:
+      auto_scaling_configuration_arn: {from: AutoScalingConfigurationArn, to: [aws_apprunner_auto_scaling_configuration_version], later: true}
+      instance_configuration: {from: InstanceConfiguration, items: {cpu: Cpu, memory: Memory}}
+      source_configuration:
+        from: SourceConfiguration
+        items:
+          auto_deployments_enabled: AutoDeploymentsEnabled
+          code_repository: {from: CodeRepository, items: {}}
+  AWS::AppRunner::VpcConnector:
+    as: aws_apprunner_vpc_connector
+  AWS::AppRunner::VpcIngressConnection:
+    as: aws_apprunner_vpc_ingress_connection
+  AWS::AppSync::Api:
+    as: aws_appsync_api
+    settings:
+      event_config: {from: EventConfig, items: {}}
+  AWS::AppSync::ApiCache:
+    as: aws_appsync_api_cache
+    settings:
+      type: Type
+  AWS::AppSync::ApiKey:
+    as: aws_appsync_api_key
+  AWS::AppSync::ChannelNamespace:
+    as: aws_appsync_channel_namespace
+  AWS::AppSync::DataSource:
+    as: aws_appsync_datasource
+  AWS::AppSync::DomainName:
+    as: aws_appsync_domain_name
+  AWS::AppSync::DomainNameApiAssociation:
+    as: aws_appsync_domain_name_api_association
+  AWS::AppSync::FunctionConfiguration:
+    as: aws_appsync_function
+  AWS::AppSync::GraphQLApi:
+    as: aws_appsync_graphql_api
+    settings:
+      api_type: ApiType
+      enhanced_metrics_config: {from: EnhancedMetricsConfig, items: {}}
+      log_config: {from: LogConfig, items: {}}
+  AWS::AppSync::Resolver:
+    as: aws_appsync_resolver
+  AWS::AppSync::SourceApiAssociation:
+    as: aws_appsync_source_api_association
+  AWS::AppSync::Type:
+    as: aws_appsync_type
+  AWS::ApplicationAutoScaling::ScalableTarget:
+    as: aws_appautoscaling_target
+  AWS::ApplicationAutoScaling::ScalingPolicy:
+    as: aws_appautoscaling_policy
+    settings:
+      service_namespace: ServiceNamespace
+      target_tracking_scaling_policy_configuration:
+        from: TargetTrackingScalingPolicyConfiguration
+        items:
+          customized_metric_specification:
+            from: CustomizedMetricSpecification
+            items:
+              metric_name: MetricName
+              metrics:
+                from: Metrics
+                items:
+                  metric_stat:
+                    from: MetricStat
+                    items:
+                      metric: {from: Metric, items: {metric_name: MetricName}}
+          disable_scale_in: DisableScaleIn
+          predefined_metric_specification: {from: PredefinedMetricSpecification, items: {predefined_metric_type: PredefinedMetricType}}
+  AWS::Athena::CapacityReservation:
+    as: aws_athena_capacity_reservation
+    settings:
+      target_dpus: TargetDpus
+  AWS::Athena::NamedQuery:
+    as: aws_athena_named_query
+  AWS::Athena::PreparedStatement:
+    as: aws_athena_prepared_statement
+  AWS::Athena::WorkGroup:
+    as: aws_athena_workgroup
+    settings:
+      configuration:
+        from: WorkGroupConfiguration
+        items:
+          engine_version: {from: EngineVersion, items: {selected_engine_version: SelectedEngineVersion}}
+  AWS::AuditManager::Assessment:
+    as: aws_auditmanager_assessment
+  AWS::AuditManager::AssessmentFramework:
+    as: aws_auditmanager_framework
+  AWS::AutoScaling::AutoScalingGroup:
+    as: aws_autoscaling_group
+    settings:
+      desired_capacity: {from: DesiredCapacity, later: true}
+      desired_capacity_type: DesiredCapacityType
+      launch_configuration: {from: LaunchConfigurationName, to: [aws_launch_configuration]}
+      launch_template:
+        from: LaunchTemplate
+        items:
+          id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
+          name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+      min_size: MinSize
+      mixed_instances_policy:
+        from: MixedInstancesPolicy
+        items:
+          instances_distribution:
+            from: InstancesDistribution
+            items:
+              on_demand_allocation_strategy: {from: OnDemandAllocationStrategy, later: true}
+              on_demand_base_capacity: {from: OnDemandBaseCapacity, later: true}
+              on_demand_percentage_above_base_capacity: {from: OnDemandPercentageAboveBaseCapacity, later: true}
+              spot_max_price: SpotMaxPrice
+          launch_template:
+            from: LaunchTemplate
+            items:
+              launch_template_specification:
+                from: LaunchTemplateSpecification
+                items:
+                  launch_template_id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
+                  launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+              override:
+                from: Overrides
+                items:
+                  instance_requirements: {from: InstanceRequirements, items: {}}
+                  instance_type: InstanceType
+                  launch_template_specification:
+                    from: LaunchTemplateSpecification
+                    items:
+                      launch_template_id: {from: LaunchTemplateId, later: true}
+                      launch_template_name: {from: LaunchTemplateName, later: true}
+                  weighted_capacity: WeightedCapacity
+      vpc_zone_identifier: {from: VPCZoneIdentifier, to: [aws_subnet], later: true}
+    ignores:
+      warm_pool: "CloudFormation makes a warm pool as AWS::AutoScaling::WarmPool."
+  AWS::AutoScaling::LaunchConfiguration:
+    as: aws_launch_configuration
+    settings:
+      associate_public_ip_address: {from: AssociatePublicIpAddress, later: true}
+      ebs_block_device:
+        from: BlockDeviceMappings
+        where: {Ebs: stated, DeviceName: {not: ["/dev/xvda", "/dev/sda1"]}}
+        items:
+          iops: {from: Ebs.Iops, later: true}
+          no_device: NoDevice
+          throughput: {from: Ebs.Throughput, later: true}
+          volume_size: {from: Ebs.VolumeSize, later: true}
+          volume_type: {from: Ebs.VolumeType, later: true}
+      enable_monitoring: {from: InstanceMonitoring, default: true}
+      instance_type: InstanceType
+      name: {from: LaunchConfigurationName, later: true}
+      placement_tenancy: PlacementTenancy
+      root_block_device:
+        from: BlockDeviceMappings
+        where: {Ebs: stated, DeviceName: ["/dev/xvda", "/dev/sda1"]}
+        items:
+          iops: {from: Ebs.Iops, later: true}
+          throughput: {from: Ebs.Throughput, later: true}
+          volume_size: {from: Ebs.VolumeSize, later: true}
+          volume_type: {from: Ebs.VolumeType, later: true}
+      spot_price: SpotPrice
+  AWS::AutoScaling::LifecycleHook:
+    as: aws_autoscaling_lifecycle_hook
+  AWS::AutoScaling::ScalingPolicy:
+    as: aws_autoscaling_policy
+    settings:
+      enabled: {default: true}
+      target_tracking_configuration:
+        from: TargetTrackingConfiguration
+        items:
+          customized_metric_specification:
+            from: CustomizedMetricSpecification
+            items:
+              metric_name: MetricName
+              metrics:
+                from: Metrics
+                items:
+                  metric_stat:
+                    from: MetricStat
+                    items:
+                      metric: {from: Metric, items: {metric_name: MetricName}}
+                      period: Period
+              period: Period
+          disable_scale_in: DisableScaleIn
+          predefined_metric_specification: {from: PredefinedMetricSpecification, items: {predefined_metric_type: PredefinedMetricType}}
+  AWS::AutoScaling::ScheduledAction:
+    as: aws_autoscaling_schedule
+  AWS::Backup::BackupPlan:
+    as: aws_backup_plan
+    settings:
+      rule:
+        from: BackupPlan.BackupPlanRule
+        items:
+          copy_action: {from: CopyActions, items: {destination_vault_arn: DestinationBackupVaultArn}}
+  AWS::Backup::BackupSelection:
+    as: aws_backup_selection
+  AWS::Backup::BackupVault:
+    as: aws_backup_vault
+  AWS::Backup::Framework:
+    as: aws_backup_framework
+  AWS::Backup::LogicallyAirGappedBackupVault:
+    as: aws_backup_logically_air_gapped_vault
+  AWS::Backup::RestoreTestingPlan:
+    as: aws_backup_restore_testing_plan
+  AWS::Backup::RestoreTestingSelection:
+    as: aws_backup_restore_testing_selection
+  AWS::Batch::ComputeEnvironment:
+    as: aws_batch_compute_environment
+    settings:
+      compute_resources:
+        from: ComputeResources
+        items:
+          instance_type: InstanceTypes
+          min_vcpus: MinvCpus
+          type: Type
+      type: Type
+  AWS::Batch::JobDefinition:
+    as: aws_batch_job_definition
+  AWS::Batch::JobQueue:
+    as: aws_batch_job_queue
+  AWS::Batch::SchedulingPolicy:
+    as: aws_batch_scheduling_policy
+  AWS::Budgets::Budget:
+    as: aws_budgets_budget
+  AWS::CUR::ReportDefinition:
+    as: aws_cur_report_definition
+  AWS::CertificateManager::Certificate:
+    as: aws_acm_certificate
+    settings:
+      certificate_authority_arn: CertificateAuthorityArn
+      options[0].export: CertificateExport
+  AWS::CloudFormation::StackSet:
+    as: aws_cloudformation_stack_set
+  AWS::CloudFront::CachePolicy:
+    as: aws_cloudfront_cache_policy
+  AWS::CloudFront::CloudFrontOriginAccessIdentity:
+    as: aws_cloudfront_origin_access_identity
+  AWS::CloudFront::ContinuousDeploymentPolicy:
+    as: aws_cloudfront_continuous_deployment_policy
+  AWS::CloudFront::Distribution:
+    as: aws_cloudfront_distribution
+    settings:
+      default_cache_behavior:
+        from: DistributionConfig.DefaultCacheBehavior
+        items:
+          function_association: {from: FunctionAssociations, items: {event_type: EventType}}
+          grpc_config: {from: GrpcConfig, items: {enabled: {from: Enabled, later: true}}}
+          lambda_function_association: {from: LambdaFunctionAssociations, items: {event_type: EventType}}
+      ordered_cache_behavior:
+        from: DistributionConfig.CacheBehaviors
+        items:
+          function_association: {from: FunctionAssociations, items: {event_type: EventType}}
+          grpc_config: {from: GrpcConfig, items: {enabled: {from: Enabled, later: true}}}
+          lambda_function_association: {from: LambdaFunctionAssociations, items: {event_type: EventType}}
+      origin:
+        from: DistributionConfig.Origins
+        items:
+          origin_shield: {from: OriginShield, items: {enabled: Enabled}}
+      viewer_certificate[0].cloudfront_default_certificate: DistributionConfig.ViewerCertificate.CloudFrontDefaultCertificate
+      viewer_certificate[0].ssl_support_method: {from: DistributionConfig.ViewerCertificate.SslSupportMethod, default: sni-only}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      domain_name: "The template names no such value: AWS tells it after the deployment."
+  AWS::CloudFront::Function:
+    as: aws_cloudfront_function
+    settings:
+      key_value_store_associations: {from: FunctionConfig.KeyValueStoreAssociations, items: {}}
+  AWS::CloudFront::KeyGroup:
+    as: aws_cloudfront_key_group
+  AWS::CloudFront::MonitoringSubscription:
+    as: aws_cloudfront_monitoring_subscription
+    settings:
+      monitoring_subscription:
+        from: MonitoringSubscription
+        items:
+          realtime_metrics_subscription_config:
+            from: RealtimeMetricsSubscriptionConfig
+            items:
+              realtime_metrics_subscription_status: RealtimeMetricsSubscriptionStatus
+  AWS::CloudFront::OriginAccessControl:
+    as: aws_cloudfront_origin_access_control
+  AWS::CloudFront::OriginRequestPolicy:
+    as: aws_cloudfront_origin_request_policy
+  AWS::CloudFront::PublicKey:
+    as: aws_cloudfront_public_key
+  AWS::CloudFront::ResponseHeadersPolicy:
+    as: aws_cloudfront_response_headers_policy
+  AWS::CloudFront::VpcOrigin:
+    as: aws_cloudfront_vpc_origin
+  AWS::CloudTrail::Trail:
+    as: aws_cloudtrail
+    settings:
+      advanced_event_selector:
+        from: AdvancedEventSelectors
+        items:
+          field_selector: {from: FieldSelectors, items: {equals: Equals, field: Field}}
+      event_selector:
+        from: EventSelectors
+        items:
+          data_resource: {from: DataResources, items: {}}
+      insight_selector: {from: InsightSelectors, items: {}}
+  AWS::CloudWatch::Alarm:
+    as: aws_cloudwatch_metric_alarm
+    settings:
+      evaluation_criteria: {from: EvaluationCriteria, items: {}}
+      metric_query:
+        from: Metrics
+        items:
+          expression: Expression
+          metric: {from: MetricStat, items: {metric_name: Metric.MetricName, period: Period}}
+          period: Period
+      period: Period
+      threshold_metric_id: ThresholdMetricId
+  AWS::CloudWatch::CompositeAlarm:
+    as: aws_cloudwatch_composite_alarm
+  AWS::CloudWatch::Dashboard:
+    as: aws_cloudwatch_dashboard
+  AWS::CloudWatch::MetricStream:
+    as: aws_cloudwatch_metric_stream
+    settings:
+      statistics_configuration: {from: StatisticsConfigurations, items: {}}
+  AWS::CodeArtifact::Domain:
+    as: aws_codeartifact_domain
+  AWS::CodeArtifact::Repository:
+    as: aws_codeartifact_repository
+  AWS::CodeBuild::Fleet:
+    as: aws_codebuild_fleet
+    settings:
+      base_capacity: BaseCapacity
+      compute_configuration:
+        from: ComputeConfiguration
+        items:
+          disk: {from: disk, later: true}
+          instance_type: {from: instanceType, later: true}
+          machine_type: {from: machineType, later: true}
+          memory: {from: memory, later: true}
+          vcpu: {from: vCpu, later: true}
+      compute_type: ComputeType
+      environment_type: EnvironmentType
+      overflow_behavior: {from: OverflowBehavior, later: true}
+      scaling_configuration: {from: ScalingConfiguration, items: {}}
+  AWS::CodeBuild::Project:
+    as: aws_codebuild_project
+    settings:
+      environment:
+        from: Environment
+        items:
+          compute_type: ComputeType
+          docker_server: {from: DockerServer, items: {}}
+          fleet: {from: Fleet, items: {}}
+          type: Type
+  AWS::CodeBuild::ReportGroup:
+    as: aws_codebuild_report_group
+  AWS::CodeBuild::SourceCredential:
+    as: aws_codebuild_source_credential
+  AWS::CodeCommit::Repository:
+    as: aws_codecommit_repository
+  AWS::CodeDeploy::Application:
+    as: aws_codedeploy_app
+  AWS::CodeDeploy::DeploymentConfig:
+    as: aws_codedeploy_deployment_config
+  AWS::CodeDeploy::DeploymentGroup:
+    as: aws_codedeploy_deployment_group
+    settings:
+      on_premises_instance_tag_filter: {from: OnPremisesInstanceTagFilters, items: {}}
+  AWS::CodePipeline::CustomActionType:
+    as: aws_codepipeline_custom_action_type
+  AWS::CodePipeline::Pipeline:
+    as: aws_codepipeline
+    settings:
+      pipeline_type: PipelineType
+  AWS::CodePipeline::Webhook:
+    as: aws_codepipeline_webhook
+  AWS::Cognito::IdentityPool:
+    as: aws_cognito_identity_pool
+  AWS::Cognito::IdentityPoolPrincipalTag:
+    as: aws_cognito_identity_pool_provider_principal_tag
+  AWS::Cognito::IdentityPoolRoleAttachment:
+    as: aws_cognito_identity_pool_roles_attachment
+  AWS::Cognito::ManagedLoginBranding:
+    as: aws_cognito_managed_login_branding
+  AWS::Cognito::UserPool:
+    as: aws_cognito_user_pool
+    settings:
+      user_pool_add_ons: {from: UserPoolAddOns, items: {advanced_security_mode: AdvancedSecurityMode}}
+      user_pool_tier: {from: UserPoolTier, later: true}
+  AWS::Cognito::UserPoolClient:
+    as: aws_cognito_user_pool_client
+  AWS::Cognito::UserPoolDomain:
+    as: aws_cognito_user_pool_domain
+  AWS::Cognito::UserPoolGroup:
+    as: aws_cognito_user_group
+  AWS::Cognito::UserPoolIdentityProvider:
+    as: aws_cognito_identity_provider
+  AWS::Cognito::UserPoolResourceServer:
+    as: aws_cognito_resource_server
+  AWS::Cognito::UserPoolUICustomizationAttachment:
+    as: aws_cognito_user_pool_ui_customization
+  AWS::Cognito::UserPoolUser:
+    as: aws_cognito_user
+  AWS::Cognito::UserPoolUserToGroupAttachment:
+    as: aws_cognito_user_in_group
+  AWS::Config::AggregationAuthorization:
+    as: aws_config_aggregate_authorization
+  AWS::Config::ConfigRule:
+    as: aws_config_config_rule
+    settings:
+      evaluation_mode: {from: EvaluationModes, items: {mode: {from: Mode, later: true}}}
+      source: {from: Source, items: {owner: Owner}}
+  AWS::Config::ConfigurationAggregator:
+    as: aws_config_configuration_aggregator
+  AWS::Config::ConfigurationRecorder:
+    as: aws_config_configuration_recorder
+    settings:
+      recording_mode:
+        from: RecordingMode
+        items:
+          recording_frequency: RecordingFrequency
+          recording_mode_override: {from: RecordingModeOverrides, items: {recording_frequency: RecordingFrequency}}
+  AWS::Config::ConformancePack:
+    as: aws_config_conformance_pack
+  AWS::Config::DeliveryChannel:
+    as: aws_config_delivery_channel
+  AWS::Config::OrganizationConfigRule:
+    kinds:
+      - {as: aws_config_organization_managed_rule, when: {OrganizationManagedRuleMetadata: stated}}
+      - {as: aws_config_organization_custom_policy_rule, when: {OrganizationCustomPolicyRuleMetadata: stated}}
+      - {as: aws_config_organization_custom_rule, when: {OrganizationCustomRuleMetadata: stated}}
+    else: the properties do not tell which kind of rule it is
+  AWS::Config::OrganizationConformancePack:
+    as: aws_config_organization_conformance_pack
+  AWS::DAX::Cluster:
+    as: aws_dax_cluster
+    settings:
+      node_type: NodeType
+      replication_factor: ReplicationFactor
+  AWS::DAX::ParameterGroup:
+    as: aws_dax_parameter_group
+  AWS::DAX::SubnetGroup:
+    as: aws_dax_subnet_group
+  AWS::DMS::Certificate:
+    as: aws_dms_certificate
+  AWS::DMS::Endpoint:
+    as: aws_dms_endpoint
+  AWS::DMS::EventSubscription:
+    as: aws_dms_event_subscription
+  AWS::DMS::ReplicationInstance:
+    as: aws_dms_replication_instance
+    settings:
+      allocated_storage: {from: AllocatedStorage, later: true}
+      multi_az: {from: MultiAZ, later: true}
+      replication_instance_class: ReplicationInstanceClass
+  AWS::DMS::ReplicationSubnetGroup:
+    as: aws_dms_replication_subnet_group
+  AWS::DMS::ReplicationTask:
+    as: aws_dms_replication_task
+  AWS::Detective::Graph:
+    as: aws_detective_graph
+  AWS::Detective::MemberInvitation:
+    as: aws_detective_member
+  AWS::Detective::OrganizationAdmin:
+    as: aws_detective_organization_admin_account
+  AWS::DirectConnect::Connection:
+    as: aws_dx_connection
+    settings:
+      bandwidth: Bandwidth
+      location: Location
+  AWS::DirectConnect::DirectConnectGateway:
+    as: aws_dx_gateway
+  AWS::DirectConnect::DirectConnectGatewayAssociation:
+    as: aws_dx_gateway_association
+  AWS::DirectConnect::Lag:
+    as: aws_dx_lag
+  AWS::DirectConnect::PrivateVirtualInterface:
+    as: aws_dx_private_virtual_interface
+    settings:
+      connection_id: {from: ConnectionId, to: [aws_dx_connection]}
+      sitelink_enabled: EnableSiteLink
+  AWS::DirectConnect::PublicVirtualInterface:
+    as: aws_dx_public_virtual_interface
+    settings:
+      connection_id: {from: ConnectionId, to: [aws_dx_connection]}
+  AWS::DirectConnect::TransitVirtualInterface:
+    as: aws_dx_transit_virtual_interface
+    settings:
+      connection_id: {from: ConnectionId, to: [aws_dx_connection]}
+      sitelink_enabled: EnableSiteLink
+  AWS::DirectoryService::MicrosoftAD:
+    as: aws_directory_service_directory
+    settings:
+      edition: {from: Edition, default: Enterprise}
+      type: {default: MicrosoftAD}
+    ignores:
+      desired_number_of_domain_controllers: "CloudFormation makes a directory with two controllers."
+      size: "Only a Simple AD has a size."
+  AWS::DirectoryService::SimpleAD:
+    as: aws_directory_service_directory
+    settings:
+      size: {from: Size, later: true}
+      type: {default: SimpleAD}
+    ignores:
+      desired_number_of_domain_controllers: "Only a Microsoft AD states a number of controllers."
+      edition: "Only a Microsoft AD has an edition."
+  AWS::DocDB::DBCluster:
+    as: aws_docdb_cluster
+    settings:
+      engine_version: {from: EngineVersion, later: true}
+      global_cluster_identifier: GlobalClusterIdentifier
+      storage_type: StorageType
+  AWS::DocDB::DBClusterParameterGroup:
+    as: aws_docdb_cluster_parameter_group
+  AWS::DocDB::DBInstance:
+    as: aws_docdb_cluster_instance
+    settings:
+      cluster_identifier: {from: DBClusterIdentifier, to: [aws_docdb_cluster]}
+      instance_class: DBInstanceClass
+  AWS::DocDB::DBSubnetGroup:
+    as: aws_docdb_subnet_group
+  AWS::DocDB::EventSubscription:
+    as: aws_docdb_event_subscription
+  AWS::DocDB::GlobalCluster:
+    as: aws_docdb_global_cluster
+  AWS::DynamoDB::GlobalTable:
+    as: aws_dynamodb_table
+    here: Replicas
+    settings:
+      billing_mode: {from: BillingMode, default: PROVISIONED}
+      point_in_time_recovery: {from: Here.PointInTimeRecoverySpecification, items: {enabled: PointInTimeRecoveryEnabled}}
+      read_capacity: {from: Here.ReadProvisionedThroughputSettings.ReadCapacityUnits, or: [Here.ReadProvisionedThroughputSettings.ReadCapacityAutoScalingSettings.MinCapacity], later: true}
+      replica:
+        from: Replicas
+        items:
+          point_in_time_recovery: PointInTimeRecoverySpecification.PointInTimeRecoveryEnabled
+          region_name: Region
+      stream_enabled: {from: StreamSpecification.StreamViewType, means: {KEYS_ONLY: "true", NEW_IMAGE: "true", OLD_IMAGE: "true", NEW_AND_OLD_IMAGES: "true"}}
+      table_class: Here.TableClass
+      warm_throughput: {from: WarmThroughput, items: {}}
+      write_capacity: {from: WriteProvisionedThroughputSettings.WriteCapacityAutoScalingSettings.MinCapacity, later: true}
+    ignores:
+      global_secondary_index: "The parts of its indexes that a price reads are in two lists."
+      import_table: "A global table is not made from an import."
+    unread:
+      - {name: "its indexes", when: {GlobalSecondaryIndexes: stated, BillingMode: {not: [PAY_PER_REQUEST]}}, reason: "The provisioned capacity of the indexes of a global table is not priced yet."}
+  AWS::DynamoDB::Table:
+    as: aws_dynamodb_table
+    settings:
+      billing_mode: {from: BillingMode, default: PROVISIONED}
+      global_secondary_index:
+        from: GlobalSecondaryIndexes
+        items:
+          read_capacity: {from: ProvisionedThroughput.ReadCapacityUnits, later: true}
+          write_capacity: {from: ProvisionedThroughput.WriteCapacityUnits, later: true}
+      import_table: {from: ImportSourceSpecification, items: {}}
+      point_in_time_recovery: {from: PointInTimeRecoverySpecification, items: {enabled: PointInTimeRecoveryEnabled}}
+      read_capacity: {from: ProvisionedThroughput.ReadCapacityUnits, later: true}
+      replica: {default: []}
+      stream_enabled: {from: StreamSpecification.StreamViewType, means: {KEYS_ONLY: "true", NEW_IMAGE: "true", OLD_IMAGE: "true", NEW_AND_OLD_IMAGES: "true"}}
+      table_class: TableClass
+      warm_throughput: {from: WarmThroughput, items: {}}
+      write_capacity: {from: ProvisionedThroughput.WriteCapacityUnits, later: true}
+    ignores:
+      replica: "A table of this type has none. AWS::DynamoDB::GlobalTable makes them."
+  AWS::EC2::CapacityReservation:
+    as: aws_ec2_capacity_reservation
+    settings:
+      availability_zone: AvailabilityZone
+      end_date: EndDate
+      instance_count: InstanceCount
+      instance_platform: InstancePlatform
+      instance_type: InstanceType
+      outpost_arn: OutPostArn
+      tenancy: Tenancy
+  AWS::EC2::ClientVpnAuthorizationRule:
+    as: aws_ec2_client_vpn_authorization_rule
+  AWS::EC2::ClientVpnEndpoint:
+    as: aws_ec2_client_vpn_endpoint
+    settings:
+      transit_gateway_configuration:
+        from: TransitGatewayConfiguration
+        items:
+          availability_zone_ids: {from: AvailabilityZoneIds, later: true}
+          availability_zones: AvailabilityZones
+  AWS::EC2::ClientVpnRoute:
+    as: aws_ec2_client_vpn_route
+  AWS::EC2::ClientVpnTargetNetworkAssociation:
+    as: aws_ec2_client_vpn_network_association
+  AWS::EC2::CustomerGateway:
+    as: aws_customer_gateway
+  AWS::EC2::DHCPOptions:
+    as: aws_vpc_dhcp_options
+  AWS::EC2::EC2Fleet:
+    as: aws_ec2_fleet
+    settings:
+      launch_template_config:
+        from: LaunchTemplateConfigs
+        items:
+          launch_template_specification:
+            from: LaunchTemplateSpecification
+            items:
+              launch_template_id: {from: LaunchTemplateId, to: [aws_launch_template]}
+              launch_template_name: {from: LaunchTemplateName, to: [aws_launch_template]}
+          override:
+            from: Overrides
+            items:
+              instance_type: InstanceType
+              max_price: MaxPrice
+              weighted_capacity: WeightedCapacity
+      target_capacity_specification:
+        from: TargetCapacitySpecification
+        items:
+          default_target_capacity_type: DefaultTargetCapacityType
+          on_demand_target_capacity: OnDemandTargetCapacity
+          spot_target_capacity: SpotTargetCapacity
+          target_capacity_unit_type: TargetCapacityUnitType
+          total_target_capacity: TotalTargetCapacity
+  AWS::EC2::EIP:
+    as: aws_eip
+    settings:
+      instance: {from: InstanceId, to: [aws_instance, aws_spot_instance_request], later: true}
+      ipam_pool_id: {from: IpamPoolId, to: [aws_vpc_ipam_pool], later: true}
+      network_border_group: {from: NetworkBorderGroup, later: true}
+      public_ipv4_pool: {from: PublicIpv4Pool, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      customer_owned_ipv4_pool: "CloudFormation has no property for a pool of an Outpost."
+      network_interface: "CloudFormation attaches one with AWS::EC2::EIPAssociation."
+      public_ip: "The template names no such value: AWS tells it after the deployment."
+  AWS::EC2::EIPAssociation:
+    as: aws_eip_association
+    settings:
+      allocation_id: {from: AllocationId, to: [aws_eip], later: true}
+      instance_id: {from: InstanceId, to: [aws_instance, aws_spot_instance_request], later: true}
+  AWS::EC2::EgressOnlyInternetGateway:
+    as: aws_egress_only_internet_gateway
+  AWS::EC2::FlowLog:
+    as: aws_flow_log
+    settings:
+      destination_options: {from: DestinationOptions, items: {file_format: FileFormat}}
+      log_destination: {from: LogDestination, to: [aws_cloudwatch_log_group], later: true}
+      log_destination_type: LogDestinationType
+  AWS::EC2::GatewayRouteTableAssociation:
+    as: aws_route_table_association
+  AWS::EC2::Host:
+    as: aws_ec2_host
+    settings:
+      availability_zone: AvailabilityZone
+      instance_family: InstanceFamily
+      instance_type: InstanceType
+      outpost_arn: OutpostArn
+  AWS::EC2::IPAM:
+    as: aws_vpc_ipam
+    settings:
+      metered_account: {from: MeteredAccount, later: true}
+      tier: Tier
+  AWS::EC2::IPAMAllocation:
+    as: aws_vpc_ipam_pool_cidr_allocation
+  AWS::EC2::IPAMPool:
+    as: aws_vpc_ipam_pool
+    settings:
+      address_family: AddressFamily
+      public_ip_source: PublicIpSource
+      source_ipam_pool_id: SourceIpamPoolId
+    also:
+      ProvisionedCidrs:
+        as: aws_vpc_ipam_pool_cidr
+        settings:
+          cidr: {from: Cidr, later: true}
+          ipam_pool_id: {parent: true}
+        ignores:
+          netmask_length: "A pool states its ranges alone."
+  AWS::EC2::IPAMPoolCidr:
+    as: aws_vpc_ipam_pool_cidr
+    settings:
+      cidr: {from: Cidr, later: true}
+      ipam_pool_id: {from: IpamPoolId, to: [aws_vpc_ipam_pool]}
+      netmask_length: {from: NetmaskLength, later: true}
+  AWS::EC2::IPAMResourceDiscovery:
+    as: aws_vpc_ipam_resource_discovery
+  AWS::EC2::IPAMResourceDiscoveryAssociation:
+    as: aws_vpc_ipam_resource_discovery_association
+  AWS::EC2::IPAMScope:
+    as: aws_vpc_ipam_scope
+  AWS::EC2::Instance:
+    as: aws_instance
+    settings:
+      associate_public_ip_address: {from: "NetworkInterfaces[0].AssociatePublicIpAddress", later: true}
+      availability_zone: {from: AvailabilityZone, later: true}
+      credit_specification: {from: CreditSpecification, items: {cpu_credits: CPUCredits}}
+      ebs_block_device:
+        from: BlockDeviceMappings
+        where: {Ebs: stated, DeviceName: {not: ["/dev/xvda", "/dev/sda1"]}}
+        items:
+          iops: {from: Ebs.Iops, later: true}
+          throughput: {from: Ebs.Throughput, later: true}
+          volume_size: {from: Ebs.VolumeSize, later: true}
+          volume_type: {from: Ebs.VolumeType, later: true}
+      instance_type: {from: InstanceType, later: true}
+      launch_template:
+        from: LaunchTemplate
+        items:
+          id: {from: LaunchTemplateId, to: [aws_launch_template], later: true}
+          name: {from: LaunchTemplateName, to: [aws_launch_template], later: true}
+      monitoring: {from: Monitoring, later: true}
+      network_interface: {from: NetworkInterfaces, where: {NetworkInterfaceId: stated}, items: {}}
+      root_block_device:
+        from: BlockDeviceMappings
+        where: {Ebs: stated, DeviceName: ["/dev/xvda", "/dev/sda1"]}
+        items:
+          iops: {from: Ebs.Iops, later: true}
+          throughput: {from: Ebs.Throughput, later: true}
+          volume_size: {from: Ebs.VolumeSize, later: true}
+          volume_type: {from: Ebs.VolumeType, later: true}
+      subnet_id: {from: SubnetId, to: [aws_subnet], later: true}
+      tenancy: {from: Tenancy, later: true}
+    ignores:
+      instance_market_options: "AWS::EC2::Instance has no such property: only its launch template asks for Spot."
+      primary_network_interface: "CloudFormation states it among NetworkInterfaces."
+      public_dns: "The template names no such value: AWS tells it after the deployment."
+      public_ip: "The template names no such value: AWS tells it after the deployment."
+  AWS::EC2::InstanceConnectEndpoint:
+    as: aws_ec2_instance_connect_endpoint
+  AWS::EC2::InternetGateway:
+    as: aws_internet_gateway
+  AWS::EC2::KeyPair:
+    as: aws_key_pair
+  AWS::EC2::LaunchTemplate:
+    as: aws_launch_template
+    settings:
+      block_device_mappings:
+        from: LaunchTemplateData.BlockDeviceMappings
+        items:
+          ebs:
+            from: Ebs
+            items:
+              iops: {from: Iops, later: true}
+              throughput: {from: Throughput, later: true}
+              volume_size: {from: VolumeSize, later: true}
+              volume_type: {from: VolumeType, later: true}
+      credit_specification: {from: LaunchTemplateData.CreditSpecification, items: {cpu_credits: CpuCredits}}
+      instance_market_options:
+        from: LaunchTemplateData.InstanceMarketOptions
+        items:
+          market_type: MarketType
+          spot_options: {from: SpotOptions, items: {max_price: MaxPrice}}
+      instance_type: LaunchTemplateData.InstanceType
+      monitoring: {from: LaunchTemplateData.Monitoring, items: {enabled: Enabled}}
+      name: {from: LaunchTemplateName, later: true}
+      network_interfaces:
+        from: LaunchTemplateData.NetworkInterfaces
+        items:
+          associate_public_ip_address: AssociatePublicIpAddress
+      placement: {from: LaunchTemplateData.Placement, items: {tenancy: Tenancy}}
+  AWS::EC2::NatGateway:
+    as: aws_nat_gateway
+    settings:
+      allocation_id: {from: AllocationId, to: [aws_eip]}
+      availability_mode: {from: AvailabilityMode, later: true}
+      availability_zone_address: {from: AvailabilityZoneAddresses, items: {allocation_ids: {from: AllocationIds, to: [aws_eip]}}}
+      connectivity_type: ConnectivityType
+      secondary_allocation_ids: {from: SecondaryAllocationIds, to: [aws_eip], later: true}
+      subnet_id: {from: SubnetId, to: [aws_subnet]}
+  AWS::EC2::NetworkAcl:
+    as: aws_network_acl
+  AWS::EC2::NetworkAclEntry:
+    as: aws_network_acl_rule
+  AWS::EC2::NetworkInsightsAccessScope:
+    as: aws_ec2_network_insights_access_scope
+  AWS::EC2::NetworkInsightsAnalysis:
+    as: aws_ec2_network_insights_analysis
+  AWS::EC2::NetworkInterface:
+    as: aws_network_interface
+  AWS::EC2::NetworkInterfaceAttachment:
+    as: aws_network_interface_attachment
+  AWS::EC2::PlacementGroup:
+    as: aws_placement_group
+  AWS::EC2::PrefixList:
+    as: aws_ec2_managed_prefix_list
+  AWS::EC2::Route:
+    as: aws_route
+  AWS::EC2::RouteTable:
+    as: aws_route_table
+  AWS::EC2::SecurityGroup:
+    as: aws_security_group
+  AWS::EC2::SecurityGroupEgress:
+    as: aws_vpc_security_group_egress_rule
+  AWS::EC2::SecurityGroupIngress:
+    as: aws_vpc_security_group_ingress_rule
+  AWS::EC2::SecurityGroupVpcAssociation:
+    as: aws_vpc_security_group_vpc_association
+  AWS::EC2::Snapshot:
+    as: aws_ebs_snapshot
+    settings:
+      storage_tier: {from: StorageTier, later: true}
+    ignores:
+      outpost_arn: "CloudFormation makes no snapshot on an Outpost."
+  AWS::EC2::SnapshotBlockPublicAccess:
+    as: aws_ebs_snapshot_block_public_access
+  AWS::EC2::SpotFleet:
+    as: aws_spot_fleet_request
+    settings:
+      launch_specification:
+        from: SpotFleetRequestConfigData.LaunchSpecifications
+        items:
+          instance_type: InstanceType
+          weighted_capacity: WeightedCapacity
+      launch_template_config:
+        from: SpotFleetRequestConfigData.LaunchTemplateConfigs
+        items:
+          launch_template_specification:
+            from: LaunchTemplateSpecification
+            items:
+              id: {from: LaunchTemplateId, to: [aws_launch_template]}
+              name: {from: LaunchTemplateName, to: [aws_launch_template]}
+          overrides:
+            from: Overrides
+            items:
+              instance_type: InstanceType
+              weighted_capacity: {from: WeightedCapacity, later: true}
+      on_demand_target_capacity: SpotFleetRequestConfigData.OnDemandTargetCapacity
+      spot_price: SpotFleetRequestConfigData.SpotPrice
+      target_capacity: SpotFleetRequestConfigData.TargetCapacity
+      target_capacity_unit_type: SpotFleetRequestConfigData.TargetCapacityUnitType
+  AWS::EC2::Subnet:
+    as: aws_subnet
+    settings:
+      map_public_ip_on_launch: MapPublicIpOnLaunch
+      availability_zone: AvailabilityZone
+  AWS::EC2::SubnetCidrReservation:
+    as: aws_ec2_subnet_cidr_reservation
+  AWS::EC2::SubnetNetworkAclAssociation:
+    as: aws_network_acl_association
+  AWS::EC2::SubnetRouteTableAssociation:
+    as: aws_route_table_association
+  AWS::EC2::TrafficMirrorSession:
+    as: aws_ec2_traffic_mirror_session
+  AWS::EC2::TransitGateway:
+    as: aws_ec2_transit_gateway
+  AWS::EC2::TransitGatewayAttachment:
+    as: aws_ec2_transit_gateway_vpc_attachment
+  AWS::EC2::TransitGatewayConnect:
+    as: aws_ec2_transit_gateway_connect
+  AWS::EC2::TransitGatewayMulticastDomain:
+    as: aws_ec2_transit_gateway_multicast_domain
+  AWS::EC2::TransitGatewayMulticastDomainAssociation:
+    as: aws_ec2_transit_gateway_multicast_domain_association
+  AWS::EC2::TransitGatewayMulticastGroupMember:
+    as: aws_ec2_transit_gateway_multicast_group_member
+  AWS::EC2::TransitGatewayMulticastGroupSource:
+    as: aws_ec2_transit_gateway_multicast_group_source
+  AWS::EC2::TransitGatewayPeeringAttachment:
+    as: aws_ec2_transit_gateway_peering_attachment
+  AWS::EC2::TransitGatewayPolicyTable:
+    as: aws_ec2_transit_gateway_policy_table
+  AWS::EC2::TransitGatewayPolicyTableAssociation:
+    as: aws_ec2_transit_gateway_policy_table_association
+  AWS::EC2::TransitGatewayPolicyTableEntry:
+    as: aws_ec2_transit_gateway_policy_table_entry
+  AWS::EC2::TransitGatewayRoute:
+    as: aws_ec2_transit_gateway_route
+  AWS::EC2::TransitGatewayRouteTable:
+    as: aws_ec2_transit_gateway_route_table
+  AWS::EC2::TransitGatewayRouteTableAssociation:
+    as: aws_ec2_transit_gateway_route_table_association
+  AWS::EC2::TransitGatewayRouteTablePropagation:
+    as: aws_ec2_transit_gateway_route_table_propagation
+  AWS::EC2::TransitGatewayVpcAttachment:
+    as: aws_ec2_transit_gateway_vpc_attachment
+  AWS::EC2::VPC:
+    as: aws_vpc
+  AWS::EC2::VPCBlockPublicAccessExclusion:
+    as: aws_vpc_block_public_access_exclusion
+  AWS::EC2::VPCBlockPublicAccessOptions:
+    as: aws_vpc_block_public_access_options
+  AWS::EC2::VPCCidrBlock:
+    as: aws_vpc_ipv4_cidr_block_association
+  AWS::EC2::VPCDHCPOptionsAssociation:
+    as: aws_vpc_dhcp_options_association
+  AWS::EC2::VPCEndpoint:
+    as: aws_vpc_endpoint
+    settings:
+      service_region: {from: ServiceRegion, later: true}
+      subnet_ids: {from: SubnetIds, to: [aws_subnet], later: true}
+      vpc_endpoint_type: VpcEndpointType
+  AWS::EC2::VPCGatewayAttachment:
+    as: aws_internet_gateway_attachment
+  AWS::EC2::VPCPeeringConnection:
+    as: aws_vpc_peering_connection
+    settings:
+      peer_region: {from: PeerRegion, later: true}
+  AWS::EC2::VPNConcentrator:
+    as: aws_vpn_concentrator
+  AWS::EC2::VPNConnection:
+    as: aws_vpn_connection
+    settings:
+      enable_acceleration: {from: EnableAcceleration, later: true}
+      outside_ip_address_type: {from: OutsideIpAddressType, later: true}
+      transit_gateway_id: TransitGatewayId
+      tunnel_bandwidth: {from: TunnelBandwidth, later: true}
+      vpn_concentrator_id: VpnConcentratorId
+  AWS::EC2::VPNConnectionRoute:
+    as: aws_vpn_connection_route
+  AWS::EC2::VPNGateway:
+    as: aws_vpn_gateway
+  AWS::EC2::VPNGatewayRoutePropagation:
+    as: aws_vpn_gateway_route_propagation
+  AWS::EC2::Volume:
+    as: aws_ebs_volume
+    settings:
+      availability_zone: AvailabilityZone
+      iops: {from: Iops, later: true}
+      size: {from: Size, later: true}
+      throughput: {from: Throughput, later: true}
+      type: {from: VolumeType, later: true}
+  AWS::EC2::VolumeAttachment:
+    as: aws_volume_attachment
+  AWS::ECR::PublicRepository:
+    as: aws_ecrpublic_repository
+  AWS::ECR::PullThroughCacheRule:
+    as: aws_ecr_pull_through_cache_rule
+  AWS::ECR::PullTimeUpdateExclusion:
+    as: aws_ecr_pull_time_update_exclusion
+  AWS::ECR::RegistryPolicy:
+    as: aws_ecr_registry_policy
+  AWS::ECR::RegistryScanningConfiguration:
+    as: aws_ecr_registry_scanning_configuration
+    settings:
+      scan_type: ScanType
+  AWS::ECR::ReplicationConfiguration:
+    as: aws_ecr_replication_configuration
+    settings:
+      replication_configuration:
+        from: ReplicationConfiguration
+        items:
+          rule:
+            from: Rules
+            items:
+              destination: {from: Destinations, items: {region: Region}}
+  AWS::ECR::Repository:
+    as: aws_ecr_repository
+  AWS::ECR::RepositoryCreationTemplate:
+    as: aws_ecr_repository_creation_template
+  AWS::ECS::CapacityProvider:
+    as: aws_ecs_capacity_provider
+    settings:
+      managed_instances_provider: {from: ManagedInstancesProvider, items: {}}
+  AWS::ECS::Cluster:
+    as: aws_ecs_cluster
+    settings:
+      setting: {from: ClusterSettings, items: {value: Value}}
+  AWS::ECS::ClusterCapacityProviderAssociations:
+    as: aws_ecs_cluster_capacity_providers
+  AWS::ECS::Daemon:
+    as: aws_ecs_daemon
+  AWS::ECS::ExpressGatewayService:
+    as: aws_ecs_express_gateway_service
+    settings:
+      cpu: {from: Cpu, later: true}
+      memory: {from: Memory, later: true}
+      scaling_target: {from: ScalingTarget, items: {}, later: true}
+    ignores:
+      cpu_architecture: "CloudFormation has no property for the architecture of its tasks."
+  AWS::ECS::Service:
+    as: aws_ecs_service
+    settings:
+      capacity_provider_strategy:
+        from: CapacityProviderStrategy
+        items:
+          base: {from: Base, default: 0}
+          capacity_provider: CapacityProvider
+          weight: {from: Weight, default: 0}
+      deployment_controller: {from: DeploymentController, items: {type: Type}}
+      desired_count: {from: DesiredCount, later: true, new: 1}
+      launch_type: {from: LaunchType, later: true}
+      network_configuration:
+        from: NetworkConfiguration
+        items:
+          assign_public_ip: {from: AwsvpcConfiguration.AssignPublicIp, means: {ENABLED: "true", DISABLED: "false"}}
+      task_definition: {from: TaskDefinition, to: [aws_ecs_task_definition]}
+      volume_configuration: {from: VolumeConfigurations, items: {}}
+  AWS::ECS::TaskDefinition:
+    as: aws_ecs_task_definition
+    settings:
+      cpu: Cpu
+      ephemeral_storage: {from: EphemeralStorage, items: {size_in_gib: SizeInGiB}}
+      memory: Memory
+      runtime_platform:
+        from: RuntimePlatform
+        items:
+          cpu_architecture: CpuArchitecture
+          operating_system_family: OperatingSystemFamily
+  AWS::ECS::TaskSet:
+    as: aws_ecs_task_set
+    settings:
+      capacity_provider_strategy:
+        from: CapacityProviderStrategy
+        items:
+          base: {from: Base, default: 0}
+          capacity_provider: CapacityProvider
+          weight: {from: Weight, default: 0}
+      launch_type: {from: LaunchType, later: true}
+      network_configuration:
+        from: NetworkConfiguration
+        items:
+          assign_public_ip: {from: AwsVpcConfiguration.AssignPublicIp, means: {ENABLED: "true", DISABLED: "false"}}
+      scale: {from: Scale, items: {value: Value}}
+      service: {from: Service, to: [aws_ecs_service]}
+      task_definition: {from: TaskDefinition, to: [aws_ecs_task_definition]}
+  AWS::EFS::AccessPoint:
+    as: aws_efs_access_point
+  AWS::EFS::FileSystem:
+    as: aws_efs_file_system
+    settings:
+      availability_zone_name: {from: AvailabilityZoneName, later: true}
+      lifecycle_policy: {from: LifecyclePolicies, items: {transition_to_archive: TransitionToArchive}}
+      provisioned_throughput_in_mibps: ProvisionedThroughputInMibps
+      throughput_mode: ThroughputMode
+    holds: {aws_efs_backup_policy: BackupPolicy}
+    also:
+      ReplicationConfiguration:
+        as: aws_efs_replication_configuration
+        settings:
+          source_file_system_id: {parent: true}
+          destination:
+            from: Destinations
+            items:
+              availability_zone_name: AvailabilityZoneName
+              file_system_id: FileSystemId
+              region: Region
+  AWS::EFS::MountTarget:
+    as: aws_efs_mount_target
+  AWS::EKS::AccessEntry:
+    as: aws_eks_access_entry
+  AWS::EKS::Addon:
+    as: aws_eks_addon
+    settings:
+      addon_name: AddonName
+  AWS::EKS::Capability:
+    as: aws_eks_capability
+    settings:
+      type: Type
+  AWS::EKS::Cluster:
+    as: aws_eks_cluster
+    settings:
+      compute_config: {from: ComputeConfig, items: {enabled: {from: Enabled, later: true}}}
+      control_plane_scaling_config: {from: ControlPlaneScalingConfig, items: {tier: {from: Tier, later: true}}}
+      outpost_config: {from: OutpostConfig, items: {}}
+      remote_network_config: {from: RemoteNetworkConfig, items: {}}
+      upgrade_policy: {from: UpgradePolicy, items: {support_type: {from: SupportType, later: true}}}
+      version: {from: Version, later: true}
+  AWS::EKS::FargateProfile:
+    as: aws_eks_fargate_profile
+  AWS::EKS::IdentityProviderConfig:
+    as: aws_eks_identity_provider_config
+  AWS::EKS::Nodegroup:
+    as: aws_eks_node_group
+    settings:
+      ami_type: {from: AmiType, later: true}
+      capacity_type: {from: CapacityType, later: true}
+      disk_size: {from: DiskSize, later: true}
+      instance_types: {from: InstanceTypes, later: true}
+      launch_template:
+        from: LaunchTemplate
+        items:
+          id: {from: Id, to: [aws_launch_template], later: true}
+          name: {from: Name, to: [aws_launch_template], later: true}
+      scaling_config: {from: ScalingConfig, items: {desired_size: DesiredSize}}
+      subnet_ids: {from: Subnets, to: [aws_subnet]}
+      warm_pool_config: {from: WarmPoolConfig, items: {}}
+  AWS::EKS::PodIdentityAssociation:
+    as: aws_eks_pod_identity_association
+  AWS::EMR::Cluster:
+    as: aws_emr_cluster
+    settings:
+      auto_termination_policy: {from: AutoTerminationPolicy, items: {}}
+      core_instance_fleet:
+        from: Instances.CoreInstanceFleet
+        items:
+          instance_type_configs:
+            from: InstanceTypeConfigs
+            items:
+              bid_price: BidPrice
+              bid_price_as_percentage_of_on_demand_price: BidPriceAsPercentageOfOnDemandPrice
+              ebs_config:
+                from: EbsConfiguration.EbsBlockDeviceConfigs
+                items:
+                  iops: VolumeSpecification.Iops
+                  size: VolumeSpecification.SizeInGB
+                  type: VolumeSpecification.VolumeType
+                  volumes_per_instance: {from: VolumesPerInstance, default: 1}
+              instance_type: InstanceType
+              weighted_capacity: {from: WeightedCapacity, default: 1}
+          target_on_demand_capacity: TargetOnDemandCapacity
+          target_spot_capacity: TargetSpotCapacity
+      core_instance_group:
+        from: Instances.CoreInstanceGroup
+        items:
+          bid_price: {from: BidPrice, or: [Market], match: "^(SPOT|[0-9.]+)$"}
+          ebs_config:
+            from: EbsConfiguration.EbsBlockDeviceConfigs
+            items:
+              iops: VolumeSpecification.Iops
+              size: VolumeSpecification.SizeInGB
+              throughput: VolumeSpecification.Throughput
+              type: VolumeSpecification.VolumeType
+              volumes_per_instance: {from: VolumesPerInstance, default: 1}
+          instance_count: InstanceCount
+          instance_type: InstanceType
+      ebs_root_volume_size: EbsRootVolumeSize
+      keep_job_flow_alive_when_no_steps: {from: Instances.KeepJobFlowAliveWhenNoSteps, default: true}
+      master_instance_fleet:
+        from: Instances.MasterInstanceFleet
+        items:
+          instance_type_configs:
+            from: InstanceTypeConfigs
+            items:
+              bid_price: BidPrice
+              bid_price_as_percentage_of_on_demand_price: BidPriceAsPercentageOfOnDemandPrice
+              ebs_config:
+                from: EbsConfiguration.EbsBlockDeviceConfigs
+                items:
+                  iops: VolumeSpecification.Iops
+                  size: VolumeSpecification.SizeInGB
+                  type: VolumeSpecification.VolumeType
+                  volumes_per_instance: {from: VolumesPerInstance, default: 1}
+              instance_type: InstanceType
+              weighted_capacity: {from: WeightedCapacity, default: 1}
+          target_on_demand_capacity: TargetOnDemandCapacity
+          target_spot_capacity: TargetSpotCapacity
+      master_instance_group:
+        from: Instances.MasterInstanceGroup
+        items:
+          bid_price: {from: BidPrice, or: [Market], match: "^(SPOT|[0-9.]+)$"}
+          ebs_config:
+            from: EbsConfiguration.EbsBlockDeviceConfigs
+            items:
+              iops: VolumeSpecification.Iops
+              size: VolumeSpecification.SizeInGB
+              throughput: VolumeSpecification.Throughput
+              type: VolumeSpecification.VolumeType
+              volumes_per_instance: {from: VolumesPerInstance, default: 1}
+          instance_count: InstanceCount
+          instance_type: InstanceType
+      release_label: ReleaseLabel
+    also:
+      Instances.TaskInstanceGroups:
+        as: aws_emr_instance_group
+        settings:
+          bid_price: {from: BidPrice, or: [Market], match: "^(SPOT|[0-9.]+)$"}
+          cluster_id: {parent: true}
+          ebs_config:
+            from: EbsConfiguration.EbsBlockDeviceConfigs
+            items:
+              iops: VolumeSpecification.Iops
+              size: VolumeSpecification.SizeInGB
+              type: VolumeSpecification.VolumeType
+              volumes_per_instance: {from: VolumesPerInstance, default: 1}
+          instance_count: {from: InstanceCount, later: true}
+          instance_type: InstanceType
+      Instances.TaskInstanceFleets:
+        as: aws_emr_instance_fleet
+        settings:
+          cluster_id: {parent: true}
+          instance_type_configs:
+            from: InstanceTypeConfigs
+            items:
+              bid_price: BidPrice
+              bid_price_as_percentage_of_on_demand_price: BidPriceAsPercentageOfOnDemandPrice
+              ebs_config:
+                from: EbsConfiguration.EbsBlockDeviceConfigs
+                items:
+                  iops: VolumeSpecification.Iops
+                  size: VolumeSpecification.SizeInGB
+                  type: VolumeSpecification.VolumeType
+                  volumes_per_instance: {from: VolumesPerInstance, default: 1}
+              instance_type: InstanceType
+              weighted_capacity: {from: WeightedCapacity, default: 1}
+          target_on_demand_capacity: TargetOnDemandCapacity
+          target_spot_capacity: TargetSpotCapacity
+  AWS::EMR::InstanceFleetConfig:
+    as: aws_emr_instance_fleet
+    settings:
+      cluster_id: {from: ClusterId, to: [aws_emr_cluster]}
+      instance_type_configs:
+        from: InstanceTypeConfigs
+        items:
+          bid_price: BidPrice
+          bid_price_as_percentage_of_on_demand_price: BidPriceAsPercentageOfOnDemandPrice
+          ebs_config:
+            from: EbsConfiguration.EbsBlockDeviceConfigs
+            items:
+              iops: VolumeSpecification.Iops
+              size: VolumeSpecification.SizeInGB
+              type: VolumeSpecification.VolumeType
+              volumes_per_instance: {from: VolumesPerInstance, default: 1}
+          instance_type: InstanceType
+          weighted_capacity: {from: WeightedCapacity, default: 1}
+      target_on_demand_capacity: TargetOnDemandCapacity
+      target_spot_capacity: TargetSpotCapacity
+  AWS::EMR::InstanceGroupConfig:
+    as: aws_emr_instance_group
+    settings:
+      bid_price: {from: BidPrice, or: [Market], match: "^(SPOT|[0-9.]+)$"}
+      cluster_id: {from: JobFlowId, to: [aws_emr_cluster]}
+      ebs_config:
+        from: EbsConfiguration.EbsBlockDeviceConfigs
+        items:
+          iops: VolumeSpecification.Iops
+          size: VolumeSpecification.SizeInGB
+          type: VolumeSpecification.VolumeType
+          volumes_per_instance: {from: VolumesPerInstance, default: 1}
+      instance_count: {from: InstanceCount, later: true}
+      instance_type: InstanceType
+  AWS::EMR::SecurityConfiguration:
+    as: aws_emr_security_configuration
+  AWS::EMR::Studio:
+    as: aws_emr_studio
+  AWS::EMR::StudioSessionMapping:
+    as: aws_emr_studio_session_mapping
+  AWS::EMRContainers::JobTemplate:
+    as: aws_emrcontainers_job_template
+  AWS::EMRContainers::VirtualCluster:
+    as: aws_emrcontainers_virtual_cluster
+  AWS::EMRServerless::Application:
+    as: aws_emrserverless_application
+    settings:
+      architecture: Architecture
+      initial_capacity: {from: InitialCapacity, items: {}}
+  AWS::ElastiCache::CacheCluster:
+    as: aws_elasticache_cluster
+    settings:
+      engine: {from: Engine, later: true}
+      engine_version: {from: EngineVersion, later: true}
+      node_type: {from: CacheNodeType, later: true}
+      num_cache_nodes: {from: NumCacheNodes, later: true}
+      snapshot_retention_limit: SnapshotRetentionLimit
+    ignores:
+      outpost_mode: "CloudFormation has no property for a cluster on an Outpost."
+      replication_group_id: "CloudFormation makes the clusters of a group as AWS::ElastiCache::ReplicationGroup."
+  AWS::ElastiCache::GlobalReplicationGroup:
+    as: aws_elasticache_global_replication_group
+    settings:
+      primary_replication_group_id: {from: "Members[0].ReplicationGroupId", to: [aws_elasticache_replication_group]}
+  AWS::ElastiCache::ParameterGroup:
+    as: aws_elasticache_parameter_group
+  AWS::ElastiCache::ReplicationGroup:
+    as: aws_elasticache_replication_group
+    settings:
+      durability: {from: Durability, later: true}
+      engine: {from: Engine, later: true}
+      engine_version: {from: EngineVersion, later: true}
+      global_replication_group_id: {from: GlobalReplicationGroupId, later: true}
+      node_group_configuration: {from: NodeGroupConfiguration, items: {replica_count: ReplicaCount}}
+      node_type: {from: CacheNodeType, later: true}
+      num_cache_clusters: {from: NumCacheClusters, later: true}
+      num_node_groups: {from: NumNodeGroups, later: true}
+      replicas_per_node_group: {from: ReplicasPerNodeGroup, later: true}
+      snapshot_retention_limit: SnapshotRetentionLimit
+  AWS::ElastiCache::ServerlessCache:
+    as: aws_elasticache_serverless_cache
+    settings:
+      cache_usage_limits:
+        from: CacheUsageLimits
+        items:
+          data_storage: {from: DataStorage, items: {minimum: {from: Minimum, later: true}}}
+          ecpu_per_second: {from: ECPUPerSecond, items: {minimum: {from: Minimum, later: true}}}
+      engine: Engine
+      snapshot_retention_limit: {from: SnapshotRetentionLimit, later: true}
+  AWS::ElastiCache::SubnetGroup:
+    as: aws_elasticache_subnet_group
+  AWS::ElastiCache::User:
+    as: aws_elasticache_user
+  AWS::ElastiCache::UserGroup:
+    as: aws_elasticache_user_group
+  AWS::ElasticBeanstalk::Application:
+    as: aws_elastic_beanstalk_application
+  AWS::ElasticBeanstalk::ApplicationVersion:
+    as: aws_elastic_beanstalk_application_version
+  AWS::ElasticBeanstalk::ConfigurationTemplate:
+    as: aws_elastic_beanstalk_configuration_template
+  AWS::ElasticBeanstalk::Environment:
+    as: aws_elastic_beanstalk_environment
+    settings:
+      platform_arn: {from: PlatformArn, later: true}
+      setting: {from: OptionSettings, items: {name: OptionName, namespace: Namespace, value: Value}}
+      solution_stack_name: {from: SolutionStackName, later: true}
+      template_name: TemplateName
+      tier: Tier
+  AWS::ElasticLoadBalancing::LoadBalancer:
+    as: aws_elb
+    settings:
+      internal: {from: Scheme, means: {internal: "true", internet-facing: "false"}, later: true}
+      subnets: {from: Subnets, to: [aws_subnet], later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      dns_name: "The template names no such value: AWS tells it after the deployment."
+  AWS::ElasticLoadBalancingV2::Listener:
+    as: aws_lb_listener
+  AWS::ElasticLoadBalancingV2::ListenerCertificate:
+    as: aws_lb_listener_certificate
+  AWS::ElasticLoadBalancingV2::ListenerRule:
+    as: aws_lb_listener_rule
+  AWS::ElasticLoadBalancingV2::LoadBalancer:
+    as: aws_lb
+    settings:
+      internal: {from: Scheme, means: {internal: "true", internet-facing: "false"}, later: true}
+      ip_address_type: {from: IpAddressType, later: true}
+      load_balancer_type: Type
+      minimum_load_balancer_capacity: {from: MinimumLoadBalancerCapacity, items: {capacity_units: CapacityUnits}}
+      subnet_mapping:
+        from: SubnetMappings
+        items:
+          allocation_id: {from: AllocationId, to: [aws_eip]}
+          subnet_id: {from: SubnetId, to: [aws_subnet]}
+      subnets: {from: Subnets, to: [aws_subnet], later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      customer_owned_ipv4_pool: "CloudFormation has no property for a pool of an Outpost."
+      dns_name: "The template names no such value: AWS tells it after the deployment."
+  AWS::ElasticLoadBalancingV2::TargetGroup:
+    as: aws_lb_target_group
+  AWS::Elasticsearch::Domain:
+    as: aws_elasticsearch_domain
+    settings:
+      cluster_config:
+        from: ElasticsearchClusterConfig
+        items:
+          dedicated_master_count: DedicatedMasterCount
+          dedicated_master_enabled: DedicatedMasterEnabled
+          dedicated_master_type: DedicatedMasterType
+          instance_count: InstanceCount
+          instance_type: InstanceType
+          warm_count: WarmCount
+          warm_enabled: WarmEnabled
+          warm_type: WarmType
+      ebs_options:
+        from: EBSOptions
+        items:
+          ebs_enabled: EBSEnabled
+          iops: {from: Iops, later: true}
+          volume_size: VolumeSize
+          volume_type: {from: VolumeType, later: true}
+      elasticsearch_version: ElasticsearchVersion
+    ignores:
+      ebs_options.throughput: "CloudFormation has no property for the throughput of an Elasticsearch domain."
+  AWS::EventSchemas::Registry:
+    as: aws_schemas_registry
+  AWS::EventSchemas::RegistryPolicy:
+    as: aws_schemas_registry_policy
+  AWS::EventSchemas::Schema:
+    as: aws_schemas_schema
+  AWS::Events::ApiDestination:
+    as: aws_cloudwatch_event_api_destination
+  AWS::Events::Archive:
+    as: aws_cloudwatch_event_archive
+  AWS::Events::Connection:
+    as: aws_cloudwatch_event_connection
+  AWS::Events::Endpoint:
+    as: aws_cloudwatch_event_endpoint
+  AWS::Events::EventBus:
+    as: aws_cloudwatch_event_bus
+    settings:
+      event_source_name: EventSourceName
+  AWS::Events::EventBusPolicy:
+    as: aws_cloudwatch_event_permission
+  AWS::Events::Rule:
+    as: aws_cloudwatch_event_rule
+  AWS::Evidently::Feature:
+    as: aws_evidently_feature
+  AWS::Evidently::Launch:
+    as: aws_evidently_launch
+  AWS::Evidently::Project:
+    as: aws_evidently_project
+  AWS::Evidently::Segment:
+    as: aws_evidently_segment
+  AWS::FMS::Policy:
+    as: aws_fms_policy
+    settings:
+      resource_type: {from: ResourceType, later: true}
+      resource_type_list: {from: ResourceTypeList, later: true}
+      security_service_policy_data: {from: SecurityServicePolicyData, items: {type: Type}}
+  AWS::FMS::ResourceSet:
+    as: aws_fms_resource_set
+  AWS::FSx::Backup:
+    as: aws_fsx_backup
+    settings:
+      file_system_id: {from: FileSystemId, to: [aws_fsx_lustre_file_system, aws_fsx_openzfs_file_system, aws_fsx_windows_file_system]}
+    ignores:
+      volume_id: "AWS::FSx::Backup is of a file system alone."
+  AWS::FSx::DataRepositoryAssociation:
+    as: aws_fsx_data_repository_association
+  AWS::FSx::FileSystem:
+    kinds:
+      - {as: aws_fsx_lustre_file_system, when: {FileSystemType: [LUSTRE]}}
+      - {as: aws_fsx_windows_file_system, when: {FileSystemType: [WINDOWS]}}
+      - {as: aws_fsx_ontap_file_system, when: {FileSystemType: [ONTAP]}}
+      - {as: aws_fsx_openzfs_file_system, when: {FileSystemType: [OPENZFS]}}
+    settings:
+      automatic_backup_retention_days: {from: LustreConfiguration.AutomaticBackupRetentionDays, or: [WindowsConfiguration.AutomaticBackupRetentionDays, OntapConfiguration.AutomaticBackupRetentionDays, OpenZFSConfiguration.AutomaticBackupRetentionDays], later: true}
+      data_read_cache_configuration:
+        from: LustreConfiguration.DataReadCacheConfiguration
+        items:
+          size: {from: SizeGiB, later: true}
+          sizing_mode: SizingMode
+      deployment_type: {from: LustreConfiguration.DeploymentType, or: [WindowsConfiguration.DeploymentType, OntapConfiguration.DeploymentType, OpenZFSConfiguration.DeploymentType]}
+      disk_iops_configuration:
+        from: WindowsConfiguration.DiskIopsConfiguration
+        or: [OntapConfiguration.DiskIopsConfiguration, OpenZFSConfiguration.DiskIopsConfiguration]
+        items:
+          iops: {from: Iops, later: true}
+          mode: Mode
+      drive_cache_type: LustreConfiguration.DriveCacheType
+      ha_pairs: {from: OntapConfiguration.HAPairs, later: true}
+      metadata_configuration:
+        from: LustreConfiguration.MetadataConfiguration
+        items:
+          iops: {from: Iops, later: true}
+          mode: {from: Mode, later: true}
+      per_unit_storage_throughput: LustreConfiguration.PerUnitStorageThroughput
+      read_cache_configuration:
+        from: OpenZFSConfiguration.ReadCacheConfiguration
+        items:
+          size: {from: SizeGiB, later: true}
+          sizing_mode: SizingMode
+      storage_capacity: {from: StorageCapacity, later: true}
+      storage_type: StorageType
+      throughput_capacity: {from: LustreConfiguration.ThroughputCapacity, or: [WindowsConfiguration.ThroughputCapacity, OntapConfiguration.ThroughputCapacity, OpenZFSConfiguration.ThroughputCapacity], later: true}
+      throughput_capacity_per_ha_pair: {from: OntapConfiguration.ThroughputCapacityPerHAPair, later: true}
+  AWS::FSx::Snapshot:
+    as: aws_fsx_openzfs_snapshot
+  AWS::FSx::StorageVirtualMachine:
+    as: aws_fsx_ontap_storage_virtual_machine
+  AWS::FSx::Volume:
+    kinds:
+      - {as: aws_fsx_ontap_volume, when: {VolumeType: [ONTAP]}}
+      - {as: aws_fsx_openzfs_volume, when: {VolumeType: [OPENZFS]}}
+  AWS::GlobalAccelerator::Accelerator:
+    as: aws_globalaccelerator_accelerator
+    settings:
+      ip_addresses: IpAddresses
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+  AWS::GlobalAccelerator::CrossAccountAttachment:
+    as: aws_globalaccelerator_cross_account_attachment
+  AWS::GlobalAccelerator::EndpointGroup:
+    as: aws_globalaccelerator_endpoint_group
+  AWS::GlobalAccelerator::Listener:
+    as: aws_globalaccelerator_listener
+  AWS::Glue::Classifier:
+    as: aws_glue_classifier
+  AWS::Glue::Connection:
+    as: aws_glue_connection
+  AWS::Glue::Crawler:
+    as: aws_glue_crawler
+  AWS::Glue::DataCatalogEncryptionSettings:
+    as: aws_glue_data_catalog_encryption_settings
+  AWS::Glue::Database:
+    as: aws_glue_catalog_database
+  AWS::Glue::Job:
+    as: aws_glue_job
+    settings:
+      command: {from: Command, items: {name: Name}}
+      default_arguments[\: {from: DefaultArguments, items: {}}
+      execution_class: ExecutionClass
+      glue_version: {from: GlueVersion, later: true}
+      max_capacity: {from: MaxCapacity, later: true}
+      number_of_workers: {from: NumberOfWorkers, later: true}
+      worker_type: {from: WorkerType, later: true}
+  AWS::Glue::Partition:
+    as: aws_glue_partition
+  AWS::Glue::Registry:
+    as: aws_glue_registry
+  AWS::Glue::Schema:
+    as: aws_glue_schema
+  AWS::Glue::SecurityConfiguration:
+    as: aws_glue_security_configuration
+  AWS::Glue::Table:
+    as: aws_glue_catalog_table
+  AWS::Glue::Trigger:
+    as: aws_glue_trigger
+  AWS::Glue::UserDefinedFunction:
+    as: aws_glue_user_defined_function
+  AWS::Glue::Workflow:
+    as: aws_glue_workflow
+  AWS::Grafana::Workspace:
+    as: aws_grafana_workspace
+  AWS::GuardDuty::Detector:
+    as: aws_guardduty_detector
+    settings:
+      datasources:
+        from: DataSources
+        items:
+          kubernetes:
+            from: Kubernetes
+            items:
+              audit_logs: {from: AuditLogs, items: {enable: Enable}}
+          malware_protection:
+            from: MalwareProtection
+            items:
+              scan_ec2_instance_with_findings:
+                from: ScanEc2InstanceWithFindings
+                items:
+                  ebs_volumes: {from: EbsVolumes, items: {enable: {default: true}}}
+          s3_logs: {from: S3Logs, items: {enable: Enable}}
+      enable: Enable
+    also:
+      Features:
+        as: aws_guardduty_detector_feature
+        settings:
+          additional_configuration: {from: AdditionalConfiguration, items: {name: Name, status: Status}}
+          detector_id: {parent: true}
+          name: Name
+          status: Status
+  AWS::GuardDuty::Filter:
+    as: aws_guardduty_filter
+  AWS::GuardDuty::IPSet:
+    as: aws_guardduty_ipset
+  AWS::GuardDuty::MalwareProtectionPlan:
+    as: aws_guardduty_malware_protection_plan
+  AWS::GuardDuty::Member:
+    as: aws_guardduty_member
+  AWS::GuardDuty::PublishingDestination:
+    as: aws_guardduty_publishing_destination
+  AWS::GuardDuty::ThreatIntelSet:
+    as: aws_guardduty_threatintelset
+  AWS::IAM::AccessKey:
+    as: aws_iam_access_key
+  AWS::IAM::Group:
+    as: aws_iam_group
+  AWS::IAM::GroupPolicy:
+    as: aws_iam_group_policy
+  AWS::IAM::InstanceProfile:
+    as: aws_iam_instance_profile
+  AWS::IAM::ManagedPolicy:
+    as: aws_iam_policy
+  AWS::IAM::OIDCProvider:
+    as: aws_iam_openid_connect_provider
+  AWS::IAM::Policy:
+    as: aws_iam_policy
+  AWS::IAM::Role:
+    as: aws_iam_role
+  AWS::IAM::RolePolicy:
+    as: aws_iam_role_policy
+  AWS::IAM::SAMLProvider:
+    as: aws_iam_saml_provider
+  AWS::IAM::ServerCertificate:
+    as: aws_iam_server_certificate
+  AWS::IAM::ServiceLinkedRole:
+    as: aws_iam_service_linked_role
+  AWS::IAM::User:
+    as: aws_iam_user
+  AWS::IAM::UserPolicy:
+    as: aws_iam_user_policy
+  AWS::IAM::UserToGroupAddition:
+    as: aws_iam_user_group_membership
+  AWS::IAM::VirtualMFADevice:
+    as: aws_iam_virtual_mfa_device
+  AWS::IdentityStore::Group:
+    as: aws_identitystore_group
+  AWS::IdentityStore::GroupMembership:
+    as: aws_identitystore_group_membership
+  AWS::IdentityStore::User:
+    as: aws_identitystore_user
+  AWS::ImageBuilder::Component:
+    as: aws_imagebuilder_component
+  AWS::ImageBuilder::ContainerRecipe:
+    as: aws_imagebuilder_container_recipe
+  AWS::ImageBuilder::DistributionConfiguration:
+    as: aws_imagebuilder_distribution_configuration
+  AWS::ImageBuilder::Image:
+    as: aws_imagebuilder_image
+    settings:
+      container_recipe_arn: ContainerRecipeArn
+      infrastructure_configuration_arn: {from: InfrastructureConfigurationArn, to: [aws_imagebuilder_infrastructure_configuration]}
+  AWS::ImageBuilder::ImagePipeline:
+    as: aws_imagebuilder_image_pipeline
+    settings:
+      container_recipe_arn: ContainerRecipeArn
+      infrastructure_configuration_arn: {from: InfrastructureConfigurationArn, to: [aws_imagebuilder_infrastructure_configuration]}
+  AWS::ImageBuilder::ImageRecipe:
+    as: aws_imagebuilder_image_recipe
+  AWS::ImageBuilder::InfrastructureConfiguration:
+    as: aws_imagebuilder_infrastructure_configuration
+    settings:
+      instance_types: InstanceTypes
+  AWS::ImageBuilder::LifecyclePolicy:
+    as: aws_imagebuilder_lifecycle_policy
+  AWS::ImageBuilder::Workflow:
+    as: aws_imagebuilder_workflow
+  AWS::Inspector::AssessmentTarget:
+    as: aws_inspector_assessment_target
+  AWS::Inspector::AssessmentTemplate:
+    as: aws_inspector_assessment_template
+  AWS::Inspector::ResourceGroup:
+    as: aws_inspector_resource_group
+  AWS::InspectorV2::Filter:
+    as: aws_inspector2_filter
+  AWS::KMS::Alias:
+    as: aws_kms_alias
+  AWS::KMS::Key:
+    kinds:
+      - {as: aws_kms_external_key, when: {Origin: [EXTERNAL]}}
+      - {as: aws_kms_key, when: {Origin: {not: [EXTERNAL]}}}
+    settings:
+      customer_master_key_spec: {from: KeySpec, default: SYMMETRIC_DEFAULT}
+      enable_key_rotation: {from: EnableKeyRotation, default: false}
+      key_spec: {from: KeySpec, later: true}
+    ignores:
+      custom_key_store_id: "CloudFormation has no property for a custom key store."
+  AWS::KMS::ReplicaKey:
+    as: aws_kms_replica_key
+    settings:
+      primary_key_arn: {from: PrimaryKeyArn, to: [aws_kms_key]}
+  AWS::KafkaConnect::Connector:
+    as: aws_mskconnect_connector
+    settings:
+      capacity:
+        from: Capacity
+        items:
+          autoscaling: {from: AutoScaling, items: {mcu_count: McuCount, min_worker_count: MinWorkerCount}}
+          provisioned_capacity: {from: ProvisionedCapacity, items: {mcu_count: McuCount, worker_count: WorkerCount}}
+  AWS::KafkaConnect::CustomPlugin:
+    as: aws_mskconnect_custom_plugin
+  AWS::KafkaConnect::WorkerConfiguration:
+    as: aws_mskconnect_worker_configuration
+  AWS::Kinesis::ResourcePolicy:
+    as: aws_kinesis_resource_policy
+  AWS::Kinesis::Stream:
+    as: aws_kinesis_stream
+    settings:
+      retention_period: RetentionPeriodHours
+      shard_count: ShardCount
+      shard_level_metrics: DesiredShardLevelMetrics
+      stream_mode_details: {from: StreamModeDetails, items: {stream_mode: StreamMode}}
+  AWS::Kinesis::StreamConsumer:
+    as: aws_kinesis_stream_consumer
+    settings:
+      stream_arn: {from: StreamARN, to: [aws_kinesis_stream]}
+  AWS::KinesisAnalytics::Application:
+    as: aws_kinesis_analytics_application
+  AWS::KinesisFirehose::DeliveryStream:
+    as: aws_kinesis_firehose_delivery_stream
+    settings:
+      destination: {which: {extended_s3: [ExtendedS3DestinationConfiguration, S3DestinationConfiguration], redshift: RedshiftDestinationConfiguration, elasticsearch: ElasticsearchDestinationConfiguration, opensearch: AmazonopensearchserviceDestinationConfiguration, opensearchserverless: AmazonOpenSearchServerlessDestinationConfiguration, http_endpoint: HttpEndpointDestinationConfiguration, iceberg: IcebergDestinationConfiguration, snowflake: SnowflakeDestinationConfiguration, splunk: SplunkDestinationConfiguration}}
+      elasticsearch_configuration:
+        from: ElasticsearchDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+          vpc_config: {from: VpcConfiguration, items: {role_arn: RoleARN, subnet_ids: {from: SubnetIds, to: [aws_subnet]}}}
+      extended_s3_configuration:
+        from: ExtendedS3DestinationConfiguration
+        or: [S3DestinationConfiguration]
+        items:
+          data_format_conversion_configuration: {from: DataFormatConversionConfiguration, items: {enabled: Enabled}}
+          dynamic_partitioning_configuration: {from: DynamicPartitioningConfiguration, items: {enabled: Enabled}}
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+      http_endpoint_configuration:
+        from: HttpEndpointDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+      iceberg_configuration:
+        from: IcebergDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+      kinesis_source_configuration: {from: KinesisStreamSourceConfiguration, items: {}}
+      msk_source_configuration: {from: MSKSourceConfiguration, items: {}}
+      opensearch_configuration:
+        from: AmazonopensearchserviceDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+          vpc_config: {from: VpcConfiguration, items: {role_arn: RoleARN, subnet_ids: {from: SubnetIds, to: [aws_subnet]}}}
+      opensearchserverless_configuration:
+        from: AmazonOpenSearchServerlessDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+          vpc_config: {from: VpcConfiguration, items: {role_arn: RoleARN, subnet_ids: {from: SubnetIds, to: [aws_subnet]}}}
+      redshift_configuration:
+        from: RedshiftDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+      snowflake_configuration:
+        from: SnowflakeDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+      splunk_configuration:
+        from: SplunkDestinationConfiguration
+        items:
+          processing_configuration:
+            from: ProcessingConfiguration
+            items:
+              processors: {from: Processors, items: {type: Type}}
+  AWS::LakeFormation::DataCellsFilter:
+    as: aws_lakeformation_data_cells_filter
+  AWS::LakeFormation::DataLakeSettings:
+    as: aws_lakeformation_data_lake_settings
+  AWS::LakeFormation::Permissions:
+    as: aws_lakeformation_permissions
+  AWS::LakeFormation::PrincipalPermissions:
+    as: aws_lakeformation_permissions
+  AWS::LakeFormation::Resource:
+    as: aws_lakeformation_resource
+  AWS::LakeFormation::Tag:
+    as: aws_lakeformation_lf_tag
+  AWS::LakeFormation::TagAssociation:
+    as: aws_lakeformation_resource_lf_tags
+  AWS::Lambda::Alias:
+    kinds:
+      - {as: aws_lambda_provisioned_concurrency_config, when: {ProvisionedConcurrencyConfig: stated}}
+      - {as: aws_lambda_alias, when: {ProvisionedConcurrencyConfig: "not stated"}}
+    settings:
+      function_name: {from: FunctionName, to: [aws_lambda_function]}
+      provisioned_concurrent_executions: ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions
+  AWS::Lambda::CapacityProvider:
+    as: aws_lambda_capacity_provider
+    settings:
+      instance_requirements: {from: InstanceRequirements, items: {allowed_instance_types: AllowedInstanceTypes}, later: true}
+  AWS::Lambda::CodeSigningConfig:
+    as: aws_lambda_code_signing_config
+  AWS::Lambda::EventInvokeConfig:
+    as: aws_lambda_function_event_invoke_config
+  AWS::Lambda::EventSourceMapping:
+    as: aws_lambda_event_source_mapping
+    settings:
+      provisioned_poller_config:
+        from: ProvisionedPollerConfig
+        items:
+          minimum_pollers: {from: MinimumPollers, later: true}
+          poller_group_name: {from: PollerGroupName, later: true}
+      topics: Topics
+  AWS::Lambda::Function:
+    as: aws_lambda_function
+    settings:
+      architectures: {from: Architectures, later: true}
+      capacity_provider_config: {from: CapacityProviderConfig, items: {}}
+      durable_config: {from: DurableConfig, items: {}}
+      ephemeral_storage: {from: EphemeralStorage, items: {size: {from: Size, later: true}}}
+      memory_size: {from: MemorySize, default: 128}
+      runtime: Runtime
+      snap_start: {from: SnapStart, items: {apply_on: ApplyOn}}
+      tenancy_config: {from: TenancyConfig, items: {}}
+  AWS::Lambda::LayerVersion:
+    as: aws_lambda_layer_version
+  AWS::Lambda::LayerVersionPermission:
+    as: aws_lambda_layer_version_permission
+  AWS::Lambda::MicrovmImage:
+    as: aws_lambdamicrovms_image
+    settings:
+      cpu_configuration: {from: CpuConfigurations, items: {architecture: Architecture}}
+  AWS::Lambda::Permission:
+    as: aws_lambda_permission
+  AWS::Lambda::ResourcePolicy:
+    as: aws_lambda_resource_policy
+  AWS::Lambda::Url:
+    as: aws_lambda_function_url
+  AWS::Lambda::Version:
+    kinds:
+      - {as: aws_lambda_provisioned_concurrency_config, when: {ProvisionedConcurrencyConfig: stated}}
+      - {as: aws_lambda_alias, when: {ProvisionedConcurrencyConfig: "not stated"}}
+    settings:
+      function_name: {from: FunctionName, to: [aws_lambda_function]}
+      provisioned_concurrent_executions: ProvisionedConcurrencyConfig.ProvisionedConcurrentExecutions
+  AWS::Lambda::WebFunction:
+    as: aws_lambdaweb_function
+  AWS::Logs::Destination:
+    as: aws_cloudwatch_log_destination
+  AWS::Logs::LogGroup:
+    as: aws_cloudwatch_log_group
+    settings:
+      log_group_class: {from: LogGroupClass, later: true}
+  AWS::Logs::LogStream:
+    as: aws_cloudwatch_log_stream
+  AWS::Logs::MetricFilter:
+    as: aws_cloudwatch_log_metric_filter
+  AWS::Logs::QueryDefinition:
+    as: aws_cloudwatch_query_definition
+  AWS::Logs::ResourcePolicy:
+    as: aws_cloudwatch_log_resource_policy
+  AWS::Logs::SubscriptionFilter:
+    as: aws_cloudwatch_log_subscription_filter
+  AWS::MSK::BatchScramSecret:
+    as: aws_msk_scram_secret_association
+  AWS::MSK::Cluster:
+    as: aws_msk_cluster
+    settings:
+      broker_node_group_info:
+        from: BrokerNodeGroupInfo
+        items:
+          connectivity_info:
+            from: ConnectivityInfo
+            items:
+              vpc_connectivity:
+                from: VpcConnectivity
+                items:
+                  client_authentication:
+                    from: ClientAuthentication
+                    items:
+                      sasl: {from: Sasl, items: {iam: {from: Iam, later: true}, scram: {from: Scram, later: true}}}
+                      tls: {from: Tls, later: true}
+          instance_type: InstanceType
+          storage_info:
+            from: StorageInfo
+            items:
+              ebs_storage_info:
+                from: EBSStorageInfo
+                items:
+                  provisioned_throughput: {from: ProvisionedThroughput, items: {enabled: Enabled, volume_throughput: VolumeThroughput}}
+                  volume_size: VolumeSize
+      enhanced_monitoring: EnhancedMonitoring
+      number_of_broker_nodes: NumberOfBrokerNodes
+      storage_mode: {from: StorageMode, later: true}
+  AWS::MSK::ClusterPolicy:
+    as: aws_msk_cluster_policy
+  AWS::MSK::Configuration:
+    as: aws_msk_configuration
+  AWS::MSK::Replicator:
+    as: aws_msk_replicator
+  AWS::MSK::ServerlessCluster:
+    as: aws_msk_serverless_cluster
+  AWS::MSK::Topic:
+    as: aws_msk_topic
+  AWS::MWAA::Environment:
+    as: aws_mwaa_environment
+    settings:
+      environment_class: {from: EnvironmentClass, later: true}
+      logging_configuration: {from: LoggingConfiguration, items: {}}
+      max_webservers: {from: MaxWebservers, later: true}
+      max_workers: {from: MaxWorkers, later: true}
+      min_webservers: {from: MinWebservers, later: true}
+      min_workers: {from: MinWorkers, later: true}
+      schedulers: {from: Schedulers, later: true}
+  AWS::Macie::CustomDataIdentifier:
+    as: aws_macie2_custom_data_identifier
+  AWS::Macie::FindingsFilter:
+    as: aws_macie2_findings_filter
+  AWS::Macie::Member:
+    as: aws_macie2_member
+    settings:
+      status: {default: ENABLED}
+  AWS::Macie::Session:
+    as: aws_macie2_account
+    settings:
+      status: {from: Status, later: true}
+  AWS::MediaStore::Container:
+    as: aws_media_store_container
+  AWS::MemoryDB::ACL:
+    as: aws_memorydb_acl
+  AWS::MemoryDB::Cluster:
+    as: aws_memorydb_cluster
+    settings:
+      engine: {from: Engine, later: true}
+      multi_region_cluster_name: MultiRegionClusterName
+      node_type: NodeType
+      num_replicas_per_shard: NumReplicasPerShard
+      num_shards: NumShards
+      snapshot_retention_limit: {from: SnapshotRetentionLimit, later: true}
+  AWS::MemoryDB::MultiRegionCluster:
+    as: aws_memorydb_multi_region_cluster
+  AWS::MemoryDB::ParameterGroup:
+    as: aws_memorydb_parameter_group
+  AWS::MemoryDB::Snapshot:
+    as: aws_memorydb_snapshot
+    settings:
+      cluster_name: {from: ClusterName, to: [aws_memorydb_cluster]}
+  AWS::MemoryDB::SubnetGroup:
+    as: aws_memorydb_subnet_group
+  AWS::MemoryDB::User:
+    as: aws_memorydb_user
+  AWS::Neptune::DBCluster:
+    as: aws_neptune_cluster
+    settings:
+      global_cluster_identifier: GlobalClusterIdentifier
+    ignores:
+      storage_type: "CloudFormation has no property for the storage of a Neptune cluster."
+  AWS::Neptune::DBClusterParameterGroup:
+    as: aws_neptune_cluster_parameter_group
+  AWS::Neptune::DBInstance:
+    as: aws_neptune_cluster_instance
+    settings:
+      cluster_identifier: {from: DBClusterIdentifier, to: [aws_neptune_cluster]}
+      instance_class: DBInstanceClass
+  AWS::Neptune::DBParameterGroup:
+    as: aws_neptune_parameter_group
+  AWS::Neptune::DBSubnetGroup:
+    as: aws_neptune_subnet_group
+  AWS::Neptune::EventSubscription:
+    as: aws_neptune_event_subscription
+  AWS::Neptune::GlobalCluster:
+    as: aws_neptune_global_cluster
+  AWS::NetworkFirewall::ContainerAssociation:
+    as: aws_networkfirewall_container_association
+  AWS::NetworkFirewall::Firewall:
+    as: aws_networkfirewall_firewall
+    settings:
+      availability_zone_mapping: {from: AvailabilityZoneMappings, items: {}}
+      firewall_policy_arn: {from: FirewallPolicyArn, to: [aws_networkfirewall_firewall_policy]}
+      subnet_mapping: {from: SubnetMappings, items: {}}
+      transit_gateway_id: TransitGatewayId
+  AWS::NetworkFirewall::FirewallPolicy:
+    as: aws_networkfirewall_firewall_policy
+    settings:
+      firewall_policy: {from: FirewallPolicy, items: {tls_inspection_configuration_arn: TLSInspectionConfigurationArn}}
+  AWS::NetworkFirewall::LoggingConfiguration:
+    as: aws_networkfirewall_logging_configuration
+  AWS::NetworkFirewall::RuleGroup:
+    as: aws_networkfirewall_rule_group
+  AWS::NetworkFirewall::TLSInspectionConfiguration:
+    as: aws_networkfirewall_tls_inspection_configuration
+  AWS::NetworkFirewall::VpcEndpointAssociation:
+    as: aws_networkfirewall_vpc_endpoint_association
+    settings:
+      subnet_mapping: {from: SubnetMapping, items: {}}
+  AWS::OSIS::Pipeline:
+    as: aws_osis_pipeline
+    settings:
+      min_units: MinUnits
+  AWS::OpenSearchServerless::AccessPolicy:
+    as: aws_opensearchserverless_access_policy
+  AWS::OpenSearchServerless::Collection:
+    as: aws_opensearchserverless_collection
+    settings:
+      collection_group_name: CollectionGroupName
+      standby_replicas: {from: StandbyReplicas, later: true}
+  AWS::OpenSearchServerless::LifecyclePolicy:
+    as: aws_opensearchserverless_lifecycle_policy
+  AWS::OpenSearchServerless::SecurityConfig:
+    as: aws_opensearchserverless_security_config
+  AWS::OpenSearchServerless::SecurityPolicy:
+    as: aws_opensearchserverless_security_policy
+  AWS::OpenSearchService::Domain:
+    as: aws_opensearch_domain
+    settings:
+      cluster_config:
+        from: ClusterConfig
+        items:
+          dedicated_master_count: DedicatedMasterCount
+          dedicated_master_enabled: DedicatedMasterEnabled
+          dedicated_master_type: DedicatedMasterType
+          instance_count: InstanceCount
+          instance_type: InstanceType
+          node_options:
+            from: NodeOptions
+            items:
+              node_config:
+                from: NodeConfig
+                items:
+                  count: {from: Count, later: true}
+                  enabled: {from: Enabled, later: true}
+                  type: {from: Type, later: true}
+          warm_count: WarmCount
+          warm_enabled: WarmEnabled
+          warm_type: WarmType
+      ebs_options:
+        from: EBSOptions
+        items:
+          ebs_enabled: EBSEnabled
+          iops: {from: Iops, later: true}
+          throughput: {from: Throughput, later: true}
+          volume_size: VolumeSize
+          volume_type: {from: VolumeType, later: true}
+      engine_version: {from: EngineVersion, later: true}
+  AWS::Organizations::Account:
+    as: aws_organizations_account
+  AWS::Organizations::Organization:
+    as: aws_organizations_organization
+  AWS::Organizations::OrganizationalUnit:
+    as: aws_organizations_organizational_unit
+  AWS::Organizations::Policy:
+    as: aws_organizations_policy
+  AWS::Organizations::ResourcePolicy:
+    as: aws_organizations_resource_policy
+  AWS::Pipes::Pipe:
+    as: aws_pipes_pipe
+  AWS::QLDB::Ledger:
+    as: aws_qldb_ledger
+  AWS::QLDB::Stream:
+    as: aws_qldb_stream
+  AWS::RAM::Permission:
+    as: aws_ram_permission
+  AWS::RAM::PrincipalAssociation:
+    as: aws_ram_principal_association
+  AWS::RAM::ResourceAssociation:
+    as: aws_ram_resource_association
+  AWS::RAM::ResourceShare:
+    as: aws_ram_resource_share
+  AWS::RDS::ClusterSnapshot:
+    as: aws_db_cluster_snapshot
+    settings:
+      db_cluster_identifier: {from: DBClusterIdentifier, to: [aws_rds_cluster]}
+  AWS::RDS::DBCluster:
+    as: aws_rds_cluster
+    settings:
+      allocated_storage: {from: AllocatedStorage, later: true}
+      backtrack_window: BacktrackWindow
+      cluster_identifier: {from: DBClusterIdentifier, later: true}
+      cluster_scalability_type: {from: ClusterScalabilityType, later: true}
+      database_insights_mode: {from: DatabaseInsightsMode, later: true}
+      db_cluster_instance_class: DBClusterInstanceClass
+      db_subnet_group_name: {from: DBSubnetGroupName, later: true}
+      enable_http_endpoint: EnableHttpEndpoint
+      engine: Engine
+      engine_lifecycle_support: {from: EngineLifecycleSupport, later: true}
+      engine_mode: EngineMode
+      engine_version: {from: EngineVersion, later: true}
+      global_cluster_identifier: GlobalClusterIdentifier
+      iops: Iops
+      performance_insights_enabled: PerformanceInsightsEnabled
+      performance_insights_retention_period: {from: PerformanceInsightsRetentionPeriod, later: true}
+      storage_type: {from: StorageType, later: true}
+  AWS::RDS::DBClusterEndpoint:
+    as: aws_rds_cluster_endpoint
+  AWS::RDS::DBClusterParameterGroup:
+    as: aws_rds_cluster_parameter_group
+  AWS::RDS::DBInstance:
+    kinds:
+      - {as: aws_rds_cluster_instance, when: {DBClusterIdentifier: stated}}
+      - {as: aws_db_instance, when: {DBClusterIdentifier: "not stated"}}
+    settings:
+      allocated_storage: {from: AllocatedStorage, later: true}
+      availability_zone: {from: AvailabilityZone, later: true}
+      cluster_identifier: {from: DBClusterIdentifier, to: [aws_rds_cluster]}
+      database_insights_mode: {from: DatabaseInsightsMode, later: true}
+      db_subnet_group_name: {from: DBSubnetGroupName, later: true}
+      engine: {from: Engine, later: true}
+      engine_lifecycle_support: {from: EngineLifecycleSupport, later: true}
+      engine_version: {from: EngineVersion, later: true}
+      instance_class: DBInstanceClass
+      iops: {from: Iops, later: true}
+      license_model: {from: LicenseModel, later: true}
+      monitoring_interval: MonitoringInterval
+      multi_az: {from: MultiAZ, later: true}
+      performance_insights_enabled: {from: EnablePerformanceInsights, later: true}
+      performance_insights_retention_period: {from: PerformanceInsightsRetentionPeriod, later: true}
+      replicate_source_db: {from: SourceDBInstanceIdentifier, to: [aws_db_instance]}
+      storage_throughput: {from: StorageThroughput, later: true}
+      storage_type: {from: StorageType, later: true}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+      blue_green_update: "CloudFormation has no blue/green update of an instance."
+    unread:
+      - {name: "copy of the backups", when: {AutomaticBackupReplicationRegion: stated}, reason: "The backups it copies to another Region are not priced yet."}
+  AWS::RDS::DBParameterGroup:
+    as: aws_db_parameter_group
+  AWS::RDS::DBProxy:
+    as: aws_db_proxy
+    settings:
+      engine_family: EngineFamily
+  AWS::RDS::DBProxyEndpoint:
+    as: aws_db_proxy_endpoint
+    settings:
+      vpc_subnet_ids: {from: VpcSubnetIds, to: [aws_subnet]}
+  AWS::RDS::DBProxyTargetGroup:
+    as: aws_db_proxy_target
+    settings:
+      db_cluster_identifier: {from: "DBClusterIdentifiers[0]", to: [aws_rds_cluster]}
+      db_instance_identifier: {from: "DBInstanceIdentifiers[0]", to: [aws_db_instance]}
+      db_proxy_name: {from: DBProxyName, to: [aws_db_proxy]}
+  AWS::RDS::DBSnapshot:
+    as: aws_db_snapshot
+    settings:
+      db_instance_identifier: DBInstanceIdentifier
+  AWS::RDS::DBSubnetGroup:
+    as: aws_db_subnet_group
+    settings:
+      subnet_ids: SubnetIds
+  AWS::RDS::EventSubscription:
+    as: aws_db_event_subscription
+  AWS::RDS::GlobalCluster:
+    as: aws_rds_global_cluster
+  AWS::RDS::Integration:
+    as: aws_rds_integration
+  AWS::RDS::OptionGroup:
+    as: aws_db_option_group
+  AWS::Redshift::Cluster:
+    as: aws_redshift_cluster
+    settings:
+      cluster_type: {from: ClusterType, later: true}
+      multi_az: MultiAZ
+      node_type: NodeType
+      number_of_nodes: NumberOfNodes
+  AWS::Redshift::ClusterParameterGroup:
+    as: aws_redshift_parameter_group
+  AWS::Redshift::ClusterSubnetGroup:
+    as: aws_redshift_subnet_group
+  AWS::Redshift::EndpointAuthorization:
+    as: aws_redshift_endpoint_authorization
+  AWS::Redshift::EventSubscription:
+    as: aws_redshift_event_subscription
+  AWS::Redshift::RedshiftIdcApplication:
+    as: aws_redshift_idc_application
+  AWS::Redshift::ScheduledAction:
+    as: aws_redshift_scheduled_action
+  AWS::Redshift::Snapshot:
+    as: aws_redshift_cluster_snapshot
+    settings:
+      cluster_identifier: {from: ClusterIdentifier, to: [aws_redshift_cluster]}
+  AWS::Redshift::SnapshotCopyGrant:
+    as: aws_redshift_snapshot_copy_grant
+  AWS::Redshift::SnapshotSchedule:
+    as: aws_redshift_snapshot_schedule
+  AWS::Redshift::UsageLimit:
+    as: aws_redshift_usage_limit
+  AWS::RedshiftServerless::Namespace:
+    as: aws_redshiftserverless_namespace
+  AWS::RedshiftServerless::Snapshot:
+    as: aws_redshiftserverless_snapshot
+  AWS::RedshiftServerless::Workgroup:
+    as: aws_redshiftserverless_workgroup
+  AWS::Route53::DNSSEC:
+    as: aws_route53_hosted_zone_dnssec
+  AWS::Route53::DelegationSet:
+    as: aws_route53_delegation_set
+  AWS::Route53::HealthCheck:
+    as: aws_route53_health_check
+    settings:
+      fqdn: {from: HealthCheckConfig.FullyQualifiedDomainName, to: [aws_alb, aws_cloudfront_distribution, aws_elb, aws_instance, aws_lb]}
+      ip_address: {from: HealthCheckConfig.IPAddress, to: [aws_eip, aws_instance]}
+      measure_latency: HealthCheckConfig.MeasureLatency
+      request_interval: HealthCheckConfig.RequestInterval
+      type: HealthCheckConfig.Type
+  AWS::Route53::HostedZone:
+    as: aws_route53_zone
+    settings:
+      enable_accelerated_recovery: {from: HostedZoneFeatures.EnableAcceleratedRecovery, later: true}
+      vpc: {from: VPCs, items: {}}
+    ignores:
+      arn: "The template names no such value: AWS tells it after the deployment."
+  AWS::Route53::KeySigningKey:
+    as: aws_route53_key_signing_key
+  AWS::Route53::RecordSet:
+    as: aws_route53_record
+  AWS::Route53::RecordSetGroup:
+    as: aws_route53_record
+  AWS::Route53::TrafficPolicy:
+    as: aws_route53_traffic_policy
+  AWS::Route53Resolver::FirewallConfig:
+    as: aws_route53_resolver_firewall_config
+  AWS::Route53Resolver::FirewallDomainList:
+    as: aws_route53_resolver_firewall_domain_list
+    settings:
+      domains: Domains
+  AWS::Route53Resolver::FirewallRuleGroup:
+    as: aws_route53_resolver_firewall_rule_group
+    settings:
+      name: Name
+    also:
+      FirewallRules:
+        as: aws_route53_resolver_firewall_rule
+        settings:
+          dns_threat_protection: DnsThreatProtection
+          firewall_rule_group_id: {parent: true}
+  AWS::Route53Resolver::FirewallRuleGroupAssociation:
+    as: aws_route53_resolver_firewall_rule_group_association
+    settings:
+      firewall_rule_group_id: {from: FirewallRuleGroupId, to: [aws_route53_resolver_firewall_rule_group]}
+  AWS::Route53Resolver::ResolverConfig:
+    as: aws_route53_resolver_config
+  AWS::Route53Resolver::ResolverDNSSECConfig:
+    as: aws_route53_resolver_dnssec_config
+  AWS::Route53Resolver::ResolverEndpoint:
+    as: aws_route53_resolver_endpoint
+    settings:
+      ip_address: {from: IpAddresses, items: {}}
+      rni_enhanced_metrics_enabled: {from: RniEnhancedMetricsEnabled, later: true}
+      target_name_server_metrics_enabled: {from: TargetNameServerMetricsEnabled, later: true}
+  AWS::Route53Resolver::ResolverQueryLoggingConfig:
+    as: aws_route53_resolver_query_log_config
+  AWS::Route53Resolver::ResolverQueryLoggingConfigAssociation:
+    as: aws_route53_resolver_query_log_config_association
+  AWS::Route53Resolver::ResolverRule:
+    as: aws_route53_resolver_rule
+  AWS::Route53Resolver::ResolverRuleAssociation:
+    as: aws_route53_resolver_rule_association
+  AWS::S3::AccessGrant:
+    as: aws_s3control_access_grant
+  AWS::S3::AccessGrantsInstance:
+    as: aws_s3control_access_grants_instance
+  AWS::S3::AccessGrantsLocation:
+    as: aws_s3control_access_grants_location
+  AWS::S3::AccessPoint:
+    as: aws_s3_access_point
+  AWS::S3::Bucket:
+    as: aws_s3_bucket
+    ignores:
+      lifecycle_rule: "CloudFormation states the rules in LifecycleConfiguration."
+    holds: {aws_s3_bucket_lifecycle_configuration: LifecycleConfiguration}
+    also:
+      AccelerateConfiguration:
+        as: aws_s3_bucket_accelerate_configuration
+        settings:
+          bucket: {parent: true}
+          status: AccelerationStatus
+      AnalyticsConfigurations:
+        as: aws_s3_bucket_analytics_configuration
+        settings:
+          bucket: {parent: true}
+      InventoryConfigurations:
+        as: aws_s3_bucket_inventory
+        settings:
+          bucket: {parent: true}
+          enabled: Enabled
+      MetadataConfiguration:
+        as: aws_s3_bucket_metadata_configuration
+        settings:
+          bucket: {parent: true}
+          metadata_configuration[0].inventory_table_configuration[0].configuration_state: InventoryTableConfiguration.ConfigurationState
+      MetricsConfigurations:
+        as: aws_s3_bucket_metric
+        settings:
+          bucket: {parent: true}
+      ReplicationConfiguration:
+        as: aws_s3_bucket_replication_configuration
+        settings:
+          bucket: {parent: true}
+          rule:
+            from: Rules
+            items:
+              destination:
+                from: Destination
+                items:
+                  replication_time: {from: ReplicationTime, items: {status: Status}}
+  AWS::S3::BucketPolicy:
+    as: aws_s3_bucket_policy
+  AWS::S3::StorageLens:
+    as: aws_s3control_storage_lens_configuration
+    settings:
+      storage_lens_configuration:
+        from: StorageLensConfiguration
+        items:
+          account_level:
+            from: AccountLevel
+            items:
+              activity_metrics: {from: ActivityMetrics, items: {enabled: IsEnabled}}
+              advanced_cost_optimization_metrics: {from: AdvancedCostOptimizationMetrics, items: {enabled: IsEnabled}}
+              advanced_data_protection_metrics: {from: AdvancedDataProtectionMetrics, items: {enabled: IsEnabled}}
+              advanced_performance_metrics: {from: AdvancedPerformanceMetrics, items: {enabled: IsEnabled}}
+              bucket_level:
+                from: BucketLevel
+                items:
+                  activity_metrics: {from: ActivityMetrics, items: {enabled: IsEnabled}}
+                  advanced_cost_optimization_metrics: {from: AdvancedCostOptimizationMetrics, items: {enabled: IsEnabled}}
+                  advanced_data_protection_metrics: {from: AdvancedDataProtectionMetrics, items: {enabled: IsEnabled}}
+                  advanced_performance_metrics: {from: AdvancedPerformanceMetrics, items: {enabled: IsEnabled}}
+                  detailed_status_code_metrics: {from: DetailedStatusCodesMetrics, items: {enabled: IsEnabled}}
+                  prefix_level:
+                    from: PrefixLevel
+                    items:
+                      storage_metrics: {from: StorageMetrics, items: {enabled: IsEnabled}}
+              detailed_status_code_metrics: {from: DetailedStatusCodesMetrics, items: {enabled: IsEnabled}}
+          data_export:
+            from: DataExport
+            items:
+              cloud_watch_metrics: {from: CloudWatchMetrics, items: {enabled: IsEnabled}}
+          enabled: IsEnabled
+  AWS::S3Express::DirectoryBucket:
+    as: aws_s3_directory_bucket
+    settings:
+      location[0].type: {from: DataRedundancy, means: {SingleAvailabilityZone: AvailabilityZone, SingleLocalZone: LocalZone}}
+  AWS::SES::ConfigurationSet:
+    as: aws_sesv2_configuration_set
+    settings:
+      reputation_options: {from: ReputationOptions, items: {reputation_metrics_enabled: {from: ReputationMetricsEnabled, later: true}}}
+  AWS::SES::ConfigurationSetEventDestination:
+    as: aws_sesv2_configuration_set_event_destination
+    settings:
+      event_destination:
+        from: EventDestination
+        items:
+          cloud_watch_destination: {from: CloudWatchDestination, items: {}}
+  AWS::SES::ContactList:
+    as: aws_sesv2_contact_list
+  AWS::SES::DedicatedIpPool:
+    as: aws_sesv2_dedicated_ip_pool
+    settings:
+      scaling_mode: {from: ScalingMode, later: true}
+  AWS::SES::EmailIdentity:
+    as: aws_sesv2_email_identity
+  AWS::SES::MultiRegionEndpoint:
+    as: aws_sesv2_multi_region_endpoint
+  AWS::SES::ReceiptFilter:
+    as: aws_ses_receipt_filter
+  AWS::SES::ReceiptRule:
+    as: aws_ses_receipt_rule
+    settings:
+      enabled: {from: Rule.Enabled, default: false}
+  AWS::SES::ReceiptRuleSet:
+    as: aws_ses_receipt_rule_set
+  AWS::SES::Template:
+    as: aws_ses_template
+  AWS::SES::Tenant:
+    as: aws_sesv2_tenant
+  AWS::SES::VdmAttributes:
+    as: aws_sesv2_account_vdm_attributes
+    settings:
+      vdm_enabled: {default: ENABLED}
+  AWS::SNS::Subscription:
+    as: aws_sns_topic_subscription
+    settings:
+      filter_policy_scope: {from: FilterPolicyScope, later: true}
+  AWS::SNS::Topic:
+    as: aws_sns_topic
+    settings:
+      archive_policy: ArchivePolicy
+      fifo_topic: {from: FifoTopic, default: false}
+  AWS::SNS::TopicInlinePolicy:
+    as: aws_sns_topic_policy
+  AWS::SNS::TopicPolicy:
+    as: aws_sns_topic_policy
+  AWS::SQS::Queue:
+    as: aws_sqs_queue
+    settings:
+      fifo_queue: {from: FifoQueue, default: false}
+  AWS::SQS::QueueInlinePolicy:
+    as: aws_sqs_queue_policy
+  AWS::SQS::QueuePolicy:
+    as: aws_sqs_queue_policy
+  AWS::SSM::Association:
+    as: aws_ssm_association
+  AWS::SSM::Document:
+    as: aws_ssm_document
+  AWS::SSM::MaintenanceWindow:
+    as: aws_ssm_maintenance_window
+  AWS::SSM::MaintenanceWindowTarget:
+    as: aws_ssm_maintenance_window_target
+  AWS::SSM::MaintenanceWindowTask:
+    as: aws_ssm_maintenance_window_task
+  AWS::SSM::Parameter:
+    as: aws_ssm_parameter
+    settings:
+      tier: {from: Tier, later: true}
+  AWS::SSM::PatchBaseline:
+    as: aws_ssm_patch_baseline
+  AWS::SSO::Application:
+    as: aws_ssoadmin_application
+  AWS::SSO::ApplicationAssignment:
+    as: aws_ssoadmin_application_assignment
+  AWS::SSO::Assignment:
+    as: aws_ssoadmin_account_assignment
+  AWS::SSO::InstanceAccessControlAttributeConfiguration:
+    as: aws_ssoadmin_instance_access_control_attributes
+  AWS::SSO::PermissionSet:
+    as: aws_ssoadmin_permission_set
+  AWS::SageMaker::App:
+    as: aws_sagemaker_app
+    settings:
+      app_type: AppType
+      resource_spec: {from: ResourceSpec, items: {instance_type: InstanceType}}
+  AWS::SageMaker::AppImageConfig:
+    as: aws_sagemaker_app_image_config
+  AWS::SageMaker::CodeRepository:
+    as: aws_sagemaker_code_repository
+  AWS::SageMaker::Domain:
+    as: aws_sagemaker_domain
+    settings:
+      domain_settings:
+        from: DomainSettings
+        items:
+          r_studio_server_pro_domain_settings: {from: RStudioServerProDomainSettings, items: {}}
+  AWS::SageMaker::Endpoint:
+    as: aws_sagemaker_endpoint
+    settings:
+      endpoint_config_name: {from: EndpointConfigName, to: [aws_sagemaker_endpoint_configuration]}
+  AWS::SageMaker::EndpointConfig:
+    as: aws_sagemaker_endpoint_configuration
+    settings:
+      async_inference_config: {from: AsyncInferenceConfig, items: {}}
+      name: {from: EndpointConfigName, later: true}
+      production_variants:
+        from: ProductionVariants
+        items:
+          initial_instance_count: InitialInstanceCount
+          instance_type: InstanceType
+          serverless_config:
+            from: ServerlessConfig
+            items:
+              memory_size_in_mb: MemorySizeInMB
+              provisioned_concurrency: ProvisionedConcurrency
+          volume_size_in_gb: {from: VolumeSizeInGB, later: true}
+      shadow_production_variants:
+        from: ShadowProductionVariants
+        items:
+          initial_instance_count: InitialInstanceCount
+          instance_type: InstanceType
+          volume_size_in_gb: VolumeSizeInGB
+  AWS::SageMaker::FeatureGroup:
+    as: aws_sagemaker_feature_group
+    settings:
+      offline_store_config: {from: OfflineStoreConfig, items: {}}
+      online_store_config:
+        from: OnlineStoreConfig
+        items:
+          enable_online_store: EnableOnlineStore
+          storage_type: StorageType
+      throughput_config:
+        from: ThroughputConfig
+        items:
+          provisioned_read_capacity_units: ProvisionedReadCapacityUnits
+          provisioned_write_capacity_units: ProvisionedWriteCapacityUnits
+          throughput_mode: {from: ThroughputMode, later: true}
+  AWS::SageMaker::HumanTaskUi:
+    as: aws_sagemaker_human_task_ui
+  AWS::SageMaker::Image:
+    as: aws_sagemaker_image
+  AWS::SageMaker::ImageVersion:
+    as: aws_sagemaker_image_version
+  AWS::SageMaker::MlflowTrackingServer:
+    as: aws_sagemaker_mlflow_tracking_server
+    settings:
+      tracking_server_size: TrackingServerSize
+  AWS::SageMaker::Model:
+    as: aws_sagemaker_model
+  AWS::SageMaker::ModelPackageGroup:
+    as: aws_sagemaker_model_package_group
+  AWS::SageMaker::NotebookInstance:
+    as: aws_sagemaker_notebook_instance
+    settings:
+      instance_type: InstanceType
+      volume_size: VolumeSizeInGB
+  AWS::SageMaker::NotebookInstanceLifecycleConfig:
+    as: aws_sagemaker_notebook_instance_lifecycle_configuration
+  AWS::SageMaker::Space:
+    as: aws_sagemaker_space
+    settings:
+      space_settings:
+        from: SpaceSettings
+        items:
+          space_storage_settings:
+            from: SpaceStorageSettings
+            items:
+              ebs_storage_settings: {from: EbsStorageSettings, items: {ebs_volume_size_in_gb: EbsVolumeSizeInGb}}
+  AWS::SageMaker::StudioLifecycleConfig:
+    as: aws_sagemaker_studio_lifecycle_config
+  AWS::SageMaker::UserProfile:
+    as: aws_sagemaker_user_profile
+  AWS::SageMaker::Workforce:
+    as: aws_sagemaker_workforce
+  AWS::SageMaker::Workteam:
+    as: aws_sagemaker_workteam
+  AWS::Scheduler::Schedule:
+    as: aws_scheduler_schedule
+  AWS::Scheduler::ScheduleGroup:
+    as: aws_scheduler_schedule_group
+  AWS::SecretsManager::ResourcePolicy:
+    as: aws_secretsmanager_secret_policy
+  AWS::SecretsManager::RotationSchedule:
+    as: aws_secretsmanager_secret_rotation
+  AWS::SecretsManager::Secret:
+    as: aws_secretsmanager_secret
+    settings:
+      replica: {from: ReplicaRegions, items: {}}
+  AWS::SecretsManager::SecretTargetAttachment:
+    as: aws_secretsmanager_secret_version
+  AWS::SecurityHub::ActionTarget:
+    as: aws_securityhub_action_target
+  AWS::SecurityHub::AggregatorV2:
+    as: aws_securityhub_aggregator_v2
+  AWS::SecurityHub::AutomationRule:
+    as: aws_securityhub_automation_rule
+  AWS::SecurityHub::AutomationRuleV2:
+    as: aws_securityhub_automation_rule_v2
+  AWS::SecurityHub::ConfigurationPolicy:
+    as: aws_securityhub_configuration_policy
+  AWS::SecurityHub::DelegatedAdmin:
+    as: aws_securityhub_organization_admin_account
+  AWS::SecurityHub::FindingAggregator:
+    as: aws_securityhub_finding_aggregator
+  AWS::SecurityHub::Hub:
+    as: aws_securityhub_account
+  AWS::SecurityHub::HubV2:
+    as: aws_securityhub_account_v2
+  AWS::SecurityHub::Insight:
+    as: aws_securityhub_insight
+  AWS::SecurityHub::OrganizationConfiguration:
+    as: aws_securityhub_organization_configuration
+    settings:
+      auto_enable: AutoEnable
+      organization_configuration[0].configuration_type: ConfigurationType
+  AWS::SecurityHub::PolicyAssociation:
+    as: aws_securityhub_configuration_policy_association
+  AWS::SecurityHub::ProductSubscription:
+    as: aws_securityhub_product_subscription
+  AWS::SecurityHub::SecurityControl:
+    as: aws_securityhub_standards_control
+  AWS::SecurityHub::Standard:
+    as: aws_securityhub_standards_subscription
+  AWS::SecurityLake::AwsLogSource:
+    as: aws_securitylake_aws_log_source
+    settings:
+      source[0].source_name: SourceName
+    ignores:
+      source.regions: "A source of this type is in the Region of the stack."
+  AWS::SecurityLake::DataLake:
+    as: aws_securitylake_data_lake
+  AWS::SecurityLake::Subscriber:
+    as: aws_securitylake_subscriber
+  AWS::SecurityLake::SubscriberNotification:
+    as: aws_securitylake_subscriber_notification
+  AWS::ServiceDiscovery::HttpNamespace:
+    as: aws_service_discovery_http_namespace
+  AWS::ServiceDiscovery::Instance:
+    as: aws_service_discovery_instance
+  AWS::ServiceDiscovery::PrivateDnsNamespace:
+    as: aws_service_discovery_private_dns_namespace
+  AWS::ServiceDiscovery::PublicDnsNamespace:
+    as: aws_service_discovery_public_dns_namespace
+  AWS::ServiceDiscovery::Service:
+    as: aws_service_discovery_service
+    settings:
+      health_check_config: {from: HealthCheckConfig, items: {}}
+  AWS::Shield::DRTAccess:
+    as: aws_shield_drt_access_role_arn_association
+  AWS::Shield::ProactiveEngagement:
+    as: aws_shield_proactive_engagement
+  AWS::Shield::Protection:
+    as: aws_shield_protection
+    settings:
+      resource_arn: {from: ResourceArn, to: [aws_alb, aws_cloudfront_distribution, aws_eip, aws_elb, aws_globalaccelerator_accelerator, aws_lb, aws_route53_zone]}
+  AWS::Shield::ProtectionGroup:
+    as: aws_shield_protection_group
+  AWS::StepFunctions::Activity:
+    as: aws_sfn_activity
+  AWS::StepFunctions::StateMachine:
+    as: aws_sfn_state_machine
+    settings:
+      tracing_configuration: {from: TracingConfiguration, items: {enabled: Enabled}}
+      type: StateMachineType
+  AWS::StepFunctions::StateMachineAlias:
+    as: aws_sfn_alias
+  AWS::StepFunctions::StateMachineVersion:
+    as: aws_sfn_alias
+  AWS::Synthetics::Canary:
+    as: aws_synthetics_canary
+    settings:
+      schedule: {from: Schedule, items: {duration_in_seconds: DurationInSeconds, expression: Expression}}
+      start_canary: {from: StartCanaryAfterCreation, default: false}
+  AWS::Synthetics::Group:
+    as: aws_synthetics_group
+  AWS::Transfer::Agreement:
+    as: aws_transfer_agreement
+  AWS::Transfer::Certificate:
+    as: aws_transfer_certificate
+  AWS::Transfer::Connector:
+    as: aws_transfer_connector
+    settings:
+      as2_config: {from: As2Config, items: {}}
+      sftp_config: {from: SftpConfig, items: {}}
+  AWS::Transfer::HostKey:
+    as: aws_transfer_host_key
+  AWS::Transfer::Profile:
+    as: aws_transfer_profile
+  AWS::Transfer::Server:
+    as: aws_transfer_server
+    settings:
+      domain: Domain
+      protocols: {from: Protocols, later: true}
+  AWS::Transfer::User:
+    as: aws_transfer_user
+  AWS::Transfer::WebApp:
+    as: aws_transfer_web_app
+    settings:
+      web_app_units: {from: WebAppUnits, items: {provisioned: {from: Provisioned, number: true}}, later: true}
+  AWS::Transfer::Workflow:
+    as: aws_transfer_workflow
+    settings:
+      steps: {from: Steps, items: {type: Type}}
+  AWS::WAF::ByteMatchSet:
+    as: aws_waf_byte_match_set
+  AWS::WAF::IPSet:
+    as: aws_waf_ipset
+  AWS::WAF::Rule:
+    as: aws_waf_rule
+  AWS::WAF::SizeConstraintSet:
+    as: aws_waf_size_constraint_set
+  AWS::WAF::SqlInjectionMatchSet:
+    as: aws_waf_sql_injection_match_set
+  AWS::WAF::WebACL:
+    as: aws_waf_web_acl
+  AWS::WAF::XssMatchSet:
+    as: aws_waf_xss_match_set
+  AWS::WAFRegional::ByteMatchSet:
+    as: aws_wafregional_byte_match_set
+  AWS::WAFRegional::GeoMatchSet:
+    as: aws_wafregional_geo_match_set
+  AWS::WAFRegional::IPSet:
+    as: aws_wafregional_ipset
+  AWS::WAFRegional::RateBasedRule:
+    as: aws_wafregional_rate_based_rule
+  AWS::WAFRegional::RegexPatternSet:
+    as: aws_wafregional_regex_pattern_set
+  AWS::WAFRegional::Rule:
+    as: aws_wafregional_rule
+  AWS::WAFRegional::SizeConstraintSet:
+    as: aws_wafregional_size_constraint_set
+  AWS::WAFRegional::SqlInjectionMatchSet:
+    as: aws_wafregional_sql_injection_match_set
+  AWS::WAFRegional::WebACL:
+    as: aws_wafregional_web_acl
+  AWS::WAFRegional::WebACLAssociation:
+    as: aws_wafregional_web_acl_association
+  AWS::WAFRegional::XssMatchSet:
+    as: aws_wafregional_xss_match_set
+  AWS::WAFv2::IPSet:
+    as: aws_wafv2_ip_set
+  AWS::WAFv2::LoggingConfiguration:
+    as: aws_wafv2_web_acl_logging_configuration
+  AWS::WAFv2::RegexPatternSet:
+    as: aws_wafv2_regex_pattern_set
+  AWS::WAFv2::RuleGroup:
+    as: aws_wafv2_rule_group
+    settings:
+      rule: {from: Rules, items: {}}
+      scope: Scope
+    ignores:
+      rules_json: "CloudFormation states the rules in Rules."
+  AWS::WAFv2::WebACL:
+    as: aws_wafv2_web_acl
+    settings:
+      association_config: {from: AssociationConfig, items: {}}
+      rule:
+        from: Rules
+        items:
+          statement:
+            from: Statement
+            items:
+              managed_rule_group_statement:
+                from: ManagedRuleGroupStatement
+                items:
+                  managed_rule_group_configs:
+                    from: ManagedRuleGroupConfigs
+                    items:
+                      aws_managed_rules_bot_control_rule_set: {from: AWSManagedRulesBotControlRuleSet, items: {inspection_level: InspectionLevel}}
+                  name: Name
+                  vendor_name: VendorName
+              rule_group_reference_statement: {from: RuleGroupReferenceStatement, items: {arn: {from: Arn, to: [aws_wafv2_rule_group]}}}
+      scope: Scope
+    ignores:
+      rule_json: "CloudFormation states the rules in Rules."
+  AWS::WAFv2::WebACLAssociation:
+    as: aws_wafv2_web_acl_association
+    settings:
+      resource_arn: {from: ResourceArn, to: [aws_amplify_app]}
+  AWS::XRay::Group:
+    as: aws_xray_group
+  AWS::XRay::ResourcePolicy:
+    as: aws_xray_resource_policy
+  AWS::XRay::SamplingRule:
+    as: aws_xray_sampling_rule

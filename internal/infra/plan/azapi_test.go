@@ -333,8 +333,8 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head, ""},
 		{"schema: other\n", "reads costroid.azapi/v1"},
 		{head + "    more: 1\n", "field more not found"},
-		{strings.Replace(head, "azurerm_a", "aws_a", 1), "needs the form of an Azure type"},
-		{strings.Replace(head, "Microsoft.Network/a", "a", 1), "needs the form of an Azure type"},
+		{strings.Replace(head, "azurerm_a", "aws_a", 1), "needs the azurerm type that makes the same thing"},
+		{strings.Replace(head, "Microsoft.Network/a", "a", 1), "needs the form of a type"},
 		{head + "  Microsoft.Network/A: {as: azurerm_b}\n", "is listed twice"},
 		{head + "    settings: {sku: {}}\n", "needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, parent: true}}\n", "needs one of from and parent"},
@@ -346,7 +346,7 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    settings: {sku: {from: a, match: '('}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, items: {name: {}}}}\n", "sku: name needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, where: {b: stated}, items: {}}}\n", ""},
-		{head + "    settings: {sku: {from: a, where: {b: stated}}}\n", "sku: where needs items"},
+		{head + "    settings: {sku: {from: a, where: {b: stated}}}\n", "sku: where and by_key need items"},
 		{head + "    settings: {sku: {from: a, to: [azurerm_b, azurerm_c]}, tier: {from: b, to: azurerm_b}}\n", ""},
 		{head + "    kinds: [{as: azurerm_b, when: {a: stated}}]\n", "needs one of as and kinds"},
 		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}, reason: It is not told.}]\n    else: the body tells nothing\n", ""},
@@ -354,7 +354,7 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{kinds + "[{as: azurerm_b, when: {a: stated}}]\n    else: the body tells nothing\n", "needs what a body of no kind does not tell"},
 		{kinds + "[{as: azurerm_b}]\n", "a kind needs what a body states"},
 		{kinds + "[{as: azurerm_b, when: {a: stated}}, {when: {b: stated}}]\n", "and a type or a reason"},
-		{kinds + "[{as: b, when: {a: stated}}]\n", "needs the form of an Azure type"},
+		{kinds + "[{as: b, when: {a: stated}}]\n", "needs the azurerm type that makes the same thing"},
 		{kinds + "[{as: azurerm_b, when: {a: b}}]\n", "is not stated, not stated or a list of texts"},
 		{head + "    unread: [{name: disks, from: disks, reason: They are not read.}, {when: {a: stated}, reason: It is not read.}]\n", ""},
 		{head + "    unread: [{name: disks, from: disks}]\n", "a part that is not read needs a reason"},
@@ -400,7 +400,7 @@ func TestAVirtualMachineIsOfTheSystemItsBodyTells(t *testing.T) {
 // another type before the change, and compares one that was not.
 func TestAChangeOfTheSystemIsNotCompared(t *testing.T) {
 	for _, c := range []struct{ was, untold string }{
-		{"windowsConfiguration", "it was a azurerm_windows_virtual_machine before the change and is a azurerm_linux_virtual_machine after it, which are not compared yet"},
+		{"windowsConfiguration", "the change makes it another kind of resource, and the two are not compared yet"},
 		{"linuxConfiguration", ""},
 	} {
 		p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "azapi_resource.a", "mode": "managed", "type": "azapi_resource",
@@ -465,7 +465,7 @@ types:
 				t.Fatal(err)
 			}
 		}
-		a := Azure{later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}}
+		a := Azure{later: map[string]bool{}, given: map[string]bool{}, Body: Body{at: map[string]string{}}}
 		object := Object{value: side[0], unknown: side[1]}
 		of := types["microsoft.network/a"]
 		out, untold := a.translate(object, of)
@@ -564,12 +564,12 @@ func TestAKindTheBodyDoesNotTellIsNamed(t *testing.T) {
 // names, as a team that writes azapi or Bicep knows it.
 func TestASentenceNamesAzuresOwnNames(t *testing.T) {
 	pool := azapiPlan(t, "{}", [4]string{"pool", "Microsoft.ContainerService/managedClusters/agentPools@2025-01-01",
-		`{"properties": {"enableAutoScaling": true, "minCount": 2, "vmSize": "Standard_D2s_v5"}}`, "{}"}).Resources[0].Azure
-	container := azapiPlan(t, "{}", [4]string{"events", "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15", "{}", "{}"}).Resources[0].Azure
+		`{"properties": {"enableAutoScaling": true, "minCount": 2, "vmSize": "Standard_D2s_v5"}}`, "{}"}).Resources[0]
+	container := azapiPlan(t, "{}", [4]string{"events", "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15", "{}", "{}"}).Resources[0]
 	disk := azapiPlan(t, "{}", [4]string{"vm", "Microsoft.Compute/virtualMachines@2024-11-01",
-		`{"properties": {"osProfile": {"linuxConfiguration": {}}, "storageProfile": {"osDisk": {"diskSizeGB": 64}}}}`, "{}"}).Resources[0].Azure
+		`{"properties": {"osProfile": {"linuxConfiguration": {}}, "storageProfile": {"osDisk": {"diskSizeGB": 64}}}}`, "{}"}).Resources[0]
 	for _, c := range []struct {
-		of          *Azure
+		of          Resource
 		said, wants string
 	}{
 		{pool, "the pool scales, and is priced at min_count", "the pool scales, and is priced at body.properties.minCount"},

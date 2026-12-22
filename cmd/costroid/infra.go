@@ -35,7 +35,7 @@ const defaultUsageFile = "costroid-usage.yaml"
 
 var infraGroup = cli.Group{
 	Command: "infra",
-	Summary: "infra estimates what a Terraform or OpenTofu plan, or a Bicep or ARM deployment, costs a month, from price shards built on your own machine.",
+	Summary: "infra estimates what a Terraform or OpenTofu plan, a Bicep or ARM deployment, or a CloudFormation, SAM or CDK stack costs a month, from price shards built on your own machine.",
 	Subcommands: []cli.Row{
 		{"estimate", "price a plan's resources and write them as rows"},
 		{"usage", "write a usage file with each key the plan's resources ask for"},
@@ -61,7 +61,7 @@ var infraUsage = cli.Page{
 		"costroid infra usage --plan plan.json",
 	},
 	Flags: slices.Concat([]cli.Row{
-		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template"},
+		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it, or the JSON of az deployment group what-if --no-pretty-print for a Bicep file or an ARM template, or of aws cloudformation describe-change-set --include-property-values for a stack"},
 		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build; without it, estimate builds the prices the plan needs and keeps them for the day"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
 		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there. infra usage writes this file"},
@@ -278,6 +278,7 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 		return err
 	}
 	sayWhatIf(stderr, p)
+	sayStacks(stderr, p)
 	if p.Partial && p.WhatIf == nil {
 		fmt.Fprintf(stderr, "costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans\n")
 	}
@@ -377,6 +378,18 @@ func sayWhatIf(stderr io.Writer, p *plan.Plan) {
 	}
 	if n := p.WhatIf.Untouched; n > 0 {
 		cli.Say(stderr, "costroid: note: %s in the what-if result and not in the deployment, so not in the estimate. What-if also says so of what is past its limits on nested templates\n", count(n, "resource is", "resources are"))
+	}
+}
+
+// sayStacks says what a change set does not state: the resources that stay as
+// they are, and which new resource another one names.
+func sayStacks(stderr io.Writer, p *plan.Plan) {
+	if p.Stacks == nil {
+		return
+	}
+	cli.Say(stderr, "costroid: note: a change set lists the resources that change, so the estimate leaves out the rest of the stack\n")
+	for _, stack := range p.Stacks.Untold {
+		cli.Say(stderr, "costroid: note: the file has no template for stack %s, so what its new resources name is not known. Write the output of aws cloudformation get-template for the same change set after it\n", stack)
 	}
 }
 
@@ -532,7 +545,7 @@ func noCharge(r *estimate.Result, partOf bool) (n int, types string) {
 			continue
 		}
 		n++
-		name := cmp.Or(resource.Azure, resource.Type)
+		name := cmp.Or(resource.WrittenAs, resource.Type)
 		if partOf {
 			name += " of " + resource.PartOf
 		}

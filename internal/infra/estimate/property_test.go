@@ -39,12 +39,24 @@ func readDocument(t *testing.T, dir string) document {
 	if err := decoder.Decode(&doc); err != nil {
 		t.Fatal(err)
 	}
+	if doc.ofStack() {
+		doc[restOfFile] = data[decoder.InputOffset():]
+	}
 	return doc
 }
 
+// restOfFile is the key of what follows the first change set of a file: its
+// template, and other change sets.
+const restOfFile = "rest of the file"
+
+// ofStack says the document is a CloudFormation change set.
+func (d document) ofStack() bool { return d["StackId"] != nil }
+
 func (d document) changes() []map[string]any {
 	list, _ := d["resource_changes"].([]any)
-	if d.ofWhatIf() {
+	if d.ofStack() {
+		list, _ = d["Changes"].([]any)
+	} else if d.ofWhatIf() {
 		if list, _ = d["changes"].([]any); list == nil {
 			list = d["properties"].(map[string]any)["changes"].([]any)
 		}
@@ -57,7 +69,7 @@ func (d document) changes() []map[string]any {
 }
 
 // ofWhatIf says the plan is the result of Azure's what-if.
-func (d document) ofWhatIf() bool { return d["format_version"] == nil }
+func (d document) ofWhatIf() bool { return d["format_version"] == nil && !d.ofStack() }
 
 // replicated answers the addresses of the root module's read replicas and
 // the sources they refer to.
@@ -84,15 +96,16 @@ func (d document) replicated() map[string]bool {
 
 // with is the plan with the resource changes given in place of its own.
 func (d document) with(changes []map[string]any) []byte {
-	copied := document{}
-	for key, value := range d {
-		copied[key] = value
-	}
+	copied := maps.Clone(d)
+	rest, _ := d[restOfFile].([]byte)
+	delete(copied, restOfFile)
 	list := make([]any, len(changes))
 	for n, change := range changes {
 		list[n] = change
 	}
 	switch properties, _ := d["properties"].(map[string]any); {
+	case d.ofStack():
+		copied["Changes"] = list
 	case !d.ofWhatIf():
 		copied["resource_changes"] = list
 	case properties == nil:
@@ -106,7 +119,7 @@ func (d document) with(changes []map[string]any) []byte {
 	if err != nil {
 		panic(err)
 	}
-	return data
+	return append(data, rest...)
 }
 
 // known is a value with every part after_unknown marks left out.
@@ -194,8 +207,9 @@ func TestTheChangeHasTheSignOfTheAction(t *testing.T) {
 	var resources atomic.Int64
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		if doc.ofWhatIf() {
-			// TestAWhatIfAddsWhatItsChangeTypeSays holds them.
+		if doc.ofWhatIf() || doc.ofStack() {
+			// TestAWhatIfAddsWhatItsChangeTypeSays holds them, and
+			// TestTheActionsOfAChangeSet those of a stack.
 			return
 		}
 		for _, change := range doc.changes() {
@@ -296,7 +310,7 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	eachGolden(t, func(t *testing.T, dir string) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
-		if doc.ofWhatIf() {
+		if doc.ofWhatIf() || doc.ofStack() {
 			return
 		}
 		replicated := doc.replicated()
@@ -690,8 +704,15 @@ func TestAValueThePlanDoesNotKnowIsNeverComplete(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
 		doc, file := readDocument(t, dir), usageOf(t, dir)
+		delete(doc, restOfFile)
 		var changes []map[string]any
 		for _, change := range doc.changes() {
+			if doc.ofStack() {
+				if waits(t, change) {
+					changes = append(changes, change)
+				}
+				continue
+			}
 			if doc.ofWhatIf() {
 				after, _ := change["after"].(map[string]any)
 				for key := range after {

@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 83.364
+shop/Address
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+shop/ApiKey
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+shop/Web
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: Properties.AvailabilityZone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: Properties.AvailabilityZone defaulted to eu-central-1
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

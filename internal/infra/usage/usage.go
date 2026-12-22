@@ -111,7 +111,9 @@ func Parse(data []byte) (*File, error) {
 			e.pattern = regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
 		case typeName.MatchString(key):
 			e.kind = typeDefault
-		case strings.Contains(key, "."):
+		case strings.ContainsAny(key, "./"):
+			// Terraform writes aws_instance.web, and a resource of a
+			// CloudFormation stack is Stack/Web.
 			e.kind = exact
 		default:
 			return nil, fmt.Errorf("the usage file's key %q is not a resource address, an address with *, or a resource type", key)

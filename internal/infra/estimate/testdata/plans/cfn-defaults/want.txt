@@ -1,0 +1,35 @@
+month 2026-12, 744 hours; before 0, after 328.572
+bare/Database
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false
+  after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false, Properties.StorageType defaulted to gp3
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+bare/Disk
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, EUC1SKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: type defaulted to gp2
+bare/Dist
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+bare/Fleet
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+bare/Table
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000009 per unit WriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+bare/Task
+  free: https://aws.amazon.com/ecs/pricing/
+bare/Template
+  priced on bare/Fleet, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the resource that names it, such as an AWS::AutoScaling::AutoScalingGroup, an AWS::EC2::EC2Fleet or an AWS::EC2::Instance.
+bare/Web
+  after vcpu: 186 Hours x 0.05 USD = 9.3 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 372 Hours x 0.006 USD = 2.232 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
