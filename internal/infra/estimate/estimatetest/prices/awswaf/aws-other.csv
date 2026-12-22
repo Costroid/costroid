@@ -1,0 +1,27 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,awswaf
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Region Code
+WGSKU0000,JRTCKXETXF,WGSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Web ACL, invented",2026-11-01,0,Inf,Month,4.5100000000,USD,Web Application Firewall,awswaf,Any,AWS Region,Web ACL,Global-WebACLV2,,aws-other
+WGSKU0001,JRTCKXETXF,WGSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Rule, invented",2026-11-01,0,Inf,Month,0.9900000000,USD,Web Application Firewall,awswaf,Any,AWS Region,Rule,Global-RuleV2,,aws-other
+WGSKU0002,JRTCKXETXF,WGSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Requests, invented",2026-11-01,0,Inf,Request,0.0000005610,USD,Web Application Firewall,awswaf,Any,AWS Region,Request,Global-RequestV2-Tier1,,aws-other
+WGSKU0003,JRTCKXETXF,WGSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Requests at 2000 WCUs, invented",2026-11-01,0,Inf,Request,0.0000007810,USD,Web Application Firewall,awswaf,Any,AWS Region,Request,Global-RequestV2-Tier2-2000WCU,,aws-other
+WGSKU0004,JRTCKXETXF,WGSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Requests at 5000 WCUs, invented",2026-11-01,0,Inf,Request,0.0000020900,USD,Web Application Firewall,awswaf,Any,AWS Region,Request,Global-RequestV2-Tier8-5000WCU,,aws-other
+WGSKU0005,JRTCKXETXF,WGSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Bot Control, invented",2026-11-01,0,Inf,Month,10.0100000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Bot Control Entity,Global-AMR-BotControl,,aws-other
+WGSKU0006,JRTCKXETXF,WGSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Account Takeover Prevention, invented",2026-11-01,0,Inf,Month,10.2300000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR ATP Entity,Global-AMR-ATP,,aws-other
+WGSKU0007,JRTCKXETXF,WGSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Anti-DDoS, invented",2026-11-01,0,Inf,Month,21.0100000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Anti-DDoS Entity,Global-AMR-AntiDDoS,,aws-other
+WGSKU0008,JRTCKXETXF,WGSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Bot Control requests, invented",2026-11-01,0,10000000,Request,0.0000000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Bot Control Request,Global-AMR-BotControl-Request,,aws-other
+WGSKU0008,JRTCKXETXF,WGSKU0008.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Bot Control requests, invented",2026-11-01,10000000,Inf,Request,0.0000009900,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Bot Control Request,Global-AMR-BotControl-Request,,aws-other
+WGSKU0009,JRTCKXETXF,WGSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Targeted Bot Control requests, invented",2026-11-01,0,1000000,Request,0.0000000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Bot Control Request,Global-AMR-BotControl-Targeted-Request,,aws-other
+WGSKU0009,JRTCKXETXF,WGSKU0009.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Targeted Bot Control requests, invented",2026-11-01,1000000,Inf,Request,0.0000099000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Bot Control Request,Global-AMR-BotControl-Targeted-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Fraud Control requests, invented",2026-11-01,0,10000,Request,0.0000000000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Fraud Control requests, invented",2026-11-01,10000,2000000,Request,0.0009900000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.D42MF2PVJS,OnDemand,"Fraud Control requests, invented",2026-11-01,2000000,5000000,Request,0.0007810000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.8EEUB22XNJ,OnDemand,"Fraud Control requests, invented",2026-11-01,5000000,15000000,Request,0.0005500000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.JGXEUEZG2E,OnDemand,"Fraud Control requests, invented",2026-11-01,15000000,30000000,Request,0.0003300000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0010,JRTCKXETXF,WGSKU0010.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"Fraud Control requests, invented",2026-11-01,30000000,Inf,Request,0.0001100000,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Fraud Control Request,Global-AMR-FraudControl-Request,,aws-other
+WGSKU0011,JRTCKXETXF,WGSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Anti-DDoS requests, invented",2026-11-01,0,Inf,Request,0.0000001430,USD,Web Application Firewall,awswaf,Any,AWS Region,AMR Anti-DDoS Request,Global-AMR-AntiDDoS-Request,,aws-other
+WGSKU0012,JRTCKXETXF,WGSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"CAPTCHA attempts, invented",2026-11-01,0,Inf,Request,0.0004510000,USD,Web Application Firewall,awswaf,Any,AWS Region,Captcha Attempts,Global-CaptchaAttempted,,aws-other
+WGSKU0013,JRTCKXETXF,WGSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Challenges, invented",2026-11-01,0,Inf,Request,0.0000004510,USD,Web Application Firewall,awswaf,Any,AWS Region,Challenge Served,Global-ChallengeServed,,aws-other

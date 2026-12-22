@@ -1,0 +1,224 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_wafv2_web_acl
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/20261203020826/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a web ACL, its rules, its requests by the capacity it uses, and of the managed rule groups that have a price
+    sha256: 8d0eaae7a289b3a9f81c780914cdae08ccdd0de42eea53363463a58f76537bf9
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/awswaf/20261203020826/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the same usage types for CloudFront, which AWS states once for every Region, under aws-other
+    sha256: 4ad525e378020d8ef7d675cb861290c517da182b8e9a98a498f7f89c0e50d244
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: until January 31, 2027 a web ACL and each of its rules is billed by the month
+    quote: "You will be charged for each web ACL that you create and each rule that you create per web ACL."
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: capacity past 1,500 units adds a price to each request
+    quote: "for each 500 WCUs the web ACL uses beyond the default allocation of 1,500"
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: and so does a body past the default limit
+    quote: "for each additional 16 KB analyzed beyond the default body inspection limit"
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: some managed rule groups have a fee by the month and a price for each request
+    quote: "You pay subscription fees (prorated hourly) and request fees."
+  - url: https://aws.amazon.com/waf/pricing/
+    retrieved: 2026-12-22
+    for: web ACLs, rules and rule groups have no price from February 1, 2027 on
+    quote: "There is no charge for web ACLs, rules, rule groups, or rules inside rule groups."
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The requests the web ACL inspects in a month.
+  capacity_units:
+    kind: number
+    unit: WCUs
+    description: The capacity units the web ACL uses, which AWS shows on it. Up to 1,500 have the base price.
+  bot_control_requests:
+    kind: number
+    unit: requests
+    description: The requests that Bot Control inspects at its common level in a month.
+  targeted_bot_control_requests:
+    kind: number
+    unit: requests
+    description: The requests that Bot Control inspects at its targeted level in a month.
+  fraud_control_requests:
+    kind: number
+    unit: requests
+    description: The sign-ins and sign-ups that the rule groups of Fraud Control inspect in a month.
+  ddos_protection_requests:
+    kind: number
+    unit: requests
+    description: The requests that the Anti-DDoS rule group inspects in a month.
+  captcha_attempts:
+    kind: number
+    unit: attempts
+    description: The CAPTCHA puzzles that users complete in a month.
+  challenges:
+    kind: number
+    unit: challenges
+    description: The challenge pages that are served in a month.
+let:
+  changed: 'month_hours_from(timestamp("2027-02-01T00:00:00Z")) > 0'
+  managed: 'values("rule[].statement[].managed_rule_group_statement[].name")'
+  vendors: 'values("rule[].statement[].managed_rule_group_statement[].vendor_name")'
+  bot: '"AWSManagedRulesBotControlRuleSet" in managed'
+  atp: '"AWSManagedRulesATPRuleSet" in managed'
+  acfp: '"AWSManagedRulesACFPRuleSet" in managed'
+  ddos: '"AWSManagedRulesAntiDDoSRuleSet" in managed'
+  targeted: '"TARGETED" in values("rule[].statement[].managed_rule_group_statement[].managed_rule_group_configs[].aws_managed_rules_bot_control_rule_set[].inspection_level")'
+  capacity: 'usage("capacity_units", 1500)'
+location: 'attr("scope") == "CLOUDFRONT" ? "aws-other" : region()'
+not_priced:
+  - name: prices from february 2027
+    when: 'changed'
+    reason: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules. The price files do not state those prices yet.
+  - name: price change
+    note: true
+    when: '!changed'
+    reason: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+  - name: rules in json
+    when: '!changed && configured("rule_json")'
+    reason: The rules are in one JSON text, which the estimate does not count.
+  - name: account creation fraud prevention
+    when: '!changed && acfp'
+    reason: The price list does not state the monthly fee of this managed rule group.
+  - name: rules of other sellers
+    when: 'vendors.exists(v, v != "AWS")'
+    reason: A seller on AWS Marketplace sets the price of its managed rule groups, and it is not in AWS's price list.
+  - name: large bodies
+    when: '!changed && configured("association_config")'
+    reason: AWS adds a price to each request whose body is inspected past the default limit, and how many there are the plan does not state.
+  - name: free requests of bot control
+    note: true
+    when: '!changed && (usage_stated("bot_control_requests") || usage_stated("targeted_bot_control_requests"))'
+    reason: AWS gives the first 10 million requests a month free at the common level of Bot Control, and the first million at the targeted one. The estimate states the list price and takes nothing off for it.
+components:
+  - name: web acl
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed'
+    where_ends:
+      usageType: '"WebACLV2"'
+    quantity: '1'
+  - name: rules
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && configured("rule")'
+    where_ends:
+      usageType: '"RuleV2"'
+    quantity: 'attr("rule").size()'
+  - name: requests
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed'
+    where_ends:
+      usageType: 'capacity <= 1500 ? "RequestV2-Tier1" : "RequestV2-Tier" + string((capacity + 499) / 500 - 2) + "-" + string((capacity + 499) / 500 * 500) + "WCU"'
+    quantity: 'usage("requests")'
+  - name: bot control
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && bot'
+    where_ends:
+      usageType: '"AMR-BotControl"'
+    quantity: '1'
+  - name: account takeover prevention
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && atp'
+    where_ends:
+      usageType: '"AMR-ATP"'
+    quantity: '1'
+  - name: ddos protection
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Months
+    when: '!changed && ddos'
+    where_ends:
+      usageType: '"AMR-AntiDDoS"'
+    quantity: '1'
+  - name: bot control requests
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && (usage_stated("bot_control_requests") || bot && !targeted)'
+    where_ends:
+      usageType: '"AMR-BotControl-Request"'
+    tier_minimum: "10000000"
+    quantity: 'usage("bot_control_requests")'
+  - name: targeted bot control requests
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && (usage_stated("targeted_bot_control_requests") || bot && targeted)'
+    where_ends:
+      usageType: '"AMR-BotControl-Targeted-Request"'
+    tier_minimum: "1000000"
+    quantity: 'usage("targeted_bot_control_requests")'
+  - name: fraud control requests
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && (usage_stated("fraud_control_requests") || atp || acfp)'
+    where_ends:
+      usageType: '"AMR-FraudControl-Request"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: fraud control requests past 10000}
+      - {from: "2000000", name: fraud control requests past 2 million}
+      - {from: "5000000", name: fraud control requests past 5 million}
+      - {from: "15000000", name: fraud control requests past 15 million}
+      - {from: "30000000", name: fraud control requests past 30 million}
+    quantity: 'usage("fraud_control_requests")'
+  - name: ddos protection requests
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && (usage_stated("ddos_protection_requests") || ddos)'
+    where_ends:
+      usageType: '"AMR-AntiDDoS-Request"'
+    quantity: 'usage("ddos_protection_requests")'
+  - name: captcha attempts
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && usage_stated("captcha_attempts")'
+    where_ends:
+      usageType: '"CaptchaAttempted"'
+    quantity: 'usage("captcha_attempts")'
+  - name: challenges
+    service: awswaf
+    class: ondemand
+    category: Security
+    unit: Requests
+    when: '!changed && usage_stated("challenges")'
+    where_ends:
+      usageType: '"ChallengeServed"'
+    quantity: 'usage("challenges")'

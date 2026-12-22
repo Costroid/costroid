@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_networkfirewall_vpc_endpoint_association
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSNetworkFirewall/20261123152858/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a secondary endpoint's hours
+    sha256: 10ea1705c16b7a271624b2201c77252d85be72e7466def94eee32be65e1907f6
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: each endpoint past the firewall's own has a lower price by the hour
+    quote: "You pay a separate, reduced hourly rate per region and Availability Zone for each secondary endpoint"
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: the data it processes is billed with the rest of the firewall
+    quote: "You also pay for the amount of traffic processed by your firewall endpoint, billed by the gigabyte"
+location: region()
+components:
+  - name: secondary endpoint hours
+    service: AWSNetworkFirewall
+    class: ondemand
+    category: Security
+    unit: Hours
+    where:
+      operation: '"Operation:Metering"'
+    where_ends:
+      usageType: '"Secondary-Endpoint-Hour"'
+    quantity: 'attr("subnet_mapping").size() * month_hours()'

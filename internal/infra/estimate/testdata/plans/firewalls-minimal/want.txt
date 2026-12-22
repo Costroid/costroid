@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 310.04
+aws_networkfirewall_firewall.edge
+  after endpoint hours: 744 Hours x 0.41 USD = 305.04 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall_policy.basic
+  free: https://aws.amazon.com/network-firewall/faqs/ aws_networkfirewall_firewall
+aws_wafv2_web_acl.web
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000051 per unit Requests
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.

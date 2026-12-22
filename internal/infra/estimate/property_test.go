@@ -248,9 +248,12 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // and its node pools, an instance group and its template, a NAT gateway and
 // the addresses it counts, a key or a secret and the versions that read its
 // settings, OpenSearch's collections, the first of which pays the least
-// compute, and a Kinesis stream and its consumers, which read its shards. In a plan with an Elastic IP address, so do AWS's instances,
-// NAT gateways and load balancers, whose use of the address prices it, and the
-// health checks, which are priced by what they check.
+// compute, a Kinesis stream and its consumers, which read its shards, a firewall
+// and its policy, which says whether it inspects TLS, and a web ACL and its
+// rule groups, whose rules count in each web ACL that has them. In a plan with
+// an Elastic IP address, so do AWS's instances, NAT gateways and load
+// balancers, whose use of the address prices it, and the health checks, which
+// are priced by what they check.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -300,8 +303,10 @@ func together(kind string) bool {
 		"aws_kms_",
 		"aws_lambda_",
 		"aws_launch_",
+		"aws_networkfirewall_",
 		"aws_opensearchserverless_",
 		"aws_rds_cluster",
+		"aws_wafv2_",
 		"azurerm_api_management",
 		"azurerm_container_app",
 		"azurerm_cosmosdb_",
@@ -335,9 +340,10 @@ func together(kind string) bool {
 
 // freePrices start the ids of the prices of zero the goldens meet: an
 // instance's on a Dedicated Host, which AWS bills through the host, the first
-// 10 TB a month written to MemoryDB for Valkey, and a Free App Service plan's,
-// on Windows and on Linux.
-var freePrices = []string{"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
+// 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
+// rule groups of AWS WAF Fraud Control, and a Free App Service plan's, on
+// Windows and on Linux.
+var freePrices = []string{"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
@@ -383,8 +389,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // subscription, a read of any secret, what a search domain keeps in managed
 // storage, the logs of AWS services and the decompression of any delivery
 // stream, what an EFS file system archives, the backups of a Lustre or
-// ONTAP file system, the calls of a REST API, and what an HTTP or WebSocket API
-// sends to the internet have one price. The price of
+// ONTAP file system, the calls of a REST API, what an HTTP or WebSocket API
+// sends to the internet, and the data of a network firewall have one price. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
@@ -393,6 +399,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
 	"aws_api_gateway_rest_api requests": true, "aws_api_gateway_rest_api requests next 667 million": true, "aws_api_gateway_rest_api requests next 19 billion": true, "aws_api_gateway_rest_api requests over 20 billion": true, "aws_apigatewayv2_api internet egress": true, "aws_apigatewayv2_api internet egress next 40 tb": true, "aws_apigatewayv2_api internet egress next 100 tb": true, "aws_apigatewayv2_api internet egress over 150 tb": true,
+	"aws_networkfirewall_firewall data processed": true, "aws_networkfirewall_firewall threat protection data": true,
 	"aws_efs_file_system archive storage": true, "aws_efs_file_system reads of archive": true, "aws_efs_file_system moves to archive": true, "aws_efs_file_system reads of infrequent access": true, "aws_efs_file_system moves to infrequent access": true,
 	"aws_fsx_lustre_file_system backup storage": true, "aws_fsx_ontap_file_system backup storage": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,

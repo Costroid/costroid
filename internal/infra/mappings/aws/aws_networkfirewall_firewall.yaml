@@ -1,0 +1,109 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_networkfirewall_firewall
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSNetworkFirewall/20261123152858/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an endpoint's hours, of the hours of Advanced Inspection, and of the data a firewall and its threat protection process
+    sha256: 10ea1705c16b7a271624b2201c77252d85be72e7466def94eee32be65e1907f6
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: a firewall pays by the hour for each of its endpoints, one in each zone
+    quote: "you pay an hourly rate for each firewall endpoint per region and Availability Zone."
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: and for the data they process
+    quote: "You also pay for the amount of traffic processed by your firewall endpoint, billed by the gigabyte"
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: an endpoint that inspects TLS pays a second price by the hour
+    quote: "You pay an additional hourly rate per region and Availability Zone for Advanced Inspection"
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: and none for its data
+    quote: "There are no additional data processing charges for Advanced Inspection traffic"
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: the rule groups of active threat defense add a price to the data
+    quote: "You pay an additional charge for the amount of traffic processed by your firewall endpoint when"
+  - url: https://aws.amazon.com/network-firewall/pricing/
+    retrieved: 2026-12-22
+    for: a NAT gateway chained with a firewall costs nothing, one for each endpoint
+    quote: "These discounts apply one-to-one with your standard firewall endpoint hourly usage"
+  - url: https://aws.amazon.com/transit-gateway/pricing/
+    retrieved: 2026-12-22
+    for: the attachment of a firewall to a transit gateway is billed to the firewall's owner
+    quote: "For network function attachments of type AWS Network Firewall, the AWS Network Firewall owner is billed hourly."
+usage:
+  data_processed_gb:
+    kind: number
+    unit: GB
+    description: The data the firewall processes in a month, over its own endpoints and those that aws_networkfirewall_vpc_endpoint_association adds.
+  threat_protection_gb:
+    kind: number
+    unit: GB
+    description: The part of that data which the managed rule groups of active threat defense inspect.
+let:
+  attached: 'configured("transit_gateway_id")'
+  endpoints: 'attached ? attr("availability_zone_mapping").size() : attr("subnet_mapping").size()'
+  tls: 'ref_state("firewall_policy_arn", "aws_networkfirewall_firewall_policy", "firewall_policy[0].tls_inspection_configuration_arn")'
+location: region()
+not_priced:
+  - name: advanced inspection
+    when: 'tls == "unresolved"'
+    reason: The plan does not hold the policy of the firewall, so whether it inspects TLS, which has a price for each endpoint, is not known.
+  - name: transit gateway attachment
+    when: 'attached'
+    reason: The hours of the attachment to the transit gateway and the data sent to it are billed to the owner of the firewall, and the price list does not state which of its prices they have.
+  - name: nat gateways
+    note: true
+    reason: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+components:
+  - name: endpoint hours
+    service: AWSNetworkFirewall
+    class: ondemand
+    category: Security
+    unit: Hours
+    where:
+      operation: '"Operation:Metering"'
+    where_ends:
+      usageType: '"Endpoint-Hour"'
+    quantity: 'endpoints * month_hours()'
+  - name: advanced inspection hours
+    service: AWSNetworkFirewall
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: 'tls == "known" || tls == "unknown"'
+    where:
+      operation: '"Operation:Metering"'
+    where_ends:
+      usageType: '"Advanced-Inspection-Endpoint-Hour"'
+    quantity: 'endpoints * month_hours()'
+  - name: data processed
+    service: AWSNetworkFirewall
+    class: ondemand
+    category: Security
+    unit: GB
+    where:
+      operation: '"Operation:NormalUsage"'
+    where_ends:
+      usageType: '"Traffic-GB-Processed"'
+    quantity: 'usage("data_processed_gb")'
+  - name: threat protection data
+    service: AWSNetworkFirewall
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'usage_stated("threat_protection_gb")'
+    where:
+      operation: '"Operation:NormalUsage"'
+    where_ends:
+      usageType: '"Advanced-Threat-Protection-Traffic-GB-Processed"'
+    quantity: 'usage("threat_protection_gb")'

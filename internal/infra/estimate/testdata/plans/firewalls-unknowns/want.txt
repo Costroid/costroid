@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 2259.97
+aws_networkfirewall_firewall.elsewhere
+  after endpoint hours: 744 Hours x 0.41 USD = 305.04 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB
+  left out advanced inspection: The plan does not hold the policy of the firewall, so whether it inspects TLS, which has a price for each endpoint, is not known.
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall.perhaps
+  after endpoint hours: 1488 Hours x 0.41 USD = 610.08 USD, NFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after advanced inspection hours: 1488 Hours x 0.87 USD = 1294.56 USD, NFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB
+  note on nat gateways: A NAT gateway chained with a firewall endpoint is free of charge, one for each endpoint. The estimate states the list price of a NAT gateway and takes nothing off for it.
+aws_networkfirewall_firewall_policy.perhaps
+  free: https://aws.amazon.com/network-firewall/faqs/ aws_networkfirewall_firewall
+aws_subnet.edge
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_wafv2_rule_group.text
+  unsupported: rules in json: The rules are in one JSON text, which the estimate does not count
+  left out rules in json: The rules are in one JSON text, which the estimate does not count.
+aws_wafv2_rule_group.unused
+  unsupported: rules: web_acls is not set in the usage file, so the quantity is not known; the price is USD 0.9 per unit Months
+  left out rules: web_acls is not set in the usage file, so the quantity is not known; the price is USD 0.9 per unit Months
+aws_wafv2_web_acl.bots
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after rules: 3 Months x 0.9 USD = 2.7 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after bot control: 1 Months x 9.1 USD = 9.1 USD, WFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after account takeover prevention: 1 Months x 9.3 USD = 9.3 USD, WFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after ddos protection: 1 Months x 19.1 USD = 19.1 USD, WFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000051 per unit Requests
+  left out bot control requests: bot_control_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000009 per unit Requests
+  left out fraud control requests: fraud_control_requests is not set in the usage file, so the quantity is not known; the price is USD 0 per unit Requests
+  left out ddos protection requests: ddos_protection_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000013 per unit Requests
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+aws_wafv2_web_acl.text
+  after web acl: 1 Months x 4.1 USD = 4.1 USD, WFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000051 per unit Requests
+  note on price change: From February 1, 2027 AWS bills each resource a web ACL protects and its requests, and no longer web ACLs and rules.
+  left out rules in json: The rules are in one JSON text, which the estimate does not count.
+aws_wafv2_web_acl_rule.away
+  after rule: 1 Months x 0.9 USD = 0.9 USD, WFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_wafv2_web_acl_rule_group_association.far
+  after rule: 1 Months x 0.99 USD = 0.99 USD, WGSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+terraform_data.choice
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
