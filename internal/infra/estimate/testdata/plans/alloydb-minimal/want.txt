@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 894.5856
+google_alloydb_cluster.main
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit GiB-Months
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_instance.primary
+  after vcpus: 2976 Hours x 0.127 USD = 377.952 USD, 2C7E-90B4-F1A60 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 23808 GiB-Hours x 0.0217 USD = 516.6336 USD, E85D-3A1F-06C90 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.

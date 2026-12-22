@@ -1,0 +1,109 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_alloydb_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged by the hour for the vCPUs and the memory of its nodes, one or two of them
+    quote: "Compute resources for AlloyDB for PostgreSQL are organized as instances, and are priced per vCPU and GiB of memory. [...] A zonal primary instance uses one node. A high availability primary instance uses two nodes, one for the active primary and a second for the in-region standby."
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: N2 and C4A machines have one price, and the other series one each
+    quote: "N2 and C4A machine series [...] C4 machine series [...] Z3 Standard LSSD machine series [...] Z3 High LSSD machine series [...] Z4D Standard LSSD machine series"
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: a free trial cluster costs nothing for 30 days
+    quote: "AlloyDB free trial clusters let you evaluate how AlloyDB performs in real-world scenarios and try AlloyDB features and capabilities at no cost for 30 days."
+  - url: https://cloud.google.com/products/compute/pricing/general-purpose
+    retrieved: 2026-12-22
+    for: the memory of an N2, a C4A and a C4 machine
+    quote: "n2-highmem-4 4 32 GiB [...] n2-highmem-128 128 864 GiB [...] c4a-highmem-4-lssd 4 32 GiB [...] c4-highmem-4-lssd 4 31 GiB"
+  - url: https://cloud.google.com/products/compute/pricing/storage-optimized
+    retrieved: 2026-12-22
+    for: the memory of a Z3 and a Z4D machine
+    quote: "z3-highmem-14-standardlssd 14 112 GiB [...] z3-highmem-8-highlssd 8 64 GiB [...] z4d-highmem-16-standardlssd 16 126 GiB"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/alloydb_instance.html.markdown
+    retrieved: 2026-12-22
+    for: a primary instance is regional when the plan does not say
+    quote: "Availability type of a primary Instance. Defaults to REGIONAL."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'AlloyDB "AlloyDB Instance vCPU Cores in Frankfurt", "AlloyDB Instance RAM Usage in Frankfurt", "AlloyDB Instance vCPU Cores for C4 LSSD instances in Frankfurt", "AlloyDB Instance RAM for Z3 Highmem Standard LSSD instances in Frankfurt"'
+location: 'ref_state("cluster", "google_alloydb_cluster", "location") != "unresolved" ? ref_attr("cluster", "google_alloydb_cluster", "location") : attr("cluster").split("/")[3]'
+tables:
+  cores:
+    description: The name Google's price list gives the vCPUs of each machine series.
+    values:
+      c4: vCPU Cores for C4 LSSD instances
+      n2: vCPU Cores
+      z3-highlssd: vCPU Cores for Z3 HighLSSD instances
+      z3-standardlssd: vCPU Cores for Z3 StandardLSSD instances
+      z4d-standardlssd: vCPU Cores for Z4D StandardLSSD instances
+  memory:
+    description: The name Google's price list gives the memory of each machine series.
+    values:
+      c4: RAM for C4 LSSD instances
+      n2: RAM Usage
+      z3-highlssd: RAM for Z3 Highmem High LSSD instances
+      z3-standardlssd: RAM for Z3 Highmem Standard LSSD instances
+      z4d-standardlssd: RAM for Z4D Highmem Standard LSSD instances
+  eighths:
+    description: The memory of a highmem machine for each vCPU, in eighths of a GiB.
+    values:
+      c4: "62"
+      n2: "64"
+      z3-highlssd: "64"
+      z3-standardlssd: "64"
+      z4d-standardlssd: "63"
+let:
+  trial: 'ref_state("cluster", "google_alloydb_cluster", "subscription_type") == "known" && ref_attr("cluster", "google_alloydb_cluster", "subscription_type") == "TRIAL"'
+  stopped: '(configured("activation_policy") ? attr("activation_policy") : "ALWAYS") == "NEVER"'
+  runs: '!trial && !stopped'
+  machine: 'attr("machine_config[0].machine_type", "n2-highmem-" + string(attr("machine_config[0].cpu_count")), "the plan names no machine type, and an N2 costs what a C4A does")'
+  # The series the price depends on: the name of the type without its size.
+  series: 'machine.startsWith("n2-highmem-") || machine.startsWith("c4a-highmem-") ? "n2" : machine.startsWith("c4-highmem-") ? "c4" : machine.startsWith("z") ? machine.split("-")[0] + "-" + machine.split("-")[3] : "other"'
+  vcpus: 'int(machine.split("-")[2])'
+  nodes: 'attr("instance_type") == "READ_POOL" ? attr("read_pool_config[0].node_count") : (configured("availability_type") ? attr("availability_type") : "REGIONAL") == "ZONAL" ? 1 : 2'
+not_priced:
+  - name: free trial
+    note: true
+    when: 'trial'
+    reason: The cluster is a free trial, which costs nothing for 30 days.
+  - name: stopped
+    when: 'known("activation_policy") && !trial && stopped'
+    reason: The instance is stopped, and Google's pricing page does not say what a stopped instance costs, so it is not priced.
+  - name: machine type
+    when: 'known("machine_config[0].machine_type") && runs && !(series in table("cores"))'
+    reason: The machine type is not one the pricing page names, so the instance is not priced.
+  - name: data transfer
+    reason: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+components:
+  - name: vcpus
+    service: AlloyDB
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'runs && series in table("cores")'
+    where_starts:
+      description: '"AlloyDB Instance " + table("cores")[series] + " in "'
+    unsold: 'machine'
+    quantity: 'month_hours() * nodes * vcpus'
+  - name: memory
+    service: AlloyDB
+    class: ondemand
+    category: Databases
+    unit: GiB-Hours
+    when: 'runs && series in table("cores")'
+    where_starts:
+      description: '"AlloyDB Instance " + table("memory")[series] + " in "'
+    unsold: '"memory of " + machine'
+    # The largest N2 has less memory for each vCPU than the others.
+    quantity: 'month_hours() * nodes * (machine == "n2-highmem-128" ? 6912 : vcpus * int(table("eighths")[series]))'
+    times: "0.125"

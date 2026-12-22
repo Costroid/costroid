@@ -1147,3 +1147,11 @@ groups:
       - google_spanner_backup_schedule
       - google_spanner_database
       - google_spanner_instance_config
+  - source:
+      url: https://cloud.google.com/alloydb/pricing
+      retrieved: 2026-12-22
+      for: the charges are the cluster's and its instances', and a user in it has none
+      quote: "It is composed of the following charges: CPU and memory pricing Database storage pricing Backup storage pricing Networking pricing Extended Support"
+    part_of: google_alloydb_cluster
+    types:
+      - google_alloydb_user

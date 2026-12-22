@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_alloydb_backup
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: a backup is charged by what it stores
+    quote: "AlloyDB for PostgreSQL stores the data associated with your on-demand, automatic, and continuous backups in backup storage. When you take an on-demand backup, AlloyDB stores a full snapshot of your database at that time."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'AlloyDB "AlloyDB Backup Storage in Frankfurt"'
+location: attr("location")
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data the backup stores, on average over the month.
+components:
+  - name: backup storage
+    service: AlloyDB
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    where_starts:
+      description: '"AlloyDB Backup Storage in "'
+    unsold: '"backup storage"'
+    quantity: usage("storage_gb")

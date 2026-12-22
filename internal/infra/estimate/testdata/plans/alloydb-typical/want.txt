@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 82984.4762
+google_alloydb_backup.manual
+  after backup storage: 310 GiB-Months x 0.19 USD = 58.9 USD, 5F94-A2BD-E0830 in europe-west3, assumed_usage: storage_gb is 310, from the usage file's google_alloydb_backup.manual
+google_alloydb_backup.unstated
+  no fixed monthly charge
+  left out backup storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_alloydb_cluster.main
+  after storage: 320.5 GiB-Months x 0.57 USD = 182.685 USD, C3E6-F079-1D8A0 in europe-west3, assumed_usage: storage_gb is 320.5, from the usage file's google_alloydb_cluster.main
+  after backup storage: 700 GiB-Months x 0.19 USD = 133 USD, 5F94-A2BD-E0830 in europe-west3, assumed_usage: backup_storage_gb is 700, from the usage file's google_alloydb_cluster.main
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_cluster.standard
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit GiB-Months
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_cluster.trial
+  note on free trial: A free trial cluster costs nothing for 30 days.
+google_alloydb_instance.dense
+  after vcpus: 11904 Hours x 0.337 USD = 4011.648 USD, B5F8-14A7-6C0D0 in europe-west3, complete
+  after memory: 95232 GiB-Hours x 0.0443 USD = 4218.7776 USD, 08D2-EB93-F7C40 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.elsewhere
+  after vcpus: 1488 Hours x 0.139 USD = 206.832 USD, F64A-9D1E-3B750 in me-west1, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 11904 GiB-Hours x 0.0233 USD = 277.3632 USD, 7A0B-52E8-C6D10 in me-west1, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.largest
+  after vcpus: 190464 Hours x 0.127 USD = 24188.928 USD, 2C7E-90B4-F1A60 in europe-west3, complete
+  after memory: 1285632 GiB-Hours x 0.0217 USD = 27898.2144 USD, E85D-3A1F-06C90 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.local
+  after vcpus: 10416 Hours x 0.251 USD = 2614.416 USD, D71C-28F6-9EB00 in europe-west3, complete
+  after memory: 83328 GiB-Hours x 0.0331 USD = 2758.1568 USD, 36E9-C0D5-A87B0 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.odd
+  unsupported: machine type: The machine type is not one the pricing page names, so the instance is not priced; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out machine type: The machine type is not one the pricing page names, so the instance is not priced.
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.primary
+  after vcpus: 5952 Hours x 0.127 USD = 755.904 USD, 2C7E-90B4-F1A60 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-4: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 47616 GiB-Hours x 0.0217 USD = 1033.2672 USD, E85D-3A1F-06C90 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-4: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.readers
+  after vcpus: 35712 Hours x 0.173 USD = 6178.176 USD, 90F3-B6C8-4D2E0 in europe-west3, complete
+  after memory: 276768 GiB-Hours x 0.0209 USD = 5784.4512 USD, 4BA1-7E09-D5F30 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.standard
+  after vcpus: 2976 Hours x 0.127 USD = 377.952 USD, 2C7E-90B4-F1A60 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 23808 GiB-Hours x 0.0217 USD = 516.6336 USD, E85D-3A1F-06C90 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.stopped
+  unsupported: stopped: The instance is stopped, and Google's pricing page does not say what a stopped instance costs, so it is not priced; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out stopped: The instance is stopped, and Google's pricing page does not say what a stopped instance costs, so it is not priced.
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.trial
+  unsupported: data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  note on free trial: The cluster is a free trial, which costs nothing for 30 days.
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.zonal
+  after vcpus: 5952 Hours x 0.127 USD = 755.904 USD, 2C7E-90B4-F1A60 in europe-west3, complete
+  after memory: 47616 GiB-Hours x 0.0217 USD = 1033.2672 USD, E85D-3A1F-06C90 in europe-west3, complete
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_user.app
+  free: https://cloud.google.com/alloydb/pricing google_alloydb_cluster

@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_alloydb_cluster
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: storage is charged by what the cluster holds, once for all its instances
+    quote: "As a result, you only pay for the storage you use. Your database storage is shared between all of the instances deployed on your cluster."
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: backups are charged by what they store, and the logs of the last seven days are free
+    quote: "First seven days of transaction logs are retained at no extra charge, and logs retained after seven days are billed."
+  - url: https://cloud.google.com/alloydb/pricing
+    retrieved: 2026-12-22
+    for: a free trial cluster costs nothing for 30 days
+    quote: "AlloyDB free trial clusters let you evaluate how AlloyDB performs in real-world scenarios and try AlloyDB features and capabilities at no cost for 30 days."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'AlloyDB "AlloyDB Cluster Database Storage in Frankfurt", "AlloyDB Backup Storage in Frankfurt"'
+location: attr("location")
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the databases, on average over the month, counted once whatever the number of instances.
+  backup_storage_gb:
+    kind: number
+    unit: GiB
+    description: The automated and continuous backups of the cluster, on average over the month. A google_alloydb_backup of the plan states its own.
+let:
+  trial: '(configured("subscription_type") ? attr("subscription_type") : "STANDARD") == "TRIAL"'
+not_priced:
+  - name: free trial
+    note: true
+    when: 'known("subscription_type") && trial'
+    reason: A free trial cluster costs nothing for 30 days.
+  - name: transaction logs
+    when: 'known_later("subscription_type") || !trial'
+    reason: Transaction logs kept past seven days are charged by the GiB and are not priced.
+components:
+  - name: storage
+    service: AlloyDB
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: '!trial'
+    where_starts:
+      description: '"AlloyDB Cluster Database Storage in "'
+    unsold: '"cluster storage"'
+    quantity: usage("storage_gb")
+  - name: backup storage
+    service: AlloyDB
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: '!trial'
+    where_starts:
+      description: '"AlloyDB Backup Storage in "'
+    unsold: '"backup storage"'
+    quantity: usage("backup_storage_gb")

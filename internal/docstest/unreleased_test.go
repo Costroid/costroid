@@ -166,6 +166,11 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `hdd_storage_gb` "},
 	{"infrastructure.md", "| `processing_units`     | `google_spanner"},
 	{"infrastructure.md", "| `nodes`                | `google_bigtable"},
+	{"infrastructure.md", "| `google_alloydb_instance` "},
+	{"infrastructure.md", "| `google_alloydb_cluster` "},
+	{"infrastructure.md", "| `google_alloydb_backup` "},
+	{"infrastructure.md", "| `storage_gb`           | `google_alloydb"},
+	{"infrastructure.md", "| `backup_storage_gb`    | `google_alloydb"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

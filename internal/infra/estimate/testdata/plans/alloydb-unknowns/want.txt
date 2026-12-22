@@ -1,0 +1,56 @@
+month 2026-12, 744 hours; before 0, after 2683.7568
+google_alloydb_cluster.main
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit GiB-Months
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_cluster.paid
+  unsupported: storage: subscription_type is not known until apply, and the mapping gives no default; backup storage: subscription_type is not known until apply, and the mapping gives no default; transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced
+  left out storage: subscription_type is not known until apply, and the mapping gives no default
+  left out backup storage: subscription_type is not known until apply, and the mapping gives no default
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_cluster.place
+  unsupported: storage: location is not known until apply, and the mapping gives no default; backup storage: location is not known until apply, and the mapping gives no default; transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced
+  left out storage: location is not known until apply, and the mapping gives no default
+  left out backup storage: location is not known until apply, and the mapping gives no default
+  left out transaction logs: Transaction logs kept past seven days are charged by the GiB and are not priced.
+google_alloydb_instance.cpus
+  unsupported: vcpus: machine_config[0].cpu_count is not known until apply, and the mapping gives no default; memory: machine_config[0].cpu_count is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: machine_config[0].cpu_count is not known until apply, and the mapping gives no default
+  left out memory: machine_config[0].cpu_count is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.kind
+  unsupported: vcpus: availability_type is not known until apply, and the mapping gives no default; memory: availability_type is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: availability_type is not known until apply, and the mapping gives no default
+  left out memory: availability_type is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.machine
+  after vcpus: 5952 Hours x 0.127 USD = 755.904 USD, 2C7E-90B4-F1A60 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-4: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 47616 GiB-Hours x 0.0217 USD = 1033.2672 USD, E85D-3A1F-06C90 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-4: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.none
+  unsupported: vcpus: machine_config[0].cpu_count is not known until apply, and the mapping gives no default; memory: machine_config[0].cpu_count is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: machine_config[0].cpu_count is not known until apply, and the mapping gives no default
+  left out memory: machine_config[0].cpu_count is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.paid
+  after vcpus: 2976 Hours x 0.127 USD = 377.952 USD, 2C7E-90B4-F1A60 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  after memory: 23808 GiB-Hours x 0.0217 USD = 516.6336 USD, E85D-3A1F-06C90 in europe-west3, defaulted_attribute: machine_config[0].machine_type defaulted to n2-highmem-2: the plan names no machine type, and an N2 costs what a C4A does
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.place
+  unsupported: vcpus: location of the google_alloydb_cluster that cluster refers to is not known until apply, and the mapping gives no default; memory: location of the google_alloydb_cluster that cluster refers to is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: location of the google_alloydb_cluster that cluster refers to is not known until apply, and the mapping gives no default
+  left out memory: location of the google_alloydb_cluster that cluster refers to is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.policy
+  unsupported: vcpus: activation_policy is not known until apply, and the mapping gives no default; memory: activation_policy is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: activation_policy is not known until apply, and the mapping gives no default
+  left out memory: activation_policy is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_alloydb_instance.readers
+  unsupported: vcpus: read_pool_config[0].node_count is not known until apply, and the mapping gives no default; memory: read_pool_config[0].node_count is not known until apply, and the mapping gives no default; data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced
+  left out vcpus: read_pool_config[0].node_count is not known until apply, and the mapping gives no default
+  left out memory: read_pool_config[0].node_count is not known until apply, and the mapping gives no default
+  left out data transfer: Data the instance sends to another region or to the internet is charged by the GiB and is not priced.
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing

@@ -1,0 +1,7 @@
+version: 1
+resources:
+  google_alloydb_cluster.main:
+    storage_gb: 320.5
+    backup_storage_gb: 700
+  google_alloydb_backup.manual:
+    storage_gb: 310
