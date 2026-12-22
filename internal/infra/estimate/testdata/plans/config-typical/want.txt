@@ -1,0 +1,54 @@
+month 2026-12, 744 hours; before 0, after 15666.368875
+aws_autoscaling_group.burst
+  after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after root volume: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops: 64000 IOPS-Months x 0.065 USD = 4160 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops tier 2: 64000 IOPS-Months x 0.045 USD = 2880 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io2 iops tier 3: 12000 IOPS-Months x 0.03 USD = 360 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 200 GB-Months x 0.125 USD = 25 USD, EUC1SKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io2 iops: 64000 IOPS-Months x 0.065 USD = 4160 USD, EUC1SKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io2 iops tier 2: 64000 IOPS-Months x 0.045 USD = 2880 USD, EUC1SKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io2 iops tier 3: 4000 IOPS-Months x 0.03 USD = 120 USD, EUC1SKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.dedicated
+  after compute: 1488 Hours x 0.15 USD = 223.2 USD, EUC1SKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after root volume: 40 GB-Months x 0.05 USD = 2 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out magnetic volume requests: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+  left out dedicated region fee: Dedicated Instances also carry a fee by the hour for each Region that runs any, which is not priced yet.
+aws_autoscaling_group.spot
+  after root volume: 100 GB-Months x 0.12 USD = 12 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume io1 iops: 2000 IOPS-Months x 0.065 USD = 130 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 120 GB-Months x 0.12 USD = 14.4 USD, EUC1SKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume io1 iops: 2400 IOPS-Months x 0.065 USD = 156 USD, EUC1SKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_autoscaling_group.web
+  after compute: 2232 Hours x 0.1 USD = 223.2 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
+  after root volume: 90 GB-Months x 0.08 USD = 7.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume gp3 iops: 3000 IOPS-Months x 0.005 USD = 15 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after root volume gp3 throughput: 0.2197265625 GiBps-Months x 40 USD = 8.7890625 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume: 600 GB-Months x 0.08 USD = 48 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume 2: 1500 GB-Months x 0.04 USD = 60 USD, EUC1SKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 iops: 6000 IOPS-Months x 0.005 USD = 30 USD, EUC1SKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after volume gp3 throughput: 0.5126953125 GiBps-Months x 40 USD = 20.5078125 USD, EUC1SKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after detailed monitoring: 36 Metrics x 0.33 USD = 11.88 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: detailed_monitoring_metrics is 12, from the usage file's aws_autoscaling_group.web
+  after public ipv4 addresses: 2232 Hours x 0.006 USD = 13.392 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_launch_configuration.burst
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_configuration.dedicated
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_configuration.spot
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_launch_configuration.web
+  free: https://raw.githubusercontent.com/awsdocs/amazon-ec2-auto-scaling-user-guide/master/doc_source/what-is-amazon-ec2-auto-scaling.md aws_autoscaling_group
+aws_subnet.app
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

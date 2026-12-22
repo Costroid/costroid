@@ -68,6 +68,22 @@ sources:
     retrieved: 2026-12-21
     for: the tiers count the data of all of an account's resources together, so one resource reaches a cheaper tier later here than on a bill
     quote: "Rate tiers take into account your aggregate usage for Data Transfer Out to the Internet across Amazon EC2, Amazon S3,"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-performance-instances-unlimited-mode-concepts.html
+    retrieved: 2026-12-21
+    for: a burstable instance newer than T2 starts in unlimited mode unless it is told otherwise, and what it spends past its credits is billed by the vCPU-hour
+    quote: "T9g, T8i, T4g, T3a, and T3 instances never receive launch credits because they launch in Unlimited mode by default"
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: CPU credits have one price for Linux, RHEL and SLES and another for Windows
+    quote: "per vCPU-Hour for Linux, RHEL and SLES"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-21
+    for: detailed monitoring is billed as custom metrics, 7 for an instance in AWS's example
+    quote: "The number of metrics sent by your EC2 instance as detailed monitoring is dependent on the EC2 instance type."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of a custom metric and its tiers from 10,000, 250,000 and 1,000,000 metrics
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
 usage:
   public_ipv4_addresses:
     kind: number
@@ -85,6 +101,14 @@ usage:
     kind: number
     unit: GB
     description: The data the group's nodes send out to the internet in a month. What they send through a NAT gateway or a load balancer belongs on that resource.
+  cpu_credit_vcpu_hours:
+    kind: number
+    unit: vCPU-Hours
+    description: The vCPU-hours of CPU credits the group's nodes spend past the baseline in a month, billed in unlimited mode.
+  detailed_monitoring_metrics:
+    kind: number
+    unit: metrics
+    description: The metrics each instance sends to CloudWatch with detailed monitoring on. Their number depends on the instance type.
 let:
   # A group names its launch template by id or by name.
   by_name: 'ref_state("launch_template[].id", "aws_launch_template", "name") == "unresolved" && ref_state("launch_template[].name", "aws_launch_template", "name") != "unresolved"'
@@ -93,13 +117,16 @@ let:
   capacity_type: 'configured("capacity_type") ? attr("capacity_type") : "ON_DEMAND"'
   monitored: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_state("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")) == "unset" ? false : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "monitoring[0].enabled") : ref_attr("launch_template[].id", "aws_launch_template", "monitoring[0].enabled")'
   devices: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_state("launch_template[].id", "aws_launch_template", "block_device_mappings")) == "unset" ? [] : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings")'
-  mapped_volume: 'template_known && devices.size() > 0 ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type", "")) : ""'
-  volume_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_type")'
-  volume_size: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].volume_size")'
-  iops_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops", 3000)'
-  iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].iops")'
-  throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput", 125)'
-  throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[0].ebs[0].throughput")'
+  disks: 'template_known ? devices.size() : 0'
+  is_disk: '(by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs")).size() > 0'
+  volume_type: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type")'
+  volume_mapped: 'is_disk ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_type", "")) : ""'
+  volume_size: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].volume_size")'
+  volume_iops_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops", 3000)'
+  volume_iops: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].iops") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].iops")'
+  volume_throughput_or_included: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125) : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput", 125)'
+  volume_throughput: 'by_name ? ref_attr("launch_template[].name", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput") : ref_attr("launch_template[].id", "aws_launch_template", "block_device_mappings[each].ebs[0].throughput")'
+  cpu_credits: 'template_known && (by_name ? ref_state("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_state("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) != "unset" ? (by_name ? ref_attr("launch_template[].name", "aws_launch_template", "credit_specification[0].cpu_credits") : ref_attr("launch_template[].id", "aws_launch_template", "credit_specification[0].cpu_credits")) : node_type.startsWith("t2.") ? "standard" : "unlimited"'
   public_address: '(by_name ? ref_state("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_state("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")) == "unset" ? "" : by_name ? ref_attr("launch_template[].name", "aws_launch_template", "network_interfaces[0].associate_public_ip_address") : ref_attr("launch_template[].id", "aws_launch_template", "network_interfaces[0].associate_public_ip_address")'
   node_type: 'configured("instance_types") ? string(attr("instance_types")[0]) : configured("launch_template") ? template_type : "t3.medium"'
   node_system: 'configured("ami_type") && attr("ami_type") != "CUSTOM" ? (attr("ami_type").startsWith("WINDOWS_") ? "Windows" : "Linux") : usage("operating_system", "Linux")'
@@ -122,12 +149,9 @@ not_priced:
   - name: root volume
     when: 'template_known && devices.size() == 0'
     reason: The launch template maps no block device, so each node's root volume is the AMI's, whose type and size the plan does not state.
-  - name: block devices past the first
-    when: 'template_known && devices.size() > 1'
-    reason: Only the template's first block device mapping is priced, as each node's volume. The others are not priced yet.
   - name: magnetic volume requests
-    when: 'mapped_volume == "standard"'
-    reason: Each node's volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+    when: 'template_known && devices.exists(d, has(d.ebs) && d.ebs.size() > 0 && has(d.ebs[0].volume_type) && d.ebs[0].volume_type == "standard")'
+    reason: Each node has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   - name: warm pool
     when: 'configured("warm_pool_config")'
     reason: Nodes in a warm pool are billed for their volumes while stopped and for their hours while running, which the plan does not state.
@@ -137,12 +161,6 @@ not_priced:
     reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
   - name: other data transfer
     reason: Data the group's nodes send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
-  - name: unlimited cpu credits
-    when: 'node_type.startsWith("t")'
-    reason: A burstable node in unlimited mode, which AWS starts a T3 or T4g instance in, is billed for CPU credits past its baseline, which depend on load the plan does not state.
-  - name: detailed monitoring
-    when: 'template_known && monitored'
-    reason: Detailed monitoring is billed as CloudWatch metrics, which are not priced yet.
 components:
   - name: compute
     service: AmazonEC2
@@ -176,7 +194,10 @@ components:
     class: ondemand
     category: Storage
     unit: GB-Months
-    when: 'template_known && devices.size() > 0'
+    each:
+      name: volume
+      blocks: disks
+    when: 'is_disk'
     where:
       Product Family: '"Storage"'
       Volume API Name: volume_type
@@ -188,68 +209,115 @@ components:
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "gp3" && iops_or_included > 3000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_iops_or_included > 3000'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.gp3"'
-    quantity: '(iops - 3000) * nodes'
+    quantity: '(volume_iops - 3000) * nodes'
   - name: volume gp3 throughput
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: GiBps-Months
-    when: 'mapped_volume == "gp3" && throughput_or_included > 125'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "gp3" && volume_throughput_or_included > 125'
     where:
       Volume API Name: '"gp3"'
     where_ends:
       usageType: '"EBS:VolumeP-Throughput.gp3"'
-    quantity: '(throughput - 125) * nodes'
+    quantity: '(volume_throughput - 125) * nodes'
     times: "0.0009765625"
   - name: volume io1 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io1"'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io1"'
     where:
       Volume API Name: '"io1"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.piops"'
-    quantity: 'iops * nodes'
+    quantity: 'volume_iops * nodes'
   - name: volume io2 iops
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2"'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2"'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2"'
-    quantity: 'math.least(iops, 32000) * nodes'
+    quantity: 'math.least(volume_iops, 32000) * nodes'
   - name: volume io2 iops tier 2
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2" && iops > 32000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 32000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier2"'
-    quantity: 'math.least(iops - 32000, 32000) * nodes'
+    quantity: 'math.least(volume_iops - 32000, 32000) * nodes'
   - name: volume io2 iops tier 3
     service: AmazonEC2
     class: ondemand
     category: Storage
     unit: IOPS-Months
-    when: 'mapped_volume == "io2" && iops > 64000'
+    each:
+      name: volume
+      blocks: disks
+    when: 'volume_mapped == "io2" && volume_iops > 64000'
     where:
       Volume API Name: '"io2"'
     where_ends:
       usageType: '"EBS:VolumeP-IOPS.io2.tier3"'
-    quantity: '(iops - 64000) * nodes'
+    quantity: '(volume_iops - 64000) * nodes'
+  - name: cpu credits
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    when: 'capacity_type == "ON_DEMAND" && (template_known || configured("instance_types") || !configured("launch_template")) && node_type.startsWith("t") && cpu_credits == "unlimited"'
+    where:
+      Product Family: '"CPU Credits"'
+      Operating System: 'node_system == "Windows" ? "Windows" : "Linux"'
+    where_ends:
+      usageType: '"CPUCredits:" + node_type.split(".")[0]'
+    quantity: usage("cpu_credit_vcpu_hours")
+  - name: detailed monitoring
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    when: 'template_known && monitored'
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: detailed monitoring next 240000}
+      - {from: "250000", name: detailed monitoring next 750000}
+      - {from: "1000000", name: detailed monitoring over 1000000}
+    quantity: 'usage("detailed_monitoring_metrics", 7, "AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type") * nodes'
   - name: public ipv4 addresses
     service: AmazonVPC
     class: ondemand

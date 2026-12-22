@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_autoscaling_group.busy:
+    cpu_credit_vcpu_hours: 11
+  aws_eks_node_group.busy:
+    cpu_credit_vcpu_hours: 13
