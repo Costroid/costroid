@@ -414,7 +414,7 @@ func TestGitLabPlanJobsInstallOnlyWhatMatchesItsPin(t *testing.T) {
 	}{
 		{"terraform as pinned", planJobs[0], "TERRAFORM_SHA256=" + pin, nil, 0, "installed the providers", "infra estimate --plan "},
 		{"another terraform", planJobs[0], "", nil, 1, "costroid: terraform 1.17.3 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
-		{"another bicep", planJobs[2], "", map[string]string{"az": azStub}, 1, "costroid: bicep 0.48.1 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
+		{"another bicep", planJobs[2], "", map[string]string{"az": azStub}, 1, "costroid: bicep 0.50.24 does not match its pinned SHA-256", "infra estimate --unavailable plan_failed "},
 		{"tofu in the image", planJobs[0], "", map[string]string{"tofu": terraformStub}, 0, "installed the providers", "infra estimate --plan "},
 	} {
 		t.Run(test.name, func(t *testing.T) {

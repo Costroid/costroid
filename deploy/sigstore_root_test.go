@@ -16,7 +16,8 @@ import (
 // the GitLab template pin it by its SHA-256.
 const pinnedRoot = "../scripts/trusted_root.json"
 
-// rootWorkflow is what the tests read of sigstore-root.yml.
+// rootWorkflow is what the tests read of sigstore-root.yml, and of pins.yml,
+// which has its form.
 type rootWorkflow struct {
 	On struct {
 		Schedule    []map[string]string `yaml:"schedule"`
@@ -32,10 +33,14 @@ type rootWorkflow struct {
 	} `yaml:"jobs"`
 }
 
-func readRootWorkflow(t *testing.T) rootWorkflow {
+func readRootWorkflow(t *testing.T) rootWorkflow { return readCheckWorkflow(t, "sigstore-root.yml") }
+
+// readCheckWorkflow reads a workflow that checks something on a schedule and
+// opens an issue when the check fails.
+func readCheckWorkflow(t *testing.T, name string) rootWorkflow {
 	t.Helper()
 	var workflow rootWorkflow
-	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, "sigstore-root.yml")), &workflow); err != nil {
+	if err := yaml.Unmarshal(read(t, filepath.Join(workflows, name)), &workflow); err != nil {
 		t.Fatal(err)
 	}
 	return workflow
@@ -144,17 +149,48 @@ if [ -s "$STUB_SERVED" ]; then cp "$STUB_SERVED" "$kept/targets/trusted_root.jso
 	}
 }
 
-// TestTheRootIssueIsOpenedOnceThenCommentedOn runs the issue job's step
-// against a stand-in gh. With no open issue of its title it opens one that
-// carries the run, the report and how to move the pin; with one open it
-// comments on it. The job runs only after the check failed on the schedule or
-// by hand, and its token may write issues and nothing else.
+// TestTheRootIssueIsOpenedOnceThenCommentedOn holds the issue job of the
+// root's check, which runs only after the check failed on the schedule or by
+// hand.
 func TestTheRootIssueIsOpenedOnceThenCommentedOn(t *testing.T) {
-	workflow := readRootWorkflow(t)
-	job := workflow.Jobs["issue"]
+	job := readRootWorkflow(t).Jobs["issue"]
 	if job.Needs != "served" || job.If != "failure() && github.event_name != 'pull_request'" {
 		t.Errorf("the issue job needs %q and runs if %q", job.Needs, job.If)
 	}
+	opensOneIssue(t, "sigstore-root.yml", "Sigstore's trusted root check is failing", "failed in "+issueRun+".", "To move the pin, read the root as cosign reads it")
+}
+
+// TestThePinsIssueIsOpenedOnceThenCommentedOn holds pins.yml to its own word:
+// it runs on a schedule and by hand and on no pull request, reads the
+// repository in one job and writes an issue in the other.
+func TestThePinsIssueIsOpenedOnceThenCommentedOn(t *testing.T) {
+	text := string(read(t, filepath.Join(workflows, "pins.yml")))
+	workflow := readCheckWorkflow(t, "pins.yml")
+	if len(workflow.On.Schedule) != 1 || strings.Contains(text, "pull_request:") {
+		t.Errorf("the check runs on %d schedules, or on a pull request", len(workflow.On.Schedule))
+	}
+	released, issue := workflow.Jobs["released"], workflow.Jobs["issue"]
+	if len(released.Permissions) != 1 || released.Permissions["contents"] != "read" {
+		t.Errorf("the released job holds %v, want contents: read alone", released.Permissions)
+	}
+	if last := released.Steps[len(released.Steps)-1]; !strings.Contains(last.Run, "go run ./scripts/pins") {
+		t.Errorf("the released job ends with %q", last.Run)
+	}
+	if issue.Needs != "released" || issue.If != "failure()" {
+		t.Errorf("the issue job needs %q and runs if %q", issue.Needs, issue.If)
+	}
+	opensOneIssue(t, "pins.yml", "A pinned planning tool has a newer release", "in "+issueRun+" printed:", "Then move the version and what holds it")
+}
+
+const issueRun = "https://github.com/Costroid/costroid/actions/runs/49000000000"
+
+// opensOneIssue runs the issue job's step against a stand-in gh. With no open
+// issue of its title it opens one that carries the run, the report and how to
+// move the pin; with one open it comments on it. The job's token may write
+// issues and nothing else.
+func opensOneIssue(t *testing.T, name, title, says, moving string) {
+	t.Helper()
+	job := readCheckWorkflow(t, name).Jobs["issue"]
 	if len(job.Permissions) != 1 || job.Permissions["issues"] != "write" {
 		t.Errorf("the issue job holds %v, want issues: write alone", job.Permissions)
 	}
@@ -162,11 +198,7 @@ func TestTheRootIssueIsOpenedOnceThenCommentedOn(t *testing.T) {
 		t.Fatalf("the issue job has %d steps", len(job.Steps))
 	}
 
-	const (
-		title = "Sigstore's trusted root check is failing"
-		run   = "https://github.com/Costroid/costroid/actions/runs/49000000000"
-	)
-	printed := "The pinned root, scripts/trusted_root.json, has SHA-256 " + strings.Repeat("0", 64) + ".\n"
+	const printed = "What the check printed, on one line.\n"
 	for name, check := range map[string]struct {
 		open, asked, body string
 	}{
@@ -188,7 +220,7 @@ printf '%s\n' "$@" >"$STUB_ARGS"
 			args := filepath.Join(work, "args")
 			code, output := runStepFor(t, job.Steps[0], work, append(os.Environ(),
 				"PATH="+tools+string(os.PathListSeparator)+os.Getenv("PATH"),
-				"GH_TOKEN=unused", "GH_REPO=Costroid/costroid", "TITLE="+title, "RUN="+run,
+				"GH_TOKEN=unused", "GH_REPO=Costroid/costroid", "TITLE="+title, "RUN="+issueRun,
 				"REPORT="+base64.StdEncoding.EncodeToString([]byte(printed)), "STUB_OPEN="+check.open, "STUB_ARGS="+args,
 			))
 			if code != 0 {
@@ -198,12 +230,12 @@ printf '%s\n' "$@" >"$STUB_ARGS"
 				t.Fatalf("gh was asked\n%q\nwant\n%q", got, check.asked)
 			}
 			body := string(read(t, filepath.Join(work, check.body)))
-			for _, want := range []string{"failed in " + run + ".", "```text\n" + printed + "```\n"} {
+			for _, want := range []string{says, "```text\n" + printed + "```\n"} {
 				if !strings.Contains(body, want) {
 					t.Errorf("the body lacks %q:\n%s", want, body)
 				}
 			}
-			moves := strings.Contains(body, "To move the pin, read the root as cosign reads it")
+			moves := strings.Contains(body, moving)
 			if moves != (check.body == "issue.md") {
 				t.Errorf("only the new issue says how to move the pin:\n%s", body)
 			}

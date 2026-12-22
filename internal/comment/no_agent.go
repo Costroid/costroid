@@ -99,3 +99,40 @@ func (i Input) agentRuleUnread(result policy.Result) bool {
 	return i.Reason == NoAgent && result.Outcome == policy.Unproven && result.Rule != policy.RuleCustomerPack &&
 		result.Rule != policy.RuleAttribution && !slices.Contains(infrastructureRules, result.Rule)
 }
+
+// PlanWithin reports a workflow with no agent whose plan stands within every
+// limit set on it, by the job's own figures, with nothing else in the report
+// left to prove. The check stays neutral, as nothing outside the job checked
+// the figures. It is false for a plan that failed, for part of one, for a
+// resource a limit holds that has no price, and for stale prices: each says
+// less than the limit asks.
+func (i Input) PlanWithin() bool {
+	if i.State != NoRows || i.Reason != NoAgent || i.Verdict == nil || i.refused() || i.approved() {
+		return false
+	}
+	if i.EstimateNote != nil && i.EstimateNote.Reason != "" {
+		return false
+	}
+	if i.Verdict.Pack != nil && len(i.Verdict.Pack.Results) > 0 {
+		return false
+	}
+	budget, limited := false, false
+	for _, result := range i.Verdict.Results {
+		if !slices.Contains(infrastructureRules, result.Rule) || !standsWithin(result) {
+			return false
+		}
+		limited = true
+		budget = budget || result.Rule == policy.RuleInfrastructureBudget
+	}
+	figures := i.Ledger.Infrastructure
+	if !limited || len(figures.Figures) == 0 || figures.FiguresOmitted > 0 {
+		return false
+	}
+	return !slices.ContainsFunc(figures.Figures, func(figure InfrastructureFigure) bool {
+		stated := figure.Stated
+		// A resource the change leaves alone adds nothing, so without a price
+		// it is short of a budget for the month and not of a limit on the
+		// increase.
+		return stated.Unpriced > 0 || budget && stated.Unmatched > 0 || stated.PricesAge > focusfile.Stale
+	})
+}

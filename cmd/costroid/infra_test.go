@@ -452,8 +452,9 @@ func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 }
 
 // TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment holds the
-// warning at 35 days and the stale line at 90, against the fixture bundle's
-// price lists of 2026-12-01.
+// warning at 35 days and the stale line at 90, counted from the day the
+// fixture bundle's price lists were read, 2026-12-15, and not from the day AWS
+// published them, 2026-12-01.
 func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
 	inPullRequest(t)
 	bundle := estimatetest.Bundle(t)
@@ -462,9 +463,9 @@ func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
 		stamp, stderr, comment string
 	}{
 		{"2026-12-15T12:00:00Z", "", ""},
-		{"2027-01-05T12:00:00Z", "", ""},
-		{"2027-01-06T12:00:00Z", "costroid: warning: the oldest price list of bundle ", "The prices are from price lists published 36 days before the plan."},
-		{"2027-03-02T12:00:00Z", "costroid: warning: the prices are stale: the oldest price list of bundle ", "The prices are stale: they are from price lists published 91 days before the plan."},
+		{"2027-01-19T12:00:00Z", "", ""},
+		{"2027-01-20T12:00:00Z", "costroid: warning: the plan is priced from prices of 2026-12-15, 36 days before it. Build bundle ", "The prices are 36 days older than the plan."},
+		{"2027-03-16T12:00:00Z", "costroid: warning: the prices are stale: the plan is priced from prices of 2026-12-15, 91 days before it. Build bundle ", "The prices are stale: they are 91 days older than the plan."},
 	} {
 		stamped := writeTemp(t, "plan.json", strings.Replace(plan, `"timestamp":"2026-12-15T12:00:00Z"`, `"timestamp":"`+tc.stamp+`"`, 1))
 		out := agentRows(t)
@@ -472,14 +473,14 @@ func TestPricesOlderThanThePlanAreSaidOnStderrAndInTheComment(t *testing.T) {
 		if code != 0 {
 			t.Fatalf("%s: exit %d: %s", tc.stamp, code, stderr)
 		}
-		if said := strings.Contains(stderr, "days before the plan"); said != (tc.stderr != "") || tc.stderr != "" && !strings.Contains(stderr, tc.stderr) {
+		if said := strings.Contains(stderr, "days before it"); said != (tc.stderr != "") || tc.stderr != "" && !strings.Contains(stderr, tc.stderr) {
 			t.Errorf("a plan of %s: stderr reads\n%s", tc.stamp, stderr)
 		}
 		code, comment, stderr := execute(t, "report", "--rows", out, "--preview")
 		if code != 0 {
 			t.Fatalf("report: exit %d: %s", code, stderr)
 		}
-		if said := strings.Contains(comment, "days before the plan"); said != (tc.comment != "") || tc.comment != "" && !strings.Contains(comment, tc.comment) {
+		if said := strings.Contains(comment, "days older than the plan."); said != (tc.comment != "") || tc.comment != "" && !strings.Contains(comment, tc.comment) {
 			t.Errorf("a plan of %s: the comment reads\n%s", tc.stamp, comment)
 		}
 	}

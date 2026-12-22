@@ -56,9 +56,11 @@ type Result struct {
 	// their prices start, and FirstStart is the earliest of those starts.
 	Early      int
 	FirstStart time.Time
-	// PricesFrom is when the oldest price list the bundle read was
-	// published, and PricesAge the whole days by which it is older than the
-	// plan: the plan's timestamp, or the moment priced when it states none.
+	// PricesFrom is when the oldest of the price lists the plan was priced
+	// from was read, and PricesAge the whole days by which that is older than
+	// the plan: the plan's timestamp, or the moment priced when it states
+	// none. A list its provider has not changed for months still states
+	// today's prices on the day it is read.
 	PricesFrom time.Time
 	PricesAge  int
 	// GoogleFrom is when the bundle's oldest Google prices were read, when a
@@ -79,6 +81,8 @@ type Result struct {
 	// their prices aside for want of a key.
 	WaitForKey int
 
+	// asked are the shards the plan's prices were looked up in, by path.
+	asked map[string]bool
 	// ranks keeps the sorted addresses of each group rank counts among.
 	ranks map[rankKey][]string
 	// groups keeps what each resource's mapping answers rank_by with.
@@ -337,11 +341,6 @@ func Run(o Options) (*Result, error) {
 	case !o.Bundle.Checked:
 		r.Unsigned = "the prices come from a bundle whose signature was not checked: no trust key was named"
 	}
-	r.PricesFrom = published(o.Bundle.Manifest)
-	planned := cmp.Or(o.Plan.Timestamp, o.At)
-	if !r.PricesFrom.IsZero() && planned.After(r.PricesFrom) {
-		r.PricesAge = int(planned.Sub(r.PricesFrom) / (24 * time.Hour))
-	}
 	google := false
 	for _, resource := range o.Plan.Resources {
 		priced, err := r.price(o, resource)
@@ -350,6 +349,11 @@ func Run(o Options) (*Result, error) {
 		}
 		r.Resources = append(r.Resources, priced)
 		google = google || providers[resource.Provider] == "google" && len(priced.Before)+len(priced.After) > 0
+	}
+	planned := cmp.Or(o.Plan.Timestamp, o.At)
+	r.PricesFrom = pricesFrom(o.Bundle.Manifest, r.asked)
+	if !r.PricesFrom.IsZero() && planned.After(r.PricesFrom) {
+		r.PricesAge = int(planned.Sub(r.PricesFrom) / (24 * time.Hour))
 	}
 	if google {
 		r.GoogleFrom, r.GoogleRegions, r.GoogleServices = readOf(o.Bundle.Manifest, "google")
@@ -722,13 +726,23 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 	}
 }
 
-// published answers when the oldest price list a bundle read was
-// published, or retrieved when its provider states no publication: zero when
-// the manifest states neither.
-func published(m *prices.Manifest) time.Time {
+// pricesFrom answers when the oldest of the price lists behind the asked
+// shards was read, or published when the manifest names no day of reading:
+// zero when it states neither. A plan that no shard answers for is judged by
+// the whole bundle, since a newer one may hold its prices.
+func pricesFrom(m *prices.Manifest, asked map[string]bool) time.Time {
+	lists := map[string]bool{}
+	for _, shard := range m.Shards {
+		if asked[shard.Path] {
+			lists[shard.Source] = true
+		}
+	}
 	var oldest time.Time
 	for _, source := range m.Sources {
-		stamp, err := prices.ParseTime(cmp.Or(source.PublicationDate, source.RetrievedAt))
+		if len(lists) > 0 && !lists[source.URL] {
+			continue
+		}
+		stamp, err := prices.ParseTime(cmp.Or(source.RetrievedAt, source.PublicationDate))
 		if err == nil && (oldest.IsZero() || stamp.Before(oldest)) {
 			oldest = stamp
 		}
@@ -929,6 +943,10 @@ func (r *Result) lookup(o Options, provider, location string, part mapping.Part)
 		return leave(why)
 	}
 	answer, err := o.Bundle.Lookup(query)
+	if r.asked == nil {
+		r.asked = map[string]bool{}
+	}
+	r.asked[prices.ShardPath(provider, part.Service, location, part.Class)] = true
 	var refusal *prices.Refusal
 	switch {
 	case errors.As(err, &refusal) && part.Sensitive:

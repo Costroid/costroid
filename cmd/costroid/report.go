@@ -338,19 +338,24 @@ func reportCommand(ctx context.Context, args []string, std stdio) int {
 	input.ReceiptsAsked = receiptsAsked(system, stderr)
 	target, err := targetFromEnvironment(system, flags, stderr)
 	input.HeadSHA = target.pull.head
+	posted := false
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 	} else {
 		if input.Reason == comment.NoRowsFile && flags.agentResult == agentSucceeded && system == cicontext.GitHubActions {
 			input.AppRefused = appRefused(ctx, target.host, os.Getenv)
 		}
-		input = post(ctx, target, input, flags.rows, stderr)
+		input, posted = post(ctx, target, input, flags.rows, stderr)
 	}
 	publish(input, flags.json, stdout, stderr)
 	if !flags.exitOnVerdict {
 		return 0
 	}
 	conclusion := input.Conclusion()
+	if posted && conclusion == policy.Neutral && input.PlanWithin() {
+		cli.Say(stderr, "costroid: the whole plan is within its limit by the job's own figures, so the verdict is neutral and the report exits 0\n")
+		return 0
+	}
 	code := verdictExit(conclusion)
 	cli.Say(stderr, "costroid: the verdict is %s, so the report exits %d\n", conclusion, code)
 	return code
@@ -379,7 +384,7 @@ func reportRecordedOnFork(ctx context.Context, flags reportFlags, stdout, stderr
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: not posted: %s\n", cli.Plain(err))
 	} else {
-		input = post(ctx, reportTarget{host: host, pull: pull, installation: flags.installation, platform: os.Getenv(platformVariable), repository: checkedRepository()}, input, flags.rows, stderr)
+		input, _ = post(ctx, reportTarget{host: host, pull: pull, installation: flags.installation, platform: os.Getenv(platformVariable), repository: checkedRepository()}, input, flags.rows, stderr)
 	}
 	publish(input, flags.json, stdout, stderr)
 	return 0
@@ -388,7 +393,9 @@ func reportRecordedOnFork(ctx context.Context, flags reportFlags, stdout, stderr
 // exitVerdictNeutral is report's own code, under --exit-on-verdict on GitLab
 // CI alone. The GitLab recipe allows the job to fail on it and on no other
 // code, so a neutral verdict shows a warning and a failure verdict fails the
-// pipeline.
+// pipeline. A whole plan within its limit is neutral too and exits 0, as
+// Input.PlanWithin says: a warning on every good merge request is one nobody
+// reads.
 const exitVerdictNeutral = 3
 
 // verdictExit maps the check's conclusion to the job's exit code. Neutral
@@ -796,7 +803,7 @@ func runReasonFor(state comment.State, reason reason.Reason, stderr io.Writer) r
 // post posts the check and the comment, and returns the input as posted: with
 // the installation, the amounts setting, the policy's verdict and the check
 // run's id.
-func post(ctx context.Context, target reportTarget, input comment.Input, rows rowsFile, stderr io.Writer) comment.Input {
+func post(ctx context.Context, target reportTarget, input comment.Input, rows rowsFile, stderr io.Writer) (comment.Input, bool) {
 	ctx, cancel := context.WithTimeout(ctx, reportTimeout)
 	defer cancel()
 	host, pull := target.host, resolveBaseHead(ctx, target.host, target.pull, stderr)
@@ -843,10 +850,11 @@ func post(ctx context.Context, target reportTarget, input comment.Input, rows ro
 	input.Opportunities = found()
 	input.StatedOpportunities = statedOpportunities(input.Opportunities, pull.description)
 	input = postInputCheck(ctx, host, input, stderr)
+	posted := true
 	if pull.pullRequest > 0 {
-		postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
+		posted = postComment(ctx, host, input, runs.lifetime, pull.pullRequest, stderr)
 	}
-	return input
+	return input, posted
 }
 
 // publish hands the result to the job: the step's outputs and its summary
@@ -946,17 +954,18 @@ func resolveSettings(ctx context.Context, host scm.Reporter, ref string, stderr 
 	return setting.Amounts, setting.Config
 }
 
-func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, stderr io.Writer) {
+func postComment(ctx context.Context, host scm.Reporter, input comment.Input, lifetime *comment.Lifetime, pullRequest int, stderr io.Writer) bool {
 	body, err := comment.CommentWithLifetime(input, lifetime)
 	if err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
-		return
+		return false
 	}
 	if err := host.UpsertComment(ctx, pullRequest, comment.Marker, body); err != nil {
 		fmt.Fprintf(stderr, "costroid: comment not posted: %s\n", cli.Plain(err))
-		return
+		return false
 	}
 	cli.Say(stderr, "costroid: comment on %s %d\n", comment.RequestNoun(input.AccountHost), pullRequest)
+	return true
 }
 
 // measuredReports counts the pull request's reports with a measured figure,

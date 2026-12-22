@@ -28,6 +28,8 @@ SIGTERM, which a supervisor sends, and SIGHUP, which a terminal or an SSH sessio
 
 On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `success`, 1 on `failure`, and 3 on `neutral` or when the report could not reach GitLab. The GitLab template allows the job to fail on 3 and on no other code, as [`gitlab.md`](gitlab.md) describes. Without the flag, and on GitHub Actions, `report` exits 0 once it finds a CI system, whatever the host answers.
 
+One `neutral` verdict exits 0: a workflow that runs no agent, whose whole plan is priced and within every limit set on it. Nothing outside the job checked the figures, so the verdict stays `neutral` and the note says so. [`gitlab-infrastructure.md`](gitlab-infrastructure.md#the-exit-code-of-the-report) lists what keeps such a report at 3. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 ## A service that refuses is exit 1 on five commands
 
 `costroid export`, `costroid merged`, `costroid connect` and `costroid emit-otlp` exit 1 when Costroid Platform or the endpoint took the request and refused it, and the line names the refusal's code. They exit 125 when the service could not be reached.
@@ -47,7 +49,7 @@ On GitLab CI, `costroid report --exit-on-verdict` ends with the verdict: 0 on `s
 | `costroid receipt` | yes |  | yes |  |  |  | yes |
 | `costroid validate` | yes | a file that breaks the schema | yes |  |  |  | yes |
 | `costroid version` | yes |  | yes |  |  |  | yes |
-| `costroid report` | yes | a `failure` verdict, under `--exit-on-verdict` on GitLab CI | yes | a `neutral` verdict, or GitLab not reached, under `--exit-on-verdict` |  |  | yes |
+| `costroid report` | yes | a `failure` verdict, under `--exit-on-verdict` on GitLab CI | yes | a `neutral` verdict but that of a whole plan within its limit, or GitLab not reached, under `--exit-on-verdict` |  |  | yes |
 | `costroid infra` | yes |  | yes |  |  |  | yes |
 | `costroid ingest-run` | yes |  | yes |  |  |  | yes |
 | `costroid follow-up` | yes |  | yes |  |  |  | yes |

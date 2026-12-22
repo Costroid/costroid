@@ -1,0 +1,90 @@
+name: pins
+
+# The GitLab template pins the tools and images that plan a merge request's
+# infrastructure: Terraform and Bicep by version and SHA-256, and the image of
+# each plan by tag and digest. This workflow says when one has a newer release.
+# It changes no pin.
+#
+# released: compares each pin with its publisher's list of releases, and fails
+# when a pin is behind or a list could not be read. It runs once a month and by
+# hand, and never on a pull request, which must not fail because of the date.
+#
+# issue: runs when released failed. It opens one issue titled "A pinned
+# planning tool has a newer release", or comments on the one that is open, with
+# the run and what released printed. It closes nothing: a person moves the
+# pins and closes the issue. It is the only job that may write issues.
+
+on:
+  schedule:
+    - cron: "47 5 2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  GO_VERSION: 1.27.5
+
+jobs:
+  released:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      report: ${{ steps.compare.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Compare each pin with its publisher's releases
+        id: compare
+        run: |
+          status=0
+          go run ./scripts/pins >"$RUNNER_TEMP/report.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/report.txt"
+          echo "report=$(base64 -w0 "$RUNNER_TEMP/report.txt")" >>"$GITHUB_OUTPUT"
+          exit "$status"
+
+  issue:
+    needs: released
+    if: failure()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment on the issue that says a pin is behind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPORT: ${{ needs.released.outputs.report }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: A pinned planning tool has a newer release
+        run: |
+          printed=$(base64 -d <<<"$REPORT")
+          {
+            echo "The check of the GitLab template's planning tools in $RUN printed:"
+            echo
+            echo '```text'
+            echo "${printed:-nothing}"
+            echo '```'
+          } >run.md
+          number=$(gh issue list --state open --limit 500 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
+          if [[ -n $number ]]; then
+            gh issue comment "$number" --body-file run.md
+            exit 0
+          fi
+          cat run.md - >issue.md <<'TEXT'
+
+          The pins are in `recipes/gitlab-ci.yml`. Read the release notes first: a new version can change what a plan prints. Then move the version and what holds it:
+
+          - Terraform: the SHA-256 of the `linux_amd64` zip, from the release's `SHA256SUMS`. `.github/workflows/infra-goldens.yml` pins the same version.
+          - Bicep: the SHA-256 of the package from nuget.org.
+          - An image: its digest, as `docker buildx imagetools inspect <image>:<tag>` prints it.
+
+          `go run ./scripts/pins` prints this list again.
+          TEXT
+          gh issue create --title "$TITLE" --body-file issue.md

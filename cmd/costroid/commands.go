@@ -585,7 +585,7 @@ var reportHelp = cli.Page{
 		{"--installation-id ID", "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id"},
 		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent"},
 		{"--json", "print the result object on stdout"},
-		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one"},
+		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one, but 0 on a whole plan within its limit"},
 		{"--preview", "print the comment as Markdown and post nothing"},
 		{"--recorded RUN_ID,DATE", "the rows are the recorded run RUN_ID's from DATE, not the pull request's"},
 	},
@@ -609,8 +609,10 @@ comes from its result object; --budget-usd is read only when there is none.
 number, on the account link; COSTROID_INSTALLATION_ID does the same. A value
 in neither form is skipped with a warning. GitLab's link names the project id.`)}},
 		{Heading: "The verdict as an exit code", Body: []cli.Block{cli.Text(`--exit-on-verdict, on GitLab CI alone, ends the report with the verdict's exit
-code instead of 0: 1 on failure, 3 on neutral, 0 on success. On GitHub Actions
-the check is the gate, and the flag is ignored with a warning.`)}},
+code instead of 0: 1 on failure, 3 on neutral, 0 on success. Where no agent
+runs, a whole infrastructure plan within every limit exits 0 and stays neutral,
+as nothing outside the job checked its figures. On GitHub Actions the check is
+the gate, and the flag is ignored with a warning.`)}},
 		{Heading: "The agent's job", Body: []cli.Block{cli.Text(`--agent-result is the agent job's result as CI states it: success, failure,
 cancelled or skipped. Without it, COSTROID_AGENT_RESULT does. When the job was
 skipped and left no rows, the comment says the agent did not run on the pull
@@ -648,7 +650,7 @@ figures. https://docs.costroid.com/agents describes the object.`), resultFileHel
 		{"0", "the report ran, whatever the host answered, or --preview printed the comment"},
 		{"1", "with --exit-on-verdict on GitLab CI, the verdict is failure"},
 		cli.UsageExit,
-		{"3", "with --exit-on-verdict on GitLab CI, the verdict is neutral, or the report could not reach GitLab"},
+		{"3", "with --exit-on-verdict on GitLab CI, the verdict is neutral, or the report could not reach GitLab; a whole plan within its limit is neutral too, and exits 0"},
 		{"125", "neither GitHub Actions nor GitLab CI was detected, or --preview could not build the comment"},
 	},
 	Docs: "policy",

@@ -66,6 +66,9 @@ type StatedNotes struct {
 	// Covers is what the rows' estimate holds when that is not every
 	// resource: a Covers word of focusfile, and empty otherwise.
 	Covers string
+	// Unpriced adds up the parts the rows state that the change adds or
+	// changes with no price, or a price on one side of it only.
+	Unpriced int
 	// PricesAge is the most days by which a row's prices are older than its
 	// plan, when a row states it.
 	PricesAge int
@@ -78,6 +81,7 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 	s.Resources += notes.Resources
 	s.Unmatched += notes.Unmatched
 	s.LeftOut += notes.LeftOut
+	s.Unpriced += notes.UnpricedChanges
 	if quality != "" {
 		if s.Qualities == nil {
 			s.Qualities = map[string]int{}
@@ -629,9 +633,9 @@ func (f InfrastructureFigure) statedLine(shown, open bool) string {
 	}
 	switch {
 	case f.Stated.PricesAge > focusfile.Stale:
-		sentences = append(sentences, fmt.Sprintf("The prices are stale: they are from price lists published %d days before the plan.", f.Stated.PricesAge))
+		sentences = append(sentences, fmt.Sprintf("The prices are stale: they are %d days older than the plan.", f.Stated.PricesAge))
 	case f.Stated.PricesAge > focusfile.StaleWarning:
-		sentences = append(sentences, fmt.Sprintf("The prices are from price lists published %d days before the plan.", f.Stated.PricesAge))
+		sentences = append(sentences, fmt.Sprintf("The prices are %d days older than the plan.", f.Stated.PricesAge))
 	}
 	return strings.Join(sentences, " ")
 }

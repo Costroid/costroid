@@ -228,7 +228,30 @@ A member can also start that pipeline in your project, and then it runs with the
 **No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
 ```
 
-With `COSTROID_GATE` set, a failure ends the report's job with exit code 1 and fails the pipeline, and a neutral verdict ends it with 3, which GitLab shows as a warning. So a merge request within its budget shows a warning too. Costroid states what the plan's job figured, and nothing outside that job checked it. A plan that failed fails the pipeline whether the gate is on or not.
+A plan that failed fails the pipeline whether the gate is on or not.
+
+### The exit code of the report
+
+With `COSTROID_GATE` set, the verdict is the exit code of the report's job:
+
+| The plan | Exit code | The pipeline |
+| --- | --- | --- |
+| Over a limit, with `enforce: true` | 1 | Fails |
+| Whole, priced, and within every limit | 0 | Passes with no warning |
+| Any other | 3 | Passes, and the job shows a warning |
+
+A plan within its limit is still neutral, and the note says that nothing outside the job checked its figures. The job shows no warning for it, so that a warning means there is something to look at. These keep the exit code at 3:
+
+- no limit is set, or the report could not post its note
+- the plan failed, or it holds [part of the resources](infrastructure.md#a-plan-that-leaves-resources-out)
+- no resource could be priced, or a change set holds no change
+- the change adds or changes a part that has no price
+- under `infrastructure_budget`, any resource of the plan has no price. Under `infrastructure_increase` alone, a resource the change leaves as it is adds nothing, with a price or without
+- the prices are [stale](infrastructure.md#old-prices): more than 90 days older than the plan
+- another rule is set and could not be checked, such as `run_budget_usd` in a project whose pipeline runs no agent
+- a policy pack of your own warns
+
+A part charged by its use, for which `costroid-usage.yaml` states no quantity, does not keep it at 3. The note lists such parts.
 
 Three things work otherwise than on GitHub:
 

@@ -143,7 +143,7 @@ func TestWorkflowsPassTheRecipeLinter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Files != 8 {
+	if report.Files != 9 {
 		t.Fatalf("linted %d files", report.Files)
 	}
 	signing := []string{"release.yml", buildWorkflow, "release-dry-run.yml"}
@@ -166,7 +166,7 @@ func TestEveryActionIsPinnedBySHAWithItsRelease(t *testing.T) {
 	uses := regexp.MustCompile(`uses:\s*(\S+)(.*)`)
 	full := regexp.MustCompile(`@[0-9a-f]{40}$`)
 	release := regexp.MustCompile(`^\s*# v[0-9]`)
-	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", buildWorkflow, "release-dry-run.yml", "sigstore-root.yml", "infra-goldens.yml", "pins.yml"} {
 		found := 0
 		for _, match := range uses.FindAllSubmatch(read(t, filepath.Join(workflows, name)), -1) {
 			found++

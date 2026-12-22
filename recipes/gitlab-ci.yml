@@ -367,8 +367,8 @@ costroid:bicep:
     BICEP_PARAMETERS: main.bicepparam
     AZURE_RESOURCE_GROUP: my-group
     # Installed from Microsoft's package on nuget.org when the image holds no bicep.
-    BICEP_VERSION: 0.48.1
-    BICEP_SHA256: 7eb9a34180ebf4952771357db6ece73f80f5229e005a47d1dbf827106dec5ad3
+    BICEP_VERSION: 0.50.24
+    BICEP_SHA256: 241465bd948977a5ce272127d330ced921c21a99018302440cf4d3118f8313da
     AZURE_CORE_COLLECT_TELEMETRY: "false"
   rules:
     - if: $CI_PIPELINE_SOURCE != "merge_request_event"
@@ -442,7 +442,8 @@ costroid:ingest:
           --data-binary @costroid-rows.jsonl "$COSTROID_INGEST_URL"
 
 # With COSTROID_GATE set, the report's exit code is the gate: 1 on a failure
-# verdict fails the pipeline, and 3 on a neutral one shows a warning. Without
+# verdict fails the pipeline, and 3 on a neutral one shows a warning, but for a
+# whole plan within its limit where no agent runs, which exits 0. Without
 # it, the report never fails the pipeline. https://docs.costroid.com/gitlab has the details.
 costroid:report:
   extends: .costroid-install

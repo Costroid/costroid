@@ -329,14 +329,16 @@ func (p *project) trace(ran job) string {
 // that the pipeline shows it.
 func (p *project) expectReport(run pipeline, report job, want gate) {
 	p.t.Helper()
-	if report.Stage != ".post" || report.Status != "failed" || report.AllowFailure != (want.exit == 3) {
+	status, said, ended := "failed", fmt.Sprintf("costroid: the verdict is %s, so the report exits %d", want.verdict, want.exit), fmt.Sprintf(p.failed, want.exit)
+	if want.exit == 0 {
+		// A job that ends well is one GitLab shows no warning for.
+		status, said, ended = "success", "costroid: the whole plan is within its limit by the job's own figures, so the verdict is neutral and the report exits 0", "Job succeeded"
+	}
+	if report.Stage != ".post" || report.Status != status || want.exit != 0 && report.AllowFailure != (want.exit == 3) {
 		p.t.Fatalf("pipeline %d: the report's job is %+v", run.ID, report)
 	}
 	trace := p.trace(report)
-	for _, line := range []string{
-		fmt.Sprintf("costroid: the verdict is %s, so the report exits %d", want.verdict, want.exit),
-		fmt.Sprintf(p.failed, want.exit),
-	} {
+	for _, line := range []string{said, ended} {
 		if !strings.Contains(trace, line) {
 			p.t.Fatalf("pipeline %d: no %q in the report's log:\n%s", run.ID, line, trace)
 		}

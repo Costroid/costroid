@@ -305,9 +305,9 @@ func infraEstimate(ctx context.Context, args []string, now func() time.Time, std
 	}
 	switch {
 	case result.PricesAge > focusfile.Stale:
-		fmt.Fprintf(stderr, "costroid: warning: the prices are stale: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
+		fmt.Fprintf(stderr, "costroid: warning: the prices are stale: the plan is priced from prices of %s, %d days before it. Build bundle %s again\n", result.PricesFrom.Format("2006-01-02"), result.PricesAge, result.BundleID)
 	case result.PricesAge > focusfile.StaleWarning:
-		fmt.Fprintf(stderr, "costroid: warning: the oldest price list of bundle %s was published on %s, %d days before the plan. Build the bundle again for today's prices\n", result.BundleID, result.PricesFrom.Format("2006-01-02"), result.PricesAge)
+		fmt.Fprintf(stderr, "costroid: warning: the plan is priced from prices of %s, %d days before it. Build bundle %s again for today's prices\n", result.PricesFrom.Format("2006-01-02"), result.PricesAge, result.BundleID)
 	}
 	switch {
 	case result.GoogleAge > estimate.GoogleStale && result.GoogleWithOthers:

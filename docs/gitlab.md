@@ -39,7 +39,7 @@ Any other exit code fails the pipeline while the gate is on. The template's inst
 ## What concludes neutral
 
 - A rule that fails while the warn-only period runs. Step 1 ends the period.
-- A run within every limit. The agent's job wrote the rows, and a figure from them can show that a run went over a limit, never that it stayed under one. So with the template a run within its budget concludes `neutral`, not `success`, and its job shows a warning. [`docs/policy.md`](policy.md#from-the-rules-to-the-conclusion) has the table.
+- A run within every limit. The agent's job wrote the rows, and a figure from them can show that a run went over a limit, never that it stayed under one. So with the template a run within its budget concludes `neutral`, not `success`, and its job shows a warning. [`docs/policy.md`](policy.md#from-the-rules-to-the-conclusion) has the table. An infrastructure plan is `neutral` too, and where the project runs no agent its job [passes with no warning](gitlab-infrastructure.md#the-exit-code-of-the-report).
 - No rule set in `costroid.yml`.
 - A report that could not reach GitLab: no token, no merge request, or a fork's pipeline. It posts nothing, has no verdict, and exits 3. A line above the last one says why.
 

@@ -40,8 +40,9 @@ var (
 	overPlanBudget = planGate{gate{"failed", "failure", 1}, "success", "**Over budget: an infrastructure estimate is USD "}
 	// failedPlan is a plan that ended in an error. The report still posts.
 	failedPlan = planGate{gate{"failed", "neutral", 3}, "failed", "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**"}
-	// withinPlanBudget is the golden plan against USD 5000.
-	withinPlanBudget = planGate{gate{"success", "neutral", 3}, "success", "**Within budget, by the job's own figures: an infrastructure estimate is USD "}
+	// withinPlanBudget is the golden plan against USD 5000: neutral, as the
+	// job's own figures are no proof, and the pipeline shows no warning.
+	withinPlanBudget = planGate{gate{"success", "neutral", 0}, "success", "**Within budget, by the job's own figures: an infrastructure estimate is USD "}
 )
 
 // infrastructurePricedWithNoAgent runs the template with COSTROID_AGENT none

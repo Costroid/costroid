@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -85,8 +86,11 @@ func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
 		says     string
 	}{
 		{"no limit set", plan(goldenPlan(t, "update")), "", 3, "**Infrastructure, estimated: USD 91.68 for 2026-12. The change takes USD 18.88 a month off.**", ""},
-		{"within the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200"), 3, "**Within budget, by the job's own figures: an infrastructure estimate is USD 91.68 for 2026-12, within the USD 200.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**", ""},
+		{"within the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200"), 0, "**Within budget, by the job's own figures: an infrastructure estimate is USD 91.68 for 2026-12, within the USD 200.00 infrastructure budget. Nothing outside the job checked the figures, so the check is neutral.**", ""},
 		{"over the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "50"), 1, "**Over budget: an infrastructure estimate is USD 91.68 for 2026-12, over the USD 50.00 infrastructure budget.**", ""},
+		{"part of the resources, within the budget", plan(part), limit("infrastructure_budget", "200"), 3, "", "could not be judged"},
+		{"within the increase", plan(goldenPlan(t, "update")), limit("infrastructure_increase", "200"), 0, "", "Nothing outside the job checked the figures"},
+		{"an agent's rule beside the limit", plan(goldenPlan(t, "update")), limit("infrastructure_budget", "200") + "  run_budget_usd: 5\n", 3, "", "no rule on an agent's run was checked"},
 		{"part of the resources", plan(part), limit("infrastructure_increase", "200"), 3, "", "could not be judged"},
 		{"the plan failed", []string{"--unavailable", "plan_failed"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**", ""},
 		{"no price list answered", []string{"--unavailable", "prices_not_built"}, limit("infrastructure_budget", "200"), 3, "**No infrastructure estimate: the prices the plan needs could not be built, as the job log says", ""},
@@ -123,6 +127,23 @@ func TestTheNoteOnGitLabSaysEveryStateOfAPlan(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestAPlanWithinItsLimitExitsThreeWhenItsNoteIsNotPosted holds the report to
+// its note: with no warning on the job, nobody would see that it is missing.
+func TestAPlanWithinItsLimitExitsThreeWhenItsNoteIsNotPosted(t *testing.T) {
+	stub := gitLabEnvironment(t)
+	stub.Files[baseCommit] = map[string]string{configFile: "policy:\n  infrastructure_budget:\n    amount: 200\n    currency: USD\n"}
+	stub.Fail["POST /notes"] = http.StatusForbidden
+	t.Setenv(agentResultVariable, noAgentRuns)
+	rows := filepath.Join(t.TempDir(), "costroid-rows.jsonl")
+	if code, _, stderr := execute(t, "infra", "estimate", "--out", rows, "--plan", goldenPlan(t, "update"), "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	code, _, stderr := execute(t, "report", "--rows", rows, "--exit-on-verdict")
+	if code != exitVerdictNeutral || !strings.Contains(stderr, "comment not posted") {
+		t.Errorf("exit %d: %s", code, stderr)
 	}
 }
 

@@ -29,9 +29,9 @@ func TestAPricedFigureSaysWhatWasLeftOutAndItsRowsQualities(t *testing.T) {
 		{[]stated{priced("complete", 2), priced("complete", 1)},
 			"3 cost components of priced resources are left out, and no figure here holds their cost. The estimate's log names each. Rows by quality: complete 2."},
 		{[]stated{{focusfile.Notes{PricesAge: 36}, "complete"}, {focusfile.Notes{PricesAge: 0}, "complete"}},
-			"Rows by quality: complete 2. The prices are from price lists published 36 days before the plan."},
+			"Rows by quality: complete 2. The prices are 36 days older than the plan."},
 		{[]stated{{focusfile.Notes{PricesAge: 91}, "complete"}},
-			"Rows by quality: complete 1. The prices are stale: they are from price lists published 91 days before the plan."},
+			"Rows by quality: complete 1. The prices are stale: they are 91 days older than the plan."},
 		{[]stated{{}}, ""},
 	} {
 		var figure InfrastructureFigure
