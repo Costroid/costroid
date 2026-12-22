@@ -36,6 +36,10 @@ sources:
     retrieved: 2026-12-20
     for: Hyperscale has no licence fee since December 2023, and a new Hyperscale database cannot use Azure Hybrid Benefit
     quote: "Unlike other service tiers, Hyperscale has no SQL software license fee"
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore
+    retrieved: 2026-12-22
+    for: a General Purpose or Business Critical pool pays for its maximum size and for 30% more, which holds the log
+    quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
 location: attr("location").lowerAscii().replace(" ", "")
 tables:
   compute:
@@ -124,6 +128,19 @@ components:
       skuName: 'stored'
       meterName: 'stored + " Data Stored"'
     quantity: attr("max_size_gb")
+  # The log's share is billed at the price of the data.
+  - name: log storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: attr("sku[0].name") in table("storage")
+    where:
+      productName: '"SQL Database Single/Elastic Pool " + table("storage")[attr("sku[0].name")] + " - Storage"'
+      skuName: 'stored'
+      meterName: 'stored + " Data Stored"'
+    quantity: attr("max_size_gb")
+    times: "0.3"
   - name: hyperscale compute
     service: SQL Database
     class: ondemand

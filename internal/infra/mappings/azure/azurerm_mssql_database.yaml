@@ -44,6 +44,10 @@ sources:
     retrieved: 2026-12-20
     for: Hyperscale has no licence fee since December 2023, and a new Hyperscale database cannot use Azure Hybrid Benefit
     quote: "Unlike other service tiers, Hyperscale has no SQL software license fee"
+  - url: https://learn.microsoft.com/en-us/azure/azure-sql/database/service-tiers-sql-database-vcore
+    retrieved: 2026-12-22
+    for: a General Purpose or Business Critical database pays for its maximum size and for 30% more, which holds the log
+    quote: "When you configure maximum data size, an extra 30 percent of billable storage is automatically added for the log file."
 location: ref_attr("server_id", "azurerm_mssql_server", "location").lowerAscii().replace(" ", "")
 usage:
   vcore_hours:
@@ -213,6 +217,19 @@ components:
       skuName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1]'
       meterName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1] + " Data Stored"'
     quantity: attr("max_size_gb")
+  # The log's share is billed at the price of the data.
+  - name: log storage
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: '!configured("elastic_pool_id") && known("sku_name") && (attr("sku_name").startsWith("GP_Gen5_") || attr("sku_name").startsWith("GP_S_Gen5_") || attr("sku_name").startsWith("BC_Gen5_"))'
+    where:
+      productName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[0]'
+      skuName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1]'
+      meterName: 'table("storage")[attr("sku_name").startsWith("BC_") ? "BC" : attr("zone_redundant", false) ? "GPZR" : "GP"].split("|")[1] + " Data Stored"'
+    quantity: attr("max_size_gb")
+    times: "0.3"
   - name: hyperscale storage
     service: SQL Database
     class: ondemand
