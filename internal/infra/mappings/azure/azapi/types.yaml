@@ -52,8 +52,8 @@ sources:
     quote: "Object collection representing the load balancing rules Gets the provisioning. [...] The outbound rules."
   - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/web/resource-manager/Microsoft.Web/AppService/stable/2024-11-01/CommonDefinitions.json
     retrieved: 2026-12-22
-    for: a plan is of Linux when its body says it is reserved, and of Windows otherwise
-    quote: "If Linux app service plan <code>true</code>, <code>false</code> otherwise. [...] If Hyper-V container app service plan <code>true</code>, <code>false</code> otherwise. [...] If <code>true</code>, this App Service Plan owns spot instances."
+    for: a plan is of Linux when its body says it is reserved, and of Windows otherwise, and what an environment calls its hosts
+    quote: "If Linux app service plan <code>true</code>, <code>false</code> otherwise. [...] If Hyper-V container app service plan <code>true</code>, <code>false</code> otherwise. [...] If <code>true</code>, this App Service Plan owns spot instances. [...] Dedicated Host Count"
   - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/sql/resource-manager/Microsoft.Sql/SQL/stable/2023-08-01/Databases.json
     retrieved: 2026-12-22
     for: the properties of a database
@@ -953,6 +953,10 @@ types:
     as: azurerm_storage_account_table_properties
   Microsoft.Web/certificates:
     as: azurerm_app_service_certificate
+  Microsoft.Web/hostingEnvironments:
+    as: azurerm_app_service_environment_v3
+    settings:
+      dedicated_host_count: {from: properties.dedicatedHostCount}
   Microsoft.Web/serverfarms:
     as: azurerm_service_plan
     settings:

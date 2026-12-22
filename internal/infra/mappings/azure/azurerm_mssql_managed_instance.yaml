@@ -66,14 +66,15 @@ let:
   # What the storage brings with it: 3 for each GB, and at least 300.
   built_in: 'storage > 100 ? storage * 3 : 300'
   copies: 'table("redundancy")[attr("storage_account_type", "GRS")]'
-  licensed: 'attr("license_type") == "LicenseIncluded" && attr("hybrid_secondary_usage", "Active") == "Active"'
+  active: 'attr("hybrid_secondary_usage", "Active") == "Active"'
+  licensed: 'active ? attr("license_type") == "LicenseIncluded" : false'
 not_priced:
   - name: compute
     when: '!known_later("sku_name") && !sold'
     reason: The hardware of this instance is not one this release prices. It prices Gen5 and the premium series.
   - name: own licence
     note: true
-    when: '!known_later("license_type") && !known_later("hybrid_secondary_usage") && !licensed'
+    when: '!known_later("hybrid_secondary_usage") && (known("license_type") || !active) && !licensed'
     reason: The estimate states no SQL Server licence, because the instance brings its own or only stands by for another.
   - name: stopped hours
     note: true

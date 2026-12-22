@@ -719,6 +719,7 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Sql/servers/databases` | `azurerm_mssql_database` |
 | `Microsoft.Sql/servers/elasticPools` | `azurerm_mssql_elasticpool` |
 | `Microsoft.Storage/storageAccounts` | `azurerm_storage_account` |
+| `Microsoft.Web/hostingEnvironments` | `azurerm_app_service_environment_v3` |
 | `Microsoft.Web/serverfarms` | `azurerm_service_plan` |
 | `Microsoft.Web/sites/hostNameBindings` | `azurerm_app_service_custom_hostname_binding` |
 

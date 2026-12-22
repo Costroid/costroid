@@ -399,6 +399,10 @@ func (of azapiType) write(name, as string, change, given map[string]any) {
 		if side == "after" {
 			unknown = object(change["after_unknown"])
 		}
+		if of.As == "azurerm_app_service_environment_v3" {
+			// azurerm reads the location from the subnet, and a body states it.
+			values["location"], unknown["location"] = "westeurope", nil
+		}
 		body, bodyLater := map[string]any{}, map[string]any{}
 		out := map[string]any{"type": name + "@2024-05-01", "id": values["id"], "name": values["name"], "location": values["location"], "body": body}
 		later := map[string]any{"body": bodyLater, "id": unknown["id"], "location": unknown["location"], "name": unknown["name"]}
