@@ -473,7 +473,11 @@ func sayLeftOut(stderr io.Writer, r *estimate.Result) {
 				cli.Say(stderr, "costroid: %s, note on %s: %s\n", resource.Address, left.Component, left.Reason)
 				continue
 			}
-			cli.Say(stderr, "costroid: %s, %s, is left out: %s\n", resource.Address, left.Component, left.Reason)
+			are := "is"
+			if len(left.Parts) > 1 {
+				are = "are"
+			}
+			cli.Say(stderr, "costroid: %s, %s, %s left out: %s\n", resource.Address, left.Component, are, left.Reason)
 		}
 	}
 }

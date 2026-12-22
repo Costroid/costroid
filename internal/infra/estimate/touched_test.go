@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -145,6 +146,40 @@ func TestTouchedSaysWhatTheChangeDoesAboutAWaste(t *testing.T) {
 		if again := got.Wastes[0].Repriced; (again.Setting != "") != (c.want == WasteKept) {
 			t.Errorf("%s: a setting is offered for change %d: %+v", c.name, c.want, again)
 		}
+	}
+}
+
+// TestAWasteIsNotEndedByAVersionNotKnownUntilApply: a change that gives the
+// version a value only the apply tells may end the cost or keep it, so it is
+// not said to end.
+func TestAWasteIsNotEndedByAVersionNotKnownUntilApply(t *testing.T) {
+	f := identified(t, newFixture(t))
+	change := planned(t, "later", "11.22", "11.22", "update")
+	body := change["change"].(map[string]any)
+	delete(body["after"].(map[string]any), "engine_version")
+	body["after_unknown"] = map[string]any{"engine_version": true}
+	var whole map[string]any
+	if err := json.Unmarshal(supported(t, nil).with([]map[string]any{change}), &whole); err != nil {
+		t.Fatal(err)
+	}
+	whole["configuration"] = map[string]any{"root_module": map[string]any{"resources": []any{map[string]any{
+		"address": "aws_db_instance.later", "mode": "managed", "type": "aws_db_instance", "name": "later",
+		"expressions": map[string]any{"engine_version": map[string]any{"references": []string{"terraform_data.version.output", "terraform_data.version"}}},
+	}}}}
+	text, err := json.Marshal(whole)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := plan.Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	touches := touchedOf(t, f, p, 200)
+	if len(touches.Resources) != 1 || len(touches.Resources[0].Wastes) != 1 || touches.Resources[0].Wastes[0].Change != WasteKept {
+		t.Fatalf("%+v, want the waste kept", touches)
+	}
+	if again := touches.Resources[0].Wastes[0].Repriced; again.Refused == "" || again.Less != nil {
+		t.Errorf("a saving is offered for a version not known: %+v", again)
 	}
 }
 

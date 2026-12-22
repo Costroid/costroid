@@ -11,8 +11,8 @@ azurerm_application_insights_standard_web_test.placeless
 azurerm_application_insights_web_test.enabled_later
   after test of several steps: 1 Months x 11.7 USD = 11.7 USD, 2ddca0e5-8666-449c-ad26-8a3009a15c34/DZH318Z0BQKW/0009/Multi-step Web Test/Consumption/0 in westeurope, defaulted_attribute: enabled defaulted to true
 azurerm_application_insights_web_test.kind_later
-  unsupported: kind: Whether the test is a ping test, which is free, or a multi-step test is not known until apply
-  left out kind: Whether the test is a ping test, which is free, or a multi-step test is not known until apply.
+  unsupported: test of several steps: kind decides, and is not known until apply
+  left out test of several steps: kind decides, and is not known until apply
 azurerm_key_vault.main
   no fixed monthly charge
   left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units

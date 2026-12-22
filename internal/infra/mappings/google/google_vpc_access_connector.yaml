@@ -28,15 +28,15 @@ usage:
     description: The instances the connector runs on average over the month, between its fewest and its most.
 let:
   machine: 'attr("machine_type", "e2-micro")'
-  told: '!known_later("machine_type")'
+  told: '!configured("machine_type") || known("machine_type")'
   # 200 Mbps, the least a connector can state, are the two instances it has at the least.
   fewest: 'configured("min_instances") ? attr("min_instances") : configured("min_throughput") ? attr("min_throughput") / 100 : 2'
   stated: '(!configured("min_instances") || known("min_instances")) && (!configured("min_throughput") || known("min_throughput"))'
   count: 'stated ? usage("instances", fewest, "the fewest it runs") : usage("instances", 2, "the fewest it runs is not known until apply, and a connector runs two at the least")'
 not_priced:
   - name: machine type
-    when: '!told || !(machine in ["e2-micro", "e2-standard-4", "f1-micro"])'
-    reason: The machine type is not known until apply, or is not one the pricing page names. The instances of the connector are not priced.
+    when: 'told && !(machine in ["e2-micro", "e2-standard-4", "f1-micro"])'
+    reason: The machine type is not one the pricing page names. The instances of the connector are not priced.
   - name: data transfer
     reason: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 components:

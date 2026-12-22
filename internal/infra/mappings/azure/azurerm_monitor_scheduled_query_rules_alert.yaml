@@ -32,7 +32,7 @@ usage:
     description: The time series the query of the rule yields, one for each value of the column its trigger reads, the one its price includes counted.
 let:
   enabled: 'attr("enabled", true)'
-  told: '!known_later("frequency")'
+  told: 'known("frequency")'
   # The interval the price list names.
   minutes: 'string(attr("frequency"))'
   priced: 'told && minutes in ["5", "10", "15"]'
@@ -43,8 +43,8 @@ not_priced:
     when: '!enabled'
     reason: Azure charges nothing for an alert rule while it is disabled.
   - name: interval
-    when: 'enabled && !priced'
-    reason: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+    when: 'enabled && told && !priced'
+    reason: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, and the rule is not priced.
 components:
   - name: alert rule
     service: Azure Monitor

@@ -221,9 +221,6 @@ not_priced:
   - name: extended support version
     when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && known("engine_version") && !(cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])) in table("extended_support_names"))'
     reason: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
-  - name: extended support of an unknown version
-    when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && attr("engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled" && configured("engine_version") && !known("engine_version")'
-    reason: The version is not known until apply, so whether the instance pays for Extended Support, and at which price, is not known.
   - name: support after extended support
     when: 'known("engine") && attr("engine") in ["mysql", "postgres"] && cel.bind(k, cel.bind(v, attr("engine_version", "latest").split("."), attr("engine") + " " + (attr("engine") == "mysql" && v.size() >= 2 ? v[0] + "." + v[1] : v[0])), k in table("extended_support_ends") && month_hours_from(timestamp(table("extended_support_ends")[k])) > 0)'
     reason: The version's Extended Support has ended, and AWS upgrades such an instance to a version it supports, whose price the plan does not state.

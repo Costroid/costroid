@@ -53,9 +53,6 @@ let:
   operations: 'usage("operations") - (first ? 13000000 : 0)'
   connections: 'usage("brokered_connections") - (first ? 1000 : 0)'
 not_priced:
-  - name: tier
-    when: 'known_later("sku")'
-    reason: The tier chooses every price of the namespace, and it is not known until apply.
   - name: base charge
     note: true
     when: 'standard && first'

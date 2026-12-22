@@ -62,8 +62,8 @@ azurerm_monitor_scheduled_query_rules_alert.by_computer_untold
   after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
   left out further time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.1761 per unit Months
 azurerm_monitor_scheduled_query_rules_alert.daily
-  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
-  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, and the rule is not priced.
 azurerm_monitor_scheduled_query_rules_alert.one_computer
   after alert rule: 1 Months x 0.587 USD = 0.587 USD, cf20b9c8-d39b-40df-8a95-35f38bbd6ed2/DZH318Z0BQLB/002X/Alerts System Log Monitored at 15 Minute Frequency/Consumption/0 in westeurope, complete
 azurerm_monitor_scheduled_query_rules_alert.retired
@@ -87,8 +87,8 @@ azurerm_monitor_scheduled_query_rules_alert_v2.by_vm_untold
 azurerm_monitor_scheduled_query_rules_alert_v2.errors
   after alert rule: 1 Months x 3.522 USD = 3.522 USD, 6c7763d7-7804-51d1-86ad-da09ce51130a/DZH318Z0BQLB/002X/Alerts System Log Monitored at 1 Minute Frequency/Consumption/0 in westeurope, complete
 azurerm_monitor_scheduled_query_rules_alert_v2.hourly
-  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
-  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, and the rule is not priced.
 azurerm_monitor_scheduled_query_rules_alert_v2.muted
   note on disabled rule: Azure charges nothing for an alert rule while it is disabled.
 azurerm_monitor_scheduled_query_rules_alert_v2.one_role

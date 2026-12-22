@@ -57,11 +57,8 @@ let:
   # In KiB, 250000 for 256M. A part turns it into thousandths of a GiB, rounded up.
   memory: 'attr("service_config", []).size() > 0 ? quantities("service_config[].available_memory", "256M", "Ki") : 250000'
 not_priced:
-  - name: kept instances
-    when: 'kept_later'
-    reason: The number of instances kept running is not known until apply, so their price is not in the estimate.
   - name: vcpus
-    when: '!cpu_stated'
+    when: '!cpu_stated && !known_later("service_config[0].available_cpu")'
     reason: The vCPUs are charged by the second. Google sets them from the memory when available_cpu is not stated, and they are priced only when it is.
   - name: data transfer and builds
     reason: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.

@@ -115,9 +115,6 @@ let:
   # In KiB. A part turns it into thousandths of a GiB, rounded up.
   memory: 'quantities("template[0].spec[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
 not_priced:
-  - name: kept instances
-    when: kept_later
-    reason: The number of instances kept running is not known until apply, so their price is not in the estimate.
   - name: region
     when: '!(region in table("tiers"))'
     reason: The pricing page read names no price tier for this region, so nothing is priced.

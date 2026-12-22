@@ -26,6 +26,7 @@ aws_instance.nowhere
 aws_lb.kind
   after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, load_balancer_type defaulted to application
   left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out data to other zones: load_balancer_type decides, and is not known until apply
   left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
   left out data between zones: Data between zones is priced for a Network Load Balancer alone. AWS charges nothing for it between an Application Load Balancer and its targets.
 terraform_data.choice

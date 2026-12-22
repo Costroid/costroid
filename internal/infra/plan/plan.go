@@ -838,12 +838,42 @@ func (p *Plan) resolves(r Resource, refs []string) bool {
 }
 
 // Refers says whether the configuration of r gives the attribute at path a
-// value it does not write out: another resource's, or one passed in. An
-// attribute unknown until apply that refers to nothing is one the provider
-// fills in.
+// value that may wait for the apply: another resource's, a local value or a
+// module's output. An attribute not known until apply that refers to nothing
+// of the kind is one the provider fills in: a variable of the root module has
+// its value in the plan, and is null when the attribute is unknown.
 func (p *Plan) Refers(r Resource, path string) bool {
 	path = indexes.ReplaceAllString(path, "")
-	return p.names(r, path) || slices.ContainsFunc(p.blocks[r.configAddress][path], func(refs []string) bool { return len(refs) > 0 })
+	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
+	return p.waits(prefix, p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], 0) ||
+		slices.ContainsFunc(p.blocks[r.configAddress][path], func(refs []string) bool { return p.waits(prefix, refs, 0) })
+}
+
+// waits says whether one of refs, in the module at prefix, names a value
+// that may wait for the apply, through the module's input variables.
+func (p *Plan) waits(prefix string, refs []string, depth int) bool {
+	return slices.ContainsFunc(refs, func(ref string) bool {
+		name, isVar := strings.CutPrefix(ref, "var.")
+		switch {
+		case !isVar:
+			// for_each may hold values that are not known, and never keys.
+			return strings.HasPrefix(ref, "each.value") || !slices.ContainsFunc(neutral, func(n string) bool { return strings.HasPrefix(ref, n) })
+		case prefix == "" || depth > maxInputDepth:
+			return prefix != ""
+		}
+		name, _, _ = strings.Cut(name, ".")
+		name, _, _ = strings.Cut(name, "[")
+		trimmed := strings.TrimSuffix(prefix, ".")
+		return p.waits(trimmed[:strings.LastIndex(trimmed, "module.")], p.inputs[prefix][name], depth+1)
+	})
+}
+
+// ReferencedRefers is Refers for the attribute at inner of the resource of
+// resourceType that the attribute at path of r refers to. It is false when
+// the reference is not resolved.
+func (p *Plan) ReferencedRefers(r Resource, path, resourceType, inner string) bool {
+	other, _, ok := p.referenced(r, path, resourceType, true)
+	return ok && p.Refers(other, inner)
 }
 
 // indexes are the indexes of a path, which a configuration's paths leave out.

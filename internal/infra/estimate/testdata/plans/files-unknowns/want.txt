@@ -3,9 +3,9 @@ aws_efs_file_system.builds
   after provisioned throughput: 20 MiBps-Months x 5.3 USD = 106 USD, EFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_gb defaulted to 0: the throughput that Standard storage includes is not taken off without it
   left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
 aws_efs_file_system.mode
-  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months; throughput mode: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months; provisioned throughput, data read and data written: throughput_mode decides, and is not known until apply
   left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
-  left out throughput mode: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
+  left out provisioned throughput, data read and data written: throughput_mode decides, and is not known until apply
 aws_efs_file_system.tiers
   no fixed monthly charge
   left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months

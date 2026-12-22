@@ -59,9 +59,6 @@ not_priced:
     elsewhere: true
     when: '!(attr("workload_profile_name", "Consumption") == "Consumption")'
     reason: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
-  - name: kept replicas
-    when: 'kept_later'
-    reason: The minimum number of replicas is not known until apply, so their price is not in the estimate.
   - name: other revisions
     when: 'attr("revision_mode") == "Multiple" && attr("template[0].min_replicas", 0) > 0'
     reason: Each active revision keeps its own minimum of replicas. The estimate prices one revision.

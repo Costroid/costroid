@@ -4,8 +4,8 @@ google_redis_instance.elsewhere
   left out capacity: bundle fixture-bundle holds no prices of google Cloud Memorystore for Redis in europe-west4: build them with costroid prices build --provider google --service Cloud Memorystore for Redis --region europe-west4
   left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
 google_redis_instance.mode_later
-  unsupported: tier: The tier and the read endpoint of the instance choose its price, and one of them is not known until apply; data transfer: Data to a client in another region is charged by the GiB and is not priced
-  left out tier: The tier and the read endpoint of the instance choose its price, and one of them is not known until apply.
+  unsupported: capacity and nodes: read_replicas_mode decides, and is not known until apply; data transfer: Data to a client in another region is charged by the GiB and is not priced
+  left out capacity and nodes: read_replicas_mode decides, and is not known until apply
   left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
 google_redis_instance.placeless
   after capacity: 2976 GiB-Hours x 0.0713 USD = 212.1888 USD, DEC0-186D-CFCD0 in europe-west3, defaulted_attribute: region is not known until apply, so the region defaulted to europe-west3, the provider's
@@ -18,8 +18,8 @@ google_redis_instance.size_later
   left out capacity: memory_size_gb is not known until apply, and the mapping gives no default
   left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
 google_redis_instance.tier_later
-  unsupported: tier: The tier and the read endpoint of the instance choose its price, and one of them is not known until apply; data transfer: Data to a client in another region is charged by the GiB and is not priced
-  left out tier: The tier and the read endpoint of the instance choose its price, and one of them is not known until apply.
+  unsupported: capacity: tier decides, and is not known until apply; data transfer: Data to a client in another region is charged by the GiB and is not priced
+  left out capacity: tier decides, and is not known until apply
   left out data transfer: Data to a client in another region is charged by the GiB and is not priced.
 terraform_data.input
   unsupported: no mapping prices terraform_data of builtin/terraform yet

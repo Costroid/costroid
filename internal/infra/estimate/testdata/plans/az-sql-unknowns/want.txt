@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 5.89312
 azurerm_mssql_database.default
-  unsupported: sku not known: The database's sku_name is not known until apply, or is left to Azure, and it decides every part of the price. It is not priced
-  left out sku not known: The database's sku_name is not known until apply, or is left to Azure, and it decides every part of the price. It is not priced.
+  unsupported: sku not known: The database's sku_name is left to Azure, and it decides every part of the price. It is not priced
+  left out sku not known: The database's sku_name is left to Azure, and it decides every part of the price. It is not priced.
 azurerm_mssql_database.dev
   after storage: 32 GB-Months x 0.18416 USD = 5.89312 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant defaulted to false
   left out serverless compute: vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.83488 per unit Hours

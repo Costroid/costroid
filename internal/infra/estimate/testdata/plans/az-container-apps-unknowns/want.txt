@@ -1,10 +1,10 @@
 month 2026-12, 744 hours; before 0, after 195.71664
 azurerm_container_app.later
-  unsupported: cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds; memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units; kept replicas: The minimum number of replicas is not known until apply, so their price is not in the estimate
+  unsupported: idle replicas cpu and idle replicas memory: template[0].min_replicas decides, and is not known until apply; cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds; memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units
+  left out idle replicas cpu and idle replicas memory: template[0].min_replicas decides, and is not known until apply
   left out cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds
   left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds
   left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units
-  left out kept replicas: The minimum number of replicas is not known until apply, so their price is not in the estimate.
 azurerm_container_app.model
   priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
 azurerm_container_app.placed_later

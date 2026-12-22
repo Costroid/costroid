@@ -9,8 +9,8 @@ azurerm_servicebus_namespace.placeless
   left out connections: location is not known until apply, and the mapping gives no default
   priced on azurerm_servicebus_namespace.allowed, shared base charge: Azure charges the base of the Standard tier once for each subscription. The estimate puts it on the first Standard namespace of the plan.
 azurerm_servicebus_namespace.tierless
-  unsupported: tier: The tier chooses every price of the namespace, and it is not known until apply
-  left out tier: The tier chooses every price of the namespace, and it is not known until apply.
+  unsupported: base, messaging units, basic operations, operations and connections: sku decides, and is not known until apply
+  left out base, messaging units, basic operations, operations and connections: sku decides, and is not known until apply
 azurerm_servicebus_namespace.unsized
   unsupported: messaging units: capacity is not known until apply, and the mapping gives no default
   left out messaging units: capacity is not known until apply, and the mapping gives no default

@@ -12,8 +12,8 @@ azurerm_virtual_network_gateway.clients
   left out client connections: p2s_connections is not set in the usage file, so the quantity is not known; the price is USD 0.0124 per unit Hours
   left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
 azurerm_virtual_network_gateway.kindless
-  unsupported: sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply
-  left out sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
+  unsupported: vpn gateway and expressroute gateway: type decides, and is not known until apply
+  left out vpn gateway and expressroute gateway: type decides, and is not known until apply
 azurerm_virtual_network_gateway.old
   unsupported: retired sku: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them; data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here
   left out retired sku: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them.
@@ -23,7 +23,7 @@ azurerm_virtual_network_gateway.placeless
   left out vpn gateway: location is not known until apply, and the mapping gives no default
   left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
 azurerm_virtual_network_gateway.skuless
-  unsupported: sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply
-  left out sku: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
+  unsupported: vpn gateway: sku decides, and is not known until apply
+  left out vpn gateway: sku decides, and is not known until apply
 terraform_data.input
   unsupported: no mapping prices terraform_data of builtin/terraform yet

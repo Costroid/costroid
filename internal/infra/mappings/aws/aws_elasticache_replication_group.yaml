@@ -59,7 +59,6 @@ let:
   nodes: 'usage_stated("nodes") ? usage("nodes") : configured("num_cache_clusters") ? attr("num_cache_clusters") : configured("node_group_configuration") && replicas.size() == attr("node_group_configuration", []).size() ? replicas.size() + sum(replicas) : attr("num_node_groups", 1) * (attr("replicas_per_node_group", 0) + 1)'
   redis: 'engine == "redis"'
   version_known: 'redis && known("engine_version")'
-  version_unknown: 'redis && configured("engine_version") && !known("engine_version")'
   major: 'attr("engine_version").split(".")[0]'
   old: 'version_known && major in table("extended_support_starts")'
   global_store: 'copied || referred_by("aws_elasticache_global_replication_group", "primary_replication_group_id", 0) > 0'
@@ -90,9 +89,6 @@ not_priced:
   - name: extended support version
     when: 'typed && version_known && !old && major != "7"'
     reason: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
-  - name: extended support of an unknown version
-    when: 'typed && version_unknown'
-    reason: The version is not known until apply, so whether the cache pays for Extended Support is not known.
   - name: support after extended support
     when: 'typed && old && month_hours_from(timestamp(table("extended_support_ends")[major])) > 0'
     reason: The version's Extended Support has ended, and AWS moves such a cache to a version it supports, whose price the plan does not state.

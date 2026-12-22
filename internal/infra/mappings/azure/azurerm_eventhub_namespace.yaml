@@ -57,9 +57,6 @@ let:
   dedicated: 'configured("dedicated_cluster_id")'
   units: 'attr("auto_inflate_enabled", false) ? usage("throughput_units", attr("capacity"), "the units it starts with") : attr("capacity")'
 not_priced:
-  - name: tier
-    when: '!dedicated && known_later("sku")'
-    reason: The tier chooses every price of the namespace, and it is not known until apply.
   - name: capacity
     elsewhere: true
     when: 'dedicated'

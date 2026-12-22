@@ -122,9 +122,6 @@ not_priced:
   - name: several regions
     when: '!(attr("multi_region_settings", []).size() == 0)'
     reason: A service of several regions runs in each at that region's prices. It is not priced yet.
-  - name: kept instances
-    when: kept_later
-    reason: The number of instances kept running is not known until apply, so their price is not in the estimate.
   - name: region
     when: 'attr("multi_region_settings", []).size() == 0 && !(region in table("tiers"))'
     reason: The pricing page read names no price tier for this region, so nothing is priced.

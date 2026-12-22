@@ -195,9 +195,6 @@ not_priced:
   - name: extended support version
     when: 'known("engine_version") && !version.startsWith("OpenSearch_3") && !dated'
     reason: The version is not in the table of support dates this release holds, so whether the domain pays for Extended Support is not known.
-  - name: extended support of an unknown version
-    when: 'configured("engine_version") && !known("engine_version")'
-    reason: The version is not known until apply, so whether the domain pays for Extended Support is not known.
   - name: support after extended support
     when: 'dated && month_hours_from(timestamp(table("extended_support_ends")[version])) > 0'
     reason: The version's Extended Support has ended, and the plan does not state what AWS then does with the domain.

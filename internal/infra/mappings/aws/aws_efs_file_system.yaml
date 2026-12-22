@@ -86,10 +86,6 @@ let:
   included: 'usage("storage_gb", 0, "the throughput that Standard storage includes is not taken off without it") * 50'
 location: region()
 by_use: '!provisioned'
-not_priced:
-  - name: throughput mode
-    when: 'configured("throughput_mode") && !known("throughput_mode")'
-    reason: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
 components:
   - name: standard storage
     service: AmazonEFS

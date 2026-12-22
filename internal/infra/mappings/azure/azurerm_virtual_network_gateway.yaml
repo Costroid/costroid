@@ -57,9 +57,6 @@ let:
   autoscales: 'attr("maximum_scale_unit") != attr("minimum_scale_unit")'
   connections: 'referred_by("azurerm_virtual_network_gateway_connection", "virtual_network_gateway_id")'
 not_priced:
-  - name: sku
-    when: 'known_later("sku") || known_later("type")'
-    reason: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
   - name: retired sku
     when: 'retired'
     reason: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them.

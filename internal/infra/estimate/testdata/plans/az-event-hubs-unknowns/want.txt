@@ -16,8 +16,8 @@ azurerm_eventhub_namespace.placeless
   left out ingress events: location is not known until apply, and the mapping gives no default
   left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
 azurerm_eventhub_namespace.tierless
-  unsupported: tier: The tier chooses every price of the namespace, and it is not known until apply
-  left out tier: The tier chooses every price of the namespace, and it is not known until apply.
+  unsupported: throughput units, processing units, ingress events and extended retention: sku decides, and is not known until apply
+  left out throughput units, processing units, ingress events and extended retention: sku decides, and is not known until apply
 azurerm_eventhub_namespace.unsized
   unsupported: throughput units: capacity is not known until apply, and the mapping gives no default; ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units; connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced
   left out throughput units: capacity is not known until apply, and the mapping gives no default

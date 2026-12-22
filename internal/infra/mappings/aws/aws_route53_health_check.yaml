@@ -59,16 +59,10 @@ not_priced:
     note: true
     when: 'kind_known && !on_balancer && attr("type") != "RECOVERY_CONTROL" && on_aws'
     reason: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
-  - name: kind
-    when: '!kind_known'
-    reason: The plan does not say yet what kind of check this is, which decides what it costs.
   - name: load balancer check
     note: true
     when: on_balancer
     reason: AWS does not bill for a health check of a load balancer.
-  - name: interval and latency
-    when: 'calls && !on_balancer && (configured("request_interval") && !known("request_interval") || configured("measure_latency") && !known("measure_latency"))'
-    reason: A check every 10 seconds and the measuring of latency are billed as optional features, and the plan does not say yet whether this check has them.
   - name: routing control check
     when: 'kind_known && attr("type") == "RECOVERY_CONTROL"'
     reason: A check of a routing control belongs to a cluster of Application Recovery Controller. AWS's price page does not say what the check itself costs.

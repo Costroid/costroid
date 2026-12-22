@@ -22,14 +22,11 @@ sources:
     quote: 'Enabled: pointer.To(d.Get("enabled").(bool))'
 location: attr("location").lowerAscii().replace(" ", "")
 let:
-  told: '!known_later("kind")'
+  told: 'known("kind")'
   steps: 'attr("kind") == "multistep"'
   # The provider creates a test disabled unless the plan turns it on.
   runs: 'known_later("enabled") ? attr("enabled", true) : attr("enabled", false)'
 not_priced:
-  - name: kind
-    when: '!told'
-    reason: Whether the test is a ping test, which is free, or a multi-step test is not known until apply.
   - name: ping test
     note: true
     when: 'told && !steps'

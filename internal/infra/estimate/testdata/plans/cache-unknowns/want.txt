@@ -8,10 +8,10 @@ aws_elasticache_cluster.pages
   after nodes: 744 Hours x 0.231 USD = 171.864 USD, ECSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: num_cache_nodes defaulted to 1
 aws_elasticache_cluster.single
   after nodes: 744 Hours x 0.2 USD = 148.8 USD, ECSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out extended support of an unknown version: The version is not known until apply, so whether the cache pays for Extended Support is not known.
+  left out extended support and extended support year 3: engine_version decides, and is not known until apply
 aws_elasticache_cluster.version_reader
   after nodes: 744 Hours x 0.18 USD = 133.92 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out extended support of an unknown version: The version is not known until apply, so whether the cache pays for Extended Support is not known.
+  left out extended support and extended support year 3: engine_version of the aws_elasticache_replication_group that replication_group_id refers to decides, and is not known until apply
 aws_elasticache_replication_group.bare
   after nodes: 744 Hours x 0.18 USD = 133.92 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine defaulted to redis, num_node_groups defaulted to 1, replicas_per_node_group defaulted to 0
 aws_elasticache_replication_group.count
@@ -26,7 +26,7 @@ aws_elasticache_replication_group.size
   left out nodes: node_type is not known until apply, and the mapping gives no default
 aws_elasticache_replication_group.version
   after nodes: 1488 Hours x 0.18 USD = 267.84 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out extended support of an unknown version: The version is not known until apply, so whether the cache pays for Extended Support is not known.
+  left out extended support and extended support year 3: engine_version decides, and is not known until apply
 aws_elasticache_serverless_cache.minimum
   after stored data: 744 GB-Hours x 0.19 USD = 141.36 USD, ECSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cache_usage_limits[0].data_storage[0].minimum defaulted to 0, data_mb defaulted to 1000
   left out processing units: processing_units is not set in the usage file, so the quantity is not known; the price is USD 0.000000006 per unit ElastiCacheProcessingUnits

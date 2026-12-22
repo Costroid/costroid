@@ -35,9 +35,6 @@ let:
   hub: 'attr("sku_name") == "AZFW_Hub"'
   kind: 'attr("sku_tier") + (!hub ? "" : attr("sku_tier") == "Standard" ? " Secure Virtual Hub" : " Secured Virtual Hub")'
 not_priced:
-  - name: tier
-    when: 'known_later("sku_tier") || known_later("sku_name")'
-    reason: The tier and the place of the firewall choose every price, and one of them is not known until apply.
   - name: public addresses
     when: 'known("sku_name") && hub'
     reason: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.

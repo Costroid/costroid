@@ -74,8 +74,8 @@ not_priced:
     when: 'on_demand'
     reason: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
   - name: capacity mode
-    when: 'mode == ""'
-    reason: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for.
+    when: 'mode == "" && !known_later("stream_mode_details[0].stream_mode")'
+    reason: The plan does not say whether the stream is provisioned or on demand, which decides what it pays for.
   - name: shard metrics
     when: 'on_demand && metrics > 0'
     reason: AWS bills each metric of each shard, and the plan does not state how many shards an on-demand stream has.

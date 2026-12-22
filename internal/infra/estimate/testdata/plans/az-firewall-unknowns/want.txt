@@ -1,15 +1,15 @@
 month 2026-12, 744 hours; before 0, after 0
 azurerm_firewall.kindless
-  unsupported: tier: The tier and the place of the firewall choose every price, and one of them is not known until apply
-  left out tier: The tier and the place of the firewall choose every price, and one of them is not known until apply.
+  unsupported: deployment and data processed: sku_name decides, and is not known until apply
+  left out deployment and data processed: sku_name decides, and is not known until apply
 azurerm_firewall.placeless
   unsupported: deployment: location is not known until apply, and the mapping gives no default; data processed: location is not known until apply, and the mapping gives no default; public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced
   left out deployment: location is not known until apply, and the mapping gives no default
   left out data processed: location is not known until apply, and the mapping gives no default
   left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
 azurerm_firewall.tierless
-  unsupported: tier: The tier and the place of the firewall choose every price, and one of them is not known until apply; public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced
-  left out tier: The tier and the place of the firewall choose every price, and one of them is not known until apply.
+  unsupported: deployment and data processed: sku_tier decides, and is not known until apply; public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced
+  left out deployment and data processed: sku_tier decides, and is not known until apply
   left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

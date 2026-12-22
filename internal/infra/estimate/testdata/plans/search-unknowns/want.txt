@@ -7,9 +7,10 @@ aws_opensearch_domain.bare
   unsupported: data nodes: cluster_config[0].instance_type is not known until apply, and the mapping gives no default
   left out data nodes: cluster_config[0].instance_type is not known until apply, and the mapping gives no default
 aws_opensearch_domain.type
-  unsupported: data nodes: cluster_config[0].instance_type is not known until apply, and the mapping gives no default; storage: ebs_options[0].volume_type is not known until apply, and the mapping gives no default
+  unsupported: data nodes: cluster_config[0].instance_type is not known until apply, and the mapping gives no default; storage: ebs_options[0].volume_type is not known until apply, and the mapping gives no default; managed storage: cluster_config[0].instance_type decides, and is not known until apply
   left out data nodes: cluster_config[0].instance_type is not known until apply, and the mapping gives no default
   left out storage: ebs_options[0].volume_type is not known until apply, and the mapping gives no default
+  left out managed storage: cluster_config[0].instance_type decides, and is not known until apply
 aws_opensearch_domain.untold
   after data nodes: 1488 Hours x 0.27 USD = 401.76 USD, ESSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out managed storage: managed_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.031 per unit GB
@@ -17,7 +18,7 @@ aws_opensearch_domain.untold
 aws_opensearch_domain.version
   after data nodes: 744 Hours x 0.16 USD = 119.04 USD, ESSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 170 GB-Months x 0.17 USD = 28.9 USD, ESSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
-  left out extended support of an unknown version: The version is not known until apply, so whether the domain pays for Extended Support is not known.
+  left out extended support and extended support data nodes: engine_version decides, and is not known until apply
 aws_opensearchserverless_collection.one
   after least indexing compute: 372 OCU-Hours x 0.35 USD = 130.2 USD, ESSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: indexing_ocu_hours defaulted to 372: AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour
   after least search compute: 372 OCU-Hours x 0.36 USD = 133.92 USD, ESSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: search_ocu_hours defaulted to 372: AWS bills the first classic collection of an account and key for at least 1 OCU, or half of one with no standby replicas, at every hour
