@@ -32,6 +32,10 @@ sources:
     retrieved: 2026-12-22
     for: a Spot VM's price is one of its own, which changes, and Azure can evict the VM
     quote: "Azure might evict them to manage capacity and as the Spot price changes. [...] Since the Spot price adjusts periodically and varies significantly between regions and SKUs"
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/
+    retrieved: 2026-12-22
+    for: a node on a dedicated host has no compute price of its own, and pays its software
+    quote: "Dedicated Host is charged at the host level. [...] you will pay for the entire host regardless of the number of VM instances that are running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
 location: ref_attr("kubernetes_cluster_id", "azurerm_kubernetes_cluster", "location").lowerAscii().replace(" ", "")
 usage:
   nodes:
@@ -56,7 +60,12 @@ tables:
       "8192": "60"
       "16384": "70"
       "32767": "80"
+let:
+  on_host: '(known("host_group_id") || known_later("host_group_id")) && attr("host_group_id") != ""'
 not_priced:
+  - name: dedicated host
+    when: '!known_later("host_group_id") && on_host'
+    reason: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet. The licence of a Windows node is not priced either.
   - name: os disks
     when: 'attr("os_disk_type", "Managed") == "Managed" && !(attr("vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$"))'
     reason: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.
@@ -69,7 +78,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: attr("priority", "Regular") != "Spot"
+    when: 'attr("priority", "Regular") != "Spot" && !on_host'
     where:
       armSkuName: attr("vm_size")
     vm_system: 'attr("os_type", "Linux") == "Windows" ? "Windows" : "Linux"'
@@ -80,7 +89,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: attr("priority", "Regular") == "Spot"
+    when: 'attr("priority", "Regular") == "Spot" && !on_host'
     where:
       armSkuName: attr("vm_size")
     where_ending:
