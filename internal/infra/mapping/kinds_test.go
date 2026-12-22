@@ -284,6 +284,34 @@ func TestQuantitiesAddsUpAnAttributeOfEachBlock(t *testing.T) {
 	}
 }
 
+// TestARegionThatStandsInForAPlaceNotKnownIsADefault reads the provider's
+// region in place of a zone or region the configuration sets and the plan
+// does not know. One the configuration leaves out is the provider's own.
+func TestARegionThatStandsInForAPlaceNotKnownIsADefault(t *testing.T) {
+	m := mustLoad(t, `location: region()`, `where: {Kind: '"x"'}`, `quantity: '1'`)
+	for _, tc := range []struct {
+		name, after, unknown, set, reason string
+	}{
+		{"a zone not known", `{}`, `{"zone": true}`, "zone", "zone is not known until apply, so the region defaulted to north-1, the provider's"},
+		{"a location not known", `{}`, `{"location": true}`, "location", "location is not known until apply"},
+		{"a region known", `{"region": "north-1"}`, `{"zone": true}`, "zone", ""},
+		{"a zone known", `{"zone": "north-1-a"}`, `{}`, "zone", ""},
+		{"a zone the provider fills in", `{}`, `{"zone": true}`, "", ""},
+	} {
+		parts, err := m.Evaluate(Input{After: object(t, tc.after, tc.unknown), MonthHours: 744, Region: "north-1", Refers: func(path string) bool { return path == tc.set }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		part, want := parts[0], Complete
+		if tc.reason != "" {
+			want = DefaultedAttribute
+		}
+		if part.Quality != want || part.Location != "north-1" || !strings.Contains(strings.Join(part.Reasons, ", "), tc.reason) {
+			t.Errorf("%s: %s in %q, %v; want %s, %q", tc.name, part.Quality, part.Location, part.Reasons, want, tc.reason)
+		}
+	}
+}
+
 // TestAttrReadsTheKeyOfAMapAsAText reads a key that holds dots and a slash,
 // a number as the text it is written as, and falls back when the map has no
 // such key. A key of what is no map fails the load.
