@@ -96,8 +96,8 @@ Each row is one request's token class, such as `"SkuMeter":"input_uncached"`.
 ```sh
 terraform plan -out=plan.bin
 terraform show -json plan.bin > plan.json
-costroid prices build --for-plan plan.json --out prices  # the price lists it needs; AWS and Azure take no key
-costroid infra estimate --plan plan.json --prices prices # each charge, the month's cost, and the cost before the change
+costroid infra estimate --plan plan.json # each charge, the month before the change and after it; AWS and Azure need no key
+costroid init github --agent none       # the same on each pull request, with no agent and no model key
 ```
 
 For [a server and NAT gateway](docs/infrastructure.md#a-first-figure), 2026-12-22:

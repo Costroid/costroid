@@ -2,6 +2,73 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.50 (2026-12-22)
+
+### Read this if you estimate a Terraform or OpenTofu plan
+
+Expect a higher figure for the same plan. The estimate now prices 591 resource types of AWS, Azure and Google Cloud, where 1.0.0-alpha.49 priced 143 and named the rest without a price. What a plan costs has not changed. More of it is counted.
+
+- **Spot capacity on AWS and Azure is counted.** 1.0.0-alpha.49 left most of it out of the total and said so.
+  - AWS's price list holds no Spot price, so the estimate takes the On-Demand price and says that it is the most a Spot instance can cost. State what you pay with `spot_price_percent` in the usage file. [`docs/infrastructure.md`](docs/infrastructure.md#aws-spot-prices) shows how.
+  - On Azure the row takes the Spot price of the size, with the day it was read.
+- **A `policy.infrastructure_budget` can fail where it passed.** Read the comment's new rows before you raise the amount. The budget now runs on a pull request whose agent wrote no rows, too. It was skipped there.
+- **A plan that ended in an error is refused**, with exit 125 from `costroid infra estimate`. Terraform still writes such a plan, and it read as one with nothing to price.
+- A plan with no resource that has a price states no monthly figure. It read USD 0.00.
+- A result object whose policy sets the new `infrastructure_increase` is [`costroid.result/0.20`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.20). A reader that accepts only the versions it knows needs that one.
+
+A resource the estimate cannot price is still named and never counted as zero.
+
+### What you can now do
+
+- **Get a plan's monthly cost with one command.** `costroid infra estimate --plan plan.json` reads the public price lists for what the plan needs, prices the plan and keeps the prices for the day. For Google Cloud it needs a key for Google's price list. With `--prices` it reads the prices you built and makes no network call, as before. [`docs/infrastructure.md`](docs/infrastructure.md#a-first-figure) goes from an empty folder to a first figure.
+- **Price a repository's Terraform pull requests with no coding agent and no model key.** `costroid init github --agent none` writes the workflow, [`recipes/github-terraform-plan.yml`](recipes/github-terraform-plan.yml). It plans the pull request, prices the plan and posts the check and the comment. Your cloud's credential reaches the plan step alone. In a workflow of your own, the action's `stage: estimate` and `agent-result: none` do the same.
+- **Hold what a pull request adds.** `policy.infrastructure_increase` states an amount a month and its currency, and an amount of `0` lets no pull request add cost. A part with no price is left out of the increase, and the comment names it beside the verdict. [`docs/policy.md`](docs/policy.md#the-infrastructure-increase) says how it is counted.
+- **Read what a change adds without opening a section.** The comment states each estimate and what the change adds or takes off under the agent's figure. The table of rows starts with the resources whose cost moves most, and a `Monthly change` column shows the move.
+- **Fill in what a plan cannot say.** `costroid infra usage --plan plan.json` writes a usage file with a line for each value the estimate waits for, such as the GB a gateway processes, with its unit price beside it.
+- **Price many more resources of a plan.** A row of [`docs/infrastructure.md`](docs/infrastructure.md#what-it-prices) says for each type what is priced and what is not.
+  - On AWS:
+    - Site-to-Site and Client VPN, Direct Connect, Global Accelerator, Network Firewall, DNS Firewall, WAF, Shield and IP address management.
+    - DocumentDB, Neptune, Redshift, RDS Proxy, database snapshots, DMS, Amazon MQ and Managed Airflow.
+    - Spot and EC2 fleets, dedicated hosts, capacity reservations, Batch, Elastic Beanstalk, App Runner and EKS hybrid nodes.
+    - EMR, Glue, Athena, SageMaker, Bedrock's provisioned throughput and custom models, Step Functions and EventBridge.
+    - GuardDuty, Security Hub, Inspector, Macie, Detective, Security Lake, CloudTrail, Config and AWS Backup.
+    - AppSync, AppConfig, Amplify, Cognito, SES, CodeBuild, CodePipeline, CodeArtifact, Directory Service, Transfer Family, Managed Grafana, Managed Prometheus and Synthetics.
+    - The CloudWatch alarms a scaling policy makes.
+  - On Azure:
+    - Firewall, VPN and ExpressRoute gateways and circuits, Virtual WAN, Bastion, Front Door, Traffic Manager, Application Gateway for Containers, network peering, DDoS protection and private DNS resolvers.
+    - SQL Managed Instance, Synapse, Data Explorer, Databricks, HDInsight, Fabric, Stream Analytics, Cache for Redis, Managed Redis and AI Search.
+    - Azure OpenAI deployments, Machine Learning compute and bots.
+    - Service Bus, Event Hubs, Event Grid, Relay, IoT Hub, IoT Central, Digital Twins, Data Factory, Automation, SignalR, Web PubSub, App Configuration, Batch, Container Instances and Static Web Apps.
+    - NetApp Files, Managed Lustre, Elastic SAN, Azure Backup, Site Recovery, images and disk snapshots, the tables of Log Analytics, Azure Monitor's alerts and web tests, and Managed Grafana.
+    - The SQL Server licence of an image, the load balancer of an AKS cluster and Domain Services.
+  - On Google Cloud, whose prices have not yet been checked against the live API:
+    - Every kind of load balancer rule, Cloud VPN, Interconnect, Cloud Armor, Cloud NGFW and Cloud IDS.
+    - AlloyDB, Spanner, Bigtable, Firestore, Filestore, NetApp Volumes, Managed Lustre, Parallelstore and Memorystore.
+    - App Engine, Cloud Run functions of both generations and worker pools, Dataproc, Dataflow, Data Fusion, Metastore, Composer, Managed Kafka, Workbench and Workstations.
+    - Vertex AI serving, Conversational Agents, Document AI, Agent Search, Apigee, Integration Connectors and Healthcare stores.
+    - Cloud Build, Cloud Deploy, Cloud Tasks, Workflows, Eventarc, certificates and private authorities, Cloud Logging, custom metrics and uptime checks.
+    - Snapshots, storage pools, Backup and DR, VM reservations and BigQuery commitments.
+- **Price resources of Azure's `azapi` provider**, which most of Microsoft's own Terraform modules use. 49 of its Azure types take the price of the `azurerm` type that makes the same thing, among them virtual machines, scale sets, AKS, SQL, Cosmos DB, container apps and App Service plans. [`docs/infrastructure.md`](docs/infrastructure.md#azure-resources-of-the-azapi-provider) lists them.
+- **See how much of a plan was understood.** The comment and the estimate's log count the resources with no charge of their own. 2,229 types are known to have none, up from 495. What exists only in Terraform's state, such as a `random_id`, counts as free.
+- **State the data an AWS resource sends between zones and Regions**, with `cross_zone_gb`, `cross_region_gb` and `cross_region_to` in the usage file. AWS charges both ends of traffic between zones, so each GB counts twice.
+- **Read a shorter log.** `costroid infra estimate` names each kind of left-out part once, with the resources it stands for, and a line under the table explains the words of its last column.
+- **Learn which hosts a job blocks.** `costroid lint` prints the note `plan-hosts` when a job prices a plan behind `harden-runner` and its list of allowed hosts lacks a price list or Terraform's registry.
+
+### Fixed
+
+- The storage of an Azure SQL database on General Purpose or Business Critical, and of a pool of them, read 23% too low. Azure bills 30% more than the maximum size, for the log.
+- Azure VMs of some sizes, such as `Standard_B2as_v2`, had no compute price, because Azure sells those sizes under several products.
+- The hours of a virtual machine on an Azure dedicated host were counted, and Azure charges the host instead. They are now named and not priced, and the host has no price yet.
+- A serverless Azure SQL database with a minimum of 0.5 vCores that never pauses had no compute price.
+- The public IPs of an AKS cluster's nodes were neither priced nor named.
+- An Azure plan that sends data to another continent had no price for it, because Azure lists a free tier beside the paid one.
+- An internal Google forwarding rule across regions was priced as a global external one.
+- An address made with `count` or `for_each` for a NAT gateway made the same way read as idle.
+- The comment names a resource made with `count` or `for_each`, as `aws_nat_gateway.main[0]`. It read `not-shown`.
+- An empty plan file, which a failed `terraform show` leaves, is named as empty. The message ended in `EOF`.
+- A part that depends on a value known only after the apply is named with that value. It was left out without a line when the default would have left it out.
+- Use that a provider bills by the second or less, such as a Lambda function's GB-seconds, keeps its fraction. It was rounded up for the month.
+
 ## 1.0.0-alpha.49 (2026-12-22)
 
 ### Read this if a run uses a model released in December
