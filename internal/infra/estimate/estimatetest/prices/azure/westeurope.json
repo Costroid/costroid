@@ -21059,7 +21059,7 @@
   "meterName": "D2 v3 License Included",
   "productId": "DZH318Z0BXWN",
   "productName": "SSIS Standard D-series v3 VM",
-  "retailPrice": 0.7127,
+  "retailPrice": 0.7927,
   "serviceFamily": "Analytics",
   "serviceId": "DZH315FBNNW2",
   "serviceName": "Azure Data Factory v2",
@@ -21068,7 +21068,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.7127
+  "unitPrice": 0.7927
  },
  {
   "armRegionName": "westeurope",
@@ -21147,7 +21147,7 @@
   "meterName": "E8 v3 License Included",
   "productId": "DZH318Z0BXWL",
   "productName": "SSIS Enterprise E-series v3 VM",
-  "retailPrice": 4.7131,
+  "retailPrice": 5.1931,
   "serviceFamily": "Analytics",
   "serviceId": "DZH315FBNNW2",
   "serviceName": "Azure Data Factory v2",
@@ -21156,7 +21156,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 4.7131
+  "unitPrice": 5.1931
  },
  {
   "armRegionName": "westeurope",

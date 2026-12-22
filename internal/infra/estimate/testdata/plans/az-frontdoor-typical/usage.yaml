@@ -3,8 +3,10 @@ resources:
   azurerm_cdn_frontdoor_profile.main:
     requests: 12500000
     outbound_gb: 10500.5
+    origin_gb: 320.5
   azurerm_cdn_frontdoor_profile.busy:
     requests: 6000000000
     outbound_gb: 5200000
+    origin_gb: 90000
   azurerm_cdn_frontdoor_profile.asked:
     requests: 20000

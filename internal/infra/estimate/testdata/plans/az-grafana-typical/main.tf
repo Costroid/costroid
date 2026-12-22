@@ -29,9 +29,10 @@ resource "azurerm_dashboard_grafana" "main" {
 }
 
 resource "azurerm_dashboard_grafana" "large" {
-  name                  = "example-large"
-  resource_group_name   = azurerm_resource_group.main.name
-  location              = azurerm_resource_group.main.location
-  grafana_major_version = "12"
-  sku_size              = "X2"
+  name                    = "example-large"
+  resource_group_name     = azurerm_resource_group.main.name
+  location                = azurerm_resource_group.main.location
+  grafana_major_version   = "12"
+  sku_size                = "X2"
+  zone_redundancy_enabled = true
 }

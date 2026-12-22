@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 202033.55465
+month 2026-12, 744 hours; before 0, after 204228.1505
 azurerm_cdn_frontdoor_custom_domain.www
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/frontdoor/understanding-pricing.md azurerm_cdn_frontdoor_profile
 azurerm_cdn_frontdoor_endpoint.web
@@ -13,8 +13,8 @@ azurerm_cdn_frontdoor_profile.asked
   after profile: 1 Months x 29.61 USD = 29.61 USD, 7e3eab72-0b95-5524-984a-d1697f73feee/DZH318Z0DV7B/0007/Standard Base Fees/Consumption/0 in Zone 1, complete
   after requests: 2 10000 Units x 0.0113 USD = 0.0226 USD, 10455c17-0774-5e4c-be93-0f3c32b1beda/DZH318Z0DV7B/0007/Standard Requests/Consumption/0 in Zone 1, assumed_usage: requests is 20000, from the usage file's azurerm_cdn_frontdoor_profile.asked
   left out data to clients: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0947 per unit GB
+  left out data to origins: origin_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0237 per unit GB
   note on zone: The price of requests and of data depends on where the clients are. The estimate takes Zone 1 for all of them.
-  left out data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced.
 azurerm_cdn_frontdoor_profile.busy
   after profile: 1 Months x 281.3 USD = 281.3 USD, 7c765472-0673-5e48-bcb0-5a7b34c6330d/DZH318Z0DV7B/0008/Premium Base Fees/Consumption/0 in Zone 1, complete
   after requests: 25000 10000 Units x 0.0187 USD = 467.5 USD, c79b85fd-1cb9-58f1-96b5-65dff38474bf/DZH318Z0DV7B/0008/Premium Requests/Consumption/0 in Zone 1, assumed_usage: requests is 6000000000, from the usage file's azurerm_cdn_frontdoor_profile.busy
@@ -28,20 +28,20 @@ azurerm_cdn_frontdoor_profile.busy
   after data to clients past 500 tb: 500000 GB x 0.0408 USD = 20400 USD, fa528978-3833-589c-9a79-be1cc1b13907/DZH318Z0DV7B/0008/Premium Data Transfer Out/Consumption/500000 in Zone 1, assumed_usage: outbound_gb is 5200000, from the usage file's azurerm_cdn_frontdoor_profile.busy
   after data to clients past 1000 tb: 4000000 GB x 0.0343 USD = 137200 USD, fa528978-3833-589c-9a79-be1cc1b13907/DZH318Z0DV7B/0008/Premium Data Transfer Out/Consumption/1000000 in Zone 1, assumed_usage: outbound_gb is 5200000, from the usage file's azurerm_cdn_frontdoor_profile.busy
   after data to clients past 5000 tb: 200000 GB x 0.0297 USD = 5940 USD, fa528978-3833-589c-9a79-be1cc1b13907/DZH318Z0DV7B/0008/Premium Data Transfer Out/Consumption/5000000 in Zone 1, assumed_usage: outbound_gb is 5200000, from the usage file's azurerm_cdn_frontdoor_profile.busy
+  after data to origins: 90000 GB x 0.0243 USD = 2187 USD, bf91d2de-5184-5145-8922-2fb024e88a1c/DZH318Z0DV7B/0008/Premium Data Transfer In/Consumption/0 in Zone 1, assumed_usage: origin_gb is 90000, from the usage file's azurerm_cdn_frontdoor_profile.busy
   note on zone: The price of requests and of data depends on where the clients are. The estimate takes Zone 1 for all of them.
-  left out data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced.
 azurerm_cdn_frontdoor_profile.main
   after profile: 1 Months x 29.61 USD = 29.61 USD, 7e3eab72-0b95-5524-984a-d1697f73feee/DZH318Z0DV7B/0007/Standard Base Fees/Consumption/0 in Zone 1, complete
   after requests: 1250 10000 Units x 0.0113 USD = 14.125 USD, 10455c17-0774-5e4c-be93-0f3c32b1beda/DZH318Z0DV7B/0007/Standard Requests/Consumption/0 in Zone 1, assumed_usage: requests is 12500000, from the usage file's azurerm_cdn_frontdoor_profile.main
   after data to clients: 10000 GB x 0.0947 USD = 947 USD, 79b4d346-f8f7-55fe-8375-5943ea4e697c/DZH318Z0DV7B/0007/Standard Data Transfer Out/Consumption/0 in Zone 1, assumed_usage: outbound_gb is 10500.5, from the usage file's azurerm_cdn_frontdoor_profile.main
   after data to clients past 10 tb: 500.5 GB x 0.0741 USD = 37.08705 USD, 79b4d346-f8f7-55fe-8375-5943ea4e697c/DZH318Z0DV7B/0007/Standard Data Transfer Out/Consumption/10000 in Zone 1, assumed_usage: outbound_gb is 10500.5, from the usage file's azurerm_cdn_frontdoor_profile.main
+  after data to origins: 320.5 GB x 0.0237 USD = 7.59585 USD, a5688c96-2dba-5b07-8ecb-c9b74d3c1ffc/DZH318Z0DV7B/0007/Standard Data Transfer In/Consumption/0 in Zone 1, assumed_usage: origin_gb is 320.5, from the usage file's azurerm_cdn_frontdoor_profile.main
   note on zone: The price of requests and of data depends on where the clients are. The estimate takes Zone 1 for all of them.
-  left out data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced.
 azurerm_cdn_frontdoor_profile.quiet
   after profile: 1 Months x 281.3 USD = 281.3 USD, 7c765472-0673-5e48-bcb0-5a7b34c6330d/DZH318Z0DV7B/0008/Premium Base Fees/Consumption/0 in Zone 1, complete
   left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0187 per unit 10000 Units
   left out data to clients: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0953 per unit GB
-  left out data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced.
+  left out data to origins: origin_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0243 per unit GB
 azurerm_cdn_frontdoor_rule_set.web
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/frontdoor/billing.md azurerm_cdn_frontdoor_profile
 azurerm_resource_group.main
