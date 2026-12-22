@@ -209,3 +209,23 @@ groups:
     part_of: azurerm_log_analytics_workspace
     types:
       - azurerm_application_insights
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+      retrieved: 2026-12-22
+      for: an environment's certificates, domains, storage links and Dapr components are settings of it, and none is a charge the page names
+      quote: "Billing for apps running in the Consumption plan consists of two types of charges: [...] Resource consumption [...] HTTP requests [...] You're billed based on workload profile instances, not by individual applications."
+    part_of: azurerm_container_app_environment
+    types:
+      - azurerm_container_app_environment_certificate
+      - azurerm_container_app_environment_custom_domain
+      - azurerm_container_app_environment_dapr_component
+      - azurerm_container_app_environment_managed_certificate
+      - azurerm_container_app_environment_storage
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/custom-domains-managed-certificates.md
+      retrieved: 2026-12-22
+      for: a custom domain is a setting of its app, and the certificate Azure manages for it is free
+      quote: "Azure Container Apps allows you to bind one or more custom domains to a container app. [...] Container Apps provides a free managed certificate for your custom domain."
+    part_of: azurerm_container_app
+    types:
+      - azurerm_container_app_custom_domain

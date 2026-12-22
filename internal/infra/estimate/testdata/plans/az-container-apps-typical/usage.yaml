@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_container_app.api:
+    active_replica_seconds: 6000000
+    requests: 12000000
+  azurerm_container_app.orders:
+    active_replica_seconds: 700000
+  azurerm_container_app.mail:
+    active_replica_seconds: 90000
+  azurerm_container_app_job.nightly:
+    active_replica_seconds: 37200
+  azurerm_container_app_environment.main:
+    extra_instance_hours: 310
