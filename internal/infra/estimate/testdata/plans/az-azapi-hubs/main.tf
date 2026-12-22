@@ -320,6 +320,21 @@ resource "azapi_resource" "port" {
   }
 }
 
+# The logs of a security group have a price of their own.
+resource "azapi_resource" "old_flows" {
+  type      = "Microsoft.Network/networkWatchers/flowLogs@2024-05-01"
+  name      = "old-flows"
+  parent_id = azapi_resource.watcher.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      enabled          = true
+      targetResourceId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Network/networkSecurityGroups/spoke"
+      storageId        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/other/providers/Microsoft.Storage/storageAccounts/flows"
+    }
+  }
+}
+
 resource "azapi_resource" "flows" {
   type      = "Microsoft.Network/networkWatchers/flowLogs@2024-05-01"
   name      = "flows"

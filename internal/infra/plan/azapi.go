@@ -945,8 +945,12 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 			if !v.stated() {
 				v = Value{State: Null}
 			}
-			note(name, under("body."+property), v)
 			untold = cmp.Or(untold, s.block(name, block, under("body."+property), setting, note))
+			if instances, isList := s.value[name].([]any); isList && len(instances) == 0 {
+				// It states no instance, as a feature that is off does.
+				v = Value{State: Null}
+			}
+			note(name, under("body."+property), v)
 			continue
 		}
 		if err := setting.read(&v, at, under, property); err != nil {
