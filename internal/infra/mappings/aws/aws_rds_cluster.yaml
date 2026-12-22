@@ -64,6 +64,30 @@ sources:
     retrieved: 2026-12-22
     for: and at the same price for Aurora
     quote: "Amazon EC2 Regional Data Transfer charges apply"
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and operations of Database Insights, in advanced mode and for retention in standard mode, by engine
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: advanced mode is a setting of a whole Aurora cluster, and each of its instances pays for it
+    quote: "you can enable the Advanced mode of Database Insights at the cluster level, but not individually for each instance."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: seven days of retention are free in standard mode
+    quote: "Up to 7 days of detailed database and per-query metrics retention is included at no additional cost."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: longer retention has one rate for its first month
+    quote: "a First Month Retention (FMR) rate for the initial month of data retention configured,"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: and another for each month after it
+    quote: "an Additional Month Retention (AMR) rate for each subsequent month of data retention configured."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: retention is billed by the hour for the months it is set to
+    quote: "Retention is metered hourly and is based on the retention period configured, not on actual data stored."
 usage:
   client_cross_zone_gb:
     kind: number
@@ -81,6 +105,11 @@ usage:
     kind: number
     unit: GB-Months
     description: The backup storage billed a month, past the free amount, which for Aurora is the cluster's storage and for a Multi-AZ DB cluster the storage provisioned across the whole account and Region.
+let:
+  three: 'attr("engine") in ["mysql", "postgres"]'
+  advanced: 'attr("database_insights_mode", "standard") == "advanced"'
+  kept: '!advanced && attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7'
+  months: '(attr("performance_insights_retention_period", 7) + 30) / 31'
 location: location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")
 tables:
   operations:
@@ -330,3 +359,39 @@ components:
       From Location: '"Global"'
     unsold: '"data transfer between zones"'
     quantity: usage("client_cross_zone_gb")
+  - name: database insights
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'advanced && three'
+    location: region()
+    where:
+      operation: '(attr("engine") == "mysql" ? "RDS-MySQL" : "RDS-PostgreSQL") + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * 3 * month_hours()'
+  - name: insights retention first month
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'kept && three'
+    location: region()
+    where:
+      operation: '(attr("engine") == "mysql" ? "RDS-MySQL" : "RDS-PostgreSQL") + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-FMR-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * 3 * month_hours()'
+  - name: insights retention later months
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'kept && months > 1 && three'
+    location: region()
+    where:
+      operation: '(attr("engine") == "mysql" ? "RDS-MySQL" : "RDS-PostgreSQL") + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-AMR-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * 3 * (months - 1) * month_hours()'

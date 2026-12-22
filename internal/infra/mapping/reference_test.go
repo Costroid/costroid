@@ -577,6 +577,54 @@ func TestAnyReferrerSaysWhetherOneOfThemHoldsTrue(t *testing.T) {
 	}
 }
 
+// TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource reads the tiers
+// of the pools that refer to a disk's pool, as a proxy reads the classes of the
+// instances of its cluster: each pool's, in order, and a part that is not
+// priced, with the reason, when the plan does not tell them all.
+func TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource(t *testing.T) {
+	const call = `ref_referrers("pool", "example_pool", "example_pool", "network", "tier")`
+	m := mustLoad(t, `where: {Kind: '`+call+`.exists(t, t == "slow") ? "slow" : "fast"'}`, `quantity: '`+call+`.size() + 1'`)
+	fast, slow := pool(t, `{"tier": "fast"}`, `{}`), pool(t, `{"tier": "slow"}`, `{}`)
+	for _, tc := range []struct {
+		name     string
+		pools    []plan.Object
+		told     bool
+		kind     string
+		quantity string
+		why      string
+	}{
+		{"none", nil, true, "fast", "1", ""},
+		{"two", []plan.Object{fast, slow}, true, "slow", "3", ""},
+		{"one not known", []plan.Object{fast, pool(t, `{}`, `{"tier": true}`)}, true, "", "", "tier of one example_pool that refers to the example_pool of pool is not known until apply"},
+		{"one not set", []plan.Object{pool(t, `{}`, `{}`)}, true, "", "", "tier of one example_pool that refers to the example_pool of pool is not known until apply"},
+		{"not told", []plan.Object{fast}, false, "", "", "the plan does not tell each example_pool that refers through network to the example_pool of pool"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			RefReferrers: func(path, resourceType, other, otherPath string) ([]plan.Object, bool) {
+				if path != "pool" || resourceType != "example_pool" || other != "example_pool" || otherPath != "network" {
+					t.Errorf("RefReferrers(%q, %q, %q, %q)", path, resourceType, other, otherPath)
+				}
+				return tc.pools, tc.told
+			}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; part.Unsupported != tc.why || part.Where["Kind"] != tc.kind || tc.why == "" && (part.Quantity.String() != tc.quantity || part.Quality != Complete) {
+			t.Errorf("%s: %+v", tc.name, part)
+		}
+	}
+	for call, want := range map[string]string{
+		`ref_referrers("nope", "example_pool", "example_pool", "network", "tier")`:  "the provider's schema defines no text attribute nope that refers to a resource",
+		`ref_referrers("pool", "example_pool", "example_nope", "network", "tier")`:  "schema.json holds no type example_nope",
+		`ref_referrers("pool", "example_pool", "example_pool", "width", "tier")`:    "the provider's schema defines no text attribute width of example_pool that refers to a resource",
+		`ref_referrers("pool", "example_pool", "example_pool", "network", "width")`: "the provider's schema defines no text attribute width of example_pool",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, "quantity: '"+call+".size()'")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", call, err, want)
+		}
+	}
+}
+
 // TestReferrerAttrReadsTheOneResourceThatRefersToIt reads the width of the
 // pool that refers to a disk, as a scale set reads its autoscale setting's
 // minimum: one pool that states it gives its width, at full quality; no

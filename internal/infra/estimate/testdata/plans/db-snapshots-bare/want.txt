@@ -1,0 +1,104 @@
+month 2026-12, 744 hours; before 0, after 2272.208
+aws_db_cluster_snapshot.app
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_cluster_snapshot.three
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0731 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_instance.orders
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance_automated_backups_replication.orders
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0219 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+  left out data transfer: AWS also bills the data that leaves the Region of the database, which depends on what the database writes.
+aws_db_snapshot.before_upgrade
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0731 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_db_snapshot_copy.far
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0219 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+  left out data transfer: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
+aws_db_snapshot_copy.kept
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0731 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_docdb_cluster_snapshot.documents
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.193 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_memorydb_cluster.sessions
+  after nodes: 1488 Hours x 0.28 USD = 416.64 USD, MDBSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written to valkey: data_written_gb is not set in the usage file, so the quantity is not known; the price is USD 0 per unit GB-Months
+aws_memorydb_snapshot.old
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the clusters of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_memorydb_snapshot.sessions
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.028 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the clusters of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_neptune_cluster_snapshot.graph
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2959 per unit GB-Months
+  note on free storage: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+aws_rds_cluster.app
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster.three
+  after storage: 100 GB-Months x 0.27 USD = 27 USD, RDSSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after provisioned iops: 3000 IOPS-Months x 0.25 USD = 750 USD, RDSSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out instance hours: AWS's pricing pages and user guide do not say how the hours of a Multi-AZ DB cluster's three instances count against this price; the price is USD 0.6 per unit Hours
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster_snapshot_copy.far
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0316 per unit GB-Months
+  left out data transfer: A copy to another Region also pays for the data that leaves the first one, which depends on the size of the snapshot. State it as cross_region_gb of a resource there.
+  note on cluster of rds: The copy is priced as one of an Aurora cluster. A copy of the snapshot of a Multi-AZ DB cluster has the price of RDS backups.
+aws_rds_cluster_snapshot_copy.kept
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  note on cluster of rds: The copy is priced as one of an Aurora cluster. A copy of the snapshot of a Multi-AZ DB cluster has the price of RDS backups.
+aws_rds_export_task.app
+  no fixed monthly charge
+  left out snapshot export: exported_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1052 per unit GB
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_rds_export_task.old_cluster
+  no fixed monthly charge
+  left out snapshot export: exported_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1052 per unit GB
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_rds_export_task.orders
+  no fixed monthly charge
+  left out snapshot export: exported_gb is not set in the usage file, so the quantity is not known; the price is USD 0.312 per unit GB
+  note on bucket: The bucket bills the files the task writes and the requests that write them.
+aws_redshift_cluster.new
+  after nodes: 744 Hours x 1.237 USD = 920.328 USD, REDSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: cluster_type defaulted to single-node
+  left out managed storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2075 per unit GB-Months
+  left out snapshots of rg nodes: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0764 per unit GB-Months
+  left out data transfer: Copies of snapshots to another Region, data shared with one and data to the internet depend on traffic the plan does not state.
+aws_redshift_cluster_snapshot.large
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1686 per unit GB-Months
+aws_redshift_cluster_snapshot.new
+  no fixed monthly charge
+  left out snapshot storage of rg nodes: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0764 per unit GB-Months
+aws_redshift_snapshot_copy.large
+  no fixed monthly charge
+  left out data copied: copied_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3464 per unit GB
+aws_redshiftserverless_snapshot.reports
+  no fixed monthly charge
+  left out snapshot storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2779 per unit GB-Months

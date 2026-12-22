@@ -59,15 +59,12 @@ resource "aws_db_instance" "ending" {
   skip_final_snapshot = true
 }
 
-resource "aws_db_instance" "insights" {
+resource "aws_db_instance" "switching" {
   engine                                = "postgres"
   engine_version                        = "17.4"
   instance_class                        = "db.m7g.large"
   storage_type                          = "gp3"
   allocated_storage                     = 20
-  database_insights_mode                = "advanced"
-  performance_insights_enabled          = true
-  performance_insights_retention_period = 465
   username                              = "app"
   password                              = "invented-password"
   skip_final_snapshot                   = true
@@ -116,13 +113,10 @@ resource "aws_rds_cluster" "first" {
   skip_final_snapshot = true
 }
 
-# Version 1 is older than the table of support dates. It keeps 93 days of
-# Performance Insights.
+# Version 1 is older than the table of support dates.
 resource "aws_rds_cluster_instance" "first" {
   cluster_identifier                    = aws_rds_cluster.first.id
   engine                                = "aurora-mysql"
   engine_version                        = "5.6.mysql_aurora.1.23.4"
   instance_class                        = "db.r7g.large"
-  performance_insights_enabled          = true
-  performance_insights_retention_period = 93
 }

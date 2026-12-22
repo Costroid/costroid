@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_redshift_snapshot_copy
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRedshift/20261211183604/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a GB copied to another Region and of snapshot storage, with its tiers from 51,200 and 512,000 GB
+    sha256: 4dbcb16ed44dc3a02caa4051548eaab063e7b1756b27dfc53ccd8a7878d38d19
+  - url: https://aws.amazon.com/redshift/pricing/
+    retrieved: 2026-12-22
+    for: automated snapshots are free, and manual ones are billed
+    quote: "offered at no charge and can be retained for a maximum of 35 days."
+usage:
+  copied_gb:
+    kind: number
+    unit: GB
+    description: The data of the snapshots that is copied to the other Region in a month.
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The manual snapshots kept in the other Region on average in a month. Copies of automated ones are free.
+location: region()
+by_use: 'true'
+components:
+  - name: data copied
+    service: AmazonRedshift
+    class: ondemand
+    category: Networking
+    unit: GB
+    where_ends:
+      usageType: '"Redshift:InterRegionSnapshotCopy"'
+    quantity: 'usage("copied_gb")'
+  - name: snapshot storage
+    service: AmazonRedshift
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("storage_gb")'
+    location: 'attr("destination_region")'
+    where_ends:
+      usageType: '"Redshift:PaidSnapshots"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "51200", name: snapshot storage next 450 tb}
+      - {from: "512000", name: snapshot storage over 500 tb}
+    quantity: 'usage("storage_gb")'

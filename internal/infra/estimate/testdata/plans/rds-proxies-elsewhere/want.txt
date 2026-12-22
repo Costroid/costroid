@@ -1,0 +1,62 @@
+month 2026-12, 744 hours; before 0, after 127590.494
+aws_db_instance.orders
+  after instance hours: 744 Hours x 0.22 USD = 163.68 USD, RDSSKU0073.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.115 USD = 2.3 USD, RDSSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_db_proxy.mysql
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy.postgres
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy.sqlserver
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_default_target_group.mysql
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_default_target_group.postgres
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_default_target_group.sqlserver
+  free: https://aws.amazon.com/rds/proxy/pricing/ aws_db_proxy_target
+aws_db_proxy_target.elastic
+  after proxy of serverless instances: 9000.5 ACU-Hours x 0.036 USD = 324.018 USD, PRXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: acu_hours is 9000.5, from the usage file's aws_db_proxy_target.elastic
+aws_db_proxy_target.old
+  after proxy: 5952 Hours x 0.859 USD = 5112.768 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_db_instance that db_instance_identifier refers to, so engine defaulted to mysql, vcpus is 8, from the usage file's aws_db_proxy_target.old
+aws_db_proxy_target.old_cluster
+  after proxy: 1488 Hours x 1.884 USD = 2803.392 USD, PRXSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that db_cluster_identifier refers to, so engine defaulted to aurora-postgresql, vcpus is 1, from the usage file's aws_db_proxy_target.old_cluster
+aws_db_proxy_target.old_mysql_cluster
+  after proxy: 23808 Hours x 2.503 USD = 59591.424 USD, PRXSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_rds_cluster that db_cluster_identifier refers to, so engine defaulted to aurora-mysql, vcpus is 32, from the usage file's aws_db_proxy_target.old_mysql_cluster
+aws_db_proxy_target.orders
+  after proxy: 47616 Hours x 0.859 USD = 40902.144 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpus is 64, from the usage file's aws_db_proxy_target.orders
+aws_db_proxy_target.reports
+  after proxy: 11904 Hours x 1.248 USD = 14856.192 USD, PRXSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the plan does not tell the aws_db_instance that db_instance_identifier refers to, so engine defaulted to sqlserver-se, vcpus is 16, from the usage file's aws_db_proxy_target.reports
+aws_db_proxy_target.three
+  after proxy: 4464 Hours x 0.859 USD = 3834.576 USD, PRXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpus is 6, from the usage file's aws_db_proxy_target.three
+aws_db_proxy_target.unstated
+  unsupported: proxy: vcpus is not set in the usage file, so the quantity is not known; the price is USD 1.771 per unit Hours
+  left out proxy: vcpus is not set in the usage file, so the quantity is not known; the price is USD 1.771 per unit Hours
+aws_rds_cluster.elastic
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster.three
+  unsupported: instance hours: EU (Frankfurt), eu-central-1, sells no Multi-AZ DB cluster of mysql on class db.m6gd.large; storage: EU (Frankfurt), eu-central-1, sells no gp3 storage for a Multi-AZ DB cluster of mysql; gp3 iops: EU (Frankfurt), eu-central-1, sells no gp3 IOPS for a Multi-AZ DB cluster of mysql; gp3 throughput: EU (Frankfurt), eu-central-1, sells no gp3 throughput for a Multi-AZ DB cluster of mysql; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
+  left out instance hours: EU (Frankfurt), eu-central-1, sells no Multi-AZ DB cluster of mysql on class db.m6gd.large
+  left out storage: EU (Frankfurt), eu-central-1, sells no gp3 storage for a Multi-AZ DB cluster of mysql
+  left out gp3 iops: EU (Frankfurt), eu-central-1, sells no gp3 IOPS for a Multi-AZ DB cluster of mysql
+  left out gp3 throughput: EU (Frankfurt), eu-central-1, sells no gp3 throughput for a Multi-AZ DB cluster of mysql
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
+aws_rds_cluster_instance.elastic
+  unsupported: serverless capacity: EU (Frankfurt), eu-central-1, sells no Serverless v2 capacity for aurora-mysql; data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb
+  left out serverless capacity: EU (Frankfurt), eu-central-1, sells no Serverless v2 capacity for aurora-mysql
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
+aws_subnet.a
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_subnet.b
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.main
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

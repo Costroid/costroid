@@ -48,6 +48,30 @@ sources:
     retrieved: 2026-12-21
     for: the usage type of log data sent to CloudWatch Logs
     sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and operations of Database Insights, in advanced mode and for retention in standard mode, by engine
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: advanced mode is a setting of a whole Aurora cluster, and each of its instances pays for it
+    quote: "you can enable the Advanced mode of Database Insights at the cluster level, but not individually for each instance."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: seven days of retention are free in standard mode
+    quote: "Up to 7 days of detailed database and per-query metrics retention is included at no additional cost."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: longer retention has one rate for its first month
+    quote: "a First Month Retention (FMR) rate for the initial month of data retention configured,"
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: and another for each month after it
+    quote: "an Additional Month Retention (AMR) rate for each subsequent month of data retention configured."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: retention is billed by the hour for the months it is set to
+    quote: "Retention is metered hourly and is based on the retention period configured, not on actual data stored."
 usage:
   acu_hours:
     kind: number
@@ -61,6 +85,13 @@ usage:
     kind: number
     unit: vCPU-Hours
     description: The vCPU-hours of CPU credits a burstable instance spends past its baseline in a month.
+let:
+  serverless: 'attr("instance_class") == "db.serverless"'
+  advanced: 'ref_attr("cluster_identifier", "aws_rds_cluster", "database_insights_mode", "standard") == "advanced"'
+  insights_on: 'configured("performance_insights_enabled") ? attr("performance_insights_enabled") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_enabled", false)'
+  retention: 'configured("performance_insights_retention_period") ? attr("performance_insights_retention_period") : ref_attr("cluster_identifier", "aws_rds_cluster", "performance_insights_retention_period", 7)'
+  kept: '!advanced && insights_on && retention > 7'
+  months: '(retention + 30) / 31'
 location: 'known("availability_zone") ? location("availability_zone") : configured("db_subnet_group_name") ? location_of_subnets_via("db_subnet_group_name", "aws_db_subnet_group", "subnet_ids") : location_of_subnets_via("cluster_identifier", "aws_rds_cluster", "db_subnet_group_name", "aws_db_subnet_group", "subnet_ids")'
 tables:
   operations:
@@ -68,6 +99,11 @@ tables:
     values:
       aurora-mysql: "CreateDBInstance:0016"
       aurora-postgresql: "CreateDBInstance:0021"
+  insights:
+    description: The name CloudWatch's price list gives each engine with Database Insights.
+    values:
+      aurora-mysql: Aurora-MySQL
+      aurora-postgresql: Aurora-PostgreSQL
   extended_support_names:
     description: The name the price list gives each major version's Extended Support.
     values:
@@ -129,9 +165,6 @@ not_priced:
   - name: extended support of an unknown version
     when: 'attr("engine") in table("operations") && !configured("engine_version") && ref_state("cluster_identifier", "aws_rds_cluster", "engine_version") == "unresolved" && ref_attr("cluster_identifier", "aws_rds_cluster", "engine_lifecycle_support", "open-source-rds-extended-support") != "open-source-rds-extended-support-disabled"'
     reason: The cluster the instance belongs to is not in the plan, so whether the instance pays for Extended Support, and at which price, is not known.
-  - name: performance insights retention
-    when: attr("performance_insights_enabled", false) && attr("performance_insights_retention_period", 7) > 7
-    reason: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
   - name: enhanced monitoring storage
     when: attr("monitoring_interval", 0) > 0 && usage_stated("enhanced_monitoring_gb")
     reason: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
@@ -208,3 +241,75 @@ components:
     where_ends:
       usageType: '"ExtendedSupport:Yr3:" + table("extended_support_names")[cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0]))]'
     quantity: 'sku_attr("instance hours", "vCPU") * cel.bind(k, cel.bind(v, (known("engine_version") ? attr("engine_version") : ref_attr("cluster_identifier", "aws_rds_cluster", "engine_version", "latest")), attr("engine") + " " + (v.contains("mysql_aurora.") ? v.split("mysql_aurora.")[1].split(".")[0] : v.split(".")[0])), month_hours_from(timestamp(table("year_three_starts")[k])) - month_hours_from(timestamp(table("extended_support_ends")[k])))'
+  - name: database insights
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'advanced && !serverless && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * month_hours()'
+  - name: insights retention first month
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'kept && !serverless && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-FMR-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * month_hours()'
+  - name: insights retention later months
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: vCPU-Hours
+    when: 'kept && months > 1 && !serverless && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Provisioned"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-AMR-vCPU-Hours"'
+    quantity: 'sku_attr("instance hours", "vCPU") * (months - 1) * month_hours()'
+  - name: database insights capacity
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: ACU-Hours
+    when: 'serverless && advanced && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Serverless"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-ACU-Hours"'
+    quantity: 'usage("acu_hours")'
+  - name: insights capacity first month
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: ACU-Hours
+    when: 'serverless && kept && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Serverless"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-FMR-ACU-Hours"'
+    quantity: 'usage("acu_hours")'
+  - name: insights capacity later months
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: ACU-Hours
+    when: 'serverless && kept && months > 1 && attr("engine") in table("insights")'
+    location: region()
+    where:
+      operation: 'table("insights")[attr("engine")] + ":Serverless"'
+    where_ends:
+      usageType: '"CW:DatabaseInsights-Standard-AMR-ACU-Hours"'
+    quantity: 'usage("acu_hours") * (months - 1)'

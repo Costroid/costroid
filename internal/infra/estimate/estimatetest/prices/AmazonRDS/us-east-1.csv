@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonRDS
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Database Engine,Deployment Option
+RDUSKU0000,JRTCKXETXF,RDUSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"RDS:ChargedBackupUsage, invented",2026-11-01,0,Inf,GB-Mo,0.0219000000,USD,Storage Snapshot,AmazonRDS,US East (N. Virginia),AWS Region,RDS:ChargedBackupUsage,CreateDBInstance,us-east-1,Any,Single-AZ
+RDUSKU0001,JRTCKXETXF,RDUSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Aurora:BackupUsage, invented",2026-11-01,0,Inf,GB-Mo,0.0316000000,USD,Storage Snapshot,AmazonRDS,US East (N. Virginia),AWS Region,Aurora:BackupUsage,CreateDBInstance:0016,us-east-1,Aurora MySQL,Single-AZ
+RDUSKU0002,JRTCKXETXF,RDUSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Aurora:BackupUsage, invented",2026-11-01,0,Inf,GB-Mo,0.3799000000,USD,Storage Snapshot,AmazonRDS,US East (N. Virginia),AWS Region,Aurora:BackupUsage,CreateDBInstance:0021,us-east-1,Aurora PostgreSQL,Single-AZ

@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_db_proxy_endpoint.readers:
+    data_processed_gb: 6000000
+  aws_db_proxy_target.stated:
+    vcpus: 9

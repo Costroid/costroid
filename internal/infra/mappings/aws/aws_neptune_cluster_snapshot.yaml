@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_neptune_cluster_snapshot
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonNeptune/20261127021623/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of backup storage
+    sha256: df714b2b19f3b1546dd405f8ae20f2159fada334c5d45c940894540adb343a63
+  - url: https://aws.amazon.com/neptune/pricing/
+    retrieved: 2026-12-22
+    for: backups are free up to the size of the cluster
+    quote: "There is no additional charge for backup storage of up to 100% of your total Neptune storage for each Neptune cluster."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The storage of the snapshot that is billed on average in a month. Leave out what backup_storage_gb of the cluster already states.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free storage
+    note: true
+    reason: AWS keeps backups free up to the storage of the cluster. The estimate cannot tell what is left of it, so it prices all the storage stated.
+components:
+  - name: snapshot storage
+    service: AmazonNeptune
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"BackupUsage"'
+    quantity: 'usage("storage_gb")'

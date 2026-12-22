@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_rds_export_task
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261218175724/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a GB of a snapshot exported to S3, which has the same price for each engine
+    sha256: 26198e55c40c5f47ec447679ae9f125fc31b83accafc47562e6f06835e921c99
+  - url: https://aws.amazon.com/rds/aurora/pricing/
+    retrieved: 2026-12-22
+    for: an export is billed by the size of the snapshot
+    quote: "For all snapshots and cluster exports, usage is metered per gigabyte of snapshot data."
+  - url: https://aws.amazon.com/rds/aurora/pricing/
+    retrieved: 2026-12-22
+    for: an export of a part is billed as one of the whole
+    quote: "You're charged for exporting the entire DB cluster, whether you export all or partial data."
+usage:
+  exported_gb:
+    kind: number
+    unit: GB
+    description: The size of the snapshot the task exports. AWS bills the whole of it, also when the task takes a part.
+let:
+  aurora: 'ref_state("source_arn", "aws_db_cluster_snapshot", "db_cluster_identifier") != "unresolved" || ref_state("source_arn", "aws_db_snapshot", "db_instance_identifier") == "unresolved" && attr("source_arn", "a snapshot of an RDS instance").contains(":cluster-")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: bucket
+    note: true
+    reason: The bucket bills the files the task writes and the requests that write them.
+components:
+  - name: snapshot export
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: GB
+    where:
+      Database Engine: 'aurora ? "Aurora MySQL" : "MySQL"'
+    where_ends:
+      usageType: 'aurora ? "Aurora:SnapshotExportToS3" : "RDS:SnapshotExportToS3"'
+    quantity: 'usage("exported_gb")'

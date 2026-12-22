@@ -1,0 +1,40 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_db_snapshot
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261218175724/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of backup storage, which has the same price for every engine
+    sha256: 26198e55c40c5f47ec447679ae9f125fc31b83accafc47562e6f06835e921c99
+  - url: https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html
+    retrieved: 2026-12-22
+    for: backups are free up to the storage of the databases
+    quote: "Amazon RDS provides a free amount of backup storage equal to 100 percent of the total provisioned database storage in your AWS account for each Region."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The storage of the snapshot that is billed on average in a month. Leave out what backup_storage_gb of the database already states.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free storage
+    note: true
+    reason: AWS keeps backups free up to the storage provisioned for the databases of the account in the Region. The estimate cannot tell what is left of it, so it prices all the storage stated.
+components:
+  - name: snapshot storage
+    service: AmazonRDS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      Database Engine: '"Any"'
+    where_ends:
+      usageType: '"RDS:ChargedBackupUsage"'
+    quantity: 'usage("storage_gb")'

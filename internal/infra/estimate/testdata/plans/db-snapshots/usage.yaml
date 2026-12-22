@@ -1,0 +1,39 @@
+version: 1
+resources:
+  aws_db_snapshot.before_upgrade:
+    storage_gb: 20
+  aws_db_snapshot_copy.kept:
+    storage_gb: 21
+  aws_db_snapshot_copy.far:
+    storage_gb: 22.5
+  aws_db_instance_automated_backups_replication.orders:
+    storage_gb: 35
+  aws_db_cluster_snapshot.app:
+    storage_gb: 300
+  aws_db_cluster_snapshot.three:
+    storage_gb: 100
+  aws_rds_cluster_snapshot_copy.kept:
+    storage_gb: 310
+  aws_rds_cluster_snapshot_copy.far:
+    storage_gb: 320
+  aws_rds_export_task.orders:
+    exported_gb: 20
+  aws_rds_export_task.app:
+    exported_gb: 301
+  aws_rds_export_task.old_cluster:
+    exported_gb: 40
+  aws_docdb_cluster_snapshot:
+    storage_gb: 80
+  aws_neptune_cluster_snapshot:
+    storage_gb: 90
+  aws_memorydb_snapshot:
+    storage_gb: 13
+  aws_redshift_cluster_snapshot.new:
+    storage_gb: 500
+  aws_redshift_cluster_snapshot.large:
+    storage_gb: 600000
+  aws_redshift_snapshot_copy.large:
+    copied_gb: 700
+    storage_gb: 600000
+  aws_redshiftserverless_snapshot:
+    storage_gb: 64

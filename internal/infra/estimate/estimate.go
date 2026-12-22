@@ -433,6 +433,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		Referrers: func(resourceType, path string) ([]plan.Object, bool) {
 			return p.Referrers(resource, resourceType, path, after)
 		},
+		RefReferrers: func(path, resourceType, other, otherPath string) ([]plan.Object, bool) {
+			return p.ReferencedReferrers(resource, path, resourceType, other, otherPath, after)
+		},
 		ReferrerAddresses: func(resourceType, path string) ([]string, bool) {
 			return p.ReferrerAddresses(resource, resourceType, path, after)
 		},

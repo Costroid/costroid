@@ -985,6 +985,8 @@ const (
 	// hub of a namespace that has its capture enabled.
 	anyReferrerFunction = "any_referrer"
 	anyReferrerTrue     = "any_referrer_true"
+	refReferrers        = "ref_referrers"
+	refReferrersTexts   = "ref_referrers_texts"
 	// sku_attr(component, column) is a number the price an earlier
 	// component picked states.
 	skuAttrFunction = "sku_attr"
@@ -1063,6 +1065,7 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.GlobalMacro(referrerFunction, 2, referredByMacro(schema, referrerFunction, referrerAddress)),
 			cel.GlobalMacro(referrerAttrFunction, 4, referrerAttrMacro(schema)),
 			cel.GlobalMacro(anyReferrerFunction, 3, anyReferrerMacro(schema)),
+			cel.GlobalMacro(refReferrers, 5, refReferrersMacro(schema, paths)),
 			cel.GlobalMacro(skuAttrFunction, 2, skuAttrMacro(declared)),
 			cel.GlobalMacro(tableFunction, 1, tableMacro(tables)),
 			cel.GlobalMacro(firstLastingFunction, 3, firstLastingMacro(tables)),
@@ -1145,6 +1148,8 @@ func environment(schema schemaFile, resourceType string, usage map[string]UsageK
 			cel.Overload("numbers_text_separator", []*cel.Type{cel.StringType, cel.StringType}, cel.ListType(cel.IntType), cel.BinaryBinding(numbers))),
 		cel.Function(sumFunction,
 			cel.Overload("sum_list", []*cel.Type{cel.ListType(cel.DynType)}, cel.IntType, cel.UnaryBinding(sum))),
+		cel.Function(refReferrersTexts,
+			cel.Overload("ref_referrers_texts_path_type_other_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType, cel.StringType, cel.StringType}, cel.ListType(cel.StringType), cel.LateFunctionBinding())),
 		cel.Function(anyReferrerTrue,
 			cel.Overload("any_referrer_true_type_path_attribute", []*cel.Type{cel.StringType, cel.StringType, cel.StringType}, cel.BoolType, cel.LateFunctionBinding())),
 		cel.Function(referrerText,
@@ -1603,6 +1608,26 @@ func anyReferrerMacro(schema schemaFile) cel.MacroFactory {
 	}
 }
 
+// refReferrersMacro turns ref_referrers(path, type, other, other_path,
+// attribute) into the texts the attribute holds, checking that path and
+// other_path are text attributes that refer to a resource and the attribute
+// is a text.
+func refReferrersMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
+	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
+		if _, _, err := referenceOf(eh, schema, paths, refReferrers, args); err != nil {
+			return nil, err
+		}
+		other, attribute, kind, err := ofReferrer(eh, schema, refReferrers, args[2:])
+		if err != nil {
+			return nil, err
+		}
+		if kind != "string" {
+			return nil, eh.NewError(args[4].ID(), fmt.Sprintf("the provider's schema defines no text attribute %s of %s", attribute, other))
+		}
+		return eh.NewCall(refReferrersTexts, args...), nil
+	}
+}
+
 // ofReferrer reads the type, path and attribute a function of a resource
 // that refers to this one names, checking that the path is a text attribute
 // of that type that refers to a resource. It answers the type, the attribute
@@ -1987,6 +2012,10 @@ type Input struct {
 	// refers to this one, on the side priced, and whether the plan tells
 	// each reference.
 	Referrers func(resourceType, path string) ([]plan.Object, bool)
+	// RefReferrers answers the resources of the type other whose attribute
+	// at otherPath refers to the resource of resourceType that the attribute
+	// at path refers to, as Referrers does for this one.
+	RefReferrers func(path, resourceType, other, otherPath string) ([]plan.Object, bool)
 	// ReferrerAddresses answers the addresses of those resources, which
 	// referrer() reads.
 	ReferrerAddresses func(resourceType, path string) ([]string, bool)
@@ -2230,9 +2259,10 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			return types.String(slices.Min(found))
 		},
-		referrerText:    e.referrerAttr,
-		referrerNumber:  e.referrerAttr,
-		anyReferrerTrue: e.anyReferrer,
+		referrerText:      e.referrerAttr,
+		referrerNumber:    e.referrerAttr,
+		anyReferrerTrue:   e.anyReferrer,
+		refReferrersTexts: e.refReferrers,
 		atFunction: func(string, ...ref.Val) ref.Val {
 			return types.Timestamp{Time: e.in.At}
 		},
@@ -2675,6 +2705,40 @@ func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
 		return errStop
 	}
 	return types.False
+}
+
+// refReferrers answers the texts an attribute holds in each resource of a
+// type that refers to the resource that path refers to, on the side priced:
+// the classes of the instances of the cluster a proxy serves. When the plan
+// does not tell one of the references or of the texts, the part is not
+// priced, and the reason says which.
+func (e *evaluation) refReferrers(_ string, args ...ref.Val) ref.Val {
+	path, resourceType, other, otherPath, attribute := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String)), string(args[3].(types.String)), string(args[4].(types.String))
+	var found []plan.Object
+	known := false
+	if e.in.RefReferrers != nil {
+		found, known = e.in.RefReferrers(path, resourceType, other, otherPath)
+	}
+	if !known {
+		e.failed = fmt.Sprintf("the plan does not tell each %s that refers through %s to the %s of %s", other, otherPath, resourceType, path)
+		return errStop
+	}
+	texts := make([]string, len(found))
+	for i, object := range found {
+		value, err := object.Get(attribute)
+		if err != nil {
+			e.failed = err.Error()
+			return errStop
+		}
+		text, ok := value.Raw.(string)
+		if value.State != plan.Known || !ok {
+			e.failed = fmt.Sprintf("%s of one %s that refers to the %s of %s is not known until apply", attribute, other, resourceType, path)
+			return errStop
+		}
+		e.sensitive = e.sensitive || value.Sensitive
+		texts[i] = text
+	}
+	return types.NewStringList(types.DefaultTypeAdapter, texts)
 }
 
 // skuAttr answers a whole number a column of the price an earlier part

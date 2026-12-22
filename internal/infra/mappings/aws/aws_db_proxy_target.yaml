@@ -1,0 +1,124 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_db_proxy_target
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRDS/20261218175724/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a proxy, for each vCPU and for each capacity unit of the instances behind it, with one price for each engine, and the vCPUs of an instance class
+    sha256: 26198e55c40c5f47ec447679ae9f125fc31b83accafc47562e6f06835e921c99
+  - url: https://aws.amazon.com/rds/proxy/pricing/
+    retrieved: 2026-12-22
+    for: a proxy is billed by the size of the databases behind it
+    quote: "RDS Proxy is priced based on the capacity of underlying instances."
+  - url: https://aws.amazon.com/rds/proxy/pricing/
+    retrieved: 2026-12-22
+    for: provisioned instances are billed by the vCPU
+    quote: "RDS Proxy is priced per vCPU per hour."
+  - url: https://aws.amazon.com/rds/proxy/pricing/
+    retrieved: 2026-12-22
+    for: Serverless v2 instances are billed by the capacity unit
+    quote: "For Amazon Aurora Serverless, RDS Proxy is priced per Aurora Capacity Unit (ACU) per hour consumed by your database."
+  - url: https://aws.amazon.com/blogs/database/understanding-the-differences-between-pgbouncer-and-amazon-rds-proxy-for-postgresql-connection-pooling/
+    retrieved: 2026-12-22
+    for: the least AWS bills in an hour
+    quote: "Minimum charge of 8 ACU hours on Aurora serverless and 2 vCPU hours on provisioned instances."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/db_proxy.html.markdown
+    retrieved: 2026-12-22
+    for: the kinds of engine a proxy speaks to
+    quote: "Valid values are `MYSQL`, `POSTGRESQL`, and `SQLSERVER`."
+usage:
+  vcpus:
+    kind: number
+    unit: vCPUs
+    description: The vCPUs of the instances behind the proxy, all added up. The estimate reads them from the plan when it holds the database, and needs them here when it does not.
+  acu_hours:
+    kind: number
+    unit: ACU-Hours
+    description: The Aurora capacity unit hours the Serverless v2 instances behind the proxy use in a month. AWS bills at least 8 for each hour, which the estimate takes when nothing is stated.
+let:
+  cluster: 'configured("db_cluster_identifier")'
+  family: 'ref_attr("db_proxy_name", "aws_db_proxy", "engine_family", "MYSQL")'
+  engine: 'cluster ? ref_attr("db_cluster_identifier", "aws_rds_cluster", "engine", table("families")["cluster " + family]) : ref_attr("db_instance_identifier", "aws_db_instance", "engine", table("families")["instance " + family])'
+  classes: 'ref_referrers("db_cluster_identifier", "aws_rds_cluster", "aws_rds_cluster_instance", "cluster_identifier", "instance_class")'
+  aurora: 'cluster && !usage_stated("vcpus") && ref_state("db_cluster_identifier", "aws_rds_cluster", "engine") == "known" && engine.startsWith("aurora-") && classes.size() > 0'
+  single: '!cluster && !usage_stated("vcpus") && ref_state("db_instance_identifier", "aws_db_instance", "instance_class") == "known"'
+tables:
+  families:
+    description: The engine taken for a database whose own the plan does not state, from the kind of engine the proxy speaks to.
+    values:
+      cluster MYSQL: aurora-mysql
+      cluster POSTGRESQL: aurora-postgresql
+      instance MYSQL: mysql
+      instance POSTGRESQL: postgres
+      instance SQLSERVER: sqlserver-se
+  databases:
+    description: The name the price list gives each engine. It has no price of its own for a proxy to SQL Server, which pays the one for any engine.
+    values:
+      aurora-mysql: Aurora MySQL
+      aurora-postgresql: Aurora PostgreSQL
+      mariadb: MariaDB
+      mysql: MySQL
+      postgres: PostgreSQL
+      sqlserver-ee: Any
+      sqlserver-ex: Any
+      sqlserver-se: Any
+      sqlserver-web: Any
+  operations:
+    description: The operation that states the vCPUs of each engine's instance classes.
+    values:
+      mariadb: "CreateDBInstance:0018"
+      mysql: "CreateDBInstance:0002"
+      postgres: "CreateDBInstance:0014"
+      sqlserver-ee: "CreateDBInstance:0015"
+      sqlserver-ex: "CreateDBInstance:0010"
+      sqlserver-se: "CreateDBInstance:0012"
+      sqlserver-web: "CreateDBInstance:0011"
+location: region()
+not_priced:
+  - name: standby
+    note: true
+    when: 'single && ref_attr("db_instance_identifier", "aws_db_instance", "multi_az", false)'
+    reason: AWS does not say whether the standby of a Multi-AZ instance counts. The estimate counts the instance alone.
+components:
+  - name: instance
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'single'
+    where:
+      operation: 'table("operations")[engine]'
+      Instance Type: 'ref_attr("db_instance_identifier", "aws_db_instance", "instance_class")'
+    where_starts:
+      usageType: '"InstanceUsage:"'
+    quantity: '0'
+  - name: proxy
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: '!aurora || classes.exists(c, c != "db.serverless")'
+    where:
+      Database Engine: 'table("databases")[engine]'
+    where_ends:
+      usageType: '"RDS:ProxyUsage"'
+    unsold: '"RDS Proxy for " + engine'
+    quantity: 'month_hours() * (aurora ? sum(classes.filter(c, c != "db.serverless").map(c, cel.bind(z, c.split(".")[2], z == "xlarge" ? 4 : z.endsWith("xlarge") ? 4 * int(z.split("xlarge")[0]) : 2))) : cel.bind(n, single ? sku_attr("instance", "vCPU") : usage("vcpus"), n > 2 ? n : 2))'
+  - name: proxy of serverless instances
+    service: AmazonRDS
+    class: ondemand
+    category: Databases
+    unit: ACU-Hours
+    when: 'aurora && classes.exists(c, c == "db.serverless")'
+    where:
+      Database Engine: 'table("databases")[engine]'
+    where_ends:
+      usageType: '"RDS:Proxy-ASv2-Usage"'
+    unsold: '"RDS Proxy for Serverless v2 instances of " + engine'
+    quantity: 'usage("acu_hours", 8 * month_hours(), "the least AWS bills, 8 for each hour")'
