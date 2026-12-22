@@ -1474,3 +1474,11 @@ groups:
     types:
       - azurerm_iotcentral_application_network_rule_set
       - azurerm_iotcentral_organization
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/
+      retrieved: 2026-12-22
+      for: a host is charged, and the group it is in is not
+      quote: "Dedicated Host is charged at the host level. You will be billed as soon as you provision the host irrespective of the number of Azure VMs running on the host."
+    part_of: azurerm_dedicated_host
+    types:
+      - azurerm_dedicated_host_group

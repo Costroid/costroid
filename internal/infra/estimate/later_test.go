@@ -110,6 +110,15 @@ func TestNoPartGoesWithoutALineWhenAValueWaitsForTheApply(t *testing.T) {
 						}
 						return refers(asked)
 					}
+					// Any of the values can follow, so what waits is no resource of
+					// the plan.
+					counts := in.RefCount
+					in.RefCount = func(asked, resourceType string) int {
+						if later && asked == attribute {
+							return 0
+						}
+						return counts(asked, resourceType)
+					}
 					return linesOf(t, m, in)
 				}
 				lines := names(objectWith(t, change.After, change.Unknown, path, nil, true), true)

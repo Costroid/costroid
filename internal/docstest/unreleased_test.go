@@ -738,6 +738,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `operations`           | `azurerm_eventgrid_topic`"},
 	{"infrastructure.md", "| `pushes`               | `azurerm_notification_hub_namespace`"},
 	{"infrastructure.md", "| `azurerm_virtual_machine_scale_set` |"},
+	{"infrastructure.md", "| `azurerm_dedicated_host` |"},
 	{"infrastructure.md", "| `azurerm_batch_pool` |"},
 	{"infrastructure.md", "| `azurerm_fabric_capacity` |"},
 	{"infrastructure.md", "| `azurerm_analysis_services_server` |"},

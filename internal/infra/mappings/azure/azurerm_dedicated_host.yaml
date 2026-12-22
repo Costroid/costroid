@@ -1,0 +1,174 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_dedicated_host
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Machines%27%20and%20contains%28productName%2C%20%27Dedicated%27%29
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API in four regions
+    quote: 'productName "DSv3 Series Dedicated Host", "Dsv5 Series DedicatedHost"; armSkuName "Dsv3_Type3", "DCsv2 Type 1", "Ebdsv5-Type1"; skuName "Dsv3 Type3", "Ddsv4 Type 2 Low Priority", "Type 1", by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/
+    retrieved: 2026-12-22
+    for: a host is charged by the hour from the time it is made, whatever runs on it, and the software of its VMs on each VM
+    quote: "Dedicated Host is charged at the host level. You will be billed as soon as you provision the host irrespective of the number of Azure VMs running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
+location: attr("location").lowerAscii().replace(" ", "")
+tables:
+  # The keys are the names of azurerm and of Azure's API, in lower case.
+  arm_sku:
+    description: The armSkuName of each host. The price list writes them in several ways.
+    values:
+      dadsv5-type1: Dadsv5_Type1
+      dasv4-type1: Dasv4_Type1
+      dasv4-type2: Dasv4_Type2
+      dasv5-type1: Dasv5_Type1
+      dasv6-type1: Dasv6_Type1
+      dcadsv5-type1: DCadsv5 Type 1
+      dcadsv6-type1: DCadsv6_Type1
+      dcasv5-type1: DCasv5 Type 1
+      dcasv6-type1: DCasv6_Type1
+      dcdsv3-type1: DCdsv3 Type1
+      dcsv2-type1: DCsv2 Type 1
+      dcsv3-type1: DCsv3 Type1
+      ddsv4-type1: Ddsv4_Type 1
+      ddsv4-type2: Ddsv4_Type2
+      ddsv5-type1: Ddsv5_Type1
+      ddsv6-type1: Ddsv6_Type1
+      dsv3-type3: Dsv3_Type3
+      dsv3-type4: Dsv3_Type4
+      dsv4-type1: Dsv4_Type1
+      dsv4-type2: Dsv4_Type2
+      dsv5-type1: Dsv5_Type1
+      dsv6-type1: Dsv6_Type1
+      eadsv5-type1: Eadsv5_Type1
+      easv4-type1: Easv4_Type1
+      easv4-type2: Easv4_Type2
+      easv5-type1: Easv5_Type1
+      easv6-type1: Easv6_Type1
+      ebdsv5-type1: Ebdsv5-Type1
+      ebsv5-type1: Ebsv5-Type1
+      ecadsv5-type1: ECadsv5 Type 1
+      ecadsv6-type1: ECadsv6_Type1
+      ecasv5-type1: ECasv5 Type 1
+      ecasv6-type1: ECasv6_Type1
+      edsv4-type1: Edsv4_Type 1
+      edsv4-type2: Edsv4_Type2
+      edsv5-type1: Edsv5_Type1
+      esv3-type3: Esv3_Type3
+      esv3-type4: Esv3_Type4
+      esv4-type1: Esv4_Type1
+      esv4-type2: Esv4_Type2
+      esv5-type1: Esv5_Type1
+      esv6-type1: Esv6_Type1
+      fsv2-type2: Fsv2_Type2
+      fsv2-type3: Fsv2 Type3
+      fsv2-type4: Fsv2_Type4
+      fxmds-type1: FXmds Type1
+      lasv3-type1: Lasv3_Type1
+      lsv2-type1: Lsv2_Type1
+      lsv3-type1: Lsv3_Type1
+      mdmsv2medmem-type1: Mdmsv2MedMem _Type1
+      mdsv2medmem-type1: Mdsv2MedMem_Type1
+      mdsv3medmem-type1: Mdsv3MedMem_Type1
+      mmsv2medmem-type1: Mmsv2MedMem-Type1
+      ms-type1: Ms_Type1
+      msm-type1: Msm_Type1
+      msmv2-type1: Msmv2_Type1
+      msv2-type1: Msv2_Type1
+      msv2medmem-type1: Msv2MedMem Type1
+      msv3medmem-type1: Msv3MedMem_Type1
+      ndamsra100v4-type1: NDamsrA100v4_Type1
+      ndasra100v4-type1: NDasrA100v4_Type1
+      nvadsa10v5-type1: NVadsA10v5_Type1
+      nvasv4-type1: NVasv4_Type1
+      nvsv3-type1: NVsv3_Type1
+  sku:
+    description: The skuName of each host.
+    values:
+      dadsv5-type1: Dadsv5 Type1
+      dasv4-type1: Dasv4 Type1
+      dasv4-type2: Dasv4 Type2
+      dasv5-type1: Dasv5 Type1
+      dasv6-type1: Type 1
+      dcadsv5-type1: DCadsv5 Type 1
+      dcadsv6-type1: Type 1
+      dcasv5-type1: DCasv5 Type 1
+      dcasv6-type1: Type 1
+      dcdsv3-type1: DCdsv3 Type1
+      dcsv2-type1: DCsv2 Type 1
+      dcsv3-type1: DCsv3 Type1
+      ddsv4-type1: Ddsv4 Type 1
+      ddsv4-type2: Ddsv4 Type 2
+      ddsv5-type1: Ddsv5 Type1
+      ddsv6-type1: Type 1
+      dsv3-type3: Dsv3 Type3
+      dsv3-type4: Dsv3 Type4
+      dsv4-type1: Dsv4 Type1
+      dsv4-type2: Dsv4 Type2
+      dsv5-type1: Dsv5 Type1
+      dsv6-type1: Type 1
+      eadsv5-type1: Eadsv5 Type1
+      easv4-type1: Easv4 Type1
+      easv4-type2: Easv4 Type2
+      easv5-type1: Easv5 Type1
+      easv6-type1: Type 1
+      ebdsv5-type1: Ebdsv5-Type1
+      ebsv5-type1: Ebsv5-Type1
+      ecadsv5-type1: ECadsv5 Type 1
+      ecadsv6-type1: Type 1
+      ecasv5-type1: ECasv5 Type 1
+      ecasv6-type1: Type 1
+      edsv4-type1: Edsv4 Type 1
+      edsv4-type2: Edsv4 Type 2
+      edsv5-type1: Edsv5 Type1
+      esv3-type3: Esv3 Type3
+      esv3-type4: Esv3 Type4
+      esv4-type1: Esv4 Type1
+      esv4-type2: Esv4 Type2
+      esv5-type1: Esv5 Type1
+      esv6-type1: Type 1
+      fsv2-type2: Fsv2 Type2
+      fsv2-type3: Fsv2 Type3
+      fsv2-type4: Fsv2 Type4
+      fxmds-type1: FXmds Type1
+      lasv3-type1: Lasv3 Type1
+      lsv2-type1: Lsv2 Type1
+      lsv3-type1: Lsv3 Type1
+      mdmsv2medmem-type1: Mdmsv2MedMem Type1
+      mdsv2medmem-type1: Mdsv2MedMem Type1
+      mdsv3medmem-type1: Mdsv3MedMem Type1
+      mmsv2medmem-type1: Msmv2MedMem Type1
+      ms-type1: Ms Type1
+      msm-type1: Msm Type1
+      msmv2-type1: Msmv2 Type1
+      msv2-type1: Msv2 Type1
+      msv2medmem-type1: Msv2MedMem Type1
+      msv3medmem-type1: Msv3MedMem Type1
+      ndamsra100v4-type1: NDamsrA100v4 Type1
+      ndasra100v4-type1: NDasrA100v4 Type1
+      nvadsa10v5-type1: Type 1
+      nvasv4-type1: NVasv4 Type1
+      nvsv3-type1: NVsv3 Type1
+let:
+  host: 'attr("sku_name").lowerAscii()'
+not_priced:
+  - name: host
+    when: 'known("sku_name") && !(host in table("sku"))'
+    reason: Azure's price list has no price for a dedicated host of this SKU.
+components:
+  - name: host
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'host in table("sku")'
+    where:
+      armSkuName: 'table("arm_sku")[host]'
+      # Some hosts have a Spot or a Low Priority price beside their own.
+      skuName: 'table("sku")[host]'
+    unsold: '"dedicated host of SKU " + attr("sku_name")'
+    quantity: month_hours()

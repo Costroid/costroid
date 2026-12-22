@@ -100,7 +100,8 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 
 // TestEveryVMSizeIsPricedByItsSystem reads the shipped mappings of Azure: a
 // part that asks for a VM size by its armSkuName says which system it runs,
-// as Azure sells one size under several products.
+// as Azure sells one size under several products. A dedicated host has a SKU
+// and no system.
 func TestEveryVMSizeIsPricedByItsSystem(t *testing.T) {
 	names, err := fs.Glob(mappings.Files, "azure/azurerm_*.yaml")
 	if err != nil {
@@ -124,7 +125,7 @@ func TestEveryVMSizeIsPricedByItsSystem(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		for _, c := range m.Components {
-			if c.Service != "Virtual Machines" || c.Where["armSkuName"] == "" {
+			if c.Service != "Virtual Machines" || c.Where["armSkuName"] == "" || name == "azure/azurerm_dedicated_host.yaml" {
 				continue
 			}
 			asked++

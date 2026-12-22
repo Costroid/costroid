@@ -2580,6 +2580,43 @@
         "workspace_url": "string"
       }
     },
+    "azurerm_dedicated_host": {
+      "schema_version": 0,
+      "paths": {
+        "auto_replace_on_failure": "bool",
+        "dedicated_host_group_id": "string",
+        "id": "string",
+        "license_type": "string",
+        "location": "string",
+        "name": "string",
+        "platform_fault_domain": "number",
+        "sku_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_dedicated_host_group": {
+      "schema_version": 0,
+      "paths": {
+        "automatic_placement_enabled": "bool",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "platform_fault_domain_count": "number",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "zone": "string"
+      }
+    },
     "azurerm_digital_twins_instance": {
       "schema_version": 0,
       "paths": {

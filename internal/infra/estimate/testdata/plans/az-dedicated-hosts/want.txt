@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 18012.24
+azurerm_dedicated_host.fast
+  after host: 744 Hours x 11.37 USD = 8459.28 USD, fe98ebd8-0e62-a9e2-ec0f-07e1a1bd3ee1/DZH2C3B65A17/3EE1/FXmds Type1/Consumption/0 in westeurope, complete
+azurerm_dedicated_host.general
+  after host: 744 Hours x 10.91 USD = 8117.04 USD, 83548e14-6f2c-f7c7-2081-2b0f862f4ae3/DZH2CC4486F5/4AE3/Type 1/Consumption/0 in westeurope, complete
+azurerm_dedicated_host.later
+  unsupported: host: sku_name is not known until apply, and the mapping gives no default
+  left out host: sku_name is not known until apply, and the mapping gives no default
+azurerm_dedicated_host.north
+  unsupported: host: northeurope sells no dedicated host of SKU FXmds-Type1
+  left out host: northeurope sells no dedicated host of SKU FXmds-Type1
+azurerm_dedicated_host.old
+  unsupported: host: Azure's price list has no price for a dedicated host of this SKU
+  left out host: Azure's price list has no price for a dedicated host of this SKU.
+azurerm_dedicated_host.secret
+  after host: 744 Hours x 1.93 USD = 1435.92 USD, 079df89d-df7d-a959-0abc-1dd968e5d9d3/DZH2CF147AB2/D9D3/DCsv2 Type 1/Consumption/0 in westeurope, complete
+azurerm_dedicated_host_group.main
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/ azurerm_dedicated_host
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.sku
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

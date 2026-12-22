@@ -314,6 +314,12 @@ types:
     as: azurerm_shared_image_gallery
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
+  Microsoft.Compute/hostGroups:
+    as: azurerm_dedicated_host_group
+  Microsoft.Compute/hostGroups/hosts:
+    as: azurerm_dedicated_host
+    settings:
+      sku_name: {from: sku.name}
   Microsoft.Compute/virtualMachineScaleSets:
     else: the body does not tell whether it runs Linux or Windows
     kinds:
