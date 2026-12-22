@@ -1,0 +1,39 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_discovery_engine_data_store
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/generative-ai-app-builder/pricing
+    retrieved: 2026-12-22
+    for: a data store is charged for the data in its index
+    quote: "Free quota of 10 GiB per month provided [...] The index storage cost is applied to the total size of the raw data, sampled regularly and computed as an average for the month."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI Search "Vertex AI Search and Conversation: Data Index"'
+location: '"global"'
+by_use: "true"
+usage:
+  index_gb:
+    kind: number
+    unit: GiB
+    description: The raw data in the index, on average over the month.
+not_priced:
+  - name: free index
+    note: true
+    reason: Google takes the first 10 GiB of each month off the bill, for all data stores together. The estimate states the price without it.
+components:
+  - name: index
+    service: Vertex AI Search
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where:
+      description: '"Vertex AI Search and Conversation: Data Index"'
+    tier_minimum: "10"
+    quantity: usage("index_gb")

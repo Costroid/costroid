@@ -1,0 +1,6 @@
+{"serviceId": "FBC0-AA4A-C89A", "displayName": "Cloud Dialogflow API", "skus": [
+    {"id": "3FBC-2363-BC2A", "description": "Text query operation for interacting with Dialogflow CX agents", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0093"]], "family": "ApplicationServices", "group": "Dialogflow"},
+    {"id": "3D36-726C-8F35", "description": "Audio interactions with Dialogflow CX agents", "place": "global", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.00131"]], "family": "ApplicationServices", "group": "Dialogflow"},
+    {"id": "D25D-80F3-3029", "description": "Text interactions with Vertex AI Conversation - Chat Experience", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0157"]], "family": "ApplicationServices", "group": "Dialogflow"},
+    {"id": "7881-9E70-CCC7", "description": "Audio interactions with Vertex AI Conversation - Voice Experience", "place": "global", "unit": "s", "usageType": "OnDemand", "tiers": [["0", "0.00263"]], "family": "ApplicationServices", "group": "Dialogflow"}
+]}

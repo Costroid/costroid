@@ -1,0 +1,5 @@
+{"serviceId": "3450-1C42-A427", "displayName": "Parallelstore", "skus": [
+    {"id": "D591-44FE-7BD3", "description": "Parallelstore capacity fee (Frankfurt)", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000431"]], "family": "ApplicationServices", "group": "Parallelstore"},
+    {"id": "A3AE-AD74-6B8D", "description": "Parallelstore Persistent capacity fee (Frankfurt)", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000719"]], "family": "ApplicationServices", "group": "Parallelstore"},
+    {"id": "F35D-AABA-2F42", "description": "Parallelstore data transfer fee (Frankfurt)", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.00171"]], "family": "ApplicationServices", "group": "Parallelstore"}
+]}

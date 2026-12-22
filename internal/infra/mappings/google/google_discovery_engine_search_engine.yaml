@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_discovery_engine_search_engine
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/generative-ai-app-builder/pricing
+    retrieved: 2026-12-22
+    for: the queries are charged by the edition of the engine
+    quote: "This model is based on pay-as-you-go pricing for search queries and data storage. Free Trial: You'll have access to 10,000 queries per account, per month at no cost [...] Search Standard Edition $- / 1,000 query [...] Search Enterprise Edition $- / 1,000 query"
+  - url: https://cloud.google.com/generative-ai-app-builder/pricing
+    retrieved: 2026-12-22
+    for: an advanced answer is charged on top of its query
+    quote: "Advanced Generative Answers (AI Mode) (can be added to both Standard Edition and Enterprise Edition) +$- / 1,000 user input query"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/discovery_engine_search_engine.html.markdown
+    retrieved: 2026-12-22
+    for: the edition of an engine that states none
+    quote: "Default value is `SEARCH_TIER_STANDARD`. Possible values are: `SEARCH_TIER_STANDARD`, `SEARCH_TIER_ENTERPRISE`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI Search "Vertex AI Search: Search API Request Count - Standard", "Vertex AI Search: Search API Request Count - Enterprise", "Vertex AI Search: Advance Generative Answers Request Count"'
+location: '"global"'
+by_use: 'general'
+usage:
+  queries:
+    kind: number
+    unit: queries
+    description: The queries a month to the engine.
+  advanced_answers:
+    kind: number
+    unit: queries
+    description: The queries a month that ask for an advanced generative answer.
+let:
+  general: 'attr("industry_vertical", "GENERIC") == "GENERIC" && attr("app_type", "") != "APP_TYPE_INTRANET"'
+  enterprise: 'attr("search_engine_config[0].search_tier", "SEARCH_TIER_STANDARD") == "SEARCH_TIER_ENTERPRISE"'
+not_priced:
+  - name: industry search
+    charge: use
+    when: '!general'
+    reason: An engine for media, for healthcare or for an intranet is charged another way, and is not priced here.
+  - name: free queries
+    note: true
+    when: 'general'
+    reason: Google takes the first 10,000 queries of each month off the bill of a billing account. The estimate states the price without it.
+components:
+  - name: queries
+    service: Vertex AI Search
+    class: ondemand
+    category: Compute
+    unit: Units
+    when: general
+    where:
+      description: '"Vertex AI Search: Search API Request Count - " + (enterprise ? "Enterprise" : "Standard")'
+    tier_minimum: "10000"
+    quantity: usage("queries")
+  - name: advanced answers
+    service: Vertex AI Search
+    class: ondemand
+    category: Compute
+    unit: Units
+    when: 'general && usage_stated("advanced_answers")'
+    where:
+      description: '"Vertex AI Search: Advance Generative Answers Request Count"'
+    quantity: usage("advanced_answers")
