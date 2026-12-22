@@ -19,7 +19,7 @@ costroid prices build --region eu-central-1,eu-central-1-ist-1 --out prices
 | `--sign-key FILE` | A cosign private key that signs the manifest, as [Sign a bundle](#sign-a-bundle) describes |
 | `--price-list URL` | A mirror of `https://pricing.us-east-1.amazonaws.com` to read from, laid out as AWS lays it out, of the Azure Retail Prices API, or of the Cloud Billing Catalog API. A build for a plan of several providers names a mirror for each, as `aws=URL,azure=URL,google=URL` |
 | `--provider NAME` | `aws` unless given, `azure`, as [Build Azure's prices](#build-azures-prices) describes, or `google`, as [Build Google's prices](#build-googles-prices) describes |
-| `--for-plan FILE` | A plan, as `terraform show -json` writes it. Build only the services and places its resources are priced in, as [Build a plan's prices](#build-a-plans-prices) describes |
+| `--for-plan FILE` | A plan, as `terraform show -json` writes it, or as `infra estimate --plan` reads it. Build only the services and places its resources are priced in, as [Build a plan's prices](#build-a-plans-prices) describes |
 
 `build` reads AWS's offer index, then each service's region index, then one CSV file for each service and region. It reads each file once, as a stream, and packs each row as it reads it, so a file of 280 MB never sits in memory whole. A service and region's packed rows are held until its shards are written. `build` reads one region at a time, its Savings Plans files included, and writes that region's shards before it reads the next, so a build holds no more than its largest region. It reads up to four files of a region at a time.
 

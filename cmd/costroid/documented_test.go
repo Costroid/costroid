@@ -51,6 +51,8 @@ var documentedBlocks = map[place]held{
 	{"README.md", "Price a Terraform plan", "text"}:                                 {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
 	{"docs/infrastructure.md", "A first figure", "text"}:                            {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
 	{"docs/infrastructure.md", "A first figure", "hcl"}:                             {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
+	{"docs/infrastructure.md", "Estimate a Bicep or ARM deployment", "text"}:        {test: "TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
+	{"docs/infrastructure.md", "Estimate a Bicep or ARM deployment", "bicep"}:       {test: "TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints", in: thisPackage},
 	{"README.md", "More", "text"}:                                                   {shows: "commands typed in Claude Code"},
 	{"docs/adapters.md", "Recording a fixture", ""}:                                 {shows: "commands a contributor types"},
 	{"docs/agents.md", "Read the figures", "json"}:                                  {test: thisTest, in: "internal/comment"},

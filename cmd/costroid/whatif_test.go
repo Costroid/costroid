@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
 )
 
@@ -75,5 +76,29 @@ func TestAWhatIfThatFailedIsRefused(t *testing.T) {
 				t.Errorf("%s: exit %d, stdout %q, stderr %q", args[:2], code, stdout, stderr)
 			}
 		}
+	}
+}
+
+// TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints holds the first figure from
+// Bicep of docs/infrastructure.md to the estimate of the page's own file. The
+// page says its prices are made up: they are the tests' own.
+func TestTheBicepFigureOfTheDocsIsWhatTheCommandPrints(t *testing.T) {
+	page := func(language string) []string {
+		return docstest.At(t, repositoryRoot, docstest.Place{Page: "docs/infrastructure.md", Heading: "Estimate a Bicep or ARM deployment", Language: language})
+	}
+	files, texts := page("bicep"), page("text")
+	if len(files) != 1 || len(texts) != 1 {
+		t.Fatalf("the page shows %d files and %d outputs", len(files), len(texts))
+	}
+	plan := goldenPlan(t, "az-whatif-first")
+	if files[0]+"\n" != readFile(t, filepath.Join(filepath.Dir(plan), "main.bicep")) {
+		t.Errorf("the page's main.bicep is not the one of the az-whatif-first plan:\n%s", files[0])
+	}
+	code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", estimatetest.Bundle(t), "--at", "2026-12-15T12:00:00Z")
+	if code != 0 || !strings.HasPrefix(stdout, texts[0]+"\n") {
+		t.Errorf("exit %d: the page shows\n%s\nand the command prints\n%s%s", code, texts[0], stdout, stderr)
+	}
+	if want := "The change adds USD 239.568 a month here"; !strings.Contains(readFile(t, filepath.Join(repositoryRoot, "docs", "infrastructure.md")), want) {
+		t.Errorf("the page does not say %q", want)
 	}
 }

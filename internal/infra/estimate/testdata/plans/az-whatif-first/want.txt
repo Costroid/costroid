@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 121.272, after 360.84
+Microsoft.Cache/redis.cache
+  after cache: 744 Hours x 0.159 USD = 118.296 USD, 37c8dbd7-412b-4892-a31a-915b96a66885/DZH318Z0BQH2/00C4/C1 Cache/Consumption/0 in westeurope, complete
+Microsoft.Web/serverfarms.plan
+  before instance hours: 744 Hours x 0.163 USD = 121.272 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  after instance hours: 1488 Hours x 0.163 USD = 242.544 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+Microsoft.Web/sites.site
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md azurerm_service_plan

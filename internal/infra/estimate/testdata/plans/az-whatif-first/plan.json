@@ -1,0 +1,107 @@
+{
+ "changes": [
+  {
+   "after": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Cache/redis/shop-cache",
+    "location": "westeurope",
+    "name": "shop-cache",
+    "type": "Microsoft.Cache/redis",
+    "properties": {
+     "sku": {
+      "name": "Standard",
+      "family": "C",
+      "capacity": 1
+     }
+    }
+   },
+   "before": null,
+   "changeType": "Create",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Cache/redis/shop-cache",
+   "symbolicName": "cache",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+    "location": "westeurope",
+    "name": "shop-plan",
+    "type": "Microsoft.Web/serverfarms",
+    "kind": "linux",
+    "properties": {
+     "reserved": true
+    },
+    "sku": {
+     "name": "P1V3",
+     "capacity": 2
+    }
+   },
+   "before": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+    "location": "westeurope",
+    "name": "shop-plan",
+    "type": "Microsoft.Web/serverfarms",
+    "kind": "linux",
+    "properties": {
+     "reserved": true
+    },
+    "sku": {
+     "name": "P1V3",
+     "capacity": 1
+    }
+   },
+   "changeType": "Modify",
+   "delta": [
+    {
+     "after": 2,
+     "before": 1,
+     "children": null,
+     "path": "sku.capacity",
+     "propertyChangeType": "Modify"
+    }
+   ],
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan",
+   "symbolicName": "plan",
+   "unsupportedReason": null
+  },
+  {
+   "after": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+    "location": "westeurope",
+    "name": "shop-web",
+    "type": "Microsoft.Web/sites",
+    "kind": "app,linux",
+    "properties": {
+     "serverFarmId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan"
+    }
+   },
+   "before": {
+    "apiVersion": "2024-11-01",
+    "id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+    "location": "westeurope",
+    "name": "shop-web",
+    "type": "Microsoft.Web/sites",
+    "kind": "app,linux",
+    "properties": {
+     "serverFarmId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/serverfarms/shop-plan"
+    }
+   },
+   "changeType": "NoChange",
+   "delta": null,
+   "deploymentId": null,
+   "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shop/providers/Microsoft.Web/sites/shop-web",
+   "symbolicName": "site",
+   "unsupportedReason": null
+  }
+ ],
+ "diagnostics": [],
+ "error": null,
+ "potentialChanges": [],
+ "status": "Succeeded"
+}

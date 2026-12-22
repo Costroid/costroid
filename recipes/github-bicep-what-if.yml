@@ -1,0 +1,139 @@
+# Prices the Azure resources of a pull request's Bicep file, then states on
+# the pull request what the month will cost and what the change adds. It runs
+# no coding agent and reads no model key. Copy to
+# .github/workflows/costroid.yml, then set BICEP_FILE, BICEP_PARAMETERS and
+# AZURE_RESOURCE_GROUP to your own, and the four secrets of the what-if step
+# to an identity that can only read and ask for a what-if. Only the what-if
+# step gets them: Costroid's step does not. A pull request from a fork gets
+# no secret, so it gets no what-if and no comment.
+# https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request
+# says what the identity needs and how to deploy to another scope.
+name: costroid
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+env:
+  # The Bicep file and its parameters, from the repository's root, and the
+  # resource group they are deployed to.
+  BICEP_FILE: infra/main.bicep
+  BICEP_PARAMETERS: infra/main.bicepparam
+  AZURE_RESOURCE_GROUP: my-resource-group
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    # Same-repository branches only: Azure works out the template the branch
+    # names, and the job holds your cloud's credential.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. The last three are
+      # Azure's sign-in, its API and its price list. For Bicep modules from
+      # Microsoft's public registry, add mcr.microsoft.com:443 and
+      # *.data.mcr.microsoft.com:443.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            login.microsoftonline.com:443
+            management.azure.com:443
+            prices.azure.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The runner's own Bicep reads the branch's files here, before any step
+      # holds a credential.
+      - name: Compile
+        run: |
+          bicep build "$BICEP_FILE" --outfile "$RUNNER_TEMP/template.json"
+          bicep build-params "$BICEP_PARAMETERS" --outfile "$RUNNER_TEMP/parameters.json"
+      # What-if compares the template with what runs, so its answer holds the
+      # resources before the change and after it, and it changes nothing. This
+      # step alone gets the credential, and signs out before it ends. A what-if
+      # that fails leaves no file.
+      - name: What-if
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_CONFIG_DIR: ${{ runner.temp }}/azure
+          AZURE_CORE_COLLECT_TELEMETRY: "false"
+        run: |
+          umask 077
+          trap 'rm -rf "$AZURE_CONFIG_DIR"' EXIT
+          az login --service-principal --username "$AZURE_CLIENT_ID" --password="$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" --output none
+          az deployment group what-if \
+            --subscription "$AZURE_SUBSCRIPTION_ID" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --template-file "$RUNNER_TEMP/template.json" \
+            --parameters "@$RUNNER_TEMP/parameters.json" \
+            --validation-level ProviderNoRbac \
+            --no-pretty-print >"$RUNNER_TEMP/answer.json"
+          mv "$RUNNER_TEMP/answer.json" "$RUNNER_TEMP/what-if.json"
+      # Builds the prices the deployment needs from Azure's public price list
+      # and prices it. The what-if's answer, which can hold values of your
+      # resources, stays on the runner. When it cannot be priced, the comment
+      # says why.
+      - name: Estimate
+        if: always()
+        uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: estimate
+          infrastructure-plan: ${{ runner.temp }}/what-if.json
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+
+  ingest:
+    needs: plan
+    # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
+    if: >-
+      always() && needs.plan.result != 'skipped'
+      && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: ingest
+          ingest-url: ${{ vars.COSTROID_INGEST_URL }}
+          ingest-audience: ${{ vars.COSTROID_INGEST_AUDIENCE }}
+          platform-url: ${{ vars.COSTROID_PLATFORM_URL }}
+          installation-id: github-owner:${{ github.repository_owner_id }}
+          platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
+
+  # The report job in one call: Costroid's report workflow, pinned to the same
+  # commit as the estimate step, so it runs the release that kept the rows.
+  report:
+    needs: plan
+    # Posts when the plan failed too, and then says that there is no estimate.
+    if: always() && needs.plan.result != 'skipped'
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit. Without it a private repository
+      # answers 403 and comment.show_cost cannot be read.
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+    with:
+      # No agent runs here, so the report names none.
+      agent-result: none
