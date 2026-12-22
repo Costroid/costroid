@@ -84,6 +84,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `aws_instance` |"},
 	{"infrastructure.md", "| `aws_spot_instance_request` |"},
 	{"infrastructure.md", "| `aws_eks_node_group` |"},
+	{"infrastructure.md", "| `azurerm_kubernetes_cluster` |"},
 	{"infrastructure.md", "| `aws_ecs_service` |"},
 	{"infrastructure.md", "| `aws_ecs_task_set` |"},
 	{"infrastructure.md", "| `auto_mode_spot_instances` |"},
