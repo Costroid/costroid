@@ -77,7 +77,7 @@ func years(term string) (string, bool) {
 var units = map[string]string{
 	"1 Hour": "Hours", "1/Hour": "Hours", "1 Day": "Days", "1/Day": "Days", "1/Month": "Months", "1 Month": "Months",
 	"1 GB": "GB", "1 GB/Month": "GB-Months", "1 GB/Hour": "GB-Hours", "1 GiB": "GiB", "1 GiB/Month": "GiB-Months",
-	"1 Second": "Seconds", "1 GiB/Hour": "GiB-Hours", "1 GiB Hour": "GiB-Hours", "1 GB Second": "GB-Seconds", "1 TB/Month": "TB-Months", "1 IOPS/Month": "IOPS-Months",
+	"1 Second": "Seconds", "1 GiB/Hour": "GiB-Hours", "1 GiB Hour": "GiB-Hours", "1 GB Second": "GB-Seconds", "1 GiB Second": "GiB-Seconds", "1 TB/Month": "TB-Months", "1 IOPS/Month": "IOPS-Months",
 	// A count of units keeps its count, so the price stays as Azure wrote
 	// it: a mapping divides its quantity by the count.
 	"1": "Units", "1 Rotation": "Units", "10": "10 Units", "10K": "10000 Units", "1M": "1000000 Units",

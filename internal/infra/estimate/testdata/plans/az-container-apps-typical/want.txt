@@ -1,0 +1,67 @@
+month 2026-12, 744 hours; before 0, after 14858.557264
+azurerm_container_app.api
+  after cpu: 6000000 Seconds x 0.000037 USD = 222 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 6000000, from the usage file's azurerm_container_app.api
+  after memory: 12000000 GiB-Seconds x 0.0000041 USD = 49.2 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 6000000, from the usage file's azurerm_container_app.api
+  after requests: 12 1000000 Units x 0.47 USD = 5.64 USD, b110d175-46b6-5bbc-adde-cf3438ed87f0/DZH318Z0B0NC/0001/Standard Requests/Consumption/0 in westeurope, assumed_usage: requests is 12000000, from the usage file's azurerm_container_app.api
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_container_app.mail
+  after cpu: 22500 Seconds x 0.000037 USD = 0.8325 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 90000, from the usage file's azurerm_container_app.mail
+  after memory: 45000 GiB-Seconds x 0.0000041 USD = 0.1845 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 90000, from the usage file's azurerm_container_app.mail
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_container_app.orders
+  after idle replicas cpu: 989200 Seconds x 0.0000043 USD = 4.25356 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
+  after idle replicas memory: 1978400 GiB-Seconds x 0.0000037 USD = 7.32008 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
+  after cpu: 350000 Seconds x 0.000037 USD = 12.95 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
+  after memory: 700000 GiB-Seconds x 0.0000041 USD = 2.87 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_container_app.search
+  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+azurerm_container_app_custom_domain.api
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/custom-domains-managed-certificates.md azurerm_container_app
+azurerm_container_app_environment.main
+  after plan management: 744 Hours x 0.121 USD = 90.024 USD, 22a00751-ba5c-53e3-897a-9243f11a4508/DZH318Z0B0NC/002T/Dedicated Plan Management/Consumption/0 in westeurope, complete
+  after profile vcpu: 5952 Hours x 0.0931 USD = 554.1312 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile memory: 23808 Hours x 0.0083 USD = 197.6064 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile extra vcpu: 1240 Hours x 0.0931 USD = 115.444 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, assumed_usage: extra_instance_hours is 310, from the usage file's azurerm_container_app_environment.main
+  after profile extra memory: 4960 Hours x 0.0083 USD = 41.168 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, assumed_usage: extra_instance_hours is 310, from the usage file's azurerm_container_app_environment.main
+azurerm_container_app_environment.open
+  after private endpoint management: 744 Hours x 0.12584 USD = 93.62496 USD, aaf189cc-fc60-50b8-90bf-4f2339121103/DZH318Z0B0NC/0032/Dedicated Plan Management/Consumption/0 in northeurope, complete
+azurerm_container_app_environment.private
+  after plan management: 744 Hours x 0.12584 USD = 93.62496 USD, aaf189cc-fc60-50b8-90bf-4f2339121103/DZH318Z0B0NC/0032/Dedicated Plan Management/Consumption/0 in northeurope, complete
+  after private endpoint management: 744 Hours x 0.12584 USD = 93.62496 USD, aaf189cc-fc60-50b8-90bf-4f2339121103/DZH318Z0B0NC/0032/Dedicated Plan Management/Consumption/0 in northeurope, complete
+  after profile 2 vcpu: 5952 Hours x 0.096824 USD = 576.296448 USD, 5ab9b54b-548d-5acd-b0a8-85851b926987/DZH318Z0B0NC/0032/Dedicated vCPU Usage/Consumption/0 in northeurope, complete
+  after profile 2 memory: 23808 Hours x 0.008632 USD = 205.510656 USD, e6bc9bc8-bb31-5f2b-adb0-50afa7072b75/DZH318Z0B0NC/0032/Dedicated Memory Usage/Consumption/0 in northeurope, complete
+  left out extra instances of several profiles: Instances beyond the minimum are charged by the hour. The usage file states them for an environment with one dedicated profile, and this one has more.
+azurerm_container_app_environment.sizes
+  after plan management: 744 Hours x 0.121 USD = 90.024 USD, 22a00751-ba5c-53e3-897a-9243f11a4508/DZH318Z0B0NC/002T/Dedicated Plan Management/Consumption/0 in westeurope, complete
+  after profile vcpu: 11904 Hours x 0.0931 USD = 1108.2624 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 2 vcpu: 23808 Hours x 0.0931 USD = 2216.5248 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 3 vcpu: 5952 Hours x 0.0931 USD = 554.1312 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 4 vcpu: 11904 Hours x 0.0931 USD = 1108.2624 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 5 vcpu: 23808 Hours x 0.0931 USD = 2216.5248 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 6 vcpu: 2976 Hours x 0.0931 USD = 277.0656 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile 7 vcpu: 5952 Hours x 0.0931 USD = 554.1312 USD, aef2f4a2-fffb-53fb-b3a2-15e36ff49ea2/DZH318Z0B0NC/002T/Dedicated vCPU Usage/Consumption/0 in westeurope, complete
+  after profile memory: 47616 Hours x 0.0083 USD = 395.2128 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 2 memory: 95232 Hours x 0.0083 USD = 790.4256 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 3 memory: 23808 Hours x 0.0083 USD = 197.6064 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 4 memory: 95232 Hours x 0.0083 USD = 790.4256 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 5 memory: 190464 Hours x 0.0083 USD = 1580.8512 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 6 memory: 23808 Hours x 0.0083 USD = 197.6064 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  after profile 7 memory: 47616 Hours x 0.0083 USD = 395.2128 USD, 95179c3f-217c-530f-a65c-c61505c0d272/DZH318Z0B0NC/002T/Dedicated Memory Usage/Consumption/0 in westeurope, complete
+  left out extra instances of several profiles: Instances beyond the minimum are charged by the hour. The usage file states them for an environment with one dedicated profile, and this one has more.
+azurerm_container_app_job.index
+  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+azurerm_container_app_job.nightly
+  after cpu: 37200 Seconds x 0.000037 USD = 1.3764 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 37200, from the usage file's azurerm_container_app_job.nightly
+  after memory: 74400 GiB-Seconds x 0.0000041 USD = 0.30504 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 37200, from the usage file's azurerm_container_app_job.nightly
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_private_endpoint.open
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB
+azurerm_private_endpoint.private
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

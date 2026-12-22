@@ -1,0 +1,55 @@
+month 2026-12, 744 hours; before 0, after 195.71664
+azurerm_container_app.later
+  unsupported: cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds; memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds; requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units; kept replicas: The minimum number of replicas is not known until apply, so their price is not in the estimate
+  left out cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds
+  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units
+  left out kept replicas: The minimum number of replicas is not known until apply, so their price is not in the estimate.
+azurerm_container_app.model
+  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+azurerm_container_app.placed_later
+  unsupported: idle replicas cpu: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default; idle replicas memory: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default; cpu: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default; memory: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default
+  left out idle replicas cpu: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default
+  left out idle replicas memory: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default
+  left out cpu: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default
+  left out memory: location of the azurerm_container_app_environment that container_app_environment_id refers to is not known until apply, and the mapping gives no default
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_container_app.versions
+  after idle replicas cpu: 1339200 Seconds x 0.0000043 USD = 5.75856 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, complete
+  after idle replicas memory: 2678400 GiB-Seconds x 0.0000037 USD = 9.91008 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, complete
+  left out cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds
+  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units
+  left out other revisions: Each active revision keeps its own minimum of replicas. The estimate prices one revision.
+  note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+azurerm_container_app_environment.counted_later
+  after plan management: 744 Hours x 0.121 USD = 90.024 USD, 22a00751-ba5c-53e3-897a-9243f11a4508/DZH318Z0B0NC/002T/Dedicated Plan Management/Consumption/0 in westeurope, complete
+  left out profile vcpu: workload_profile[0].minimum_count is not known until apply, and the mapping gives no default
+  left out profile memory: workload_profile[0].minimum_count is not known until apply, and the mapping gives no default
+  left out profile extra vcpu: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0931 per unit Hours
+  left out profile extra memory: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0083 per unit Hours
+azurerm_container_app_environment.gpus
+  after plan management: 744 Hours x 0.121 USD = 90.024 USD, 22a00751-ba5c-53e3-897a-9243f11a4508/DZH318Z0B0NC/002T/Dedicated Plan Management/Consumption/0 in westeurope, complete
+  left out gpu profiles: The GPUs of a dedicated profile are charged by the hour. They are not priced yet.
+azurerm_container_app_environment.main
+  unsupported: serverless gpus: The GPU of each replica on this profile is charged by the second, with its vCPUs and memory. It is not priced yet
+  note on environment: Azure charges nothing for an environment with no dedicated profile. Its apps and jobs are charged for what they use.
+  left out serverless gpus: The GPU of each replica on this profile is charged by the second, with its vCPUs and memory. It is not priced yet.
+azurerm_container_app_environment.placed_later
+  unsupported: plan management: location is not known until apply, and the mapping gives no default; profile vcpu: location is not known until apply, and the mapping gives no default; profile memory: location is not known until apply, and the mapping gives no default; profile extra vcpu: location is not known until apply, and the mapping gives no default; profile extra memory: location is not known until apply, and the mapping gives no default
+  left out plan management: location is not known until apply, and the mapping gives no default
+  left out profile vcpu: location is not known until apply, and the mapping gives no default
+  left out profile memory: location is not known until apply, and the mapping gives no default
+  left out profile extra vcpu: location is not known until apply, and the mapping gives no default
+  left out profile extra memory: location is not known until apply, and the mapping gives no default
+azurerm_container_app_environment.sized_later
+  unsupported: plan management: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default; profile vcpu: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default; profile memory: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default; profile extra vcpu: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default; profile extra memory: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+  left out plan management: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+  left out profile vcpu: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+  left out profile memory: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+  left out profile extra vcpu: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+  left out profile extra memory: workload_profile[0].workload_profile_type is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

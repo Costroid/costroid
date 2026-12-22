@@ -851,9 +851,9 @@ const (
 	// splitting and testing the words itself.
 	numbersFunction = "numbers"
 	// quantities(path, default, unit) adds up the Kubernetes quantities that
-	// containers[].resources[0].limits.cpu holds, as the 1000m and 0.5 of
-	// two containers, in whole units of "m", a thousandth, or "Ki", 1,024
-	// bytes.
+	// containers[].resources[0].limits.cpu holds, a key of a map or an
+	// attribute, as the 1000m and 0.5 of two containers, in whole units of
+	// "m", a thousandth, or "Ki", 1,024 bytes.
 	quantitiesFunction = "quantities"
 	quantitiesSum      = "quantities_sum"
 	// sum(list) is the sum of a list of whole numbers, as of the capacity
@@ -1591,8 +1591,8 @@ func valuesMacro(paths map[string]string) cel.MacroFactory {
 }
 
 // quantitiesMacro checks that the path of quantities(path, default, unit)
-// reads a key of a map in a list of blocks, that the default is a quantity
-// and that the unit is m or Ki.
+// reads a text, a number or a key of a map in a list of blocks, that the
+// default is a quantity and that the unit is m or Ki.
 func quantitiesMacro(paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
 		var texts [3]string
@@ -1605,8 +1605,10 @@ func quantitiesMacro(paths map[string]string) cel.MacroFactory {
 		}
 		path, fallback, unit := texts[0], texts[1], texts[2]
 		in, _, _ := cutLast(path, ".")
-		if list, _, inList := strings.Cut(in, "[]."); !inList || strings.Contains(list, "[]") || paths[indexes.ReplaceAllString(in, "[]")] != "map" {
-			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no map in one list of blocks at "+in)
+		list, _, inList := strings.Cut(path, "[].")
+		kind := paths[indexes.ReplaceAllString(path, "[]")]
+		if !inList || strings.Contains(list, "[]") || kind != "string" && kind != "number" && paths[indexes.ReplaceAllString(in, "[]")] != "map" {
+			return nil, eh.NewError(args[0].ID(), "the provider's schema defines no text, number or map in one list of blocks at "+path)
 		}
 		if !containerQuantity.MatchString(fallback) {
 			return nil, eh.NewError(args[1].ID(), fallback+" is not a quantity such as 500m or 512Mi")
@@ -2238,10 +2240,11 @@ func (e *evaluation) values(_ string, args ...ref.Val) ref.Val {
 	return types.NewRefValList(types.DefaultTypeAdapter, list)
 }
 
-// quantities adds up what the blocks of a list hold in a map of quantities.
-// A block without the key, or whose map the provider fills in, counts at the
-// default. A list the plan does not know fails the part, and so does a value
-// it does not know that the configuration gives.
+// quantities adds up the quantities the blocks of a list hold at a path, an
+// attribute or a key of a map. A block without one, or whose map the
+// provider fills in, counts at the default. A list the plan does not know
+// fails the part, and so does a value it does not know that the
+// configuration gives.
 func (e *evaluation) quantities(_ string, args ...ref.Val) ref.Val {
 	path, fallback, unit := string(args[0].(types.String)), string(args[1].(types.String)), string(args[2].(types.String))
 	list, inner, _ := strings.Cut(path, "[].")
@@ -2271,7 +2274,7 @@ func (e *evaluation) quantities(_ string, args ...ref.Val) ref.Val {
 		}
 		// Terraform marks a map the provider fills in and one with a value
 		// not known yet alike: the configuration tells them apart.
-		if in, _, _ := cutLast(at, "."); value.State == plan.Unknown && e.refers(in) {
+		if in, _, _ := cutLast(at, "."); value.State == plan.Unknown && (e.refers(in) || e.refers(at)) {
 			e.failed = at + " is not known until apply, and the mapping gives no default"
 			return errStop
 		}
