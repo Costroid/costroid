@@ -253,7 +253,8 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // cluster and its node pools, an instance group and its template, a NAT
 // gateway and the addresses it counts, a key or a secret and the versions that
 // read its settings, the uptime checks of a project, which share its free
-// million runs, OpenSearch's collections, the first of which pays the
+// million runs, and its certificates, which share the free hundred, a private
+// certificate authority and its pool, OpenSearch's collections, the first of which pays the
 // least compute, a Kinesis stream and its consumers, which read its shards, a
 // network firewall and its policy, which says whether it inspects TLS, and a
 // web ACL and its rule groups, whose rules count in each web ACL that has
@@ -348,9 +349,11 @@ func together(kind string) bool {
 		"google_compute_subnetwork",
 		"google_compute_target_",
 		"google_compute_vpn_gateway",
+		"google_certificate_manager_certificate",
 		"google_container_",
 		"google_kms_",
 		"google_monitoring_uptime_check_config",
+		"google_privateca_",
 		"google_secret_manager_",
 	} {
 		if strings.HasPrefix(kind, prefix) {
@@ -450,6 +453,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_compute_region_instance_group_manager data to another region": true,
 	"google_cloud_scheduler_job":                                          true, "google_cloud_tasks_queue": true,
 	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
+	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
 	"google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true,
 	"google_workflows_workflow":                      true,
 	"google_cloudfunctions2_function requests":       true,

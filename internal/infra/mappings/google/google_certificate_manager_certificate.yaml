@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_certificate_manager_certificate
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/certificate-manager/pricing
+    retrieved: 2026-12-22
+    for: a certificate is charged by the month, and the first 100 of a project are free
+    quote: "0 month to 100 month $0.00 (Free) / 1 hour, per 1 month / project"
+  - url: https://cloud.google.com/certificate-manager/pricing
+    retrieved: 2026-12-22
+    for: the certificates of the regions are counted together, apart from the global ones
+    quote: "for billing purposes, regional certificates are counted and tiered separately from global certificates. The number of regional certificates deployed across all regions are added together."
+  - url: https://cloud.google.com/certificate-manager/pricing
+    retrieved: 2026-12-22
+    for: which keys make a connection charged
+    quote: "Certificates that use the following key types: RSA-3072 RSA-4096 There are no per-connection charges for certificates that use RSA-2048, ECDSA P-256, or ECDSA P-384 key types."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/certificate_manager_certificate.html.markdown
+    retrieved: 2026-12-22
+    for: a certificate that names no location is global
+    quote: "The Certificate Manager location. If not specified, \"global\" is used."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Certificate Manager "Certificates usage", "Regional Certificates usage"; Networking "LB connections using large TLS keys"'
+location: '"global"'
+rank_by: '(regional ? "regional " : "global ") + attr("project", "")'
+usage:
+  large_key_connections:
+    kind: number
+    unit: connections
+    description: The connections a month to load balancers that use the certificate, when its key is RSA-3072 or RSA-4096.
+let:
+  regional: 'attr("location", "global") != "global"'
+not_priced:
+  - name: free certificates
+    note: true
+    reason: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+  - name: large keys
+    note: true
+    when: 'attr("self_managed", []).size() > 0 && !usage_stated("large_key_connections")'
+    reason: Connections to a certificate with an RSA key of 3072 or 4096 bits are charged by their number. State large_key_connections in the usage file if this one has such a key.
+components:
+  - name: certificate
+    service: Certificate Manager
+    class: ondemand
+    category: Security
+    unit: Months
+    where:
+      description: 'regional ? "Regional Certificates usage" : "Certificates usage"'
+    tier_minimum: "100"
+    quantity: 'rank_in_region() > 100 ? 1 : 0'
+  - name: connections with large keys
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Units
+    when: 'usage_stated("large_key_connections")'
+    where:
+      description: '"LB connections using large TLS keys"'
+    quantity: usage("large_key_connections")

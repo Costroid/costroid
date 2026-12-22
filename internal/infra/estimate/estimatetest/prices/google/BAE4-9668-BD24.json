@@ -1,0 +1,6 @@
+{"serviceId": "BAE4-9668-BD24", "displayName": "Certificate Authority Service", "skus": [
+    {"id": "17AC-5D90-E2B3", "description": "Monthly Active CA (DevOps)", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "31"]], "family": "ApplicationServices", "group": "Security"},
+    {"id": "6E03-C8F1-4A75", "description": "Monthly Active CA (Enterprise)", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "290"]], "family": "ApplicationServices", "group": "Security"},
+    {"id": "A2D6-0B97-3E5C", "description": "Issued Certificate Count (DevOps)", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.44"], ["50000", "0.047"], ["100000", "0.0014"]], "family": "ApplicationServices", "group": "Security"},
+    {"id": "D41F-86C2-7B0E", "description": "Issued Certificate Count (Enterprise)", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.74"], ["50000", "0.081"], ["100000", "0.0017"]], "family": "ApplicationServices", "group": "Security"}
+]}
