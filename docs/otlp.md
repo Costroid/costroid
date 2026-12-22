@@ -22,8 +22,8 @@ A span is named `chat <model>`, of kind client, and runs from the request's `Cha
 | `gen_ai.usage.cache_read.input_tokens`, `gen_ai.usage.cache_write.input_tokens`, `gen_ai.usage.reasoning.output_tokens` | Set when not zero. The cache write count sums every lifetime |
 | `gen_ai.conversation.id`, `gen_ai.agent.name`, `gen_ai.agent.version` | The rows' session, agent and agent version |
 | `vcs.repository.url.full`, `vcs.change.id`, `vcs.ref.head.revision`, `cicd.pipeline.run.id` | The repository, pull request, head commit and CI run the rows name |
-| `focus.workload.id` | The workload the rows name in `costroid/workload`, else their agent. In no release yet: this is on `main`, after 1.0.0-alpha.48. |
-| `focus.task.id` | The pull request, as its repository, `#` and its number, such as `github.com/example/widgets#1423`. Left out when the rows do not name both. In no release yet: this is on `main`, after 1.0.0-alpha.48. |
+| `focus.workload.id` | The workload the rows name in `costroid/workload`, else their agent. |
+| `focus.task.id` | The pull request, as its repository, `#` and its number, such as `github.com/example/widgets#1423`. Left out when the rows do not name both. |
 | `costroid.cost.amount`, `costroid.cost.currency`, `costroid.cost.basis` | The request's cost: the exact sum of its rows' `ListCost`, their currency and their cost basis |
 | `costroid.enforcement_grade` | What held the run to its cap |
 | `x_CostroidServiceTier`, `x_CostroidCatalogVersion` | The rows' service tier and the catalog release that priced them |
@@ -38,8 +38,6 @@ Every span of one CI run shares a trace id, made from the repository and the run
 The resource names `service.name` `costroid` and `service.version` the release. `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are not read, so a backend never files these spans as the agent's own.
 
 ## The FOCUS keys
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 The [FOCUS semantic conventions for OpenTelemetry](https://www.tokeneconomics.com/projects/focus-otel-semconv/) name the keys that join telemetry to a FOCUS bill and to the work it paid for. Costroid sends two of them, read on 2026-12-15 in version 0.3 of 2026-12-10, a draft. Both are marked "Define, pending SIG review" there, so a later version may rename them, and a release of Costroid that follows a rename says so.
 

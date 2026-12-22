@@ -40,11 +40,11 @@ The pages follow `main`. A part marked as on `main` is not in the release the re
 
 - [`bases.md`](bases.md): what Measured, List-equivalent and Billed promise.
 - [`catalog.md`](catalog.md): where each price comes from, and the day it was read.
-- [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine. In no release yet: this is on `main`, after 1.0.0-alpha.48.
+- [`prices.md`](prices.md): build a cloud provider's list prices into signed shards on your own machine.
 - [`accuracy.md`](accuracy.md): Costroid's figures beside the provider's reports, one UTC day at a time.
-- [`prompt-cache.md`](prompt-cache.md): how well a run's prompt cache worked, and what it saved. In no release yet: this is on `main`, after 1.0.0-alpha.48.
+- [`prompt-cache.md`](prompt-cache.md): how well a run's prompt cache worked, and what it saved.
 - [`agents.md`](agents.md): read a run's result object from an agent or a script.
-- [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack. In no release yet: this is on `main`, after 1.0.0-alpha.48.
+- [`terms.md`](terms.md): the Tokenomics Foundation's names for Costroid's figures, and where Costroid sits on its stack.
 
 ## Export
 

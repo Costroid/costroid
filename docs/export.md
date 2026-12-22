@@ -35,8 +35,6 @@ A row that names a credential in `SubAccountId` states its name in `SubAccountNa
 
 ### The FOCUS 1.5 columns and the request key
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 `focus-row/v0.11` adds five columns to the row, four of FOCUS 1.5 and one of Costroid's own. The other 40 keep their names and their values.
 
 | Column | What the row states |
@@ -243,8 +241,6 @@ The command reads the push's commits from the event, asks GitHub's list of each 
 
 #### The opportunities a pull request names
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 A pull request can say which [savings opportunities](infrastructure.md#savings-opportunities) of Costroid Platform it acts on, so the platform measures the saving after the merge. Its description names each on a line of its own:
 
 ```markdown
@@ -323,8 +319,6 @@ costroid merged --dry-run
 On GitLab CI, `costroid merged` sends nothing and exits 125: it reads the pull requests a commit closed from GitHub alone.
 
 #### Closures and sweeps
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 A merge fact says a pull request ended in a merge. A closure says one ended without: this pull request of this repository closed at this instant, and did not merge. With both, the platform can tell what share of the pull requests that ended in a span merged, and what the others cost. By [`integration/v0.9`](https://github.com/Costroid/costroid-schemas/tree/main/integration/v0.9#the-closure) or later, after the merge facts, `costroid merged` sends a closure by `PUT /closures/{closure_id}` for each pull request that closed without a merge:
 

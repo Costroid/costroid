@@ -424,8 +424,6 @@ Telemetry does not say how a run is billed, so an OTLP row is `list_equivalent` 
 
 ### The FOCUS keys
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 The edge also reads `focus.workload.id` and `focus.task.id`, two keys of the [FOCUS semantic conventions](otlp.md#the-focus-keys), on spans and log records alike, and stores what they say as tags of the request's rows:
 
 | The sender states | The rows get |

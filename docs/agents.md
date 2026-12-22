@@ -54,8 +54,6 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 
 ## Prompt cache
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 `cache` says how well the prompt cache worked, one entry per agent, model, currency and basis whose rows hold input tokens. [`prompt-cache.md`](prompt-cache.md) defines both figures. An object holds `cache` and `cache_omitted` only when there is an entry, and is then `costroid.result/0.17`.
 
 An object is `costroid.result/0.18`, whatever else it holds, when an entry of `estimates` says the infrastructure estimate is not available with the reason `price_key_not_set`, the plan's Google Cloud resources need an API key to be priced and the step had none, or `prices_not_built`, the prices the plan needs could not be built and the cache kept none. Version 0.17 named the second reason for AWS's price list; version 0.18 states it for any provider.
@@ -92,8 +90,6 @@ An object is `costroid.result/0.18`, whatever else it holds, when an entry of `e
 The comment's copy that withholds amounts keeps `hit_rate`, and drops `tokens`, `prompt_cost`, `uncached_equivalent` and `cost_efficiency`. Entries are sorted by currency, then basis, then `prompt_cost` from the most. The withheld copy sorts them by currency, basis, agent and model instead, so its order tells nothing about cost. `cache` holds at most 20, and `cache_omitted` counts the rest.
 
 ## Savings opportunities
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 `opportunities` says which savings opportunities of Costroid Platform name a resource the pull request changes, and what the change does about each. An object holds it when the run's job priced a Terraform plan with `costroid infra estimate`, and is then [`costroid.result/0.19`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.19). [`docs/infrastructure.md`](infrastructure.md#savings-opportunities) says when a report asks.
 

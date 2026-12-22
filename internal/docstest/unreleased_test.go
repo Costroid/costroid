@@ -18,42 +18,7 @@ var unreleasedMark = regexp.MustCompile("In no release yet: this is on `main`, a
 // table row. Each must stand under a heading whose section opens with the
 // mark, or carry the mark on its own line. A release removes the marks and
 // empties this list.
-var unreleased = []struct{ page, line string }{
-	{"agents.md", "## Prompt cache"},
-	{"configuration.md", "| `policy.infrastructure_budget` |"},
-	{"configuration.md", "| `workload` |"},
-	{"configuration.md", "`workload` takes 1 to 128"},
-	{"export.md", "### The FOCUS 1.5 columns and the request key"},
-	{"export.md", "#### The opportunities a pull request names"},
-	{"export.md", "#### Closures and sweeps"},
-	{"infrastructure.md", "## Estimate a Terraform plan"},
-	{"infrastructure.md", "## An HCP Terraform cost estimate"},
-	{"infrastructure.md", "| `infrastructure-format` "},
-	{"infrastructure.md", "| `infrastructure-currency` "},
-	{"infrastructure.md", "## Price a plan in the action"},
-	{"otlp.md", "| `focus.workload.id` |"},
-	{"otlp.md", "| `focus.task.id` |"},
-	{"otlp.md", "## The FOCUS keys"},
-	{"policy.md", "## The infrastructure budget"},
-	{"prices.md", "# Build cloud price shards"},
-	{"prompt-cache.md", "# Read the prompt-cache figures"},
-	{"serve.md", "### The FOCUS keys"},
-	{"tags.md", "## Name a workload for every run"},
-	{"tags.md", "| `workload` "},
-	{"terms.md", "# Read Costroid's figures"},
-	{"troubleshooting.md", "## A low prompt-cache hit rate"},
-	{"troubleshooting.md", "| `costroid: merge <id> names <count>"},
-	{"troubleshooting.md", "| `costroid: warning: merge <id> names the first"},
-	{"troubleshooting.md", "| `costroid: warning: merge <id> leaves out"},
-	{"troubleshooting.md", "| `costroid: merge <id> went without"},
-	{"troubleshooting.md", "| `costroid: a Costroid-Opportunity: line"},
-	{"troubleshooting.md", "## Sending closures to Costroid Platform"},
-	{"troubleshooting.md", "## Building price shards"},
-	{"troubleshooting.md", "## Estimating a Terraform plan"},
-	{"README.md", "- [`prices.md`]"},
-	{"README.md", "- [`prompt-cache.md`]"},
-	{"README.md", "- [`terms.md`]"},
-}
+var unreleased = []struct{ page, line string }{}
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
 func latestRelease(t *testing.T) string {

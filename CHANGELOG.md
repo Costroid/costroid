@@ -2,6 +2,104 @@
 
 Each release is dated by its tag, in UTC. Every release so far is a pre-release. [`docs/verify.md`](docs/verify.md) checks one.
 
+## 1.0.0-alpha.49 (2026-12-22)
+
+### Read this if a run uses a model released in December
+
+Earlier releases price Claude Opus 5.6, Claude Sonnet 5.6, GPT-6.3 Astra, GPT-6.2 Cyber and Gemini Helium at the highest price on the provider's sheet for each token class, because catalog 0.4.6 was read on 2026-12-06 and names none of them. On a recorded run with the model renamed to `claude-opus-5-6`, the figure was 4.89 times too high: USD 0.2527874 against USD 0.0516717. The run's own cap was priced the same way, so a capped run could be stopped far below its budget. The comment marked the figure "fallback price", and the run's log said nothing.
+
+- This release prices with catalog 0.4.8, whose five sheets were read on 2026-12-21. In USD per million tokens of input, output and cache read, up to 272,000 input tokens for the GPT models:
+
+  | Model | Input | Output | Cache read | Priced for |
+  | ----- | ----- | ------ | ---------- | ---------- |
+  | Claude Opus 5.6 | 4.00 | 20.00 | 0.20 | Anthropic, Cursor |
+  | Claude Sonnet 5.6 | 2.00 | 10.00 | 0.10 | Anthropic, Cursor |
+  | GPT-6.3 Astra | 8.00 | 40.00 | 0.40 | OpenAI, GitHub Copilot, Cursor |
+  | GPT-6.2 Cyber | 40.00 | 200.00 | 2.00 | OpenAI |
+  | Gemini Helium | 1.50 | 7.50 | 0.075 | Google, GitHub Copilot, Cursor |
+
+  It also names the Law and Healthcare versions of GPT-6.3 Astra, the Healthcare versions of GPT-6.1 Terra and GPT-6 Luna, Gemini Decision 2, Kimi K3.1 Pro on GitHub Copilot and Amazon Ergo on Cursor. No price of catalog 0.4.6 changes.
+- **A new version of a model the catalog knows takes the price of the version before it**, not the sheet's highest. A model named `claude-opus-5-7` would be priced as `claude-opus-5-6` until a catalog names it. The row, the comment and the run's log name both models and say the provider can charge more or less. A variant takes its own line's price: a Law version never stands in for the plain model. Over the catalog's releases, the earlier version's price was between 0.5 and 4 times the new one's own, and the sheet's highest up to 300 times. [`docs/catalog.md`](docs/catalog.md#the-fallback-tier) states the rule.
+- A model whose name shows no earlier version, and a name of your gateway's own, still take the sheet's highest price. The comment now says that price can overstate the cost severalfold.
+- `costroid run` and `costroid ingest-run` warn of each model priced either way, by name, and `--quiet` keeps the warning. It says to install the newest release, or, where the name can be your gateway's or cloud's own, to state the model under `prices.models`.
+- Catalog 0.4.6 ended the prices of seven OpenAI models, GPT-6 Rosalind among them, on 2027-01-01. OpenAI's page says those prices hold at least through 2026-12-31, which is no last day, so catalog 0.4.8 keeps them until the page states another. 1.0.0-alpha.48 prices those seven at the sheet's highest price from that day.
+
+What to do: move the recipe's pin to this release, before 2027-01-01 if a run uses one of those seven. Rows already written keep their figures, so an increase rule compares a new run with those higher ones until newer runs replace them.
+
+### Upgrade notes
+
+- **A gate can pass where it failed before.** A run on a model the catalog does not name now reads a lower price when an earlier version of that model stands in: USD 0.0516717 where it read USD 0.2527874, on the recorded run above. So a run that was over a budget, or over an increase or P95 limit, at the sheet's highest price can be within it, and `costroid run` stops a capped run later. If the new version costs more than the one before it, the figure is too low until you install a release that names it. No setting brings the highest price back. Two settings hold such a run in other ways:
+  - `policy.models` with exact model ids, such as `claude-opus-5-6`, and no prefix that ends in `*`. A run on a model you have not listed then fails the check, whatever it cost, once the warn-only period is over or `policy.enforce` is `true`.
+  - `prices.models`, for a new model whose name you know. An entry with `name: claude-opus-5-7` and `price_as: anthropic/claude-fable-5-2` prices it as a dearer model of the same provider. That is still below the sheet's highest price, and the comment no longer marks it as a fallback. Remove the entry once a release names the model.
+- **Upgrade `costroid serve` before the CLI or the action that sends it rows.** This release writes `focus-row/v0.11`, whose rows hold five more columns and tags an earlier service does not know. An earlier service refuses such rows with `422` `ROW_INVALID`, and the `ingest` stage does not send them again. [`docs/serve.md`](docs/serve.md#upgrade) says so.
+- A rows file of an earlier release is still read. `costroid export` sends its rows by `integration/v0.7` or earlier, since they name no request.
+- `gh attestation verify` takes another `--signer-workflow` from this release on: `Costroid/costroid/.github/workflows/build.yml`. [`docs/verify.md`](docs/verify.md#the-provenance) shows the command for both. The cosign check on `SHA256SUMS` is unchanged.
+
+### Breaking changes
+
+- Five wrong command lines end with exit 2, where they ended with 125 or started anyway: `--repo` with a value that is no `OWNER/NAME` on `result` and `mcp`; `--budget-usd 0` and `--max-parallel-requests 0` on `gateway mint`; `policy --history` without the `--baseline` a rule needs; and `policy --pack` beside a `costroid.yml` that names no pack. `costroid` with no command prints its usage on standard error.
+- `costroid gateway request` refuses a folder that already holds a key or a sealed request, with exit 125. It replaced the key without a word, and a request sealed with the first key could already be on its way. Give each request a folder of its own.
+- Every export format refuses a row whose amount is not a plain, non-negative decimal of at most 64 characters and 12 fractional digits, and names its line. `costroid policy` refused such rows already.
+- In a `focus-csv` file, a text cell that a spreadsheet would run as a formula opens with one more apostrophe. Amounts are never changed. [`docs/export.md`](docs/export.md) says how to read such a cell back.
+
+### What you can now do
+
+- **Price a Terraform or OpenTofu plan on your own machine.** `costroid prices build --for-plan` reads the list prices the plan needs from AWS, Azure or Google Cloud, and `costroid infra estimate` states the month's cost and the change. In the action, `infrastructure-plan` with `infrastructure-prices: build` does both, and the comment shows the estimate beside the agent's cost, never added to it. A part the mappings cannot price is named and left out, never counted as zero. [`docs/infrastructure.md`](docs/infrastructure.md#estimate-a-terraform-plan) lists each resource type priced and each part left out.
+  - On AWS, in Regions and Local Zones, the Istanbul one among them:
+    - EC2 instances, Auto Scaling groups, EBS volumes and snapshots, ECS services on Fargate, EKS clusters, node groups and Fargate profiles, and Lambda.
+    - NAT gateways, load balancers, public IPv4 addresses, VPC endpoints, Transit Gateway attachments, API Gateway, CloudFront and Route 53.
+    - S3, EFS, the four kinds of FSx, and ECR.
+    - RDS and Aurora, DynamoDB, ElastiCache, MemoryDB, DAX and OpenSearch.
+    - Kinesis, Firehose, MSK, SQS and SNS, and KMS keys, Secrets Manager secrets and CloudWatch alarms and log groups.
+  - On Azure:
+    - Virtual machines and scale sets with Red Hat's licence, managed disks, App Service plans, Functions, Logic Apps, Container Apps, Container Registry and AKS.
+    - Load balancers, NAT gateways, public IPs, private endpoints, DNS zones, Application Gateway and API Management.
+    - PostgreSQL and MySQL flexible servers, SQL databases, Cosmos DB, storage accounts, Key Vault and Log Analytics.
+  - On Google Cloud, with a Cloud Billing Catalog API key of your own:
+    - Compute Engine with its GPUs, Windows Server and SUSE Linux licences, disks with what a Hyperdisk is provisioned with, GKE and Cloud Run.
+    - Networking and Cloud DNS, Cloud Storage, Cloud SQL, BigQuery, Pub/Sub, Cloud Scheduler, Artifact Registry, Cloud KMS and Secret Manager.
+    - These prices have not yet been checked against the live API.
+  - What a plan cannot say, such as the storage in a bucket, the requests a function serves or the data sent to the internet or to another region, is priced once the usage file states it. Until then the line reads `by use`, with the usage file's key and the unit price of each part.
+  - Resources that cost nothing, such as a resource group or a service account, are counted as free and not as unsupported.
+- **Keep cloud list prices in signed files of your own.** `costroid prices build` writes them as Parquet shards in the shape of FOCUS 1.5's SkuPrice, `prices verify` checks them with no network, and `prices lookup` answers one price. Costroid publishes none of these prices. [`docs/prices.md`](docs/prices.md) describes each command.
+- **Read an HCP Terraform cost estimate.** `costroid ingest-run --from hcp-terraform=FILE --currency USD` adds the estimate a step of your workflow saved. Costroid calls no HashiCorp API and holds no token.
+- **Hold infrastructure estimates to a monthly budget.** `policy.infrastructure_budget` states an amount and its currency. An estimate in another currency is never converted: the rule then reads `unproven`.
+- **See whether the prompt cache paid for itself.** The comment states each model's cache hit rate and cost efficiency, and the result object holds the amounts behind them. [`docs/prompt-cache.md`](docs/prompt-cache.md) defines both.
+- **Name the workload a repository's runs serve**, with `workload` in `costroid.yml` or `--tag workload=`. Rows carry it as `costroid/workload`, and `costroid emit-otlp` sends it as `focus.workload.id` beside `focus.task.id`, two keys of the FOCUS semantic conventions for OpenTelemetry, draft 0.3.
+- **Prove OpenAI's prices under a negotiated rate.** `costroid reconcile` reads the list amount OpenAI's costs report states from 2026-12-17, so a discount shows as the cause `contract_rate` and no longer as a price that misses on every line. [`docs/reconcile.md`](docs/reconcile.md#openais-list-price) says which figure is read on which day.
+- **Count the pull requests that closed without a merge.** `costroid merged` now sends closures as well as merges, and sends a merge that an earlier push failed to state. Its recipe runs daily as well as on each push.
+- **Write strict rows as a FOCUS 1.5 file.** `costroid export --format focus-1.5` takes a file whose rows are all strict, and `costroid emit-otlp` reads one too. A file that mixes strict and default rows is refused.
+- **Install the chart as the release packaged it.** `costroid-<version>.tgz` is a file of the release and runs that release's image with no `image.tag` to set.
+- **A saving beside the change that makes it, not switched on yet.** When a Terraform change touches a resource that Costroid Platform holds an open savings opportunity for, the report can state what the change does about it. In this release no resource type is matched to a bill yet, so no comment shows one and the report asks the platform nothing. [`docs/infrastructure.md`](docs/infrastructure.md) describes it.
+
+### Security
+
+- `gateway mint` sends `GITHUB_TOKEN` to no origin but the API's, and only over https or to a loopback address. Before, it went to whatever address the artifact list named.
+- The clients that speak to the LiteLLM gateway, a ledger and the platform follow no redirect. A gateway that redirected could hand a run's key to another host.
+- `costroid mcp`'s `policy_check` reads files inside the repository it was started in, and nowhere else, symbolic links resolved.
+- Every recipe installs the agent with npm's install scripts off. Claude Code and OpenCode each need one script of their own, which the recipe runs by its path.
+- A signing key an OIDC issuer has stopped answering for is trusted by `costroid serve` for at most 24 hours. Before, there was no limit.
+- Releases are built and attested in a reusable workflow that is isolated from the workflow that signs and publishes them.
+
+### Fixed
+
+- SIGHUP, as when a terminal or an SSH session closes, ends a command as SIGTERM does. `costroid run` left its agent running with no cap and wrote no rows of what it had spent. `costroid serve` now finishes the requests it holds.
+- An install that cannot reach Sigstore's host says so. It said the release's signature does not verify, as for a forged release.
+- `prices.models` written as names and values, and not as a list, is named in a warning. It was ignored without a word.
+- `costroid lint` no longer reads `anthropics/claude-code-action/agent-approval-check`, which starts no model, as an agent's step. `lint-recipes --json` counts the workflows that start an agent.
+- `costroid doctor` reads the repository from its top, whichever folder it is run in.
+- `costroid mcp` answers a malformed line with an error and keeps the session.
+- The action's `billing-account` reaches the infrastructure rows as well as the agent's.
+- `costroid serve` keeps one request's cache writes once, by the request's key. Two streams that gave the same writes different lifetimes counted them twice.
+- `costroid init --existing` says when no pull request starts the workflow it patches, so the report would never run.
+- A platform token that was cut short is told apart from one that is no token, `reconcile` names a day of the wrong form in plain words, and the action names a pinned version that is no release.
+- `gateway mint --author-daily-cap-usd` warns when the event names no pull request author, so no author's cap applies.
+- `costroid init` says why the first comment reads `No budget set`: a budget in `costroid.yml` applies once the file is on the base branch. `docs/install.md` said that a first pull request reads it.
+- `costroid init` takes the workflow a pull request starts, when a repository runs an agent's action in several and just one of them starts on a pull request. It asked which one before.
+- `costroid init --existing` says that the pull request which adds the patch shows no figure when `claude-code-action` signs in as the Claude GitHub App, and `costroid lint` names the input that does without the App.
+- The comment says when the Claude GitHub App refused a run because the pull request changes the agent's workflow. It said only that no rows file arrived.
+- `costroid doctor` warns of a price that ended only when a workflow names the model.
+
 ## 1.0.0-alpha.48 (2026-12-13)
 
 ### Read this if you send a gateway's count to a ledger or to Costroid Platform

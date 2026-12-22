@@ -191,8 +191,6 @@ Costroid reads an agent error's class from the agent's own fields, never from it
 
 ## A low prompt-cache hit rate
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 The comment states each model's prompt-cache hit rate and cost efficiency, as [`docs/prompt-cache.md`](prompt-cache.md) defines them. A cache serves only a prompt whose beginning it has seen, on the same model, before the entry expires. These are the usual reasons a coding agent's hit rate is low.
 
 | What the run did | Why the cache missed | What to change |
@@ -356,11 +354,11 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: merge <id> reads unverified because no run token went with it: give the job id-token: write, so the run token names the commit` | The job cannot ask for an OIDC token, so the fact went without one, and the platform stored it as `unverified` | Give the job `id-token: write` |
 | `costroid: merge <id> reads unverified because its commit <sha> is not the tip of the push, <sha>, which the run token names, as in a merge queue's group` | One push carried more than one merged pull request. The run token names the tip alone | None. The fact still counts the merge |
 | `costroid: merge <id> reads unverified because the push was to a branch that is not protected, and a merge fact reads token_verified only from a protected branch` | By `integration/v0.6`, the run token's `ref_protected` must be `"true"`. The job's `GITHUB_REF_PROTECTED` is `false` | Protect the default branch, by a branch protection rule or a ruleset. The fact still counts the merge |
-| `costroid: merge <id> names <count>: <ids>` | The stored fact carries the savings opportunities the pull request's description names, each on a `Costroid-Opportunity:` line. In no release yet: this is on `main`, after 1.0.0-alpha.48. | None |
-| `costroid: warning: merge <id> names the first <count> opportunities of its description, the most a merge fact holds, and leaves out <ids>` | The description names more than eight. The fact holds the first eight. In no release yet: this is on `main`, after 1.0.0-alpha.48. | None after the merge. Name eight at most in the next pull request |
-| `costroid: warning: merge <id> leaves out <count> of its description that start Costroid-Opportunity: and name no id of an opportunity` | An id is 1 to 64 letters, digits, `.`, `_` and `-`, with nothing after it on its line. In no release yet: this is on `main`, after 1.0.0-alpha.48. | None after the merge. Copy the whole line from the report's comment |
-| `costroid: merge <id> went without the <count> its description names, because integration/v<version> takes none` | The platform states a version before `integration/v0.11`, whose merge fact holds no opportunity. The fact was sent. In no release yet: this is on `main`, after 1.0.0-alpha.48. | Link the pull request to the opportunity on Costroid Platform |
-| `costroid: a Costroid-Opportunity: line changed after the merge makes the fact a different one, and the first stands` | It follows a `MERGE_FACT_CONFLICT` by `integration/v0.11`. The description's lines are part of the fact, and the platform keeps the fact it holds. The command exits 1. In no release yet: this is on `main`, after 1.0.0-alpha.48. | Link the pull request to the opportunity on Costroid Platform |
+| `costroid: merge <id> names <count>: <ids>` | The stored fact carries the savings opportunities the pull request's description names, each on a `Costroid-Opportunity:` line. | None |
+| `costroid: warning: merge <id> names the first <count> opportunities of its description, the most a merge fact holds, and leaves out <ids>` | The description names more than eight. The fact holds the first eight. | None after the merge. Name eight at most in the next pull request |
+| `costroid: warning: merge <id> leaves out <count> of its description that start Costroid-Opportunity: and name no id of an opportunity` | An id is 1 to 64 letters, digits, `.`, `_` and `-`, with nothing after it on its line. | None after the merge. Copy the whole line from the report's comment |
+| `costroid: merge <id> went without the <count> its description names, because integration/v<version> takes none` | The platform states a version before `integration/v0.11`, whose merge fact holds no opportunity. The fact was sent. | Link the pull request to the opportunity on Costroid Platform |
+| `costroid: a Costroid-Opportunity: line changed after the merge makes the fact a different one, and the first stands` | It follows a `MERGE_FACT_CONFLICT` by `integration/v0.11`. The description's lines are part of the fact, and the platform keeps the fact it holds. The command exits 1. | Link the pull request to the opportunity on Costroid Platform |
 | `costroid: the push to <sha> closed no pull request, so no merge fact was sent` | No commit of the push is the merge commit of a merged pull request, as on a direct push. The command exits 0 | None |
 | `costroid: merged sends the merge facts of a push and the closures of a push, a schedule or a start by hand, and this run is on <event>, so nothing was sent` | The job ran on another event, such as `pull_request`. The command exits 0 | Run the job on `push`, and on `schedule` or `workflow_dispatch` if you want closures between pushes |
 | `costroid: warning: the event file could not be read (<error>), so merged asks about the pushed commit alone` | `GITHUB_EVENT_PATH` names no readable push event, so the push's other commits are unknown | None on GitHub Actions, which writes the file |
@@ -378,8 +376,6 @@ The `ingest` stage. Each line here is a warning annotation, and the job still pa
 | `costroid: ask GitHub which pull requests commit <sha> closed: <error>` | GitHub refused the list, or could not be reached. Nothing was sent. The command exits 125 | Give the job `pull-requests: read`, then run it again |
 
 ## Sending closures to Costroid Platform
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 After the merge facts, `costroid merged` sends the merge fact of each merged pull request of the span that the push did not send, a closure for each pull request that closed without a merge, and withdraws the closure of one that is open again. It ends with a sweep, which tells the platform that every closure from one instant to another was sent. [`docs/export.md`](export.md#closures-and-sweeps) says what each holds.
 
@@ -810,8 +806,6 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 
 ## Building price shards
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
-
 `costroid prices`, which builds a cloud provider's list prices into a bundle of shards, checks one and looks up a price in it. [`docs/prices.md`](prices.md) describes it. A build that ends on any line below leaves no shard and no manifest, and `CURRENT` names the bundle it named before.
 
 | Line | Meaning | Fix |
@@ -868,8 +862,6 @@ The answer travels as `costroid-review.md` in the `costroid-rows` artifact. A re
 `lookup` prints `no price:` and the reason on standard output, and exits 1, when no one price matches: the bundle holds no shard for the service, region and class, no price states an attribute asked for, several prices match, none holds at `--at`, or the one price's unit is not mapped. An Azure lookup leaves out Spot and Low Priority prices unless `--where` names `meterName` or `skuName`, and the reason, or a `left out:` line under a price, counts them. When several match, a table under the reason gives each of up to ten of them with its value of the attributes that tell them apart: name one of those values with `--where`, or with `--term` for a column that opens `term`. When more than 1,000 prices match, the reason opens `more than 1000 prices match, and a lookup reads no more` and names attributes that would narrow the query: add `--where` or `--term` for them.
 
 ## Estimating a Terraform plan
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.48.
 
 `costroid infra estimate`, which prices a Terraform or OpenTofu plan from a price bundle, prints the lines below. [`docs/infrastructure.md`](infrastructure.md#estimate-a-terraform-plan) describes it. Each resource no price matched, and each part left out of the figure, gets a line of its own, and the command still exits 0.
 
