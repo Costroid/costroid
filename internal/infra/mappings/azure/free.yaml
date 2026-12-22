@@ -1005,3 +1005,37 @@ groups:
     part_of: azurerm_managed_disk
     types:
       - azurerm_virtual_machine_data_disk_attachment
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/service-connector/faq.yml
+      retrieved: 2026-12-22
+      for: a connection that Service Connector sets up between an app and a service is free
+      quote: "There are no fees associated with using Service Connector."
+    types:
+      - azurerm_app_service_connection
+      - azurerm_function_app_connection
+      - azurerm_spring_cloud_connection
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/object-replication-overview.md
+      retrieved: 2026-12-22
+      for: a replication rule is free; the copies are blobs of the target account, whose usage states them with the reads and writes
+      quote: "There's no cost to configure object replication, including enabling change feed, versioning, and replication policies."
+    part_of: azurerm_storage_account
+    types:
+      - azurerm_storage_object_replication
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/machine-learning/
+      retrieved: 2026-12-22
+      for: a workspace is free; its computes, storage, vault and registry are charged as themselves, and a managed network with approved outbound rules only runs a firewall
+      quote: "there is no additional charge to use Azure Machine Learning. However, along with compute, you will incur separate charges for other Azure services consumed"
+    unless: ["managed_network[0].isolation_mode=AllowOnlyApprovedOutbound"]
+    types:
+      - azurerm_machine_learning_workspace
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/machine-learning/
+      retrieved: 2026-12-22
+      for: a datastore is a link to storage that is charged as itself
+      quote: "there is no additional charge to use Azure Machine Learning. However, along with compute, you will incur separate charges for other Azure services consumed"
+    types:
+      - azurerm_machine_learning_datastore_blobstorage
+      - azurerm_machine_learning_datastore_datalake_gen2
+      - azurerm_machine_learning_datastore_fileshare

@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 0
+google_database_migration_service_connection_profile.source
+  free: https://cloud.google.com/database-migration/pricing
+google_database_migration_service_connection_profile.target
+  unsupported: cloudsql is set, which has a charge Costroid does not price yet
+google_dataplex_lake.main
+  free: https://cloud.google.com/dataplex/pricing
+google_dataplex_zone.curated
+  free: https://cloud.google.com/dataplex/pricing
+google_dataplex_zone.raw
+  unsupported: discovery_spec[0].enabled is set, which has a charge Costroid does not price yet
+google_gke_hub_feature.config
+  free: https://cloud.google.com/kubernetes-engine/pricing
+google_gke_hub_feature.ingress
+  unsupported: name is multiclusteringress, which has a charge Costroid does not price yet
+google_gke_hub_feature.mesh
+  unsupported: name is servicemesh, which has a charge Costroid does not price yet

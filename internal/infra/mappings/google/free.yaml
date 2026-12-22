@@ -1277,3 +1277,133 @@ groups:
       - google_folder_iam_audit_config
       - google_organization_iam_audit_config
       - google_project_iam_audit_config
+  - source:
+      url: https://cloud.google.com/security-command-center/pricing
+      retrieved: 2026-12-22
+      for: Security Command Center is paid for by the tier it is activated at, whatever sources, rules, modules and exports it has
+      quote: "Security Command Center offers three service tiers: Standard, Premium, and Enterprise: [...] Standard | Free of charge | Premium | Subscription-based pricing for organization-level activations only"
+    types:
+      - google_scc_event_threat_detection_custom_module
+      - google_scc_folder_custom_module
+      - google_scc_folder_notification_config
+      - google_scc_folder_scc_big_query_export
+      - google_scc_management_folder_security_health_analytics_custom_module
+      - google_scc_management_organization_event_threat_detection_custom_module
+      - google_scc_management_organization_security_health_analytics_custom_module
+      - google_scc_management_project_security_health_analytics_custom_module
+      - google_scc_mute_config
+      - google_scc_notification_config
+      - google_scc_notification_service_account
+      - google_scc_organization_custom_module
+      - google_scc_organization_scc_big_query_export
+      - google_scc_project_custom_module
+      - google_scc_project_notification_config
+      - google_scc_project_scc_big_query_export
+      - google_scc_source
+      - google_scc_v2_folder_mute_config
+      - google_scc_v2_folder_notification_config
+      - google_scc_v2_folder_scc_big_query_export
+      - google_scc_v2_organization_mute_config
+      - google_scc_v2_organization_notification_config
+      - google_scc_v2_organization_scc_big_query_export
+      - google_scc_v2_organization_scc_big_query_exports
+      - google_scc_v2_organization_source
+      - google_scc_v2_project_mute_config
+      - google_scc_v2_project_notification_config
+      - google_scc_v2_project_scc_big_query_export
+  - source:
+      url: https://cloud.google.com/kubernetes-engine/pricing
+      retrieved: 2026-12-22
+      for: the features of a fleet are free, except the multi-cluster ingress and the service mesh, which have prices of their own
+      quote: "GKE includes [...] multi-cluster management features, like Fleets, Teams, Config Management, Policy Controller, and Fleet dashboard, at no extra cost. [...] Some features are available via individual SKUs. These include Managed Service Mesh, Binary Authorization, Multicluster Gateway and Multicluster Ingress"
+    unless: [name=multiclusteringress, name=servicemesh]
+    types:
+      - google_gke_hub_feature
+  - source:
+      url: https://cloud.google.com/kubernetes-engine/pricing
+      retrieved: 2026-12-22
+      for: a membership and the order of its upgrades are part of a fleet, which is free
+      quote: "GKE includes [...] multi-cluster management features, like Fleets, Teams, Config Management, Policy Controller, and Fleet dashboard, at no extra cost. [...] Some features are available via individual SKUs. These include Managed Service Mesh, Binary Authorization, Multicluster Gateway and Multicluster Ingress"
+    types:
+      - google_gke_hub_feature_membership
+      - google_gke_hub_rollout_sequence
+  - source:
+      url: https://cloud.google.com/iap/pricing
+      retrieved: 2026-12-22
+      for: the settings of Identity-Aware Proxy and the destinations its tunnels may reach are free
+      quote: "Identity-Aware Proxy includes a number of features that can be used to protect access to Google Cloud-hosted resources and applications hosted on Google Cloud at no charge."
+    types:
+      - google_iap_settings
+      - google_iap_tunnel_dest_group
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-22
+      for: an address group is part of the free tier of the firewall
+      quote: "This tier includes all the functionality of VPC firewall rules and adds more powerful features, like address groups, for free."
+    types:
+      - google_network_security_address_group
+  - source:
+      url: https://cloud.google.com/datastream/pricing
+      retrieved: 2026-12-22
+      for: a stream is charged for the data it moves, and the connections it uses have no charge
+      quote: "Usage is billed in per-byte increments. There are no additional costs for running streams other than data processed, and an idle stream does not incur any cost."
+    types:
+      - google_datastream_connection_profile
+      - google_datastream_private_connection
+  - source:
+      url: https://cloud.google.com/database-migration/pricing
+      retrieved: 2026-12-22
+      for: a migration job is charged for the data it moves, and a connection has no charge; a profile that makes a Cloud SQL or AlloyDB database makes a charged one
+      quote: "For heterogeneous migrations, pricing is based on gigabytes (GiBs) processed. Usage is billed in per-byte increments, on a per-migration job basis"
+    unless: [alloydb, cloudsql]
+    types:
+      - google_database_migration_service_connection_profile
+  - source:
+      url: https://cloud.google.com/database-migration/pricing
+      retrieved: 2026-12-22
+      for: a migration job is charged for the data it moves, and a connection has no charge
+      quote: "For heterogeneous migrations, pricing is based on gigabytes (GiBs) processed. Usage is billed in per-byte increments, on a per-migration job basis"
+    types:
+      - google_database_migration_service_private_connection
+  - source:
+      url: https://cloud.google.com/developer-connect/pricing
+      retrieved: 2026-12-22
+      for: a connection to a source repository is charged for the traffic of the Git proxy only
+      quote: "Pricing depends on the amount of outbound network traffic consumed while using the Git proxy feature in Developer Connect."
+    types:
+      - google_developer_connect_account_connector
+      - google_developer_connect_connection
+      - google_developer_connect_git_repository_link
+  - source:
+      url: https://cloud.google.com/kms/pricing
+      retrieved: 2026-12-22
+      for: setting up an import or the automatic creation of keys is an admin operation; the keys made are charged
+      quote: "Key admin operations are free."
+    types:
+      - google_kms_key_ring_import_job
+      - google_kms_project_autokey_config
+  - source:
+      url: https://cloud.google.com/bigquery/pricing
+      retrieved: 2026-12-22
+      for: an exchange and its listings share data that is charged where it is stored, and queries on it are charged to who runs them
+      quote: "You are charged for queries run against shared data. The data owner is not charged when their data is accessed."
+    types:
+      - google_bigquery_analytics_hub_data_exchange
+      - google_bigquery_analytics_hub_listing
+      - google_bigquery_analytics_hub_listing_subscription
+  - source:
+      url: https://cloud.google.com/dataplex/pricing
+      retrieved: 2026-12-22
+      for: a lake, a zone and an asset are free, and the discovery of the data in them is charged by the compute it takes
+      quote: "Data organization features in Knowledge Catalog (lake, zone, or asset setup) and security policy application and propagation, are provided free of charge."
+    unless: ["discovery_spec[0].enabled"]
+    types:
+      - google_dataplex_asset
+      - google_dataplex_zone
+  - source:
+      url: https://cloud.google.com/dataplex/pricing
+      retrieved: 2026-12-22
+      for: a lake is free
+      quote: "Data organization features in Knowledge Catalog (lake, zone, or asset setup) and security policy application and propagation, are provided free of charge."
+    types:
+      - google_dataplex_lake
