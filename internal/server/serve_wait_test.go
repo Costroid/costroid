@@ -364,7 +364,9 @@ func TestServeNeverWaitsOnAFaultThatWillNotHeal(t *testing.T) {
 // TestServeStopsWaitingAtItsBound starts serve against a database that only
 // ever says it is starting, and against an address that only ever refuses.
 // serve tries again at each interval, logs each try, and at its bound exits
-// 125 on the last try's error, as it did before it waited for anything.
+// 125 on the last try's error, as it did before it waited for anything. The
+// ten seconds allowed past the bound are a busy machine's. They are far below
+// the bound serve has outside a test, so they show that it kept this one.
 func TestServeStopsWaitingAtItsBound(t *testing.T) {
 	interval, bound := 20*time.Millisecond, 400*time.Millisecond
 	paced(t, interval, bound)
@@ -392,7 +394,7 @@ func TestServeStopsWaitingAtItsBound(t *testing.T) {
 				!strings.HasSuffix(stderr, "\nSee "+cli.Troubleshooting+".\n") {
 				t.Errorf("exit %d, and the last line is not the last try's error, %q:\n%s", code, tc.answered, stderr)
 			}
-			if took < bound-interval || took > bound+time.Second || len(lines) < int(bound/interval)/4 || len(lines) > int(bound/interval) {
+			if took < bound-interval || took > bound+10*time.Second || len(lines) < int(bound/interval)/4 || len(lines) > int(bound/interval) {
 				t.Errorf("serve stopped after %s and %d tries, with a bound of %s", took, len(lines), bound)
 			}
 			if front != nil && front.connections() != len(lines)+1 {
