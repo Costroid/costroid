@@ -22,6 +22,21 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_servicebus_namespace` |"},
 	{"infrastructure.md", "| `azurerm_eventhub_namespace` |"},
 	{"infrastructure.md", "| `azurerm_eventhub_cluster` |"},
+	{"infrastructure.md", "| `aws_backup_vault` | T"},
+	{"infrastructure.md", "| `aws_backup_logically_air_gapped_vault` | T"},
+	{"infrastructure.md", "| `aws_backup_plan` |"},
+	{"infrastructure.md", "| `aws_backup_framework`, `aws_backup_restore_testing_plan` |"},
+	{"infrastructure.md", "| `aws_sfn_state_machine` |"},
+	{"infrastructure.md", "| `aws_networkfirewall_firewall` |"},
+	{"infrastructure.md", "| `aws_networkfirewall_vpc_endpoint_association` |"},
+	{"infrastructure.md", "| `aws_wafv2_web_acl`, "},
+	{"infrastructure.md", "| `aws_wafv2_rule_group` |"},
+	{"infrastructure.md", "| `aws_vpn_connection` |"},
+	{"infrastructure.md", "| `aws_vpn_concentrator` |"},
+	{"infrastructure.md", "| `aws_ec2_client_vpn_endpoint`, "},
+	{"infrastructure.md", "| `backup_gb` |"},
+	{"infrastructure.md", "| `cross_zone_gb` | `aws_instance`"},
+	{"infrastructure.md", "| `cross_region_gb`, `cross_region_to` | Those of `cross_zone_gb`, `aws_elb`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
