@@ -693,3 +693,29 @@ groups:
     types:
       - azurerm_static_web_app_custom_domain
       - azurerm_static_web_app_function_app_registration
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/frontdoor/billing.md
+      retrieved: 2026-12-22
+      for: endpoints, rules and firewall policies are part of the profile's fee
+      quote: "A single Front Door profile can contain multiple endpoints. You're not billed extra for each endpoint. [...] You don't pay extra fees to use features like traffic acceleration, response caching, response compression, the rules engine, Front Door's inherent DDoS protection, and custom web application firewall (WAF) rules. If you use Front Door Premium, you also don't pay extra fees to use managed WAF rule sets or Private Link origins."
+    part_of: azurerm_cdn_frontdoor_profile
+    types:
+      - azurerm_cdn_frontdoor_batch_rule_set
+      - azurerm_cdn_frontdoor_endpoint
+      - azurerm_cdn_frontdoor_firewall_policy
+      - azurerm_cdn_frontdoor_origin
+      - azurerm_cdn_frontdoor_origin_group
+      - azurerm_cdn_frontdoor_route
+      - azurerm_cdn_frontdoor_rule
+      - azurerm_cdn_frontdoor_rule_set
+      - azurerm_cdn_frontdoor_security_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/frontdoor/understanding-pricing.md
+      retrieved: 2026-12-22
+      for: custom domains have no charge of their own on a Standard or Premium profile
+      quote: "First 100 custom domains per month | Free | Free | Free [...] Per additional custom domain (per month) | Free | Free"
+    part_of: azurerm_cdn_frontdoor_profile
+    types:
+      - azurerm_cdn_frontdoor_custom_domain
+      - azurerm_cdn_frontdoor_custom_domain_association
+      - azurerm_cdn_frontdoor_secret

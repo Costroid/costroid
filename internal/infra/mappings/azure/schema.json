@@ -597,6 +597,30 @@
         "zones": "list"
       }
     },
+    "azurerm_cdn_frontdoor_profile": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "log_scrubbing_rule": "list",
+        "log_scrubbing_rule[].match_variable": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "resource_guid": "string",
+        "response_timeout_seconds": "number",
+        "sku_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_container_app": {
       "schema_version": 0,
       "paths": {

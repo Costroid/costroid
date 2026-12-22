@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_cdn_frontdoor_profile.tier
+  unsupported: profile: sku_name is not known until apply, and the mapping gives no default; requests: sku_name is not known until apply, and the mapping gives no default; data to clients: sku_name is not known until apply, and the mapping gives no default; data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced
+  left out profile: sku_name is not known until apply, and the mapping gives no default
+  left out requests: sku_name is not known until apply, and the mapping gives no default
+  left out data to clients: sku_name is not known until apply, and the mapping gives no default
+  left out data to the origin: Data the profile sends to its origins is charged by the GB. Microsoft's documentation does not say which price of Azure's list that is, so it is not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
