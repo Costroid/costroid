@@ -20,12 +20,16 @@ sources:
     quote: "The public IP address allocation method. [...] The Public IP Prefix this Public IP Address should be allocated from. [...] The DDoS protection mode of the public IP"
   - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/compute/resource-manager/Microsoft.Compute/Compute/stable/2026-04-01/ComputeRP.json
     retrieved: 2026-12-22
-    for: the properties of a virtual machine, the same in the 29 stable versions since 2015-06-15 that have them
+    for: the properties of a virtual machine and a scale set, the same in the 29 stable versions since 2015-06-15 that have them
     quote: "This property allows you to specify the type of the OS that is included in the disk if creating a VM from user-image or a specialized VHD. [...] Regular Priority for a standalone virtual machine or the virtual machines in the scale set.\nThis is the default priority"
   - url: https://learn.microsoft.com/en-us/azure/virtual-machines/automatic-vm-guest-patching
     retrieved: 2026-12-22
     for: publishers whose images are all Windows, or all Linux
     quote: "Supported Windows Images [...] MicrosoftWindowsServer [...] Supported Linux Images [...] AlmaLinux [...] Canonical [...] MicrosoftCblMariner [...] Redhat [...] SUSE"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/monitor/resource-manager/Microsoft.Insights/Insights/stable/2022-10-01/autoScale.json
+    retrieved: 2026-12-22
+    for: what an autoscale setting scales, and the least number of instances it keeps, a number stated as a text
+    quote: "the minimum number of instances for the resource. [...] the resource identifier of the resource that the autoscale setting should be added to."
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
     retrieved: 2026-12-22
     for: a Bastion host has two instances unless it states another number
@@ -111,6 +115,65 @@ types:
     as: azurerm_shared_image_gallery
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
+  Microsoft.Compute/virtualMachineScaleSets:
+    kinds:
+      # A flexible scale set may state no VM: each then joins it by itself.
+      - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile: not stated}}
+      - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile.osProfile.windowsConfiguration: stated}}
+      - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile.osProfile.linuxConfiguration: stated}}
+      - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile.storageProfile.osDisk.osType: [Linux]}}
+      - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile.storageProfile.imageReference.publisher: [AlmaLinux, Canonical, MicrosoftCBLMariner, RedHat, SUSE]}}
+      - when: {properties.orchestrationMode: [Flexible]}
+        reason: the body does not tell the system of the VMs by a linuxConfiguration or a windowsConfiguration, and the price depends on it
+      - {as: azurerm_windows_virtual_machine_scale_set, when: {properties.virtualMachineProfile.osProfile.windowsConfiguration: stated}}
+      - {as: azurerm_linux_virtual_machine_scale_set, when: {properties.virtualMachineProfile.osProfile.linuxConfiguration: stated}}
+      - {as: azurerm_windows_virtual_machine_scale_set, when: {properties.virtualMachineProfile.storageProfile.osDisk.osType: [Windows]}}
+      - {as: azurerm_linux_virtual_machine_scale_set, when: {properties.virtualMachineProfile.storageProfile.osDisk.osType: [Linux]}}
+      - {as: azurerm_windows_virtual_machine_scale_set, when: {properties.virtualMachineProfile.storageProfile.imageReference.publisher: [MicrosoftWindowsServer]}}
+      - {as: azurerm_linux_virtual_machine_scale_set, when: {properties.virtualMachineProfile.storageProfile.imageReference.publisher: [AlmaLinux, Canonical, MicrosoftCBLMariner, RedHat, SUSE]}}
+    settings:
+      additional_capabilities: {from: properties.additionalCapabilities, items: {ultra_ssd_enabled: {from: ultraSSDEnabled}}}
+      data_disk:
+        from: properties.virtualMachineProfile.storageProfile.dataDisks
+        items:
+          disk_size_gb: {from: diskSizeGB}
+          storage_account_type: {from: managedDisk.storageAccountType}
+      host_group_id: {from: properties.hostGroup.id, to: azurerm_dedicated_host_group}
+      instances: {from: sku.capacity}
+      license_type: {from: properties.virtualMachineProfile.licenseType}
+      network_interface:
+        from: properties.virtualMachineProfile.networkProfile.networkInterfaceConfigurations
+        items:
+          ip_configuration:
+            from: properties.ipConfigurations
+            items:
+              public_ip_address:
+                from: properties.publicIPAddressConfiguration
+                items:
+                  # An address of a VM is a regional one: a global one is a load balancer's.
+                  sku_name: {from: sku.name, means: {Basic: Basic_Regional, Standard: Standard_Regional}}
+                  version: {from: properties.publicIPAddressVersion, words: [IPv4, IPv6]}
+      os_disk:
+        from: properties.virtualMachineProfile.storageProfile.osDisk
+        items:
+          diff_disk_settings: {from: diffDiskSettings, items: {}}
+          disk_size_gb: {from: diskSizeGB}
+          storage_account_type: {from: managedDisk.storageAccountType}
+      os_profile: {from: properties.virtualMachineProfile.osProfile, items: {windows_configuration: {from: windowsConfiguration, items: {}}}}
+      plan: {from: plan, items: {}}
+      priority: {from: properties.virtualMachineProfile.priority, words: [Regular, Spot], default: Regular}
+      priority_mix: {from: properties.priorityMixPolicy, items: {}}
+      sku: {from: sku.name}
+      sku_name: {from: sku.name}
+      sku_profile: {from: properties.skuProfile, items: {}}
+      source_image_id: {from: properties.virtualMachineProfile.storageProfile.imageReference.id, or: [properties.virtualMachineProfile.storageProfile.imageReference.sharedGalleryImageId, properties.virtualMachineProfile.storageProfile.imageReference.communityGalleryImageId]}
+      source_image_reference:
+        from: properties.virtualMachineProfile.storageProfile.imageReference
+        unless: [properties.virtualMachineProfile.storageProfile.imageReference.id, properties.virtualMachineProfile.storageProfile.imageReference.sharedGalleryImageId, properties.virtualMachineProfile.storageProfile.imageReference.communityGalleryImageId]
+        items: {offer: {from: offer}, publisher: {from: publisher}, sku: {from: sku}}
+    unread:
+      - when: {properties.orchestrationMode: [Flexible], properties.hostGroup.id: stated}
+        reason: Azure charges a dedicated host, and not the VMs on it. A flexible scale set on a group of hosts is not priced yet.
   Microsoft.Compute/virtualMachines:
     kinds:
       - {as: azurerm_windows_virtual_machine, when: {properties.osProfile.windowsConfiguration: stated}}
@@ -181,6 +244,21 @@ types:
     as: azurerm_eventhub_consumer_group
   Microsoft.Insights/activityLogAlerts:
     as: azurerm_monitor_activity_log_alert
+  Microsoft.Insights/autoscaleSettings:
+    as: azurerm_monitor_autoscale_setting
+    settings:
+      profile: {from: properties.profiles, items: {'capacity[0].minimum': {from: capacity.minimum, number: true}}}
+      target_resource_id:
+        from: properties.targetResourceUri
+        to:
+          - azurerm_linux_virtual_machine_scale_set
+          - azurerm_orchestrated_virtual_machine_scale_set
+          - azurerm_service_plan
+          - azurerm_signalr_service
+          - azurerm_virtual_machine_scale_set
+          - azurerm_web_pubsub
+          - azurerm_web_pubsub_socketio
+          - azurerm_windows_virtual_machine_scale_set
   Microsoft.Insights/components:
     as: azurerm_application_insights
   Microsoft.Insights/dataCollectionEndpoints:

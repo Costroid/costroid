@@ -321,7 +321,7 @@ components:
     class: ondemand
     category: Storage
     unit: Months
-    when: 'attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    when: 'attr("os_disk", []).size() > 0 && attr("os_disk[0].storage_account_type") in table("kinds") && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk"'
@@ -331,7 +331,7 @@ components:
     class: ondemand
     category: Storage
     unit: 10000 Units
-    when: 'attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
+    when: 'attr("os_disk", []).size() > 0 && attr("os_disk[0].storage_account_type") in ["StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"] && attr("os_disk[0].diff_disk_settings", []).size() == 0'
     where:
       productName: table("products")[table("kinds")[attr("os_disk[0].storage_account_type")]]
       meterName: 'table("kinds")[attr("os_disk[0].storage_account_type")] + table("tiers")[string(cel.bind(size, math.greatest(table("kinds")[attr("os_disk[0].storage_account_type")] == "S" ? 32 : 4, attr("os_disk[0].disk_size_gb")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " " + attr("os_disk[0].storage_account_type").split("_")[1] + " Disk Operations"'

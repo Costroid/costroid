@@ -3,6 +3,7 @@ package estimate
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -26,6 +27,8 @@ type azapiSetting struct {
 	From   string                  `yaml:"from"`
 	Parent bool                    `yaml:"parent"`
 	On     string                  `yaml:"on"`
+	Means  map[string]string       `yaml:"means"`
+	Number bool                    `yaml:"number"`
 	Items  map[string]azapiSetting `yaml:"items"`
 }
 
@@ -411,7 +414,11 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			blocks, laters := list(values[top]), list(unknown[top])
 			if !strings.Contains(setting.From, "[].") {
 				if len(blocks) > 0 && blocks[0][inner] != nil {
-					place(body, setting.From, blocks[0][inner])
+					value := blocks[0][inner]
+					if setting.Number {
+						value = fmt.Sprint(value)
+					}
+					place(body, setting.From, value)
 				}
 				continue
 			}
@@ -440,6 +447,11 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 			}
 		case values[top] != nil && values[top] != "":
 			value := values[top]
+			for text, means := range setting.Means {
+				if value == means {
+					value = text
+				}
+			}
 			if setting.From == "sku.name" && as == "azurerm_storage_account" {
 				version := ""
 				if values["provisioned_billing_model_version"] == "V2" {
