@@ -141,21 +141,27 @@ func formatGaps(with, file *yaml.Node) []estimateGap {
 }
 
 // estimateInputs holds each of a job's Costroid action steps to its estimate
-// inputs, as a finding.
-func (l *linter) estimateInputs(steps []*yaml.Node) {
-	for _, step := range steps {
+// inputs, as a finding, and notes the hosts the job's plan lacks.
+func (l *linter) estimateInputs(root, job *yaml.Node) {
+	for _, step := range sequence(field(job, "steps")) {
 		for _, gap := range estimateGaps(step) {
 			l.add(gap.node, RuleInfrastructureFile, "%s", gap.message)
 		}
+	}
+	for _, gap := range planHostGaps(root, job) {
+		l.note(gap.node, RulePlanHosts, "%s", gap.message)
 	}
 }
 
 // customerEstimateInputs holds a team's Costroid action steps to their
 // estimate inputs, as notes: a wrong input costs the estimate, never money.
-func (l *linter) customerEstimateInputs(steps []*yaml.Node) {
-	for _, step := range steps {
+func (l *linter) customerEstimateInputs(root, job *yaml.Node) {
+	for _, step := range sequence(field(job, "steps")) {
 		for _, gap := range estimateGaps(step) {
 			l.flag(gap.node, Note, RuleInfrastructureFile, "%s", gap.message)
 		}
+	}
+	for _, gap := range planHostGaps(root, job) {
+		l.flag(gap.node, Note, RulePlanHosts, "%s", gap.message)
 	}
 }
