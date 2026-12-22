@@ -308,6 +308,8 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    settings: {sku: {from: a, match: '^a'}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, match: '('}}\n", "needs an expression with one group"},
 		{head + "    settings: {sku: {from: a, items: {name: {}}}}\n", "sku: name needs one of from and parent"},
+		{head + "    settings: {sku: {from: a, where: {b: stated}, items: {}}}\n", ""},
+		{head + "    settings: {sku: {from: a, where: {b: stated}}}\n", "sku: where needs items"},
 		{head + "    settings: {sku: {from: a, to: [azurerm_b, azurerm_c]}, tier: {from: b, to: azurerm_b}}\n", ""},
 		{head + "    kinds: [{as: azurerm_b, when: {a: stated}}]\n", "needs one of as and kinds"},
 		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}, reason: It is not told.}]\n", ""},
@@ -465,6 +467,56 @@ func TestAFlexibleScaleSetTellsItsSystem(t *testing.T) {
 		r := azapiPlan(t, "{}", [4]string{"a", "Microsoft.Compute/virtualMachineScaleSets@2024-07-01", c.body, "{}"}).Resources[0]
 		if r.Type != c.kind || r.Azure.UntoldAfter != c.untold {
 			t.Errorf("%s is a %s, %q, want %s, %q", c.body, r.Type, r.Azure.UntoldAfter, c.kind, c.untold)
+		}
+	}
+}
+
+// TestABlockTakesTheItemsThatMeetItsConditions shares one list of the body
+// between two blocks, and reads a property that is false as no instance.
+func TestABlockTakesTheItemsThatMeetItsConditions(t *testing.T) {
+	const kind = "Microsoft.Insights/metricAlerts@2018-03-01"
+	for _, c := range []struct{ name, of, body, unknown, value, later, untold string }{
+		{"two kinds of threshold", kind, `{"properties": {"criteria": {"allOf": [{"criterionType": "DynamicThresholdCriterion"}, {"criterionType": "staticthresholdcriterion", "dimensions": [{}]}, {"name": "a"}]}}}`, `{}`,
+			`{"criteria":[{"dimension":[{}]}],"dynamic_criteria":[{"dimension":[]}]}`, `{"criteria":[{"dimension":[{}]}],"dynamic_criteria":[{"dimension":[]}]}`, ""},
+		{"a threshold that waits", kind, `{"properties": {"criteria": {"allOf": [{}]}}}`, `{"properties": {"criteria": {"allOf": [{"criterionType": true}]}}}`,
+			`{"criteria":[{}],"dynamic_criteria":[{}]}`, `{"criteria":[true],"dynamic_criteria":[true]}`, ""},
+		{"a query", kind, `{"properties": {"criteria": {"odata.type": "Microsoft.Azure.Monitor.PromQLCriteria"}}}`, `{}`,
+			`{"criteria":[],"dynamic_criteria":[]}`, `{"criteria":[],"dynamic_criteria":[]}`, "An alert on the answer of a PromQL query is not priced yet."},
+		{"criteria whose type waits", kind, `{"properties": {"criteria": {}}}`, `{"properties": {"criteria": {"odata.type": true}}}`,
+			`{"criteria":[],"dynamic_criteria":[]}`, `{"criteria":[],"dynamic_criteria":[]}`, "body.properties.criteria.odata.type is not known until the apply. An alert on the answer of a PromQL query is not priced yet."},
+		{"a yes and a no", "Microsoft.Insights/actionGroups@2023-01-01", `{"properties": {"webhookReceivers": [{"useAadAuth": true}, {"useAadAuth": false}, {}]}}`, `{}`,
+			`{"webhook_receiver":[{"aad_auth":[{}]},{"aad_auth":[]},{"aad_auth":[]}]}`, `{"webhook_receiver":[{"aad_auth":[{}]},{"aad_auth":[]},{"aad_auth":[]}]}`, ""},
+	} {
+		r := azapiPlan(t, "{}", [4]string{"a", c.of, c.body, c.unknown}).Resources[0]
+		written := func(side any) string {
+			blocks := map[string]any{}
+			attributes, _ := side.(map[string]any)
+			for name, value := range attributes {
+				if list, isList := value.([]any); isList && (strings.Contains(c.value, `"`+name+`"`) || len(list) > 0) {
+					blocks[name] = value
+				}
+			}
+			text, _ := json.Marshal(blocks)
+			return string(text)
+		}
+		value, later := written(r.After.value), written(r.After.unknown)
+		if value != c.value || later != c.later || r.Azure.UntoldAfter != c.untold {
+			t.Errorf("%s:\n%s\n%s\n%q", c.name, value, later, r.Azure.UntoldAfter)
+		}
+	}
+}
+
+// TestAKindTheBodyDoesNotTellIsNamed names a type with one azurerm type and a
+// body that does not say it is of that type.
+func TestAKindTheBodyDoesNotTellIsNamed(t *testing.T) {
+	for _, c := range []struct{ body, untold string }{
+		{`{"sku": {"name": "premium_azurefrontdoor"}}`, ""},
+		{`{"sku": {"name": "Standard_Microsoft"}}`, "it is a CDN profile of a SKU other than Front Door's Standard and Premium, whose price is not read yet"},
+		{`{}`, "the body does not say whether it is a azurerm_cdn_frontdoor_profile, and the price depends on it"},
+	} {
+		r := azapiPlan(t, "{}", [4]string{"a", "Microsoft.Cdn/profiles@2024-09-01", c.body, "{}"}).Resources[0]
+		if r.Type != "azurerm_cdn_frontdoor_profile" || r.Azure.UntoldAfter != c.untold {
+			t.Errorf("%s is a %s, %q", c.body, r.Type, r.Azure.UntoldAfter)
 		}
 	}
 }

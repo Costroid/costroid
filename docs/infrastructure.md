@@ -673,16 +673,24 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | ---------- | --------- |
 | `Microsoft.Cache/redis` | `azurerm_redis_cache` |
 | `Microsoft.Cache/redisEnterprise` | `azurerm_managed_redis` |
+| `Microsoft.Cdn/profiles` | `azurerm_cdn_frontdoor_profile` |
+| `Microsoft.CognitiveServices/accounts` | `azurerm_cognitive_account` |
+| `Microsoft.CognitiveServices/accounts/deployments` | `azurerm_cognitive_deployment` |
 | `Microsoft.Compute/disks` | `azurerm_managed_disk` |
 | `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
 | `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
 | `Microsoft.ContainerRegistry/registries` | `azurerm_container_registry` |
-| `Microsoft.ContainerService/managedClusters/agentPools` | `azurerm_kubernetes_cluster_node_pool` |
 | `Microsoft.ContainerService/managedClusters` | `azurerm_kubernetes_cluster` |
+| `Microsoft.ContainerService/managedClusters/agentPools` | `azurerm_kubernetes_cluster_node_pool` |
+| `Microsoft.Databricks/workspaces` | `azurerm_databricks_workspace` |
 | `Microsoft.DBforMySQL/flexibleServers` | `azurerm_mysql_flexible_server` |
 | `Microsoft.DBforPostgreSQL/flexibleServers` | `azurerm_postgresql_flexible_server` |
+| `Microsoft.Insights/actionGroups` | `azurerm_monitor_action_group` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
+| `Microsoft.Insights/metricAlerts` | `azurerm_monitor_metric_alert` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
+| `Microsoft.MachineLearningServices/workspaces/computes` | `azurerm_machine_learning_compute_cluster` or `azurerm_machine_learning_compute_instance` |
+| `Microsoft.NetApp/netAppAccounts/capacityPools` | `azurerm_netapp_pool` |
 | `Microsoft.Network/applicationGateways` | `azurerm_application_gateway` |
 | `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
 | `Microsoft.Network/bastionHosts` | `azurerm_bastion_host` |
@@ -696,10 +704,17 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Network/privateDnsZones` | `azurerm_private_dns_zone` |
 | `Microsoft.Network/privateEndpoints` | `azurerm_private_endpoint` |
 | `Microsoft.Network/publicIPAddresses` | `azurerm_public_ip` |
+| `Microsoft.Network/trafficManagerProfiles` | `azurerm_traffic_manager_profile` |
+| `Microsoft.Network/trafficManagerProfiles/azureEndpoints` | `azurerm_traffic_manager_azure_endpoint` |
+| `Microsoft.Network/trafficManagerProfiles/externalEndpoints` | `azurerm_traffic_manager_external_endpoint` |
+| `Microsoft.Network/trafficManagerProfiles/nestedEndpoints` | `azurerm_traffic_manager_nested_endpoint` |
+| `Microsoft.Network/virtualNetworkGateways` | `azurerm_virtual_network_gateway` |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | `azurerm_virtual_network_peering` |
+| `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
 | `Microsoft.OperationalInsights/workspaces/dataExports` | `azurerm_log_analytics_data_export_rule` |
 | `Microsoft.OperationalInsights/workspaces/tables` | `azurerm_log_analytics_workspace_table` |
-| `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
+| `Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers` | `azurerm_backup_container_storage_account` |
+| `Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems` | `azurerm_backup_protected_vm` or `azurerm_backup_protected_file_share` |
 | `Microsoft.Sql/managedInstances` | `azurerm_mssql_managed_instance` |
 | `Microsoft.Sql/servers/databases` | `azurerm_mssql_database` |
 | `Microsoft.Sql/servers/elasticPools` | `azurerm_mssql_elasticpool` |
@@ -707,9 +722,9 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Web/serverfarms` | `azurerm_service_plan` |
 | `Microsoft.Web/sites/hostNameBindings` | `azurerm_app_service_custom_hostname_binding` |
 
-More than 110 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
+More than 160 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
 
-A virtual machine, or a scale set, is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. A flexible scale set of Windows VMs states a `windowsConfiguration` in its `osProfile`. The data disks the body of a VM lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there.
+A virtual machine, or a scale set, is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. A flexible scale set of Windows VMs states a `windowsConfiguration` in its `osProfile`. The data disks the body of a VM lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there. The endpoints the body of a Traffic Manager profile lists are named the same way.
 
 In the usage file, state a value under the resource's address, such as `azapi_resource.logs`, or under the `azurerm` type it is priced as. `costroid infra usage` writes a key for each such resource.
 

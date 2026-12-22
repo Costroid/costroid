@@ -1,0 +1,98 @@
+month 2026-12, 744 hours; before 0, after 104711.953288
+azapi_resource.chat
+  after input tokens: 40000 1000 Units x 0.0037 USD = 148 USD, f3632fd7-3b92-5ee7-b2eb-e2a0889d6319/DZH318Z0HHG7/1HB2/gpt 4o 1120 Inp glbl Tokens/Consumption/0 in westeurope, assumed_usage: input_tokens is 40000000, from the usage file's azapi_resource.chat
+  after output tokens: 5000 1000 Units x 0.0143 USD = 71.5 USD, 9012b96b-7192-57b2-9570-ee3f1a3b1887/DZH318Z0HHG7/1H9W/gpt 4o 1120 Outp glbl Tokens/Consumption/0 in westeurope, assumed_usage: output_tokens is 5000000, from the usage file's azapi_resource.chat
+  left out cached input tokens: cached_input_tokens is not set in the usage file, so the quantity is not known; the price is USD 0.0019 per unit 1000 Units
+azapi_resource.circuit
+  after scale units: 1488 Hours x 0.177 USD = 263.376 USD, f114d982-98c1-5d48-8ae7-667bf48d5759/DZH318Z0BXM7/00B7/ErGwScale Unit/Consumption/0 in westeurope, defaulted_attribute: scale_units defaulted to 2: the fewest it scales to
+azapi_resource.cluster
+  unsupported: it is a compute of a kind other than AmlCompute and ComputeInstance, which is not read yet
+azapi_resource.cpu
+  after metric time series: 2 Months x 0.117 USD = 0.234 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: time_series defaulted to 2: one for each metric of each resource the rule names
+  after dynamic thresholds: 2 Months x 0.113 USD = 0.226 USD, 7376fb8d-718a-45d0-a717-e5431492a2b6/DZH318Z0BQLB/016X/Alerts Dynamic Threshold/Consumption/0 in Global, defaulted_attribute: time_series defaulted to 2: one for each metric of each resource the rule names
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azapi_resource.elsewhere
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, complete
+  after https checks: 1 Units x 2.26 USD = 2.26 USD, 48f0d08b-8f5e-5310-bace-7117961d350a/DZH318Z0BNXM/0028/Non-Azure Endpoint HTTPS Health Check Add-On/Consumption/0 in Global, complete
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+azapi_resource.files
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-netapp-files/azure-netapp-files-cost-model.md azurerm_netapp_pool
+azapi_resource.front
+  after profile: 1 Months x 29.61 USD = 29.61 USD, 7e3eab72-0b95-5524-984a-d1697f73feee/DZH318Z0DV7B/0007/Standard Base Fees/Consumption/0 in Zone 1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0113 per unit 10000 Units
+  left out data to clients: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0947 per unit GB
+  left out data to origins: origin_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0237 per unit GB
+azapi_resource.front_end
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/frontdoor/billing.md azurerm_cdn_frontdoor_profile
+azapi_resource.gateways
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.inline
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+  left out endpoints: The checks of the endpoints in the body of a profile are not priced yet. Make them as resources of their own, such as Microsoft.Network/trafficManagerProfiles/azureEndpoints, to price them.
+azapi_resource.kept
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azapi_resource.kept_database
+  unsupported: it protects something other than a VM or a file share, whose price is not read yet
+azapi_resource.kept_shares
+  unsupported: protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 6.1 per unit Months
+  left out protected instance: protected_gb is not set in the usage file, so the quantity is not known; the price is USD 6.1 per unit Months
+  note on vaulted backups: Shares backed up into the vault pay a fee by their size and the storage of their backups. The keys vaulted_gb and backup_gb of the usage file state them.
+  note on snapshots: The snapshots of a share are charged with the share.
+azapi_resource.kept_vm
+  after protected instance: 1 Months x 11.7 USD = 11.7 USD, a14b7b5a-80db-5a5d-8fa3-9e907ef888ea/DZH318Z0BP05/0030/Azure VM Protected Instance/Consumption/0.0 in westeurope, assumed_usage: protected_gb is 120, from the usage file's azapi_resource.kept_vm
+  after backup storage: 300 GB-Months x 0.0523 USD = 15.69 USD, f79f171e-10a7-550e-858c-f935751076c3/DZH318Z0BP05/0074/Standard GRS Data Stored/Consumption/0.0 in westeurope, defaulted_attribute: cross_region_restore_enabled of the azurerm_recovery_services_vault that recovery_vault_name refers to is not set, so cross_region_restore_enabled defaulted to false, storage_mode_type of the azurerm_recovery_services_vault that recovery_vault_name refers to is not set, so storage_mode_type defaulted to GeoRedundant, backup_gb is 300, from the usage file's azapi_resource.kept_vm
+  left out snapshots: snapshot_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
+azapi_resource.lake
+  after jobs compute: 400 Hours x 0.34 USD = 136 USD, 8ee07b23-82ae-430e-a417-a050463ff4ee/DZH318Z0BWQJ/0043/Premium Jobs Compute DBU/Consumption/0 in westeurope, assumed_usage: jobs_dbus is 400, from the usage file's azapi_resource.lake
+  left out all purpose compute: all_purpose_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.61 per unit Hours
+  left out sql compute: sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.26 per unit Hours
+  left out sql pro compute: sql_pro_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.81 per unit Hours
+  left out serverless sql: serverless_sql_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.03 per unit Hours
+  left out serverless jobs: serverless_jobs_dbus is not set in the usage file, so the quantity is not known; the price is USD 0.57 per unit Hours
+  left out serverless notebooks: serverless_notebook_dbus is not set in the usage file, so the quantity is not known; the price is USD 1.13 per unit Hours
+  left out virtual machines: The VMs, disks and addresses of the clusters are charged beside the DBUs. The plan of a workspace does not say which run, and they are not priced.
+  left out other workloads: Pipelines, model serving, model training, databases and private network gateways have prices of their own and are not priced.
+  left out enhanced security: Enhanced security and compliance adds 10% to the DBUs of the workspace, which the estimate leaves out.
+azapi_resource.learning
+  free: https://azure.microsoft.com/en-us/pricing/details/machine-learning/
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.models
+  priced on azapi_resource.chat, deployments: An account has no charge of its own. Its models are priced on each azurerm_cognitive_deployment, and the calls to the other services of an AIServices account are not priced.
+azapi_resource.net
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azapi_resource.older_cdn
+  unsupported: it is a CDN profile of a SKU other than Front Door's Standard and Premium, whose price is not read yet
+azapi_resource.people
+  no fixed monthly charge
+  left out emails: emails is not set in the usage file, so the quantity is not known; the price is USD 0.0000233 per unit Units
+  left out web hooks: web_hooks is not set in the usage file, so the quantity is not known; the price is USD 0.00000713 per unit 10 Units
+  note on free notifications: Azure charges nothing for the first 1,000 emails and 100,000 web hooks of a month. The estimate states the price past them.
+azapi_resource.pool
+  after capacity: 3047424 GiB-Hours x 0.000447 USD = 1362.198528 USD, 79aeb19b-37b2-4c77-8c58-9b158fec3549/DZH318Z0BXV9/000L/Premium Capacity/Consumption/0 in westeurope, complete
+  left out backups and replication: Backups of its volumes, restores from them and replication to another region are charged by the GiB, and are not priced.
+azapi_resource.pool_small
+  unsupported: A pool of 512 GiB is not priced yet. The estimate counts whole TiB.
+azapi_resource.query
+  unsupported: An alert on the answer of a PromQL query is not priced yet.
+azapi_resource.reserved
+  after provisioned throughput: 74400 Hours x 1.37 USD = 101928 USD, defbc4b5-293c-5481-89dc-9017183ec9ef/DZH318Z0HHG7/17QB/Provisioned Managed Global Unit/Consumption/0 in westeurope, complete
+azapi_resource.resting
+  note on health checks: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azapi_resource.site
+  after vpn gateway: 744 Hours x 0.571 USD = 424.824 USD, 685a81da-cbd5-4c39-9b90-4ca776cd5a0d/DZH318Z0BNXL/00GG/VpnGw2AZ/Consumption/0 in westeurope, complete
+  after client connections: 16368 Hours x 0.0124 USD = 202.9632 USD, 7b735a32-e8c2-4db1-83bb-7f90bd8a168c/DZH318Z0BNXL/00GG/P2S Connection/Consumption/0 in westeurope, assumed_usage: p2s_connections is 150, from the usage file's azapi_resource.site
+  left out data transfer: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+azapi_resource.to_office
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md azurerm_virtual_network_gateway
+azapi_resource.trainers
+  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 744
+  left out disks and network: The disk of each VM and the load balancer Azure makes for them are charged as well. They are not priced.
+azapi_resource.vpn
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azapi_resource.world
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
