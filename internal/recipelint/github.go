@@ -52,14 +52,18 @@ var egressHosts = map[string]bool{
 // planHosts are the hosts the steps that plan and price a Terraform plan
 // reach, which the job of a step that sets infrastructure-plan may allow too:
 // each provider's price list, and where terraform and tofu find providers.
-var planHosts = map[string]bool{
-	"pricing.us-east-1.amazonaws.com:443": true,
-	"prices.azure.com:443":                true,
-	"cloudbilling.googleapis.com:443":     true,
-	"registry.terraform.io:443":           true,
-	"registry.opentofu.org:443":           true,
-	"releases.hashicorp.com:443":          true,
-}
+var planHosts = func() map[string]bool {
+	hosts := map[string]bool{}
+	for _, price := range priceHosts {
+		hosts[price.host] = true
+	}
+	for _, tool := range planTools {
+		for _, host := range tool.hosts {
+			hosts[host] = true
+		}
+	}
+	return hosts
+}()
 
 // pricingJob says whether a job prices a Terraform plan, and whether it runs
 // an agent beside it. A plan step calls the APIs of whichever providers it
@@ -240,7 +244,7 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 		l.reportCall(job, granted)
 	}
 	l.platform(root, job, steps, granted)
-	l.estimateInputs(steps)
+	l.estimateInputs(root, job.value)
 	l.receiptsInputs(steps)
 	if agent == "" {
 		attests := gateway && namesEnvironment(job.value)

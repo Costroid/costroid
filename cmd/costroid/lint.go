@@ -27,7 +27,8 @@ your key, and what the agent's job holds.`,
 	},
 	Sections: []cli.Section{
 		{Heading: "Findings", Body: []cli.Block{cli.Text(`Each finding is high, medium or a
-note. https://docs.costroid.com/lint lists the rules.
+note. https://docs.costroid.com/lint lists the rules. In a workflow with no agent
+too, a step that prices a Terraform plan gets a note for a host it cannot reach.
 
 lint prints one line per finding on stdout, the notes last, then the count.
 --json prints one object in their place, costroid.lint/0.1: each finding's

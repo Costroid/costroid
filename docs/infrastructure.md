@@ -1761,7 +1761,10 @@ If the job limits its egress, as the GitHub recipes do with `harden-runner`, add
 | `prices.azure.com:443` | The build of Azure's prices |
 | `cloudbilling.googleapis.com:443` | The build of Google's prices |
 | `registry.terraform.io:443`, `releases.hashicorp.com:443` | `terraform init`, for HashiCorp's providers, and `hashicorp/setup-terraform` |
+| `registry.opentofu.org:443` | `tofu init`, in place of Terraform's two. The registry sends the download to GitHub, which the recipes allow |
 | Your cloud's own API | `terraform plan`, when it signs in and refreshes the state |
+
+`costroid lint` reads your workflow and names the hosts of the first five rows that such a list lacks. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 A saved plan is read with `terraform show -json`, or `tofu show -json` when only `tofu` is on `PATH`, in the plan's own directory, where `init` installed its providers. Run the action in the job that planned. `hashicorp/setup-terraform` and `opentofu/setup-opentofu` install a wrapper under the plain name by default, which keeps all a command writes as the step's outputs; the action reads the plan with `terraform-bin` or `tofu-bin`, the binary the wrapper moved aside, so the wrapper can stay on. A weekly job of this repository runs both setup actions at their defaults and reads a saved plan through each. The plan's JSON goes to the runner's temp directory, is never kept in an artifact, and is removed when the estimate ends, since a plan can hold secrets.
 

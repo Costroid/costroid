@@ -66,8 +66,9 @@ const (
 
 // LintCustomer checks one of a team's own workflows. Only a workflow with an
 // agent step is judged, and in any workflow a job that runs costroid gateway
-// close ending sooner than close can need; any other file passes with nothing
-// said, and Agents stays 0. A file that is not YAML is a high finding, because nothing in it
+// close ending sooner than close can need and a step that reads an
+// infrastructure estimate; any other file passes with nothing said, and Agents
+// stays 0. A file that is not YAML is a high finding, because nothing in it
 // could be judged.
 func LintCustomer(path string, data []byte) Report {
 	l := &linter{path: path}
@@ -110,6 +111,7 @@ type customerAgent struct {
 func (l *linter) customerWorkflow(root *yaml.Node) bool {
 	var agents []customerAgent
 	for _, job := range entries(field(root, "jobs")) {
+		l.customerEstimateInputs(root, job.value)
 		for _, step := range sequence(field(job.value, "steps")) {
 			if name := stepAgent(step); name != "" {
 				agents = append(agents, customerAgent{job: job, step: step, agent: name})
@@ -123,7 +125,6 @@ func (l *linter) customerWorkflow(root *yaml.Node) bool {
 	on := field(root, "on")
 	target, texts := l.customerEvents(on)
 	for _, job := range entries(field(root, "jobs")) {
-		l.customerEstimateInputs(sequence(field(job.value, "steps")))
 		l.customerReceiptsInputs(sequence(field(job.value, "steps")))
 		for _, step := range sequence(field(job.value, "steps")) {
 			if run := field(step, "run"); run != nil && strings.Contains(run.Value, "${{") {
