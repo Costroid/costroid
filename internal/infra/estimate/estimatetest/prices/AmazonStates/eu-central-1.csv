@@ -1,0 +1,12 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonStates
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Group,usageType,operation,Region Code
+SFSKU0000,JRTCKXETXF,SFSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"State transition, invented",2026-11-01,0,Inf,StateTransitions,0.0000300000,USD,,AmazonStates,EU (Frankfurt),AWS Region,SFN-StateTransitions,EUC1-StateTransition,,eu-central-1
+SFSKU0001,JRTCKXETXF,SFSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Free state transition, invented",2026-11-01,0,4000,StateTransitions,0.0000000000,USD,,AmazonStates,Any,AWS Region,SFN-StateTransitions,Global-StateTransition,,
+SFSKU0002,JRTCKXETXF,SFSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Express workflow request, invented",2026-11-01,0,Inf,Requests,0.0000012000,USD,,AmazonStates,EU (Frankfurt),AWS Region,SFN-ExpressWorkflows-Requests,EUC1-StepFunctions-Request,,eu-central-1
+SFSKU0003,JRTCKXETXF,SFSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Express workflow duration, invented",2026-11-01,0,3600000,GB-Seconds,0.0000200000,USD,,AmazonStates,EU (Frankfurt),AWS Region,SFN-ExpressWorkflows-Duration,EUC1-StepFunctions-GB-Second,,eu-central-1
+SFSKU0003,JRTCKXETXF,SFSKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Express workflow duration, invented",2026-11-01,3600000,18000000,GB-Seconds,0.0000100000,USD,,AmazonStates,EU (Frankfurt),AWS Region,SFN-ExpressWorkflows-Duration,EUC1-StepFunctions-GB-Second,,eu-central-1
+SFSKU0003,JRTCKXETXF,SFSKU0003.JRTCKXETXF.D42MF2PVJS,OnDemand,"Express workflow duration, invented",2026-11-01,18000000,Inf,GB-Seconds,0.0000060000,USD,,AmazonStates,EU (Frankfurt),AWS Region,SFN-ExpressWorkflows-Duration,EUC1-StepFunctions-GB-Second,,eu-central-1

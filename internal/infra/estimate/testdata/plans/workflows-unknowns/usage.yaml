@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_sfn_state_machine.kind:
+    state_transitions: 5000
+  aws_sfn_state_machine.traces:
+    state_transitions: 5000

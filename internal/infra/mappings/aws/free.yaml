@@ -630,3 +630,12 @@ groups:
     types:
       - aws_ec2_client_vpn_authorization_rule
       - aws_ec2_client_vpn_route
+  - source:
+      url: https://aws.amazon.com/step-functions/pricing/
+      retrieved: 2026-12-22
+      for: an alias and an activity are not among what a workflow is billed for
+      quote: "You are charged based on the number of state transitions required to execute your application."
+    part_of: aws_sfn_state_machine
+    types:
+      - aws_sfn_activity
+      - aws_sfn_alias
