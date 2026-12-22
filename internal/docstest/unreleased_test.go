@@ -109,6 +109,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "Azure's Spot VMs, scale sets and node pools"},
 	{"infrastructure.md", "An Azure public IP address with `ddos_protection_mode`"},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
+	{"infrastructure.md", "A resource made with `count` or `for_each` that names another by its own key"},
 	{"infrastructure.md", "On AWS the list also holds AWS Organizations"},
 	{"infrastructure.md", "On Azure and Google Cloud the list also holds budgets"},
 	{"infrastructure.md", "Resources with no charge of their own are counted on one line too"},

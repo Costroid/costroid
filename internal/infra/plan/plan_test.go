@@ -832,9 +832,51 @@ func TestAReferenceByEachKeyIsReadAsTheOneWithTheSameKey(t *testing.T) {
 			t.Errorf("%s: %s, read by its key as %q; want %s, %q", address, got, by, want[0], want[1])
 		}
 	}
-	// What refers to a template is not known by a reading.
+	// A group whose template is not told may refer to any of them, so what
+	// refers to one is not known.
 	template := p.Resources[0]
 	if _, known := p.Referring(template, "aws_autoscaling_group", "launch_template[].id", true); known {
-		t.Error("the groups of a template picked by a key are counted")
+		t.Error("the groups of a template are counted beside one whose template is not told")
+	}
+	if from, to := p.ReferrerByKey(template, "aws_autoscaling_group", "launch_template[].id", true); from != "" || to != "" {
+		t.Errorf("a count that is not known was read from %s as %s", from, to)
+	}
+}
+
+// TestWhatRefersByItsKeyCountsForTheOneWithTheSameKey counts the groups of
+// each template where every group's is told: a group that picks its template
+// by its own key counts for the one with that key and says so, and the other
+// copies of the template, which no group is read as, say which reading left
+// them out. A template that is one of a kind takes no reading.
+func TestWhatRefersByItsKeyCountsForTheOneWithTheSameKey(t *testing.T) {
+	var told []string
+	for line := range strings.Lines(keyedPlan) {
+		if !strings.Contains(line, `aws_autoscaling_group.each[\"other`) && !strings.Contains(line, `aws_autoscaling_group.value[`) && !strings.Contains(line, `aws_autoscaling_group.both[`) {
+			told = append(told, line)
+		}
+	}
+	p, err := Parse([]byte(strings.Join(told, "")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		address, referrer, from, to string
+	}{
+		{`aws_launch_template.t["a.b"]`, `aws_autoscaling_group.each["a.b"]`, `aws_autoscaling_group.each["a.b"]`, `aws_launch_template.t["a.b"]`},
+		{`aws_launch_template.t["c"]`, `module.pool["c"].aws_autoscaling_group.g[0]`, `module.pool["c"].aws_autoscaling_group.g[0]`, `aws_launch_template.t["c"]`},
+		{`aws_launch_template.n[0]`, "", `aws_autoscaling_group.counted[1]`, `aws_launch_template.n[1]`},
+		{`aws_launch_template.n[1]`, `aws_autoscaling_group.counted[1]`, `aws_autoscaling_group.counted[1]`, `aws_launch_template.n[1]`},
+		{`aws_launch_template.one`, `aws_autoscaling_group.single["c"]`, "", ""},
+		{`module.pool["c"].aws_launch_template.own`, `module.pool["c"].aws_autoscaling_group.own`, "", ""},
+		{`module.pool["a.b"].aws_launch_template.own`, "", "", ""},
+	} {
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == tc.address })]
+		found, known := p.ReferrerAddresses(r, "aws_autoscaling_group", "launch_template[].id", true)
+		if !known || strings.Join(found, ", ") != tc.referrer {
+			t.Errorf("%s: referred to by %q, %v, want %q", tc.address, found, known, tc.referrer)
+		}
+		if from, to := p.ReferrerByKey(r, "aws_autoscaling_group", "launch_template[].id", true); from != tc.from || to != tc.to {
+			t.Errorf("%s: %q read as %q, want %q as %q", tc.address, from, to, tc.from, tc.to)
+		}
 	}
 }

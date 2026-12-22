@@ -2206,6 +2206,11 @@ type Input struct {
 	// refers to this one, on the side priced, and whether the plan tells
 	// each reference.
 	Referrers func(resourceType, path string) ([]plan.Object, bool)
+	// ReferrerByKey answers the address of a resource that Referring and
+	// Referrers read by its own key, where its reference picks one of several
+	// with each.key or count.index, and that of the resource it was read as;
+	// both are empty when none was.
+	ReferrerByKey func(resourceType, path string) (from, to string)
 	// OfType answers the plan's resources of a type of the same provider, on
 	// the side priced.
 	OfType func(resourceType string) []Other
@@ -2213,6 +2218,8 @@ type Input struct {
 	// at otherPath refers to the resource of resourceType that the attribute
 	// at path refers to, as Referrers does for this one.
 	RefReferrers func(path, resourceType, other, otherPath string) ([]plan.Object, bool)
+	// RefReferrerByKey is ReferrerByKey for what RefReferrers answers.
+	RefReferrerByKey func(path, resourceType, other, otherPath string) (from, to string)
 	// ReferrerAddresses answers the addresses of those resources, which
 	// referrer() reads.
 	ReferrerAddresses func(resourceType, path string) ([]string, bool)
@@ -2456,7 +2463,11 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			if e.in.ReferrerAddresses == nil {
 				return types.String("")
 			}
-			found, known := e.in.ReferrerAddresses(string(args[0].(types.String)), string(args[1].(types.String)))
+			other, path := string(args[0].(types.String)), string(args[1].(types.String))
+			found, known := e.in.ReferrerAddresses(other, path)
+			if known {
+				e.referrerByKey(other, path)
+			}
 			if !known || len(found) == 0 {
 				return types.String("")
 			}
@@ -2515,6 +2526,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			}
 			switch {
 			case why == "":
+				e.referrerByKey(other, path)
 				return types.Int(count)
 			case len(args) == 3:
 				// The default stands in for the count, as a scale set's own
@@ -2789,12 +2801,38 @@ func (e *evaluation) referenced(path, other string) (plan.Object, bool) {
 		return plan.Object{}, false
 	}
 	object, ok := e.in.Referenced(path, other)
-	if ok && e.in.ReadByKey != nil {
-		if address := e.in.ReadByKey(path, other); address != "" {
-			e.degrade(DefaultedAttribute, fmt.Sprintf("%s is read as %s, which has the same key", path, address))
-		}
+	if ok {
+		e.readByKey(path, other)
 	}
 	return object, ok
+}
+
+// readByKey lowers the quality, and names the resource in the reason, when
+// the resource a path refers to was read by the resource's own key.
+func (e *evaluation) readByKey(path, other string) {
+	if e.in.ReadByKey == nil {
+		return
+	}
+	if address := e.in.ReadByKey(path, other); address != "" {
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s is read as %s, which has the same key", path, address))
+	}
+}
+
+// referrerByKey does the same when what refers to the resource was read by
+// the key of the one that refers.
+func (e *evaluation) referrerByKey(other, path string) {
+	if e.in.ReferrerByKey != nil {
+		from, to := e.in.ReferrerByKey(other, path)
+		e.pairedByKey(path, from, to)
+	}
+}
+
+// pairedByKey gives the reason for a reference at path of the resource at
+// from that was read as the resource at to, and none when from is empty.
+func (e *evaluation) pairedByKey(path, from, to string) {
+	if from != "" {
+		e.degrade(DefaultedAttribute, fmt.Sprintf("%s of %s is read as %s, which has the same key", path, from, to))
+	}
 }
 
 // refAttr answers an attribute of the resource a path refers to. A
@@ -2880,7 +2918,7 @@ func (e *evaluation) referrerAttr(_ string, args ...ref.Val) ref.Val {
 		why = fmt.Sprintf("the plan does not tell which %s refers to it through %s", other, path)
 	} else if found, known := e.in.Referrers(other, path); !known {
 		why = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
-	} else if len(found) != 1 {
+	} else if e.referrerByKey(other, path); len(found) != 1 {
 		why = fmt.Sprintf("%d resources of %s refer to it through %s", len(found), other, path)
 	} else {
 		value, err := found[0].Get(attribute)
@@ -2921,6 +2959,7 @@ func (e *evaluation) anyReferrer(_ string, args ...ref.Val) ref.Val {
 		e.failed = fmt.Sprintf("the plan does not tell whether each %s refers to it through %s", other, path)
 		return errStop
 	}
+	e.referrerByKey(other, path)
 	later := false
 	for _, object := range found {
 		value, err := object.Get(attribute)
@@ -2956,6 +2995,11 @@ func (e *evaluation) refReferrers(_ string, args ...ref.Val) ref.Val {
 	if !known {
 		e.failed = fmt.Sprintf("the plan does not tell each %s that refers through %s to the %s of %s", other, otherPath, resourceType, path)
 		return errStop
+	}
+	e.readByKey(path, resourceType)
+	if e.in.RefReferrerByKey != nil {
+		from, to := e.in.RefReferrerByKey(path, resourceType, other, otherPath)
+		e.pairedByKey(otherPath, from, to)
 	}
 	texts := make([]string, len(found))
 	for i, object := range found {

@@ -47,7 +47,7 @@ type Plan struct {
 	// answers keeps what refers to what, found once for all the resources of
 	// a type, so that a plan of thousands of them is not read once for each.
 	answering sync.Mutex
-	answers   map[question]map[string][]Resource
+	answers   map[question]*answer
 
 	providers map[string]provider
 	variables map[string]any
@@ -226,7 +226,7 @@ func Parse(data []byte) (*Plan, error) {
 		inputs:        map[string]map[string][]string{},
 		ofType:        map[string][]Resource{},
 		configuredAt:  map[string][]Resource{},
-		answers:       map[question]map[string][]Resource{},
+		answers:       map[question]*answer{},
 	}
 	for key, config := range doc.Configuration.ProviderConfig {
 		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
@@ -688,6 +688,9 @@ func (p *Plan) SubnetZonesVia(r Resource, hops []Hop, paths ...string) (zones []
 // counts each instance of the block that refers to r. It is false when the
 // plan does not resolve the reference of one of them that names a resource
 // of r's type, so the count is not known.
+//
+// A reference that picks one of several with each.key or count.index is read
+// as Referenced reads it, and ReferrerByKey answers whether one was.
 func (p *Plan) Referring(r Resource, resourceType, path string, after bool) (int, bool) {
 	found, known := p.referrers(r, resourceType, path, after)
 	return len(found), known
@@ -727,18 +730,55 @@ func (p *Plan) ReferrerAddresses(r Resource, resourceType, path string, after bo
 	return slices.Compact(slices.Sorted(slices.Values(addresses))), known
 }
 
+// ReferrerByKey answers the address of a resource of resourceType whose
+// attribute at path was read by its own key, and that of the resource it was
+// read as: r where one was read so, else another copy of r's block, as then r
+// was read not to be meant. Both are empty when what Referring answers for r
+// took no such reading.
+func (p *Plan) ReferrerByKey(r Resource, resourceType, path string, after bool) (from, to string) {
+	found := p.ask(r, resourceType, path, after)
+	if found == nil {
+		return "", ""
+	}
+	read, ok := found.read[r.Address]
+	if !ok {
+		read = found.read[r.configAddress]
+	}
+	return read.from, read.to
+}
+
+// ReferencedReferrerByKey is ReferrerByKey for what ReferencedReferrers
+// answers.
+func (p *Plan) ReferencedReferrerByKey(r Resource, path, resourceType, other, otherPath string, after bool) (from, to string) {
+	found, _, ok := p.referenced(r, path, resourceType, true)
+	if !ok {
+		return "", ""
+	}
+	return p.ReferrerByKey(found, other, otherPath, after)
+}
+
 // referrers answers the resources of resourceType whose attribute at path
 // refers to r, each once for each reference, as Referring counts them.
 func (p *Plan) referrers(r Resource, resourceType, path string, after bool) ([]Resource, bool) {
+	found := p.ask(r, resourceType, path, after)
+	if found == nil {
+		return nil, false
+	}
+	return found.referrers[r.Address], true
+}
+
+// ask answers the question of what refers to the resources of r's type, and
+// keeps the answer.
+func (p *Plan) ask(r Resource, resourceType, path string, after bool) *answer {
 	asked := question{from: resourceType, path: path, to: r.Type, after: after}
 	p.answering.Lock()
 	defer p.answering.Unlock()
-	answer, known := p.answers[asked]
+	found, known := p.answers[asked]
 	if !known {
-		answer = p.refer(asked)
-		p.answers[asked] = answer
+		found = p.refer(asked)
+		p.answers[asked] = found
 	}
-	return answer[r.Address], answer != nil
+	return found
 }
 
 // question asks which resources of type from refer to those of type to,
@@ -748,11 +788,41 @@ type question struct {
 	after          bool
 }
 
-// refer answers a question for every resource asked about: by its address,
-// the resources that refer to it. It is nil when the plan does not resolve a
-// reference of one of them, so that no count is known.
-func (p *Plan) refer(asked question) map[string][]Resource {
-	answer := map[string][]Resource{}
+// answer holds, by the address of each resource asked about, the resources
+// that refer to it, and which reference was read by the key of the resource
+// that makes it: by the address of the resource it was read as, and once by
+// that of the block, which stands for the block's other copies. Of several,
+// it holds the one whose resource has the least address, in whatever order
+// the plan lists them.
+type answer struct {
+	referrers map[string][]Resource
+	read      map[string]reading
+}
+
+// reading is a reference of the resource at from, read as the one at to
+// because the two have the same key.
+type reading struct {
+	from, to string
+}
+
+// add records that from refers to the resource to.
+func (a *answer) add(from, to Resource, byKey bool) {
+	a.referrers[to.Address] = append(a.referrers[to.Address], from)
+	if !byKey {
+		return
+	}
+	for _, address := range []string{to.Address, to.configAddress} {
+		if held, ok := a.read[address]; !ok || from.Address < held.from {
+			a.read[address] = reading{from: from.Address, to: to.Address}
+		}
+	}
+}
+
+// refer answers a question for every resource asked about. It is nil when
+// the plan does not resolve a reference of one of them, so that no count is
+// known.
+func (p *Plan) refer(asked question) *answer {
+	found := &answer{referrers: map[string][]Resource{}, read: map[string]reading{}}
 	key := strings.ReplaceAll(asked.path, "[].", ".")
 	list, isList := strings.CutSuffix(asked.path, "[]")
 	for _, other := range p.ofType[asked.from] {
@@ -774,7 +844,7 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 				for _, r := range p.configuredAt[t.address] {
 					if t.names(r, other) && !named[r.Address] {
 						named[r.Address] = true
-						answer[r.Address] = append(answer[r.Address], other)
+						found.add(other, r, false)
 					}
 				}
 			}
@@ -782,10 +852,10 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 		}
 		if strings.Contains(key, ".") {
 			for _, refs := range p.blocks[other.configAddress][key] {
-				target, _, ok := p.resolve(other, refs, asked.to, false)
+				target, byKey, ok := p.resolve(other, refs, asked.to, true)
 				switch {
 				case ok:
-					answer[target.Address] = append(answer[target.Address], other)
+					found.add(other, target, byKey)
 				case !p.resolves(other, refs):
 					// The instance names a resource or a value the plan
 					// passes in that it does not resolve to one resource.
@@ -794,15 +864,15 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 			}
 			continue
 		}
-		target, _, ok := p.referenced(other, asked.path, asked.to, false)
+		target, byKey, ok := p.referenced(other, asked.path, asked.to, true)
 		switch {
 		case ok:
-			answer[target.Address] = append(answer[target.Address], other)
+			found.add(other, target, byKey)
 		case p.names(other, asked.path) && !p.resolves(other, p.references[other.configAddress][key]):
 			return nil
 		}
 	}
-	return answer
+	return found
 }
 
 // targets answers the distinct resources the references of r's attribute
@@ -852,7 +922,7 @@ func (p *Plan) RefCount(r Resource, path, resourceType string) int {
 // target_resource_id, refers to another resource than one of the type asked
 // for, and the plan knows it.
 func (p *Plan) resolves(r Resource, refs []string) bool {
-	_, _, ok := p.resolve(r, refs, "", false)
+	_, _, ok := p.resolve(r, refs, "", true)
 	return ok
 }
 
