@@ -336,6 +336,9 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{strings.Replace(head, "azurerm_a", "aws_a", 1), "needs the form of an Azure type"},
 		{strings.Replace(head, "Microsoft.Network/a", "a", 1), "needs the form of an Azure type"},
 		{head + "  Microsoft.Network/A: {as: azurerm_b}\n", "is listed twice"},
+		{head + "  Microsoft.Network/b: {reason: It is not priced.}\n", ""},
+		{head + "    reason: It is not priced.\n", "a reason and nothing else"},
+		{strings.Replace(head, "Microsoft.Network/a:\n    as: azurerm_a", "a: {reason: It is not priced.}", 1), "needs the form of an Azure type"},
 		{head + "    settings: {sku: {}}\n", "needs one of from and parent"},
 		{head + "    settings: {sku: {from: a, parent: true}}\n", "needs one of from and parent"},
 		{head + "    settings: {account: {parent: true, of: database}, database: {parent: true}}\n", ""},
@@ -557,6 +560,15 @@ func TestAKindTheBodyDoesNotTellIsNamed(t *testing.T) {
 		if r.Type != "azurerm_cdn_frontdoor_profile" || r.Azure.UntoldAfter != c.untold {
 			t.Errorf("%s is a %s, %q", c.body, r.Type, r.Azure.UntoldAfter)
 		}
+	}
+}
+
+// TestATypeAzurermHasNoneForIsNamedWithItsReason keeps the Azure type of a
+// resource that no type of azurerm makes, and says what it costs.
+func TestATypeAzurermHasNoneForIsNamedWithItsReason(t *testing.T) {
+	r := azapiPlan(t, "{}", [4]string{"a", "microsoft.network/dnsResolverDomainLists@2025-05-01", `{"properties": {"domains": ["example.com."]}}`, "{}"}).Resources[0]
+	if r.Type != "microsoft.network/dnsResolverDomainLists" || r.Provider != Azapi || r.Azure.As != "" || !strings.HasPrefix(r.Untold, "Azure charges a DNS domain list by the month") {
+		t.Errorf("a list of domains is a %s of %s, %q", r.Type, r.Provider, r.Untold)
 	}
 }
 

@@ -2580,6 +2580,43 @@
         "workspace_url": "string"
       }
     },
+    "azurerm_dedicated_host": {
+      "schema_version": 0,
+      "paths": {
+        "auto_replace_on_failure": "bool",
+        "dedicated_host_group_id": "string",
+        "id": "string",
+        "license_type": "string",
+        "location": "string",
+        "name": "string",
+        "platform_fault_domain": "number",
+        "sku_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_dedicated_host_group": {
+      "schema_version": 0,
+      "paths": {
+        "automatic_placement_enabled": "bool",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "platform_fault_domain_count": "number",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "zone": "string"
+      }
+    },
     "azurerm_digital_twins_instance": {
       "schema_version": 0,
       "paths": {
@@ -5860,6 +5897,41 @@
         "webhook_receiver[].name": "string",
         "webhook_receiver[].service_uri": "string",
         "webhook_receiver[].use_common_alert_schema": "bool"
+      }
+    },
+    "azurerm_monitor_alert_prometheus_rule_group": {
+      "schema_version": 0,
+      "paths": {
+        "cluster_name": "string",
+        "description": "string",
+        "id": "string",
+        "interval": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "rule": "list",
+        "rule[].action": "list",
+        "rule[].action[].action_group_id": "string",
+        "rule[].action[].action_properties": "map",
+        "rule[].alert": "string",
+        "rule[].alert_resolution": "list",
+        "rule[].alert_resolution[].auto_resolved": "bool",
+        "rule[].alert_resolution[].time_to_resolve": "string",
+        "rule[].annotations": "map",
+        "rule[].enabled": "bool",
+        "rule[].expression": "string",
+        "rule[].for": "string",
+        "rule[].labels": "map",
+        "rule[].record": "string",
+        "rule[].severity": "number",
+        "rule_group_enabled": "bool",
+        "scopes": "list",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_monitor_autoscale_setting": {

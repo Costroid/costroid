@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 2.432
+azurerm_monitor_alert_prometheus_rule_group.alerts
+  after query samples: 400 10000000 Units x 0.00152 USD = 0.608 USD, f60e2f79-5468-44ca-84b2-33399605926a/DZH318Z0BQLB/2EC1/Prometheus Metrics Queries Metric samples/Consumption/0 in westeurope, assumed_usage: query_samples is 4000000000, from the usage file's azurerm_monitor_alert_prometheus_rule_group.alerts
+azurerm_monitor_alert_prometheus_rule_group.records
+  after query samples: 1200 10000000 Units x 0.00152 USD = 1.824 USD, f60e2f79-5468-44ca-84b2-33399605926a/DZH318Z0BQLB/2EC1/Prometheus Metrics Queries Metric samples/Consumption/0 in westeurope, assumed_usage: query_samples is 12000000000, from the usage file's azurerm_monitor_alert_prometheus_rule_group.records
+  left out recorded samples: The samples a recording rule writes are taken in by the Azure Monitor workspace, whose price is not read yet.
+azurerm_monitor_alert_prometheus_rule_group.resting
+  note on disabled rules: The group is disabled, so its rules read nothing.
+azurerm_monitor_alert_prometheus_rule_group.unstated
+  no fixed monthly charge
+  left out query samples: query_samples is not set in the usage file, so the quantity is not known; the price is USD 0.00152 per unit 10000000 Units
+azurerm_monitor_workspace.later
+  unsupported: no mapping prices azurerm_monitor_workspace of hashicorp/azurerm yet
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

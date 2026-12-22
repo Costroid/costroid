@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 9775.64
+azapi_resource.block
+  unsupported: While a DNS resolver policy has rules, Azure charges the queries of the networks linked to it by the million. This release does not read that price yet.
+azapi_resource.blocked
+  unsupported: Azure charges a DNS domain list by the month for every 1,000 domains in it. This release does not read that price yet.
+azapi_resource.group
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/ Microsoft.Compute/hostGroups/hosts
+azapi_resource.grouped
+  after os disk: 1 Months x 15.248 USD = 15.248 USD, f16aba0b-2a89-428c-83da-3b913a403990/DZH47F9094B6/6759/E10 LRS Disk/Consumption/0 in westeurope, complete
+  left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  note on dedicated host: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
+  left out windows licence: Azure charges the licence of Windows on each VM of a dedicated host, beside the host. This release reads no such price, so the licence is not priced.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.host
+  after host: 744 Hours x 13.072 USD = 9725.568 USD, 5b8e60ad-d6fd-4948-895e-264f2664e386/DZH3849B9313/4E0C/Type 1/Consumption/0 in westeurope, complete
+  note on software: The price is that of the whole host, however many VMs run on it. Windows, SQL Server and Red Hat are charged on each VM.
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.office
+  after os disk: 1 Months x 15.248 USD = 15.248 USD, f16aba0b-2a89-428c-83da-3b913a403990/DZH47F9094B6/6759/E10 LRS Disk/Consumption/0 in westeurope, complete
+  left out os disk transactions: os_disk_transactions is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  note on dedicated host: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.placed
+  after os disk: 1 Months x 15.776 USD = 15.776 USD, a2e06767-516e-4456-8a55-2c2222e6c84d/DZH4A0C557A6/B746/P6 LRS Disk/Consumption/0 in westeurope, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  note on dedicated host: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.policy
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azapi_resource.resting
+  note on disabled rules: The group is disabled, so its rules read nothing.
+azapi_resource.rules
+  after query samples: 2500 10000000 Units x 0.00152 USD = 3.8 USD, f60e2f79-5468-44ca-84b2-33399605926a/DZH318Z0BQLB/2EC1/Prometheus Metrics Queries Metric samples/Consumption/0 in westeurope, assumed_usage: query_samples is 25000000000, from the usage file's azapi_resource.rules
+  left out recorded samples: The samples a recording rule writes are taken in by the Azure Monitor workspace, whose price is not read yet.
+azapi_resource.to_net
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azapi_resource.unpriced
+  unsupported: host: westeurope sells no dedicated host of SKU DSv3-Type1
+  left out host: westeurope sells no dedicated host of SKU DSv3-Type1
+  note on software: The price is that of the whole host, however many VMs run on it. Windows, SQL Server and Red Hat are charged on each VM.

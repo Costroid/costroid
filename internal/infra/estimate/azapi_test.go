@@ -296,6 +296,9 @@ func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 	others := 0
 	for name, of := range azapiTypes(t) {
 		as := of.makes()
+		if len(as) == 0 {
+			continue
+		}
 		if _, ok := set.Lookup(azurerm, as[0]); ok {
 			priced[name] = "`" + strings.Join(as, "` or `") + "`"
 			if last := len(as) - 1; last > 1 {

@@ -124,7 +124,8 @@ func TestEveryVMSizeIsPricedByItsSystem(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 		for _, c := range m.Components {
-			if c.Service != "Virtual Machines" || c.Where["armSkuName"] == "" {
+			// A dedicated host is no VM, and is sold for either system.
+			if c.Service != "Virtual Machines" || c.Where["armSkuName"] == "" || name == "azure/azurerm_dedicated_host.yaml" {
 				continue
 			}
 			asked++

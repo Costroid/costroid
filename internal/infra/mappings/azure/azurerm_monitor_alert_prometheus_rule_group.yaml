@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_monitor_alert_prometheus_rule_group
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-22
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure Monitor"; skuName "Prometheus Metrics Queries"; meterName "Prometheus Metrics Queries Metric samples", by 10M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-22
+    for: a rule is charged only for the samples its query reads, and what a recording rule writes is charged as the samples of the workspace
+    quote: "Managed service for Prometheus Metrics [...] Prometheus Metrics alerts are only charged the cost for the Prometheus Metrics query [...] Costs for all metrics sent to an Azure Monitor Workspace, including Managed Prometheus and OpenTelemetry metrics, are based on the number of samples ingested and processed for queries. [...] Samples processed is the total number of data points queried using Prometheus Query Language for a given time range."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: 'true'
+usage:
+  query_samples:
+    kind: number
+    unit: samples
+    description: The data points the queries of the group's rules read in a month, each run counted.
+let:
+  runs: 'attr("rule_group_enabled", true)'
+not_priced:
+  - name: disabled rules
+    note: true
+    when: 'known("rule_group_enabled") && !runs'
+    reason: The group is disabled, so its rules read nothing.
+  - name: recorded samples
+    when: 'runs && values("rule[].record").exists(name, name != "")'
+    charge: use
+    reason: The samples a recording rule writes are taken in by the Azure Monitor workspace, whose price is not read yet.
+components:
+  - name: query samples
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: 10000000 Units
+    when: runs
+    where:
+      productName: '"Azure Monitor"'
+      skuName: '"Prometheus Metrics Queries"'
+      meterName: '"Prometheus Metrics Queries Metric samples"'
+    per: "10000000"
+    quantity: usage("query_samples")

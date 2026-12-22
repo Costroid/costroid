@@ -69,11 +69,17 @@ tables:
       "16384": "70"
       "32767": "80"
 let:
-  on_host: '(known("host_group_id") || known_later("host_group_id")) && attr("host_group_id") != ""'
+  # A group the plan makes is one, though its id waits for the apply.
+  host_in_plan: 'ref_state("host_group_id", "azurerm_dedicated_host_group", "platform_fault_domain_count") != "unresolved"'
+  on_host: 'host_in_plan || (known("host_group_id") || known_later("host_group_id")) && attr("host_group_id") != ""'
 not_priced:
   - name: dedicated host
-    when: '!known_later("host_group_id") && on_host'
-    reason: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet. The licence of a Windows node is not priced either.
+    note: true
+    when: 'host_in_plan || !known_later("host_group_id") && on_host'
+    reason: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
+  - name: windows licence
+    when: '(host_in_plan || !known_later("host_group_id") && on_host) && attr("os_type", "Linux") == "Windows"'
+    reason: Azure charges the licence of Windows on each node of a dedicated host, beside the host. This release reads no such price, so the licence is not priced.
   - name: os disks
     when: 'attr("os_disk_type", "Managed") == "Managed" && !(attr("vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$"))'
     reason: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.

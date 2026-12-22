@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"maps"
 	"math/big"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -108,6 +109,9 @@ type azapiFile struct {
 // where the body states each attribute of it that a price reads.
 type azapiType struct {
 	As string `yaml:"as"`
+	// Reason says what a type that azurerm has none for costs, and why it is
+	// not priced. It then has nothing else.
+	Reason string `yaml:"reason"`
 	// Kinds are the azurerm types of an Azure type that makes what several
 	// do, as a virtual machine with Linux or Windows. The first whose body it
 	// is makes the same thing.
@@ -286,6 +290,18 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 		fail := func(format string, args ...any) error {
 			return fmt.Errorf("%s: %s: %w", AzapiTypes, name, fmt.Errorf(format, args...))
 		}
+		lower := strings.ToLower(name)
+		if _, twice := types[lower]; twice {
+			return nil, fail("is listed twice")
+		}
+		of.name = name
+		if of.Reason != "" {
+			if !azureType.MatchString(name) || !reflect.DeepEqual(of, azapiType{Reason: of.Reason, name: name}) {
+				return nil, fail("needs the form of an Azure type, and a reason and nothing else when azurerm has no such type")
+			}
+			types[lower] = of
+			continue
+		}
 		kinds := make([]string, 0, len(of.Kinds)+1)
 		for _, kind := range of.Kinds {
 			if kind.As != "" {
@@ -314,11 +330,6 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 				return nil, fail("a part that is not read needs a reason, and a list or what the body states, and one of a list a name")
 			}
 		}
-		lower := strings.ToLower(name)
-		if _, twice := types[lower]; twice {
-			return nil, fail("is listed twice")
-		}
-		of.name = name
 		types[lower] = of
 	}
 	return types, nil
@@ -401,9 +412,10 @@ func (r *Resource) fromAzapi() error {
 		r.Azure.Acts = change == AzapiAction && !updates(object)
 		r.Azure.Sets = changedBy(object, of)
 	}
-	if !listed {
+	if !listed || of.Reason != "" {
 		if change == azapiResource {
 			r.Type = name
+			r.Untold = cmp.Or(r.Untold, of.Reason)
 		}
 		r.Before, r.After = withBody(r.Before), withBody(r.After)
 		return nil

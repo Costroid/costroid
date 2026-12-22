@@ -37,6 +37,25 @@ resource "azurerm_dedicated_host" "main" {
   platform_fault_domain   = 0
 }
 
+# It brings the licence of Windows to the VMs on it.
+resource "azurerm_dedicated_host" "windows" {
+  name                    = "windows"
+  location                = azurerm_resource_group.main.location
+  dedicated_host_group_id = azurerm_dedicated_host_group.main.id
+  sku_name                = "DDSv4-Type2"
+  platform_fault_domain   = 0
+  license_type            = "Windows_Server_Hybrid"
+}
+
+# A SKU the price list does not hold.
+resource "azurerm_dedicated_host" "unpriced" {
+  name                    = "unpriced"
+  location                = azurerm_resource_group.main.location
+  dedicated_host_group_id = azurerm_dedicated_host_group.main.id
+  sku_name                = "DSv3-Type1"
+  platform_fault_domain   = 0
+}
+
 variable "no_host" {
   type    = string
   default = null
@@ -77,6 +96,32 @@ resource "azurerm_windows_virtual_machine" "in_group" {
   size                    = "Standard_D2s_v5"
   network_interface_ids   = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/in_group"]
   dedicated_host_group_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Compute/hostGroups/shared"
+
+  admin_username = "ops"
+  admin_password = "Invented-Password-1"
+
+  os_disk {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 64
+  }
+
+  source_image_reference {
+    publisher = "MicrosoftWindowsServer"
+    offer     = "WindowsServer"
+    sku       = "2022-datacenter"
+    version   = "latest"
+  }
+}
+
+# A Windows VM on the host with the licence.
+resource "azurerm_windows_virtual_machine" "on_windows" {
+  name                  = "on_windows"
+  location              = azurerm_resource_group.main.location
+  resource_group_name   = azurerm_resource_group.main.name
+  size                  = "Standard_D2s_v5"
+  network_interface_ids = ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/networkInterfaces/on_windows"]
+  dedicated_host_id     = azurerm_dedicated_host.windows.id
 
   admin_username = "ops"
   admin_password = "Invented-Password-1"

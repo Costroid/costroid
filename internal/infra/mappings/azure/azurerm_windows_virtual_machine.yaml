@@ -159,7 +159,9 @@ tables:
       "13": "8"
       "14": "16"
 let:
-  on_host: '(known("dedicated_host_id") || known_later("dedicated_host_id")) && attr("dedicated_host_id") != "" || (known("dedicated_host_group_id") || known_later("dedicated_host_group_id")) && attr("dedicated_host_group_id") != ""'
+  # A host or a group the plan makes is one, though its id waits for the apply.
+  host_in_plan: 'ref_state("dedicated_host_id", "azurerm_dedicated_host", "sku_name") != "unresolved" || ref_state("dedicated_host_group_id", "azurerm_dedicated_host_group", "platform_fault_domain_count") != "unresolved"'
+  on_host: 'host_in_plan || (known("dedicated_host_id") || known_later("dedicated_host_id")) && attr("dedicated_host_id") != "" || (known("dedicated_host_group_id") || known_later("dedicated_host_group_id")) && attr("dedicated_host_group_id") != ""'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
   unstated_vcpus: 'attr("size").matches("^(Basic_A[0-9]+|Standard_(A[0-9]+|DS?15i?_v2|GS?[0-9]+))$")'
@@ -181,8 +183,12 @@ let:
   sql_vcpus: 'vcpus in ["1", "2", "4"] && !(sql_system in [" Red Hat Enterprise Linux", " SLES"]) ? "1-4" : vcpus'
 not_priced:
   - name: dedicated host
-    when: '!known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host'
-    reason: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet. The licence of Windows is charged for each VM beside the host, and is not priced either.
+    note: true
+    when: 'host_in_plan || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host'
+    reason: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
+  - name: windows licence
+    when: '(host_in_plan || !known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host) && !(attr("license_type", "None") in ["Windows_Server", "Windows_Client"]) && ref_attr("dedicated_host_id", "azurerm_dedicated_host", "license_type", "None") == "None"'
+    reason: Azure charges the licence of Windows on each VM of a dedicated host, beside the host. This release reads no such price, so the licence is not priced.
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
     reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.

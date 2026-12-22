@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azapi_resource.rules:
+    query_samples: 25000000000

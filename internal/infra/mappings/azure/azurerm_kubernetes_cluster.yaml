@@ -141,7 +141,9 @@ tables:
       "16384": "70"
       "32767": "80"
 let:
-  on_host: '(known("default_node_pool[0].host_group_id") || known_later("default_node_pool[0].host_group_id")) && attr("default_node_pool[0].host_group_id") != ""'
+  # A group the plan makes is one, though its id waits for the apply.
+  host_in_plan: 'ref_state("default_node_pool[].host_group_id", "azurerm_dedicated_host_group", "platform_fault_domain_count") != "unresolved"'
+  on_host: 'host_in_plan || (known("default_node_pool[0].host_group_id") || known_later("default_node_pool[0].host_group_id")) && attr("default_node_pool[0].host_group_id") != ""'
   balanced: 'attr("network_profile[0].outbound_type", "loadBalancer") == "loadBalancer" && attr("network_profile[0].load_balancer_sku", "standard") == "standard"'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
@@ -151,8 +153,9 @@ not_priced:
     when: 'attr("node_provisioning_profile[0].mode", "Manual") == "Auto"'
     reason: With node auto-provisioning AKS makes the nodes the cluster's pods need, of sizes it chooses. The plan does not state them, and they are not priced.
   - name: dedicated host
-    when: '!known_later("default_node_pool[0].host_group_id") && on_host'
-    reason: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet.
+    note: true
+    when: 'host_in_plan || !known_later("default_node_pool[0].host_group_id") && on_host'
+    reason: A node on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it.
   - name: default pool os disks
     when: 'attr("default_node_pool[0].os_disk_type", "Managed") == "Managed" && !(attr("default_node_pool[0].vm_size").split("_")[1].matches("^[A-Z]+[0-9]+[a-z]*s[a-z]*$"))'
     reason: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.

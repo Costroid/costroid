@@ -142,7 +142,24 @@ sources:
     retrieved: 2026-12-22
     for: what an item protects, by its type
     quote: "IaaS VM workload-specific backup item representing the Azure Resource Manager VM. [...] Azure File Share workload-specific backup item."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/compute/resource-manager/Microsoft.Compute/Compute/stable/2026-04-01/ComputeRP.json
+    retrieved: 2026-12-22
+    for: the SKU of a dedicated host, and the licence it brings to the VMs on it
+    quote: "SKU of the dedicated host for Hardware Generation and VM family. Only name is required to be set. [...] Specifies the software license type that will be applied to the VMs deployed on the dedicated host."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/alertsmanagement/resource-manager/Microsoft.AlertsManagement/PrometheusRuleGroups/stable/2023-03-01/PrometheusRuleGroups.json
+    retrieved: 2026-12-22
+    for: a rule group can be disabled, and a rule records a metric or raises an alert
+    quote: "Enable/disable rule group. [...] Recorded metrics name."
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: what the rules of a DNS resolver policy and its domain lists cost
+    quote: "DNS security policy [...] Queries (when rules are configured) [...] per million queries [...] Domain Lists [...] /month per 1,000 domains in a domain list prorated to hours if discontinued earlier"
 types:
+  Microsoft.AlertsManagement/prometheusRuleGroups:
+    as: azurerm_monitor_alert_prometheus_rule_group
+    settings:
+      rule: {from: properties.rules, items: {record: {from: record}}}
+      rule_group_enabled: {from: properties.enabled}
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
   Microsoft.ApiManagement/service/apis/operations:
@@ -314,6 +331,15 @@ types:
     as: azurerm_shared_image_gallery
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
+  Microsoft.Compute/hostGroups:
+    as: azurerm_dedicated_host_group
+    settings:
+      platform_fault_domain_count: {from: properties.platformFaultDomainCount}
+  Microsoft.Compute/hostGroups/hosts:
+    as: azurerm_dedicated_host
+    settings:
+      license_type: {from: properties.licenseType, words: [None, Windows_Server_Hybrid, Windows_Server_Perpetual]}
+      sku_name: {from: sku.name, needs: true}
   Microsoft.Compute/virtualMachineScaleSets:
     else: the body does not tell whether it runs Linux or Windows
     kinds:
@@ -442,7 +468,7 @@ types:
         from: properties.agentPoolProfiles
         items:
           auto_scaling_enabled: {from: enableAutoScaling}
-          host_group_id: {from: hostGroupID}
+          host_group_id: {from: hostGroupID, to: azurerm_dedicated_host_group}
           min_count: {from: minCount}
           node_count: {from: count, default: 1}
           node_public_ip_enabled: {from: enableNodePublicIP}
@@ -482,7 +508,7 @@ types:
     as: azurerm_kubernetes_cluster_node_pool
     settings:
       auto_scaling_enabled: {from: properties.enableAutoScaling}
-      host_group_id: {from: properties.hostGroupID}
+      host_group_id: {from: properties.hostGroupID, to: azurerm_dedicated_host_group}
       kubernetes_cluster_id: {parent: true}
       min_count: {from: properties.minCount}
       node_count: {from: properties.count, default: 1}
@@ -801,6 +827,10 @@ types:
     as: azurerm_private_dns_resolver_forwarding_rule
   Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks:
     as: azurerm_private_dns_resolver_virtual_network_link
+  Microsoft.Network/dnsResolverDomainLists:
+    reason: Azure charges a DNS domain list by the month for every 1,000 domains in it. This release does not read that price yet.
+  Microsoft.Network/dnsResolverPolicies/dnsSecurityRules:
+    reason: While a DNS resolver policy has rules, Azure charges the queries of the networks linked to it by the million. This release does not read that price yet.
   Microsoft.Network/dnsResolvers:
     as: azurerm_private_dns_resolver
   Microsoft.Network/dnsResolvers/inboundEndpoints:

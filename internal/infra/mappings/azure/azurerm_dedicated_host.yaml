@@ -1,0 +1,103 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_dedicated_host
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?$filter=serviceName%20eq%20%27Virtual%20Machines%27
+    retrieved: 2026-12-22
+    for: the names of the hosts' prices, each by 1 Hour, read from the API in four regions
+    quote: '"DSv3 Series Dedicated Host" "Dsv3_Type3" [...] "Dsv5 Series DedicatedHost" "Dsv5_Type1" [...] "Ebdsv5 Series Dedicated Host" "Ebdsv5-Type1" [...] "Ddsv4 Series Dedicated Host" "Ddsv4_Type 1" [...] "DCadsv5 series DedicatedHost" "DCadsv5 Type 1"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/
+    retrieved: 2026-12-22
+    for: a host is charged by the hour from the moment it is there, whatever runs on it, and the software of its VMs is charged on each VM
+    quote: "Dedicated Host is charged at the host level. You will be billed as soon as you provision the host irrespective of the number of Azure VMs running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
+location: attr("location").lowerAscii().replace(" ", "")
+tables:
+  prices:
+    description: The armSkuName of each host's price, by the SKU in lower case with no hyphen, underscore or space, as the price list writes those in no one way.
+    values:
+      dadsv5type1: Dadsv5_Type1
+      dasv4type1: Dasv4_Type1
+      dasv4type2: Dasv4_Type2
+      dasv5type1: Dasv5_Type1
+      dasv6type1: Dasv6_Type1
+      dcadsv5type1: DCadsv5 Type 1
+      dcadsv6type1: DCadsv6_Type1
+      dcasv5type1: DCasv5 Type 1
+      dcasv6type1: DCasv6_Type1
+      dcdsv3type1: DCdsv3 Type1
+      dcsv2type1: DCsv2 Type 1
+      dcsv3type1: DCsv3 Type1
+      ddsv4type1: Ddsv4_Type 1
+      ddsv4type2: Ddsv4_Type2
+      ddsv5type1: Ddsv5_Type1
+      ddsv6type1: Ddsv6_Type1
+      dsv3type3: Dsv3_Type3
+      dsv3type4: Dsv3_Type4
+      dsv4type1: Dsv4_Type1
+      dsv4type2: Dsv4_Type2
+      dsv5type1: Dsv5_Type1
+      dsv6type1: Dsv6_Type1
+      eadsv5type1: Eadsv5_Type1
+      easv4type1: Easv4_Type1
+      easv4type2: Easv4_Type2
+      easv5type1: Easv5_Type1
+      easv6type1: Easv6_Type1
+      ebdsv5type1: Ebdsv5-Type1
+      ebsv5type1: Ebsv5-Type1
+      ecadsv5type1: ECadsv5 Type 1
+      ecadsv6type1: ECadsv6_Type1
+      ecasv5type1: ECasv5 Type 1
+      ecasv6type1: ECasv6_Type1
+      edsv4type1: Edsv4_Type 1
+      edsv4type2: Edsv4_Type2
+      edsv5type1: Edsv5_Type1
+      esv3type3: Esv3_Type3
+      esv3type4: Esv3_Type4
+      esv4type1: Esv4_Type1
+      esv4type2: Esv4_Type2
+      esv5type1: Esv5_Type1
+      esv6type1: Esv6_Type1
+      fsv2type2: Fsv2_Type2
+      fsv2type3: Fsv2 Type3
+      fsv2type4: Fsv2_Type4
+      fxmdstype1: FXmds Type1
+      lasv3type1: Lasv3_Type1
+      lsv2type1: Lsv2_Type1
+      lsv3type1: Lsv3_Type1
+      mdmsv2medmemtype1: Mdmsv2MedMem _Type1
+      mdsv2medmemtype1: Mdsv2MedMem_Type1
+      mdsv3medmemtype1: Mdsv3MedMem_Type1
+      mmsv2medmemtype1: Mmsv2MedMem-Type1
+      msmtype1: Msm_Type1
+      msmv2type1: Msmv2_Type1
+      mstype1: Ms_Type1
+      msv2medmemtype1: Msv2MedMem Type1
+      msv2type1: Msv2_Type1
+      msv3medmemtype1: Msv3MedMem_Type1
+      ndamsra100v4type1: NDamsrA100v4_Type1
+      ndasra100v4type1: NDasrA100v4_Type1
+      nvadsa10v5type1: NVadsA10v5_Type1
+      nvasv4type1: NVasv4_Type1
+      nvsv3type1: NVsv3_Type1
+let:
+  sku: 'attr("sku_name").lowerAscii().replace("-", "").replace("_", "").replace(" ", "")'
+not_priced:
+  - name: software
+    note: true
+    reason: The price is that of the whole host, however many VMs run on it. Windows, SQL Server and Red Hat are charged on each VM.
+components:
+  - name: host
+    service: Virtual Machines
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      armSkuName: 'sku in table("prices") ? table("prices")[sku] : attr("sku_name")'
+    unsold: '"dedicated host of SKU " + attr("sku_name")'
+    quantity: month_hours()

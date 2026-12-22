@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_monitor_alert_prometheus_rule_group.alerts:
+    query_samples: 4000000000
+  azurerm_monitor_alert_prometheus_rule_group.records:
+    query_samples: 12000000000
+  azurerm_monitor_alert_prometheus_rule_group.resting:
+    query_samples: 1000000000

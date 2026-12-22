@@ -70,3 +70,11 @@ groups:
     types:
       - azapi_update_resource
       - azapi_resource_action
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/dns/
+      retrieved: 2026-12-22
+      for: a DNS resolver policy is charged by the queries its rules look at and by its domain lists, and not by itself or its links
+      quote: "DNS security policy [...] Queries (when rules are configured) [...] Domain Lists"
+    types:
+      - Microsoft.Network/dnsResolverPolicies
+      - Microsoft.Network/dnsResolverPolicies/virtualNetworkLinks
