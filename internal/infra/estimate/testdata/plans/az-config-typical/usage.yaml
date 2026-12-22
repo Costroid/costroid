@@ -1,0 +1,9 @@
+version: 1
+resources:
+  azurerm_app_configuration.standard:
+    overage_requests: 2500000
+    replica_overage_requests: 300000
+  azurerm_app_configuration.premium:
+    replica_overage_requests: 40000
+  azurerm_app_configuration.developer:
+    overage_requests: 12000

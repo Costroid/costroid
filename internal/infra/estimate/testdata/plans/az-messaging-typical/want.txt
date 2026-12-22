@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 8276.96385
+azurerm_monitor_autoscale_setting.race
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.scaled
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_monitor_autoscale_setting.wide
+  free: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/red-hat/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_signalr_service.chat
+  after units: 62 Days x 1.7213 USD = 106.7206 USD, 9706e6a9-3463-4a29-bcd2-7cb69683bff2/DZH318Z0BP4V/0002/Standard Unit/Consumption/0 in westeurope, complete
+  after messages: 14 1000000 Units x 1.1347 USD = 15.8858 USD, 3ea783b4-8e3d-44f1-87ec-0967d5e9ecf7/DZH318Z0BP4V/0002/Standard Message/Consumption/0 in westeurope, assumed_usage: messages_past_quota is 14000000, from the usage file's azurerm_signalr_service.chat
+azurerm_signalr_service.free
+  note on free tier: Microsoft charges nothing for a service of the Free tier.
+azurerm_signalr_service.scaled
+  after units: 93 Days x 2.2219 USD = 206.6367 USD, 629ccd49-5991-5138-b87d-a800120c44f1/DZH318Z0BP4V/0023/Premium Unit/Consumption/0 in westeurope, defaulted_attribute: units defaulted to 3: an autoscale setting keeps the service at no fewer units than its first profile minimum
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1351 per unit 1000000 Units
+azurerm_web_pubsub.feed
+  after units: 3100 Days x 2.2237 USD = 6893.47 USD, fee389c9-b466-5ad0-bedb-bf148c21b9cd/DZH318Z08P48/003V/Premium Unit/Consumption/0 in westeurope, complete
+  after messages: 250 1000000 Units x 1.1453 USD = 286.325 USD, 17b5f88f-ee50-5a53-94ac-87a73308a6c6/DZH318Z08P48/003V/Premium Message/Consumption/0 in westeurope, assumed_usage: messages_past_quota is 250000000, from the usage file's azurerm_web_pubsub.feed
+azurerm_web_pubsub.free
+  note on free tier: Microsoft charges nothing for a service of the Free tier.
+azurerm_web_pubsub.scaled
+  after units: 93 Days x 2.2237 USD = 206.8041 USD, fee389c9-b466-5ad0-bedb-bf148c21b9cd/DZH318Z08P48/003V/Premium Unit/Consumption/0 in westeurope, assumed_usage: units is 3, from the usage file's azurerm_web_pubsub.scaled
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1453 per unit 1000000 Units
+azurerm_web_pubsub.small
+  after units: 31 Days x 1.7317 USD = 53.6827 USD, a88ceb1c-e801-537a-a763-1b09134b3b7c/DZH318Z08P48/0004/Standard Unit/Consumption/0 in westeurope, complete
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1449 per unit 1000000 Units
+azurerm_web_pubsub_hub.news
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-web-pubsub/concept-billing-model.md azurerm_web_pubsub
+azurerm_web_pubsub_socketio.free
+  note on free tier: Microsoft charges nothing for a service of the Free tier.
+azurerm_web_pubsub_socketio.game
+  after units: 93 Days x 1.7317 USD = 161.0481 USD, a88ceb1c-e801-537a-a763-1b09134b3b7c/DZH318Z08P48/0004/Standard Unit/Consumption/0 in westeurope, complete
+  after messages: 1.5 1000000 Units x 1.1449 USD = 1.71735 USD, 4dabba9c-9b7c-54a2-88c2-f3bbe892757a/DZH318Z08P48/0004/Standard Message/Consumption/0 in westeurope, assumed_usage: messages_past_quota is 1500000, from the usage file's azurerm_web_pubsub_socketio.game
+azurerm_web_pubsub_socketio.race
+  after units: 155 Days x 2.2237 USD = 344.6735 USD, fee389c9-b466-5ad0-bedb-bf148c21b9cd/DZH318Z08P48/003V/Premium Unit/Consumption/0 in westeurope, defaulted_attribute: units defaulted to 5: an autoscale setting keeps the service at no fewer units than its first profile minimum
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1453 per unit 1000000 Units

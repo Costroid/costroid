@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 40.6937
+azurerm_app_configuration.settings
+  after store: 31 Days x 1.3127 USD = 40.6937 USD, d1c90653-fe4f-4f50-9222-7032c35623b1/DZH318Z0CHL0/0005/Standard Instance/Consumption/0 in westeurope, complete
+  left out requests: overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0713 per unit 10000 Units
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

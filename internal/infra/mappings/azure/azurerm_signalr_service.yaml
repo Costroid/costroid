@@ -1,0 +1,64 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_signalr_service
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27SignalR%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "SignalR"; skuName "Standard", "Premium"; meterName "<skuName> Unit", by 1/Day, and "<skuName> Message", by 1M'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-signalr/signalr-concept-messages-and-connections.md
+    retrieved: 2026-12-22
+    for: only messages out of the service are charged, one for each 2 KB
+    quote: "Only outbound messages from Azure SignalR Service are counted for billing. [...] Messages larger than 2 KB are counted as multiple messages of 2 KB each."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-signalr/howto-enable-geo-replication.md
+    retrieved: 2026-12-22
+    for: a service pays for its units and for the messages past a free quota
+    quote: "Each replica is billed **separately** according to its own unit and outbound traffic. Free message quota is also calculated separately."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  units:
+    kind: number
+    unit: units
+    description: The units a service that scales by itself runs on average in a month. Without it, the autoscale setting's minimum is priced.
+  messages_past_quota:
+    kind: number
+    unit: messages
+    description: The outbound messages a month, each 2 KB counted as one, past those the units have free each day.
+let:
+  tier: 'attr("sku[0].name").startsWith("Premium_") ? "Premium" : "Standard"'
+  paid: '!attr("sku[0].name").startsWith("Free_")'
+not_priced:
+  - name: free tier
+    note: true
+    when: 'known("sku[0].name") && !paid'
+    reason: Microsoft charges nothing for a service of the Free tier.
+components:
+  - name: units
+    service: SignalR
+    class: ondemand
+    category: Web
+    unit: Days
+    when: 'paid'
+    where:
+      productName: '"SignalR"'
+      skuName: 'tier'
+      meterName: 'tier + " Unit"'
+    quantity: 'month_days() * (referred_by("azurerm_monitor_autoscale_setting", "target_resource_id", 0) > 0 ? usage("units", referrer_attr("azurerm_monitor_autoscale_setting", "target_resource_id", "profile[0].capacity[0].minimum", attr("sku[0].capacity")), "an autoscale setting keeps the service at no fewer units than its first profile minimum") : attr("sku[0].capacity"))'
+  - name: messages
+    service: SignalR
+    class: ondemand
+    category: Web
+    unit: 1000000 Units
+    when: 'paid'
+    where:
+      productName: '"SignalR"'
+      skuName: 'tier'
+      meterName: 'tier + " Message"'
+    times: "0.000001"
+    quantity: usage("messages_past_quota")

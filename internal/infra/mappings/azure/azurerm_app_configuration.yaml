@@ -1,0 +1,121 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_app_configuration
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27App%20Configuration%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "App Configuration"; skuName "Developer", "Standard", "Premium"; meterName "<skuName> Instance", "<skuName> Overage Operations", "<skuName> Replica Instance", "<skuName> Replica Overage Operations"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-app-configuration/faq.yml
+    retrieved: 2026-12-22
+    for: each tier has a charge by the day that holds a number of requests, and a Premium store's holds one replica
+    quote: "There's no cost to use a Free tier store. [...] Standard tier stores have a daily usage charge, which includes the first 200,000 requests each day. Requests beyond this daily allocation incur an overage charge. [...] Premium tier stores also have a daily usage charge and include a replica."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-app-configuration/concept-geo-replication.md
+    retrieved: 2026-12-22
+    for: each replica is charged as a store is
+    quote: "Each replica created will add extra charges. [...] if your origin is a standard tier configuration store and you have five replicas, you would be charged the rate of six standard tier configuration stores"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  overage_requests:
+    kind: number
+    unit: requests
+    description: The requests a month past those the store's tier holds each day.
+  replica_overage_requests:
+    kind: number
+    unit: requests
+    description: The requests a month that each replica answers past those its tier holds each day.
+tables:
+  tiers:
+    description: The name Azure's price list gives each tier.
+    values:
+      developer: Developer
+      premium: Premium
+      standard: Standard
+let:
+  free: 'attr("sku") == "free"'
+  replicas: 'attr("replica", []).size()'
+  extra: 'attr("sku") == "premium" && replicas > 0 ? replicas - 1 : replicas'
+not_priced:
+  - name: free tier
+    note: true
+    when: 'known("sku") && free'
+    reason: Microsoft charges nothing for a store of the Free tier.
+  - name: included replica
+    note: true
+    when: 'known("sku") && attr("sku") == "premium" && known("replica") && replicas > 0'
+    reason: The price of a Premium store holds one replica. The estimate takes the last one the plan lists as that one.
+  - name: snapshots
+    note: true
+    when: 'known("sku") && !free'
+    reason: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+components:
+  - name: store
+    service: App Configuration
+    class: ondemand
+    category: Web
+    unit: Days
+    when: '!free'
+    where:
+      productName: '"App Configuration"'
+      skuName: 'table("tiers")[attr("sku")]'
+      meterName: 'table("tiers")[attr("sku")] + " Instance"'
+    quantity: month_days()
+  - name: replica
+    service: App Configuration
+    class: ondemand
+    category: Web
+    unit: Days
+    each:
+      name: replica
+      blocks: extra
+    location: 'attr("replica[each].location").lowerAscii().replace(" ", "")'
+    where:
+      productName: '"App Configuration"'
+      skuName: 'table("tiers")[attr("sku")]'
+      meterName: 'table("tiers")[attr("sku")] + " Replica Instance"'
+    quantity: month_days()
+  - name: developer requests
+    service: App Configuration
+    class: ondemand
+    category: Web
+    unit: 1000 Units
+    when: 'attr("sku") == "developer"'
+    where:
+      productName: '"App Configuration"'
+      skuName: '"Developer"'
+      meterName: '"Developer Overage Operations"'
+    times: "0.001"
+    quantity: usage("overage_requests")
+  - name: requests
+    service: App Configuration
+    class: ondemand
+    category: Web
+    unit: 10000 Units
+    when: '!free && attr("sku") != "developer"'
+    where:
+      productName: '"App Configuration"'
+      skuName: 'table("tiers")[attr("sku")]'
+      meterName: 'table("tiers")[attr("sku")] + " Overage Operations"'
+    times: "0.0001"
+    quantity: usage("overage_requests")
+  - name: replica requests
+    service: App Configuration
+    class: ondemand
+    category: Web
+    unit: 10000 Units
+    each:
+      name: replica
+      blocks: replicas
+    location: 'attr("replica[each].location").lowerAscii().replace(" ", "")'
+    where:
+      productName: '"App Configuration"'
+      skuName: 'table("tiers")[attr("sku")]'
+      meterName: 'table("tiers")[attr("sku")] + " Replica Overage Operations"'
+    times: "0.0001"
+    quantity: usage("replica_overage_requests")

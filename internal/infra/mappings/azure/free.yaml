@@ -685,6 +685,38 @@ groups:
     types:
       - azurerm_route_server_bgp_connection
   - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-app-configuration/faq.yml
+      retrieved: 2026-12-22
+      for: a store is charged by the day and for the requests past its tier's, whatever keys and feature flags it holds
+      quote: "Standard tier stores have a daily usage charge, which includes the first 200,000 requests each day. Requests beyond this daily allocation incur an overage charge."
+    part_of: azurerm_app_configuration
+    types:
+      - azurerm_app_configuration_feature
+      - azurerm_app_configuration_key
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-signalr/signalr-concept-messages-and-connections.md
+      retrieved: 2026-12-22
+      for: a service is charged for its connections, which its units hold, and its messages, and for no setting of it
+      quote: "The billing model for Azure SignalR Service is based on the number of connections and the number of outbound messages from the service."
+    part_of: azurerm_signalr_service
+    types:
+      - azurerm_signalr_service_custom_certificate
+      - azurerm_signalr_service_custom_domain
+      - azurerm_signalr_service_network_acl
+      - azurerm_signalr_shared_private_link_resource
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-web-pubsub/concept-billing-model.md
+      retrieved: 2026-12-22
+      for: a service is charged for its units and its messages, and for no setting of it
+      quote: "The billing model for Azure Web PubSub service is based on the number of units allocated and the message count of outbound traffic."
+    part_of: azurerm_web_pubsub
+    types:
+      - azurerm_web_pubsub_custom_certificate
+      - azurerm_web_pubsub_custom_domain
+      - azurerm_web_pubsub_hub
+      - azurerm_web_pubsub_network_acl
+      - azurerm_web_pubsub_shared_private_link_resource
+  - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/plans.md
       retrieved: 2026-12-22
       for: custom domains and an app's own functions are part of its plan

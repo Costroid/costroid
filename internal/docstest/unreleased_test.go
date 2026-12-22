@@ -231,6 +231,12 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `protected_ips`     "},
 	{"infrastructure.md", "| `bandwidth_overage_gb`"},
 	{"infrastructure.md", "| `internet_egress_gb`   | `azurerm_bastion"},
+	{"infrastructure.md", "| `azurerm_app_configuration`"},
+	{"infrastructure.md", "| `azurerm_signalr_service`"},
+	{"infrastructure.md", "| `overage_requests`"},
+	{"infrastructure.md", "| `replica_overage_requests`"},
+	{"infrastructure.md", "| `messages_past_quota`"},
+	{"infrastructure.md", "| `units`                | `azurerm_signalr"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

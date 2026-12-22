@@ -1,0 +1,33 @@
+month 2026-12, 744 hours; before 0, after 951.4065
+azurerm_app_configuration.developer
+  after store: 31 Days x 0.1343 USD = 4.1633 USD, b6d6a05b-b542-5879-95da-c4ed96078739/DZH318Z0CHL0/00D9/Developer Instance/Consumption/0 in westeurope, complete
+  after developer requests: 12 1000 Units x 0.0181 USD = 0.2172 USD, 2e8ba678-d697-5ff3-ae35-7cd5b9549a71/DZH318Z0CHL0/00D9/Developer Overage Operations/Consumption/0 in westeurope, assumed_usage: overage_requests is 12000, from the usage file's azurerm_app_configuration.developer
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_app_configuration.free
+  note on free tier: Microsoft charges nothing for a store of the Free tier.
+azurerm_app_configuration.premium
+  after store: 31 Days x 10.713 USD = 332.103 USD, 12c8e27b-097c-5971-a38f-622ff4794949/DZH318Z0CHL0/0096/Premium Instance/Consumption/0 in westeurope, complete
+  after replica: 31 Days x 5.717 USD = 177.227 USD, c9611a05-b73c-5e92-a410-a7c61096aad5/DZH318Z0CHL0/0095/Premium Replica Instance/Consumption/0 in northeurope, complete
+  after replica requests: 4 10000 Units x 0.0793 USD = 0.3172 USD, fcace2cf-08d4-505c-8226-90d4b7f22f7e/DZH318Z0CHL0/0095/Premium Replica Overage Operations/Consumption/0 in northeurope, assumed_usage: replica_overage_requests is 40000, from the usage file's azurerm_app_configuration.premium
+  after replica 2 requests: 4 10000 Units x 0.0793 USD = 0.3172 USD, fcace2cf-08d4-505c-8226-90d4b7f22f7e/DZH318Z0CHL0/0095/Premium Replica Overage Operations/Consumption/0 in northeurope, assumed_usage: replica_overage_requests is 40000, from the usage file's azurerm_app_configuration.premium
+  left out requests: overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0713 per unit 10000 Units
+  note on included replica: The price of a Premium store holds one replica. The estimate takes the last one the plan lists as that one.
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_app_configuration.single
+  after store: 31 Days x 10.713 USD = 332.103 USD, 12c8e27b-097c-5971-a38f-622ff4794949/DZH318Z0CHL0/0096/Premium Instance/Consumption/0 in westeurope, complete
+  left out requests: overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0713 per unit 10000 Units
+  left out replica requests: replica_overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0793 per unit 10000 Units
+  note on included replica: The price of a Premium store holds one replica. The estimate takes the last one the plan lists as that one.
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_app_configuration.standard
+  after store: 31 Days x 1.3127 USD = 40.6937 USD, d1c90653-fe4f-4f50-9222-7032c35623b1/DZH318Z0CHL0/0005/Standard Instance/Consumption/0 in westeurope, complete
+  after replica: 31 Days x 1.4219 USD = 44.0789 USD, b32f64e1-4e56-5704-858f-5d7a8ca528ba/DZH318Z0CHL0/0007/Standard Replica Instance/Consumption/0 in northeurope, complete
+  after requests: 250 10000 Units x 0.0713 USD = 17.825 USD, 09edd1df-f625-4d81-bfa2-550000f1cd0e/DZH318Z0CHL0/0005/Standard Overage Operations/Consumption/0 in westeurope, assumed_usage: overage_requests is 2500000, from the usage file's azurerm_app_configuration.standard
+  after replica requests: 30 10000 Units x 0.0787 USD = 2.361 USD, e5b31ba4-5b28-5d76-879c-e783d1928afb/DZH318Z0CHL0/0007/Standard Replica Overage Operations/Consumption/0 in northeurope, assumed_usage: replica_overage_requests is 300000, from the usage file's azurerm_app_configuration.standard
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_app_configuration_feature.dark
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-app-configuration/faq.yml azurerm_app_configuration
+azurerm_app_configuration_key.greeting
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/azure-app-configuration/faq.yml azurerm_app_configuration
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

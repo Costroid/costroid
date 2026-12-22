@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_signalr_service.tier
+  unsupported: units: sku[0].name is not known until apply, and the mapping gives no default; messages: sku[0].name is not known until apply, and the mapping gives no default
+  left out units: sku[0].name is not known until apply, and the mapping gives no default
+  left out messages: sku[0].name is not known until apply, and the mapping gives no default
+azurerm_web_pubsub.count
+  unsupported: units: capacity is not known until apply, and the mapping gives no default; messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1449 per unit 1000000 Units
+  left out units: capacity is not known until apply, and the mapping gives no default
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1449 per unit 1000000 Units
+azurerm_web_pubsub_socketio.tier
+  unsupported: units: sku[0].name is not known until apply, and the mapping gives no default; messages: sku[0].name is not known until apply, and the mapping gives no default
+  left out units: sku[0].name is not known until apply, and the mapping gives no default
+  left out messages: sku[0].name is not known until apply, and the mapping gives no default
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

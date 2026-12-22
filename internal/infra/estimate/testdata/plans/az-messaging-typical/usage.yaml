@@ -1,0 +1,10 @@
+version: 1
+resources:
+  azurerm_signalr_service.chat:
+    messages_past_quota: 14000000
+  azurerm_web_pubsub.feed:
+    messages_past_quota: 250000000
+  azurerm_web_pubsub.scaled:
+    units: 3
+  azurerm_web_pubsub_socketio.game:
+    messages_past_quota: 1500000

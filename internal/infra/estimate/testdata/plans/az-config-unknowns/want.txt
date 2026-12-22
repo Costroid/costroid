@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 332.103
+azurerm_app_configuration.replicas
+  after store: 31 Days x 10.713 USD = 332.103 USD, 12c8e27b-097c-5971-a38f-622ff4794949/DZH318Z0CHL0/0096/Premium Instance/Consumption/0 in westeurope, complete
+  left out requests: overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0713 per unit 10000 Units
+  left out replica requests: replica_overage_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0793 per unit 10000 Units
+  note on included replica: The price of a Premium store holds one replica. The estimate takes the last one the plan lists as that one.
+  note on snapshots: Azure also charges for snapshots of the store past the storage its tier holds. They are not priced.
+azurerm_app_configuration.tier
+  unsupported: store: sku is not known until apply, and the mapping gives no default; replica: sku is not known until apply, and the mapping gives no default; developer requests: sku is not known until apply, and the mapping gives no default; requests: sku is not known until apply, and the mapping gives no default
+  left out store: sku is not known until apply, and the mapping gives no default
+  left out replica: sku is not known until apply, and the mapping gives no default
+  left out developer requests: sku is not known until apply, and the mapping gives no default
+  left out requests: sku is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
