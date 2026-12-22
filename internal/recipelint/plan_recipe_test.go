@@ -12,6 +12,7 @@ import (
 const (
 	planRecipe  = "github-terraform-plan.yml"
 	bicepRecipe = "github-bicep-what-if.yml"
+	stackRecipe = "github-cloudformation-change-set.yml"
 )
 
 // TestOnlyThePlanStepGetsTheCloudCredential holds the recipes with no agent to
@@ -25,6 +26,7 @@ func TestOnlyThePlanStepGetsTheCloudCredential(t *testing.T) {
 	}{
 		{planRecipe, "Plan", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 		{bicepRecipe, "What-if", []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}},
+		{stackRecipe, "Change set", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 	} {
 		t.Run(c.recipe, func(t *testing.T) { onlyStepGets(t, c.recipe, c.step, c.secrets) })
 	}
@@ -150,22 +152,29 @@ func TestTheEstimateStageFailsWithNothingToRead(t *testing.T) {
 	}
 }
 
+// planScript is what a step of a recipe's plan job runs.
+func planScript(t *testing.T, recipe, name string) string {
+	t.Helper()
+	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, recipe))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range sequence(field(field(field(documents[0], "jobs"), "plan"), "steps")) {
+		if scalarField(step, "name") == name {
+			return scalarField(step, "run")
+		}
+	}
+	t.Fatalf("%s has no step %s", recipe, name)
+	return ""
+}
+
 // TestTheWhatIfStepKeepsAnAnswerOnlyOnceItSucceeded runs the step of the Bicep
 // recipe against a stand-in for az. An answer goes to the file the estimate
 // reads. A sign-in or a what-if that fails fails the step and leaves no such
 // file, so the comment says there is no estimate. The sign-in is gone either
 // way, and the password is on no line the step prints.
 func TestTheWhatIfStepKeepsAnAnswerOnlyOnceItSucceeded(t *testing.T) {
-	documents, err := parse([]byte(read(t, filepath.Join(recipesDir, bicepRecipe))))
-	if err != nil {
-		t.Fatal(err)
-	}
-	script := ""
-	for _, step := range sequence(field(field(field(documents[0], "jobs"), "plan"), "steps")) {
-		if scalarField(step, "name") == "What-if" {
-			script = scalarField(step, "run")
-		}
-	}
+	script := planScript(t, bicepRecipe, "What-if")
 	const az = `#!/bin/sh
 printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
 mkdir -p "$AZURE_CONFIG_DIR" && : >"$AZURE_CONFIG_DIR/token"
@@ -203,6 +212,73 @@ esac
 					t.Errorf("az was not asked with %q:\n%s", want, asked)
 				}
 			}
+		}
+	}
+}
+
+// TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt runs the step of the
+// CloudFormation recipe against a stand-in for aws. The change set and its
+// template go to the file the estimate reads. One that cannot be made or read
+// fails the step and leaves no such file, and a template that changes nothing
+// leaves none and passes. A change set that was made is deleted in each case.
+// No line the step prints holds the number of the account.
+func TestTheChangeSetStepKeepsAChangeSetOnlyOnceItHasAllOfIt(t *testing.T) {
+	script := planScript(t, stackRecipe, "Change set")
+	const made = "arn:aws:cloudformation:eu-central-1:111122223333:changeSet/awscli-cloudformation-package-deploy-1766361600/5b0c8c3a"
+	const aws = `#!/bin/sh
+printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
+[ "$2" != "$FAILS" ] || { echo "An error occurred (AccessDenied)" >&2; exit 254; }
+case "$2" in
+deploy)
+	printf '\nWaiting for changeset to be created..\n'
+	if [ -n "$EMPTY" ]; then echo "No changes to deploy. Stack shop is up to date"; exit 0; fi
+	printf 'Changeset created successfully. Run the following command to review changes:\naws cloudformation describe-change-set --change-set-name %s\n' "$MADE" ;;
+describe-change-set) echo '{"ChangeSetName":"a"}' ;;
+get-template) echo '{"TemplateBody":{}}' ;;
+esac
+`
+	for _, c := range []struct {
+		fails, empty          string
+		passes, kept, deleted bool
+	}{
+		{"", "", true, true, true},
+		{"", "yes", true, false, false},
+		{"deploy", "", false, false, false},
+		{"describe-change-set", "", false, false, true},
+		{"get-template", "", false, false, true},
+	} {
+		bin, temp := t.TempDir(), t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "aws"), []byte(aws), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		command := exec.Command("bash", "-e", "-c", script)
+		command.Env = []string{
+			"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "FAILS=" + c.fails, "EMPTY=" + c.empty, "MADE=" + made,
+			"STACK_NAME=shop", "TEMPLATE_FILE=infra/my template.yaml",
+		}
+		printed, err := command.CombinedOutput()
+		kept, unread := os.ReadFile(filepath.Join(temp, "change-set.json"))
+		if (err == nil) != c.passes || (unread == nil) != c.kept || c.kept && string(kept) != "{\"ChangeSetName\":\"a\"}\n{\"TemplateBody\":{}}\n" {
+			t.Errorf("aws %q fails, empty %q: %v, the file %q, %v\n%s", c.fails, c.empty, err, kept, unread, printed)
+		}
+		if strings.Contains(string(printed), "111122223333") {
+			t.Errorf("aws %q fails: the step prints the account:\n%s", c.fails, printed)
+		}
+		asked := read(t, filepath.Join(temp, "asked"))
+		if strings.Contains(asked, "cloudformation delete-change-set --change-set-name "+made+"\n") != c.deleted {
+			t.Errorf("aws %q fails, empty %q: aws was asked\n%s", c.fails, c.empty, asked)
+		}
+		wants := []string{"cloudformation deploy --no-execute-changeset --no-fail-on-empty-changeset --stack-name shop --template-file infra/my template.yaml "}
+		if c.kept {
+			wants = append(wants, "describe-change-set --change-set-name "+made+" --include-property-values", "get-template --change-set-name "+made+" --template-stage Processed")
+		}
+		for _, want := range wants {
+			if !strings.Contains(asked, want) {
+				t.Errorf("aws was not asked with %q:\n%s", want, asked)
+			}
+		}
+		if strings.Contains(asked, "execute-change-set") {
+			t.Errorf("the step executes the change set:\n%s", asked)
 		}
 	}
 }

@@ -55,7 +55,7 @@ to.`,
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
-		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan or a Bicep deployment"},
+		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan, a Bicep deployment or a CloudFormation stack"},
 		{"--host HOST", "the host the recipe runs on"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
@@ -88,10 +88,10 @@ claude-agent-sdk, codex-sdk or none on GitHub, and claude or codex on GitLab.
 
 --agent none writes a workflow for GitHub that runs no agent and reads no
 model key. It prices the Terraform plan of a pull request and states what the
-month will cost and what the change adds. In a repository that holds Bicep
-files and no Terraform, it prices the Bicep deployment. It refuses a
-repository where another workflow posts the costroid check already: name the
-plan there.
+month will cost and what the change adds. In a repository that holds no
+Terraform, it prices the deployment of its Bicep files, or the stack of its
+CloudFormation template, SAM or CDK app. It refuses a repository where another
+workflow posts the costroid check already: name the plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
@@ -174,10 +174,11 @@ const (
 	apiKeyAuth         = "api-key"
 
 	// noAgent is the --agent of a workflow that prices a Terraform plan and
-	// runs no agent. bicepRecipe takes the place of its recipe in a repository
-	// that deploys Bicep.
+	// runs no agent. bicepRecipe and stackRecipe take the place of its recipe
+	// in a repository that deploys Bicep or CloudFormation.
 	noAgent     = "none"
 	bicepRecipe = "github-bicep-what-if.yml"
+	stackRecipe = "github-cloudformation-change-set.yml"
 
 	// pullRequestOnly is the report job's condition in a patch. The report
 	// posts on pull_request alone, so no other event starts a runner for it.
@@ -751,7 +752,7 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 		}
 		if does[noAgent] != "" {
-			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s, or its Bicep deployment", noAgent, does[noAgent]))
+			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s, its Bicep or CloudFormation", noAgent, does[noAgent]))
 		}
 	}
 	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
@@ -933,8 +934,8 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 	// line under costroid's name is wrapped for the person there.
 	said := cli.NotesFor(stderr)
 	name := initRecipes[flags.host][flags.agent]
-	if flags.agent == noAgent && deploysBicep(repo.root) {
-		name = bicepRecipe
+	if flags.agent == noAgent {
+		name = cmp.Or(deployedWith(repo.root), name)
 	}
 	source, err := fs.ReadFile(recipes, path.Join("recipes", name))
 	if err != nil {
@@ -1420,8 +1421,11 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 	printProgram(said, flags, recipe)
 	if flags.agent == noAgent {
 		needs := planRecipeNeeds
-		if bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")) {
+		switch {
+		case bytes.Contains(recipe, []byte("\n  BICEP_FILE: ")):
 			needs = bicepRecipeNeeds
+		case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
+			needs = stackRecipeNeeds
 		}
 		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
 	}
@@ -1502,11 +1506,12 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 	}
 }
 
-// deploysBicep says whether a repository holds Bicep files and no Terraform.
-// It reads names alone, and passes by the directories whose name starts with a
-// dot and the packages npm installed.
-func deploysBicep(root string) bool {
-	bicep, terraform := false, false
+// deployedWith answers the recipe that prices what a repository deploys with
+// no Terraform, Bicep files or a CloudFormation template, and none for any
+// other. It passes by the directories whose name starts with a dot and the
+// packages npm installed.
+func deployedWith(root string) string {
+	bicep, stack, terraform := false, false, false
 	// A directory that cannot be read names no file, and is no reason to stop.
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -1526,16 +1531,49 @@ func deploysBicep(root string) bool {
 			terraform = true
 			return fs.SkipAll
 		}
+		stack = stack || isStack(file)
 		return nil
 	})
-	return bicep && !terraform
+	switch {
+	case terraform:
+		return ""
+	case bicep:
+		return bicepRecipe
+	case stack:
+		return stackRecipe
+	}
+	return ""
+}
+
+// isStack says whether a file is a CloudFormation template or the settings of
+// SAM or the CDK, which write one. A template says so in its first lines.
+func isStack(file string) bool {
+	switch name := filepath.Base(file); {
+	case name == "cdk.json", name == "samconfig.toml":
+		return true
+	case !slices.Contains([]string{".yaml", ".yml", ".json", ".template"}, filepath.Ext(name)):
+		return false
+	}
+	// A link or a pipe under such a name is not opened.
+	if info, err := os.Lstat(file); err != nil || !info.Mode().IsRegular() {
+		return false
+	}
+	opened, err := os.Open(file)
+	if err != nil {
+		return false
+	}
+	defer opened.Close()
+	first, err := io.ReadAll(io.LimitReader(opened, 4096))
+	return err == nil && (bytes.Contains(first, []byte("AWSTemplateFormatVersion")) || bytes.Contains(first, []byte("AWS::Serverless-2016-10-31")))
 }
 
 // planRecipeNeeds is what the recipe with no agent leaves to the person,
-// bicepRecipeNeeds the same for a Bicep deployment, and firstPlanComment what
-// the first comment of either says.
+// bicepRecipeNeeds and stackRecipeNeeds the same for a Bicep deployment and a
+// CloudFormation stack, and firstPlanComment what the first comment of each
+// says.
 const (
 	bicepRecipeNeeds = "This repository holds Bicep files and no Terraform, so the workflow prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in it to your own. The four secrets below hold an Azure identity that can only read and ask for a what-if, and only the what-if step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request says which roles it needs."
+	stackRecipeNeeds = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK."
 	planRecipeNeeds  = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
 	firstPlanComment = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
 )
