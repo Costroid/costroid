@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"github.com/Costroid/costroid/internal/infra/plan"
 	usagefile "github.com/Costroid/costroid/internal/infra/usage"
 	"github.com/Costroid/costroid/internal/prices"
+	"github.com/Costroid/costroid/internal/prices/google"
 )
 
 // defaultUsageFile is the usage file infra estimate reads from the working
@@ -38,14 +40,14 @@ var infraGroup = cli.Group{
 		{"estimate", "price a plan's resources and write them as rows"},
 		{"usage", "write a usage file with each key the plan's resources ask for"},
 	},
-	Example: []string{"costroid infra estimate --plan plan.json --prices prices"},
+	Example: []string{"costroid infra estimate --plan plan.json"},
 }
 
 var infraUsage = cli.Page{
 	Command: "infra",
 	Summary: infraGroup.Summary,
 	Usage: []string{
-		"costroid infra estimate --plan FILE --prices DIR [--out rows.jsonl]",
+		"costroid infra estimate --plan FILE [--prices DIR] [--out rows.jsonl]",
 		"                        [--usage FILE] [--at TIME] [--trust-key FILE]",
 		"                        [--source NAME] [--optional] [--unavailable REASON]",
 		"                        [--billing-account ID]",
@@ -53,14 +55,14 @@ var infraUsage = cli.Page{
 		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 	},
 	Examples: []string{
-		"costroid infra estimate --plan plan.json --prices prices",
+		"costroid infra estimate --plan plan.json",
 		"costroid infra estimate --plan plan.json --prices prices \\",
 		"    --usage costroid-usage.yaml --out rows.jsonl",
-		"costroid infra usage --plan plan.json --prices prices",
+		"costroid infra usage --plan plan.json",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it"},
-		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build"},
+		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build; without it, estimate builds the prices the plan needs and keeps them for the day"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
 		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there. infra usage writes this file"},
 		{"--at TIME", "a moment of the month to price, as 2006-01-02T15:04:05Z; now unless given"},
@@ -87,16 +89,22 @@ and the part's quality, one of these.`),
 part its mapping does not price yet, such as data transfer, are named and left
 out of the figure, never priced at zero. A resource the plan changes states its
 monthly cost before the change and the change. With --out, the comment states
-the figure, the change, what was left out and the rows' qualities. The prices
-come only from the bundle: estimate makes no network call.`),
+the figure, the change, what was left out and the rows' qualities.
+
+With --prices, the prices come only from the bundle, and estimate makes no
+network call. Without it, estimate reads the providers' public price lists for
+what the plan needs, as costroid prices build --for-plan does, and keeps the
+prices for the day in your user cache directory, under costroid/prices. It says
+on stderr where. The plan stays on your machine.`),
 		}},
 		{Heading: "usage", Body: []cli.Block{
 			cli.Text(`usage writes the usage file of a plan: each key its resources ask for, with
 what it means, its unit, and what the estimate does while it is empty. Every
-value is empty for you to fill in. With --prices, the keys whose next unit costs
-the most come first. Run it again after the plan changes: it adds the keys that
-are new, changes no line of the file, and names on stderr those the plan no
-longer asks for. It makes no network call.`),
+value is empty for you to fill in. With --prices, or after an estimate that
+kept its prices today, the keys whose next unit costs the most come first. Run
+it again after the plan changes: it adds the keys that are new, changes no line
+of the file, and names on stderr those the plan no longer asks for. It makes no
+network call.`),
 		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
@@ -118,7 +126,10 @@ request, the head commit and the CI run on every row. These are claims. Rows
 stay unverified and unattributed until a ledger checks them against the job's
 OIDC token.`)}},
 	},
-	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment}},
+	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment,
+		{google.KeyVariable, "the API key a build of Google Cloud's prices needs, without --prices"},
+		{priceListVariable, "without --prices, a mirror of AWS's price list, or provider=URL items, comma-separated, read in place of the providers' own"},
+	}},
 	Exits: []cli.Row{
 		{"0", "the rows are added or the table printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
 		cli.UsageExit,
@@ -127,7 +138,7 @@ OIDC token.`)}},
 	Docs: "infrastructure",
 }.String()
 
-func infraCommand(args []string, stdout, stderr io.Writer) int {
+func infraCommand(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stdout, infraGroup)
 		return exitUsage
@@ -135,7 +146,7 @@ func infraCommand(args []string, stdout, stderr io.Writer) int {
 	var err error
 	switch args[0] {
 	case "estimate":
-		err = infraEstimate(args[1:], time.Now, stdout, stderr)
+		err = infraEstimate(ctx, args[1:], time.Now, stdout, stderr)
 	case "usage":
 		err = infraUsageFile(args[1:], time.Now, stdout, stderr)
 	case "help", "-h", "--help":
@@ -153,7 +164,7 @@ func infraCommand(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer) error {
+func infraEstimate(ctx context.Context, args []string, now func() time.Time, stdout, stderr io.Writer) error {
 	set := flag.NewFlagSet("infra estimate", flag.ContinueOnError)
 	planPath := set.String("plan", "", "")
 	pricesDir := set.String("prices", "", "")
@@ -179,8 +190,10 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		return mistaken(fmt.Errorf("--unavailable %q is no reason this release knows", *unavailable))
 	case *unavailable != "" && (*planPath != "" || *pricesDir != ""):
 		return mistaken(errors.New("--unavailable reads no plan and no prices, so it takes neither --plan nor --prices"))
-	case *unavailable == "" && (*planPath == "" || *pricesDir == ""):
-		return mistaken(errors.New("infra estimate needs --plan and --prices, such as --plan plan.json --prices prices"))
+	case *unavailable == "" && *planPath == "":
+		return mistaken(errors.New("infra estimate needs --plan, such as --plan plan.json"))
+	case *trustKey != "" && *pricesDir == "":
+		return mistaken(errors.New("--trust-key checks a bundle someone signed, so it needs --prices, which names the bundle"))
 	case *optional && *out == "":
 		return mistaken(errors.New("--optional says what to add to the rows file when the plan is not there, so it needs --out"))
 	case len(*billing) > maxAccount:
@@ -242,17 +255,21 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if err != nil {
 		return err
 	}
-	if !prices.Holds(*pricesDir) {
-		needs, _, err := estimate.Needs(p, mappingSet, file, moment)
-		if err != nil {
+	var needs []estimate.Need
+	if *pricesDir == "" || !prices.Holds(*pricesDir) {
+		if needs, _, err = estimate.Needs(p, mappingSet, file, moment); err != nil {
 			return err
 		}
 		if len(needs) == 0 {
 			return estimateWithoutPrices(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: prices.Empty(), At: moment}, *planPath, flags, stdout, stderr)
 		}
 	}
-	bundle, err := prices.Open(*pricesDir, trust)
-	if err != nil {
+	var bundle *prices.Bundle
+	if *pricesDir == "" {
+		if bundle, err = pricesForPlan(ctx, needs, now, stderr); err != nil {
+			return err
+		}
+	} else if bundle, err = prices.Open(*pricesDir, trust); err != nil {
 		return fmt.Errorf("prices %s: %w", *pricesDir, err)
 	}
 	options := estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: moment}
@@ -263,7 +280,7 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if p.Partial {
 		fmt.Fprintf(stderr, "costroid: warning: the plan is not complete: it errored, defers changes, or does not plan every resource, so the estimate covers only what it plans\n")
 	}
-	if result.Unsigned != "" {
+	if result.Unsigned != "" && *pricesDir != "" {
 		cli.Say(stderr, "costroid: note: %s\n", result.Unsigned)
 	}
 	sayLeftOut(stderr, result)
@@ -450,7 +467,10 @@ func usageAdvice(r *estimate.Result, file *usagefile.File, planPath, pricesDir, 
 	if named == waits {
 		return say + "their keys are in " + cmp.Or(usagePath, defaultUsageFile) + ", with no value yet"
 	}
-	say += "costroid infra usage --plan " + shellWord(planPath) + " --prices " + shellWord(pricesDir)
+	say += "costroid infra usage --plan " + shellWord(planPath)
+	if pricesDir != "" {
+		say += " --prices " + shellWord(pricesDir)
+	}
 	if usagePath != "" {
 		say += " --usage " + shellWord(usagePath)
 	}

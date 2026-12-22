@@ -221,8 +221,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	if err := cli.NoArgument(set); err != nil {
 		return err
 	}
-	// plans holds, for a plan, what each provider's build reads.
-	var plans []*providerBuild
+	build := priceBuild{out: *out}
 	if *forPlan != "" {
 		named := map[string]bool{}
 		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
@@ -247,33 +246,10 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		if len(needs) == 0 {
 			return nil
 		}
-		var serviceNames, regionNames, classNames []string
-		for _, need := range needs {
-			i := slices.IndexFunc(plans, func(b *providerBuild) bool { return b.provider == need.Provider })
-			if i < 0 {
-				plans = append(plans, &providerBuild{provider: need.Provider, only: map[[2]string]bool{}, localZonesOf: map[[2]string]bool{}})
-				if need.Provider == azure.Provider {
-					plans[len(plans)-1].narrow = azure.ForPlan
-				}
-				i = len(plans) - 1
-			}
-			b := plans[i]
-			b.only[[2]string{need.Service, need.Location}] = true
-			if need.LocalZones {
-				b.localZonesOf[[2]string{need.Service, need.Location}] = true
-			}
-			b.services, b.regions, b.classes = append(b.services, need.Service), append(b.regions, need.Location), append(b.classes, need.Class)
-			serviceNames, regionNames, classNames = append(serviceNames, need.Service), append(regionNames, need.Location), append(classNames, need.Class)
-		}
-		slices.SortFunc(plans, func(a, b *providerBuild) int { return strings.Compare(a.provider, b.provider) })
-		for _, b := range plans {
-			b.services = slices.Compact(slices.Sorted(slices.Values(b.services)))
-			b.regions = slices.Compact(slices.Sorted(slices.Values(b.regions)))
-			b.classes = slices.Compact(slices.Sorted(slices.Values(b.classes)))
-		}
-		*regions = strings.Join(slices.Compact(slices.Sorted(slices.Values(regionNames))), ",")
-		*services = strings.Join(slices.Compact(slices.Sorted(slices.Values(serviceNames))), ",")
-		*classes = strings.Join(slices.Compact(slices.Sorted(slices.Values(classNames))), ",")
+		build.providers = buildsOf(needs)
+		*regions = strings.Join(build.named(func(b *providerBuild) []string { return b.regions }), ",")
+		*services = strings.Join(build.named(func(b *providerBuild) []string { return b.services }), ",")
+		*classes = strings.Join(build.named(func(b *providerBuild) []string { return b.classes }), ",")
 	} else {
 		named := map[string]bool{}
 		set.Visit(func(f *flag.Flag) { named[f.Name] = true })
@@ -293,8 +269,8 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 	case *provider == google.Provider && *forPlan == "" && os.Getenv(google.KeyVariable) == "":
 		return cli.Mistaken("prices", errors.New(google.NeedsKey))
 	}
-	mirrors, err := mirrorsOf(*priceList, *provider)
-	if err != nil {
+	var err error
+	if build.mirrors, err = mirrorsOf(*priceList, *provider); err != nil {
 		return cli.Mistaken("prices", err)
 	}
 	defaults := aws.Services
@@ -319,16 +295,76 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 			return cli.Mistaken("prices", fmt.Errorf("--class %q: a class is ondemand, commitment or savingsplan", class))
 		}
 	}
-	var key *ecdsa.PrivateKey
 	if *signKey != "" {
 		text, err := os.ReadFile(*signKey)
 		if err != nil {
 			return err
 		}
-		if key, err = prices.SigningKey(text, []byte(os.Getenv(passwordVariable))); err != nil {
+		if build.key, err = prices.SigningKey(text, []byte(os.Getenv(passwordVariable))); err != nil {
 			return fmt.Errorf("--sign-key %s: %w", *signKey, err)
 		}
 	}
+	if build.providers == nil {
+		build.providers = []*providerBuild{{provider: *provider, services: serviceList, regions: regionList, classes: classList}}
+	}
+	started := now()
+	manifest, err := build.writeShards(ctx, now, stderr)
+	if err != nil {
+		return err
+	}
+	printBuilt(stdout, *out, manifest, *signKey, now().Sub(started))
+	return nil
+}
+
+// priceBuild is one build of price shards: what each provider's build reads,
+// where the bundle goes, the mirrors it reads in place of the providers' own
+// price lists, by provider, and the key that signs it, if any.
+type priceBuild struct {
+	providers []*providerBuild
+	out       string
+	mirrors   map[string]string
+	key       *ecdsa.PrivateKey
+}
+
+// named lists what the builds of all providers read, each name once.
+func (b *priceBuild) named(of func(*providerBuild) []string) []string {
+	var names []string
+	for _, p := range b.providers {
+		names = append(names, of(p)...)
+	}
+	return slices.Compact(slices.Sorted(slices.Values(names)))
+}
+
+// buildsOf is what each provider's build reads for the prices a plan needs.
+func buildsOf(needs []estimate.Need) []*providerBuild {
+	var builds []*providerBuild
+	for _, need := range needs {
+		i := slices.IndexFunc(builds, func(b *providerBuild) bool { return b.provider == need.Provider })
+		if i < 0 {
+			builds = append(builds, &providerBuild{provider: need.Provider, only: map[[2]string]bool{}, localZonesOf: map[[2]string]bool{}})
+			if need.Provider == azure.Provider {
+				builds[len(builds)-1].narrow = azure.ForPlan
+			}
+			i = len(builds) - 1
+		}
+		b := builds[i]
+		b.only[[2]string{need.Service, need.Location}] = true
+		if need.LocalZones {
+			b.localZonesOf[[2]string{need.Service, need.Location}] = true
+		}
+		b.services, b.regions, b.classes = append(b.services, need.Service), append(b.regions, need.Location), append(b.classes, need.Class)
+	}
+	slices.SortFunc(builds, func(a, b *providerBuild) int { return strings.Compare(a.provider, b.provider) })
+	for _, b := range builds {
+		b.services = slices.Compact(slices.Sorted(slices.Values(b.services)))
+		b.regions = slices.Compact(slices.Sorted(slices.Values(b.regions)))
+		b.classes = slices.Compact(slices.Sorted(slices.Values(b.classes)))
+	}
+	return builds
+}
+
+// writeShards reads the price lists and writes the bundle.
+func (b *priceBuild) writeShards(ctx context.Context, now func() time.Time, stderr io.Writer) (*prices.Manifest, error) {
 	if os.Getenv("GOMEMLIMIT") == "" {
 		// A build holds about 600 MB of rows for EC2 and its savings plans
 		// in one large region. Without a limit the collector lets the heap
@@ -336,52 +372,49 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		// 800 MB and takes about a tenth longer.
 		defer debug.SetMemoryLimit(debug.SetMemoryLimit(buildMemory))
 	}
-	builder, err := prices.NewBuilder(*out)
+	builder, err := prices.NewBuilder(b.out)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer builder.Abort()
-	started := now()
-	if plans == nil {
-		plans = []*providerBuild{{provider: *provider, services: serviceList, regions: regionList, classes: classList}}
-	}
+	classes := b.named(func(b *providerBuild) []string { return b.classes })
 	var sources []prices.Source
 	var absent, needsKey []prices.Absent
 	var providers []string
-	for _, b := range plans {
-		if b.provider == google.Provider && os.Getenv(google.KeyVariable) == "" {
+	for _, p := range b.providers {
+		if p.provider == google.Provider && os.Getenv(google.KeyVariable) == "" {
 			// A plan's Google resources wait for a key: the bundle names
 			// each service and region it set aside, so the estimate names
 			// the key, and the rest is built. Only --for-plan comes here:
 			// --provider google without the key is refused above.
 			cli.Say(stderr, "costroid: %s; the plan's Google resources are left out of this bundle\n", google.NeedsKey)
-			for _, pair := range slices.SortedFunc(maps.Keys(b.only), func(a, b [2]string) int {
+			for _, pair := range slices.SortedFunc(maps.Keys(p.only), func(a, b [2]string) int {
 				return cmp.Or(strings.Compare(a[0], b[0]), strings.Compare(a[1], b[1]))
 			}) {
 				needsKey = append(needsKey, prices.Absent{Provider: google.Provider, Service: pair[0], Region: pair[1]})
 			}
 			continue
 		}
-		providers = append(providers, b.provider)
+		providers = append(providers, p.provider)
 		var built []prices.Source
 		var missing []prices.Absent
-		if b.provider == aws.Provider {
+		if p.provider == aws.Provider {
 			var result aws.Result
 			result, err = aws.Build(ctx, aws.Options{
-				PriceList: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only, LocalZonesOf: b.localZonesOf,
+				PriceList: b.mirrors[p.provider], Now: now, Regions: p.regions, Services: p.services, Classes: p.classes, Only: p.only, LocalZonesOf: p.localZonesOf,
 				Reading: func(service, region string, bytes int64) {
 					cli.Say(stderr, "costroid: reading %s %s, %s\n", service, region, size(bytes))
 				},
 			}, builder)
 			built, missing = result.Sources, result.Absent
 			if len(result.Added) > 0 {
-				classList = result.Classes
+				classes = result.Classes
 				cli.Say(stderr, "costroid: --class savingsplan builds the %s prices too: a Savings Plans rate takes the product attributes of the on-demand price it discounts\n", strings.Join(result.Added, ", "))
 			}
-		} else if b.provider == google.Provider {
+		} else if p.provider == google.Provider {
 			var result google.Result
 			result, err = google.Build(ctx, google.Options{
-				Endpoint: mirrors[b.provider], Key: os.Getenv(google.KeyVariable), Now: now, Locations: b.regions, Services: b.services, Classes: b.classes, Only: b.only,
+				Endpoint: b.mirrors[p.provider], Key: os.Getenv(google.KeyVariable), Now: now, Locations: p.regions, Services: p.services, Classes: p.classes, Only: p.only,
 				Reading: func(service string) {
 					cli.Say(stderr, "costroid: reading %s, every region, a page a second\n", service)
 				},
@@ -390,7 +423,7 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 		} else {
 			var result azure.Result
 			result, err = azure.Build(ctx, azure.Options{
-				Endpoint: mirrors[b.provider], Now: now, Regions: b.regions, Services: b.services, Classes: b.classes, Only: b.only, Narrow: b.narrow,
+				Endpoint: b.mirrors[p.provider], Now: now, Regions: p.regions, Services: p.services, Classes: p.classes, Only: p.only, Narrow: p.narrow,
 				Reading: func(service, region string) {
 					cli.Say(stderr, "costroid: reading %s %s, a page a second\n", service, region)
 				},
@@ -401,31 +434,27 @@ func pricesBuild(ctx context.Context, args []string, now func() time.Time, stdou
 			built = result.Sources
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if len(plans) > 1 {
+		if len(b.providers) > 1 {
 			for i := range built {
-				built[i].Provider = b.provider
+				built[i].Provider = p.provider
 			}
 			for i := range missing {
-				missing[i].Provider = b.provider
+				missing[i].Provider = p.provider
 			}
 		}
 		sources, absent = append(sources, built...), append(absent, missing...)
 	}
-	manifest, err := builder.Finish(prices.Manifest{
+	return builder.Finish(prices.Manifest{
 		Generator: prices.Generator{Name: "costroid", Version: version, Commit: commit},
 		BuiltAt:   now().UTC().Format(prices.TimeLayout),
-		Request:   prices.Request{Provider: strings.Join(providers, ","), Services: slices.Sorted(slices.Values(serviceList)), Regions: slices.Sorted(slices.Values(regionList)), Classes: slices.Sorted(slices.Values(classList))},
-		Sources:   sources,
-		Absent:    absent,
-		NeedsKey:  needsKey,
-	}, key)
-	if err != nil {
-		return err
-	}
-	printBuilt(stdout, *out, manifest, *signKey, now().Sub(started))
-	return nil
+		Request: prices.Request{Provider: strings.Join(providers, ","), Services: b.named(func(b *providerBuild) []string { return b.services }),
+			Regions: b.named(func(b *providerBuild) []string { return b.regions }), Classes: slices.Sorted(slices.Values(classes))},
+		Sources:  sources,
+		Absent:   absent,
+		NeedsKey: needsKey,
+	}, b.key)
 }
 
 // printBuilt says what the build wrote: a line for each shard and attribute
