@@ -157,3 +157,38 @@ resource "azapi_resource" "automatic" {
     }
   }
 }
+
+resource "azapi_resource" "gateway" {
+  type      = "Microsoft.Network/applicationGateways@2024-05-01"
+  name      = "example-gateway"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      sku = {
+        name = "WAF_v2"
+        tier = "WAF_v2"
+      }
+      autoscaleConfiguration = {
+        minCapacity = 2
+        maxCapacity = 10
+      }
+    }
+  }
+}
+
+resource "azapi_resource" "small_gateway" {
+  type      = "Microsoft.Network/applicationGateways@2024-05-01"
+  name      = "example-small-gateway"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      sku = {
+        name     = "Standard_v2"
+        tier     = "Standard_v2"
+        capacity = 1
+      }
+    }
+  }
+}

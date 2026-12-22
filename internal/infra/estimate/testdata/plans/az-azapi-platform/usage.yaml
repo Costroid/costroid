@@ -5,3 +5,5 @@ resources:
     data_processed_gb: 500
   azapi_resource.spot:
     nodes: 3
+  azapi_resource.gateway:
+    capacity_units: 35

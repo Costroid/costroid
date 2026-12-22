@@ -683,6 +683,7 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.DBforPostgreSQL/flexibleServers` | `azurerm_postgresql_flexible_server` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
+| `Microsoft.Network/applicationGateways` | `azurerm_application_gateway` |
 | `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
 | `Microsoft.Network/bastionHosts` | `azurerm_bastion_host` |
 | `Microsoft.Network/ddosProtectionPlans` | `azurerm_network_ddos_protection_plan` |

@@ -90,6 +90,10 @@ sources:
     retrieved: 2026-12-22
     for: the nodes, disks and egress of a cluster and of its pools
     quote: "The default value is 1. [...] If you specify 0, it will apply the default osDisk size according to the vmSize specified. [...] The default is 'Ephemeral' if the VM supports it and has a cache disk larger than the requested OSDiskSizeGB. Otherwise, defaults to 'Managed'."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2024-05-01/applicationGateway.json
+    retrieved: 2026-12-22
+    for: the SKU, instances and autoscaling of an application gateway
+    quote: "Name of an application gateway SKU. [...] Capacity (instance count) of an application gateway. [...] Lower bound on number of Application Gateway capacity."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -483,6 +487,15 @@ types:
     as: azurerm_netapp_backup_vault
   Microsoft.NetApp/netAppAccounts/snapshotPolicies:
     as: azurerm_netapp_snapshot_policy
+  Microsoft.Network/applicationGateways:
+    as: azurerm_application_gateway
+    settings:
+      autoscale_configuration: {from: properties.autoscaleConfiguration, items: {min_capacity: {from: minCapacity}}}
+      sku:
+        from: properties.sku
+        items:
+          capacity: {from: capacity}
+          name: {from: name, or: [tier], words: [Basic, Standard, Standard_Large, Standard_Medium, Standard_Small, Standard_v2, WAF, WAF_Large, WAF_Medium, WAF_v2], needs: true}
   Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies:
     as: azurerm_web_application_firewall_policy
   Microsoft.Network/applicationSecurityGroups:
