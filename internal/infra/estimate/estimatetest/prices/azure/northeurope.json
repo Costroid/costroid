@@ -15823,7 +15823,7 @@
   "meterName": "10000 GB Commitment Tier Capacity Reservation",
   "productId": "DZH318Z0BQLB",
   "productName": "Azure Monitor",
-  "retailPrice": 17912.73,
+  "retailPrice": 20062.26,
   "serviceFamily": "Management and Governance",
   "serviceId": "DZH315BMCLC8",
   "serviceName": "Azure Monitor",
@@ -15832,7 +15832,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Day",
-  "unitPrice": 17912.73
+  "unitPrice": 20062.26
  },
  {
   "armRegionName": "northeurope",
@@ -15889,7 +15889,7 @@
   "meterName": "25000 GB Commitment Tier Capacity Reservation",
   "productId": "DZH318Z0BQLB",
   "productName": "Azure Monitor",
-  "retailPrice": 44781.825,
+  "retailPrice": 50155.644,
   "serviceFamily": "Management and Governance",
   "serviceId": "DZH315BMCLC8",
   "serviceName": "Azure Monitor",
@@ -15898,7 +15898,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Day",
-  "unitPrice": 44781.825
+  "unitPrice": 50155.644
  },
  {
   "armRegionName": "northeurope",
@@ -15999,7 +15999,7 @@
   "meterName": "50000 GB Commitment Tier Capacity Reservation",
   "productId": "DZH318Z0BQLB",
   "productName": "Azure Monitor",
-  "retailPrice": 89563.65,
+  "retailPrice": 100311.29,
   "serviceFamily": "Management and Governance",
   "serviceId": "DZH315BMCLC8",
   "serviceName": "Azure Monitor",
@@ -16008,7 +16008,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1/Day",
-  "unitPrice": 89563.65
+  "unitPrice": 100311.29
  },
  {
   "armRegionName": "northeurope",
@@ -16439,7 +16439,7 @@
   "meterName": "Platform Logs Data Processed",
   "productId": "DZH318Z0BQLB",
   "productName": "Azure Monitor",
-  "retailPrice": 0.30179,
+  "retailPrice": 0.33800,
   "serviceFamily": "Management and Governance",
   "serviceId": "DZH315BMCLC8",
   "serviceName": "Azure Monitor",
@@ -16448,7 +16448,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 GB",
-  "unitPrice": 0.30179
+  "unitPrice": 0.33800
  },
  {
   "armRegionName": "northeurope",
@@ -16461,7 +16461,7 @@
   "meterName": "Standard Web Test Execution",
   "productId": "DZH318Z0BQLB",
   "productName": "Azure Monitor",
-  "retailPrice": 0.00061079,
+  "retailPrice": 0.00068408,
   "serviceFamily": "Management and Governance",
   "serviceId": "DZH315BMCLC8",
   "serviceName": "Azure Monitor",
@@ -16470,6 +16470,6 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1",
-  "unitPrice": 0.00061079
+  "unitPrice": 0.00068408
  }
 ]

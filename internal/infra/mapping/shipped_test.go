@@ -150,7 +150,7 @@ func TestEveryRegionAzureDataCanGoToHasAContinent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var first map[string]any
+	first := map[string]map[string]any{}
 	for _, name := range names {
 		file := read(name)
 		to, sends := file.Usage["cross_region_to"]
@@ -160,19 +160,21 @@ func TestEveryRegionAzureDataCanGoToHasAContinent(t *testing.T) {
 		if !slices.Equal(slices.Sorted(slices.Values(to.Values)), regions) {
 			t.Errorf("%s: cross_region_to takes %q, and the table of continents holds %q", name, to.Values, regions)
 		}
-		at := slices.IndexFunc(file.Components, func(c map[string]any) bool { return c["name"] == "data to another region" })
-		if at < 0 {
-			t.Fatalf("%s: takes cross_region_to and prices no data to another region", name)
-		}
-		part := file.Components[at]
-		part["here"], part["one_continent"] = file.Let["here"], file.Let["one_continent"]
-		if first == nil {
-			first = part
-		} else if !reflect.DeepEqual(part, first) {
-			t.Errorf("%s prices data to another region by %v, and another mapping by %v", name, part, first)
+		for _, component := range []string{"data to another region", "data to another continent"} {
+			at := slices.IndexFunc(file.Components, func(c map[string]any) bool { return c["name"] == component })
+			if at < 0 {
+				t.Fatalf("%s: takes cross_region_to and prices no %s", name, component)
+			}
+			part := file.Components[at]
+			part["here"], part["one_continent"] = file.Let["here"], file.Let["one_continent"]
+			if first[component] == nil {
+				first[component] = part
+			} else if !reflect.DeepEqual(part, first[component]) {
+				t.Errorf("%s prices %s by %v, and another mapping by %v", name, component, part, first[component])
+			}
 		}
 	}
-	if first == nil {
+	if len(first) == 0 {
 		t.Error("no Azure mapping prices data to another region")
 	}
 }

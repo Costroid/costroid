@@ -472,7 +472,7 @@
   "meterName": "Basic v2 Secondary Unit",
   "productId": "DZH318Z0BQCM",
   "productName": "API Management",
-  "retailPrice": 0.264,
+  "retailPrice": 0.296,
   "serviceFamily": "Developer Tools",
   "serviceId": "DZH318FZ20SD",
   "serviceName": "API Management",
@@ -481,7 +481,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.264
+  "unitPrice": 0.296
  },
  {
   "armRegionName": "italynorth",
@@ -692,7 +692,7 @@
   "meterName": "Standard v2 Secondary Unit",
   "productId": "DZH318Z0BQCM",
   "productName": "API Management",
-  "retailPrice": 0.913,
+  "retailPrice": 1.023,
   "serviceFamily": "Developer Tools",
   "serviceId": "DZH318FZ20SD",
   "serviceName": "API Management",
@@ -701,7 +701,7 @@
   "tierMinimumUnits": 0,
   "type": "Consumption",
   "unitOfMeasure": "1 Hour",
-  "unitPrice": 0.913
+  "unitPrice": 1.023
  },
  {
   "armRegionName": "italynorth",

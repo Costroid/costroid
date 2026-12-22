@@ -189,7 +189,7 @@ not_priced:
     when: attr("data_disk", []).size() > 4
     reason: Only the first 4 data disks of a scale set's VMs are priced.
   - name: other data transfer
-    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
   - name: data to a region not named
     when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
     reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
@@ -383,10 +383,23 @@ components:
     class: ondemand
     category: Networking
     unit: GB
-    location: 'one_continent ? table("continent")[here] : "Intercontinental"'
-    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here'
+    location: 'table("continent")[here]'
+    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here && one_continent'
     where:
       productName: '"Bandwidth Inter-Region"'
-      meterName: 'one_continent ? "Intra Continent Data Transfer Out" : "Inter Continent Data Transfer Out - " + table("sending_continent")[table("continent")[here]] + " To Any"'
+      meterName: '"Intra Continent Data Transfer Out"'
     unsold: '"data transfer from " + here + " to " + usage("cross_region_to")'
+    quantity: usage("cross_region_gb")
+  - name: data to another continent
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: '"Intercontinental"'
+    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here && !one_continent'
+    where:
+      productName: '"Bandwidth Inter-Region"'
+      meterName: '"Inter Continent Data Transfer Out - " + table("sending_continent")[table("continent")[here]] + " To Any"'
+    unsold: '"data transfer from " + here + " to " + usage("cross_region_to")'
+    tier_minimum: "5"
     quantity: usage("cross_region_gb")

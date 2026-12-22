@@ -3,14 +3,14 @@ azurerm_container_app.api
   after idle replicas cpu: 1339200 Seconds x 0.0000043 USD = 5.75856 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, complete
   after idle replicas memory: 2678400 GiB-Seconds x 0.0000037 USD = 9.91008 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, complete
   left out cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds
-  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds
-  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.47 per unit 1000000 Units
+  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000046 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.53 per unit 1000000 Units
   note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azurerm_container_app_environment.main
   note on environment: Azure charges nothing for an environment with no dedicated profile. Its apps and jobs are charged for what they use.
 azurerm_container_app_job.nightly
   no fixed monthly charge
   left out cpu: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000037 per unit Seconds
-  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit GiB-Seconds
+  left out memory: active_replica_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000046 per unit GiB-Seconds
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 94.913755
+month 2026-12, 744 hours; before 0, after 96.45268
 azurerm_application_insights.app
   free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs azurerm_log_analytics_workspace
 azurerm_application_insights_standard_web_test.checkout
@@ -31,7 +31,7 @@ azurerm_monitor_diagnostic_setting.kept
   after exported logs: 180 GB x 0.293 USD = 52.74 USD, e4c5ccef-ec96-5ad6-b8ce-a4c6efb8a8c8/DZH318Z0BQLB/037H/Platform Logs Data Processed/Consumption/0 in westeurope, assumed_usage: exported_gb is 180, from the usage file's azurerm_monitor_diagnostic_setting.kept
   note on workspace: The logs sent to a Log Analytics workspace are charged with the data the workspace takes in.
 azurerm_monitor_diagnostic_setting.kept_north
-  after exported logs: 42.5 GB x 0.30179 USD = 12.826075 USD, 4db05889-07f1-5061-aa32-e69476526a77/DZH318Z0BQLB/036F/Platform Logs Data Processed/Consumption/0 in northeurope, assumed_usage: exported_gb is 42.5, from the usage file's azurerm_monitor_diagnostic_setting.kept_north
+  after exported logs: 42.5 GB x 0.338 USD = 14.365 USD, 4db05889-07f1-5061-aa32-e69476526a77/DZH318Z0BQLB/036F/Platform Logs Data Processed/Consumption/0 in northeurope, assumed_usage: exported_gb is 42.5, from the usage file's azurerm_monitor_diagnostic_setting.kept_north
 azurerm_monitor_diagnostic_setting.streamed
   unsupported: event hub and partners: Logs sent to an event hub or a partner are charged by the GB, at the price of the region of the resource they come from, which the setting does not state. They are not priced
   left out event hub and partners: Logs sent to an event hub or a partner are charged by the GB, at the price of the region of the resource they come from, which the setting does not state. They are not priced.

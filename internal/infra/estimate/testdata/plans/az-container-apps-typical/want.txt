@@ -1,18 +1,18 @@
-month 2026-12, 744 hours; before 0, after 14858.557264
+month 2026-12, 744 hours; before 0, after 14865.686964
 azurerm_container_app.api
   after cpu: 6000000 Seconds x 0.000037 USD = 222 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 6000000, from the usage file's azurerm_container_app.api
-  after memory: 12000000 GiB-Seconds x 0.0000041 USD = 49.2 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 6000000, from the usage file's azurerm_container_app.api
-  after requests: 12 1000000 Units x 0.47 USD = 5.64 USD, b110d175-46b6-5bbc-adde-cf3438ed87f0/DZH318Z0B0NC/0001/Standard Requests/Consumption/0 in westeurope, assumed_usage: requests is 12000000, from the usage file's azurerm_container_app.api
+  after memory: 12000000 GiB-Seconds x 0.0000046 USD = 55.2 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 6000000, from the usage file's azurerm_container_app.api
+  after requests: 12 1000000 Units x 0.53 USD = 6.36 USD, b110d175-46b6-5bbc-adde-cf3438ed87f0/DZH318Z0B0NC/0001/Standard Requests/Consumption/0 in westeurope, assumed_usage: requests is 12000000, from the usage file's azurerm_container_app.api
   note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azurerm_container_app.mail
   after cpu: 22500 Seconds x 0.000037 USD = 0.8325 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 90000, from the usage file's azurerm_container_app.mail
-  after memory: 45000 GiB-Seconds x 0.0000041 USD = 0.1845 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 90000, from the usage file's azurerm_container_app.mail
+  after memory: 45000 GiB-Seconds x 0.0000046 USD = 0.207 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 90000, from the usage file's azurerm_container_app.mail
   note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azurerm_container_app.orders
   after idle replicas cpu: 989200 Seconds x 0.0000043 USD = 4.25356 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
   after idle replicas memory: 1978400 GiB-Seconds x 0.0000037 USD = 7.32008 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
   after cpu: 350000 Seconds x 0.000037 USD = 12.95 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
-  after memory: 700000 GiB-Seconds x 0.0000041 USD = 2.87 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
+  after memory: 700000 GiB-Seconds x 0.0000046 USD = 3.22 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 700000, from the usage file's azurerm_container_app.orders
   note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azurerm_container_app.search
   priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
@@ -53,7 +53,7 @@ azurerm_container_app_job.index
   priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
 azurerm_container_app_job.nightly
   after cpu: 37200 Seconds x 0.000037 USD = 1.3764 USD, 0426badc-b719-5201-b141-b2d5c4943b7d/DZH318Z0B0NC/0001/Standard vCPU Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 37200, from the usage file's azurerm_container_app_job.nightly
-  after memory: 74400 GiB-Seconds x 0.0000041 USD = 0.30504 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 37200, from the usage file's azurerm_container_app_job.nightly
+  after memory: 74400 GiB-Seconds x 0.0000046 USD = 0.34224 USD, 3ba64b1c-cb46-5ee0-b086-a68736392ac0/DZH318Z0B0NC/0001/Standard Memory Active Usage/Consumption/0 in westeurope, assumed_usage: active_replica_seconds is 37200, from the usage file's azurerm_container_app_job.nightly
   note on free grant: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
 azurerm_private_endpoint.open
   after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
