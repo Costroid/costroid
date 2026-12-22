@@ -1,6 +1,6 @@
 // Package usage reads costroid-usage.yaml: the quantities a plan cannot
 // state, such as the gigabytes a NAT gateway will process, by resource
-// address, address pattern or resource type, Terraform's or Azure's own.
+// address, address pattern or resource type, Terraform's, Azure's or CloudFormation's.
 package usage
 
 import (
@@ -54,10 +54,11 @@ type entry struct {
 // Of is what an entry can name a resource by.
 type Of struct {
 	Address, Type string
-	// Azure is the Azure type of a resource Azure's own tools or the azapi
-	// provider name by it, as Microsoft.Web/serverfarms, whose Type is that of
-	// azurerm. Empty for any other.
-	Azure string
+	// Written is the type of a resource whose Type is Terraform's and that
+	// something else writes: Azure's own tools or the azapi provider, as
+	// Microsoft.Web/serverfarms, or CloudFormation, as AWS::EC2::NatGateway.
+	// Empty for any other.
+	Written string
 }
 
 // The ways an entry names a resource, the most exact first. A template with
@@ -66,7 +67,7 @@ type Of struct {
 const (
 	address = iota
 	pattern
-	azureType
+	writtenType
 	resourceType
 	another
 )
@@ -81,8 +82,8 @@ func (e entry) names(of Of) int {
 		}
 	case e.key == of.Address:
 		return address
-	case of.Azure != "" && strings.EqualFold(e.key, of.Azure):
-		return azureType
+	case of.Written != "" && strings.EqualFold(e.key, of.Written):
+		return writtenType
 	case e.key == of.Type:
 		return resourceType
 	}
@@ -128,7 +129,7 @@ func Parse(data []byte) (*File, error) {
 				parts[n] = regexp.QuoteMeta(parts[n])
 			}
 			e.pattern = regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
-		case !typeName.MatchString(key) && !strings.Contains(key, "."):
+		case !typeName.MatchString(key) && !strings.ContainsAny(key, "./") && !strings.Contains(key, "::"):
 			return nil, fmt.Errorf("the usage file's key %q is not a resource address, an address with *, or a resource type", key)
 		}
 		for name, node := range values {
@@ -201,9 +202,10 @@ func (e entry) keys() []string {
 
 // Types tells what a mapping set knows of the types a key can name.
 type Types struct {
-	// Azure answers the Azure type a key starts with and the types of azurerm
-	// it is priced as, and an empty type for a key that starts with none.
-	Azure func(key string) (name string, as []string)
+	// Written answers the type of Azure or CloudFormation a key starts with and
+	// the types of Terraform it is priced as, and an empty type for a key that
+	// starts with none.
+	Written func(key string) (name string, as []string)
 	// Declared says whether a mapping of the type exists and reads the usage
 	// key, and Reads whether any mapping does.
 	Declared func(resourceType, key string) (known, mapped bool)
@@ -214,7 +216,7 @@ type Types struct {
 // told, as module.network.*, may hold any key a mapping reads.
 func (f *File) Check(types Types) error {
 	for _, e := range f.entries {
-		name, as := types.Azure(e.key)
+		name, as := types.Written(e.key)
 		if name == "" {
 			name, _, _ = strings.Cut(strings.TrimPrefix(e.key, "data."), ".")
 			as = []string{name}

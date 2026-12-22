@@ -4,6 +4,7 @@
 
 - [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
 - [Estimate a Bicep or ARM deployment](#estimate-a-bicep-or-arm-deployment) does the same with no Terraform. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+- [Estimate a CloudFormation, SAM or CDK stack](#estimate-a-cloudformation-sam-or-cdk-stack) prices the change set of an AWS stack. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, and [the policy](#the-policy) holds it to a budget.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
@@ -232,6 +233,92 @@ Costroid prices [the Azure types of the `azapi` table](#azure-resources-of-the-a
 - **A what-if that failed** is refused, and the command exits 125. Azure's reason can quote your values, so Costroid does not repeat it.
 - **A deployment stack** has a what-if of its own, which is not read.
 
+## Estimate a CloudFormation, SAM or CDK stack
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A team that deploys AWS with CloudFormation, SAM or the CDK needs no Terraform. CloudFormation compares a template with the stack that runs and writes the difference as a change set, which changes nothing until someone executes it. The estimate reads the change set.
+
+You need AWS's CLI, `aws`, version 2, and credentials that can create a change set. Save this as `template.yaml` in an empty directory. It is a server with its disk and its address, and a secret:
+
+```yaml
+Resources:
+  Web:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: m7i.large
+      ImageId: "{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}"
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeType: gp3, VolumeSize: 50 }
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties: { InstanceId: !Ref Web }
+
+  ApiKey:
+    Type: AWS::SecretsManager::Secret
+```
+
+```sh
+set -- --stack-name shop --change-set-name costroid
+aws cloudformation create-change-set "$@" --change-set-type CREATE --template-body file://template.yaml
+aws cloudformation wait change-set-create-complete "$@"
+aws cloudformation describe-change-set "$@" --include-property-values --output json > changes.json
+aws cloudformation get-template "$@" --template-stage Processed --output json >> changes.json
+costroid infra estimate --plan changes.json
+```
+
+`--include-property-values` has the change set state the properties of each resource. Without them there is nothing to price, and the command says so. The template after the change set tells which new resource another one names, such as the server of an address. Both can hold values of your resources, so do not commit the file. The estimate prints:
+
+```text
+RESOURCE      PART                 QUANTITY      UNIT PRICE  MONTHLY    QUALITY
+shop/Address  address in use       744 Hours     USD 0.006   USD 4.464  complete
+shop/ApiKey   secret               1 Secrets     USD 0.50    USD 0.50   complete
+shop/ApiKey   requests                                                  left out
+shop/Web      compute              744 Hours     USD 0.10    USD 74.40  defaulted_attribute
+shop/Web      root volume          50 GB-Months  USD 0.08    USD 4.00   defaulted_attribute
+shop/Web      internet egress                                           left out
+shop/Web      other data transfer                                       left out
+
+USD 83.364 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle d5b52efbd5b9d411.
+```
+
+The unit prices of this example are made up. Yours are AWS's list prices of the day, in the stack's own Region.
+
+A change set for a new stack leaves an empty stack behind, in the status `REVIEW_IN_PROGRESS`. Take both away:
+
+```sh
+aws cloudformation delete-change-set --stack-name shop --change-set-name costroid
+aws cloudformation delete-stack --stack-name shop
+```
+
+For a stack that runs, write `--change-set-type UPDATE`, and delete the change set alone when you are done. Add `--parameters` and `--capabilities` as you would to deploy, and `--include-nested-stacks` when the template has stacks in it.
+
+- **SAM:** `sam deploy --no-execute-changeset` makes the change set and prints its ARN. Give that as `--change-set-name` to the last three `aws` commands, with no `--stack-name`.
+- **The CDK:** `cdk deploy --method=prepare-change-set --change-set-name costroid` makes one for each stack. Run the last three `aws` commands for each, and write them all to one file.
+
+### What is read from a change set
+
+Costroid prices more than 200 types of CloudFormation with the prices of the `aws` provider's types in [the table below](#what-it-prices), so `AWS::EC2::NatGateway` costs what an `aws_nat_gateway` does. It knows more than 460 others that have no charge of their own, and names every other type as not priced.
+
+A resource is called by its stack and its logical ID, as `shop/Web`, one of a nested stack by both stacks, as `shop/Jobs/Worker`. [The usage file](#cloudformations-own-types) takes the same name, and the resource's type.
+
+| Change set says | In the estimate |
+| --------------- | --------------- |
+| `Add`, `Modify`, `Dynamic` | The month before the change and after it |
+| `Remove` | A cost that goes away. With `DeletionPolicy: Retain` it stays, and the estimate says so |
+| `Import`, `SyncWithActual` | The month's cost. The change adds nothing |
+| A replacement that keeps the old resource | Both: the new one, and the old one as `shop/Data (kept)` |
+
+- **A change set lists the resources that change.** The month's cost is theirs. The estimate leaves out what stays as it is, and says so on standard error. What the change adds is not affected.
+- **A value only the deployment knows**, such as an instance type from the Parameter Store, is named. It never counts as zero.
+- **A nested stack** has a change set of its own. Describe it too and write it to the same file. One that is not in the file is named.
+- **Several stacks** go in one file, one after the other. One that has no change beside others that do is left out.
+- **A change set that failed**, or that holds no change, is refused, and the command exits 125. AWS's reason can quote your parameters, so Costroid does not repeat it.
+- **SAM's resources, macros and modules** are priced as what AWS makes of them, since a change set lists that.
+- **A custom resource** has no charge of its own. What its function makes is not in the change set.
+
 ## Estimate a Terraform plan
 
 ```sh
@@ -249,7 +336,7 @@ With `--prices`, `infra estimate` reads only the plan, the usage file and the bu
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `--plan FILE`              | The plan, as `terraform show -json` or `tofu show -json` writes it, the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), or [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `--prices DIR`             | A bundle `costroid prices build` wrote, or the `--out` of a build. [`docs/prices.md`](prices.md) describes it    |
 | `--out FILE`               | The rows file the rows are added to. Without it, a table goes to standard output                                |
 | `--usage FILE`             | The usage file. `costroid-usage.yaml` in the working directory when it is there                                  |
@@ -1086,6 +1173,12 @@ resources:
 ```
 
 Here every App Service plan sends 300 GB a month to the internet, but for the one whose symbolic name is `reports`. The table below names each type as `azurerm` does. [The Azure types and their names in `azurerm`](#azure-resources-of-the-azapi-provider) stand side by side in another table, or let `costroid infra usage` write the keys for you. The `azurerm` type is a key of such a resource too, and gives way to the Azure type. A resource of `azurerm` itself takes the `azurerm` type alone.
+
+#### CloudFormation's own types
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A resource of [a change set](#estimate-a-cloudformation-sam-or-cdk-stack) takes its CloudFormation type as a key, such as `AWS::EC2::NatGateway`, or its own name, such as `shop/Web`. The `aws` provider's type is a key of such a resource too, and gives way to the CloudFormation type. The usage keys under a type are those of the `aws` provider's type in the table below, and `costroid infra usage` writes them for you.
 
 #### Every key
 
@@ -2052,7 +2145,7 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 
 | Input                   | What it does |
 | ----------------------- | ------------ |
-| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment). In no release yet: this is on `main`, after 1.0.0-alpha.49. Empty reads none |
+| `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Or the answer of [a Bicep or ARM what-if](#estimate-a-bicep-or-arm-deployment), or [a CloudFormation change set](#estimate-a-cloudformation-sam-or-cdk-stack). In no release yet: this is on `main`, after 1.0.0-alpha.49. Empty reads none |
 | `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
 
 If the job limits its egress, as the GitHub recipes do with `harden-runner`, add the hosts these steps reach to its `allowed-endpoints`. Otherwise the prices are not built, and the comment says so:

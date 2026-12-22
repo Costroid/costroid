@@ -578,6 +578,9 @@ func Load(files fs.FS, types []string) (*Set, error) {
 	if err := set.readFree(files, freeTypes{file: AzapiFree, provider: plan.Azapi, payer: azurerm, form: azapiName}); err != nil {
 		return nil, err
 	}
+	if err := set.readFree(files, freeTypes{file: CloudFormationFree, provider: plan.AWSCloudFormation, payer: "hashicorp/aws", form: cloudFormationName}); err != nil {
+		return nil, err
+	}
 	return set, nil
 }
 

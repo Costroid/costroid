@@ -90,7 +90,7 @@ resources:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if value, _ := f.Lookup(Of{Address: "Microsoft.a/B", Azure: "Microsoft.A/b"}, "gb"); value.From != "Microsoft.a/B" {
+	if value, _ := f.Lookup(Of{Address: "Microsoft.a/B", Written: "Microsoft.A/b"}, "gb"); value.From != "Microsoft.a/B" {
 		t.Errorf("the address's value comes from %s", value.From)
 	}
 }
@@ -143,7 +143,7 @@ func TestAKeyNoMappingReadsIsRefused(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = f.Check(Types{Azure: azure, Declared: declared, Reads: reads})
+		err = f.Check(Types{Written: azure, Declared: declared, Reads: reads})
 		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
 			t.Errorf("%q: %v, want %q", text, err, want)
 		}
@@ -181,7 +181,7 @@ func FuzzUsage(f *testing.F) {
 		}
 		for _, address := range []string{"aws_instance.web", "module.edge.aws_instance.a[0]", `aws_nat_gateway.main["x"]`} {
 			for _, key := range []string{"operating_system", "data_processed_gb", "availability_zones"} {
-				value, ok := file.Lookup(Of{Address: address, Type: strings.SplitN(strings.TrimPrefix(address, "module.edge."), ".", 2)[0], Azure: "Microsoft.Web/serverfarms"}, key)
+				value, ok := file.Lookup(Of{Address: address, Type: strings.SplitN(strings.TrimPrefix(address, "module.edge."), ".", 2)[0], Written: "Microsoft.Web/serverfarms"}, key)
 				if ok && value.Number != nil && value.Text != "" {
 					t.Errorf("%s %s reads as %+v", address, key, value)
 				}

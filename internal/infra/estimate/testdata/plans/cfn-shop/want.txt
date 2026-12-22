@@ -1,0 +1,91 @@
+month 2026-12, 744 hours; before 0, after 426.6304
+shop/Balancer
+  after hours: 744 Hours x 0.03 USD = 22.32 USD, ELBSKU0100.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit LCU-Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+shop/CDKMetadata
+  free: https://docs.aws.amazon.com/cdk/v2/guide/usage-data.html
+shop/Carts
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.0002 USD = 1.488 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after write capacity: 3720 WriteCapacityUnit-Hours x 0.0009 USD = 3.348 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+shop/Clicks
+  no fixed monthly charge
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit GB
+  left out format conversion: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB
+shop/Cluster
+  free: https://aws.amazon.com/ecs/pricing/
+shop/Database
+  after instance hours: 744 Hours x 0.4 USD = 297.6 USD, RDSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after storage: 100 GB-Months x 0.2 USD = 20 USD, RDSSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+shop/DatabasePassword
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+shop/Images
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
+shop/Images.AccelerateConfiguration
+  no fixed monthly charge
+  left out data accelerated in: accelerated_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3774 per unit GB
+  left out data accelerated out: accelerated_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2365 per unit GB
+  note on usual data transfer: The bucket bills the same data as data out to the internet. Acceleration comes on top of it.
+shop/Images.InventoryConfigurations[0]
+  no fixed monthly charge
+  left out objects listed: objects_listed is not set in the usage file, so the quantity is not known; the price is USD 0.00000432 per unit Objects
+  note on storage of the lists: The bucket that receives the lists bills what it keeps.
+shop/Key
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out rotated key material: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.2 per unit Keys
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000004 per unit Requests
+shop/Listener
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ AWS::ElasticLoadBalancingV2::LoadBalancer
+shop/Nat
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: Properties.AvailabilityMode defaulted to zonal
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+shop/NatAddress
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+shop/Orders
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000006 per unit Requests
+shop/Rates
+  free: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cloudformation-supplied-resource-types.html
+shop/Resize
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000025 per unit Requests
+  left out arm duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000015 per unit GB-Seconds
+  left out ephemeral storage: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000000045 per unit GB-Seconds
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+shop/ResizeRole
+  free: https://raw.githubusercontent.com/awsdocs/iam-user-guide/main/doc_source/introduction.md
+shop/Slow
+  after alarm metrics: 1 Alarms x 0.12 USD = 0.12 USD, CWSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
+shop/SubnetA
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+shop/SubnetB
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+shop/Targets
+  free: https://aws.amazon.com/elasticloadbalancing/pricing/ AWS::ElasticLoadBalancingV2::LoadBalancer
+shop/Vpc
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+shop/Web
+  after vcpu: 744 Hours x 0.04 USD = 29.76 USD, ECSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 1488 Hours x 0.0048 USD = 7.1424 USD, ECSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the service's tasks send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+shop/WebTask
+  free: https://aws.amazon.com/ecs/pricing/

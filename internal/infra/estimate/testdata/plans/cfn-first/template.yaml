@@ -1,0 +1,16 @@
+Resources:
+  Web:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: m7i.large
+      ImageId: "{{resolve:ssm:/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64}}"
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeType: gp3, VolumeSize: 50 }
+
+  Address:
+    Type: AWS::EC2::EIP
+    Properties: { InstanceId: !Ref Web }
+
+  ApiKey:
+    Type: AWS::SecretsManager::Secret
