@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_network_connectivity_regional_endpoint
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/vpc/pricing
+    retrieved: 2026-12-22
+    for: an endpoint for a regional API of Google is charged by the hour and by the GiB
+    quote: "Private Service Connect endpoint (forwarding rule) to access the regional endpoints of Google APIs $- / 1 hour Consumer data processing"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Networking Private Service Connect Consumer End Point", "Networking Private Service Connect Regional Based API Endpoints Data Processing"'
+location: '"global"'
+usage:
+  processed_gb:
+    kind: number
+    unit: GiB
+    description: The data sent to and received from the API through the endpoint in a month.
+not_priced:
+  - name: tiers
+    note: true
+    reason: The price of the data falls past 1 PiB a month. The estimate states the first price.
+components:
+  - name: endpoint
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where_starts:
+      description: '"Networking Private Service Connect Consumer End Point"'
+    quantity: month_hours()
+  - name: processed data
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: GiB
+    where:
+      description: '"Networking Private Service Connect Regional Based API Endpoints Data Processing"'
+    tier_minimum: "0"
+    quantity: usage("processed_gb")

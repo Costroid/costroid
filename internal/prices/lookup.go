@@ -38,6 +38,10 @@ type Query struct {
 	// for a single database and for a pool, and the figure is the same
 	// whichever is read.
 	Alike bool
+	// Unit, when set, chooses among several prices that match: only those
+	// that state this PricingUnit are kept, when any does. Google names the
+	// hour of a Cloud IDS endpoint and the GiB it inspects alike.
+	Unit string
 }
 
 // Answer is the one price a query matched.
@@ -188,7 +192,7 @@ type memo struct {
 // key writes a query as one text, each map in key order.
 func (q Query) key() string {
 	var b strings.Builder
-	for _, field := range []string{q.Provider, q.Service, q.Region, q.Class, q.TierMinimum, q.At.UTC().Format(time.RFC3339Nano), strconv.FormatBool(q.Alike)} {
+	for _, field := range []string{q.Provider, q.Service, q.Region, q.Class, q.TierMinimum, q.At.UTC().Format(time.RFC3339Nano), strconv.FormatBool(q.Alike), q.Unit} {
 		b.WriteString(strconv.Quote(field))
 	}
 	for _, m := range []map[string]string{q.Attributes, q.Term} {
@@ -262,6 +266,9 @@ func (b *Bundle) answer(group *groupIndex, matched []Row, q Query, want string) 
 		if holdsAt(&row, q.At) {
 			holding = append(holding, row)
 		}
+	}
+	if q.Unit != "" && slices.ContainsFunc(holding, func(r Row) bool { return r.PricingUnit == q.Unit }) {
+		holding = slices.DeleteFunc(holding, func(r Row) bool { return r.PricingUnit != q.Unit })
 	}
 	switch {
 	case len(holding) == 0:

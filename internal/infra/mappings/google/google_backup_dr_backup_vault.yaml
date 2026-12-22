@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_backup_dr_backup_vault
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/backup-disaster-recovery/pricing
+    retrieved: 2026-12-22
+    for: a vault is charged for the data it keeps
+    quote: "If a resource is protected into a backup vault, storage charges will be billed to the project where the backup vault was created, using the Backup and DR Service SKUs"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Backup and DR Service "BackupDR: Storage - In GCP - Long-Term - Standard - in europe-west3"'
+location: region()
+by_use: "true"
+usage:
+  backup_gb:
+    kind: number
+    unit: GiB
+    description: The backups the vault holds, on average over the month.
+not_priced:
+  - name: unprotected backups
+    reason: Backups of a resource that is no longer protected carry a charge of their own for each GiB. It is not priced here.
+components:
+  - name: backups
+    service: Backup and DR Service
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where:
+      description: '"BackupDR: Storage - In GCP - Long-Term - Standard - in " + region()'
+    unsold: '"Backup and DR"'
+    quantity: usage("backup_gb")

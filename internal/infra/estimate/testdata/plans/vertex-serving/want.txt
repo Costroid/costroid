@@ -1,0 +1,84 @@
+month 2026-12, 744 hours; before 0, after 19768.42568
+google_vertex_ai_deployment_resource_pool.a100
+  after vcpus: 5952 Hours x 0.0593 USD = 352.9536 USD, CA5B-B082-E0380 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00683 USD = 162.60864 USD, 6301-E8D4-065D0 in europe-west3, complete
+  left out gpus: This release has no price for the GPUs of the machine.
+google_vertex_ai_deployment_resource_pool.cpu
+  after vcpus: 11904 Hours x 0.0681 USD = 810.6624 USD, D0E4-2E78-7C0F0 in europe-west3, complete
+  after memory: 47616 GiB-Hours x 0.00913 USD = 434.73408 USD, 648D-678B-8C880 in europe-west3, complete
+  note on more replicas: The estimate counts the replicas that always run. Each one that autoscaling adds costs the same for the hours it runs.
+google_vertex_ai_deployment_resource_pool.gpu
+  after vcpus: 5952 Hours x 0.0593 USD = 352.9536 USD, CA5B-B082-E0380 in europe-west3, complete
+  after memory: 23808 GiB-Hours x 0.00683 USD = 162.60864 USD, 6301-E8D4-065D0 in europe-west3, complete
+  after gpus: 744 Hours x 1.19 USD = 885.36 USD, 5B62-0196-F53F0 in europe-west3, complete
+google_vertex_ai_deployment_resource_pool.later
+  unsupported: vcpus and memory: dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+  left out vcpus and memory: dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+google_vertex_ai_deployment_resource_pool.old_gpu
+  after vcpus: 5952 Hours x 0.0639 USD = 380.3328 USD, 289E-B2CB-827D0 in europe-west3, complete
+  after memory: 22320 GiB-Hours x 0.00871 USD = 194.4072 USD, 0064-D7BA-E6CF0 in europe-west3, complete
+  left out gpus: europe-west3 sells no Nvidia Tesla T4 GPU on Vertex AI
+google_vertex_ai_deployment_resource_pool.small
+  after vcpus: 2976 Hours x 0.0471 USD = 140.1696 USD, C99B-2DFB-84790 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00629 USD = 74.87616 USD, 5753-9D2A-56930 in europe-west3, complete
+google_vertex_ai_deployment_resource_pool.tel_aviv
+  after vcpus: 2976 Hours x 0.0517 USD = 153.8592 USD, 5E63-E79A-7C210 in me-west1, complete
+  after memory: 11904 GiB-Hours x 0.00691 USD = 82.25664 USD, 92AA-FC4F-975C0 in me-west1, complete
+google_vertex_ai_deployment_resource_pool.unpriced
+  unsupported: machine type: This release has no price for the machine type, or the plan names none, so the machines are not priced
+  left out machine type: This release has no price for the machine type, or the plan names none, so the machines are not priced.
+google_vertex_ai_endpoint.main
+  free: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+google_vertex_ai_endpoint_with_model_garden_deployment.cpu
+  after vcpus: 2976 Hours x 0.0471 USD = 140.1696 USD, C99B-2DFB-84790 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00629 USD = 74.87616 USD, 5753-9D2A-56930 in europe-west3, complete
+google_vertex_ai_endpoint_with_model_garden_deployment.default
+  unsupported: machine type: This release has no price for the machine type, or the plan names none, so the machines are not priced
+  left out machine type: This release has no price for the machine type, or the plan names none, so the machines are not priced.
+google_vertex_ai_endpoint_with_model_garden_deployment.later
+  unsupported: vcpus and memory: deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+  left out vcpus and memory: deploy_config[0].dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+google_vertex_ai_endpoint_with_model_garden_deployment.picked
+  after vcpus: 8928 Hours x 0.0593 USD = 529.4304 USD, CA5B-B082-E0380 in europe-west3, complete
+  after memory: 35712 GiB-Hours x 0.00683 USD = 243.91296 USD, 6301-E8D4-065D0 in europe-west3, complete
+  after gpus: 744 Hours x 1.19 USD = 885.36 USD, 5B62-0196-F53F0 in europe-west3, complete
+  note on more replicas: The estimate counts the replicas that always run. Each one that autoscaling adds costs the same for the hours it runs.
+google_vertex_ai_endpoint_with_model_garden_deployment.spot
+  unsupported: spot machines: Spot machines are charged at the Spot price of Compute Engine and a management fee of Vertex AI on top. Neither is priced here
+  left out spot machines: Spot machines are charged at the Spot price of Compute Engine and a management fee of Vertex AI on top. Neither is priced here.
+google_vertex_ai_feature_online_store.bigtable
+  after bigtable nodes: 1488 Hours x 1.63 USD = 2425.44 USD, 8686-5673-4DEB0 in europe-west3, complete
+  after stored features: 400 GiB-Months x 0.47 USD = 188 USD, 8BDC-E5A0-B9670 in europe-west3, assumed_usage: online_storage_gb is 400, from the usage file's google_vertex_ai_feature_online_store.bigtable
+  after data processing: 300 Hours x 0.17 USD = 51 USD, 6E28-D71B-803E0 in europe-west3, assumed_usage: processing_node_hours is 300, from the usage file's google_vertex_ai_feature_online_store.bigtable
+google_vertex_ai_feature_online_store.optimized
+  after optimized nodes: 1488 Hours x 0.71 USD = 1056.48 USD, 2048-9D66-14740 in europe-west3, defaulted_attribute: serving_replicas defaulted to 2: an optimized store runs at least 2 replicas
+  left out data processing: processing_node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.17 per unit Hours
+google_vertex_ai_feature_online_store.replicas
+  after optimized nodes: 2976 Hours x 0.71 USD = 2112.96 USD, 2048-9D66-14740 in europe-west3, assumed_usage: serving_replicas is 4, from the usage file's google_vertex_ai_feature_online_store.replicas
+  left out data processing: processing_node_hours is not set in the usage file, so the quantity is not known; the price is USD 0.17 per unit Hours
+google_vertex_ai_index.catalog
+  no fixed monthly charge
+  left out index building: built_gb is not set in the usage file, so the quantity is not known; the price is USD 4.31 per unit GiB
+google_vertex_ai_index.stream
+  after index building: 20 GiB x 4.31 USD = 86.2 USD, AF6D-98C8-42910 in global, assumed_usage: built_gb is 20, from the usage file's google_vertex_ai_index.stream
+  after streaming updates: 5 GiB x 0.67 USD = 3.35 USD, B09C-FC66-98660 in global, assumed_usage: streamed_gb is 5, from the usage file's google_vertex_ai_index.stream
+google_vertex_ai_index_endpoint.main
+  free: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing google_vertex_ai_index_endpoint_deployed_index
+google_vertex_ai_index_endpoint_deployed_index.automatic
+  unsupported: machine type: The plan does not say which machine serves the index, or names one without a price. Google picks it from the size of the shards when dedicated_resources is not set. Set dedicated_resources to have it priced
+  left out machine type: The plan does not say which machine serves the index, or names one without a price. Google picks it from the size of the shards when dedicated_resources is not set. Set dedicated_resources to have it priced.
+google_vertex_ai_index_endpoint_deployed_index.large
+  after serving nodes: 4464 Hours x 1.67 USD = 7454.88 USD, 23D1-1B62-A9220 in europe-west3, assumed_usage: index_shards is 3, from the usage file's google_vertex_ai_index_endpoint_deployed_index.large
+  note on more replicas: The estimate counts the replicas that always run. Each one that autoscaling adds costs the same for the hours it runs.
+google_vertex_ai_index_endpoint_deployed_index.later
+  unsupported: serving nodes: dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+  left out serving nodes: dedicated_resources[0].machine_spec[0].machine_type decides, and is not known until apply
+google_vertex_ai_index_endpoint_deployed_index.small
+  after serving nodes: 744 Hours x 0.211 USD = 156.984 USD, 9EF8-777D-3B940 in europe-west3, defaulted_attribute: index_shards defaulted to 1: the plan does not say how many shards the index has, and it has at least one
+google_vertex_ai_tensorboard.main
+  after stored logs: 12 GiB-Months x 14.3 USD = 171.6 USD, 6E46-58BA-0C2A0 in global, assumed_usage: storage_gb is 12, from the usage file's google_vertex_ai_tensorboard.main
+google_vertex_ai_tensorboard.unstated
+  no fixed monthly charge
+  left out stored logs: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 14.3 per unit GiB-Months
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

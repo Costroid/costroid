@@ -283,6 +283,42 @@ groups:
       - google_compute_ha_vpn_gateway
       - google_compute_vpn_gateway
   - source:
+      url: https://cloud.google.com/backup-disaster-recovery/pricing
+      retrieved: 2026-12-22
+      for: the service is charged for the backups it keeps and the resources it protects, and a plan or its console is neither
+      quote: "Backup and DR Service offers a consumption-based billing model, which is based on the following components: Backup storage charge. [...] Backup management charge. [...] Inter-region data transfer charge."
+    part_of: google_backup_dr_backup_vault
+    types:
+      - google_backup_dr_auto_protection_policy
+      - google_backup_dr_auto_protection_policy_binding
+      - google_backup_dr_backup_plan
+      - google_backup_dr_management_server
+      - google_backup_dr_service_config
+  - source:
+      url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+      retrieved: 2026-12-22
+      for: an endpoint is charged for the models deployed to it
+      quote: "You pay for each model deployed to an endpoint, even if no prediction is made. [...] Models that are not deployed or have failed to deploy are not charged."
+    types:
+      - google_vertex_ai_endpoint
+  - source:
+      url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+      retrieved: 2026-12-22
+      for: an endpoint for indexes is charged for each index deployed to it
+      quote: "Per node hour pricing for each VM used to host a deployed index."
+    part_of: google_vertex_ai_index_endpoint_deployed_index
+    types:
+      - google_vertex_ai_index_endpoint
+  - source:
+      url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+      retrieved: 2026-12-22
+      for: a TensorBoard is charged for what it keeps
+      quote: "You will only pay for the storage you've used."
+    part_of: google_vertex_ai_tensorboard
+    types:
+      - google_vertex_ai_tensorboard_experiment
+      - google_vertex_ai_tensorboard_run
+  - source:
       url: https://cloud.google.com/identity-platform/pricing
       retrieved: 2026-12-22
       for: Identity Platform is charged for the users who sign in

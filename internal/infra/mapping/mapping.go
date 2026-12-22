@@ -162,6 +162,10 @@ var qualityNames = []string{"complete", "assumed_usage", "defaulted_attribute", 
 
 func (q Quality) String() string { return qualityNames[q] }
 
+// Global is the location of a mapping whose type has one price in every
+// region.
+const Global = `"global"`
+
 // Mapping is one file: how one resource type of one provider is priced.
 type Mapping struct {
 	Schema   string `yaml:"schema"`
@@ -931,7 +935,8 @@ const (
 	// of them count together. rank_in_region(path) counts
 	// only the resources whose attribute at the path holds the text this
 	// one's does, as the Standard namespaces of a Service Bus. An Azure
-	// resource is counted among the whole plan's.
+	// resource is counted among the whole plan's, and so is one whose
+	// mapping's location is Global.
 	rankFunction = "rank_in_region"
 	rankAmong    = "rank_in_region_among"
 	// first_in_region() is the address of the first of those resources, the

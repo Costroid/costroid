@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_ids_endpoint
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/intrusion-detection-system/pricing
+    retrieved: 2026-12-22
+    for: an endpoint is charged by the hour and by the data it inspects
+    quote: "Endpoint created and running $- / 1 hour Inspected by an IDS endpoint $- / 1 gigabyte"
+  - url: https://cloud.google.com/intrusion-detection-system/pricing
+    retrieved: 2026-12-22
+    for: the mirroring that feeds it has no charge
+    quote: "The per-gigabyte inspection price includes Packet Mirroring, which means that there is no additional charge for Packet Mirroring."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud IDS "Cloud IDS"'
+location: '"global"'
+usage:
+  inspected_gb:
+    kind: number
+    unit: GiB
+    description: The traffic the endpoint inspects in a month.
+components:
+  # Google names both prices alike, and their units tell them apart.
+  - name: endpoint
+    service: Cloud IDS
+    class: ondemand
+    category: Security
+    unit: Hours
+    where:
+      description: '"Cloud IDS"'
+    quantity: month_hours()
+  - name: inspected traffic
+    service: Cloud IDS
+    class: ondemand
+    category: Security
+    unit: GiB
+    where:
+      description: '"Cloud IDS"'
+    quantity: usage("inspected_gb")

@@ -147,6 +147,32 @@ func TestARankByANameCountsOnlyTheResourcesThatStateTheSame(t *testing.T) {
 	}
 }
 
+// TestARankEverywhereCountsEveryRegion ranks three spokes of two regions
+// for a price that is the same in every region: they count together, and
+// within a region alone.
+func TestARankEverywhereCountsEveryRegion(t *testing.T) {
+	spoke := func(name, location string) string {
+		return `{"address": "google_network_connectivity_spoke.` + name + `", "mode": "managed", "type": "google_network_connectivity_spoke",
+  "provider_name": "registry.terraform.io/hashicorp/google",
+  "change": {"actions": ["create"], "before": null, "after": {"location": "` + location + `"}, "after_unknown": {}}}`
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [` + strings.Join([]string{
+		spoke("a", "europe-west3"), spoke("b", "me-west1"), spoke("c", "europe-west3"),
+	}, ",") + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Result{}
+	for n, want := range []int{1, 2, 3} {
+		if rank, _ := r.rank(p, p.Resources[n], everywhere, true, "", asOne); rank != want {
+			t.Errorf("%s ranks %d among all regions, want %d", p.Resources[n].Address, rank, want)
+		}
+	}
+	if rank, _ := r.rank(p, p.Resources[2], "europe-west3", true, "", asOne); rank != 2 {
+		t.Errorf("the second spoke of a region ranks %d in it, want 2", rank)
+	}
+}
+
 // asOne is what a mapping with no rank_by says of every resource.
 func asOne(plan.Resource, plan.Object) string { return "" }
 

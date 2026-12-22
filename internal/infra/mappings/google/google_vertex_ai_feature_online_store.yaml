@@ -1,0 +1,80 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vertex_ai_feature_online_store
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a store is charged for the nodes that serve it
+    quote: "Optimized online serving: Performance is based on the machine type and replicas, which are automatically configured to minimize costs subject to the workload. Each node can have a minimum of 2 and a maximum of 6 replicas for high availability and autoscaling. You're charged for the number of replicas accordingly."
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a store on Bigtable is also charged for its data, and every store for the nodes that load it
+    quote: "Data processing: Ingestion - One node can ingest approximately a minimum of 100 MiB of data per hour into a Bigtable Online Store or an Optimized Online Store if no analytical functions are used."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI "Feature Store Bigtable online serving node for europe-west3", "Feature Store optimized online serving node in europe-west3", "Feature Store storage for Bigtable online serving in europe-west3", "Feature Store data processing node in europe-west3"'
+location: region()
+usage:
+  online_storage_gb:
+    kind: number
+    unit: GiB
+    description: The features the store keeps on Bigtable, on average over the month.
+  processing_node_hours:
+    kind: number
+    unit: hours
+    description: The hours the data processing nodes run in a month to load features into the store.
+  serving_replicas:
+    kind: number
+    unit: replicas
+    description: The replicas of an optimized store that run on average. 2 when it is not stated.
+let:
+  bigtable: 'attr("bigtable", []).size() > 0'
+  # Google's name of this price in Warsaw starts with a space.
+  odd: 'region() == "europe-central2" ? " " : ""'
+components:
+  - name: bigtable nodes
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: bigtable
+    where:
+      description: '"Feature Store Bigtable online serving node for " + region()'
+    unsold: '"Feature Store on Bigtable"'
+    quantity: 'month_hours() * attr("bigtable[0].auto_scaling[0].min_node_count")'
+  - name: optimized nodes
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: "!bigtable"
+    where:
+      description: 'odd + "Feature Store optimized online serving node in " + region()'
+    unsold: '"the optimized Feature Store"'
+    quantity: 'month_hours() * usage("serving_replicas", 2, "an optimized store runs at least 2 replicas")'
+  - name: stored features
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: GiB-Months
+    when: bigtable
+    where:
+      description: 'odd + "Feature Store storage for Bigtable online serving in " + region()'
+    unsold: '"Feature Store storage"'
+    quantity: usage("online_storage_gb")
+  - name: data processing
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      description: '"Feature Store data processing node in " + region()'
+    unsold: '"Feature Store data processing"'
+    quantity: usage("processing_node_hours")

@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vertex_ai_deployment_resource_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: a machine that serves a model is charged for each hour it runs, used or not
+    quote: "A node hour represents the time a virtual machine spends running your prediction job or waiting in an active state (an endpoint with one or more models deployed) to handle prediction or explanation requests."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI "Vertex AI: Online/Batch Prediction E2 Instance Core running in Frankfurt", "Vertex AI: Online/Batch Prediction N2 Predefined Instance Ram running in Frankfurt", "Vertex AI: Online/Batch Prediction Nvidia L4 GPU running in Frankfurt"'
+location: region()
+tables:
+  serving_gpus:
+    description: The name Vertex AI's prices give each GPU.
+    values:
+      NVIDIA_L4: Nvidia L4 GPU
+      NVIDIA_TESLA_P100: Nvidia Tesla P100 GPU
+      NVIDIA_TESLA_P4: Nvidia Tesla P4 GPU
+      NVIDIA_TESLA_T4: Nvidia Tesla T4 GPU
+      NVIDIA_TESLA_V100: Nvidia Tesla V100 GPU
+let:
+  told: 'known("dedicated_resources[0].machine_spec[0].machine_type")'
+  machine: 'attr("dedicated_resources[0].machine_spec[0].machine_type")'
+  series: 'machine.split("-")[0]'
+  shaped: 'told && machine in table("shapes") && series in ["c2", "c2d", "e2", "g2", "n1", "n2", "n2d", "n4"]'
+  replicas: 'attr("dedicated_resources[0].min_replica_count")'
+  # Google names an E2 machine two ways, by the region.
+  older: 'region() in ["africa-south1", "asia-northeast2", "asia-southeast2", "australia-southeast2", "europe-central2", "europe-north1", "europe-southwest1", "europe-west8", "me-central2", "me-west1", "southamerica-west1", "us-east5", "us-south1", "us-west3"]'
+  model: 'series.upperAscii() + (series == "e2" && !older ? " Instance " : " Predefined Instance ")'
+  # In hundredths of a vCPU and of a GiB.
+  vcpus: 'int(table("shapes")[machine].split(" ")[0])'
+  memory: 'int(table("shapes")[machine].split(" ")[1])'
+  gpu: 'attr("dedicated_resources[0].machine_spec[0].accelerator_type", "")'
+  gpus: 'attr("dedicated_resources[0].machine_spec[0].accelerator_count", 0)'
+not_priced:
+  - name: machine type
+    when: '!known_later("dedicated_resources[0].machine_spec[0].machine_type") && !shaped'
+    reason: This release has no price for the machine type, or the plan names none, so the machines are not priced.
+  - name: gpus
+    when: 'gpus > 0 && !(gpu in table("serving_gpus"))'
+    reason: This release has no price for the GPUs of the machine.
+  - name: more replicas
+    note: true
+    when: 'shaped && known("dedicated_resources[0].max_replica_count") && attr("dedicated_resources[0].max_replica_count") > replicas'
+    reason: The estimate counts the replicas that always run. Each one that autoscaling adds costs the same for the hours it runs.
+components:
+  - name: vcpus
+    service: Vertex AI
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: shaped
+    where_starts:
+      description: '"Vertex AI: Online/Batch Prediction " + model + "Core running in "'
+    unsold: '"vCPU of the " + series + " series on Vertex AI"'
+    quantity: month_hours() * replicas * vcpus
+    times: "0.01"
+  - name: memory
+    service: Vertex AI
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: shaped
+    where_starts:
+      description: '"Vertex AI: Online/Batch Prediction " + model + "Ram running in "'
+    unsold: '"memory of the " + series + " series on Vertex AI"'
+    quantity: month_hours() * replicas * memory
+    times: "0.01"
+  - name: gpus
+    service: Vertex AI
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'shaped && gpus > 0 && gpu in table("serving_gpus")'
+    where_starts:
+      description: '"Vertex AI: Online/Batch Prediction " + table("serving_gpus")[gpu] + " running in "'
+    unsold: 'table("serving_gpus")[gpu] + " on Vertex AI"'
+    quantity: month_hours() * replicas * gpus

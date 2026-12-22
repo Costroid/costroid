@@ -1,0 +1,88 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_backup_dr_backup_plan_association
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/backup-disaster-recovery/pricing
+    retrieved: 2026-12-22
+    for: the resource a plan protects is charged by its size, at the price of its kind
+    quote: "Backup management charge. These charges are specific to the type of resource being protected."
+  - url: https://cloud.google.com/backup-disaster-recovery/pricing
+    retrieved: 2026-12-22
+    for: a disk and a VM are charged by the size of the source, and a database or a file share by its backups
+    quote: "BackupDR: Management - In GCP - Disk Usage-based Per GiB per unit time of source (front-end) capacity under protection [...] BackupDR: Management - In GCP - Cloud SQL Usage-based Per GiB per unit time of stored backup data"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Backup and DR Service "BackupDR: Management - In GCP - DISK", "BackupDR: Management - In GCP - GCE VM", "BackupDR: Management - In GCP - Cloud SQL - in europe-west3"'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/backup_dr_backup_plan_association.html.markdown
+    retrieved: 2026-12-22
+    for: the kinds of resource a plan protects
+    quote: 'Examples include, "compute.googleapis.com/Instance", "compute.googleapis.com/Disk", "compute.googleapis.com/RegionDisk", "file.googleapis.com/Instance", and "netapp.googleapis.com/Volume"'
+location: region()
+tables:
+  stored:
+    description: The name Backup and DR gives each resource it charges by the size of its backups.
+    values:
+      alloydb.googleapis.com/Cluster: AlloyDB
+      file.googleapis.com/Instance: Filestore
+      sqladmin.googleapis.com/Instance: Cloud SQL
+usage:
+  protected_gb:
+    kind: number
+    unit: GiB
+    description: The size of the VM's disks together, or of a disk the plan does not hold.
+  backup_gb:
+    kind: number
+    unit: GiB
+    description: The backups of the database or the file share that the vault holds, on average over the month.
+let:
+  kind: 'attr("resource_type")'
+  vm: 'kind == "compute.googleapis.com/Instance"'
+  disk: 'kind == "compute.googleapis.com/Disk"'
+  regional: 'kind == "compute.googleapis.com/RegionDisk"'
+  sized: '(disk && ref_state("resource", "google_compute_disk", "size") == "known") || (regional && ref_state("resource", "google_compute_region_disk", "size") == "known")'
+  size: 'disk ? ref_attr("resource", "google_compute_disk", "size") : ref_attr("resource", "google_compute_region_disk", "size")'
+not_priced:
+  - name: protected resource
+    when: '!vm && !disk && !regional && !(kind in table("stored"))'
+    reason: Google's price list has no price for protecting this kind of resource, or none this release knows, so it is not priced.
+  - name: backups
+    elsewhere: true
+    reason: The vault that keeps the backups is charged for their size. Its own resource holds that charge.
+components:
+  - name: protected vm
+    service: Backup and DR Service
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    location: '"global"'
+    when: vm
+    where:
+      description: '"BackupDR: Management - In GCP - GCE VM"'
+    quantity: usage("protected_gb")
+  - name: protected disk
+    service: Backup and DR Service
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    location: '"global"'
+    when: 'disk || regional'
+    where:
+      description: '"BackupDR: Management - In GCP - DISK"'
+    quantity: 'sized ? size : usage("protected_gb")'
+  - name: protected data
+    service: Backup and DR Service
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'kind in table("stored")'
+    where:
+      description: '"BackupDR: Management - In GCP - " + table("stored")[kind] + " - in " + region()'
+    unsold: '"Backup and DR"'
+    quantity: usage("backup_gb")

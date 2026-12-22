@@ -1,0 +1,70 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_network_connectivity_spoke
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/network-connectivity/pricing
+    retrieved: 2026-12-22
+    for: a spoke is charged by the hour, at one price for a VPC network and another for a link to another network
+    quote: "Spoke hours (Cloud Interconnect, Cloud VPN and Cloud Router appliance spokes) $- per hour Spoke hours (VPC and producer VPC spokes) $- per hour"
+  - url: https://cloud.google.com/network-connectivity/pricing
+    retrieved: 2026-12-22
+    for: the first VPN and Interconnect spokes are free
+    quote: "Spoke hour charges are waived for up to three VPN spokes and three Cloud Interconnect spokes."
+  - url: https://cloud.google.com/network-connectivity/pricing
+    retrieved: 2026-12-22
+    for: what a VPC spoke sends through the hub is charged by the GiB
+    quote: "This charge applies for traffic originating from VPC spokes. [...] ADN charges for traffic originating from hybrid spokes are currently waived."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Networking Network Connectivity Center Spoke Hours VPC Network Spoke", "Networking Network Connectivity Center Spoke Hours VPN spoke", "Networking Data Transfer for advanced data networking"'
+location: '"global"'
+rank_by: 'waivable ? kind + " " + attr("project", "") : ""'
+usage:
+  hub_data_gb:
+    kind: number
+    unit: GiB
+    description: The data the VPC network sends to other networks through the hub in a month.
+let:
+  vpc: 'attr("linked_vpc_network", []).size() > 0 || attr("linked_producer_vpc_network", []).size() > 0'
+  router: 'attr("linked_router_appliance_instances", []).size() > 0'
+  waivable: 'attr("linked_vpn_tunnels", []).size() > 0 || attr("linked_interconnect_attachments", []).size() > 0'
+  kind: 'vpc ? "VPC Network Spoke" : router ? "Router Appliance Spoke" : attr("linked_vpn_tunnels", []).size() > 0 ? "VPN spoke" : "Interconnect Spoke"'
+  waived: 'waivable && rank_in_region() <= 3'
+  sends: 'attr("linked_vpn_tunnels[0].site_to_site_data_transfer", false) || attr("linked_interconnect_attachments[0].site_to_site_data_transfer", false) || attr("linked_router_appliance_instances[0].site_to_site_data_transfer", false)'
+not_priced:
+  - name: gateway
+    when: '!vpc && !router && !waivable'
+    reason: The pricing page names no price for a gateway spoke, so it is not priced.
+  - name: waived spoke hours
+    elsewhere: true
+    when: waived
+    reason: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
+  - name: site to site data
+    when: sends
+    reason: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
+components:
+  - name: spoke hours
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '(vpc || router || waivable) && !waived'
+    where_starts:
+      description: '"Networking Network Connectivity Center Spoke Hours " + kind'
+    quantity: month_hours()
+  - name: data through the hub
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: vpc
+    where:
+      description: '"Networking Data Transfer for advanced data networking"'
+    quantity: usage("hub_data_gb")

@@ -1,0 +1,4 @@
+{"serviceId": "25DB-618E-3F79", "displayName": "Cloud IDS", "skus": [
+    {"id": "987F-22B6-7898", "description": "Cloud IDS", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "2.13"]], "family": "ApplicationServices", "group": "IDS"},
+    {"id": "E87A-3D22-1D4D", "description": "Cloud IDS", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0971"]], "family": "ApplicationServices", "group": "IDS"}
+]}

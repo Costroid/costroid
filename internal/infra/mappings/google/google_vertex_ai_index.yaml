@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_vertex_ai_index
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/gemini-enterprise-agent-platform/pricing
+    retrieved: 2026-12-22
+    for: an index is charged for the data each build reads and for streamed updates
+    quote: "Building cost: data size(in GiB) * $-/GiB * # of updates/month"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Vertex AI "Vector Search Index Building", "Vector Search Index Streaming Update"'
+location: '"global"'
+by_use: "true"
+usage:
+  built_gb:
+    kind: number
+    unit: GiB
+    description: The data of the vectors that the builds of the index read in a month, over all of them. Each vector counts 4 bytes for each dimension.
+  streamed_gb:
+    kind: number
+    unit: GiB
+    description: The data streamed into the index in a month.
+let:
+  streams: 'attr("index_update_method", "BATCH_UPDATE") == "STREAM_UPDATE"'
+components:
+  - name: index building
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: GiB
+    where:
+      description: '"Vector Search Index Building"'
+    quantity: usage("built_gb")
+  - name: streaming updates
+    service: Vertex AI
+    class: ondemand
+    category: Databases
+    unit: GiB
+    when: streams
+    where:
+      description: '"Vector Search Index Streaming Update"'
+    quantity: usage("streamed_gb")

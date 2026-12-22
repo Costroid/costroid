@@ -1,0 +1,14 @@
+version: 1
+resources:
+  google_vertex_ai_index_endpoint_deployed_index.large:
+    index_shards: 3
+  google_vertex_ai_index.stream:
+    built_gb: 20
+    streamed_gb: 5
+  google_vertex_ai_feature_online_store.bigtable:
+    online_storage_gb: 400
+    processing_node_hours: 300
+  google_vertex_ai_feature_online_store.replicas:
+    serving_replicas: 4
+  google_vertex_ai_tensorboard.main:
+    storage_gb: 12
