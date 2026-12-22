@@ -396,3 +396,10 @@ groups:
       - azurerm_local_network_gateway
       - azurerm_virtual_network_gateway_connection
       - azurerm_virtual_network_gateway_nat_rule
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+      retrieved: 2026-12-22
+      for: a rule on the activity log, service health or resource health costs nothing
+      quote: "There is no charge for Activity Log alert rules or other alert rules when they are disabled. [...] Activity log, service health and resource health alert rules continue to be available at no charge."
+    types:
+      - azurerm_monitor_activity_log_alert

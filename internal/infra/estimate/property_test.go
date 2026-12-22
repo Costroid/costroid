@@ -245,14 +245,15 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // environment, an Event Hubs namespace and its event hubs, one of which may
 // turn its capture on, Service Bus's Standard namespaces, the first of which
 // carries the base charge, a firewall and its policy, which is charged when
-// two use it, a gateway and its connections, which it counts, and a cache and
-// its links. Google's forwarding rules, which are priced by their place among
-// the plan's rules, stay together with the addresses and VMs whose use of an
-// address prices it, as do a node group and its template, a GKE cluster and
-// its node pools, an instance group and its template, a NAT gateway and the
-// addresses it counts, a key or a secret and the versions that read its
-// settings, OpenSearch's collections, the first of which pays the least
-// compute, a Kinesis stream and its consumers, which read its shards, a
+// two use it, a gateway and its connections, which it counts, a cache and its
+// links, and a storage account and the diagnostic settings that send logs to
+// it, at its region. Google's forwarding rules, which are priced by their
+// place among the plan's rules, stay together with the addresses and VMs whose
+// use of an address prices it, as do a node group and its template, a GKE
+// cluster and its node pools, an instance group and its template, a NAT
+// gateway and the addresses it counts, a key or a secret and the versions that
+// read its settings, OpenSearch's collections, the first of which pays the
+// least compute, a Kinesis stream and its consumers, which read its shards, a
 // network firewall and its policy, which says whether it inspects TLS, and a
 // web ACL and its rule groups, whose rules count in each web ACL that has
 // them. In a plan with an Elastic IP address, so do AWS's instances, NAT
@@ -320,6 +321,7 @@ func together(kind string) bool {
 		"azurerm_kubernetes_cluster",
 		"azurerm_lb",
 		"azurerm_monitor_autoscale_setting",
+		"azurerm_monitor_diagnostic_setting",
 		"azurerm_mssql_",
 		"azurerm_network_interface",
 		"azurerm_private_endpoint",

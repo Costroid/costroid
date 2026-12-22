@@ -1,0 +1,19 @@
+version: 1
+resources:
+  azurerm_monitor_metric_alert.group:
+    time_series: 14
+  azurerm_monitor_metric_alert.split:
+    time_series: 3
+  azurerm_monitor_scheduled_query_rules_alert_v2.by_role:
+    time_series: 9
+  azurerm_monitor_scheduled_query_rules_alert_v2.by_resource:
+    time_series: 4
+  azurerm_monitor_scheduled_query_rules_alert.by_computer:
+    time_series: 6
+  azurerm_monitor_scheduled_query_rules_alert_v2.one_role:
+    time_series: 1
+  azurerm_monitor_scheduled_query_rules_alert.one_computer:
+    time_series: 1
+  azurerm_monitor_action_group.oncall:
+    emails: 12000
+    web_hooks: 250000

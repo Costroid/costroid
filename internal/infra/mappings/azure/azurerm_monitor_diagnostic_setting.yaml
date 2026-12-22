@@ -1,0 +1,44 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_monitor_diagnostic_setting
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure Monitor"; meterName "Platform Logs Data Processed" by 1 GB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: logs sent to a workspace are charged on the workspace, and logs sent elsewhere by the GB
+    quote: "For platform logs, you pay for the volume of data processed and sent to each destination, at the prices listed below. [...] Data processed to stream platform logs Logs Analytics workspace Included in Log Analytics data ingestion charges Storage or Event Hub1 $- per GB2 Marketplace Partners $- per GB2"
+location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+by_use: 'true'
+usage:
+  exported_gb:
+    kind: number
+    unit: GB
+    description: The logs the setting sends to the storage account in a month, in GB of JSON. Leave out the categories Azure exports at no charge.
+not_priced:
+  - name: workspace
+    note: true
+    when: 'configured("log_analytics_workspace_id")'
+    reason: The logs sent to a Log Analytics workspace are charged with the data the workspace takes in.
+  - name: event hub and partners
+    when: 'configured("eventhub_authorization_rule_id") || configured("partner_solution_id")'
+    reason: Logs sent to an event hub or a partner are charged by the GB, at the price of the region of the resource they come from, which the setting does not state. They are not priced.
+components:
+  - name: exported logs
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'configured("storage_account_id")'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Platform Logs Data Processed"'
+    quantity: usage("exported_gb")

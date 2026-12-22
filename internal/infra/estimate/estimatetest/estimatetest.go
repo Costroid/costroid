@@ -44,7 +44,7 @@ var (
 	// AzureRegions and AzureServices are Azure's: its prices are in
 	// prices/azure/<region>.json, each an array of the API's items.
 	AzureRegions  = []string{"Europe", "Global", "Intercontinental", "italynorth", azure.NoRegion, "northeurope", "westeurope", "Zone 1"}
-	AzureServices = []string{"API Management", "Application Gateway", "Azure App Service", "Azure Container Apps", "Azure Cosmos DB", "Azure DNS", "Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Firewall", "Azure Firewall Manager", "Azure Kubernetes Service", "Azure Monitor", "Bandwidth", "Container Registry", "Event Hubs", "ExpressRoute", "Functions", "Key Vault", "Load Balancer", "Log Analytics", "Logic Apps", "NAT Gateway", "Redis Cache", "SQL Database", "Service Bus", "Storage", "VPN Gateway", "Virtual Machines", "Virtual Machines Licenses", "Virtual Network"}
+	AzureServices = []string{"API Management", "Application Gateway", "Application Insights", "Azure App Service", "Azure Container Apps", "Azure Cosmos DB", "Azure DNS", "Azure Database for MySQL", "Azure Database for PostgreSQL", "Azure Firewall", "Azure Firewall Manager", "Azure Kubernetes Service", "Azure Monitor", "Bandwidth", "Container Registry", "Event Hubs", "ExpressRoute", "Functions", "Key Vault", "Load Balancer", "Log Analytics", "Logic Apps", "NAT Gateway", "Redis Cache", "SQL Database", "Service Bus", "Storage", "VPN Gateway", "Virtual Machines", "Virtual Machines Licenses", "Virtual Network"}
 	// GoogleRegions and GoogleServices are Google's: its SKUs are in
 	// prices/google/<service id>.json, in the short form of
 	// googletest.Fixture. "global" holds the prices Google states for every

@@ -1,0 +1,97 @@
+month 2026-12, 744 hours; before 0, after 22.33335
+azurerm_application_insights.app
+  free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs azurerm_log_analytics_workspace
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_monitor_action_group.oncall
+  after emails: 12000 Units x 0.0000233 USD = 0.2796 USD, a58b53c3-276c-41d2-9327-fb84df10afd2/DZH318Z0BQLB/016T/Emails/Consumption/1000 in Global, assumed_usage: emails is 12000, from the usage file's azurerm_monitor_action_group.oncall
+  after web hooks: 25000 10 Units x 0.00000713 USD = 0.17825 USD, e13b4e02-34e7-46a2-ac6a-9f31aec18da9/DZH318Z0BQLB/016R/Notifications Web hook/Consumption/10000 in Global, assumed_usage: web_hooks is 250000, from the usage file's azurerm_monitor_action_group.oncall
+  left out messages and calls: SMS and voice messages, push notifications, ITSM events and secure web hooks are charged by the message and are not priced.
+  note on free notifications: Azure charges nothing for the first 1,000 emails and 100,000 web hooks of a month. The estimate states the price past them.
+azurerm_monitor_action_group.secure
+  unsupported: messages and calls: SMS and voice messages, push notifications, ITSM events and secure web hooks are charged by the message and are not priced
+  left out messages and calls: SMS and voice messages, push notifications, ITSM events and secure web hooks are charged by the message and are not priced.
+  note on free notifications: Azure charges nothing for the first 1,000 emails and 100,000 web hooks of a month. The estimate states the price past them.
+azurerm_monitor_action_group.tickets
+  no fixed monthly charge
+  left out web hooks: web_hooks is not set in the usage file, so the quantity is not known; the price is USD 0.00000713 per unit 10 Units
+  note on free notifications: Azure charges nothing for the first 1,000 emails and 100,000 web hooks of a month. The estimate states the price past them.
+azurerm_monitor_activity_log_alert.deletions
+  free: https://azure.microsoft.com/en-us/pricing/details/monitor/
+azurerm_monitor_metric_alert.disks_untold
+  unsupported: metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  left out metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.fleet
+  after metric time series: 6 Months x 0.117 USD = 0.702 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: time_series defaulted to 6: one for each metric of each resource the rule names
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.group
+  after metric time series: 14 Months x 0.117 USD = 1.638 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, assumed_usage: time_series is 14, from the usage file's azurerm_monitor_metric_alert.group
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.group_untold
+  unsupported: metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  left out metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.learned
+  after metric time series: 2 Months x 0.117 USD = 0.234 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: time_series defaulted to 2: one for each metric of each resource the rule names
+  after dynamic thresholds: 2 Months x 0.113 USD = 0.226 USD, 7376fb8d-718a-45d0-a717-e5431492a2b6/DZH318Z0BQLB/016X/Alerts Dynamic Threshold/Consumption/0 in Global, defaulted_attribute: time_series defaulted to 2: one for each metric of each resource the rule names
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.off
+  note on disabled rule: Azure charges nothing for an alert rule while it is disabled.
+azurerm_monitor_metric_alert.outage
+  unsupported: metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  left out metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.split
+  after metric time series: 3 Months x 0.117 USD = 0.351 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, assumed_usage: time_series is 3, from the usage file's azurerm_monitor_metric_alert.split
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.split_untold
+  unsupported: metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months; dynamic thresholds: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.113 per unit Months
+  left out metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  left out dynamic thresholds: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.113 per unit Months
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.web
+  after metric time series: 2 Months x 0.117 USD = 0.234 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: time_series defaulted to 2: one for each metric of each resource the rule names
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_scheduled_query_rules_alert.by_computer
+  after alert rule: 1 Months x 0.587 USD = 0.587 USD, cf20b9c8-d39b-40df-8a95-35f38bbd6ed2/DZH318Z0BQLB/002X/Alerts System Log Monitored at 15 Minute Frequency/Consumption/0 in westeurope, complete
+  after further time series: 5 Months x 0.0587 USD = 0.2935 USD, 194c4a41-5447-5b27-a58d-55397212125b/DZH318Z0BQLB/002X/Alerts Resource Monitored at 15 Minute Frequency/Consumption/0 in westeurope, assumed_usage: time_series is 6, from the usage file's azurerm_monitor_scheduled_query_rules_alert.by_computer
+azurerm_monitor_scheduled_query_rules_alert.by_computer_untold
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+  left out further time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.1761 per unit Months
+azurerm_monitor_scheduled_query_rules_alert.daily
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+azurerm_monitor_scheduled_query_rules_alert.one_computer
+  after alert rule: 1 Months x 0.587 USD = 0.587 USD, cf20b9c8-d39b-40df-8a95-35f38bbd6ed2/DZH318Z0BQLB/002X/Alerts System Log Monitored at 15 Minute Frequency/Consumption/0 in westeurope, complete
+azurerm_monitor_scheduled_query_rules_alert.retired
+  note on disabled rule: Azure charges nothing for an alert rule while it is disabled.
+azurerm_monitor_scheduled_query_rules_alert.slow_requests
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+azurerm_monitor_scheduled_query_rules_alert.ten
+  after alert rule: 1 Months x 1.174 USD = 1.174 USD, b3a44b07-6603-4e89-bc0d-640d38664ae9/DZH318Z0BQLB/002X/Alerts System Log Monitored at 10 Minute Frequency/Consumption/0 in westeurope, complete
+azurerm_monitor_scheduled_query_rules_alert_v2.by_resource
+  after alert rule: 1 Months x 1.174 USD = 1.174 USD, b3a44b07-6603-4e89-bc0d-640d38664ae9/DZH318Z0BQLB/002X/Alerts System Log Monitored at 10 Minute Frequency/Consumption/0 in westeurope, complete
+  after further time series: 3 Months x 0.1174 USD = 0.3522 USD, 3182256b-8bbb-569a-926b-20e658a18ad1/DZH318Z0BQLB/002X/Alerts Resource Monitored at 10 Minute Frequency/Consumption/0 in westeurope, assumed_usage: time_series is 4, from the usage file's azurerm_monitor_scheduled_query_rules_alert_v2.by_resource
+azurerm_monitor_scheduled_query_rules_alert_v2.by_role
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+  after further time series: 8 Months x 0.1761 USD = 1.4088 USD, 25bbac3f-6637-54eb-89f2-30d9afed34a0/DZH318Z0BQLB/002X/Alerts Resource Monitored at 5 Minute Frequency/Consumption/0 in westeurope, assumed_usage: time_series is 9, from the usage file's azurerm_monitor_scheduled_query_rules_alert_v2.by_role
+azurerm_monitor_scheduled_query_rules_alert_v2.by_role_untold
+  after alert rule: 1 Months x 0.587 USD = 0.587 USD, cf20b9c8-d39b-40df-8a95-35f38bbd6ed2/DZH318Z0BQLB/002X/Alerts System Log Monitored at 15 Minute Frequency/Consumption/0 in westeurope, complete
+  left out further time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.0587 per unit Months
+azurerm_monitor_scheduled_query_rules_alert_v2.by_vm_untold
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+  left out further time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.1761 per unit Months
+azurerm_monitor_scheduled_query_rules_alert_v2.errors
+  after alert rule: 1 Months x 3.522 USD = 3.522 USD, 6c7763d7-7804-51d1-86ad-da09ce51130a/DZH318Z0BQLB/002X/Alerts System Log Monitored at 1 Minute Frequency/Consumption/0 in westeurope, complete
+azurerm_monitor_scheduled_query_rules_alert_v2.hourly
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+azurerm_monitor_scheduled_query_rules_alert_v2.muted
+  note on disabled rule: Azure charges nothing for an alert rule while it is disabled.
+azurerm_monitor_scheduled_query_rules_alert_v2.one_role
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

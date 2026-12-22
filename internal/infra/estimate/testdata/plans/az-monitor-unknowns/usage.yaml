@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_monitor_diagnostic_setting.account_later:
+    exported_gb: 10

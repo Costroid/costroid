@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_monitor_diagnostic_setting.kept:
+    exported_gb: 180
+  azurerm_monitor_diagnostic_setting.kept_north:
+    exported_gb: 42.5
