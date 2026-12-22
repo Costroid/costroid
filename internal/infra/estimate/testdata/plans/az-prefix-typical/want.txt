@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 150.33264
+azurerm_public_ip.alone
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.from_prefix
+  priced elsewhere address of a prefix: The address is one of its azurerm_public_ip_prefix's, which is charged for each address it holds.
+azurerm_public_ip_prefix.brought
+  note on own addresses: Microsoft charges nothing for a prefix cut from a range of addresses the customer brought to Azure.
+azurerm_public_ip_prefix.global
+  after addresses: 1488 Hours x 0.01171 USD = 17.42448 USD, 0a7d1409-14b2-5b83-9205-f71f13301e95/DZH318Z0BZ5X/006G/Global Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip_prefix.main
+  after addresses: 11904 Hours x 0.00713 USD = 84.87552 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
+azurerm_public_ip_prefix.second
+  after addresses: 5952 Hours x 0.00713 USD = 42.43776 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
+azurerm_public_ip_prefix.six
+  note on ipv6 addresses: Microsoft charges nothing for public IPv6 addresses.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

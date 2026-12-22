@@ -1,0 +1,4 @@
+version: 1
+resources:
+  azurerm_iothub_dps.enrol:
+    operations: 45000

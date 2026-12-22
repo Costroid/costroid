@@ -1,0 +1,42 @@
+month 2026-12, 744 hours; before 0, after 561.2134
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_network_manager.main
+  after virtual networks: 8928 Hours x 0.0231 USD = 206.2368 USD, 19db652b-6ddb-5866-9b4c-6cf746b41591/DZH318Z09KZ0/0001/Standard Virtual Network/Consumption/0 in Global, assumed_usage: virtual_networks is 12, from the usage file's azurerm_network_manager.main
+  after managed addresses: 223200 Hours x 0.000317 USD = 70.7544 USD, 726fd150-7788-5d70-aa3c-25b06351845d/DZH318Z09KZ0/000F/Managed IP Management/Consumption/0 in Global, assumed_usage: managed_ips is 300, from the usage file's azurerm_network_manager.main
+  after reachability analyses: 25 Units x 0.1149 USD = 2.8725 USD, aec54d68-bbde-56d1-ab1b-e71aeb325cfd/DZH318Z09KZ0/000S/Reachability Analysis Diagnostic Tool API/Consumption/0 in Global, assumed_usage: reachability_analyses is 25, from the usage file's azurerm_network_manager.main
+  note on older managers: A manager made before February 2025 pays for each subscription until it changes to the newer pricing. The estimate takes the newer one.
+azurerm_network_manager_network_group.spokes
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network-manager/faq.md azurerm_network_manager
+azurerm_network_watcher.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/network-watcher-overview.md
+azurerm_network_watcher_flow_log.hourly
+  after traffic analytics: 20 GB x 2.6237 USD = 52.474 USD, 99cecc1e-eafa-46d4-9d54-a4be005fc24d/DZH318Z0BNXK/000J/Standard Traffic Analytics Processing/Consumption/0 in westeurope, assumed_usage: analytics_gb is 20, from the usage file's azurerm_network_watcher_flow_log.hourly
+  left out logs: collected_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.5719 per unit GB
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azurerm_network_watcher_flow_log.network
+  after logs: 45 GB x 0.5719 USD = 25.7355 USD, da79274e-c0e3-5380-9a85-9f4ce02201b5/DZH318Z0BNXK/000J/Standard VNet Flow Logs Collected/Consumption/5 in westeurope, assumed_usage: collected_gb_past_free is 45, from the usage file's azurerm_network_watcher_flow_log.network
+  after traffic analytics: 50 GB x 3.9713 USD = 198.565 USD, d60307ef-5189-4c88-a636-95ae102de023/DZH318Z0BNXK/000J/Standard Traffic Analytics Processing at 10-Minute Interval/Consumption/0 in westeurope, assumed_usage: analytics_gb is 50, from the usage file's azurerm_network_watcher_flow_log.network
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azurerm_network_watcher_flow_log.off
+  note on disabled flow log: The flow log is turned off, so it collects nothing.
+azurerm_network_watcher_flow_log.plain
+  after logs: 8 GB x 0.5719 USD = 4.5752 USD, da79274e-c0e3-5380-9a85-9f4ce02201b5/DZH318Z0BNXK/000J/Standard VNet Flow Logs Collected/Consumption/5 in westeurope, assumed_usage: collected_gb_past_free is 8, from the usage file's azurerm_network_watcher_flow_log.plain
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azurerm_network_watcher_flow_log.quiet
+  no fixed monthly charge
+  left out logs: collected_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.5719 per unit GB
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.logs
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

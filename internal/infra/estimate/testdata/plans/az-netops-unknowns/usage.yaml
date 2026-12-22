@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_network_watcher_flow_log.later:
+    collected_gb_past_free: 10
+  azurerm_network_watcher_flow_log.nowhere:
+    collected_gb_past_free: 10

@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_network_manager
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27%20and%20productName%20eq%20%27Azure%20Virtual%20Network%20Manager%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Virtual Network Manager"; skuName "Standard"; meterName "Standard Virtual Network", by 1 Hour; skuName "Managed IP"; meterName "Managed IP Management", by 1 Hour; skuName "Reachability Analysis"; meterName "Reachability Analysis Diagnostic Tool API", by 1'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network-manager/faq.md
+    retrieved: 2026-12-22
+    for: a manager is charged for the networks its configurations are deployed to, the addresses it manages and the analyses it runs
+    quote: "Azure Virtual Network Manager charges are based on the number of virtual networks with an active Virtual Network Manager configuration deployed onto them. [...] tool charges per reachability analysis run in an Azure Virtual Network Manager verifier workspace. [...] feature charges per active IP address managed by Azure Virtual Network Manager's IP address management tool at an hourly rate."
+location: '"Global"'
+by_use: true
+usage:
+  virtual_networks:
+    kind: number
+    unit: networks
+    description: The virtual networks a configuration of this manager is deployed to, on average over the month, a whole number. A network with several configurations counts once.
+  managed_ips:
+    kind: number
+    unit: addresses
+    description: The addresses in use in the networks that its address pools manage, on average over the month, a whole number.
+  reachability_analyses:
+    kind: number
+    unit: analyses
+    description: The analyses its verifier workspaces run in a month.
+not_priced:
+  - name: older managers
+    note: true
+    reason: A manager made before February 2025 pays for each subscription until it changes to the newer pricing. The estimate takes the newer one.
+components:
+  - name: virtual networks
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Azure Virtual Network Manager"'
+      skuName: '"Standard"'
+      meterName: '"Standard Virtual Network"'
+    quantity: month_hours() * usage("virtual_networks")
+  - name: managed addresses
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Azure Virtual Network Manager"'
+      skuName: '"Managed IP"'
+      meterName: '"Managed IP Management"'
+    quantity: month_hours() * usage("managed_ips")
+  - name: reachability analyses
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      productName: '"Azure Virtual Network Manager"'
+      skuName: '"Reachability Analysis"'
+      meterName: '"Reachability Analysis Diagnostic Tool API"'
+    quantity: usage("reachability_analyses")

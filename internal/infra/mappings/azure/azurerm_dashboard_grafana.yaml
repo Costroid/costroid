@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_dashboard_grafana
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Grafana%20Service%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Managed Grafana"; skuName "Standard"; meterName "Standard Node", by 1/Hour, "Standard Zone Redundancy", by 1/Hour, and "Standard User", by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/managed-grafana/faq.md
+    retrieved: 2026-12-22
+    for: each person who uses a workspace is charged by the month, once in a subscription
+    quote: "The Azure Managed Grafana pricing page mentions a price per active user. [...] An active user is billed only once for accessing multiple Azure Managed Grafana instances under the same Azure Subscription."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/managed-grafana/how-to-enable-zone-redundancy.md
+    retrieved: 2026-12-22
+    for: zone redundancy has a price of its own
+    quote: "Zone redundancy automatically provisions and manages a standby replica of the Azure Managed Grafana workspace in a different availability zone within one region. There's an additional charge for this option."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/managed-grafana/overview.md
+    retrieved: 2026-12-22
+    for: the larger size costs more
+    quote: "The X2 size comes at an additional cost."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  active_users:
+    kind: number
+    unit: users
+    description: The people who use the workspace in a month and no other workspace of its subscription, a whole number.
+not_priced:
+  - name: size x2
+    when: 'attr("sku_size") == "X2"'
+    reason: The X2 size costs more than the X1 size, and Azure's price list does not say by which price. The estimate states the node of an X1.
+components:
+  - name: node
+    service: Azure Grafana Service
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Azure Managed Grafana"'
+      skuName: '"Standard"'
+      meterName: '"Standard Node"'
+    quantity: month_hours()
+  - name: zone redundancy
+    service: Azure Grafana Service
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'attr("zone_redundancy_enabled")'
+    where:
+      productName: '"Azure Managed Grafana"'
+      skuName: '"Standard"'
+      meterName: '"Standard Zone Redundancy"'
+    quantity: month_hours()
+  - name: active users
+    service: Azure Grafana Service
+    class: ondemand
+    category: Analytics
+    unit: Months
+    where:
+      productName: '"Azure Managed Grafana"'
+      skuName: '"Standard"'
+      meterName: '"Standard User"'
+    quantity: usage("active_users")

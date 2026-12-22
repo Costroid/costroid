@@ -779,6 +779,79 @@ groups:
       - azurerm_web_pubsub_network_acl
       - azurerm_web_pubsub_shared_private_link_resource
   - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-hub/iot-hub-devguide-quotas-throttling.md
+      retrieved: 2026-12-22
+      for: a hub is charged for its units, whatever routes, endpoints and policies it has
+      quote: "The tier and number of units determine the maximum daily quota of messages."
+    part_of: azurerm_iothub
+    types:
+      - azurerm_iothub_certificate
+      - azurerm_iothub_consumer_group
+      - azurerm_iothub_endpoint_cosmosdb_account
+      - azurerm_iothub_endpoint_eventhub
+      - azurerm_iothub_endpoint_servicebus_queue
+      - azurerm_iothub_endpoint_servicebus_topic
+      - azurerm_iothub_endpoint_storage_container
+      - azurerm_iothub_enrichment
+      - azurerm_iothub_fallback_route
+      - azurerm_iothub_file_upload
+      - azurerm_iothub_route
+      - azurerm_iothub_shared_access_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-dps/about-iot-dps.md
+      retrieved: 2026-12-22
+      for: a provisioning service is charged for its operations, not for its certificates and policies
+      quote: "The following tables show the current billable status for each DPS API operation."
+    part_of: azurerm_iothub_dps
+    types:
+      - azurerm_iothub_dps_certificate
+      - azurerm_iothub_dps_shared_access_policy
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network-manager/faq.md
+      retrieved: 2026-12-22
+      for: a manager is charged for the networks its configurations are deployed to, whatever rules, groups and pools it holds
+      quote: "Azure Virtual Network Manager charges are based on the number of virtual networks with an active Virtual Network Manager configuration deployed onto them."
+    part_of: azurerm_network_manager
+    types:
+      - azurerm_network_manager_admin_rule
+      - azurerm_network_manager_admin_rule_collection
+      - azurerm_network_manager_connectivity_configuration
+      - azurerm_network_manager_deployment
+      - azurerm_network_manager_ipam_pool
+      - azurerm_network_manager_ipam_pool_static_cidr
+      - azurerm_network_manager_management_group_connection
+      - azurerm_network_manager_network_group
+      - azurerm_network_manager_routing_configuration
+      - azurerm_network_manager_routing_rule
+      - azurerm_network_manager_routing_rule_collection
+      - azurerm_network_manager_scope_connection
+      - azurerm_network_manager_security_admin_configuration
+      - azurerm_network_manager_static_member
+      - azurerm_network_manager_subscription_connection
+      - azurerm_network_manager_verifier_workspace
+      - azurerm_network_manager_verifier_workspace_reachability_analysis_intent
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage-mover/billing.md
+      retrieved: 2026-12-22
+      for: a mover, its agents, projects and jobs are free, and what they write is charged to the storage they fill
+      quote: "All current features of the Azure Storage Mover service are provided free of charge."
+    types:
+      - azurerm_storage_mover
+      - azurerm_storage_mover_agent
+      - azurerm_storage_mover_job_definition
+      - azurerm_storage_mover_project
+      - azurerm_storage_mover_source_endpoint
+      - azurerm_storage_mover_target_endpoint
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-technical-overview.md
+      retrieved: 2026-12-22
+      for: an account, its applications and its jobs are free, and the machines of its pools are not
+      quote: "There's no extra charge to use Batch. You pay only for the underlying resources consumed, such as virtual machines, storage, and networking."
+    types:
+      - azurerm_batch_account
+      - azurerm_batch_application
+      - azurerm_batch_job
+  - source:
       url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/static-web-apps/plans.md
       retrieved: 2026-12-22
       for: custom domains and an app's own functions are part of its plan

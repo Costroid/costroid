@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_network_watcher_flow_log.later
+  unsupported: logs: enabled is not known until apply, and the mapping gives no default; traffic analytics: enabled is not known until apply, and the mapping gives no default
+  left out logs: enabled is not known until apply, and the mapping gives no default
+  left out traffic analytics: enabled is not known until apply, and the mapping gives no default
+azurerm_network_watcher_flow_log.nowhere
+  unsupported: logs: the plan does not tell the azurerm_network_watcher that network_watcher_name refers to, and the mapping gives no default
+  left out logs: the plan does not tell the azurerm_network_watcher that network_watcher_name refers to, and the mapping gives no default
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.logs
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

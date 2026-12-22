@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_iothub
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27IoT%20Hub%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "IoT Hub"; skuName "S1"; meterName "S1 Unit", by 1/Month, and the same of "B1", "B2", "B3", "S2" and "S3"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-hub/iot-hub-devguide-quotas-throttling.md
+    retrieved: 2026-12-22
+    for: a hub is made of units of one tier, and the units hold its messages
+    quote: "Each IoT hub is provisioned with units in a specific tier. The tier and number of units determine the maximum daily quota of messages."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/iot-hub/iot-hub-scaling.md
+    retrieved: 2026-12-22
+    for: a tier and a size make an edition, the name the price list uses
+    quote: "A basic tier IoT hub of size 2 is represented by the edition **B2**. Similarly, a standard tier IoT hub of size 3 is represented by the edition **S3**."
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  paid: 'attr("sku[0].name") != "F1"'
+not_priced:
+  - name: free tier
+    note: true
+    when: 'known("sku[0].name") && !paid'
+    reason: Microsoft charges nothing for a hub of the Free tier.
+components:
+  - name: units
+    service: IoT Hub
+    class: ondemand
+    category: Internet of Things
+    unit: Months
+    when: 'paid'
+    where:
+      productName: '"IoT Hub"'
+      skuName: 'attr("sku[0].name")'
+      meterName: 'attr("sku[0].name") + " Unit"'
+    quantity: attr("sku[0].capacity")

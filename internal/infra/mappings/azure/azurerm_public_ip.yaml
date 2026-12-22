@@ -24,18 +24,33 @@ sources:
     retrieved: 2026-12-22
     for: DDoS IP Protection is charged for each address that turns it on
     quote: "DDoS IP Protection is a pay-per-protected IP model. [...] For DDoS IP Protection, there's no need to create a DDoS protection plan. Customers can enable DDoS IP protection on any public IP resource."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/public-ip-addresses.md
+    retrieved: 2026-12-22
+    for: an IPv6 address is free
+    quote: "Public IPv4 addresses have a nominal charge; Public IPv6 addresses have no charge."
+  - url: https://azure.microsoft.com/en-us/pricing/details/ip-addresses/
+    retrieved: 2026-12-22
+    for: the addresses of a prefix are charged with the prefix
+    quote: "Public IPv4 prefixes are charged per IPv4 per hour. As soon as a prefix is created, you are charged."
 location: attr("location").lowerAscii().replace(" ", "")
+let:
+  charged: 'attr("ip_version", "IPv4") == "IPv4" && !configured("public_ip_prefix_id")'
 not_priced:
   - name: ipv6 address
+    note: true
     when: attr("ip_version", "IPv4") == "IPv6"
-    reason: The price list read for this estimate states no price for a public IPv6 address.
+    reason: Microsoft charges nothing for a public IPv6 address.
+  - name: address of a prefix
+    elsewhere: true
+    when: 'attr("ip_version", "IPv4") == "IPv4" && configured("public_ip_prefix_id")'
+    reason: The address is one of its azurerm_public_ip_prefix's, which is charged for each address it holds.
 components:
   - name: address
     service: Virtual Network
     class: ondemand
     category: Networking
     unit: Hours
-    when: attr("ip_version", "IPv4") == "IPv4" && !(attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic")
+    when: charged && !(attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic")
     where:
       productName: '"IP Addresses"'
       meterName: '(attr("sku", "Standard") == "Basic" ? "Basic" : attr("sku_tier", "Regional") == "Global" ? "Global" : "Standard") + " IPv4 Static Public IP"'
@@ -45,7 +60,7 @@ components:
     class: ondemand
     category: Networking
     unit: Hours
-    when: attr("ip_version", "IPv4") == "IPv4" && attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic"
+    when: charged && attr("sku", "Standard") == "Basic" && attr("allocation_method") == "Dynamic"
     where:
       productName: '"IP Addresses"'
       meterName: '"Basic IPv4 Dynamic Public IP"'
