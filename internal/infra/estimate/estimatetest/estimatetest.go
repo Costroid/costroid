@@ -161,9 +161,17 @@ func CatalogAPI(t testing.TB) *googletest.Server {
 // answers the directory, which prices.Open reads.
 func Bundle(t testing.TB) string {
 	t.Helper()
+	return BundleIn(t, t.TempDir())
+}
+
+// BundleIn builds the bundle into the empty directory out and answers it. A
+// package whose tests all read the bundle builds it once, into a directory
+// that outlives each test.
+func BundleIn(t testing.TB, out string) string {
+	t.Helper()
 	services := slices.Concat(Services, AzureServices, GoogleServices)
 	regions := slices.Concat(Regions, AzureRegions, GoogleRegions)
-	return BundleOf(t, services, regions, nil, nil)
+	return bundleOf(t, out, services, regions, nil, nil)
 }
 
 // BundleOf builds a bundle of the services and regions given, each read from
@@ -173,7 +181,11 @@ func Bundle(t testing.TB) string {
 // for a plan of several does.
 func BundleOf(t testing.TB, services, regions []string, only, localZonesOf map[[2]string]bool) string {
 	t.Helper()
-	out := t.TempDir()
+	return bundleOf(t, t.TempDir(), services, regions, only, localZonesOf)
+}
+
+func bundleOf(t testing.TB, out string, services, regions []string, only, localZonesOf map[[2]string]bool) string {
+	t.Helper()
 	builder, err := prices.NewBuilder(out)
 	if err != nil {
 		t.Fatal(err)
