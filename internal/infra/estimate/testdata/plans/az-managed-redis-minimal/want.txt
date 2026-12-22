@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 33.7776
+azurerm_managed_redis.main
+  after nodes: 1488 Hours x 0.0227 USD = 33.7776 USD, 5421867a-b973-5b51-bb38-c2cfc9129a92/DZH318Z08MJT/009P/B0 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -353,6 +353,8 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_traffic_manager_azure_endpoint`"},
 	{"infrastructure.md", "| `azurerm_traffic_manager_nested_endpoint` "},
 	{"infrastructure.md", "| `azurerm_container_group` "},
+	{"infrastructure.md", "| `azurerm_search_service` "},
+	{"infrastructure.md", "| `azurerm_managed_redis` "},
 	{"infrastructure.md", "| `run_seconds` "},
 	{"infrastructure.md", "| `queries`              | `azurerm_traffic"},
 	{"infrastructure.md", "| `azurerm_app_configuration`"},

@@ -1,0 +1,33 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_managed_redis
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Redis%20Cache%27%20and%20contains(productName,%27Managed%20Redis%27)
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'armSkuName "Azure_Managed_Redis_Balanced_B10"; productName "Azure Managed Redis - Balanced"; skuName "B10"; meterName "B10 Cache Instance", by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/managed-redis/
+    retrieved: 2026-12-22
+    for: the price is that of one node, and high availability takes two
+    quote: "PAYG One Node (Non-High Availability) [...] PAYG Two Node (High Availability)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/managed_redis.html.markdown
+    retrieved: 2026-12-22
+    for: an instance has high availability unless the configuration turns it off
+    quote: "Whether to enable high availability for the Managed Redis instance. Defaults to `true`."
+location: attr("location").lowerAscii().replace(" ", "")
+components:
+  - name: nodes
+    service: Redis Cache
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      armSkuName: '"Azure_Managed_Redis_" + attr("sku_name").replace("Optimized_", "_Optimized_")'
+    unsold: '"Azure Managed Redis of size " + attr("sku_name")'
+    quantity: 'month_hours() * (attr("high_availability_enabled", true) ? 2 : 1)'

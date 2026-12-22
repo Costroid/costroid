@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_search_service
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Cognitive%20Search%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure AI Search"; skuName "Basic", "Standard S1", "Standard S2", "Standard S3", "Storage Optimized L1" and "Storage Optimized L2"; meterName "<skuName> Unit", by 1 Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/search/
+    retrieved: 2026-12-22
+    for: a service is charged for each search unit, which is one replica of one partition
+    quote: "Each starts with a base configuration of one scale unit and one replica1. [...] Replicas are charged as the number of scale units times the base price, times the number of replicas."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.12.0/internal/services/search/search_service_resource.go
+    retrieved: 2026-12-22
+    for: a service that names no number has one replica of one partition, and one that names no semantic_search_sku has no semantic ranker
+    quote: "semanticSearchSku := services.SearchSemanticSearchDisabled"
+location: attr("location").lowerAscii().replace(" ", "")
+tables:
+  tiers:
+    description: The name Azure prices each sku under.
+    values:
+      "basic": "Basic"
+      "standard": "Standard S1"
+      "standard2": "Standard S2"
+      "standard3": "Standard S3"
+      "storage_optimized_l1": "Storage Optimized L1"
+      "storage_optimized_l2": "Storage Optimized L2"
+let:
+  free: 'attr("sku") == "free"'
+not_priced:
+  - name: search units
+    note: true
+    when: '!known_later("sku") && free'
+    reason: A service of the Free tier costs nothing.
+  - name: features
+    when: '!free'
+    reason: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+components:
+  - name: search units
+    service: Azure Cognitive Search
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: '!free'
+    where:
+      productName: '"Azure AI Search"'
+      skuName: 'table("tiers")[attr("sku")]'
+      meterName: 'table("tiers")[attr("sku")] + " Unit"'
+    quantity: 'month_hours() * attr("replica_count", 1) * attr("partition_count", 1)'

@@ -1,0 +1,19 @@
+month 2026-12, 744 hours; before 0, after 575.856
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_search_service.place
+  unsupported: search units: location is not known until apply, and the mapping gives no default; features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced
+  left out search units: location is not known until apply, and the mapping gives no default
+  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+azurerm_search_service.size
+  after search units: 744 Hours x 0.387 USD = 287.928 USD, 412d6928-652a-44ec-8bbb-d1dea652b7a6/DZH318Z0BQKZ/001G/Standard S1 Unit/Consumption/0 in westeurope, defaulted_attribute: replica_count defaulted to 1
+  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+azurerm_search_service.split
+  after search units: 744 Hours x 0.387 USD = 287.928 USD, 412d6928-652a-44ec-8bbb-d1dea652b7a6/DZH318Z0BQKZ/001G/Standard S1 Unit/Consumption/0 in westeurope, defaulted_attribute: partition_count defaulted to 1
+  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+azurerm_search_service.tier
+  unsupported: search units: sku is not known until apply, and the mapping gives no default; features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced
+  left out search units: sku is not known until apply, and the mapping gives no default
+  left out features: Semantic ranking past the free 1,000 queries a month, agentic retrieval, and the images and entities an indexer takes out of documents are charged by use, and are not priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 5555.448
+azurerm_managed_redis.fast
+  after nodes: 1488 Hours x 0.393 USD = 584.784 USD, b303fae4-d709-5b5e-a378-f9177b10e110/DZH318Z0LKL8/0044/X5 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_managed_redis.flash
+  after nodes: 1488 Hours x 2.113 USD = 3144.144 USD, b83d3157-4bca-52c5-9ae0-6b2b8ffda57c/DZH318Z0LKKN/000S/A250 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_managed_redis.large
+  after nodes: 1488 Hours x 0.587 USD = 873.456 USD, a226f64c-ee13-497f-9b14-fe37d70d08bb/DZH318Z0CSLD/002H/M20 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_managed_redis.main
+  after nodes: 1488 Hours x 0.427 USD = 635.376 USD, b4abe8ca-d709-5a59-a7e3-555a02d0fef4/DZH318Z08MJT/0083/B10 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_managed_redis.north
+  unsupported: nodes: northeurope sells no Azure Managed Redis of size Balanced_B1000
+  left out nodes: northeurope sells no Azure Managed Redis of size Balanced_B1000
+azurerm_managed_redis.test
+  after nodes: 744 Hours x 0.427 USD = 317.688 USD, b4abe8ca-d709-5a59-a7e3-555a02d0fef4/DZH318Z08MJT/0083/B10 Cache Instance/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
