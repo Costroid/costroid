@@ -181,31 +181,36 @@ func TestASharedTableIsReadByEveryMappingOfTheProvider(t *testing.T) {
 	}
 }
 
-// TestAMappingOfNoComponentNamesAPartPricedElsewhere loads a mapping that
-// prices nothing when a not_priced entry says another resource prices the
-// part, answers that entry as priced elsewhere, and refuses a mapping that
-// prices nothing and says nothing of where.
-func TestAMappingOfNoComponentNamesAPartPricedElsewhere(t *testing.T) {
-	text := func(elsewhere string) string {
+// TestAMappingOfNoComponentNamesAPart loads a mapping that prices nothing when
+// a not_priced entry says why, answers that entry with what brings its charge
+// or as priced elsewhere, and refuses a mapping that has a note at most.
+func TestAMappingOfNoComponentNamesAPart(t *testing.T) {
+	text := func(entry string) string {
 		whole := testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`)
-		return whole[:strings.Index(whole, "components:")] + `not_priced:
-  - name: nodes
-` + elsewhere + `    reason: The pool prices them.
-`
+		return whole[:strings.Index(whole, "components:")] + "not_priced:\n  - name: nodes\n" + entry + "    reason: The pool prices them.\n"
 	}
-	set, err := load(t, text("    elsewhere: true\n"))
-	if err != nil {
-		t.Fatal(err)
+	for _, c := range []struct {
+		entry            string
+		elsewhere, byUse bool
+	}{
+		{entry: "    elsewhere: true\n", elsewhere: true},
+		{entry: "    charge: fixed\n"},
+		{entry: "    charge: use\n", byUse: true},
+	} {
+		set, err := load(t, text(c.entry))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, _ := set.Lookup("example/cloud", "example_disk")
+		unpriced, err := m.Unpriced(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(unpriced) != 1 || unpriced[0].Elsewhere != c.elsewhere || unpriced[0].ByUse != c.byUse || unpriced[0].Name != "nodes" {
+			t.Errorf("%q: unpriced %+v, want nodes, elsewhere %t, by use %t", c.entry, unpriced, c.elsewhere, c.byUse)
+		}
 	}
-	m, _ := set.Lookup("example/cloud", "example_disk")
-	unpriced, err := m.Unpriced(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(unpriced) != 1 || !unpriced[0].Elsewhere || unpriced[0].Name != "nodes" {
-		t.Errorf("unpriced %+v, want nodes priced elsewhere", unpriced)
-	}
-	if _, err := load(t, text("")); err == nil || !strings.Contains(err.Error(), "prices no component, and names no part priced elsewhere") {
+	if _, err := load(t, text("    note: true\n")); err == nil || !strings.Contains(err.Error(), "prices no component, and names no part that is not priced") {
 		t.Errorf("a mapping that prices nothing: %v", err)
 	}
 }

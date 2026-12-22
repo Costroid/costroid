@@ -1,0 +1,47 @@
+month 2026-12, 744 hours; before 0, after 0
+google_bigquery_data_transfer_config.files
+  note on free connector: Google charges nothing for a transfer from Cloud Storage.
+google_bigquery_data_transfer_config.later
+  unsupported: transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced
+  left out transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced.
+google_bigquery_data_transfer_config.nightly
+  unsupported: queries: The schedule costs nothing. Its queries are charged as any other, for the data they read or the slots they use, which the plan does not tell
+  left out queries: The schedule costs nothing. Its queries are charged as any other, for the data they read or the slots they use, which the plan does not tell.
+google_bigquery_data_transfer_config.sales
+  unsupported: transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced
+  left out transfers: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced.
+google_dataplex_datascan.orders
+  unsupported: processing: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced
+  left out processing: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced.
+google_looker_instance.main
+  unsupported: instance: Looker is sold by the year through Google's sales, for the instance and its users. Its price is not public
+  left out instance: Looker is sold by the year through Google's sales, for the instance and its users. Its price is not public.
+google_oracle_database_autonomous_database.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_cloud_exadata_infrastructure.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_cloud_vm_cluster.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_db_system.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_exadb_vm_cluster.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_exascale_db_storage_vault.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_oracle_database_goldengate_deployment.orders
+  unsupported: marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced
+  left out marketplace charges: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
+google_os_config_os_policy_assignment.agents
+  unsupported: managed vms: A policy assignment costs nothing by itself. VM Manager charges by the hour for each VM whose OS Config agent is active, past the first 100 of a billing account. The plan does not tell which these are, so they are not priced
+  left out managed vms: A policy assignment costs nothing by itself. VM Manager charges by the hour for each VM whose OS Config agent is active, past the first 100 of a billing account. The plan does not tell which these are, so they are not priced.
+google_os_config_patch_deployment.weekly
+  unsupported: managed vms: A patch deployment costs nothing by itself. VM Manager charges by the hour for each VM whose OS Config agent is active, past the first 100 of a billing account. The plan does not tell which these are, so they are not priced
+  left out managed vms: A patch deployment costs nothing by itself. VM Manager charges by the hour for each VM whose OS Config agent is active, past the first 100 of a billing account. The plan does not tell which these are, so they are not priced.
+terraform_data.later
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

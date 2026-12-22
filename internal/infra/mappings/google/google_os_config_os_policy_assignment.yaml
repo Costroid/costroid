@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_os_config_os_policy_assignment
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/vm-manager/pricing
+    retrieved: 2026-12-22
+    for: VM Manager is charged for each VM whose agent is active, past the first 100
+    quote: "The entire VM Manager suite is charged as a single service at one flat rate per VM with an active OS Config agent. [...] This free tier provides a monthly usage of 100 VMs per Cloud Billing account."
+location: '"global"'
+not_priced:
+  - name: managed vms
+    charge: use
+    reason: A policy assignment costs nothing by itself. VM Manager charges by the hour for each VM whose OS Config agent is active, past the first 100 of a billing account. The plan does not tell which these are, so they are not priced.

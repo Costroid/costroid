@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_project_cloud_armor_tier
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/armor/pricing
+    retrieved: 2026-12-22
+    for: a project on Paygo pays by the hour, and for each protected resource past two
+    quote: "Cloud Armor Enterprise Paygo [...] Pay as you go [...] Subscription price [...] $- / 1 month [...] Includes up to 2 protected resources. Billed to the project. [...] Protected resources [...] 2 month and above $- / 1 month, per 1 month / project"
+  - url: https://cloud.google.com/armor/pricing
+    retrieved: 2026-12-22
+    for: the annual subscription belongs to a billing account
+    quote: "Annual [...] Subscription [...] Includes up to 100 protected resources across all projects. Billed to the billing account with the active subscription."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Networking Cloud Armor Enterprise Paygo: Enrollment", "Networking Cloud Armor Enterprise Paygo: Protected Resource"'
+location: '"global"'
+by_use: 'standard'
+usage:
+  protected_resources:
+    kind: number
+    unit: resources
+    description: The backend services and buckets the project protects past the two its fee includes.
+let:
+  tier: 'attr("cloud_armor_tier")'
+  standard: 'tier == "CA_STANDARD"'
+  paygo: 'tier == "CA_ENTERPRISE_PAYGO"'
+not_priced:
+  - name: subscription
+    charge: fixed
+    when: '!known_later("cloud_armor_tier") && !standard && !paygo'
+    reason: The annual subscription belongs to the billing account and covers its projects. The plan does not tell whether this project is the first, so it is not priced.
+  - name: data processing
+    charge: use
+    when: '!known_later("cloud_armor_tier") && !standard'
+    reason: Cloud Armor Enterprise charges by the GiB for the data its protected resources handle. It is not priced.
+  - name: standard tier
+    note: true
+    when: '!known_later("cloud_armor_tier") && standard'
+    reason: Cloud Armor Standard has no subscription. Its policies are priced on their own resources.
+components:
+  - name: enrollment
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Hours
+    when: paygo
+    where:
+      description: '"Networking Cloud Armor Enterprise Paygo: Enrollment"'
+    quantity: 'month_hours()'
+  - name: protected resources
+    service: Networking
+    class: ondemand
+    category: Security
+    unit: Months
+    when: paygo
+    where:
+      description: '"Networking Cloud Armor Enterprise Paygo: Protected Resource"'
+    tier_minimum: "2"
+    quantity: usage("protected_resources")
