@@ -1,0 +1,79 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_integration_connectors_connection
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/application-integration/pricing
+    retrieved: 2026-12-22
+    for: a connection is charged by the hour for its nodes, at one price for a service of Google and another for any other application
+    quote: "Each subsequent node for a Google service connector is charged at $- per hour. Each node for a third-party application connector is charged at $- per hour"
+  - url: https://cloud.google.com/application-integration/pricing
+    retrieved: 2026-12-22
+    for: a connection is a set of nodes, and a suspended one is not charged
+    quote: "A connection node is a unit (or replica) of a connection (with a Google service or third-party application) that processes transactions. [...] You aren't billed for connections in a suspended state."
+  - url: https://cloud.google.com/application-integration/pricing
+    retrieved: 2026-12-22
+    for: the data past the first 20 GiB is charged
+    quote: "20 GiB of data processed by connections is free every month. Each additional GiB is charged at $- per GiB"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/integration_connectors_connection.html.markdown
+    retrieved: 2026-12-22
+    for: the version of the connector names who provides it
+    quote: "connector_version = projects/[...]/locations/global/providers/gcp/connectors/pubsub/versions/1"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Integration Connectors "Connection nodes to Google managed applications", "Connection nodes to business applications", "Data processed by connection nodes"'
+location: '"global"'
+usage:
+  nodes:
+    kind: number
+    unit: nodes
+    description: The nodes that run on average over the month.
+  data_processed_gb:
+    kind: number
+    unit: GiB
+    description: The data the connection receives and sends in a month.
+let:
+  version: 'attr("connector_version")'
+  google: 'version.contains("/providers/gcp/")'
+  custom: 'version.contains("/providers/customconnector/")'
+  runs: '!attr("suspended", false)'
+  fewest: 'known("node_config[0].min_node_count") ? attr("node_config[0].min_node_count") : 1'
+  nodes: 'usage("nodes", fewest, "the fewest it keeps")'
+not_priced:
+  - name: suspended
+    note: true
+    when: '!runs'
+    reason: Google does not charge for a suspended connection.
+  - name: custom connector
+    when: '!known_later("connector_version") && runs && custom'
+    reason: Google names no price in its list for the nodes of a custom connector, so they are not priced.
+  - name: free use
+    note: true
+    when: 'runs && (google || usage_stated("data_processed_gb"))'
+    reason: Google takes the first two nodes for its own services and the first 20 GiB of each month off the bill of a billing account, for all its connections together. The estimate states the price without it.
+components:
+  - name: nodes
+    service: Integration Connectors
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: 'runs && !custom'
+    where:
+      description: 'google ? "Connection nodes to Google managed applications" : "Connection nodes to business applications"'
+    quantity: month_hours() * nodes
+  - name: data processed
+    service: Integration Connectors
+    class: ondemand
+    category: Integration
+    unit: GiB
+    when: runs
+    where:
+      description: '"Data processed by connection nodes"'
+    tier_minimum: "20"
+    quantity: usage("data_processed_gb")

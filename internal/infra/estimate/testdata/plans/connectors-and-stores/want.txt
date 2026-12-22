@@ -1,0 +1,113 @@
+month 2026-12, 744 hours; before 0, after 31701.39205
+google_healthcare_dataset.records
+  free: https://cloud.google.com/healthcare-api/pricing
+google_healthcare_dicom_store.images
+  after storage: 25 GiB-Months x 0.473 USD = 11.825 USD, DFE8-8D47-6CDA1 in europe-west3, assumed_usage: storage_gb is 25, from the usage file's google_healthcare_dicom_store.images
+  after dicom files: 9000 GiB-Months x 0.0371 USD = 333.9 USD, 41ED-F82D-11F70 in europe-west3, assumed_usage: image_storage_gb is 9000, from the usage file's google_healthcare_dicom_store.images
+  after requests: 300000 Units x 0.00000571 USD = 1.713 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 300000, from the usage file's google_healthcare_dicom_store.images
+  after complex requests: 45000 Units x 0.00000973 USD = 0.43785 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 45000, from the usage file's google_healthcare_dicom_store.images
+  after bulk requests: 500000 Units x 0.00000563 USD = 2.815 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 500000, from the usage file's google_healthcare_dicom_store.images
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_healthcare_dicom_store.outside
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.473 per unit GiB-Months
+  left out dicom files: image_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0371 per unit GiB-Months
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000571 per unit Units
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_healthcare_fhir_store.charts
+  after storage: 600 GiB-Months x 0.473 USD = 283.8 USD, DFE8-8D47-6CDA1 in europe-west3, assumed_usage: storage_gb is 600, from the usage file's google_healthcare_fhir_store.charts
+  after requests: 4000000 Units x 0.00000571 USD = 22.84 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 4000000, from the usage file's google_healthcare_fhir_store.charts
+  after complex requests: 700000 Units x 0.00000973 USD = 6.811 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 700000, from the usage file's google_healthcare_fhir_store.charts
+  after bulk requests: 60000 Units x 0.00000563 USD = 0.3378 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 60000, from the usage file's google_healthcare_fhir_store.charts
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_healthcare_fhir_store.outside
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.473 per unit GiB-Months
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000571 per unit Units
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_healthcare_hl7_v2_store.messages
+  after storage: 40 GiB-Months x 0.473 USD = 18.92 USD, DFE8-8D47-6CDA1 in europe-west3, assumed_usage: storage_gb is 40, from the usage file's google_healthcare_hl7_v2_store.messages
+  after requests: 900000 Units x 0.00000571 USD = 5.139 USD, 49FE-F762-92A825000 in global, assumed_usage: requests is 900000, from the usage file's google_healthcare_hl7_v2_store.messages
+  after complex requests: 30000 Units x 0.00000973 USD = 0.2919 USD, 8170-E1D2-90C125000 in global, assumed_usage: complex_requests is 30000, from the usage file's google_healthcare_hl7_v2_store.messages
+  after bulk requests: 250000 Units x 0.00000563 USD = 1.4075 USD, 4006-77CA-9F2F25000 in global, assumed_usage: multi_operation_requests is 250000, from the usage file's google_healthcare_hl7_v2_store.messages
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_healthcare_hl7_v2_store.outside
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.473 per unit GiB-Months
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000571 per unit Units
+  left out notifications and exports: Notifications, exports and de-identification are charged by use, and are not priced.
+  note on free use: Google takes the first GiB and the first 25,000 requests of each month off the bill of a billing account, for all its stores together. The estimate states the price without it.
+google_integration_connectors_connection.bigquery
+  after nodes: 1488 Hours x 0.493 USD = 733.584 USD, 4E6D-2634-91780 in global, defaulted_attribute: nodes defaulted to 2: the fewest it keeps
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+  note on free use: Google takes the first two nodes for its own services and the first 20 GiB of each month off the bill of a billing account, for all its connections together. The estimate states the price without it.
+google_integration_connectors_connection.later
+  unsupported: nodes: connector_version is not known until apply, and the mapping gives no default; data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+  left out nodes: connector_version is not known until apply, and the mapping gives no default
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+  note on free use: Google takes the first two nodes for its own services and the first 20 GiB of each month off the bill of a billing account, for all its connections together. The estimate states the price without it.
+google_integration_connectors_connection.own
+  unsupported: data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB; custom connector: Google names no price in its list for the nodes of a custom connector, so they are not priced
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+  left out custom connector: Google names no price in its list for the nodes of a custom connector, so they are not priced.
+google_integration_connectors_connection.paused
+  note on suspended: Google does not charge for a suspended connection.
+google_integration_connectors_connection.pubsub
+  after nodes: 3720 Hours x 0.493 USD = 1833.96 USD, 4E6D-2634-91780 in global, assumed_usage: nodes is 5, from the usage file's google_integration_connectors_connection.pubsub
+  after data processed: 80 GiB x 13.7 USD = 1096 USD, 01AF-7367-49A020 in global, assumed_usage: data_processed_gb is 80, from the usage file's google_integration_connectors_connection.pubsub
+  note on free use: Google takes the first two nodes for its own services and the first 20 GiB of each month off the bill of a billing account, for all its connections together. The estimate states the price without it.
+google_integration_connectors_connection.unstated
+  after nodes: 744 Hours x 0.971 USD = 722.424 USD, 70BC-05CE-060D0 in global, defaulted_attribute: nodes defaulted to 1: the fewest it keeps
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+google_integration_connectors_connection.zendesk
+  after nodes: 1488 Hours x 0.971 USD = 1444.848 USD, 70BC-05CE-060D0 in global, defaulted_attribute: nodes defaulted to 2: the fewest it keeps
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 13.7 per unit GiB
+google_integrations_client.main
+  after executions: 90000 Units x 0.000713 USD = 64.17 USD, 85CB-7AF5-15DA400 in global, assumed_usage: executions is 90000, from the usage file's google_integrations_client.main
+  note on free executions: Google takes the first 400 executions of each month off the bill of a billing account. The estimate states the price without it.
+google_integrations_client.unstated
+  no fixed monthly charge
+  left out executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.000713 per unit Units
+  note on free executions: Google takes the first 400 executions of each month off the bill of a billing account. The estimate states the price without it.
+google_spanner_instance.global
+  unsupported: several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced
+  left out several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced.
+google_spanner_instance.later
+  unsupported: several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced
+  left out several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced.
+google_spanner_instance.plain
+  unsupported: several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced
+  left out several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced.
+google_spanner_instance_partition.later
+  unsupported: compute capacity: edition of the google_spanner_instance that instance refers to is not known until apply, and the mapping gives no default; ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out compute capacity: edition of the google_spanner_instance that instance refers to is not known until apply, and the mapping gives no default
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_spanner_instance_partition.no_edition
+  unsupported: ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; edition: The plan does not state the edition of the instance, so the compute capacity of the partition is not priced
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out edition: The plan does not state the edition of the instance, so the compute capacity of the partition is not priced.
+google_spanner_instance_partition.nodes
+  after compute capacity: 4464 Hours x 1.13 USD = 5044.32 USD, 07D6-E4B1-9A5C0 in europe-west3, complete
+  after ssd storage: 2100 GiB-Months x 0.19 USD = 399 USD, 61B7-8C2D-F04E0 in europe-west3, assumed_usage: storage_gb is 700, from the usage file's google_spanner_instance_partition.nodes
+google_spanner_instance_partition.scaled
+  after compute capacity: 4017.6 Hours x 1.13 USD = 4539.888 USD, 07D6-E4B1-9A5C0 in europe-west3, assumed_usage: processing_units is 1800, from the usage file's google_spanner_instance_partition.scaled
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_spanner_instance_partition.scaled_nodes
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_spanner_instance_partition.scaled_units
+  after compute capacity: 4464 Hours x 1.13 USD = 5044.32 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 2000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_spanner_instance_partition.units
+  after compute capacity: 2232 Hours x 1.13 USD = 2522.16 USD, 07D6-E4B1-9A5C0 in europe-west3, complete
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+google_spanner_instance_partition.wide
+  unsupported: several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the partition is not priced
+  left out several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the partition is not priced.
+terraform_data.later
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

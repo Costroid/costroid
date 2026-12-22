@@ -1,0 +1,5 @@
+{"serviceId": "6FFB-B71E-5A0F", "displayName": "Integration Connectors", "skus": [
+    {"id": "4E6D-2634-9178", "description": "Connection nodes to Google managed applications", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.493"]], "family": "ApplicationServices", "group": "Connectors"},
+    {"id": "70BC-05CE-060D", "description": "Connection nodes to business applications", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.971"]], "family": "ApplicationServices", "group": "Connectors"},
+    {"id": "01AF-7367-49A0", "description": "Data processed by connection nodes", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0"], ["20", "13.7"]], "family": "ApplicationServices", "group": "Connectors"}
+]}

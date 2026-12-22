@@ -1,0 +1,96 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_apigee_environment
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: an environment is charged by the hour in each region, at the price of its type
+    quote: "Usage of deployment environments per hour per region [...] Apigee provides access to three types of environments: Base, Intermediate, Comprehensive. [...] $- per month per region"
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: the proxies past those of a Comprehensive environment are charged by the hour
+    quote: "100 included in a Comprehensive environment. $-/hour/region for additional deployments to a comprehensive environment"
+  - url: https://cloud.google.com/apigee/pricing
+    retrieved: 2026-12-22
+    for: an evaluation costs nothing for its 60 days
+    quote: "Evaluate Apigee in your own sandbox at no cost for 60 days"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/apigee_instance.html.markdown
+    retrieved: 2026-12-22
+    for: an instance is in one region, and an instance attachment puts an environment on it
+    quote: "Compute Engine location where the instance resides."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Apigee "Apigee Active Base Environment Usage Hours", "Apigee Active Intermediate Environment Usage Hours", "Apigee Active Comprehensive Environment Usage Hours", "Apigee Proxy/Shared Flow Deployment Unit Overage Usage Hours in Comprehensive Environment"'
+location: '"global"'
+tables:
+  environments:
+    description: The name Google's price list gives each type of environment.
+    values:
+      BASE: Base
+      COMPREHENSIVE: Comprehensive
+      INTERMEDIATE: Intermediate
+usage:
+  regions:
+    kind: number
+    unit: regions
+    description: The regions the environment runs in, when its instance attachments are not in the plan.
+  extra_deployments:
+    kind: number
+    unit: deployments
+    description: The proxies and shared flows deployed past the 100 that a Comprehensive environment includes, in each region.
+let:
+  state: 'ref_state("org_id", "google_apigee_organization", "billing_type")'
+  hybrid: 'ref_state("org_id", "google_apigee_organization", "runtime_type") == "known" && ref_attr("org_id", "google_apigee_organization", "runtime_type") == "HYBRID"'
+  billed: 'hybrid ? "SUBSCRIPTION" : state in ["known", "unknown"] ? ref_attr("org_id", "google_apigee_organization", "billing_type") : "PAYG"'
+  payg: 'billed == "PAYG"'
+  told: 'known("type")'
+  kind: 'attr("type")'
+  sold: 'payg && told && kind in table("environments")'
+  attached: 'referred_by("google_apigee_instance_attachment", "environment", 0)'
+  # An environment runs in the region of every instance it is attached to.
+  regions: 'attached > 0 ? attached : usage("regions", 1, "an environment runs in at least one region")'
+not_priced:
+  - name: evaluation
+    note: true
+    when: 'state != "unknown" && billed == "EVALUATION"'
+    reason: An evaluation organization costs nothing for 60 days.
+  - name: subscription
+    when: '(hybrid || state != "unknown") && billed == "SUBSCRIPTION"'
+    reason: An Apigee subscription is a contract with Google, and its price is not public.
+  - name: environment type
+    when: '!known_later("type") && !(told && kind in table("environments")) && payg'
+    reason: The plan does not say which type of environment this is. Set type to have its hours priced.
+  - name: billing type
+    note: true
+    when: '!(state in ["known", "unknown"]) && sold'
+    reason: The plan does not say how the organization is billed, so these are the pay-as-you-go prices.
+  - name: more deployments
+    note: true
+    when: '!usage_stated("extra_deployments") && told && kind == "COMPREHENSIVE" && sold'
+    reason: The price holds 100 deployed proxies and shared flows in each region. State the ones past them as extra_deployments.
+components:
+  - name: environment
+    service: Apigee
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: sold
+    where:
+      description: '"Apigee Active " + table("environments")[kind] + " Environment Usage Hours"'
+    quantity: month_hours() * regions
+  - name: extra deployments
+    service: Apigee
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: 'usage_stated("extra_deployments") && told && kind == "COMPREHENSIVE" && sold'
+    where:
+      description: '"Apigee Proxy/Shared Flow Deployment Unit Overage Usage Hours in Comprehensive Environment"'
+    quantity: 'month_hours() * regions * usage("extra_deployments")'

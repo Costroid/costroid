@@ -319,6 +319,67 @@ groups:
       - google_vertex_ai_tensorboard_experiment
       - google_vertex_ai_tensorboard_run
   - source:
+      url: https://cloud.google.com/apigee/pricing
+      retrieved: 2026-12-22
+      for: Apigee is charged for environments, proxies past those an environment includes, calls, add-ons and what it uses on the network
+      quote: "Pay-as-you-go pricing [...] API calls [...] Environments [...] Proxy deployments [...] Add-ons [...] Networking usage"
+    part_of: google_apigee_environment
+    types:
+      - google_apigee_api
+      - google_apigee_api_deployment
+      - google_apigee_api_product
+      - google_apigee_app_group
+      - google_apigee_control_plane_access
+      - google_apigee_data_collector
+      - google_apigee_datastore
+      - google_apigee_developer
+      - google_apigee_developer_app
+      - google_apigee_env_keystore
+      - google_apigee_env_references
+      - google_apigee_envgroup
+      - google_apigee_envgroup_attachment
+      - google_apigee_environment_api_revision_deployment
+      - google_apigee_environment_debugmask
+      - google_apigee_environment_keyvaluemaps
+      - google_apigee_environment_keyvaluemaps_entries
+      - google_apigee_flowhook
+      - google_apigee_instance
+      - google_apigee_instance_attachment
+      - google_apigee_keystores_aliases_key_cert_file
+      - google_apigee_keystores_aliases_pkcs12
+      - google_apigee_keystores_aliases_self_signed_cert
+      - google_apigee_sharedflow
+      - google_apigee_sharedflow_deployment
+      - google_apigee_space
+      - google_apigee_sync_authorization
+      - google_apigee_target_server
+  - source:
+      url: https://cloud.google.com/apigee/pricing
+      retrieved: 2026-12-22
+      for: the security add-on is charged by the calls it reads
+      quote: "Advanced API Security enables you to protect your APIs from misconfigurations, malicious bot attacks, and critical abuses. [...] $- per 1M API calls"
+    part_of: google_apigee_addons_config
+    types:
+      - google_apigee_security_action
+      - google_apigee_security_feedback
+      - google_apigee_security_monitoring_condition
+      - google_apigee_security_profile_v2
+  - source:
+      url: https://cloud.google.com/application-integration/pricing
+      retrieved: 2026-12-22
+      for: Application Integration is charged by the execution
+      quote: "Number of integrations processed, whether they are successful or not."
+    part_of: google_integrations_client
+    types:
+      - google_integrations_auth_config
+  - source:
+      url: https://cloud.google.com/healthcare-api/pricing
+      retrieved: 2026-12-22
+      for: a dataset is charged for its stores
+      quote: "Prices are based on periodic measurements aggregated across all data stores during a billing period."
+    types:
+      - google_healthcare_dataset
+  - source:
       url: https://cloud.google.com/identity-platform/pricing
       retrieved: 2026-12-22
       for: Identity Platform is charged for the users who sign in

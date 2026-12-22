@@ -1,0 +1,12 @@
+version: 1
+resources:
+  google_apigee_organization.main:
+    standard_calls: 620000000
+    extensible_calls: 12000000
+  google_apigee_environment.busy:
+    regions: 2
+    extra_deployments: 15
+  google_apigee_environment_addons_config.live:
+    analytics_calls: 3000000
+  google_apigee_addons_config.main:
+    security_calls: 2000000
