@@ -136,3 +136,23 @@ groups:
       - google_cloud_run_v2_service_iam_binding
       - google_cloud_run_v2_service_iam_member
       - google_cloud_run_v2_service_iam_policy
+  - source:
+      url: https://cloud.google.com/secret-manager/pricing
+      retrieved: 2026-12-21
+      for: a policy of a secret is a management operation
+      quote: "Secret Manager does not bill for management operations including creating secrets, destroying secrets, or changing the state of secret versions."
+    part_of: google_secret_manager_secret
+    types:
+      - google_secret_manager_secret_iam_binding
+      - google_secret_manager_secret_iam_member
+      - google_secret_manager_secret_iam_policy
+  - source:
+      url: https://cloud.google.com/artifact-registry/pricing
+      retrieved: 2026-12-21
+      for: the page prices what a repository stores and sends, and lists no charge for a policy on it
+      quote: "Pricing overview [...] Storage [...] Data transfer [...] Vulnerability scanning, if it is enabled and supported by the repository"
+    part_of: google_artifact_registry_repository
+    types:
+      - google_artifact_registry_repository_iam_binding
+      - google_artifact_registry_repository_iam_member
+      - google_artifact_registry_repository_iam_policy

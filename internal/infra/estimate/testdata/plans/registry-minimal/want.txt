@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 0
+google_artifact_registry_repository.app
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.137 per unit GiB-Months
+  left out scanning: When the Container Scanning API is on in the project, each image pushed is scanned for a charge. The plan does not state it, and it is not priced.
+  left out data transfer: Artifacts pulled from another region or from the internet are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 0.5 GiB of each month off the bill of a billing account, for all its repositories together. The estimate states the price without it.
+google_artifact_registry_repository_iam_member.readers
+  free: https://cloud.google.com/artifact-registry/pricing google_artifact_registry_repository

@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 34.5925
+google_artifact_registry_repository.all
+  note on virtual repository: A virtual repository stores nothing. What it serves is stored, and priced, in the repositories behind it.
+google_artifact_registry_repository.images
+  after storage: 240 GiB-Months x 0.137 USD = 32.88 USD, 354E-E954-5B840.5 in global, assumed_usage: storage_gb is 240, from the usage file's google_artifact_registry_repository.images
+  left out data transfer: Artifacts pulled from another region or from the internet are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 0.5 GiB of each month off the bill of a billing account, for all its repositories together. The estimate states the price without it.
+google_artifact_registry_repository.npm
+  after storage: 12.5 GiB-Months x 0.137 USD = 1.7125 USD, 354E-E954-5B840.5 in global, assumed_usage: storage_gb is 12.5, from the usage file's google_artifact_registry_repository.npm
+  left out data transfer: Artifacts pulled from another region or from the internet are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 0.5 GiB of each month off the bill of a billing account, for all its repositories together. The estimate states the price without it.

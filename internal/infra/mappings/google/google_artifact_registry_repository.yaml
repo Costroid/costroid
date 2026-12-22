@@ -1,0 +1,61 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_artifact_registry_repository
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/operations-tools
+    retrieved: 2026-12-21
+    for: the description of the storage SKU, which Google states once for every region
+    quote: 'Artifact Registry "Artifact Registry Storage"'
+  - url: https://cloud.google.com/artifact-registry/pricing
+    retrieved: 2026-12-21
+    for: storage has one price for every location, and the first half GiB of a billing account is free
+    quote: "The pricing is the same for both regional and multi-regional repositories."
+  - url: https://cloud.google.com/artifact-registry/pricing
+    retrieved: 2026-12-21
+    for: a virtual repository stores nothing of its own
+    quote: "Virtual repositories do not store artifacts, so your usage costs are for its upstream standard and remote repositories rather than the virtual repository itself."
+  - url: https://cloud.google.com/artifact-registry/pricing
+    retrieved: 2026-12-21
+    for: scanning is charged once an API of the project turns it on
+    quote: "If the Container Scanning API is enabled in either Artifact Registry or Container Registry, vulnerability scanning is turned on and billed for both products."
+location: '"global"'
+by_use: "true"
+usage:
+  storage_gb:
+    kind: number
+    unit: GiB
+    description: The artifacts the repository stores, on average over the month. For a remote repository, what it keeps of its upstream.
+let:
+  stores: 'attr("mode", "STANDARD_REPOSITORY") != "VIRTUAL_REPOSITORY"'
+not_priced:
+  - name: virtual repository
+    note: true
+    when: '!stores'
+    reason: A virtual repository stores nothing. What it serves is stored, and priced, in the repositories behind it.
+  - name: scanning
+    when: 'stores && attr("format").upperAscii() == "DOCKER" && attr("vulnerability_scanning_config", []).filter(c, c.enablement_config == "DISABLED").size() == 0'
+    reason: When the Container Scanning API is on in the project, each image pushed is scanned for a charge. The plan does not state it, and it is not priced.
+  - name: data transfer
+    when: 'stores'
+    reason: Artifacts pulled from another region or from the internet are charged by the GiB, which the plan does not state. It is not priced.
+  - name: free tier
+    note: true
+    when: 'stores'
+    reason: Google takes the first 0.5 GiB of each month off the bill of a billing account, for all its repositories together. The estimate states the price without it.
+components:
+  - name: storage
+    service: Artifact Registry
+    class: ondemand
+    category: Developer Tools
+    unit: GiB-Months
+    when: 'stores'
+    where:
+      description: '"Artifact Registry Storage"'
+    tier_minimum: "0.5"
+    quantity: usage("storage_gb")

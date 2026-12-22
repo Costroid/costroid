@@ -49,7 +49,7 @@ const NeedsKey = "the Google Cloud prices need an API key: set " + KeyVariable +
 
 // Services are the services a build reads when none is named, by the
 // display name the API states for each.
-var Services = []string{"Cloud Run", "Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking"}
+var Services = []string{"Artifact Registry", "Cloud Run", "Cloud SQL", "Cloud Storage", "Compute Engine", "Kubernetes Engine", "Networking", "Secret Manager"}
 
 // Options say what to build.
 type Options struct {

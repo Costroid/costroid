@@ -1,0 +1,9 @@
+version: 1
+resources:
+  google_secret_manager_secret.database:
+    active_versions: 3
+    access_operations: 2500000
+    rotations: 4
+  google_secret_manager_secret.webhook:
+    active_versions: 2
+    access_operations: 60000

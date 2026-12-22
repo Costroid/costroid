@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_artifact_registry_repository.images:
+    storage_gb: 240
+  google_artifact_registry_repository.npm:
+    storage_gb: 12.5

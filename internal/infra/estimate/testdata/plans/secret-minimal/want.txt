@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 0.083
+google_secret_manager_secret.token
+  no fixed monthly charge
+  left out active versions: active_versions is not set in the usage file, so the quantity is not known; the price is USD 0.083 per unit Months
+  left out access operations: access_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit Units
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
+google_secret_manager_secret_iam_member.app
+  free: https://cloud.google.com/secret-manager/pricing google_secret_manager_secret
+google_secret_manager_secret_version.token
+  after active version: 1 Months x 0.083 USD = 0.083 USD, 8207-58FC-639B6 in global, complete
+  note on free tier: Google takes the first 6 versions, 10,000 operations and 3 rotations of each month off the bill of a billing account, for all its secrets together. The estimate states the price without it.
