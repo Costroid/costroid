@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonEFS
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Storage Class,Access Type,Throughput Class,usageType,operation,Region Code
+EFSKU0100,JRTCKXETXF,EFSKU0100.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Standard storage, invented",2026-11-01,0,Inf,GB-Mo,0.0121000000,USD,Storage,AmazonEFS,US East (N. Virginia),AWS Region,General Purpose,,,USE1-TimedStorage-ByteHrs,,us-east-1
+EFSKU0101,JRTCKXETXF,EFSKU0101.JRTCKXETXF.6YS6EN2CT7,OnDemand,"One Zone storage, invented",2026-11-01,0,Inf,GB-Mo,0.0143000000,USD,Storage,AmazonEFS,US East (N. Virginia),AWS Region,One Zone-General Purpose,,,USE1-TimedStorage-Z-ByteHrs,,us-east-1
+EFSKU0102,JRTCKXETXF,EFSKU0102.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Infrequent Access storage, invented",2026-11-01,0,Inf,GB-Mo,0.0032000000,USD,Storage,AmazonEFS,US East (N. Virginia),AWS Region,Infrequent Access,,,USE1-IATimedStorage-ByteHrs,,us-east-1

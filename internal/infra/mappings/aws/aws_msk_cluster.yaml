@@ -36,7 +36,19 @@ sources:
     retrieved: 2026-12-22
     for: the copies between brokers cost nothing
     quote: "You are not charged for data transfer used for replication between brokers or between metadata nodes and brokers."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of data between Availability Zones
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: data between a broker and a client in another zone is billed at the broker as well as at the client
+    quote: "You will pay standard AWS data transfer charges for data transferred in and out of Amazon MSK clusters."
 usage:
+  client_cross_zone_gb:
+    kind: number
+    unit: GB
+    description: The data between the cluster and its producers and consumers in other Availability Zones in a month, both ways. AWS bills it at both ends, so the estimate counts each GB twice. Leave it out of what the client sends to other zones.
   written_gb:
     kind: number
     unit: GB
@@ -68,6 +80,9 @@ let:
   sign_ins: '(attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].iam", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].scram", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].tls", false) ? 1 : 0)'
 location: region()
 not_priced:
+  - name: clients in other zones
+    when: '!usage_stated("client_cross_zone_gb")'
+    reason: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   - name: broker metrics
     when: 'configured("enhanced_monitoring") && attr("enhanced_monitoring") != "DEFAULT"'
     reason: Metrics past the default level are billed as CloudWatch metrics, and how many there are depends on the topics and partitions, which the plan does not state.
@@ -170,3 +185,16 @@ components:
     where_ends:
       usageType: '"Kafka.PrivateConnectivity.BytesProcessed"'
     quantity: 'usage("private_connectivity_gb")'
+  - name: data between zones
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("client_cross_zone_gb")'
+    location: region()
+    where:
+      Transfer Type: '"IntraRegion"'
+    where_not_ending:
+      From Location: '"Global"'
+    unsold: '"data transfer between zones"'
+    quantity: 2 * usage("client_cross_zone_gb")

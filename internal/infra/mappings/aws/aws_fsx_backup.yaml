@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_fsx_backup
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of backups, which have a price for each kind of file system, and one more for two zones with Windows and OpenZFS
+    sha256: 0d6175a6f5bd0ef38bf8a3eb835fc42662bff18100554e0988663d08142dea0e
+  - url: https://aws.amazon.com/fsx/windows/pricing/
+    retrieved: 2026-12-22
+    for: a backup holds what changed since the one before, which a plan does not state, so its size comes from the usage file
+    quote: "Backups are incremental, which means that only the changes after your most recent backup are saved"
+  - url: https://github.com/hashicorp/terraform-provider-aws/blob/v6.75.0/website/docs/r/fsx_backup.html.markdown
+    retrieved: 2026-12-22
+    for: a backup that names a volume is one of an ONTAP file system
+    quote: "ID of the volume to back up. Required if backing up a ONTAP Volume."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the backup holds on average in a month, which is what changed since the backup before it.
+let:
+  windows: 'ref_state("file_system_id", "aws_fsx_windows_file_system", "id") != "unresolved"'
+  lustre: 'ref_state("file_system_id", "aws_fsx_lustre_file_system", "id") != "unresolved"'
+  openzfs: 'ref_state("file_system_id", "aws_fsx_openzfs_file_system", "id") != "unresolved"'
+  ontap: 'configured("volume_id")'
+  zones: 'windows ? (ref_attr("file_system_id", "aws_fsx_windows_file_system", "deployment_type", "SINGLE_AZ_1").startsWith("MULTI_AZ") ? ".MultiAZ" : "") : openzfs ? (ref_attr("file_system_id", "aws_fsx_openzfs_file_system", "deployment_type").startsWith("MULTI_AZ") ? ".MAZ" : "") : ""'
+location: region()
+not_priced:
+  - name: backup storage
+    when: '!(windows || lustre || openzfs || ontap)'
+    reason: The plan does not hold the file system, whose kind decides the price of its backups.
+components:
+  - name: backup storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'windows || lustre || openzfs || ontap'
+    where:
+      operation: '"CreateFileSystem:" + (ontap ? "ONTAP" : windows ? "Windows" : lustre ? "Lustre" : "OpenZFS")'
+    where_ends:
+      usageType: '"BackupUsage" + zones'
+    quantity: usage("storage_gb")

@@ -5,7 +5,8 @@ aws_db_instance.archive
   after gp3 iops: 3000 IOPS-Months x 0.025 USD = 75 USD, RDSSKU0066.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after gp3 throughput: 100 MiBps-Months x 0.09 USD = 9 USD, RDSSKU0067.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.billing
   after instance hours: 744 Hours x 0.08 USD = 59.52 USD, RDSSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 100 GB-Months x 0.125 USD = 12.5 USD, RDSSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -13,37 +14,43 @@ aws_db_instance.billing
   after backup storage: 50 GB-Months x 0.095 USD = 4.75 USD, RDSSKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 50, from the usage file's aws_db_instance.billing
   after cpu credits: 120 vCPU-Hours x 0.071 USD = 8.52 USD, RDSSKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 120, from the usage file's aws_db_instance.billing
   after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.erp
   after instance hours: 744 Hours x 2 USD = 1488 USD, RDSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after storage: 200 GB-Months x 0.25 USD = 50 USD, RDSSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after provisioned iops: 3000 IOPS-Months x 0.2 USD = 600 USD, RDSSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.intranet
   after instance hours: 744 Hours x 1 USD = 744 USD, RDSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 500 GB-Months x 0.24 USD = 120 USD, RDSSKU0062.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after gp3 iops: 12000 IOPS-Months x 0.03 USD = 360 USD, RDSSKU0063.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after gp3 throughput: 475 MiBps-Months x 0.12 USD = 57 USD, RDSSKU0064.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.ledger
   after instance hours: 744 Hours x 0.25 USD = 186 USD, RDSSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 100 GB-Months x 0.11 USD = 11 USD, RDSSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after magnetic io requests: 20000000 Requests x 0.0000001 USD = 2 USD, RDSSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: io_requests is 20000000, from the usage file's aws_db_instance.ledger
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.legacy
   after instance hours: 744 Hours x 0.4 USD = 297.6 USD, RDSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 100 GB-Months x 0.1 USD = 10 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended support year 3: 2976 vCPU-Hours x 0.2 USD = 595.2 USD, RDSSKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.optout
   after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 50 GB-Months x 0.1 USD = 5 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.orders
   after instance hours: 744 Hours x 0.5 USD = 372 USD, RDSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 500 GB-Months x 0.23 USD = 115 USD, RDSSKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -51,17 +58,20 @@ aws_db_instance.orders
   after gp3 throughput: 100 MiBps-Months x 0.16 USD = 16 USD, RDSSKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after backup storage: 200 GB-Months x 0.095 USD = 19 USD, RDSSKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 200, from the usage file's aws_db_instance.orders
   after extended support: 2976 vCPU-Hours x 0.1 USD = 297.6 USD, RDSSKU0051.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.reports
   after instance hours: 744 Hours x 4.8 USD = 3571.2 USD, RDSSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 400 GB-Months x 0.115 USD = 46 USD, RDSSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.warehouse
   after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: license_model defaulted to bring-your-own-license
   after storage: 100 GB-Months x 0.13 USD = 13 USD, RDSSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: license_model defaulted to bring-your-own-license
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.data
   free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance
 aws_subnet.data[0]

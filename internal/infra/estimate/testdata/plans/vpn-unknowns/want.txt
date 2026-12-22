@@ -26,6 +26,8 @@ aws_vpn_connection.fast
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB
   left out public ipv4 addresses: enable_acceleration is not known until apply, and the mapping gives no default
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out accelerators: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+  left out accelerator hours: enable_acceleration is not known until apply, and the mapping gives no default
+  left out addresses of the accelerators: AWS also bills the public IPv4 addresses of the two accelerators, and its pages do not say how many a connection has.
+  left out accelerated data: Data through the accelerators is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
 terraform_data.choice
   unsupported: no mapping prices terraform_data of builtin/terraform yet

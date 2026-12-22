@@ -23,8 +23,9 @@ aws_db_instance.orders
   after storage: 50 GB-Months x 0.1 USD = 5 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: multi_az defaulted to false
   after enhanced monitoring: 3.25 GB x 0.65 USD = 2.1125 USD, CWSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: enhanced_monitoring_gb is 3.25, from the usage file's aws_db_instance.orders
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out enhanced monitoring storage: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_eks_node_group.burst
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after cpu credits: 20 vCPU-Hours x 0.053 USD = 1.06 USD, EUC1SKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux, cpu_credit_vcpu_hours is 20, from the usage file's aws_eks_node_group.burst
@@ -84,25 +85,27 @@ aws_instance.watched
 aws_launch_template.burst
   priced on aws_autoscaling_group.burst, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
 aws_rds_cluster.app
-  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
   left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
   left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
   left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster.small
-  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
   left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
   left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
   left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster_instance.app
   after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
   after enhanced monitoring: 1 GB x 0.65 USD = 0.65 USD, CWSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: enhanced_monitoring_gb is 1, from the usage file's aws_rds_cluster_instance.app
   left out enhanced monitoring storage: The log data Enhanced Monitoring sends is also billed for as long as CloudWatch Logs keeps it. It is not priced here.
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.small
   after instance hours: 744 Hours x 0.09 USD = 66.96 USD, RDSSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
   after cpu credits: 6 vCPU-Hours x 0.086 USD = 0.516 USD, RDSSKU0047.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cpu_credit_vcpu_hours is 6, from the usage file's aws_rds_cluster_instance.small
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_subnet.app
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

@@ -1562,6 +1562,27 @@
         "throughput_mode": "string"
       }
     },
+    "aws_efs_replication_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "creation_time": "string",
+        "destination": "list",
+        "destination[].availability_zone_name": "string",
+        "destination[].file_system_id": "string",
+        "destination[].kms_key_id": "string",
+        "destination[].region": "string",
+        "destination[].status": "string",
+        "id": "string",
+        "original_source_file_system_arn": "string",
+        "region": "string",
+        "source_file_system_arn": "string",
+        "source_file_system_id": "string",
+        "source_file_system_region": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string"
+      }
+    },
     "aws_eip": {
       "schema_version": 0,
       "paths": {
@@ -2109,6 +2130,24 @@
         "zone_id": "string"
       }
     },
+    "aws_fsx_backup": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "file_system_id": "string",
+        "id": "string",
+        "kms_key_id": "string",
+        "owner_id": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "type": "string",
+        "volume_id": "string"
+      }
+    },
     "aws_fsx_lustre_file_system": {
       "schema_version": 0,
       "paths": {
@@ -2314,6 +2353,53 @@
         "timeouts.update": "string",
         "vpc_id": "string",
         "weekly_maintenance_start_time": "string"
+      }
+    },
+    "aws_globalaccelerator_accelerator": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "attributes": "list",
+        "attributes[].flow_logs_enabled": "bool",
+        "attributes[].flow_logs_s3_bucket": "string",
+        "attributes[].flow_logs_s3_prefix": "string",
+        "dns_name": "string",
+        "dual_stack_dns_name": "string",
+        "enabled": "bool",
+        "hosted_zone_id": "string",
+        "id": "string",
+        "ip_address_type": "string",
+        "ip_addresses": "list",
+        "ip_sets": "list",
+        "name": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_globalaccelerator_custom_routing_accelerator": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "attributes": "list",
+        "attributes[].flow_logs_enabled": "bool",
+        "attributes[].flow_logs_s3_bucket": "string",
+        "attributes[].flow_logs_s3_prefix": "string",
+        "dns_name": "string",
+        "enabled": "bool",
+        "hosted_zone_id": "string",
+        "id": "string",
+        "ip_address_type": "string",
+        "ip_addresses": "list",
+        "ip_sets": "list",
+        "name": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string"
       }
     },
     "aws_instance": {

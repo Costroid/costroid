@@ -5,36 +5,40 @@ aws_rds_cluster.events
   after backup storage: 30 GB-Months x 0.095 USD = 2.85 USD, RDSSKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, backup_storage_gb is 30, from the usage file's aws_rds_cluster.events
   after extended support: 4464 vCPU-Hours x 0.1 USD = 446.4 USD, RDSSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support, the zone of the subnets defaulted to eu-central-1
   left out instance hours: AWS's pricing pages and user guide do not say how the hours of a Multi-AZ DB cluster's three instances count against this price; the price is USD 0.6 per unit Hours
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster.forum
   after aurora storage: 80 GB-Months x 0.11 USD = 8.8 USD, RDSSKU0054.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type defaulted to aurora, storage_gb is 80, from the usage file's aws_rds_cluster.forum
   after aurora io requests: 20000000 Requests x 0.0000002 USD = 4 USD, RDSSKU0058.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_type defaulted to aurora, the zone of the subnets defaulted to eu-central-1, io_requests is 20000000, from the usage file's aws_rds_cluster.forum
   left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster.ledger
   after aurora storage: 200 GB-Months x 0.11 USD = 22 USD, RDSSKU0055.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_gb is 200, from the usage file's aws_rds_cluster.ledger
   after aurora io requests: 50000000 Requests x 0.0000002 USD = 10 USD, RDSSKU0059.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, io_requests is 50000000, from the usage file's aws_rds_cluster.ledger
   left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster.shop
   after aurora storage: 500 GB-Months x 0.25 USD = 125 USD, RDSSKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_gb is 500, from the usage file's aws_rds_cluster.shop
   after aurora backup storage: 100 GB-Months x 0.021 USD = 2.1 USD, RDSSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, backup_storage_gb is 100, from the usage file's aws_rds_cluster.shop
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster_instance.forum
   after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
   after extended support year 3: 1488 vCPU-Hours x 0.2 USD = 297.6 USD, RDSSKU0052.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so engine_lifecycle_support defaulted to open-source-rds-extended-support, the zone of the subnets defaulted to eu-central-1
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.ledger[0]
   after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.ledger[1]
   after instance hours: 744 Hours x 0.3 USD = 223.2 USD, RDSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
   after extended support: 1488 vCPU-Hours x 0.1 USD = 148.8 USD, RDSSKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.shop_reader
   after serverless capacity: 2000 ACU-Hours x 0.16 USD = 320 USD, RDSSKU0060.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, acu_hours is 2000, from the usage file's aws_rds_cluster_instance.shop_reader
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.shop_writer
   after instance hours: 744 Hours x 0.38 USD = 282.72 USD, RDSSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.

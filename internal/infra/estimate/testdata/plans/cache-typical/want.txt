@@ -2,48 +2,62 @@ month 2026-12, 744 hours; before 0, after 9115.5668
 aws_elasticache_cluster.cart_rules
   after nodes: 744 Hours x 0.04 USD = 29.76 USD, ECSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after backup storage: 3 GB-Months x 0.09 USD = 0.27 USD, ECSKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 3, from the usage file's aws_elasticache_cluster.cart_rules
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_cluster.oldest
   after nodes: 744 Hours x 0.2 USD = 148.8 USD, ECSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.09 per unit GB-Months
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out extended support version: The version is not in the table of support dates this release holds, so whether the cache pays for Extended Support is not known.
 aws_elasticache_cluster.pages
   after nodes: 2976 Hours x 0.231 USD = 687.456 USD, ECSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_cluster.reader
   after nodes: 744 Hours x 0.18 USD = 133.92 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended support: 744 Hours x 0.15 USD = 111.6 USD, ECSKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_cluster.scaled_reader
   after nodes: 744 Hours x 0.225 USD = 167.4 USD, ECSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_cluster.site
   after nodes: 744 Hours x 0.25 USD = 186 USD, ECSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_global_replication_group.feed
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv aws_elasticache_replication_group
 aws_elasticache_global_replication_group.world
   free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv aws_elasticache_replication_group
 aws_elasticache_replication_group.copy
-  unsupported: global datastore transfer: global_datastore_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB; nodes: A group that joins a Global Datastore takes its node type from the primary group, which the plan does not state
+  unsupported: global datastore transfer: global_datastore_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB; clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; nodes: A group that joins a Global Datastore takes its node type from the primary group, which the plan does not state
   left out global datastore transfer: global_datastore_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03 per unit GB
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
   left out nodes: A group that joins a Global Datastore takes its node type from the primary group, which the plan does not state.
 aws_elasticache_replication_group.durable
   after nodes: 4464 Hours x 0.225 USD = 1004.4 USD, ECSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after synchronous writes: 4464 Hours x 0.05 USD = 223.2 USD, ECSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after backup storage: 90.5 GB-Months x 0.08 USD = 7.24 USD, ECSKU0042.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 90.5, from the usage file's aws_elasticache_replication_group.durable
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.old
   after nodes: 1488 Hours x 0.18 USD = 267.84 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after extended support: 1488 Hours x 0.15 USD = 223.2 USD, ECSKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.scaled
   after nodes: 5208 Hours x 0.225 USD = 1171.8 USD, ECSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: nodes is 7, from the usage file's aws_elasticache_replication_group.scaled
   after global datastore transfer: 250 GB x 0.025 USD = 6.25 USD, ECSKU0043.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: global_datastore_gb is 250, from the usage file's aws_elasticache_replication_group.scaled
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.six
   after nodes: 744 Hours x 0.04 USD = 29.76 USD, ECSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: num_node_groups defaulted to 1, replicas_per_node_group defaulted to 0
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.09 per unit GB-Months
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.tiered
   after nodes: 2232 Hours x 0.9 USD = 2008.8 USD, ECSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.uneven
   after nodes: 3720 Hours x 0.1575 USD = 585.9 USD, ECSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_replication_group.world
   after nodes: 1488 Hours x 0.18 USD = 267.84 USD, ECSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after backup storage: 12 GB-Months x 0.09 USD = 1.08 USD, ECSKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 12, from the usage file's aws_elasticache_replication_group.world
   after global datastore transfer: 400 GB x 0.03 USD = 12 USD, ECSKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: global_datastore_gb is 400, from the usage file's aws_elasticache_replication_group.world
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_elasticache_serverless_cache.carts
   after stored data: 1860 GB-Hours x 0.13 USD = 241.8 USD, ECSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_mb is 2500, from the usage file's aws_elasticache_serverless_cache.carts
   after processing units: 900000000 ElastiCacheProcessingUnits x 0.000000004 USD = 3.6 USD, ECSKU0038.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: processing_units is 900000000, from the usage file's aws_elasticache_serverless_cache.carts

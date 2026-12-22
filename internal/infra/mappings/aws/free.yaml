@@ -486,6 +486,25 @@ groups:
       - aws_efs_file_system_policy
       - aws_efs_mount_target
   - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv
+      retrieved: 2026-12-22
+      for: the only fee by the hour in Global Accelerator's price list, which is the accelerator's and not one of a listener, an endpoint group or an attachment
+      quote: "Fixed fee for every hour or partial hour that your accelerator runs"
+    part_of: aws_globalaccelerator_accelerator
+    types:
+      - aws_globalaccelerator_cross_account_attachment
+      - aws_globalaccelerator_endpoint_group
+      - aws_globalaccelerator_listener
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv
+      retrieved: 2026-12-22
+      for: the only fee by the hour in Global Accelerator's price list, which is the accelerator's and not one of a listener, an endpoint group or an attachment
+      quote: "Fixed fee for every hour or partial hour that your accelerator runs"
+    part_of: aws_globalaccelerator_custom_routing_accelerator
+    types:
+      - aws_globalaccelerator_custom_routing_endpoint_group
+      - aws_globalaccelerator_custom_routing_listener
+  - source:
       url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
       retrieved: 2026-12-22
       for: the product families of FSx's price list, none of which is a volume or a storage virtual machine, whose storage is the file system's

@@ -1,0 +1,13 @@
+version: 1
+resources:
+  aws_db_instance.orders:
+    client_cross_zone_gb: 700
+  aws_rds_cluster.events:
+    client_cross_zone_gb: 600
+    storage_gb: 50
+  aws_elasticache_cluster.sessions:
+    client_cross_zone_gb: 900
+  aws_elasticache_replication_group.carts:
+    client_cross_zone_gb: 800
+  aws_msk_cluster.clicks:
+    client_cross_zone_gb: 500

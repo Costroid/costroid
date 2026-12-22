@@ -1,0 +1,8 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_efs_file_system.shared
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_efs_replication_configuration.shared
+  unsupported: replica storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0121 per unit GB-Months; data to another region: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.024 per unit GB
+  left out replica storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0121 per unit GB-Months
+  left out data to another region: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.024 per unit GB

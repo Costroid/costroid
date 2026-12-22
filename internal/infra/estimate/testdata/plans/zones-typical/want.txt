@@ -1,0 +1,23 @@
+month 2026-12, 744 hours; before 0, after 650.132
+aws_db_instance.orders
+  after instance hours: 744 Hours x 0.4 USD = 297.6 USD, RDSSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after storage: 100 GB-Months x 0.2 USD = 20 USD, RDSSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  after data between zones: 700 GB x 0.011 USD = 7.7 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: client_cross_zone_gb is 700, from the usage file's aws_db_instance.orders
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+aws_elasticache_cluster.sessions
+  after nodes: 1488 Hours x 0.044 USD = 65.472 USD, ECSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data between zones: 900 GB x 0.011 USD = 9.9 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: client_cross_zone_gb is 900, from the usage file's aws_elasticache_cluster.sessions
+aws_elasticache_replication_group.carts
+  after nodes: 1488 Hours x 0.03 USD = 44.64 USD, ECSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data between zones: 800 GB x 0.011 USD = 8.8 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: client_cross_zone_gb is 800, from the usage file's aws_elasticache_replication_group.carts
+aws_msk_cluster.clicks
+  after broker hours: 2232 Hours x 0.06 USD = 133.92 USD, MKSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 300 GB-Months x 0.13 USD = 39 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data between zones: 1000 GB x 0.011 USD = 11 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: client_cross_zone_gb is 500, from the usage file's aws_msk_cluster.clicks
+aws_rds_cluster.events
+  after aurora storage: 50 GB-Months x 0.11 USD = 5.5 USD, RDSSKU0055.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type defaulted to aurora, storage_gb is 50, from the usage file's aws_rds_cluster.events
+  after data between zones: 600 GB x 0.011 USD = 6.6 USD, DTSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: client_cross_zone_gb is 600, from the usage file's aws_rds_cluster.events
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.

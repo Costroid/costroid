@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 14414.2555
+month 2026-12, 744 hours; before 0, after 14465.4835
 aws_customer_gateway.office
   free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
 aws_ec2_client_vpn_endpoint.auto
@@ -35,8 +35,10 @@ aws_vpn_connection.fast
   after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after data processed: 50 GB x 0.035 USD = 1.75 USD, VPCSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_processed_gb is 50, from the usage file's aws_vpn_connection.fast
+  after accelerator hours: 1488 Hours x 0.031 USD = 46.128 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after data transfer premium: 300 GB x 0.017 USD = 5.1 USD, GASKU0006.JRTCKXETXF.6YS6EN2CT7 in aws-other, defaulted_attribute: endpoint_location defaulted to EU: the connection ends on AWS in the Region of the resource, client_location is NA, from the usage file's aws_vpn_connection.fast, accelerated_gb is 300, from the usage file's aws_vpn_connection.fast
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out accelerators: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+  left out addresses of the accelerators: AWS also bills the public IPv4 addresses of the two accelerators, and its pages do not say how many a connection has.
 aws_vpn_connection.hub
   after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

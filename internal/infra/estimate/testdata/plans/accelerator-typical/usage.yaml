@@ -1,0 +1,10 @@
+version: 1
+resources:
+  aws_globalaccelerator_accelerator.api:
+    accelerated_gb: 2000
+  aws_globalaccelerator_accelerator.partners:
+    accelerated_gb: 500
+    client_location: NA
+  aws_globalaccelerator_custom_routing_accelerator.games:
+    accelerated_gb: 800
+    client_location: AP

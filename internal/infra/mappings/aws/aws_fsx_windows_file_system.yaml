@@ -24,7 +24,7 @@ usage:
   backup_storage_gb:
     kind: number
     unit: GB-Months
-    description: The backups of the file system kept on average in a month.
+    description: The backups of the file system kept on average in a month. Leave out those of an aws_fsx_backup, which takes its own size.
 let:
   zones: 'attr("deployment_type", "SINGLE_AZ_1").startsWith("MULTI_AZ") ? ".MultiAZ" : ""'
   disk: 'attr("storage_type", "SSD")'

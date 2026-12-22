@@ -60,7 +60,31 @@ sources:
     retrieved: 2026-12-22
     for: the data sent to the other end is data out to the internet
     quote: "You are charged for data transfer out from Amazon EC2 to the internet."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hourly fee and of the data transfer premium by where the endpoints and the clients are, which AWS states once for every Region, under aws-other, and that the premium is the same in both directions and nothing in the one that carries less
+    sha256: 20b1708a09c2569c01ef7b5cfbcd841b7b070f7ed3f5200ab3239239ed347574
+  - url: https://aws.amazon.com/vpn/pricing/
+    retrieved: 2026-12-22
+    for: a connection has two accelerators, whose hours are billed to it
+    quote: "hourly charges for two Global Accelerators per VPN connection."
+  - url: https://aws.amazon.com/global-accelerator/pricing/
+    retrieved: 2026-12-22
+    for: only the direction that carries more data pays the premium
+    quote: "You will only be charged DT-Premium in the dominant data transfer direction."
 usage:
+  accelerated_gb:
+    kind: number
+    unit: GB
+    description: The data that passes through an accelerated connection in a month, in the direction that carries more of it. AWS bills the premium on that direction alone.
+  endpoint_location:
+    kind: text
+    values: [NA, EU, AP, AU, IN, KR, ME, SA, ZA]
+    description: Where the connection ends on AWS, as the price list names it. NA is the United States and Canada, EU is Europe and Israel, and AP is Asia Pacific without Australia, India and South Korea. The Region of the resource says it when this is not set.
+  client_location:
+    kind: text
+    values: [NA, EU, AP, AU, IN, KR, ME, SA, ZA]
+    description: Where the other end of the connection is, by the same names. Where it ends on AWS when it is not set.
   data_processed_gb:
     kind: number
     unit: GB
@@ -69,16 +93,59 @@ usage:
     kind: number
     unit: GB
     description: The data AWS sends over the connection to the other end in a month.
+tables:
+  locations:
+    description: Where each Region is, as the price list names it. A Region whose place AWS does not state is not here.
+    values:
+      us-east-1: NA
+      us-east-2: NA
+      us-west-1: NA
+      us-west-2: NA
+      ca-central-1: NA
+      ca-west-1: NA
+      eu-central-1: EU
+      eu-central-2: EU
+      eu-north-1: EU
+      eu-south-1: EU
+      eu-south-2: EU
+      eu-west-1: EU
+      eu-west-2: EU
+      eu-west-3: EU
+      il-central-1: EU
+      ap-east-1: AP
+      ap-northeast-1: AP
+      ap-northeast-3: AP
+      ap-southeast-1: AP
+      ap-southeast-3: AP
+      ap-southeast-5: AP
+      ap-southeast-2: AU
+      ap-southeast-4: AU
+      ap-south-1: IN
+      ap-south-2: IN
+      ap-northeast-2: KR
+      me-central-1: ME
+      me-south-1: ME
+      sa-east-1: SA
+      af-south-1: ZA
 let:
   attached: 'configured("transit_gateway_id") && !configured("vpn_concentrator_id")'
   private: 'configured("outside_ip_address_type") && attr("outside_ip_address_type") == "PrivateIpv4"'
   accelerated: 'configured("enable_acceleration") && attr("enable_acceleration")'
   kind: 'configured("vpn_concentrator_id") ? "VPN-concentrator-site" : (configured("tunnel_bandwidth") && attr("tunnel_bandwidth") == "large" ? "VPN-large" : "VPN")'
+  placed: 'usage_stated("endpoint_location") || region() in table("locations")'
+  here: 'usage("endpoint_location", region() in table("locations") ? table("locations")[region()] : "", "the connection ends on AWS in the Region of the resource")'
+  there: 'usage("client_location", here, "the other end is taken to be where the connection ends on AWS")'
 location: region()
 not_priced:
-  - name: accelerators
-    when: 'accelerated'
-    reason: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+  - name: addresses of the accelerators
+    when: accelerated
+    reason: AWS also bills the public IPv4 addresses of the two accelerators, and its pages do not say how many a connection has.
+  - name: accelerated data
+    when: '!usage_stated("accelerated_gb") && accelerated'
+    reason: Data through the accelerators is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+  - name: endpoint location
+    when: 'usage_stated("accelerated_gb") && !placed && accelerated'
+    reason: The premium depends on where the connection ends on AWS, which this Region does not tell. State it as endpoint_location in the usage file.
   - name: free data transfer
     note: true
     when: '!private && usage_stated("internet_egress_gb")'
@@ -146,3 +213,24 @@ components:
       - {from: "51200", name: internet egress next 100 tb}
       - {from: "153600", name: internet egress over 150 tb}
     quantity: 'usage("internet_egress_gb")'
+  - name: accelerator hours
+    service: AWSGlobalAccelerator
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: accelerated
+    location: '"aws-other"'
+    where:
+      usageType: '"Global-Accelerator-fixed-fee"'
+    quantity: 2 * month_hours()
+  - name: data transfer premium
+    service: AWSGlobalAccelerator
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'usage_stated("accelerated_gb") && placed && accelerated'
+    location: '"aws-other"'
+    where:
+      usageType: 'here + "-" + there + "-OUT-Bytes-Internet"'
+      operation: '"Dominant"'
+    quantity: usage("accelerated_gb")

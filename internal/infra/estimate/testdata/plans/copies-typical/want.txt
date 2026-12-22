@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 654.9266
+aws_efs_file_system.elastic
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0271 per unit GB
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0294 per unit GB
+aws_efs_file_system.fast
+  after provisioned throughput: 20 MiBps-Months x 5.3 USD = 106 USD, EFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_gb defaulted to 0: the throughput that Standard storage includes is not taken off without it
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_efs_file_system.media
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_efs_file_system.replica
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0121 per unit GB-Months
+aws_efs_file_system.shared
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_efs_replication_configuration.abroad
+  after replica storage: 400 GB-Months x 0.0121 USD = 4.84 USD, EFSKU0100.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 400, from the usage file's aws_efs_replication_configuration.abroad
+  after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 60, from the usage file's aws_efs_replication_configuration
+aws_efs_replication_configuration.existing
+  after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 60, from the usage file's aws_efs_replication_configuration
+  left out reads and writes of the replication: With elastic throughput the replication also reads from the source and writes to the replica, which is not priced yet.
+  left out replica storage: The replica is a file system with an id already. State its storage on that file system if the plan holds it, and as storage_gb here if the replication made it.
+aws_efs_replication_configuration.near
+  after replica storage: 300 GB-Months x 0.0133 USD = 3.99 USD, EFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_efs_replication_configuration.near
+  left out provisioned throughput of the replica: A source with provisioned throughput gives a new replica the same, which the replica pays for as well and is not priced yet.
+  left out data between zones: A replication within the Region pays for the data it sends to another Availability Zone, and the plan does not say how much of it crosses zones.
+aws_efs_replication_configuration.one_zone
+  after replica storage: 200 GB-Months x 0.0143 USD = 2.86 USD, EFSKU0101.JRTCKXETXF.6YS6EN2CT7 in us-east-1, defaulted_attribute: destination[0].region defaulted to us-east-1, storage_gb is 200, from the usage file's aws_efs_replication_configuration.one_zone
+  after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: destination[0].region defaulted to us-east-1, replicated_gb is 60, from the usage file's aws_efs_replication_configuration
+  left out reads and writes of the replication: With elastic throughput the replication also reads from the source and writes to the replica, which is not priced yet.
+aws_efs_replication_configuration.own
+  after data to another region: 60 GB x 0.024 USD = 1.44 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 60, from the usage file's aws_efs_replication_configuration
+aws_fsx_backup.branch
+  after backup storage: 250 GB-Months x 0.0525 USD = 13.125 USD, FXSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_backup.build
+  after backup storage: 250 GB-Months x 0.0847 USD = 21.175 USD, FXSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_backup.home
+  after backup storage: 250 GB-Months x 0.087 USD = 21.75 USD, FXSKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_backup.office
+  after backup storage: 250 GB-Months x 0.0548 USD = 13.7 USD, FXSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_backup.training
+  after backup storage: 250 GB-Months x 0.1284 USD = 32.1 USD, FXSKU0067.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_backup.volume
+  after backup storage: 250 GB-Months x 0.0709 USD = 17.725 USD, FXSKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 250, from the usage file's aws_fsx_backup
+aws_fsx_lustre_file_system.training
+  after storage: 1200 GB-Months x 0.1169 USD = 140.28 USD, FXSKU0062.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_openzfs_file_system.build
+  after storage: 64 GB-Months x 0.0755 USD = 4.832 USD, FXSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 64 MiBps-Months x 0.38 USD = 24.32 USD, FXSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_openzfs_file_system.home
+  after storage: 128 GB-Months x 0.0732 USD = 9.3696 USD, FXSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 160 MiBps-Months x 0.31 USD = 49.6 USD, FXSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_windows_file_system.branch
+  after storage: 100 GB-Months x 0.0433 USD = 4.33 USD, FXSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 16 MiBps-Months x 2.1 USD = 33.6 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months
+aws_fsx_windows_file_system.office
+  after storage: 300 GB-Months x 0.0479 USD = 14.37 USD, FXSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 32 MiBps-Months x 4.1 USD = 131.2 USD, FXSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0548 per unit GB-Months

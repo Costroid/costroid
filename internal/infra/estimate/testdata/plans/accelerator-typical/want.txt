@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 226.724
+aws_globalaccelerator_accelerator.api
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data transfer premium: 2000 GB x 0.019 USD = 38 USD, GASKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, defaulted_attribute: endpoint_location defaulted to EU: the endpoints are taken to run in the Region of the resource, client_location defaulted to EU: the clients are taken to be where the endpoints run, accelerated_gb is 2000, from the usage file's aws_globalaccelerator_accelerator.api
+aws_globalaccelerator_accelerator.own
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out data transfer premium: Data through the accelerator is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+aws_globalaccelerator_accelerator.partners
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data transfer premium: 500 GB x 0.017 USD = 8.5 USD, GASKU0006.JRTCKXETXF.6YS6EN2CT7 in aws-other, defaulted_attribute: endpoint_location defaulted to EU: the endpoints are taken to run in the Region of the resource, client_location is NA, from the usage file's aws_globalaccelerator_accelerator.partners, accelerated_gb is 500, from the usage file's aws_globalaccelerator_accelerator.partners
+aws_globalaccelerator_accelerator.standby
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data transfer premium: Data through the accelerator is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+aws_globalaccelerator_custom_routing_accelerator.games
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 1488 Hours x 0.0055 USD = 8.184 USD, VPCSKU0200.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  after data transfer premium: 800 GB x 0.043 USD = 34.4 USD, GASKU0011.JRTCKXETXF.6YS6EN2CT7 in aws-other, defaulted_attribute: endpoint_location defaulted to NA: the endpoints are taken to run in the Region of the resource, client_location is AP, from the usage file's aws_globalaccelerator_custom_routing_accelerator.games, accelerated_gb is 800, from the usage file's aws_globalaccelerator_custom_routing_accelerator.games
+aws_globalaccelerator_endpoint_group.api
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv aws_globalaccelerator_accelerator
+aws_globalaccelerator_listener.api
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlobalAccelerator/20260911124552/aws-other/index.csv aws_globalaccelerator_accelerator

@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 55.056
+aws_globalaccelerator_accelerator.later
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ip_addresses defaulted to []
+  left out data transfer premium: Data through the accelerator is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
+aws_globalaccelerator_accelerator.mexico
+  after accelerator hours: 744 Hours x 0.031 USD = 23.064 USD, GASKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  left out public ipv4 addresses: bundle fixture-bundle holds no prices of aws AmazonVPC in mx-central-1: build them with costroid prices build --provider aws --service AmazonVPC --region mx-central-1
+  left out endpoint location: The premium depends on where the endpoints run, which this Region does not tell. State it as endpoint_location in the usage file.
+terraform_data.address
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

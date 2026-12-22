@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_efs_replication_configuration:
+    replicated_gb: 60
+  aws_efs_replication_configuration.abroad:
+    storage_gb: 400
+  aws_efs_replication_configuration.near:
+    storage_gb: 300
+  aws_efs_replication_configuration.one_zone:
+    storage_gb: 200
+  aws_fsx_backup:
+    storage_gb: 250

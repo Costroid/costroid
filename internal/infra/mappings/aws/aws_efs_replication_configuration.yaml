@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_efs_replication_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/us-east-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the storage of a replica, Regional or in one zone
+    sha256: 7fa344aab5474edbbd97c699578f67cfbe5216cecb005aec370fb308f12bced4
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of data from one Region to another
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/efs/pricing/
+    retrieved: 2026-12-22
+    for: the replica is billed as any file system, beside the source
+    quote: "you pay the prevailing storage and read, write, and tiering activity rates"
+  - url: https://aws.amazon.com/efs/pricing/
+    retrieved: 2026-12-22
+    for: what is sent to another Region is billed where it leaves
+    quote: "pay the EC2 inter-Region data transfer rate for data transfer \"out\" of the source Region."
+  - url: https://docs.aws.amazon.com/efs/latest/ug/create-replication.html
+    retrieved: 2026-12-22
+    for: a new replica keeps all its data in Standard storage
+    quote: "Lifecycle management is not enabled on the destination file system."
+  - url: https://docs.aws.amazon.com/efs/latest/ug/create-replication.html
+    retrieved: 2026-12-22
+    for: and has the throughput mode of the source
+    quote: "The destination file system's **Throughput mode** matches that of the source file system."
+usage:
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the replica holds on average in a month, for a replica that the replication creates. One that is a file system of its own takes it there.
+  replicated_gb:
+    kind: number
+    unit: GB
+    description: The data the replication sends in a month, which is what changed in the source. The first month also sends all that the source holds.
+let:
+  zone: 'attr("destination[0].availability_zone_name", "")'
+  to: 'known_later("destination[0].region") ? attr("destination[0].region") : attr("destination[0].region", zone == "" ? region() : zone.substring(0, zone.size() - 1))'
+  named: 'known("destination[0].file_system_id")'
+  # Empty when the plan does not tell the mode of the source.
+  mode: 'cel.bind(state, ref_state("source_file_system_id", "aws_efs_file_system", "throughput_mode"), state == "known" ? ref_attr("source_file_system_id", "aws_efs_file_system", "throughput_mode") : "")'
+location: region()
+not_priced:
+  - name: reads and writes of the replication
+    when: 'mode in ["elastic", ""]'
+    reason: With elastic throughput the replication also reads from the source and writes to the replica, which is not priced yet.
+  - name: provisioned throughput of the replica
+    when: 'mode in ["provisioned", ""] && !named && !known_later("destination[0].file_system_id")'
+    reason: A source with provisioned throughput gives a new replica the same, which the replica pays for as well and is not priced yet.
+  - name: replica storage
+    when: 'named && !usage_stated("storage_gb")'
+    reason: The replica is a file system with an id already. State its storage on that file system if the plan holds it, and as storage_gb here if the replication made it.
+  - name: data between zones
+    when: 'to == region()'
+    reason: A replication within the Region pays for the data it sends to another Availability Zone, and the plan does not say how much of it crosses zones.
+components:
+  - name: replica storage
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!known_later("destination[0].file_system_id") && !named || usage_stated("storage_gb")'
+    location: to
+    where_ends:
+      usageType: 'zone != "" ? "TimedStorage-Z-ByteHrs" : "TimedStorage-ByteHrs"'
+    quantity: usage("storage_gb")
+  - name: data to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'to != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: to
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + to'
+    quantity: usage("replicated_gb")

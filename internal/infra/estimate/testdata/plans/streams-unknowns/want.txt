@@ -35,18 +35,22 @@ aws_kinesis_stream_consumer.partner
 aws_msk_cluster.bare
   after broker hours: 1488 Hours x 0.3 USD = 446.4 USD, MKSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out storage: broker_node_group_info[0].storage_info[0].ebs_storage_info[0].volume_size is not known until apply, and the mapping gives no default
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_msk_cluster.more
   after broker hours: 1488 Hours x 0.25 USD = 372 USD, MKSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   after storage: 200 GB-Months x 0.13 USD = 26 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out tiered storage: tiered_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.07 per unit GB-Months
   left out reads of tiered storage: tiered_read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.003 per unit GB
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_msk_cluster.quiet
   after broker hours: 2232 Hours x 0.5 USD = 1116 USD, MKSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02 per unit GB
   left out express storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14 per unit GB-Months
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 aws_msk_cluster.untold
-  unsupported: broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default; storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply
+  unsupported: broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default; storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb
   left out broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default
   left out storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
 terraform_data.later
   unsupported: no mapping prices terraform_data of builtin/terraform yet

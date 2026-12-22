@@ -3,35 +3,39 @@ aws_db_instance.large
   after instance hours: 744 Hours x 1.04 USD = 773.76 USD, RDSIST0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   after storage: 100 GB-Months x 0.14 USD = 14 USD, RDSIST0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.local
   after instance hours: 744 Hours x 0.26 USD = 193.44 USD, RDSIST0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   after storage: 100 GB-Months x 0.14 USD = 14 USD, RDSIST0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, complete
   after backup storage: 40 GB-Months x 0.12 USD = 4.8 USD, RDSIST0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, assumed_usage: backup_storage_gb is 40, from the usage file's aws_db_instance.local
   after extended support: 1488 vCPU-Hours x 0.13 USD = 193.44 USD, RDSIST0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1-ist-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_instance.standby
-  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ RDS postgres instance of class db.m7i.large; storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 storage for RDS postgres; provisioned iops: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 IOPS for RDS postgres; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does
+  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ RDS postgres instance of class db.m7i.large; storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 storage for RDS postgres; provisioned iops: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 IOPS for RDS postgres; backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months; clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does
   left out instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ RDS postgres instance of class db.m7i.large
   left out storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 storage for RDS postgres
   left out provisioned iops: Turkey (Istanbul), eu-central-1-ist-1, sells no Multi-AZ io2 IOPS for RDS postgres
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit GB-Months
-  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
 aws_db_subnet_group.istanbul
   free: https://raw.githubusercontent.com/awsdocs/amazon-rds-user-guide/main/doc_source/User_DBInstanceBilling.md aws_db_instance
 aws_rds_cluster.aurora
-  unsupported: aurora storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora storage for aurora-postgresql; aurora io requests: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora I/O for aurora-postgresql; aurora backup storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora backup storage for aurora-postgresql; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: aurora storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora storage for aurora-postgresql; aurora io requests: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora I/O for aurora-postgresql; aurora backup storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora backup storage for aurora-postgresql; clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb; data out of the region: Data to the internet and to another Region depends on traffic the plan does not state
   left out aurora storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora storage for aurora-postgresql
   left out aurora io requests: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora I/O for aurora-postgresql
   left out aurora backup storage: Turkey (Istanbul), eu-central-1-ist-1, sells no Aurora backup storage for aurora-postgresql
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out clients in other zones: Data between the cluster and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state.
 aws_rds_cluster_instance.aurora
-  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large; data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb
   left out instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_rds_cluster_instance.aurora_reader
-  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large; data transfer: Data transfer depends on traffic the plan does not state
+  unsupported: instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large; data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb
   left out instance hours: Turkey (Istanbul), eu-central-1-ist-1, sells no aurora-postgresql instance of class db.r7g.large
-  left out data transfer: Data transfer depends on traffic the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state. Data between zones is stated on the cluster, as client_cross_zone_gb.
 aws_subnet.istanbul
   free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
