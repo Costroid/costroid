@@ -2037,7 +2037,7 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		laterPath: func(_ string, args ...ref.Val) ref.Val {
-			path := string(args[0].(types.String))
+			path := e.at(args[0])
 			value, err := e.get(path)
 			attribute, _, _ := strings.Cut(path, `["`)
 			return types.Bool(err == nil && value.State == plan.Unknown && e.refers(attribute))

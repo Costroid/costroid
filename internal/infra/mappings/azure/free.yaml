@@ -229,3 +229,68 @@ groups:
     part_of: azurerm_container_app
     types:
       - azurerm_container_app_custom_domain
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/api-management/plan-manage-costs.md
+      retrieved: 2026-12-22
+      for: an instance is charged by its units and requests, and what it holds is a setting of it that the page names no charge for
+      quote: "Incur monthly costs, based on the number of [units](./api-management-capacity.md), [workspaces](workspaces-overview.md), and [self-hosted gateways](./self-hosted-gateway-overview.md)."
+    part_of: azurerm_api_management
+    types:
+      - azurerm_api_management_api
+      - azurerm_api_management_api_diagnostic
+      - azurerm_api_management_api_operation
+      - azurerm_api_management_api_operation_policy
+      - azurerm_api_management_api_operation_tag
+      - azurerm_api_management_api_policy
+      - azurerm_api_management_api_release
+      - azurerm_api_management_api_schema
+      - azurerm_api_management_api_tag
+      - azurerm_api_management_api_tag_description
+      - azurerm_api_management_api_version_set
+      - azurerm_api_management_authorization_server
+      - azurerm_api_management_backend
+      - azurerm_api_management_certificate
+      - azurerm_api_management_custom_domain
+      - azurerm_api_management_diagnostic
+      - azurerm_api_management_email_template
+      - azurerm_api_management_global_schema
+      - azurerm_api_management_group
+      - azurerm_api_management_group_user
+      - azurerm_api_management_identity_provider_aad
+      - azurerm_api_management_identity_provider_aadb2c
+      - azurerm_api_management_identity_provider_facebook
+      - azurerm_api_management_identity_provider_google
+      - azurerm_api_management_identity_provider_microsoft
+      - azurerm_api_management_identity_provider_twitter
+      - azurerm_api_management_logger
+      - azurerm_api_management_named_value
+      - azurerm_api_management_notification_recipient_email
+      - azurerm_api_management_notification_recipient_user
+      - azurerm_api_management_openid_connect_provider
+      - azurerm_api_management_policy
+      - azurerm_api_management_policy_fragment
+      - azurerm_api_management_product
+      - azurerm_api_management_product_api
+      - azurerm_api_management_product_group
+      - azurerm_api_management_product_policy
+      - azurerm_api_management_product_tag
+      - azurerm_api_management_redis_cache
+      - azurerm_api_management_subscription
+      - azurerm_api_management_tag
+      - azurerm_api_management_user
+      - azurerm_api_management_workspace
+      - azurerm_api_management_workspace_api_version_set
+      - azurerm_api_management_workspace_certificate
+      - azurerm_api_management_workspace_named_value
+      - azurerm_api_management_workspace_policy
+      - azurerm_api_management_workspace_policy_fragment
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/api-management/
+      retrieved: 2026-12-22
+      for: a self-hosted gateway is charged by the deployment, and its host names and certificates are settings of it
+      quote: "In the Premium tier, the self-hosted gateway feature is available at an additional cost (see below). The number of gateway replicas (instances) in each deployment is not limited."
+    part_of: azurerm_api_management_gateway
+    types:
+      - azurerm_api_management_gateway_api
+      - azurerm_api_management_gateway_certificate_authority
+      - azurerm_api_management_gateway_host_name_configuration

@@ -299,6 +299,7 @@ func together(kind string) bool {
 		"aws_launch_",
 		"aws_opensearchserverless_",
 		"aws_rds_cluster",
+		"azurerm_api_management",
 		"azurerm_container_app",
 		"azurerm_key_vault",
 		"azurerm_kubernetes_cluster",

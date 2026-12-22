@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_api_management_standalone_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27API%20Management%27
+    retrieved: 2026-12-22
+    for: the names that pick the price, read from the API
+    quote: 'productName "API Management"; skuName "Workspace Gateway Premium"; meterName "Workspace Gateway Premium Unit"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/api-management/workspaces-overview.md
+    retrieved: 2026-12-22
+    for: a workspace gateway is charged by the unit
+    quote: "The costs of a workspace gateway are based on the number of units you select."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/api_management_standalone_gateway.html.markdown
+    retrieved: 2026-12-22
+    for: the gateway has one unit unless it states more
+    quote: "`capacity` - (Optional) The number of deployed units of the SKU. Defaults to `1`."
+location: attr("location").lowerAscii().replace(" ", "")
+not_priced:
+  - name: further workspaces
+    note: true
+    reason: The price includes five workspaces. Azure charges the others by the pack. The configuration does not say which workspaces use the gateway, so they are not priced.
+components:
+  - name: units
+    service: API Management
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"API Management"'
+      skuName: '"Workspace Gateway Premium"'
+      meterName: '"Workspace Gateway Premium Unit"'
+    quantity: 'month_hours() * attr("sku[0].capacity", 1)'

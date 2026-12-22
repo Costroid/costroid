@@ -312,9 +312,6 @@ func TestARegionThatStandsInForAPlaceNotKnownIsADefault(t *testing.T) {
 	}
 }
 
-// TestAttrReadsTheKeyOfAMapAsAText reads a key that holds dots and a slash,
-// a number as the text it is written as, and falls back when the map has no
-// such key. A key of what is no map fails the load.
 func TestKnownLaterTellsAnApplysValueFromTheProviders(t *testing.T) {
 	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'known_later("size") ? 1 : known_later("tags[\"minScale\"]") ? 2 : 3'`)
 	for _, test := range []struct{ name, after, unknown, refers, want string }{
@@ -340,6 +337,9 @@ func TestKnownLaterTellsAnApplysValueFromTheProviders(t *testing.T) {
 	}
 }
 
+// TestAttrReadsTheKeyOfAMapAsAText reads a key that holds dots and a slash,
+// a number as the text it is written as, and falls back when the map has no
+// such key. A key of what is no map fails the load.
 func TestAttrReadsTheKeyOfAMapAsAText(t *testing.T) {
 	m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: 'int(attr("tags[\"run.example.com/minScale\"]", "7"))'`)
 	for after, want := range map[string]string{

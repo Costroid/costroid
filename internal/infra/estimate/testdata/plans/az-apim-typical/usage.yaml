@@ -1,0 +1,7 @@
+version: 1
+resources:
+  azurerm_api_management.basic_v2: {api_requests: 12500000}
+  azurerm_api_management.standard_v2: {api_requests: 80000000}
+  azurerm_api_management.standard_v2_quiet: {api_requests: 40000000}
+  azurerm_api_management.basic_v2_quiet: {api_requests: 9000000}
+  azurerm_api_management.events: {api_requests: 3400000}

@@ -61,6 +61,22 @@ func TestAComponentWithEachIsPricedOnceForEveryBlock(t *testing.T) {
 	}
 }
 
+// TestKnownLaterReadsTheBlockAPartIsPricedFor tells a size the apply tells
+// from one the provider fills in, block by block.
+func TestKnownLaterReadsTheBlockAPartIsPricedFor(t *testing.T) {
+	m := mustLoad(t, `each: {name: disk, blocks: 'attr("block").size()'}`, `where: {Kind: '"x"'}`, `quantity: 'known_later("block[each].size") ? 1 : 2'`)
+	parts, err := m.Evaluate(Input{
+		After: object(t, `{"block": [{}, {}]}`, `{"block": [{"size": true}, {"size": true}]}`), MonthHours: 744,
+		Refers: func(path string) bool { return path == "block[1].size" },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(parts) != 2 || parts[0].Quantity.String() != "2" || parts[1].Quantity.String() != "1" {
+		t.Errorf("%+v; want the second alone known later", parts)
+	}
+}
+
 func TestAPathWithEachIsRefusedWhereNoBlockIsMeant(t *testing.T) {
 	where := `where: {Kind: '"x"'}`
 	size := `quantity: 'attr("block[each].size")'`
