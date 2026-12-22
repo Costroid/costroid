@@ -72,8 +72,8 @@ var usageTypes = map[string]struct{ class, category, term string }{
 // usageUnit. A unit not here is carried as Google wrote it and the row says
 // it is not understood.
 var units = map[string]string{
-	"s": "Seconds", "h": "Hours", "mo": "Months", "d": "Days",
-	"GiBy": "GiB", "GiBy.s": "GiB-Seconds", "GiBy.h": "GiB-Hours", "GiBy.mo": "GiB-Months", "GiBy.d": "GiB-Days",
+	"s": "Seconds", "min": "Minutes", "h": "Hours", "mo": "Months", "d": "Days",
+	"GiBy": "GiB", "GiBy.s": "GiB-Seconds", "GiBy.min": "GiB-Minutes", "GiBy.h": "GiB-Hours", "GiBy.mo": "GiB-Months", "GiBy.d": "GiB-Days",
 	"MiBy": "MiB", "TiBy": "TiB", "TiBy.mo": "TiB-Months",
 	"count": "Units",
 }

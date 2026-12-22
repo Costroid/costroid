@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 10.24
+google_cloudbuild_trigger.machine
+  unsupported: build minutes, vcpus and memory: build[0].options[0].machine_type decides, and is not known until apply
+  left out build minutes, vcpus and memory: build[0].options[0].machine_type decides, and is not known until apply
+google_cloudbuild_trigger.other
+  unsupported: machine type: The machine type is not one the pricing page names, so its builds are not priced
+  left out machine type: The machine type is not one the pricing page names, so its builds are not priced.
+google_cloudbuild_trigger.place
+  after vcpus: 800 Minutes x 0.0025 USD = 2 USD, 83D5-0A1F-4C6E0 in global, defaulted_attribute: location defaulted to global, build_minutes is 100, from the usage file's google_cloudbuild_trigger.place
+  after memory: 800 GiB-Minutes x 0.00055 USD = 0.44 USD, F60B-92E4-1D380 in global, defaulted_attribute: location defaulted to global, build_minutes is 100, from the usage file's google_cloudbuild_trigger.place
+google_cloudbuild_trigger.shared
+  unsupported: builds in a pool: The builds run in a private pool that the plan does not hold, and the machine of the pool sets their price
+  left out builds in a pool: The builds run in a private pool that the plan does not hold, and the machine of the pool sets their price.
+google_cloudbuild_worker_pool.later
+  unsupported: vcpus and memory: worker_config[0].machine_type decides, and is not known until apply
+  left out vcpus and memory: worker_config[0].machine_type decides, and is not known until apply
+google_cloudbuild_worker_pool.old
+  unsupported: machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced
+  left out machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced.
+google_cloudbuild_worker_pool.unnamed
+  unsupported: machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced
+  left out machine type: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced.
+google_clouddeploy_delivery_pipeline.target
+  note on single target: Google charges nothing for a pipeline to one target.
+google_clouddeploy_delivery_pipeline.two
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+google_clouddeploy_delivery_pipeline.zoned
+  after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, defaulted_attribute: suspended defaulted to false
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing

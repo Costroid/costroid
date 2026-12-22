@@ -1,0 +1,11 @@
+{"serviceId": "8B5D-EF7D-EB12", "displayName": "Cloud Build", "skus": [
+    {"id": "2C9E-61B0-F7A4", "description": "Build time e2-standard-2", "place": "global", "unit": "min", "usageType": "OnDemand", "tiers": [["0", "0"], ["2500", "0.0093"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "83D5-0A1F-4C6E", "description": "E2 cpu utilization per minute in the global region (Default Pool)", "place": "global", "unit": "min", "usageType": "OnDemand", "tiers": [["0", "0.0025"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "F60B-92E4-1D38", "description": "E2 ram utilization per minute in the global region (Default Pool)", "place": "global", "unit": "GiBy.min", "usageType": "OnDemand", "tiers": [["0", "0.00055"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "4E17-C8A3-5B90", "description": "E2 cpu utilization per minute in europe-west3", "place": "europe-west3", "unit": "min", "usageType": "OnDemand", "tiers": [["0", "0.0031"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "B9A2-3F6D-07E1", "description": "E2 ram utilization per minute in europe-west3", "place": "europe-west3", "unit": "GiBy.min", "usageType": "OnDemand", "tiers": [["0", "0.00068"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "05F8-D7C2-A64B", "description": "N2D cpu utilization per minute in europe-west3 (Private Pool)", "place": "europe-west3", "unit": "min", "usageType": "OnDemand", "tiers": [["0", "0.0038"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "71CB-E504-9A2D", "description": "N2D ram utilization per minute in europe-west3 (Private Pool)", "place": "europe-west3", "unit": "GiBy.min", "usageType": "OnDemand", "tiers": [["0", "0.00079"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "DA36-48F9-C0B5", "description": "C3 CPU utilization per minute in me-west1 (Private Pool)", "place": "me-west1", "unit": "min", "usageType": "OnDemand", "tiers": [["0", "0.0052"]], "family": "ApplicationServices", "group": "CloudBuild"},
+    {"id": "6B04-F1E7-832C", "description": "C3 ram utilization per minute in me-west1 (Private Pool)", "place": "me-west1", "unit": "GiBy.min", "usageType": "OnDemand", "tiers": [["0", "0.00086"]], "family": "ApplicationServices", "group": "CloudBuild"}
+]}

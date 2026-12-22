@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 0
+google_cloudbuild_trigger.shop
+  no fixed monthly charge
+  left out build minutes: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0093 per unit Minutes
+  note on free minutes: Google charges nothing for the first 2,500 minutes a month of a billing account on the standard machine. The estimate states the price past them.
+  note on build file: The build is described in the repository, and the plan does not show it. The estimate takes the standard machine, e2-standard-2.
+google_cloudbuild_worker_pool.private
+  no fixed monthly charge
+  left out vcpus: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0031 per unit Minutes
+  left out memory: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00068 per unit GiB-Minutes
+google_clouddeploy_delivery_pipeline.shop
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.

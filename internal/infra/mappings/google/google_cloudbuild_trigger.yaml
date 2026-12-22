@@ -1,0 +1,101 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloudbuild_trigger
+provider_version: 8.12.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: a build is charged by the minute it runs
+    quote: "Cloud Build charges for build-minutes consumed. A build-minute is incurred every minute that a build is in process."
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: the free minutes, which are of the machine a build has when it names none
+    quote: "Each billing account comes with 2,500 free build-minutes per month. [...] This promotional free tier is for e2-standard-2 machine types in the default pool"
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: the N1 machines cost what the E2 ones of their size do
+    quote: "Cloud Build continues to offer n1-highcpu-8 and n1-highcpu-32 machine types. They are offered at the same price as e2-highcpu-8 and e2-highcpu-32."
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: a larger disk is charged past 100 GB
+    quote: "You can request extra SSD storage for the VM that runs your build. The first 100GB is free"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Build "Build time e2-standard-2", "E2 cpu utilization per minute in the global region (Default Pool)", "E2 ram utilization per minute in europe-west3"'
+location: '"global"'
+by_use: "true"
+usage:
+  build_minutes:
+    kind: number
+    unit: minutes
+    description: The minutes a month the builds of the trigger run.
+let:
+  told: 'known("build[0].options[0].machine_type") || !known_later("build[0].options[0].machine_type")'
+  place: 'attr("location", "global")'
+  machine: 'attr("build[0].options[0].machine_type", "UNSPECIFIED")'
+  # A pool of the plan prices the builds that run in it.
+  here: 'ref_state("build[].options[].worker_pool", "google_cloudbuild_worker_pool", "name") != "unresolved"'
+  pooled: 'here || attr("build[0].options[0].worker_pool", "") != ""'
+  standard: 'told && machine in ["", "UNSPECIFIED"]'
+  size: 'machine.lowerAscii().replace("_", "-").replace("n1-", "e2-")'
+not_priced:
+  - name: builds
+    elsewhere: true
+    when: 'here'
+    reason: The builds run in a private pool. The estimate prices them on the pool, from its own build_minutes.
+  - name: builds in a pool
+    when: 'pooled && !here'
+    reason: The builds run in a private pool that the plan does not hold, and the machine of the pool sets their price.
+  - name: free minutes
+    note: true
+    when: '!pooled && standard'
+    reason: Google charges nothing for the first 2,500 minutes a month of a billing account on the standard machine. The estimate states the price past them.
+  - name: build file
+    note: true
+    when: '!pooled && !configured("build")'
+    reason: The build is described in the repository, and the plan does not show it. The estimate takes the standard machine, e2-standard-2.
+  - name: machine type
+    when: '!pooled && told && !standard && !(size in ["e2-medium", "e2-highcpu-8", "e2-highcpu-32"])'
+    reason: The machine type is not one the pricing page names, so its builds are not priced.
+  - name: disk
+    when: '!pooled && attr("build[0].options[0].disk_size_gb", 0) > 100'
+    reason: The disk of a build past its first 100 GB is charged for the time the build runs. It is not priced.
+components:
+  - name: build minutes
+    service: Cloud Build
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: '!pooled && standard'
+    where:
+      description: '"Build time e2-standard-2"'
+    tier_minimum: "2500"
+    quantity: usage("build_minutes")
+  - name: vcpus
+    service: Cloud Build
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: '!pooled && size in ["e2-medium", "e2-highcpu-8", "e2-highcpu-32"]'
+    location: 'place'
+    where:
+      description: '"E2 cpu utilization per minute in " + (place == "global" ? "the global region (Default Pool)" : place)'
+    quantity: 'usage("build_minutes") * int(table("shapes")[size].split(" ")[0])'
+    times: "0.01"
+  - name: memory
+    service: Cloud Build
+    class: ondemand
+    category: Developer Tools
+    unit: GiB-Minutes
+    when: '!pooled && size in ["e2-medium", "e2-highcpu-8", "e2-highcpu-32"]'
+    location: 'place'
+    where:
+      description: '"E2 ram utilization per minute in " + (place == "global" ? "the global region (Default Pool)" : place)'
+    quantity: 'usage("build_minutes") * int(table("shapes")[size].split(" ")[1])'
+    times: "0.01"

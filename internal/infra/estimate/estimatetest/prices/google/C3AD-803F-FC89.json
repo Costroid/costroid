@@ -1,0 +1,3 @@
+{"serviceId": "C3AD-803F-FC89", "displayName": "Cloud Deploy", "skus": [
+    {"id": "C713-5DA8-2F9E", "description": "Active Multiple Target Delivery Pipelines", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["1", "7.8"]], "family": "ApplicationServices", "group": "CloudDeploy"}
+]}
