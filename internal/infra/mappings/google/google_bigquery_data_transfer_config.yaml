@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigquery_data_transfer_config
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: most connectors are free, and the others are charged for the slots their runs use
+    quote: "Free connectors | No charge. | Campaign Manager, Cloud Storage, Amazon S3, Google Ads, [...] Paid connectors | All other sources | Consumption-based, measured in slot-hours."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/bigquery_data_transfer_config.html.markdown
+    retrieved: 2026-12-22
+    for: the names of a scheduled query and of a transfer from Cloud Storage
+    quote: data_source_id = "scheduled_query" [...] data_source_id = "google_cloud_storage"
+location: region()
+let:
+  query: 'attr("data_source_id") == "scheduled_query"'
+  files: 'attr("data_source_id") == "google_cloud_storage"'
+not_priced:
+  - name: queries
+    charge: use
+    when: '!known_later("data_source_id") && query'
+    reason: The schedule costs nothing. Its queries are charged as any other, for the data they read or the slots they use, which the plan does not tell.
+  - name: free connector
+    note: true
+    when: '!known_later("data_source_id") && files'
+    reason: Google charges nothing for a transfer from Cloud Storage.
+  - name: transfers
+    charge: use
+    when: 'known_later("data_source_id") || (!query && !files)'
+    reason: Transfers from Google's own services, from object storage or for a migration are free. Those from other sources are charged for the slots each run uses, and Google Play for each package. The plan does not tell how much, so they are not priced.

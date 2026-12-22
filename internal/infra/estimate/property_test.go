@@ -608,6 +608,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
 	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
 	"google_filestore_backup": true, "google_netapp_backup": true,
+	"google_cloudfunctions_function requests": true, "google_compute_project_cloud_armor_tier protected resources": true,
 	"google_dialogflow_cx_agent": true, "google_discovery_engine_data_store": true,
 	"google_data_loss_prevention_discovery_config": true, "google_endpoints_service": true, "google_identity_platform_config": true,
 	"google_dataflow_job vcpus": true, "google_dataflow_job memory": true, "google_dataflow_job disks": true,

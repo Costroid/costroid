@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_dataplex_datascan
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/products/knowledge-catalog/pricing
+    retrieved: 2026-12-22
+    for: a scan is charged for the compute units it uses
+    quote: "Knowledge Catalog standard and premium processing are metered by the Data Compute Unit (DCU). DCU-hour is an abstract billing unit for Knowledge Catalog and the actual metering depends on the individual features you use."
+location: region()
+not_priced:
+  - name: processing
+    charge: use
+    reason: Each run of a scan is charged for the compute units it uses, which the plan does not tell. It is not priced.

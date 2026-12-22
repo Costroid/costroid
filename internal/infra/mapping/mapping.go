@@ -681,8 +681,8 @@ func parse(files fs.FS, file string, schema schemaFile, common map[string]Table)
 		return nil, fail("the paths were checked against %s %s, schema version %d, and schema.json is %s, schema version %d: check them again", m.Provider, m.ProviderVersion, m.SchemaVersion, schema.Version, resource.SchemaVersion)
 	case len(m.Sources) == 0:
 		return nil, fail("names no source")
-	case len(m.Components) == 0 && !slices.ContainsFunc(m.NotPriced, func(n NotPriced) bool { return n.Elsewhere }):
-		return nil, fail("prices no component, and names no part priced elsewhere")
+	case len(m.Components) == 0 && !slices.ContainsFunc(m.NotPriced, func(n NotPriced) bool { return !n.Note }):
+		return nil, fail("prices no component, and names no part that is not priced")
 	}
 	for _, source := range m.Sources {
 		if !validSource(source) {

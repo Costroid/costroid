@@ -1,0 +1,26 @@
+version: 1
+resources:
+  google_cloudfunctions_function.plain:
+    instance_seconds: 3000000
+    requests: 12000000
+  google_cloudfunctions_function.kept:
+    instance_seconds: 700000
+    requests: 5000000
+  google_cloudfunctions_function.kept_busy:
+    instance_seconds: 4000000
+  google_cloudfunctions_function.mb_128:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.mb_1024:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.mb_4096:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.mb_8192:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.large:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.later_memory:
+    instance_seconds: 1000000
+  google_cloudfunctions_function.later_least:
+    instance_seconds: 1000000
+  google_compute_project_cloud_armor_tier.paygo:
+    protected_resources: 3

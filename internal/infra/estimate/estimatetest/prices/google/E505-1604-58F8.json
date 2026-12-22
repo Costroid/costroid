@@ -62,5 +62,7 @@
   {"id": "0DA2-7F5B-ECBB", "description": "Networking Network Connectivity Center Spoke Hours Interconnect Spoke", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.107"]], "family": "Network", "group": "NCC"},
   {"id": "C125-A733-B07B", "description": "Networking Network Connectivity Center Spoke Hours Router Appliance Spoke", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.107"]], "family": "Network", "group": "NCC"},
   {"id": "D6B9-714E-C362", "description": "Networking Data Transfer for advanced data networking", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0289"]], "family": "Network", "group": "NCC"},
-  {"id": "D1BC-6E59-EFC6", "description": "Networking Private Service Connect Regional Based API Endpoints Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0143"], ["1048576", "0.0089"], ["5242880", "0.0061"]], "family": "Network", "group": "PSC"}
+  {"id": "D1BC-6E59-EFC6", "description": "Networking Private Service Connect Regional Based API Endpoints Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0143"], ["1048576", "0.0089"], ["5242880", "0.0061"]], "family": "Network", "group": "PSC"},
+  {"id": "79D8-550D-ABAD", "description": "Networking Cloud Armor Enterprise Paygo: Enrollment", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.391"]], "family": "Network", "group": "CloudArmor"},
+  {"id": "0D76-E04E-4FE6", "description": "Networking Cloud Armor Enterprise Paygo: Protected Resource", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["2", "287"]], "family": "Network", "group": "CloudArmor"}
 ]}

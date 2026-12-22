@@ -51,9 +51,11 @@ type freeFile struct {
 // not empty, one written as path=value only at that value, and one written as
 // path~text at a value that holds the text. A mapping may price a type of the
 // group as well: it then prices the resources with such a charge, which are
-// named as not priced otherwise.
+// named as not priced otherwise. Beta says that only the provider's beta has
+// the types, so the schema check looks for them in no schema.
 type freeGroup struct {
 	Source Source   `yaml:"source"`
+	Beta   bool     `yaml:"beta"`
 	PartOf string   `yaml:"part_of"`
 	Unless []string `yaml:"unless"`
 	Types  []string `yaml:"types"`
@@ -207,6 +209,9 @@ func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
 	for _, group := range file.Groups {
 		if !validSource(group.Source) || group.Source.Quote == "" {
 			return fmt.Errorf("%s: source %s needs an https url, the day it was retrieved, what it is for and the words that say the types have no charge of their own", name, group.Source.URL)
+		}
+		if group.Beta && (len(group.Unless) > 0 || file.Provider+"-beta" != betaProvider) {
+			return fmt.Errorf("%s: source %s lists types of a beta provider, which only Google has and whose attributes are not checked", name, group.Source.URL)
 		}
 		if len(group.Types) == 0 {
 			return fmt.Errorf("%s: source %s lists no type", name, group.Source.URL)

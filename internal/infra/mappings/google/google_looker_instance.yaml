@@ -1,0 +1,23 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_looker_instance
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/looker/pricing
+    retrieved: 2026-12-22
+    for: an instance is sold by the year, with its users, by Google's sales
+    quote: "Annual commitment | Call sales | Work with sales to identify a solution that works for you."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/looker_instance.html.markdown
+    retrieved: 2026-12-22
+    for: the edition without a commitment is not sold now
+    quote: "LOOKER_CORE_STANDARD: pay as you go standard instance (Currently Unavailable)"
+location: '"global"'
+not_priced:
+  - name: instance
+    charge: fixed
+    reason: Looker is sold by the year through Google's sales, for the instance and its users. Its price is not public.

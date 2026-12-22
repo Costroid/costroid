@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_oracle_database_goldengate_deployment
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://docs.cloud.google.com/oracle/database/docs/purchase-and-billing
+    retrieved: 2026-12-22
+    for: the service is charged through Google Cloud Marketplace, at Oracle's prices
+    quote: "Oracle Database@Google Cloud integrates database procurement through Google Cloud Marketplace, consolidating your charges onto a single Google Cloud invoice. [...] You're charged at the public list price for the resources you consume. For example, OCPUs per hour and storage per GB."
+location: region()
+not_priced:
+  - name: marketplace charges
+    charge: fixed
+    reason: Oracle Database@Google Cloud is bought through Google Cloud Marketplace, at Oracle's prices or at those of a private offer. Google's price list does not hold them, so they are not priced.
