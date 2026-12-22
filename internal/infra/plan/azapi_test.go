@@ -34,8 +34,10 @@ func azapiPlan(t *testing.T, configuration string, changes ...[4]string) *Plan {
 // holds them, and holds the attributes to what the azurerm provider writes.
 func TestABodyReadsAsTheAttributesOfAzurerm(t *testing.T) {
 	const (
-		address = "Microsoft.Network/publicIPAddresses@2024-05-01"
-		plan    = "Microsoft.Web/serverfarms@2024-11-01"
+		address  = "Microsoft.Network/publicIPAddresses@2024-05-01"
+		plan     = "Microsoft.Web/serverfarms@2024-11-01"
+		database = "Microsoft.Sql/servers/databases@2023-08-01"
+		postgres = "Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01"
 	)
 	for _, c := range []struct {
 		name, of, body, unknown, kind, attributes, untold string
@@ -82,6 +84,26 @@ func TestABodyReadsAsTheAttributesOfAzurerm(t *testing.T) {
 			`{"location":"westeurope","name":"a","os_type":"Windows","sku_name":"P1v3"}`, "The plan runs on a Kubernetes cluster of the customer's, whose machines pay for it."},
 		{"such a property that waits", plan, `{"sku": {"name": "P1v3"}}`, `{"properties": {"isSpot": true}}`, "azurerm_service_plan",
 			`{"location":"westeurope","name":"a","os_type":"Windows","sku_name":"P1v3"}`, "body.properties.isSpot is not known until the apply. The plan owns spot instances, which have a price of their own that is not read yet."},
+		{"bytes for GB, and a size apart from its name", database, `{"sku": {"name": "GP_S_Gen5", "capacity": 2}, "properties": {"maxSizeBytes": 34628173824}}`, "{}", "azurerm_mssql_database",
+			`{"location":"westeurope","max_size_gb":32.25,"name":"a","sku_name":"GP_S_Gen5_2"}`, ""},
+		{"a size in its name", database, `{"sku": {"name": "GP_Gen5_2", "capacity": 2}}`, "{}", "azurerm_mssql_database",
+			`{"location":"westeurope","name":"a","sku_name":"GP_Gen5_2"}`, ""},
+		{"a tier and its DTUs", database, `{"sku": {"name": "standard", "capacity": 50}}`, "{}", "azurerm_mssql_database",
+			`{"location":"westeurope","name":"a","sku_name":"S2"}`, ""},
+		{"a name of no size", database, `{"sku": {"name": "BC_Gen5"}}`, "{}", "azurerm_mssql_database",
+			`{"location":"westeurope","name":"a"}`, "body.sku.capacity is not stated, and the price depends on it"},
+		{"a size that waits", database, `{"sku": {"name": "BC_Gen5"}}`, `{"sku": {"capacity": true}}`, "azurerm_mssql_database",
+			`{"location":"westeurope","name":"a"}`, "body.sku.capacity is not known until the apply, and the price depends on it"},
+		{"a size that is no number", database, `{"sku": {"name": "BC_Gen5", "capacity": []}}`, "{}", "azurerm_mssql_database",
+			`{"location":"westeurope","name":"a"}`, "body.sku.capacity has a value this release does not read"},
+		{"a tier before a size", postgres, `{"sku": {"name": "Standard_B2s", "tier": "burstable"}, "properties": {"storage": {"storageSizeGB": 32}, "highAvailability": {"mode": "disabled"}}}`, "{}",
+			"azurerm_postgresql_flexible_server", `{"location":"westeurope","name":"a","sku_name":"B_Standard_B2s","storage_mb":32768}`, ""},
+		{"a new tier", postgres, `{"sku": {"name": "Standard_B2s", "tier": "Invented"}, "properties": {"storage": {"storageSizeGB": 32}}}`, "{}",
+			"azurerm_postgresql_flexible_server", `{"location":"westeurope","name":"a","storage_mb":32768}`, "body.sku.tier is Invented, which this release does not read"},
+		{"a standby that waits", postgres, `{"sku": {"name": "Standard_B2s", "tier": "Burstable"}, "properties": {"storage": {"storageSizeGB": 32}}}`, `{"properties": {"highAvailability": {"mode": true}}}`,
+			"azurerm_postgresql_flexible_server", `{"location":"westeurope","name":"a","sku_name":"B_Standard_B2s","storage_mb":32768}`, "body.properties.highAvailability.mode is not known until the apply, and the price depends on it"},
+		{"a word for another", "Microsoft.Sql/managedInstances@2023-08-01", `{"sku": {"name": "BC_G8IM"}, "properties": {"vCores": 4, "storageSizeInGB": 32, "requestedBackupStorageRedundancy": "Invented"}}`, "{}",
+			"azurerm_mssql_managed_instance", `{"location":"westeurope","name":"a","sku_name":"BC_Gen8IM","storage_size_in_gb":32,"vcores":4}`, "body.properties.requestedBackupStorageRedundancy is Invented, which this release does not read"},
 	} {
 		r := azapiPlan(t, "{}", [4]string{"a", c.of, c.body, c.unknown}).Resources[0]
 		attributes, err := json.Marshal(r.After.value)
@@ -254,7 +276,9 @@ func TestAResourceThatChangesAnotherSaysWhatItSets(t *testing.T) {
 // for.
 func TestAnUpdateNamesEveryPropertyThatSetsAPrice(t *testing.T) {
 	for _, c := range []struct{ kind, body, sets string }{
+		{"Microsoft.Sql/servers/databases", `{"sku": {"capacity": 4}, "properties": {"useFreeLimit": true, "collation": "a"}}`, "body.sku.capacity body.properties.useFreeLimit"},
 		{"Microsoft.Network/loadBalancers", `{"properties": {"outboundRules": [], "probes": []}}`, "body.properties.outboundRules"},
+		{"Microsoft.DBforMySQL/flexibleServers", `{"sku": {"tier": "Burstable"}}`, "body.sku.tier"},
 	} {
 		p, err := Parse([]byte(`{"format_version": "1.2", "resource_changes": [{"address": "azapi_update_resource.a", "mode": "managed", "type": "azapi_update_resource",
 			"provider_name": "registry.terraform.io/Azure/azapi", "change": {"actions": ["create"], "before": null,

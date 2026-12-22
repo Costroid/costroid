@@ -54,6 +54,15 @@ groups:
       - Microsoft.Web/sites/slots
       - Microsoft.Web/sites/slots/config
   - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/managed-redis/
+      retrieved: 2026-12-22
+      for: an instance is charged for its nodes, which hold its database
+      quote: "PAYG One Node (Non-High Availability) [...] PAYG Two Node (High Availability)"
+    part_of: azurerm_managed_redis
+    types:
+      - Microsoft.Cache/redisEnterprise/databases
+      - Microsoft.Cache/redisEnterprise/databases/accessPolicyAssignments
+  - source:
       url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md
       retrieved: 2026-12-22
       for: an update makes no resource, so the one it changes pays, when it sets nothing a price reads

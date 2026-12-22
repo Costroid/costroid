@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azapi_resource.orders:
+    backup_storage_gb: 40
+  azapi_resource.mysql:
+    io_requests: 2500000

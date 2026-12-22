@@ -54,6 +54,38 @@ sources:
     retrieved: 2026-12-22
     for: a plan is of Linux when its body says it is reserved, and of Windows otherwise
     quote: "If Linux app service plan <code>true</code>, <code>false</code> otherwise. [...] If Hyper-V container app service plan <code>true</code>, <code>false</code> otherwise. [...] If <code>true</code>, this App Service Plan owns spot instances."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/sql/resource-manager/Microsoft.Sql/SQL/stable/2023-08-01/Databases.json
+    retrieved: 2026-12-22
+    for: the properties of a database
+    quote: "The max size of the database expressed in bytes. [...] The number of secondary replicas associated with the Business Critical, Premium, or Hyperscale edition database that are used to provide high availability. [...] Whether or not the database uses free monthly limits. Allowed on one database in a subscription."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/resource-limits-dtu-single-databases.md
+    retrieved: 2026-12-22
+    for: the DTUs of each Standard and Premium objective, for a SKU that names the tier alone
+    quote: "**S4** | **S6** | **S7** | **S9** | **S12** [...] Max DTUs | 200 | 400 | 800 | 1600 | 3000"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/standby-replica-how-to-configure.md
+    retrieved: 2026-12-22
+    for: a standby replica pays no licence, so it is not priced as another secondary is
+    quote: "When a secondary database replica is used _only_ for disaster recovery, and doesn't have any workloads running on it, or applications connecting to it, you can save on licensing costs by designating the database as a *standby replica*."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/sql/resource-manager/Microsoft.Sql/SQL/stable/2023-08-01/ManagedInstances.json
+    retrieved: 2026-12-22
+    for: the names of a managed instance's hardware and of the redundancy of its backups
+    quote: "Allowed values for sku.name: GP_Gen5, GP_G8IM, GP_G8IH, BC_Gen5, BC_G8IM, BC_G8IH [...] The options are Local (LocallyRedundantStorage), Zone (ZoneRedundantStorage), Geo (GeoRedundantStorage) and GeoZone(GeoZoneRedundantStorage)"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/postgresql/resource-manager/Microsoft.DBforPostgreSQL/PostgreSql/stable/2025-08-01/openapi.json
+    retrieved: 2026-12-22
+    for: the size, tier, storage and standby of a PostgreSQL server
+    quote: "Name by which is known a given compute size assigned to a server. [...] Tier of the compute assigned to a server. [...] Size of storage assigned to a server. [...] Allowed values are Premium_LRS, PremiumV2_LRS, or UltraSSD_LRS. If not specified, it defaults to Premium_LRS."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/mysql/resource-manager/Microsoft.DBforMySQL/FlexibleServers/stable/2023-12-30/FlexibleServers.json
+    retrieved: 2026-12-22
+    for: the size, tier, storage and standby of a MySQL server
+    quote: "The name of the sku, e.g. Standard_D32s_v3. [...] The tier of the particular SKU, e.g. GeneralPurpose. [...] Max storage size allowed for a server. [...] Enable IO Auto Scaling or not."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/redis/resource-manager/Microsoft.Cache/Redis/stable/2024-11-01/redis.json
+    retrieved: 2026-12-22
+    for: the size, shards and replicas of a cache
+    quote: "The size of the Redis cache to deploy. [...] The number of shards to be created on a Premium Cluster Cache. [...] The number of replicas to be created per primary."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/redisenterprise/resource-manager/Microsoft.Cache/RedisEnterprise/stable/2025-07-01/redisenterprise.json
+    retrieved: 2026-12-22
+    for: the size of an Azure Managed Redis, which has two nodes unless its body turns the second off
+    quote: "Enabled by default. If highAvailability is disabled, the data set is not replicated. [...] This property is only used with Enterprise and EnterpriseFlash SKUs. Determines the size of the cluster."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -99,6 +131,32 @@ types:
     as: azurerm_role_assignment
   Microsoft.Authorization/roleDefinitions:
     as: azurerm_role_definition
+  Microsoft.Cache/redis:
+    as: azurerm_redis_cache
+    settings:
+      capacity: {from: properties.sku.capacity, needs: true}
+      replicas_per_master: {from: properties.replicasPerMaster}
+      replicas_per_primary: {from: properties.replicasPerPrimary}
+      shard_count: {from: properties.shardCount}
+      sku_name: {from: properties.sku.name, words: [Basic, Premium, Standard], needs: true}
+      zones: {from: zones}
+  Microsoft.Cache/redis/accessPolicies:
+    as: azurerm_redis_cache_access_policy
+  Microsoft.Cache/redis/accessPolicyAssignments:
+    as: azurerm_redis_cache_access_policy_assignment
+  Microsoft.Cache/redis/firewallRules:
+    as: azurerm_redis_firewall_rule
+  Microsoft.Cache/redis/linkedServers:
+    as: azurerm_redis_linked_server
+    settings:
+      target_redis_cache_name: {parent: true}
+  Microsoft.Cache/redisEnterprise:
+    as: azurerm_managed_redis
+    settings:
+      high_availability_enabled: {from: properties.highAvailability, on: Enabled}
+      # The Enterprise and EnterpriseFlash sizes are of the older service, which
+      # counts its nodes in sku.capacity.
+      sku_name: {from: sku.name, match: '^((?:Balanced_B|ComputeOptimized_X|FlashOptimized_A|MemoryOptimized_M)[0-9]+)$', needs: true}
   Microsoft.CognitiveServices/accounts/projects:
     as: azurerm_cognitive_account_project
   Microsoft.CognitiveServices/accounts/raiBlocklists:
@@ -241,6 +299,43 @@ types:
     as: azurerm_container_registry_webhook
   Microsoft.Databricks/accessConnectors:
     as: azurerm_databricks_access_connector
+  Microsoft.DBforMySQL/flexibleServers:
+    as: azurerm_mysql_flexible_server
+    settings:
+      geo_redundant_backup_enabled: {from: properties.backup.geoRedundantBackup, on: Enabled}
+      high_availability[0].mode: {from: properties.highAvailability.mode, words: [SameZone, ZoneRedundant], unset: Disabled}
+      sku_name: {from: sku.name, prefix: {from: sku.tier, means: {Burstable: B, GeneralPurpose: GP, MemoryOptimized: MO}}, needs: true}
+      storage[0].io_scaling_enabled: {from: properties.storage.autoIoScaling, on: Enabled}
+      storage[0].iops: {from: properties.storage.iops}
+      storage[0].size_gb: {from: properties.storage.storageSizeGB, needs: true}
+  Microsoft.DBforMySQL/flexibleServers/administrators:
+    as: azurerm_mysql_flexible_server_active_directory_administrator
+  Microsoft.DBforMySQL/flexibleServers/configurations:
+    as: azurerm_mysql_flexible_server_configuration
+  Microsoft.DBforMySQL/flexibleServers/databases:
+    as: azurerm_mysql_flexible_database
+  Microsoft.DBforMySQL/flexibleServers/firewallRules:
+    as: azurerm_mysql_flexible_server_firewall_rule
+  Microsoft.DBforPostgreSQL/flexibleServers:
+    as: azurerm_postgresql_flexible_server
+    settings:
+      cluster[0].size: {from: properties.cluster.clusterSize, unset: 0}
+      geo_redundant_backup_enabled: {from: properties.backup.geoRedundantBackup, on: Enabled}
+      high_availability[0].mode: {from: properties.highAvailability.mode, words: [SameZone, ZoneRedundant], unset: Disabled}
+      sku_name: {from: sku.name, prefix: {from: sku.tier, means: {Burstable: B, GeneralPurpose: GP, MemoryOptimized: MO}}, needs: true}
+      storage_mb: {from: properties.storage.storageSizeGB, times: 1024, needs: true}
+      storage_tier: {from: properties.storage.tier}
+      storage_type: {from: properties.storage.type, words: [Premium_LRS, PremiumV2_LRS]}
+  Microsoft.DBforPostgreSQL/flexibleServers/administrators:
+    as: azurerm_postgresql_flexible_server_active_directory_administrator
+  Microsoft.DBforPostgreSQL/flexibleServers/configurations:
+    as: azurerm_postgresql_flexible_server_configuration
+  Microsoft.DBforPostgreSQL/flexibleServers/databases:
+    as: azurerm_postgresql_flexible_server_database
+  Microsoft.DBforPostgreSQL/flexibleServers/firewallRules:
+    as: azurerm_postgresql_flexible_server_firewall_rule
+  Microsoft.DBforPostgreSQL/flexibleServers/virtualEndpoints:
+    as: azurerm_postgresql_flexible_server_virtual_endpoint
   Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments:
     as: azurerm_cosmosdb_sql_role_assignment
   Microsoft.DocumentDB/databaseAccounts/sqlRoleDefinitions:
@@ -514,6 +609,105 @@ types:
     as: azurerm_servicebus_topic
   Microsoft.ServiceBus/namespaces/topics/subscriptions:
     as: azurerm_servicebus_subscription
+  Microsoft.Sql/managedInstances:
+    as: azurerm_mssql_managed_instance
+    settings:
+      general_purpose_v2_enabled: {from: properties.isGeneralPurposeV2}
+      hybrid_secondary_usage: {from: properties.hybridSecondaryUsage, words: [Active, Passive]}
+      license_type: {from: properties.licenseType, words: [BasePrice, LicenseIncluded]}
+      sku_name:
+        from: sku.name
+        means: {BC_G8IH: BC_Gen8IH, BC_G8IM: BC_Gen8IM, GP_G8IH: GP_Gen8IH, GP_G8IM: GP_Gen8IM}
+        rest: true
+        needs: true
+      storage_account_type: {from: properties.requestedBackupStorageRedundancy, means: {Geo: GRS, GeoZone: GZRS, Local: LRS, Zone: ZRS}}
+      storage_iops: {from: properties.storageIOps}
+      storage_size_in_gb: {from: properties.storageSizeInGB, needs: true}
+      vcores: {from: properties.vCores, needs: true}
+      zone_redundant_enabled: {from: properties.zoneRedundant}
+    unread:
+      - when: {properties.instancePoolId: stated}
+        reason: The instance runs in an instance pool, whose vCores pay for it and which has no price yet.
+      - when: {properties.pricingModel: [Freemium]}
+        reason: The instance is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
+  Microsoft.Sql/managedInstances/administrators:
+    as: azurerm_mssql_managed_instance_active_directory_administrator
+  Microsoft.Sql/managedInstances/databases:
+    as: azurerm_mssql_managed_database
+  Microsoft.Sql/managedInstances/encryptionProtector:
+    as: azurerm_mssql_managed_instance_transparent_data_encryption
+  Microsoft.Sql/managedInstances/startStopSchedules:
+    as: azurerm_mssql_managed_instance_start_stop_schedule
+    settings:
+      managed_instance_id: {parent: true}
+  Microsoft.Sql/servers:
+    as: azurerm_mssql_server
+  Microsoft.Sql/servers/auditingSettings:
+    as: azurerm_mssql_server_extended_auditing_policy
+  Microsoft.Sql/servers/databases:
+    as: azurerm_mssql_database
+    settings:
+      auto_pause_delay_in_minutes: {from: properties.autoPauseDelay}
+      elastic_pool_id: {from: properties.elasticPoolId}
+      license_type: {from: properties.licenseType, words: [BasePrice, LicenseIncluded]}
+      max_size_gb: {from: properties.maxSizeBytes, per: 1073741824}
+      min_capacity: {from: properties.minCapacity}
+      read_replica_count: {from: properties.highAvailabilityReplicaCount}
+      server_id: {parent: true}
+      # The name of a SKU may leave out its size, which sku.capacity then
+      # states: the vCores, or the DTUs of a Standard or a Premium database.
+      sku_name:
+        from: sku.name
+        suffix: {from: sku.capacity, to: '(?i)^(standard|premium|(gp|bc|hs)(_s)?_[a-z0-9]+)$'}
+        means:
+          Premium_125: P1
+          Premium_250: P2
+          Premium_500: P4
+          Premium_1000: P6
+          Premium_1750: P11
+          Premium_4000: P15
+          Standard_10: S0
+          Standard_20: S1
+          Standard_50: S2
+          Standard_100: S3
+          Standard_200: S4
+          Standard_400: S6
+          Standard_800: S7
+          Standard_1600: S9
+          Standard_3000: S12
+        rest: true
+      storage_account_type: {from: properties.requestedBackupStorageRedundancy, words: [Geo, GeoZone, Local, Zone]}
+      zone_redundant: {from: properties.zoneRedundant}
+    ignores:
+      long_term_retention_policy: a policy is a resource of its own in Azure's API
+    unread:
+      - when: {properties.secondaryType: [Named, Standby]}
+        reason: A standby replica pays no licence, and a named replica shares the storage of its database. Neither is priced yet.
+      - when: {properties.useFreeLimit: ["true"]}
+        reason: The database is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
+  Microsoft.Sql/servers/databases/auditingSettings:
+    as: azurerm_mssql_database_extended_auditing_policy
+  Microsoft.Sql/servers/dnsAliases:
+    as: azurerm_mssql_server_dns_alias
+  Microsoft.Sql/servers/elasticPools:
+    as: azurerm_mssql_elasticpool
+    settings:
+      high_availability_replica_count: {from: properties.highAvailabilityReplicaCount}
+      license_type: {from: properties.licenseType, words: [BasePrice, LicenseIncluded]}
+      max_size_gb: {from: properties.maxSizeBytes, per: 1073741824}
+      sku[0].capacity: {from: sku.capacity, needs: true}
+      sku[0].name: {from: sku.name, needs: true}
+      zone_redundant: {from: properties.zoneRedundant}
+  Microsoft.Sql/servers/encryptionProtector:
+    as: azurerm_mssql_server_transparent_data_encryption
+  Microsoft.Sql/servers/failoverGroups:
+    as: azurerm_mssql_failover_group
+  Microsoft.Sql/servers/firewallRules:
+    as: azurerm_mssql_firewall_rule
+  Microsoft.Sql/servers/outboundFirewallRules:
+    as: azurerm_mssql_outbound_firewall_rule
+  Microsoft.Sql/servers/virtualNetworkRules:
+    as: azurerm_mssql_virtual_network_rule
   Microsoft.SqlVirtualMachine/sqlVirtualMachines:
     as: azurerm_mssql_virtual_machine
     settings:

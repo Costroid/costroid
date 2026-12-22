@@ -1,0 +1,51 @@
+month 2026-12, 744 hours; before 0, after 15889.090304
+azapi_resource.cache
+  after cache: 1488 Hours x 0.641 USD = 953.808 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
+  after additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
+azapi_resource.fast
+  after nodes: 744 Hours x 0.213 USD = 158.472 USD, 2fecb9b5-b5f2-50b6-8cc1-43299d265718/DZH318Z08MJT/006D/B5 Cache Instance/Consumption/0 in westeurope, complete
+azapi_resource.fast_data
+  free: https://azure.microsoft.com/en-us/pricing/details/managed-redis/ azurerm_managed_redis
+azapi_resource.instance
+  after compute: 5952 Hours x 0.1383 USD = 823.1616 USD, bd33ac42-ae27-5143-bd38-3a1a04df4fe6/DZH318Z0B17K/00B6/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 5952 Hours x 0.0893 USD = 531.5136 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.1073 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0253 per unit GB-Months
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.mysql
+  after vcore compute: 1488 Hours x 0.15696 USD = 233.55648 USD, d23242ca-90ba-4cfe-8650-4fdfb39353e4/DZH5E6D9054B/CF90/vCore/Consumption/0 in westeurope, complete
+  after storage: 64 GB-Months x 0.20816 USD = 13.32224 USD, ee156ef6-039e-4758-82aa-77a2181a5aae/DZH6ADD10266/CE94/Storage Data Stored/Consumption/0 in westeurope, complete
+  after autoscale io: 2.5 1000000 Units x 0.368 USD = 0.92 USD, 64d71a48-7203-410c-86eb-10f7ac7b8a46/DZH02B7E5A1D/7A7F/Paid IO LRS IO Rate Operations/Consumption/0 in westeurope, assumed_usage: io_requests is 2500000, from the usage file's azapi_resource.mysql
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14416 per unit GB-Months
+azapi_resource.orders
+  after compute: 744 Hours x 1.61664 USD = 1202.78016 USD, a15df908-282a-4913-8ec1-086b023e52f6/DZH3A6C74774/6BE8/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.48 USD = 1428.48 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
+  after zone redundancy: 744 Hours x 2.58656 USD = 1924.40064 USD, 26f69b08-c1d4-4485-8a8d-64ee4f9a9f99/DZH6636632E4/443D/Zone Redundancy vCore/Consumption/0 in westeurope, complete
+  after storage: 100 GB-Months x 0.23008 USD = 23.008 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 30 GB-Months x 0.23008 USD = 6.9024 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after backup storage: 40 GB-Months x 0.20016 USD = 8.0064 USD, 0e27446a-40a0-47b8-8a62-93ad97f574c2/DZHA86F3697D/E6EF/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 40, from the usage file's azapi_resource.orders
+azapi_resource.pool
+  after compute: 744 Hours x 3.23328 USD = 2405.56032 USD, 81b233e1-1f93-4900-8841-6d9f4f482458/DZH8F8E3B20D/2EC1/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 5952 Hours x 0.48 USD = 2856.96 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
+  after storage: 256 GB-Months x 0.18416 USD = 47.14496 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 76.8 GB-Months x 0.18416 USD = 14.143488 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+azapi_resource.pooled
+  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
+azapi_resource.postgres
+  after compute: 744 Hours x 0.67632 USD = 503.18208 USD, 2962185b-0cba-476c-846e-2305f16f212b/DZH3EF310562/37E2/vCore/Consumption/0 in westeurope, complete
+  after standby: 744 Hours x 0.67632 USD = 503.18208 USD, 2962185b-0cba-476c-846e-2305f16f212b/DZH3EF310562/37E2/vCore/Consumption/0 in westeurope, complete
+  after storage: 128 GB-Months x 0.21936 USD = 28.07808 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  after standby storage: 128 GB-Months x 0.21936 USD = 28.07808 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
+azapi_resource.sql
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+azapi_resource.staging
+  after dtu: 31 Days x 1.54832 USD = 47.99792 USD, c303052e-9b62-4abe-8ce7-1bfd3899ee66/DZH3B088CB65/0EC8/S1 DTUs/Consumption/0 in westeurope, complete
+azapi_resource.stock
+  after compute: 744 Hours x 2.17792 USD = 1620.37248 USD, 0f33551c-adf3-4250-8f6b-d83e78f28b72/DZHF30BE0C1A/229C/vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.40016 USD = 12.80512 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 9.6 GB-Months x 0.40016 USD = 3.841536 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.32016 per unit GB-Months
+  left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
