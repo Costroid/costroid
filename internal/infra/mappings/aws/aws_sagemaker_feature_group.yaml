@@ -1,0 +1,105 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_feature_group
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSageMaker/20261221212142/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the requests, the provisioned capacity and the storage of an online store
+    sha256: 571d38a2bcc67855510cdaa8b770a1ec55c16d76f3e84a5411f3fbf794105512
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: a feature group is billed for its requests and its storage
+    quote: "You are charged for feature group writes, reads, and data storage in SageMaker Feature Store"
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: provisioned capacity is billed whether it is used or not
+    quote: "You will be charged for the throughput capacity (reads and writes) you provision for your feature group"
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: the storage of the online store is billed by the gigabyte
+    quote: "data storage is charged per GB per month."
+usage:
+  write_request_units:
+    kind: number
+    unit: units
+    description: The write request units the online store takes in a month. AWS counts one for each KB of a record written, at least one a record.
+  read_request_units:
+    kind: number
+    unit: units
+    description: The read request units the online store takes in a month. AWS counts one for each 4 KB of a record read, or for each KB in the in-memory store.
+  online_store_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes the online store holds on average in a month.
+let:
+  online: 'attr("online_store_config[0].enable_online_store", false)'
+  in_memory: 'attr("online_store_config[0].storage_type", "Standard") == "InMemory"'
+  prefix: 'in_memory ? "FeatureStore:InMemory" : "FeatureStore:"'
+  provisioned: 'attr("throughput_config[0].throughput_mode", "OnDemand") == "Provisioned"'
+location: region()
+not_priced:
+  - name: offline store
+    note: true
+    when: 'configured("offline_store_config")'
+    reason: What the offline store holds is billed as S3 storage, on the bucket it writes to.
+components:
+  - name: write requests
+    service: AmazonSageMaker
+    class: ondemand
+    category: Databases
+    unit: WriteRequestUnits
+    when: 'online && !provisioned'
+    where_ends:
+      usageType: 'prefix + "WriteRequestUnits"'
+    quantity: 'usage("write_request_units")'
+  - name: read requests
+    service: AmazonSageMaker
+    class: ondemand
+    category: Databases
+    unit: ReadRequestUnits
+    when: 'online && !provisioned'
+    where_ends:
+      usageType: 'prefix + "ReadRequestUnits"'
+    quantity: 'usage("read_request_units")'
+  - name: write capacity
+    service: AmazonSageMaker
+    class: ondemand
+    category: Databases
+    unit: WriteCapacityUnit-Hours
+    when: 'online && provisioned'
+    where_ends:
+      usageType: '"FeatureStore:WriteCapacityUnit-Hours"'
+    quantity: 'attr("throughput_config[0].provisioned_write_capacity_units") * month_hours()'
+  - name: read capacity
+    service: AmazonSageMaker
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    when: 'online && provisioned'
+    where_ends:
+      usageType: '"FeatureStore:ReadCapacityUnit-Hours"'
+    quantity: 'attr("throughput_config[0].provisioned_read_capacity_units") * month_hours()'
+  - name: online storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'online && !in_memory'
+    where_ends:
+      usageType: '"FeatureStore:TimedAndPITRStorage"'
+    quantity: 'usage("online_store_gb")'
+  - name: in memory storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Hours
+    when: 'online && in_memory'
+    where_ends:
+      usageType: '"FeatureStore:InMemoryStorage"'
+    quantity: 'usage("online_store_gb") * month_hours()'

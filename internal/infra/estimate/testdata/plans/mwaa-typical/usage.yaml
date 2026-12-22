@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_mwaa_environment.scaling:
+    scaled_worker_hours: 340
+    scaled_webserver_hours: 60
+    metadata_database_gb: 12

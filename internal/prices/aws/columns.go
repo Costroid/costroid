@@ -115,7 +115,7 @@ var units = map[string]string{
 	"minutes": "Minutes", "Month": "Months", "Mo": "Months",
 	"Count": "Units", "Quantity": "Units", "Units": "Units",
 	"GB": "GB", "GigaBytes": "GB",
-	"GB-Mo": "GB-Months", "GB-months": "GB-Months", "GB-month": "GB-Months", "GB-Month": "GB-Months", "GigaBytesMonth": "GB-Months",
+	"GB-Mo": "GB-Months", "GB-months": "GB-Months", "GB-month": "GB-Months", "GB-Month": "GB-Months", "GigaBytesMonth": "GB-Months", "Gigabyte Month": "GB-Months",
 	"GB-Hours": "GB-Hours", "GB-Seconds": "GB-Seconds", "Lambda-GB-Second": "GB-Seconds",
 	"IOPS-Mo": "IOPS-Months", "PIOPS-Mo": "IOPS-Months", "GiBps-mo": "GiBps-Months", "MBPS-Mo": "MiBps-Months", "MiBps-Mo": "MiBps-Months", "IOs": "Requests",
 	"vCPU-Hours": "vCPU-Hours", "vCPU-hour": "vCPU-Hours", "vCPU-Hour": "vCPU-Hours", "vCPU-Seconds": "vCPU-Seconds",
@@ -129,8 +129,8 @@ var units = map[string]string{
 	"CloudMapResource": "Resources", "CloudMapAPICall": "Requests", "CognitoUserPoolsMAU": "Users", "Dashboards": "Dashboards", "pipelines": "Pipelines", "Certificates": "Certificates", "CertificateAuthorities": "CertificateAuthorities",
 	"Event-Poller-Unit-Hours": "EventPollerUnit-Hours", "Resource-assessment": "Assessments", "ReceivedChunk": "Chunks", "Updates": "Updates",
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
-	"FunctionExecutions": "Executions", "ElastiCacheProcessingUnit": "ElastiCacheProcessingUnits", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "StateTransitions": "StateTransitions", "URL": "URLs",
-	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",
+	"FunctionExecutions": "Executions", "Executions": "Executions", "ElastiCacheProcessingUnit": "ElastiCacheProcessingUnits", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Message": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "StateTransitions": "StateTransitions", "URL": "URLs",
+	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "ReadCapacityUnit-Hours": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "WriteCapacityUnit-Hours": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
 }
 

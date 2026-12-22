@@ -1,0 +1,91 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_transfer_connector
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSTransfer/20261123222532/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the calls and the data of an SFTP connector, and of the messages an AS2 connector sends, with their tiers
+    sha256: 81667dd13539fa089c15f978d999d9a9c88645fe9ec018101c81069a9e50b9ef
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: an SFTP connector is billed by the call and by the gigabyte
+    quote: "you pay for the number of connector calls and the amount of data sent or retrieved."
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: AS2 is billed by the message
+    quote: "the number of messages sent or received over AS2"
+usage:
+  connector_calls:
+    kind: number
+    unit: calls
+    description: The calls to an SFTP connector in a month. AWS counts each file sent, fetched, moved or deleted and each listing of a directory as one.
+  sent_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes an SFTP connector sends in a month.
+  retrieved_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes an SFTP connector fetches in a month.
+  as2_messages_sent:
+    kind: number
+    unit: messages
+    description: The messages an AS2 connector sends in a month.
+let:
+  as2: 'configured("as2_config")'
+  sftp: 'configured("sftp_config")'
+location: region()
+not_priced:
+  - name: large as2 messages
+    note: true
+    when: 'as2'
+    reason: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
+components:
+  - name: connector calls
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Executions
+    when: 'sftp'
+    where_ends:
+      usageType: '"SFTPConnectorCall-SendFilePath"'
+    quantity: 'usage("connector_calls")'
+  - name: data sent
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: GB
+    when: 'sftp'
+    where_ends:
+      usageType: '"SFTPConnector-SendBytes"'
+    quantity: 'usage("sent_gb")'
+  - name: data retrieved
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: GB
+    when: 'sftp'
+    where_ends:
+      usageType: '"SFTPConnector-RetrieveBytes"'
+    quantity: 'usage("retrieved_gb")'
+  - name: as2 messages sent
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Messages
+    when: 'as2'
+    where:
+      operation: '"AS2-HTTP:S3"'
+    where_ends:
+      usageType: '"OutboundMessages"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000", name: as2 messages sent next 900000}
+      - {from: "1000000", name: as2 messages sent over 1000000}
+    quantity: 'usage("as2_messages_sent")'

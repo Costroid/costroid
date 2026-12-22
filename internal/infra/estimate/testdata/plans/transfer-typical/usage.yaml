@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_transfer_server.default:
+    uploaded_gb: 120
+    downloaded_gb: 45
+  aws_transfer_server.as2:
+    as2_messages_received: 1200000
+  aws_transfer_connector.partner:
+    connector_calls: 5000
+    sent_gb: 80
+    retrieved_gb: 20
+  aws_transfer_connector.orders:
+    as2_messages_sent: 1500000
+  aws_transfer_workflow.decrypt:
+    decrypted_gb: 60

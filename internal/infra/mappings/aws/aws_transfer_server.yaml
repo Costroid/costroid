@@ -1,0 +1,143 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_transfer_server
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSTransfer/20261123222532/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and operations of the hours of a protocol, of the data in and out, and of AS2 messages with their tiers
+    sha256: 81667dd13539fa089c15f978d999d9a9c88645fe9ec018101c81069a9e50b9ef
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: each protocol of the server is billed by the hour
+    quote: "You only pay for the protocols enabled on your Server endpoint(s)"
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: the data in and out is billed by the gigabyte
+    quote: "the amount of data (gigabytes) uploaded and downloaded over SFTP or FTPS or FTP"
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: AS2 is billed by the message
+    quote: "the number of messages sent or received over AS2"
+  - url: https://docs.aws.amazon.com/transfer/latest/APIReference/API_StopServer.html
+    retrieved: 2026-12-22
+    for: a stopped server is billed as a running one
+    quote: "Stopping the server does not reduce or impact your file transfer protocol endpoint billing; you must delete the server to stop being billed."
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: more zones cost nothing more
+    quote: "There is no additional cost associated with having multiple AZs for a server."
+usage:
+  uploaded_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes clients upload to the server over SFTP, FTPS and FTP in a month.
+  downloaded_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes clients download from the server over SFTP, FTPS and FTP in a month.
+  as2_messages_received:
+    kind: number
+    unit: messages
+    description: The AS2 messages the server receives in a month.
+let:
+  # AWS states the store with the protocol, and one price for them all.
+  protocols: 'attr("protocols", ["SFTP"])'
+  store: 'attr("domain", "S3")'
+  as2: '"AS2" in protocols'
+  files: 'protocols.filter(p, p != "AS2")'
+location: region()
+not_priced:
+  - name: large as2 messages
+    note: true
+    when: 'as2'
+    reason: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
+  - name: data transfer
+    reason: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
+components:
+  - name: sftp endpoint
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Hours
+    when: '"SFTP" in protocols'
+    where:
+      operation: '"SFTP:" + store'
+    where_ends:
+      usageType: '"ProtocolHours"'
+    quantity: 'month_hours()'
+  - name: ftps endpoint
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Hours
+    when: '"FTPS" in protocols'
+    where:
+      operation: '"FTPS:" + store'
+    where_ends:
+      usageType: '"ProtocolHours"'
+    quantity: 'month_hours()'
+  - name: ftp endpoint
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Hours
+    when: '"FTP" in protocols'
+    where:
+      operation: '"FTP:" + store'
+    where_ends:
+      usageType: '"ProtocolHours"'
+    quantity: 'month_hours()'
+  - name: as2 endpoint
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Hours
+    when: '"AS2" in protocols'
+    where:
+      operation: '"AS2-HTTP:" + store'
+    where_ends:
+      usageType: '"ProtocolHours"'
+    quantity: 'month_hours()'
+  - name: data uploaded
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: GB
+    when: 'files.size() > 0'
+    where:
+      operation: 'files[0] + ":" + store'
+    where_ends:
+      usageType: '"UploadBytes"'
+    quantity: 'usage("uploaded_gb")'
+  - name: data downloaded
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: GB
+    when: 'files.size() > 0'
+    where:
+      operation: 'files[0] + ":" + store'
+    where_ends:
+      usageType: '"DownloadBytes"'
+    quantity: 'usage("downloaded_gb")'
+  - name: as2 messages received
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Messages
+    when: 'as2'
+    where:
+      operation: '"AS2-HTTP:S3"'
+    where_ends:
+      usageType: '"InboundMessages"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000", name: as2 messages received next 900000}
+      - {from: "1000000", name: as2 messages received over 1000000}
+    quantity: 'usage("as2_messages_received")'

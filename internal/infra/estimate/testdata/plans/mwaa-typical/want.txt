@@ -1,0 +1,35 @@
+month 2026-12, 744 hours; before 0, after 11100.6332
+aws_mwaa_environment.default
+  after environment: 744 Hours x 1.058 USD = 787.152 USD, AIRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: environment_class defaulted to mw1.small
+  left out scaled workers: scaled_worker_hours is not set in the usage file, so the quantity is not known; the price is USD 1.025 per unit Hours
+  left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+aws_mwaa_environment.huge
+  after environment: 744 Hours x 0.928 USD = 690.432 USD, AIRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+aws_mwaa_environment.later
+  unsupported: environment: environment_class is not known until apply, and the mapping gives no default; added workers: environment_class is not known until apply, and the mapping gives no default; added schedulers: environment_class is not known until apply, and the mapping gives no default; added web servers: environment_class is not known until apply, and the mapping gives no default; scaled workers: environment_class is not known until apply, and the mapping gives no default; scaled web servers: environment_class is not known until apply, and the mapping gives no default; database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+  left out environment: environment_class is not known until apply, and the mapping gives no default
+  left out added workers: environment_class is not known until apply, and the mapping gives no default
+  left out added schedulers: environment_class is not known until apply, and the mapping gives no default
+  left out added web servers: environment_class is not known until apply, and the mapping gives no default
+  left out scaled workers: environment_class is not known until apply, and the mapping gives no default
+  left out scaled web servers: environment_class is not known until apply, and the mapping gives no default
+  left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+aws_mwaa_environment.micro
+  after environment: 744 Hours x 2.352 USD = 1749.888 USD, AIRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+aws_mwaa_environment.scaling
+  after environment: 744 Hours x 1.058 USD = 787.152 USD, AIRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after added workers: 744 Hours x 1.025 USD = 762.6 USD, AIRSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after scaled workers: 340 Hours x 1.025 USD = 348.5 USD, AIRSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scaled_worker_hours is 340, from the usage file's aws_mwaa_environment.scaling
+  after scaled web servers: 60 Hours x 0.969 USD = 58.14 USD, AIRSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: min_webservers defaulted to 2, scaled_webserver_hours is 60, from the usage file's aws_mwaa_environment.scaling
+  after database storage: 12 GB-Months x 0.1021 USD = 1.2252 USD, AIRSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metadata_database_gb is 12, from the usage file's aws_mwaa_environment.scaling
+aws_mwaa_environment.steady
+  after environment: 744 Hours x 1.999 USD = 1487.256 USD, AIRSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after added workers: 1488 Hours x 0.931 USD = 1385.328 USD, AIRSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after added schedulers: 744 Hours x 2.07 USD = 1540.08 USD, AIRSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after added web servers: 744 Hours x 2.02 USD = 1502.88 USD, AIRSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
+  left out airflow logs: The logs the environment sends to CloudWatch are billed by the gigabyte, in log groups that AWS makes and the plan does not hold.
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

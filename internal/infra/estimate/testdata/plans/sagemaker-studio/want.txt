@@ -1,0 +1,45 @@
+month 2026-12, 744 hours; before 0, after 5017.954
+aws_sagemaker_app.big_server
+  after app hours: 744 Hours x 1.034 USD = 769.296 USD, SGMSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_app.editor
+  after app hours: 90 Hours x 0.321 USD = 28.89 USD, SGMSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: running_hours is 90, from the usage file's aws_sagemaker_app.editor
+aws_sagemaker_app.kernel
+  after app hours: 744 Hours x 1.855 USD = 1380.12 USD, SGMSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_app.lab
+  after app hours: 744 Hours x 1.49 USD = 1108.56 USD, SGMSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_app.server
+  after app hours: 744 Hours x 0 USD = 0 USD, SGMSKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_app.session
+  after app hours: 744 Hours x 2.323 USD = 1728.312 USD, SGMSKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_app.system
+  unsupported: apps of other kinds: The estimate prices the JupyterLab, CodeEditor, KernelGateway, RSessionGateway and RStudioServerPro apps. What an app of another kind costs is not in it yet
+  left out apps of other kinds: The estimate prices the JupyterLab, CodeEditor, KernelGateway, RSessionGateway and RStudioServerPro apps. What an app of another kind costs is not in it yet.
+aws_sagemaker_app.unstated
+  unsupported: an app with no instance type: The app states no instance type, so it takes the default of its space, its user profile or its domain
+  left out an app with no instance type: The app states no instance type, so it takes the default of its space, its user profile or its domain.
+aws_sagemaker_domain.bare
+  no fixed monthly charge
+  left out home storage: home_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+  note on apps: The apps that run in the domain are priced as aws_sagemaker_app, when the plan holds them.
+aws_sagemaker_domain.team
+  after home storage: 70 GB-Months x 0.0133 USD = 0.931 USD, EFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: home_storage_gb is 70, from the usage file's aws_sagemaker_domain.team
+  note on apps: The apps that run in the domain are priced as aws_sagemaker_app, when the plan holds them.
+  left out rstudio server: The RStudio server of the domain runs on an instance whose hours are not priced here.
+aws_sagemaker_endpoint.elsewhere
+  unsupported: data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB; data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB; a configuration not in the plan: The plan does not hold the aws_sagemaker_endpoint_configuration the endpoint names, so what its variants run on is not known
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB
+  left out a configuration not in the plan: The plan does not hold the aws_sagemaker_endpoint_configuration the endpoint names, so what its variants run on is not known.
+aws_sagemaker_notebook_instance.later
+  after storage: 5 GB-Months x 0.1794 USD = 0.897 USD, SGMSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out notebook hours: instance_type is not known until apply, and the mapping gives no default
+aws_sagemaker_space.bare
+  left out a volume of no stated size: The space states no size for its volume, so it takes the default of its domain.
+  priced elsewhere apps: The apps that run in the space are priced as aws_sagemaker_app, when the plan holds them.
+aws_sagemaker_space.lab
+  after storage: 60 GB-Months x 0.0158 USD = 0.948 USD, SGMSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  priced elsewhere apps: The apps that run in the space are priced as aws_sagemaker_app, when the plan holds them.
+aws_sagemaker_user_profile.ada
+  free: https://aws.amazon.com/sagemaker/ai/pricing/ aws_sagemaker_app
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

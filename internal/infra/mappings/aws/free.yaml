@@ -1455,3 +1455,53 @@ groups:
     part_of: aws_rds_cluster
     types:
       - aws_rds_cluster_activity_stream
+  - source:
+      url: https://aws.amazon.com/aws-transfer-family/pricing/
+      retrieved: 2026-12-22
+      for: a server is billed by its protocols and its data, not by its users, keys, partners and certificates
+      quote: "You only pay for the protocols enabled on your Server endpoint(s)"
+    part_of: aws_transfer_server
+    types:
+      - aws_transfer_access
+      - aws_transfer_agreement
+      - aws_transfer_certificate
+      - aws_transfer_host_key
+      - aws_transfer_profile
+      - aws_transfer_ssh_key
+      - aws_transfer_tag
+      - aws_transfer_user
+  - source:
+      url: https://aws.amazon.com/aws-transfer-family/pricing/
+      retrieved: 2026-12-22
+      for: a web app is billed by its units, not by how it looks
+      quote: "With Transfer Family web apps, you only pay for your web app units."
+    part_of: aws_transfer_web_app
+    types:
+      - aws_transfer_web_app_customization
+  - source:
+      url: https://aws.amazon.com/sagemaker/ai/pricing/
+      retrieved: 2026-12-22
+      for: Studio is free, and so are its users and its settings; the apps they run are billed
+      quote: "You can access SageMaker Studio free of charge."
+    part_of: aws_sagemaker_app
+    types:
+      - aws_sagemaker_app_image_config
+      - aws_sagemaker_studio_lifecycle_config
+      - aws_sagemaker_user_profile
+  - source:
+      url: https://aws.amazon.com/sagemaker/ai/pricing/
+      retrieved: 2026-12-22
+      for: what runs, stores or processes data is billed; a model, its versions, an image, a script and a team of workers do none of it by themselves
+      quote: "With SageMaker AI, you pay only for what you use."
+    types:
+      - aws_sagemaker_code_repository
+      - aws_sagemaker_human_task_ui
+      - aws_sagemaker_image
+      - aws_sagemaker_image_version
+      - aws_sagemaker_model
+      - aws_sagemaker_model_package_group
+      - aws_sagemaker_model_package_group_policy
+      - aws_sagemaker_notebook_instance_lifecycle_configuration
+      - aws_sagemaker_servicecatalog_portfolio_status
+      - aws_sagemaker_workforce
+      - aws_sagemaker_workteam

@@ -1,0 +1,43 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_transfer_workflow
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSTransfer/20261123222532/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the data a workflow decrypts
+    sha256: 81667dd13539fa089c15f978d999d9a9c88645fe9ec018101c81069a9e50b9ef
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: a workflow is billed by the data it processes
+    quote: "the amount of data processed using Transfer Family workflows"
+usage:
+  decrypted_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the workflow decrypts with PGP in a month.
+let:
+  decrypts: 'attr("steps").exists(s, has(s.type) && s.type == "DECRYPT")'
+location: region()
+not_priced:
+  - name: steps that decrypt nothing
+    note: true
+    when: '!decrypts'
+    reason: AWS's price list has a price for the data a workflow decrypts and none for its other steps.
+components:
+  - name: data decrypted
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: GB
+    when: 'decrypts'
+    where:
+      operation: '"SFTP:S3"'
+    where_ends:
+      usageType: '"DecryptBytes-PGP"'
+    quantity: 'usage("decrypted_gb")'

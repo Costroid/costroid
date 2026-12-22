@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_mlflow_tracking_server
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSageMaker/20261221212142/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hour of a tracking server by its size, and of its storage
+    sha256: 571d38a2bcc67855510cdaa8b770a1ec55c16d76f3e84a5411f3fbf794105512
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: a tracking server is billed by its hours and by its storage
+    quote: "Customers pay for MLflow Tracking Servers based on compute and storage costs."
+  - url: https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_CreateMlflowTrackingServer.html
+    retrieved: 2026-12-22
+    for: the size when the plan does not say
+    quote: "The default MLflow Tracking Server configuration size is `\"Small\"`."
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours the tracking server runs in a month. Without it, every hour.
+  metadata_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes of metadata the tracking server holds on average in a month.
+location: region()
+components:
+  - name: tracking server
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"MLflow:TrackingServerCompute-" + attr("tracking_server_size", "Small")'
+    quantity: 'usage_stated("running_hours") ? usage("running_hours") : month_hours()'
+  - name: metadata storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"MLflow:TrackingServerStorage"'
+    quantity: 'usage("metadata_storage_gb")'

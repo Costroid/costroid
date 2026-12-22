@@ -1,0 +1,73 @@
+month 2026-12, 744 hours; before 0, after 17569.937556
+aws_sagemaker_endpoint.batch
+  after instances: 2232 Hours x 0.289 USD = 645.048 USD, SGMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: instances is 3, from the usage file's aws_sagemaker_endpoint.batch
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB
+  left out volumes of no stated size: AWS attaches a volume to each instance, whose size depends on the instance type when the variant states no volume_size_in_gb. The price list does not say how large it is.
+aws_sagemaker_endpoint.ranker
+  after instances: 1488 Hours x 2.191 USD = 3260.208 USD, SGMSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after instances 2: 744 Hours x 1.896 USD = 1410.624 USD, SGMSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 60 GB-Months x 0.1446 USD = 8.676 USD, SGMSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage 2: 100 GB-Months x 0.1446 USD = 14.46 USD, SGMSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data in: 40 GB x 0.2894 USD = 11.576 USD, SGMSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_in_gb is 40, from the usage file's aws_sagemaker_endpoint.ranker
+  after data out: 15 GB x 0.0459 USD = 0.6885 USD, SGMSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: data_out_gb is 15, from the usage file's aws_sagemaker_endpoint.ranker
+aws_sagemaker_endpoint.seldom
+  after serverless inference: 90000 Seconds x 0.00000489 USD = 0.4401 USD, SGMSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: serverless_seconds is 90000, from the usage file's aws_sagemaker_endpoint.seldom
+  after serverless inference 2: 90000 Seconds x 0.00000259 USD = 0.2331 USD, SGMSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: serverless_seconds is 90000, from the usage file's aws_sagemaker_endpoint.seldom
+  after provisioned concurrency 2: 5356800 Seconds x 0.00000267 USD = 14.302656 USD, SGMSKU0040.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after provisioned inference 2: 250000 Seconds x 0.00000563 USD = 1.4075 USD, SGMSKU0038.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: provisioned_seconds is 250000, from the usage file's aws_sagemaker_endpoint.seldom
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB
+aws_sagemaker_endpoint.tested
+  after instances: 744 Hours x 2.191 USD = 1630.104 USD, SGMSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after shadow instances: 1488 Hours x 1.462 USD = 2175.456 USD, SGMSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 30 GB-Months x 0.1446 USD = 4.338 USD, SGMSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after shadow storage: 40 GB-Months x 0.1446 USD = 5.784 USD, SGMSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB
+aws_sagemaker_endpoint.unsized
+  after instances: 744 Hours x 2.191 USD = 1630.104 USD, SGMSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after shadow instances: 1488 Hours x 1.462 USD = 2175.456 USD, SGMSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 30 GB-Months x 0.1446 USD = 4.338 USD, SGMSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data in: data_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2894 per unit GB
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0459 per unit GB
+  left out volumes of no stated size: AWS attaches a volume to each instance, whose size depends on the instance type when the variant states no volume_size_in_gb. The price list does not say how large it is.
+aws_sagemaker_endpoint_configuration.batch
+  priced on aws_sagemaker_endpoint.batch, instances: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.
+aws_sagemaker_endpoint_configuration.ranker
+  priced on aws_sagemaker_endpoint.ranker, instances: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.
+aws_sagemaker_endpoint_configuration.seldom
+  priced on aws_sagemaker_endpoint.seldom, instances: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.
+aws_sagemaker_endpoint_configuration.tested
+  priced on aws_sagemaker_endpoint.tested, instances: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.
+aws_sagemaker_endpoint_configuration.unsized
+  priced on aws_sagemaker_endpoint.unsized, instances: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.
+aws_sagemaker_feature_group.archive
+  note on offline store: What the offline store holds is billed as S3 storage, on the bucket it writes to.
+aws_sagemaker_feature_group.clicks
+  after write requests: 3000000 WriteRequestUnits x 0.00000795 USD = 23.85 USD, SGMSKU0052.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, write_request_units is 3000000, from the usage file's aws_sagemaker_feature_group.clicks
+  after read requests: 9000000 ReadRequestUnits x 0.00000111 USD = 9.99 USD, SGMSKU0049.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, read_request_units is 9000000, from the usage file's aws_sagemaker_feature_group.clicks
+  after online storage: 25 GB-Months x 0.2011 USD = 5.0275 USD, SGMSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: online_store_gb is 25, from the usage file's aws_sagemaker_feature_group.clicks
+  note on offline store: What the offline store holds is billed as S3 storage, on the bucket it writes to.
+aws_sagemaker_feature_group.fast
+  after write requests: 1000000 WriteRequestUnits x 0.00000603 USD = 6.03 USD, SGMSKU0047.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, write_request_units is 1000000, from the usage file's aws_sagemaker_feature_group.fast
+  after read requests: 5000000 ReadRequestUnits x 0.00000601 USD = 30.05 USD, SGMSKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: throughput_config[0].throughput_mode defaulted to OnDemand, read_request_units is 5000000, from the usage file's aws_sagemaker_feature_group.fast
+  after in memory storage: 2976 GB-Hours x 0.2247 USD = 668.7072 USD, SGMSKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: online_store_gb is 4, from the usage file's aws_sagemaker_feature_group.fast
+aws_sagemaker_feature_group.steady
+  after write capacity: 7440 WriteCapacityUnit-Hours x 0.1739 USD = 1293.816 USD, SGMSKU0051.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after read capacity: 14880 ReadCapacityUnit-Hours x 0.1253 USD = 1864.464 USD, SGMSKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out online storage: online_store_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2011 per unit GB-Months
+aws_sagemaker_mlflow_tracking_server.large
+  after tracking server: 200 Hours x 0.2104 USD = 42.08 USD, SGMSKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: running_hours is 200, from the usage file's aws_sagemaker_mlflow_tracking_server.large
+  after metadata storage: 8 GB-Months x 0.1568 USD = 1.2544 USD, SGMSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metadata_storage_gb is 8, from the usage file's aws_sagemaker_mlflow_tracking_server.large
+aws_sagemaker_mlflow_tracking_server.small
+  after tracking server: 744 Hours x 0.1739 USD = 129.3816 USD, SGMSKU0043.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out metadata storage: metadata_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1568 per unit GB-Months
+aws_sagemaker_model.ranker
+  free: https://aws.amazon.com/sagemaker/ai/pricing/
+aws_sagemaker_notebook_instance.always
+  after notebook hours: 744 Hours x 0.42 USD = 312.48 USD, SGMSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 5 GB-Months x 0.1794 USD = 0.897 USD, SGMSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_sagemaker_notebook_instance.office
+  after notebook hours: 176 Hours x 1.021 USD = 179.696 USD, SGMSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: running_hours is 176, from the usage file's aws_sagemaker_notebook_instance.office
+  after storage: 50 GB-Months x 0.1794 USD = 8.97 USD, SGMSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

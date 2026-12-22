@@ -1,0 +1,186 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSageMaker/20261221212142/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hours and the volume of a hosting instance, of the data in and out, and of serverless inference by its memory
+    sha256: 571d38a2bcc67855510cdaa8b770a1ec55c16d76f3e84a5411f3fbf794105512
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: an endpoint is billed by the hour of its instances, by their type
+    quote: "You are charged for usage of the instance type you choose."
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: asynchronous inference is billed the same way, at prices of its own
+    quote: "You are charged for the type of instance you choose."
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: a serverless endpoint is billed for the time it computes
+    quote: "you only pay for the compute capacity used to process inference requests, billed by the millisecond"
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: provisioned concurrency is a choice of the serverless endpoint
+    quote: "Optionally, you can also enable Provisioned Concurrency for your serverless endpoints."
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: the instances of a shadow variant are billed, and its data is not
+    quote: "There is no additional charge for data processed in and out of shadow deployments."
+  - url: https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_ProductionVariant.html
+    retrieved: 2026-12-22
+    for: each instance of a variant has a volume of the size the variant states
+    quote: "The size, in GB, of the ML storage volume attached to individual inference instance associated with the production variant."
+  - url: https://docs.aws.amazon.com/sagemaker/latest/dg/host-instance-storage.html
+    retrieved: 2026-12-22
+    for: AWS attaches a volume when the variant states none
+    quote: "When you create an endpoint, Amazon SageMaker AI attaches an Amazon Elastic Block Store (Amazon EBS) storage volume"
+usage:
+  instances:
+    kind: number
+    unit: instances
+    description: The instances each variant runs on average in a month, a whole number, for an endpoint that scales. Without it, the variant's initial_instance_count.
+  data_in_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the endpoint takes in requests in a month.
+  data_out_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes the endpoint gives in answers in a month.
+  serverless_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds each serverless variant computes in a month, past its provisioned concurrency.
+  provisioned_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds each serverless variant computes in a month on its provisioned concurrency.
+let:
+  config_known: 'ref_state("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "name") != "unresolved"'
+  variants: 'config_known ? ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants").size() : 0'
+  shadows: 'config_known ? ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants", []).size() : 0'
+  async: 'ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "async_inference_config", []).size() > 0'
+  serverless: 'ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].serverless_config", []).size() > 0'
+  memory: '"Mem-" + string(ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].serverless_config[0].memory_size_in_mb") / 1024) + "GB"'
+  concurrency: 'ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].serverless_config[0].provisioned_concurrency", 0)'
+  instances: 'usage_stated("instances") ? usage("instances") : ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].initial_instance_count")'
+  shadow_instances: 'usage_stated("instances") ? usage("instances") : ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants[each].initial_instance_count")'
+  hosted: 'async ? "AsyncInf:" : "Host:"'
+location: region()
+not_priced:
+  - name: a configuration not in the plan
+    when: '!config_known'
+    reason: The plan does not hold the aws_sagemaker_endpoint_configuration the endpoint names, so what its variants run on is not known.
+  - name: volumes of no stated size
+    when: 'config_known && (ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants") + ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants", [])).exists(v, (!has(v.serverless_config) || v.serverless_config.size() == 0) && (!has(v.volume_size_in_gb) || v.volume_size_in_gb == null || v.volume_size_in_gb == 0))'
+    reason: AWS attaches a volume to each instance, whose size depends on the instance type when the variant states no volume_size_in_gb. The price list does not say how large it is.
+components:
+  - name: instances
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: instances
+      blocks: variants
+    when: '!serverless'
+    where:
+      operation: '"RunInstance"'
+    where_ends:
+      usageType: 'hosted + ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].instance_type")'
+    quantity: 'instances * month_hours()'
+  - name: shadow instances
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: shadow instances
+      blocks: shadows
+    where:
+      operation: '"RunInstance"'
+    where_ends:
+      usageType: 'hosted + ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants[each].instance_type")'
+    quantity: 'shadow_instances * month_hours()'
+  - name: storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: storage
+      blocks: variants
+    when: '!serverless && ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].volume_size_in_gb", 0) > 0'
+    where_ends:
+      usageType: '"Host:VolumeUsage.gp2"'
+    quantity: 'instances * ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "production_variants[each].volume_size_in_gb")'
+  - name: shadow storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: shadow storage
+      blocks: shadows
+    when: 'ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants[each].volume_size_in_gb", 0) > 0'
+    where_ends:
+      usageType: '"Host:VolumeUsage.gp2"'
+    quantity: 'shadow_instances * ref_attr("endpoint_config_name", "aws_sagemaker_endpoint_configuration", "shadow_production_variants[each].volume_size_in_gb")'
+  - name: data in
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: GB
+    where_ends:
+      usageType: '"Hst:Data-Bytes-In"'
+    quantity: 'usage("data_in_gb")'
+  - name: data out
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: GB
+    where_ends:
+      usageType: '"Hst:Data-Bytes-Out"'
+    quantity: 'usage("data_out_gb")'
+  - name: serverless inference
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    each:
+      name: serverless inference
+      blocks: variants
+    when: 'serverless'
+    where_ends:
+      usageType: '"ServerlessInf:" + memory'
+    quantity: 'usage("serverless_seconds")'
+  - name: provisioned concurrency
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    each:
+      name: provisioned concurrency
+      blocks: variants
+    when: 'serverless && concurrency > 0'
+    where_ends:
+      usageType: '"ProvisionedConcurrency:" + memory.replace("Mem", "Usage")'
+    quantity: 'concurrency * month_hours() * 3600'
+  - name: provisioned inference
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    each:
+      name: provisioned inference
+      blocks: variants
+    when: 'serverless && concurrency > 0'
+    where_ends:
+      usageType: '"ProvisionedConcurrency:" + memory'
+    quantity: 'usage("provisioned_seconds")'

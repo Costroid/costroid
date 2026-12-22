@@ -1,0 +1,23 @@
+version: 1
+resources:
+  aws_sagemaker_notebook_instance.office:
+    running_hours: 176
+  aws_sagemaker_endpoint.ranker:
+    data_in_gb: 40
+    data_out_gb: 15
+  aws_sagemaker_endpoint.batch:
+    instances: 3
+  aws_sagemaker_endpoint.seldom:
+    serverless_seconds: 90000
+    provisioned_seconds: 250000
+  aws_sagemaker_mlflow_tracking_server.large:
+    running_hours: 200
+    metadata_storage_gb: 8
+  aws_sagemaker_feature_group.clicks:
+    write_request_units: 3000000
+    read_request_units: 9000000
+    online_store_gb: 25
+  aws_sagemaker_feature_group.fast:
+    write_request_units: 1000000
+    read_request_units: 5000000
+    online_store_gb: 4

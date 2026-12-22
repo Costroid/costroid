@@ -1,0 +1,18 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonMWAA
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Type,Size
+AIRSKU0000,JRTCKXETXF,AIRSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-2XLargeEnvironment, invented",2026-11-01,0,Inf,Hrs,0.9280000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-2XLargeEnvironment,,eu-central-1,Environment,2XLarge
+AIRSKU0001,JRTCKXETXF,AIRSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-MediumEnvironment, invented",2026-11-01,0,Inf,Hrs,1.9990000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-MediumEnvironment,,eu-central-1,Environment,Medium
+AIRSKU0002,JRTCKXETXF,AIRSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-MicroEnvironment, invented",2026-11-01,0,Inf,Hrs,2.3520000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-MicroEnvironment,,eu-central-1,Environment,Micro
+AIRSKU0003,JRTCKXETXF,AIRSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-SmallEnvironment, invented",2026-11-01,0,Inf,Hrs,1.0580000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-SmallEnvironment,,eu-central-1,Environment,Small
+AIRSKU0004,JRTCKXETXF,AIRSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-XLargeEnvironment, invented",2026-11-01,0,Inf,Hrs,1.9680000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-XLargeEnvironment,,eu-central-1,Environment,XLarge
+AIRSKU0005,JRTCKXETXF,AIRSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-MediumScheduler, invented",2026-11-01,0,Inf,Hrs,2.0700000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-MediumScheduler,,eu-central-1,Scheduler,Medium
+AIRSKU0006,JRTCKXETXF,AIRSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-MediumWebServer, invented",2026-11-01,0,Inf,Hrs,2.0200000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-MediumWebServer,,eu-central-1,WebServer,Medium
+AIRSKU0007,JRTCKXETXF,AIRSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-MediumWorker, invented",2026-11-01,0,Inf,Hrs,0.9310000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-MediumWorker,,eu-central-1,Worker,Medium
+AIRSKU0008,JRTCKXETXF,AIRSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-SmallScheduler, invented",2026-11-01,0,Inf,Hrs,1.1680000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-SmallScheduler,,eu-central-1,Scheduler,Small
+AIRSKU0009,JRTCKXETXF,AIRSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-SmallWebServer, invented",2026-11-01,0,Inf,Hrs,0.9690000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-SmallWebServer,,eu-central-1,WebServer,Small
+AIRSKU0010,JRTCKXETXF,AIRSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-SmallWorker, invented",2026-11-01,0,Inf,Hrs,1.0250000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-SmallWorker,,eu-central-1,Worker,Small
+AIRSKU0011,JRTCKXETXF,AIRSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Airflow-StandardDatabaseStorage, invented",2026-11-01,0,Inf,Gigabyte Month,0.1021000000,USD,,AmazonMWAA,EU (Frankfurt),AWS Region,EUC1-Airflow-StandardDatabaseStorage,,eu-central-1,Standard,
