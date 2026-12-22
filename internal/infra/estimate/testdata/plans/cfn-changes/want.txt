@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 566.376, after 467.012
+site/Archive
+  before secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after secret: 1 Secrets x 0.5 USD = 0.5 USD, SMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  note on what stays: Its DeletionPolicy or UpdateReplacePolicy keeps it when the stack lets go of it, so it goes on costing the same.
+site/Cache
+  unsupported: nodes: Properties.CacheNodeType is not known until the deployment, and the mapping gives no default; clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb
+  before nodes: 1488 Hours x 0.1575 USD = 234.36 USD, ECSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out nodes: Properties.CacheNodeType is not known until the deployment, and the mapping gives no default
+  left out clients in other zones: Data between the cache and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+site/Data
+  after storage: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+site/Data (kept)
+  before storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 100 GB-Months x 0.08 USD = 8 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on what stays: Its DeletionPolicy or UpdateReplacePolicy keeps it when the stack lets go of it, so it goes on costing the same.
+site/Database
+  before instance hours: 744 Hours x 0.22 USD = 163.68 USD, RDSSKU0073.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false
+  before storage: 100 GB-Months x 0.115 USD = 11.5 USD, RDSSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false
+  after instance hours: 744 Hours x 0.22 USD = 163.68 USD, RDSSKU0073.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false
+  after storage: 200 GB-Months x 0.115 USD = 23 USD, RDSSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, Properties.MultiAZ defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out clients in other zones: Data between the database and clients in other Availability Zones is priced once the usage file states client_cross_zone_gb.
+  left out data out of the region: Data to the internet and to another Region depends on traffic the plan does not state, as replication to another Region does.
+  note on snapshot: Its DeletionPolicy or UpdateReplacePolicy takes a snapshot before it is deleted, and the snapshot is billed by its size.
+site/Jobs
+  free: https://aws.amazon.com/cloudformation/pricing/
+site/Jobs/Address
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+site/Jobs/Worker
+  after compute: 744 Hours x 0.09 USD = 66.96 USD, EUC1SKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after root volume: 50 GB-Months x 0.08 USD = 4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+site/Key
+  before key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after key: 1 Keys x 1.2 USD = 1.2 USD, KMSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.000004 per unit Requests
+site/Mail
+  unsupported: the change set does not say what changes in this nested stack: create it with --include-nested-stacks
+site/OldAddress (deleted)
+  before idle address: 744 Hours x 0.004 USD = 2.976 USD, VPCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+site/OldDisk (deleted)
+  before storage: 500 GB-Months x 0.08 USD = 40 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on snapshot: Its DeletionPolicy or UpdateReplacePolicy takes a snapshot before it is deleted, and the snapshot is billed by its size.
+site/Policy
+  before hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: Properties.AvailabilityMode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: Properties.AvailabilityMode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+site/Server
+  before compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  after compute: 744 Hours x 0.217 USD = 161.448 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: Properties.BlockDeviceMappings.Ebs.VolumeType is not set in the plan, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+site/Topic
+  unsupported: the change set does not state what it is before the change
+site/Warm
+  unsupported: no mapping prices AWS::AutoScaling::WarmPool of aws/cloudformation yet

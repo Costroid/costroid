@@ -5,10 +5,11 @@
 # every run. Plans of Azure resources take a token from scripts/infra-token,
 # which this script starts, so it needs Go. A Google golden's provider block
 # names an invented access token, which a plan without a refresh never sends.
-# A directory with no main.tf holds the answer of a Bicep deployment's what-if,
-# which only Azure can write, so it is left as it is. A directory with a
-# terraform.tfstate plans from that state, without a refresh, and a directory
-# beside main.tf is a module it calls. Run it from the repository's root:
+# A directory with no main.tf holds the answer of a Bicep deployment's what-if
+# or a CloudFormation change set, which only Azure and AWS can write, so it is
+# left as it is. A directory with a terraform.tfstate plans from that state,
+# without a refresh, and a directory beside main.tf is a module it calls. Run
+# it from the repository's root:
 #
 #   scripts/infra-goldens.sh terraform
 #   scripts/infra-goldens.sh tofu check

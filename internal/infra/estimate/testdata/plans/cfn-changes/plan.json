@@ -1,0 +1,259 @@
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Server",
+    "PhysicalResourceId": "i-00000000000000001",
+    "ResourceType": "AWS::EC2::Instance",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"InstanceType\":\"m7i.large\",\"ImageId\":\"ami-00000000000000001\",\"AvailabilityZone\":\"eu-central-1a\"}}",
+    "AfterContext": "{\"Properties\":{\"InstanceType\":\"m7i.xlarge\",\"ImageId\":\"ami-00000000000000001\",\"AvailabilityZone\":\"eu-central-1a\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "PolicyAction": "ReplaceAndSnapshot",
+    "Action": "Modify",
+    "LogicalResourceId": "Database",
+    "PhysicalResourceId": "site-database",
+    "ResourceType": "AWS::RDS::DBInstance",
+    "Replacement": "True",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"Engine\":\"mysql\",\"EngineVersion\":\"8.4\",\"DBInstanceClass\":\"db.m7g.large\",\"AllocatedStorage\":\"100\",\"StorageType\":\"gp3\",\"DBSnapshotIdentifier\":\"before-100\",\"BackupRetentionPeriod\":\"0\"}}",
+    "AfterContext": "{\"Properties\":{\"Engine\":\"mysql\",\"EngineVersion\":\"8.4\",\"DBInstanceClass\":\"db.m7g.large\",\"AllocatedStorage\":\"200\",\"StorageType\":\"gp3\",\"DBSnapshotIdentifier\":\"before-200\",\"BackupRetentionPeriod\":\"0\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "PolicyAction": "ReplaceAndRetain",
+    "Action": "Modify",
+    "LogicalResourceId": "Data",
+    "PhysicalResourceId": "vol-00000000000000001",
+    "ResourceType": "AWS::EC2::Volume",
+    "Replacement": "True",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"AvailabilityZone\":\"eu-central-1a\",\"Size\":\"100\",\"VolumeType\":\"gp3\"}}",
+    "AfterContext": "{\"Properties\":{\"AvailabilityZone\":\"eu-central-1a\",\"Size\":\"50\",\"VolumeType\":\"gp3\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Cache",
+    "PhysicalResourceId": "site-cache",
+    "ResourceType": "AWS::ElastiCache::ReplicationGroup",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"CacheNodeType\":\"cache.m7g.large\",\"Engine\":\"valkey\",\"NumCacheClusters\":\"2\"}}",
+    "AfterContext": "{\"Properties\":{\"CacheNodeType\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"Engine\":\"valkey\",\"NumCacheClusters\":\"2\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Dynamic",
+    "LogicalResourceId": "Policy",
+    "PhysicalResourceId": "nat-00000000000000001",
+    "ResourceType": "AWS::EC2::NatGateway",
+    "Replacement": "Conditional",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"AllocationId\":\"eipalloc-00000000000000001\",\"SubnetId\":\"subnet-00000000000000001\"}}",
+    "AfterContext": "{\"Properties\":{\"AllocationId\":\"eipalloc-00000000000000001\",\"SubnetId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Topic",
+    "PhysicalResourceId": "192.0.2.7",
+    "ResourceType": "AWS::EC2::EIP",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": []
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Import",
+    "LogicalResourceId": "Key",
+    "PhysicalResourceId": "00000000-0000-4000-8000-000000000001",
+    "ResourceType": "AWS::KMS::Key",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"KeyPolicy\":{\"Statement\":[]}},\"DeletionPolicy\":\"Retain\"}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "PolicyAction": "Retain",
+    "Action": "Remove",
+    "LogicalResourceId": "Archive",
+    "PhysicalResourceId": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:archive",
+    "ResourceType": "AWS::SecretsManager::Secret",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"Name\":\"archive\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "PolicyAction": "Snapshot",
+    "Action": "Remove",
+    "LogicalResourceId": "OldDisk",
+    "PhysicalResourceId": "vol-00000000000000002",
+    "ResourceType": "AWS::EC2::Volume",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"AvailabilityZone\":\"eu-central-1a\",\"Size\":\"500\",\"VolumeType\":\"gp3\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "PolicyAction": "Delete",
+    "Action": "Remove",
+    "LogicalResourceId": "OldAddress",
+    "PhysicalResourceId": "192.0.2.8",
+    "ResourceType": "AWS::EC2::EIP",
+    "Scope": [],
+    "Details": [],
+    "BeforeContext": "{\"Properties\":{\"Domain\":\"vpc\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Warm",
+    "ResourceType": "AWS::AutoScaling::WarmPool",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"AutoScalingGroupName\":\"web\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Modify",
+    "LogicalResourceId": "Jobs",
+    "PhysicalResourceId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/site-Jobs-1/00000000-0000-4000-8000-0000000000b2",
+    "ResourceType": "AWS::CloudFormation::Stack",
+    "Replacement": "False",
+    "Scope": [],
+    "Details": [],
+    "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000b2",
+    "BeforeContext": "{\"Properties\":{\"TemplateURL\":\"https://templates.example/jobs.yaml\"}}",
+    "AfterContext": "{\"Properties\":{\"TemplateURL\":\"https://templates.example/jobs.yaml\",\"Parameters\":{\"Instance\":\"i-00000000000000001\"}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Mail",
+    "ResourceType": "AWS::CloudFormation::Stack",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"TemplateURL\":\"https://templates.example/mail.yaml\"}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000b1",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/site/00000000-0000-4000-8000-0000000000b1",
+ "StackName": "site",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true
+}
+{
+ "TemplateBody": "Resources:\n  Server: {Type: AWS::EC2::Instance}\n  Jobs:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      TemplateURL: https://templates.example/jobs.yaml\n      Parameters:\n        Instance: !Ref Server\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Address",
+    "ResourceType": "AWS::EC2::EIP",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Domain\":\"vpc\",\"InstanceId\":\"i-00000000000000001\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Worker",
+    "ResourceType": "AWS::EC2::Instance",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"InstanceType\":\"m7g.large\",\"ImageId\":\"ami-00000000000000001\",\"AvailabilityZone\":\"eu-central-1a\",\"BlockDeviceMappings\":[{\"DeviceName\":\"/dev/xvda\",\"Ebs\":{\"VolumeSize\":\"50\",\"VolumeType\":\"gp3\"}}]}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000b2",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/site-Jobs-1/00000000-0000-4000-8000-0000000000b2",
+ "StackName": "site-Jobs-1",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true
+}
+{
+ "TemplateBody": "Parameters:\n  Instance: {Type: String}\nResources:\n  Address:\n    Type: AWS::EC2::EIP\n    Properties:\n      Domain: vpc\n      InstanceId: !Ref Instance\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}
+{
+ "Changes": [],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000b3",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/data/00000000-0000-4000-8000-0000000000b3",
+ "StackName": "data",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "UNAVAILABLE",
+ "Status": "FAILED",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true,
+ "StatusReason": "The submitted information didn't contain changes. Submit different information to create a change set."
+}

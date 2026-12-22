@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
 	"math/big"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -45,13 +47,7 @@ type Azure struct {
 	// As is the azurerm type that makes the same thing, empty when AzapiTypes
 	// lists none. The attributes of the Resource are then that type's.
 	As string
-	// UnreadBefore and UnreadAfter are the parts of the body of that side that
-	// cost money and that no attribute of As states.
-	UnreadBefore, UnreadAfter []Part
-	// UntoldBefore and UntoldAfter, when set, say why the attributes of that
-	// side do not tell a price: a part of the body that is not known until
-	// the apply, or one the body leaves out.
-	UntoldBefore, UntoldAfter string
+	Body
 	// Sets are the properties a price reads that a resource changing another
 	// sets, and Acts says it does something else to it, as start it.
 	Sets []string
@@ -66,13 +62,31 @@ type Azure struct {
 	// later are the attributes whose value the body gives and only the apply
 	// tells, and given those the body gives any value.
 	later, given map[string]bool
-	// before and after count, by azurerm type, what each side's body holds
-	// that azurerm makes as resources of their own.
-	before, after map[string]held
-	// at is the property of the body that states each attribute.
-	at map[string]string
 	// ofParent are the attributes that are those of the resource's parent.
 	ofParent map[string]bool
+}
+
+// Body is what the body of a resource states beside the attributes of the
+// type a mapping prices: the body of a call to Azure's API, or the
+// properties of a CloudFormation resource.
+type Body struct {
+	// UnreadBefore and UnreadAfter are the parts of the body of that side that
+	// cost money and that no attribute states.
+	UnreadBefore, UnreadAfter []Part
+	// UntoldBefore and UntoldAfter, when set, say why the attributes of that
+	// side do not tell a price: a part of the body that is not known until
+	// the apply, or one the body leaves out.
+	UntoldBefore, UntoldAfter string
+	// Notes are facts about the change that no attribute states.
+	Notes []Part
+
+	// before and after count, by the type a mapping reads, what each side's
+	// body holds that Terraform makes as resources of their own.
+	before, after map[string]held
+	// at is the property of the body that states each attribute, and settings
+	// say where one would be that it does not have.
+	at       map[string]string
+	settings map[string]azapiSetting
 }
 
 // held is a count that is not known when only the apply tells its list.
@@ -82,9 +96,34 @@ type held struct {
 }
 
 // Property is the place in the body of the property that states an attribute
-// of As, as body.sku.name, and empty for one it does not state.
-func (a *Azure) Property(attribute string) string {
-	return a.at[attribute]
+// a mapping reads, as body.sku.name, and empty for one it does not state.
+func (b *Body) Property(attribute string) string {
+	if at := b.at[attribute]; at != "" || b.settings == nil {
+		return at
+	}
+	return propertyIn(b.settings, propertiesOf, indexes.ReplaceAllString(attribute, ""))
+}
+
+// propertyIn answers where the settings would state the attribute at key, key
+// without the indexes of its blocks, for one of a block the body does not
+// have.
+func propertyIn(settings map[string]azapiSetting, path, key string) string {
+	for _, name := range slices.Sorted(maps.Keys(settings)) {
+		setting, plain := settings[name], indexes.ReplaceAllString(name, "")
+		if setting.From == "" {
+			continue
+		}
+		at := path + "." + setting.From
+		if plain == key {
+			return at
+		}
+		if inner, ok := strings.CutPrefix(key, plain+"."); ok && setting.Items != nil {
+			if found := propertyIn(setting.Items, at, inner); found != "" {
+				return found
+			}
+		}
+	}
+	return ""
 }
 
 // Part is a part of a body no price is told for, and why.
@@ -100,6 +139,7 @@ type azapiFile struct {
 		Retrieved string `yaml:"retrieved"`
 		For       string `yaml:"for"`
 		Quote     string `yaml:"quote"`
+		SHA256    string `yaml:"sha256"`
 	} `yaml:"sources"`
 	Types map[string]azapiType `yaml:"types"`
 }
@@ -120,10 +160,17 @@ type azapiType struct {
 	// out, each with the reason.
 	Ignores map[string]string `yaml:"ignores"`
 	Unread  []azapiUnread     `yaml:"unread"`
+	// Here is a list of the body with an object for each Region, whose own
+	// Region's one a setting reads as Here and the others as the list.
+	Here string `yaml:"here"`
 	// Holds are the lists of the body whose items azurerm makes as resources
 	// of their own, which refer to this one, as the rules of a load balancer:
-	// by the type of those, the property.
+	// by the type of those, the property. An object is one of them.
 	Holds map[string]string `yaml:"holds"`
+	// Also are the objects of the body that Terraform makes as resources of
+	// their own and a mapping prices, as a bucket's transfer acceleration, by
+	// the property that holds one or a list of them.
+	Also map[string]azapiType `yaml:"also"`
 
 	name string
 }
@@ -139,17 +186,23 @@ type azapiKind struct {
 // azapiWhen are properties of a body, each with what it says.
 type azapiWhen map[string]azapiSays
 
-// azapiSays is what a property says: "stated", "not stated", or a list of
-// texts one of which it has, in any case.
+// azapiSays is what a property says: "stated", "not stated", a list of texts
+// one of which it has, in any case, or under "not" the texts it has none of,
+// as when it is not stated.
 type azapiSays struct {
 	stated bool
 	words  []string
+	not    bool
 }
 
 func (s *azapiSays) UnmarshalYAML(node *yaml.Node) error {
 	if node.Kind == yaml.SequenceNode {
 		s.stated = true
 		return node.Decode(&s.words)
+	}
+	if node.Kind == yaml.MappingNode && len(node.Content) == 2 && node.Content[0].Value == "not" {
+		s.not = true
+		return node.Content[1].Decode(&s.words)
 	}
 	if node.Value != "stated" && node.Value != "not stated" {
 		return fmt.Errorf("line %d: %q is not stated, not stated or a list of texts", node.Line, node.Value)
@@ -160,6 +213,10 @@ func (s *azapiSays) UnmarshalYAML(node *yaml.Node) error {
 
 // of says the property has a value that says so.
 func (s azapiSays) of(v Value) bool {
+	if s.not {
+		s.not, s.stated = false, true
+		return !s.of(v)
+	}
 	return v.stated() == s.stated && (len(s.words) == 0 ||
 		slices.ContainsFunc(s.words, func(word string) bool { return strings.EqualFold(word, fmt.Sprint(v.Raw)) }))
 }
@@ -198,9 +255,12 @@ type azapiSetting struct {
 	// Items says the attribute is a block, with an instance for the object
 	// the property is, or for each item of its list. They are the settings of
 	// an instance, whose properties are the object's. A property that is false
-	// is no instance. Where are what an item of the list says that is one.
+	// is no instance. Where are what an item of the list says that is one, and
+	// ByKey says the property is an object that holds the items by a key of
+	// theirs, as the settings of each route.
 	Items map[string]azapiSetting `yaml:"items"`
 	Where azapiWhen               `yaml:"where"`
+	ByKey bool                    `yaml:"by_key"`
 	// Match takes a part of a text, the one the expression groups. A text it
 	// does not match leaves the attribute unset.
 	Match string `yaml:"match"`
@@ -226,12 +286,49 @@ type azapiSetting struct {
 	// Unset is the number or the text that says the same as to leave the
 	// property out.
 	Unset string `yaml:"unset"`
+	// Which are, by the texts the attribute takes, the properties of which the
+	// one that is stated says that text.
+	Which map[string]oneOrMore `yaml:"which"`
 	// Default is what Azure takes when the body does not state the property,
 	// and Needs says that no price is told without it.
 	Default any  `yaml:"default"`
 	Needs   bool `yaml:"needs"`
+	// Later says that a value of its own stands for one the body leaves out,
+	// and that only the deployment tells it.
+	Later bool `yaml:"later"`
+	// New is what AWS takes for a resource the change makes, where one that is
+	// there already keeps what it has. It is of the resource, not of a block.
+	New any `yaml:"new"`
 
 	match *regexp.Regexp
+	// kind is what the attribute takes, "number", "bool" or "string", where
+	// the body may write one as another.
+	kind string
+}
+
+// settingKeys are the keys of a setting.
+var settingKeys = func() (keys []string) {
+	for field := range reflect.TypeFor[azapiSetting]().Fields() {
+		if key := field.Tag.Get("yaml"); key != "" {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}()
+
+// UnmarshalYAML reads a setting, or the text that is its From alone.
+func (s *azapiSetting) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		s.From = node.Value
+		return nil
+	}
+	for n := 0; n+1 < len(node.Content); n += 2 {
+		if key := node.Content[n]; !slices.Contains(settingKeys, key.Value) {
+			return fmt.Errorf("line %d: field %s not found in a setting", key.Line, key.Value)
+		}
+	}
+	type fields azapiSetting
+	return node.Decode((*fields)(s))
 }
 
 // azapiPart is a property joined to another's text.
@@ -272,51 +369,33 @@ var azapiTypes = sync.OnceValues(func() (map[string]azapiType, error) {
 
 // readAzapi reads and checks the file AzapiTypes names.
 func readAzapi(text []byte) (map[string]azapiType, error) {
+	return readTypes(text, AzapiTypes, azapiSchema, azureType, "azurerm_")
+}
+
+// readTypes reads and checks a file that says which type of Terraform a type
+// of another form is: its name, the schema it states, the form of its types
+// and the start of Terraform's.
+func readTypes(text []byte, file, schema string, form *regexp.Regexp, prefix string) (map[string]azapiType, error) {
 	decoder := yaml.NewDecoder(bytes.NewReader(text))
 	decoder.KnownFields(true)
-	var file azapiFile
-	if err := decoder.Decode(&file); err != nil {
-		return nil, fmt.Errorf("%s: %w", AzapiTypes, err)
+	var read azapiFile
+	if err := decoder.Decode(&read); err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
 	}
-	if file.Schema != azapiSchema {
-		return nil, fmt.Errorf("%s: schema is %q, and this release reads %s", AzapiTypes, file.Schema, azapiSchema)
+	if read.Schema != schema {
+		return nil, fmt.Errorf("%s: schema is %q, and this release reads %s", file, read.Schema, schema)
 	}
-	types := make(map[string]azapiType, len(file.Types))
-	for name, of := range file.Types {
-		fail := func(format string, args ...any) error {
-			return fmt.Errorf("%s: %s: %w", AzapiTypes, name, fmt.Errorf(format, args...))
+	types := make(map[string]azapiType, len(read.Types))
+	for name, of := range read.Types {
+		if err := of.check(prefix); err != nil {
+			return nil, fmt.Errorf("%s: %s: %w", file, name, err)
 		}
-		kinds := make([]string, 0, len(of.Kinds)+1)
-		for _, kind := range of.Kinds {
-			if kind.As != "" {
-				kinds = append(kinds, kind.As)
-			}
-			if len(kind.When) == 0 || (kind.As == "") == (kind.Reason == "") {
-				return nil, fail("a kind needs what a body states that makes one, and a type or a reason")
-			}
-		}
-		if len(kinds) == 0 {
-			kinds = append(kinds, of.As)
-		} else if of.As != "" {
-			return nil, fail("needs one of as and kinds")
-		}
-		if !azureType.MatchString(name) || slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, "azurerm_") }) {
-			return nil, fail("needs the form of an Azure type and the azurerm type that makes the same thing")
-		}
-		if (len(of.telling()) > 1) != (of.Else != "") {
-			return nil, fail("needs what a body of no kind does not tell when more than one property tells the kind, and only then")
-		}
-		if err := checkSettings(of.Settings); err != nil {
-			return nil, fail("%w", err)
-		}
-		for _, part := range of.Unread {
-			if part.Reason == "" || part.From == "" && len(part.When) == 0 || part.Name == "" && part.From != "" {
-				return nil, fail("a part that is not read needs a reason, and a list or what the body states, and one of a list a name")
-			}
+		if !form.MatchString(name) {
+			return nil, fmt.Errorf("%s: %s: needs the form of a type", file, name)
 		}
 		lower := strings.ToLower(name)
 		if _, twice := types[lower]; twice {
-			return nil, fail("is listed twice")
+			return nil, fmt.Errorf("%s: %s: is listed twice", file, name)
 		}
 		of.name = name
 		types[lower] = of
@@ -324,12 +403,51 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 	return types, nil
 }
 
+// check checks a type, or an object of one that Terraform makes as a resource
+// of its own. prefix is the start of Terraform's types.
+func (t azapiType) check(prefix string) error {
+	kinds := make([]string, 0, len(t.Kinds)+1)
+	for _, kind := range t.Kinds {
+		if kind.As != "" {
+			kinds = append(kinds, kind.As)
+		}
+		if len(kind.When) == 0 || (kind.As == "") == (kind.Reason == "") {
+			return errors.New("a kind needs what a body states that makes one, and a type or a reason")
+		}
+	}
+	if len(kinds) == 0 {
+		kinds = append(kinds, t.As)
+	} else if t.As != "" {
+		return errors.New("needs one of as and kinds")
+	}
+	if slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, prefix) }) {
+		return fmt.Errorf("needs the %s type that makes the same thing", strings.TrimSuffix(prefix, "_"))
+	}
+	if (len(t.telling()) > 1) != (t.Else != "") {
+		return errors.New("needs what a body of no kind does not tell when more than one property tells the kind, and only then")
+	}
+	if err := checkSettings(t.Settings); err != nil {
+		return err
+	}
+	for _, part := range t.Unread {
+		if part.Reason == "" || part.From == "" && len(part.When) == 0 || part.Name == "" && part.From != "" {
+			return errors.New("a part that is not read needs a reason, and a list or what the body states, and one of a list a name")
+		}
+	}
+	for property, own := range t.Also {
+		if err := own.check(prefix); err != nil {
+			return fmt.Errorf("%s: %w", property, err)
+		}
+	}
+	return nil
+}
+
 // checkSettings checks the settings of a type or of a block, and readies each
 // to read its property.
 func checkSettings(settings map[string]azapiSetting) error {
 	for attribute, setting := range settings {
-		if setting.Parent == (setting.From != "") {
-			return fmt.Errorf("%s needs one of from and parent", attribute)
+		if setting.Parent == (setting.From != "") && (setting.Parent || setting.Default == nil && setting.Which == nil) {
+			return fmt.Errorf("%s needs one of from and parent, or a default or which alone", attribute)
 		}
 		if of := settings[setting.Of]; setting.Of != "" && (!setting.Parent || !of.Parent || of.Of != "") {
 			return fmt.Errorf("%s: of needs parent, and the attribute that is the parent", attribute)
@@ -344,6 +462,9 @@ func checkSettings(settings map[string]azapiSetting) error {
 		if n, isNumber := setting.Default.(int); isNumber {
 			setting.Default = json.Number(fmt.Sprint(n))
 		}
+		if n, isNumber := setting.New.(int); isNumber {
+			setting.New = json.Number(fmt.Sprint(n))
+		}
 		for _, part := range []*azapiPart{setting.Prefix, setting.Suffix} {
 			if part == nil {
 				continue
@@ -357,8 +478,8 @@ func checkSettings(settings map[string]azapiSetting) error {
 		if setting.Times < 0 || setting.Per < 0 {
 			return fmt.Errorf("%s: times and per need a number over 0", attribute)
 		}
-		if len(setting.Where) > 0 && setting.Items == nil {
-			return fmt.Errorf("%s: where needs items", attribute)
+		if (len(setting.Where) > 0 || setting.ByKey) && setting.Items == nil {
+			return fmt.Errorf("%s: where and by_key need items", attribute)
 		}
 		if err := checkSettings(setting.Items); err != nil {
 			return fmt.Errorf("%s: %w", attribute, err)
@@ -390,7 +511,7 @@ func (r *Resource) fromAzapi() error {
 	if err != nil {
 		return err
 	}
-	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}, ofParent: map[string]bool{}}
+	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}, ofParent: map[string]bool{}, Body: Body{at: map[string]string{}}}
 	of, listed := types[strings.ToLower(name)]
 	unkind := ""
 	if listed {
@@ -413,7 +534,7 @@ func (r *Resource) fromAzapi() error {
 		r.Azure.before = of.holds(bodyOf(before))
 		was, unkindBefore := of.kind(bodyOf(before))
 		if unkindBefore == "" && unkind == "" && was != r.Azure.As {
-			unkindBefore = fmt.Sprintf("it was a %s before the change and is a %s after it, which are not compared yet", was, r.Azure.As)
+			unkindBefore = otherKind
 		}
 		r.Before, r.Azure.UntoldBefore = r.Azure.translate(r.Before, of)
 		r.Azure.UntoldBefore = cmp.Or(unkindBefore, r.Azure.UntoldBefore)
@@ -433,6 +554,10 @@ func (r *Resource) fromAzapi() error {
 	return nil
 }
 
+// otherKind is why a resource that a change makes another kind of, as a virtual
+// machine that ran Windows and runs Linux, has no price.
+const otherKind = "the change makes it another kind of resource, and the two are not compared yet"
+
 // kind answers the azurerm type that makes what the body says, and why it is
 // not told when no kind is the body's. It then answers one of them, whose
 // mapping the resource waits for.
@@ -440,7 +565,7 @@ func (t azapiType) kind(body Object) (as, untold string) {
 	if len(t.Kinds) == 0 {
 		return t.As, ""
 	}
-	first := t.asKinds()[0]
+	first := t.makes()[0]
 	for _, kind := range t.Kinds {
 		holds, waits := kind.When.holds(body)
 		if waits != "" {
@@ -453,15 +578,18 @@ func (t azapiType) kind(body Object) (as, untold string) {
 	return first, cmp.Or(t.Else, "body."+t.telling()[0]+" is not stated") + ", and the price depends on it"
 }
 
-// asKinds are the azurerm types of a type that makes what several do.
-func (t azapiType) asKinds() []string {
-	var as []string
+// makes answers the types of Terraform that make the same thing.
+func (t azapiType) makes() []string {
+	if t.As != "" {
+		return []string{t.As}
+	}
+	var all []string
 	for _, kind := range t.Kinds {
-		if kind.As != "" {
-			as = append(as, kind.As)
+		if kind.As != "" && !slices.Contains(all, kind.As) {
+			all = append(all, kind.As)
 		}
 	}
-	return as
+	return all
 }
 
 // telling are the properties that tell which kind a body is.
@@ -482,7 +610,7 @@ func (w azapiWhen) holds(body Object) (holds bool, waits string) {
 	for _, path := range slices.Sorted(maps.Keys(w)) {
 		v, above := body.property(path)
 		switch {
-		case above != "" || v.State == Unknown:
+		case above != "" || v.State == Unknown && !(body.ofStack && len(w[path].words) == 0):
 			waits = cmp.Or(waits, above, "body."+path)
 		case !w[path].of(v):
 			return false, ""
@@ -497,8 +625,12 @@ func (t azapiType) holds(body Object) map[string]held {
 	counts := map[string]held{}
 	for kind, path := range t.Holds {
 		v, _ := body.property(path)
-		items, _ := v.Raw.([]any)
-		counts[kind] = held{count: len(items), unknown: v.State == Unknown}
+		items, isList := v.Raw.([]any)
+		count := len(items)
+		if !isList && v.State == Known {
+			count = 1
+		}
+		counts[kind] = held{count: count, unknown: v.State == Unknown}
 	}
 	return counts
 }
@@ -642,14 +774,15 @@ func (o Object) property(path string) (v Value, above string) {
 	return Value{State: Known, Raw: at.value, Sensitive: marked(at.sensitive)}, ""
 }
 
-// part is property with what the plan marks inside the property.
+// part is property with what the plan marks inside the property. A step may
+// be the first item of a list, as NetworkInterfaces[0].
 func (o Object) part(path string) (at Object, above string) {
 	steps := strings.Split(path, ".")
 	for n := 0; n < len(steps); n++ {
 		if o.unknown == true {
 			return Object{}, strings.Join(append([]string{"body"}, steps[:n]...), ".")
 		}
-		name := steps[n]
+		name, isFirst := strings.CutSuffix(steps[n], "[0]")
 		if n+1 < len(steps) {
 			// A few names have a dot in them, as odata.type.
 			dotted := name + "." + steps[n+1]
@@ -659,9 +792,12 @@ func (o Object) part(path string) (at Object, above string) {
 			}
 		}
 		hidden := o.sensitive == true
-		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name)}
+		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name), ofStack: o.ofStack}
 		if hidden {
 			o.sensitive = true
+		}
+		if isFirst && o.unknown != true {
+			o = Object{value: descend(o.value, step{}), unknown: descend(o.unknown, step{}), sensitive: o.sensitive, ofStack: o.ofStack}
 		}
 	}
 	return o, ""
@@ -765,6 +901,16 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 		if setting.Parent || strings.Contains(setting.From, "[]") {
 			continue
 		}
+		if setting.From == "" {
+			raw := setting.Default
+			for _, text := range slices.Sorted(maps.Keys(setting.Which)) {
+				if slices.ContainsFunc(setting.Which[text], func(property string) bool { v, _ := from.property(property); return v.stated() }) {
+					raw = text
+				}
+			}
+			s.put(name, Value{State: Known, Raw: raw})
+			continue
+		}
 		at, property, above := from.first(setting)
 		v, _ := at.property(property)
 		if above != "" && len(setting.To) > 0 {
@@ -800,10 +946,20 @@ func (s sides) fill(from Object, path string, settings map[string]azapiSetting, 
 			if setting.Needs {
 				tell("%s is not stated, and the price depends on it", under("body."+property))
 			}
-			if setting.Default == nil {
+			switch {
+			case setting.New != nil && from.made:
+				v = Value{State: Known, Raw: setting.New}
+			case setting.Default != nil:
+				v = Value{State: Known, Raw: setting.Default}
+			case setting.Later:
+				v = Value{State: Unknown}
+			default:
+				if from.ofStack && !strings.Contains(name, "[") {
+					// The aws provider states each attribute of a block.
+					s.value[name] = nil
+				}
 				continue
 			}
-			v = Value{State: Known, Raw: setting.Default}
 		}
 		s.put(name, v)
 	}
@@ -839,6 +995,9 @@ func (s sides) block(name string, from Object, path string, setting azapiSetting
 		s.put(name, Value{State: Unknown})
 		return ""
 	}
+	if setting.ByKey {
+		from = from.byKey()
+	}
 	list, isList := from.value.([]any)
 	if !isList && from.value != nil && from.value != false {
 		list = []any{from.value}
@@ -851,7 +1010,7 @@ func (s sides) block(name string, from Object, path string, setting azapiSetting
 		of, at := from, path
 		if isList {
 			next := step{index: index}
-			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next)}
+			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next), ofStack: from.ofStack}
 			at = fmt.Sprintf("%s[%d]", path, index)
 		}
 		holds, waits := setting.Where.holds(of)
@@ -869,10 +1028,30 @@ func (s sides) block(name string, from Object, path string, setting azapiSetting
 		}))
 		add(instance.value, instance.unknown, instance.sensitive)
 	}
+	if len(instances[0]) == 0 && setting.Later {
+		s.put(name, Value{State: Unknown})
+		return untold
+	}
 	place(s.value, name, instances[0])
 	place(s.unknown, name, instances[1])
 	place(s.sensitive, name, instances[2])
 	return untold
+}
+
+// byKey answers an object as the list of its values, by the order of their
+// keys.
+func (o Object) byKey() Object {
+	values, _ := o.value.(map[string]any)
+	keys := slices.Sorted(maps.Keys(values))
+	listed := func(of any) any {
+		all, _ := of.(map[string]any)
+		list := make([]any, len(keys))
+		for n, key := range keys {
+			list[n] = all[key]
+		}
+		return list
+	}
+	return Object{value: listed(o.value), unknown: listed(o.unknown), sensitive: listed(o.sensitive), ofStack: o.ofStack}
 }
 
 // place sets an attribute, which may be one of the first instance of a block,
@@ -934,6 +1113,38 @@ func (s azapiSetting) read(v *Value, of Object, under func(string) string, prope
 	if !plain {
 		return nil
 	}
+	path := under("body." + property)
+	if s.kind == "number" && decimalNumber.MatchString(text) {
+		v.Raw = json.Number(text)
+	}
+	if err := s.convert(v, text, of, under, property); err != nil || s.kind == "" || v.State != Known {
+		return err
+	}
+	text, _ = plainOf(*v)
+	raw, ok := ofKind(s.kind, text)
+	if !ok {
+		return fmt.Errorf("%s has a value this release does not read", path)
+	}
+	v.Raw = raw
+	return nil
+}
+
+// decimalNumber is the text of a number as JSON writes one.
+var decimalNumber = regexp.MustCompile(`^-?(0|[1-9][0-9]{0,17})(\.[0-9]{1,17})?$`)
+
+// ofKind is a text as a value of a kind. ok is false for a text that is none.
+func ofKind(kind, text string) (raw any, ok bool) {
+	switch kind {
+	case "number":
+		return json.Number(text), decimalNumber.MatchString(text)
+	case "bool":
+		return strings.EqualFold(text, "true"), strings.EqualFold(text, "true") || strings.EqualFold(text, "false")
+	}
+	return text, true
+}
+
+// convert turns the text of a property into what the attribute says with it.
+func (s azapiSetting) convert(v *Value, text string, of Object, under func(string) string, property string) error {
 	path, stated := under("body."+property), text
 	if s.Unset != "" && strings.EqualFold(text, s.Unset) {
 		*v = Value{State: Null}

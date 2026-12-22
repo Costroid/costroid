@@ -1,0 +1,277 @@
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Vpc",
+    "ResourceType": "AWS::EC2::VPC",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"CidrBlock\":\"10.0.0.0/16\",\"EnableDnsHostnames\":\"true\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "SubnetA",
+    "ResourceType": "AWS::EC2::Subnet",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"VpcId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"CidrBlock\":\"10.0.0.0/20\",\"AvailabilityZone\":\"eu-central-1a\",\"MapPublicIpOnLaunch\":\"true\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "SubnetB",
+    "ResourceType": "AWS::EC2::Subnet",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"VpcId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"CidrBlock\":\"10.0.16.0/20\",\"AvailabilityZone\":\"eu-central-1b\",\"MapPublicIpOnLaunch\":\"true\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "NatAddress",
+    "ResourceType": "AWS::EC2::EIP",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Domain\":\"vpc\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Nat",
+    "ResourceType": "AWS::EC2::NatGateway",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"AllocationId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"SubnetId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Balancer",
+    "ResourceType": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Type\":\"application\",\"Scheme\":\"internet-facing\",\"Subnets\":[\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"{{changeSet:KNOWN_AFTER_APPLY}}\"]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Targets",
+    "ResourceType": "AWS::ElasticLoadBalancingV2::TargetGroup",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Port\":\"8080\",\"Protocol\":\"HTTP\",\"TargetType\":\"ip\",\"VpcId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Listener",
+    "ResourceType": "AWS::ElasticLoadBalancingV2::Listener",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"LoadBalancerArn\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"Port\":\"80\",\"Protocol\":\"HTTP\",\"DefaultActions\":[{\"Type\":\"forward\",\"TargetGroupArn\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"}]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Cluster",
+    "ResourceType": "AWS::ECS::Cluster",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"ClusterSettings\":[{\"Name\":\"containerInsights\",\"Value\":\"disabled\"}]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "WebTask",
+    "ResourceType": "AWS::ECS::TaskDefinition",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Family\":\"web\",\"Cpu\":\"512\",\"Memory\":\"1024\",\"NetworkMode\":\"awsvpc\",\"RequiresCompatibilities\":[\"FARGATE\"],\"RuntimePlatform\":{\"CpuArchitecture\":\"ARM64\",\"OperatingSystemFamily\":\"LINUX\"},\"ContainerDefinitions\":[{\"Name\":\"web\",\"Image\":\"web:1\",\"Environment\":[{\"Name\":\"DB_PASSWORD\",\"Value\":\"not-a-real-password\"}]}]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Web",
+    "ResourceType": "AWS::ECS::Service",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Cluster\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"TaskDefinition\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"DesiredCount\":\"2\",\"LaunchType\":\"FARGATE\",\"NetworkConfiguration\":{\"AwsvpcConfiguration\":{\"AssignPublicIp\":\"ENABLED\",\"Subnets\":[\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"{{changeSet:KNOWN_AFTER_APPLY}}\"]}}},\"DependsOn\":[\"Listener\"]}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "DatabasePassword",
+    "ResourceType": "AWS::SecretsManager::Secret",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"GenerateSecretString\":{\"PasswordLength\":\"32\"}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Database",
+    "ResourceType": "AWS::RDS::DBInstance",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Engine\":\"postgres\",\"EngineVersion\":\"17\",\"DBInstanceClass\":\"db.m7g.large\",\"AllocatedStorage\":\"100\",\"StorageType\":\"gp3\",\"MultiAZ\":\"true\",\"MasterUsername\":\"shop\",\"MasterUserPassword\":\"****\",\"BackupRetentionPeriod\":\"7\"},\"DeletionPolicy\":\"Snapshot\"}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Images",
+    "ResourceType": "AWS::S3::Bucket",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"AccelerateConfiguration\":{\"AccelerationStatus\":\"Enabled\"},\"InventoryConfigurations\":[{\"Id\":\"all\",\"Enabled\":\"true\",\"IncludedObjectVersions\":\"All\",\"ScheduleFrequency\":\"Weekly\",\"Destination\":{\"BucketArn\":\"arn:aws:s3:::shop-reports\",\"Format\":\"CSV\"}}]},\"DeletionPolicy\":\"Retain\"}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Carts",
+    "ResourceType": "AWS::DynamoDB::GlobalTable",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"BillingMode\":\"PROVISIONED\",\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"}],\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"}],\"WriteProvisionedThroughputSettings\":{\"WriteCapacityAutoScalingSettings\":{\"MinCapacity\":\"5\",\"MaxCapacity\":\"20\",\"TargetTrackingScalingPolicyConfiguration\":{\"TargetValue\":\"70\"}}},\"Replicas\":[{\"Region\":\"eu-central-1\",\"ReadProvisionedThroughputSettings\":{\"ReadCapacityUnits\":\"10\"}}]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Resize",
+    "ResourceType": "AWS::Lambda::Function",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Runtime\":\"python3.13\",\"Handler\":\"index.handler\",\"Role\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"MemorySize\":\"512\",\"Architectures\":[\"arm64\"],\"EphemeralStorage\":{\"Size\":\"2048\"},\"Code\":{\"ZipFile\":\"def handler(event, context): pass\"}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "ResizeRole",
+    "ResourceType": "AWS::IAM::Role",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"AssumeRolePolicyDocument\":{\"Statement\":[]}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Orders",
+    "ResourceType": "AWS::SQS::Queue",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"FifoQueue\":\"true\",\"ContentBasedDeduplication\":\"true\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Key",
+    "ResourceType": "AWS::KMS::Key",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"EnableKeyRotation\":\"true\",\"KeyPolicy\":{\"Statement\":[]}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Slow",
+    "ResourceType": "AWS::CloudWatch::Alarm",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"MetricName\":\"TargetResponseTime\",\"Namespace\":\"AWS/ApplicationELB\",\"Statistic\":\"Average\",\"Period\":\"60\",\"EvaluationPeriods\":\"3\",\"Threshold\":\"1\",\"ComparisonOperator\":\"GreaterThanThreshold\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Clicks",
+    "ResourceType": "AWS::KinesisFirehose::DeliveryStream",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"DeliveryStreamType\":\"DirectPut\",\"ExtendedS3DestinationConfiguration\":{\"BucketARN\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"RoleARN\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"DataFormatConversionConfiguration\":{\"Enabled\":\"true\"}}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Rates",
+    "ResourceType": "Custom::Rates",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"ServiceToken\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"Currency\":\"EUR\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "CDKMetadata",
+    "ResourceType": "AWS::CDK::Metadata",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Analytics\":\"v2:deflate64:H4sIAAAA\"}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000a1",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/shop/00000000-0000-4000-8000-0000000000a1",
+ "StackName": "shop",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true
+}
+{
+ "TemplateBody": "# What the change set in plan.json creates. The change set is written by hand,\n# after what aws cloudformation describe-change-set answers.\nAWSTemplateFormatVersion: \"2010-09-09\"\nResources:\n  Vpc:\n    Type: AWS::EC2::VPC\n    Properties:\n      CidrBlock: 10.0.0.0/16\n      EnableDnsHostnames: true\n  SubnetA:\n    Type: AWS::EC2::Subnet\n    Properties:\n      VpcId: !Ref Vpc\n      CidrBlock: 10.0.0.0/20\n      AvailabilityZone: eu-central-1a\n      MapPublicIpOnLaunch: true\n  SubnetB:\n    Type: AWS::EC2::Subnet\n    Properties:\n      VpcId: !Ref Vpc\n      CidrBlock: 10.0.16.0/20\n      AvailabilityZone: eu-central-1b\n      MapPublicIpOnLaunch: true\n  NatAddress:\n    Type: AWS::EC2::EIP\n    Properties:\n      Domain: vpc\n  Nat:\n    Type: AWS::EC2::NatGateway\n    Properties:\n      AllocationId: !GetAtt NatAddress.AllocationId\n      SubnetId: !Ref SubnetA\n  Balancer:\n    Type: AWS::ElasticLoadBalancingV2::LoadBalancer\n    Properties:\n      Type: application\n      Scheme: internet-facing\n      Subnets: [!Ref SubnetA, !Ref SubnetB]\n  Targets:\n    Type: AWS::ElasticLoadBalancingV2::TargetGroup\n    Properties:\n      Port: 8080\n      Protocol: HTTP\n      TargetType: ip\n      VpcId: !Ref Vpc\n  Listener:\n    Type: AWS::ElasticLoadBalancingV2::Listener\n    Properties:\n      LoadBalancerArn: !Ref Balancer\n      Port: 80\n      Protocol: HTTP\n      DefaultActions:\n        - Type: forward\n          TargetGroupArn: !Ref Targets\n  Cluster:\n    Type: AWS::ECS::Cluster\n    Properties:\n      ClusterSettings:\n        - Name: containerInsights\n          Value: disabled\n  WebTask:\n    Type: AWS::ECS::TaskDefinition\n    Properties:\n      Family: web\n      Cpu: \"512\"\n      Memory: \"1024\"\n      NetworkMode: awsvpc\n      RequiresCompatibilities: [FARGATE]\n      RuntimePlatform:\n        CpuArchitecture: ARM64\n        OperatingSystemFamily: LINUX\n      ContainerDefinitions:\n        - Name: web\n          Image: web:1\n          Environment:\n            - Name: DB_PASSWORD\n              Value: not-a-real-password\n  Web:\n    Type: AWS::ECS::Service\n    DependsOn: Listener\n    Properties:\n      Cluster: !Ref Cluster\n      TaskDefinition: !Ref WebTask\n      DesiredCount: 2\n      LaunchType: FARGATE\n      NetworkConfiguration:\n        AwsvpcConfiguration:\n          AssignPublicIp: ENABLED\n          Subnets: [!Ref SubnetA, !Ref SubnetB]\n  DatabasePassword:\n    Type: AWS::SecretsManager::Secret\n    Properties:\n      GenerateSecretString:\n        PasswordLength: 32\n  Database:\n    Type: AWS::RDS::DBInstance\n    DeletionPolicy: Snapshot\n    Properties:\n      Engine: postgres\n      EngineVersion: \"17\"\n      DBInstanceClass: db.m7g.large\n      AllocatedStorage: \"100\"\n      StorageType: gp3\n      MultiAZ: true\n      MasterUsername: shop\n      MasterUserPassword: !Sub \"{{resolve:secretsmanager:${DatabasePassword}}}\"\n      BackupRetentionPeriod: 7\n  Images:\n    Type: AWS::S3::Bucket\n    DeletionPolicy: Retain\n    Properties:\n      AccelerateConfiguration:\n        AccelerationStatus: Enabled\n      InventoryConfigurations:\n        - Id: all\n          Enabled: true\n          IncludedObjectVersions: All\n          ScheduleFrequency: Weekly\n          Destination:\n            BucketArn: arn:aws:s3:::shop-reports\n            Format: CSV\n  Carts:\n    Type: AWS::DynamoDB::GlobalTable\n    Properties:\n      BillingMode: PROVISIONED\n      AttributeDefinitions:\n        - AttributeName: id\n          AttributeType: S\n      KeySchema:\n        - AttributeName: id\n          KeyType: HASH\n      WriteProvisionedThroughputSettings:\n        WriteCapacityAutoScalingSettings:\n          MinCapacity: 5\n          MaxCapacity: 20\n          TargetTrackingScalingPolicyConfiguration:\n            TargetValue: 70\n      Replicas:\n        - Region: eu-central-1\n          ReadProvisionedThroughputSettings:\n            ReadCapacityUnits: 10\n  Resize:\n    Type: AWS::Lambda::Function\n    Properties:\n      Runtime: python3.13\n      Handler: index.handler\n      Role: !GetAtt ResizeRole.Arn\n      MemorySize: 512\n      Architectures: [arm64]\n      EphemeralStorage:\n        Size: 2048\n      Code:\n        ZipFile: \"def handler(event, context): pass\"\n  ResizeRole:\n    Type: AWS::IAM::Role\n    Properties:\n      AssumeRolePolicyDocument:\n        Statement: []\n  Orders:\n    Type: AWS::SQS::Queue\n    Properties:\n      FifoQueue: true\n      ContentBasedDeduplication: true\n  Key:\n    Type: AWS::KMS::Key\n    Properties:\n      EnableKeyRotation: true\n      KeyPolicy:\n        Statement: []\n  Slow:\n    Type: AWS::CloudWatch::Alarm\n    Properties:\n      MetricName: TargetResponseTime\n      Namespace: AWS/ApplicationELB\n      Statistic: Average\n      Period: 60\n      EvaluationPeriods: 3\n      Threshold: 1\n      ComparisonOperator: GreaterThanThreshold\n  Clicks:\n    Type: AWS::KinesisFirehose::DeliveryStream\n    Properties:\n      DeliveryStreamType: DirectPut\n      ExtendedS3DestinationConfiguration:\n        BucketARN: !GetAtt Images.Arn\n        RoleARN: !GetAtt ResizeRole.Arn\n        DataFormatConversionConfiguration:\n          Enabled: true\n  Rates:\n    Type: Custom::Rates\n    Properties:\n      ServiceToken: !GetAtt Resize.Arn\n      Currency: EUR\n  CDKMetadata:\n    Type: AWS::CDK::Metadata\n    Properties:\n      Analytics: v2:deflate64:H4sIAAAA\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}

@@ -1,0 +1,31 @@
+# The CloudFormation types with no charge of their own that the aws provider
+# makes no resource of. The other types with no charge are those types.yaml
+# gives a type of the aws provider that ../free.yaml lists.
+schema: costroid.mapping/v1
+provider: aws/cloudformation
+provider_version: 2026-12-22
+groups:
+  - source:
+      url: https://aws.amazon.com/cloudformation/pricing/
+      retrieved: 2026-12-22
+      for: a stack is billed for the resources in it, those of a nested one among them
+      quote: "There is no additional charge for using AWS CloudFormation with resource providers in the following namespaces: AWS::*"
+    types:
+      - AWS::CloudFormation::Stack
+  - source:
+      url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cloudformation-supplied-resource-types.html
+      retrieved: 2026-12-22
+      for: a custom resource and a macro call a function or a topic, which are charged themselves, and a wait condition is a pause
+      quote: "allows you to create custom resources that can perform specific provisioning tasks or include resources that aren't available as CloudFormation resource types. [...] pauses stack creation or update until a specific condition is met"
+    types:
+      - AWS::CloudFormation::CustomResource
+      - AWS::CloudFormation::Macro
+      - AWS::CloudFormation::WaitCondition
+      - AWS::CloudFormation::WaitConditionHandle
+  - source:
+      url: https://docs.aws.amazon.com/cdk/v2/guide/usage-data.html
+      retrieved: 2026-12-22
+      for: the CDK writes which constructs a stack is made of into it
+      quote: "The `Analytics` property is a gzipped, base64-encoded, prefix-encoded list of the constructs in the stack."
+    types:
+      - AWS::CDK::Metadata

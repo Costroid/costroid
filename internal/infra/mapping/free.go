@@ -198,6 +198,13 @@ const AzapiFree = "azure/azapi/free.yaml"
 // azapiName is a type of Azure's API, or one of the azapi provider's own.
 var azapiName = regexp.MustCompile(`^(Microsoft\.[A-Za-z0-9.]+(/[A-Za-z0-9]+)+|azapi_[a-z_]+)$`)
 
+// CloudFormationFree is the list of the free types of CloudFormation that no
+// type of the aws provider makes.
+const CloudFormationFree = "aws/cloudformation/free.yaml"
+
+// cloudFormationName is a type of a CloudFormation template.
+var cloudFormationName = regexp.MustCompile(`^[A-Za-z0-9]+(::[A-Za-z0-9]+){2}$`)
+
 // readFree adds the types of a list of free types to the set, when files has
 // it. A type is listed once, with a page and the words that say so.
 func (s *Set) readFree(files fs.FS, of freeTypes) error {

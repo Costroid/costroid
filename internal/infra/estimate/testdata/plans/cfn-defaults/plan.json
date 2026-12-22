@@ -1,0 +1,112 @@
+{
+ "Changes": [
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Disk",
+    "ResourceType": "AWS::EC2::Volume",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"AvailabilityZone\":\"eu-central-1a\",\"Size\":\"20\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Database",
+    "ResourceType": "AWS::RDS::DBInstance",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Engine\":\"postgres\",\"DBInstanceClass\":\"db.m7g.large\",\"AllocatedStorage\":\"100\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Task",
+    "ResourceType": "AWS::ECS::TaskDefinition",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"Cpu\":\"256\",\"Memory\":\"512\",\"RequiresCompatibilities\":[\"FARGATE\"]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Web",
+    "ResourceType": "AWS::ECS::Service",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"TaskDefinition\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"LaunchType\":\"FARGATE\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Template",
+    "ResourceType": "AWS::EC2::LaunchTemplate",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"LaunchTemplateData\":{\"InstanceType\":\"m7i.large\",\"ImageId\":\"ami-1\"}}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Fleet",
+    "ResourceType": "AWS::AutoScaling::AutoScalingGroup",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"MinSize\":\"2\",\"MaxSize\":\"4\",\"LaunchTemplate\":{\"LaunchTemplateId\":\"{{changeSet:KNOWN_AFTER_APPLY}}\",\"Version\":\"{{changeSet:KNOWN_AFTER_APPLY}}\"},\"AvailabilityZones\":[\"eu-central-1a\"]}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Table",
+    "ResourceType": "AWS::DynamoDB::Table",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"BillingMode\":\"PAY_PER_REQUEST\"}}"
+   }
+  },
+  {
+   "Type": "Resource",
+   "ResourceChange": {
+    "Action": "Add",
+    "LogicalResourceId": "Dist",
+    "ResourceType": "AWS::CloudFront::Distribution",
+    "Scope": [],
+    "Details": [],
+    "AfterContext": "{\"Properties\":{\"DistributionConfig\":{\"Enabled\":\"true\",\"DefaultCacheBehavior\":{\"ViewerProtocolPolicy\":\"https-only\"}}}}"
+   }
+  }
+ ],
+ "ChangeSetName": "costroid",
+ "ChangeSetId": "arn:aws:cloudformation:eu-central-1:123456789012:changeSet/costroid/00000000-0000-4000-9000-0000000000c1",
+ "StackId": "arn:aws:cloudformation:eu-central-1:123456789012:stack/bare/00000000-0000-4000-8000-0000000000c1",
+ "StackName": "bare",
+ "CreationTime": "2026-12-15T12:00:00.000000+00:00",
+ "ExecutionStatus": "AVAILABLE",
+ "Status": "CREATE_COMPLETE",
+ "NotificationARNs": [],
+ "RollbackConfiguration": {},
+ "Capabilities": [
+  "CAPABILITY_IAM"
+ ],
+ "IncludeNestedStacks": true
+}
+{
+ "TemplateBody": "Resources:\n  Task: {Type: AWS::ECS::TaskDefinition}\n  Web:\n    Type: AWS::ECS::Service\n    Properties: {TaskDefinition: !Ref Task}\n  Template: {Type: AWS::EC2::LaunchTemplate}\n  Fleet:\n    Type: AWS::AutoScaling::AutoScalingGroup\n    Properties:\n      LaunchTemplate:\n        LaunchTemplateId: !Ref Template\n        Version: !GetAtt Template.LatestVersionNumber\n",
+ "StagesAvailable": [
+  "Original",
+  "Processed"
+ ]
+}
