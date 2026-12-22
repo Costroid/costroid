@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 127.224
+google_spanner_database.orders
+  free: https://cloud.google.com/spanner/pricing google_spanner_instance
+google_spanner_instance.orders
+  after compute capacity: 223.2 Hours x 0.57 USD = 127.224 USD, 4F1C-A7D3-60E90 in europe-west3, complete
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.

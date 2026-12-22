@@ -1,0 +1,10 @@
+version: 1
+resources:
+  google_spanner_instance.orders:
+    storage_gb: 250.5
+    hdd_storage_gb: 4000
+  google_spanner_instance.plain:
+    storage_gb: 40
+  google_spanner_instance.measured:
+    processing_units: 2400
+    storage_gb: 900

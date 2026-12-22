@@ -1,0 +1,25 @@
+month 2026-12, 744 hours; before 0, after 14023.23
+google_bigtable_app_profile.events
+  free: https://cloud.google.com/bigtable/pricing google_bigtable_instance
+google_bigtable_gc_policy.events
+  free: https://cloud.google.com/bigtable/pricing google_bigtable_instance
+google_bigtable_instance.archive
+  after cluster nodes: 1488 Hours x 1.63 USD = 2425.44 USD, D6B4-0E83-A1F70 in europe-west3, defaulted_attribute: nodes defaulted to 2: the fewest its autoscaling keeps
+  after cluster storage: 30000 GiB-Months x 0.047 USD = 1410 USD, A27C-61DE-F8B50 in europe-west3, assumed_usage: storage_gb is 30000, from the usage file's google_bigtable_instance.archive
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.events
+  after cluster nodes: 2232 Hours x 1.21 USD = 2700.72 USD, 1A9E-C5F2-7D300 in europe-west3, complete
+  after cluster 2 nodes: 1488 Hours x 1.37 USD = 2038.56 USD, F30B-9D4A-E6120 in me-west1, complete
+  after cluster storage: 1200.5 GiB-Months x 0.29 USD = 348.145 USD, 58F0-B9A7-3C6D0 in europe-west3, assumed_usage: storage_gb is 1200.5, from the usage file's google_bigtable_instance.events
+  after cluster 2 storage: 1200.5 GiB-Months x 0.33 USD = 396.165 USD, 7C85-2AF6-B0D90 in me-west1, assumed_usage: storage_gb is 1200.5, from the usage file's google_bigtable_instance.events
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.measured
+  after cluster nodes: 2976 Hours x 1.21 USD = 3600.96 USD, 1A9E-C5F2-7D300 in europe-west3, assumed_usage: nodes is 4, from the usage file's google_bigtable_instance.measured
+  after cluster storage: 700 GiB-Months x 0.29 USD = 203 USD, 58F0-B9A7-3C6D0 in europe-west3, assumed_usage: storage_gb is 700, from the usage file's google_bigtable_instance.measured
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_instance.open
+  after cluster nodes: 744 Hours x 1.21 USD = 900.24 USD, 1A9E-C5F2-7D300 in europe-west3, defaulted_attribute: cluster[0].num_nodes defaulted to 1: the plan does not state the nodes, and a cluster has one at the least
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_table.events
+  free: https://cloud.google.com/bigtable/pricing google_bigtable_instance

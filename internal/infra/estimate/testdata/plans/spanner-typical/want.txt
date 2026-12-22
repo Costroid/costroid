@@ -1,0 +1,40 @@
+month 2026-12, 744 hours; before 0, after 20405.745
+google_spanner_backup_schedule.orders
+  free: https://cloud.google.com/spanner/pricing google_spanner_instance
+google_spanner_database.orders
+  free: https://cloud.google.com/spanner/pricing google_spanner_instance
+google_spanner_instance.ledger
+  after compute capacity: 669.6 Hours x 1.13 USD = 756.648 USD, 07D6-E4B1-9A5C0 in europe-west3, complete
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.measured
+  after compute capacity: 5356.8 Hours x 0.79 USD = 4231.872 USD, B82E-19F5-C3A00 in europe-west3, assumed_usage: processing_units is 2400, from the usage file's google_spanner_instance.measured
+  after ssd storage: 2700 GiB-Months x 0.19 USD = 513 USD, 61B7-8C2D-F04E0 in europe-west3, assumed_usage: storage_gb is 900, from the usage file's google_spanner_instance.measured
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.nodes
+  after compute capacity: 6696 Hours x 1.13 USD = 7566.48 USD, 07D6-E4B1-9A5C0 in europe-west3, defaulted_attribute: processing_units defaulted to 3000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.orders
+  after compute capacity: 4464 Hours x 0.79 USD = 3526.56 USD, B82E-19F5-C3A00 in europe-west3, complete
+  after ssd storage: 751.5 GiB-Months x 0.19 USD = 142.785 USD, 61B7-8C2D-F04E0 in europe-west3, assumed_usage: storage_gb is 250.5, from the usage file's google_spanner_instance.orders
+  after hdd storage: 12000 GiB-Months x 0.043 USD = 516 USD, E3A0-5D96-1B7F0 in europe-west3, assumed_usage: hdd_storage_gb is 4000, from the usage file's google_spanner_instance.orders
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.plain
+  after compute capacity: 2232 Hours x 0.61 USD = 1361.52 USD, C95A-3F08-D7E20 in me-west1, defaulted_attribute: edition defaulted to STANDARD: the plan states no edition, and Standard costs the least
+  after ssd storage: 120 GiB-Months x 0.23 USD = 27.6 USD, 9D48-F6C1-2E3B0 in me-west1, assumed_usage: storage_gb is 40, from the usage file's google_spanner_instance.plain
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.scaled
+  after compute capacity: 2232 Hours x 0.79 USD = 1763.28 USD, B82E-19F5-C3A00 in europe-west3, defaulted_attribute: processing_units defaulted to 1000: the fewest its autoscaling keeps
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.trial
+  note on free trial: A free trial instance costs nothing for 90 days. After them it is upgraded to a paid instance or deleted.
+google_spanner_instance.unnamed
+  unsupported: ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; edition: The edition is not one the pricing page names, so the compute capacity is not priced; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out edition: The edition is not one the pricing page names, so the compute capacity is not priced.
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.wide
+  unsupported: several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced
+  left out several regions: The configuration is not of a single region. Each of its replicas has a price of its own, and Google's price list does not say where they are, so the instance is not priced.

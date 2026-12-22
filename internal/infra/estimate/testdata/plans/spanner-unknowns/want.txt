@@ -1,0 +1,35 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_spanner_instance.edition
+  unsupported: compute capacity: edition is not known until apply, and the mapping gives no default; ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: edition is not known until apply, and the mapping gives no default
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.kind
+  unsupported: compute capacity: instance_type is not known until apply, and the mapping gives no default; ssd storage: instance_type is not known until apply, and the mapping gives no default; hdd storage: instance_type is not known until apply, and the mapping gives no default; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: instance_type is not known until apply, and the mapping gives no default
+  left out ssd storage: instance_type is not known until apply, and the mapping gives no default
+  left out hdd storage: instance_type is not known until apply, and the mapping gives no default
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.limits
+  unsupported: compute capacity: autoscaling_config[0].autoscaling_limits[0].min_processing_units is not known until apply, and the mapping gives no default; ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: autoscaling_config[0].autoscaling_limits[0].min_processing_units is not known until apply, and the mapping gives no default
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.nodes
+  unsupported: compute capacity: num_nodes is not known until apply, and the mapping gives no default; ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: num_nodes is not known until apply, and the mapping gives no default
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.place
+  unsupported: compute capacity: config is not known until apply, and the mapping gives no default; ssd storage: config is not known until apply, and the mapping gives no default; hdd storage: config is not known until apply, and the mapping gives no default; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: config is not known until apply, and the mapping gives no default
+  left out ssd storage: config is not known until apply, and the mapping gives no default
+  left out hdd storage: config is not known until apply, and the mapping gives no default
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.
+google_spanner_instance.units
+  unsupported: compute capacity: processing_units is not known until apply, and the mapping gives no default; ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months; backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region
+  left out compute capacity: processing_units is not known until apply, and the mapping gives no default
+  left out ssd storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.19 per unit GiB-Months
+  left out backups: Backups are charged by the GiB and are not priced, because Google's list does not name their SKU for one region.

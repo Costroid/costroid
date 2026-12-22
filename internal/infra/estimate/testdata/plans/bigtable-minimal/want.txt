@@ -1,0 +1,7 @@
+month 2026-12, 744 hours; before 0, after 900.24
+google_bigtable_instance.events
+  after cluster nodes: 744 Hours x 1.21 USD = 900.24 USD, 1A9E-C5F2-7D300 in europe-west3, complete
+  left out cluster storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.29 per unit GiB-Months
+  left out backups and data boost: Backups, data in the infrequent access tier, Data Boost and data sent to a cluster in another region are charged by use and are not priced.
+google_bigtable_table.events
+  free: https://cloud.google.com/bigtable/pricing google_bigtable_instance

@@ -1,0 +1,9 @@
+version: 1
+resources:
+  google_bigtable_instance.events:
+    storage_gb: 1200.5
+  google_bigtable_instance.archive:
+    storage_gb: 30000
+  google_bigtable_instance.measured:
+    nodes: 4
+    storage_gb: 700
