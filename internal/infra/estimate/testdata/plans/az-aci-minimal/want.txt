@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 44.97108
+azurerm_container_group.main
+  after vcpu: 744 Hours x 0.0517 USD = 38.4648 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 1116 GB-Hours x 0.00583 USD = 6.50628 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

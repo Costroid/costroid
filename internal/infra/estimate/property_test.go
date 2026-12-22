@@ -348,6 +348,7 @@ func together(kind string) bool {
 		"azurerm_network_interface",
 		"azurerm_private_endpoint",
 		"azurerm_redis_",
+		"azurerm_traffic_manager_",
 		"azurerm_service_plan",
 		"azurerm_servicebus_namespace",
 		"azurerm_signalr_service",
@@ -502,6 +503,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"azurerm_nat_gateway":      true,
 	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
 	"azurerm_network_manager": true, "azurerm_iothub_dps": true, "azurerm_dashboard_grafana active users": true,
+	"azurerm_traffic_manager_profile queries": true, "azurerm_traffic_manager_profile queries over 1 billion": true,
 
 	// Google Cloud.
 	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true, "google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,

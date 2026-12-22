@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 13.977
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_traffic_manager_azure_endpoint.switch
+  after health checks: 1 Units x 0.413 USD = 0.413 USD, 4e9518b1-3f80-4e8c-be0e-ff53c44a243b/DZH318Z0BNXM/0025/Azure Endpoint Health Checks/Consumption/0 in Global, defaulted_attribute: enabled defaulted to true
+azurerm_traffic_manager_azure_endpoint.west
+  after health checks: 1 Units x 0.413 USD = 0.413 USD, 4e9518b1-3f80-4e8c-be0e-ff53c44a243b/DZH318Z0BNXM/0025/Azure Endpoint Health Checks/Consumption/0 in Global, defaulted_attribute: profile_status of the azurerm_traffic_manager_profile that profile_id refers to is not known until apply, so profile_status defaulted to Enabled
+  left out fast checks: profile_status of the azurerm_traffic_manager_profile that profile_id refers to and monitor_config[0].interval_in_seconds of the azurerm_traffic_manager_profile that profile_id refers to decide, and are not known until apply
+  left out https checks: profile_status of the azurerm_traffic_manager_profile that profile_id refers to and monitor_config[0].protocol of the azurerm_traffic_manager_profile that profile_id refers to decide, and are not known until apply
+azurerm_traffic_manager_external_endpoint.elsewhere
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, defaulted_attribute: the plan does not tell the azurerm_traffic_manager_profile that profile_id refers to, so profile_status defaulted to Enabled
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+  note on profile settings: The plan does not say how the profile checks its endpoints. HTTPS checks and checks every 10 seconds cost more than the basic ones.
+azurerm_traffic_manager_external_endpoint.later
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, defaulted_attribute: target defaulted to : the estimate states the rate of an address outside Azure
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+azurerm_traffic_manager_external_endpoint.office
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, defaulted_attribute: profile_status of the azurerm_traffic_manager_profile that profile_id refers to is not known until apply, so profile_status defaulted to Enabled
+  left out fast checks: profile_status of the azurerm_traffic_manager_profile that profile_id refers to and monitor_config[0].interval_in_seconds of the azurerm_traffic_manager_profile that profile_id refers to decide, and are not known until apply
+  left out https checks: profile_status of the azurerm_traffic_manager_profile that profile_id refers to and monitor_config[0].protocol of the azurerm_traffic_manager_profile that profile_id refers to decide, and are not known until apply
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+azurerm_traffic_manager_nested_endpoint.child
+  after endpoint: 1 Units x 11.3 USD = 11.3 USD, 17b68a4f-7b36-5d63-9e8f-7a5cacc401c1/DZH318Z0BNXM/003F/Nested Endpoint Nested Endpoint/Consumption/0 in Global, defaulted_attribute: profile_status of the azurerm_traffic_manager_profile that profile_id refers to is not known until apply, so profile_status defaulted to Enabled
+azurerm_traffic_manager_profile.main
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
+  left out traffic view: traffic_view_enabled decides, and is not known until apply
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+azurerm_traffic_manager_profile.plain
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

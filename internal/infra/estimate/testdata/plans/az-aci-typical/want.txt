@@ -1,0 +1,30 @@
+month 2026-12, 744 hours; before 0, after 441.49133601408
+azurerm_container_group.hosts
+  unsupported: dedicated group: Microsoft's price page has no price for a group of the Dedicated SKU, which runs on hosts of its own
+  left out dedicated group: Microsoft's price page has no price for a group of the Dedicated SKU, which runs on hosts of its own.
+azurerm_container_group.job
+  after vcpu: 50.277778 Hours x 0.0517 USD = 2.5993611226 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, assumed_usage: run_seconds is 45250, from the usage file's azurerm_container_group.job
+  after memory: 100.555556 GB-Hours x 0.00583 USD = 0.58623889148 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, assumed_usage: run_seconds is 45250, from the usage file's azurerm_container_group.job
+azurerm_container_group.legacy
+  after vcpu: 1488 Hours x 0.0517 USD = 76.9296 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 2604 GB-Hours x 0.00583 USD = 15.18132 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, complete
+  after windows licence: 5356800 Seconds x 0.0000147 USD = 78.74496 USD, 26bc6313-7c21-477f-9233-9fd734c5186d/DZH318Z0BQV6/0005/Standard Windows Software Duration/Consumption/0 in westeurope, complete
+azurerm_container_group.report
+  after vcpu: 40 Hours x 0.0517 USD = 2.068 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, assumed_usage: run_seconds is 144000, from the usage file's azurerm_container_group.report
+  after memory: 80 GB-Hours x 0.00583 USD = 0.4664 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, assumed_usage: run_seconds is 144000, from the usage file's azurerm_container_group.report
+  after windows licence: 144000 Seconds x 0.0000147 USD = 2.1168 USD, 26bc6313-7c21-477f-9233-9fd734c5186d/DZH318Z0BQV6/0005/Standard Windows Software Duration/Consumption/0 in westeurope, assumed_usage: run_seconds is 144000, from the usage file's azurerm_container_group.report
+azurerm_container_group.small
+  after vcpu: 744 Hours x 0.0523 USD = 38.9112 USD, fabb4f1d-52b7-488f-8bbd-039750dfc625/DZH318Z0BQV6/000Q/Standard vCPU Duration/Consumption/0 in northeurope, complete
+  after memory: 744 GB-Hours x 0.00591 USD = 4.39704 USD, e79fc446-5b54-4a04-8e24-1e6c2e466801/DZH318Z0BQV6/000Q/Standard Memory Duration/Consumption/0 in northeurope, complete
+azurerm_container_group.spare
+  after vcpu: 744 Hours x 0.0187 USD = 13.9128 USD, 9dbb24a8-8b83-5643-9687-121d17ff09d6/DZH318Z0BQV6/00HS/Standard Spot vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 1116 GB-Hours x 0.00213 USD = 2.37708 USD, 00b7938a-27e8-5ddb-b71c-75e203b1b210/DZH318Z0BQV6/00HS/Standard Spot Memory Duration/Consumption/0 in westeurope, complete
+  note on spot capacity: Azure can stop a Spot group when it needs the capacity back. The estimate states the Spot price of the day its prices were read.
+azurerm_container_group.web
+  after vcpu: 1488 Hours x 0.0517 USD = 76.9296 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 2455.2 GB-Hours x 0.00583 USD = 14.313816 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, complete
+azurerm_container_group.whole
+  after vcpu: 1488 Hours x 0.0613 USD = 91.2144 USD, 05d35cbc-e704-58ed-b3f4-2fba42a9e6c8/DZH318Z0BQV6/008J/Confidential containers ACI vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 2976 GB-Hours x 0.00697 USD = 20.74272 USD, 4cadd327-2255-539a-8c97-5aac254dfde4/DZH318Z0BQV6/008J/Confidential containers ACI Memory Duration/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_traffic_manager_profile
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Traffic%20Manager%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Traffic Manager"; skuName "Azure Endpoint", meterName "DNS Queries", by 1M from 0.0 and from 1000.0; skuName "Traffic View", meterName "Traffic View Data Points Processed", by 1M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/traffic-manager/
+    retrieved: 2026-12-22
+    for: what a profile is charged for besides its endpoints
+    quote: "Traffic Manager billing is based on the number of DNS queries received, with a discount for services receiving more than 1 billion monthly queries. [...] Traffic View needs to be enabled by the customer. [...] Currently, the only data point types used are the queries received by Azure Traffic Manager service."
+location: '"Global"'
+by_use: true
+usage:
+  queries:
+    kind: number
+    unit: requests
+    description: The DNS queries a month the profile answers.
+not_priced:
+  - name: endpoints
+    elsewhere: true
+    reason: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+components:
+  - name: queries
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: 1000000 Units
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Azure Endpoint"'
+      meterName: '"DNS Queries"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: queries over 1 billion}
+    times: "0.000001"
+    quantity: usage("queries")
+  - name: traffic view
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: 1000000 Units
+    when: 'attr("traffic_view_enabled", false)'
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Traffic View"'
+      meterName: '"Traffic View Data Points Processed"'
+    times: "0.000001"
+    quantity: usage("queries")

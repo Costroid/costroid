@@ -1,0 +1,43 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_traffic_manager_nested_endpoint
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Traffic%20Manager%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Traffic Manager"; skuName "Nested Endpoint"; meterName "Nested Endpoint Nested Endpoint"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/traffic-manager/
+    retrieved: 2026-12-22
+    for: a profile used as an endpoint has a price of its own
+    quote: "Nested endpoints (Traffic Manager profile used as an endpoint) [...] per nested endpoint/month"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/traffic-manager/traffic-manager-monitoring.md
+    retrieved: 2026-12-22
+    for: an endpoint that is off is not checked
+    quote: "Endpoints in disabled profiles aren't monitored. [...] Disabled endpoints aren't monitored."
+location: '"Global"'
+let:
+  # Azure checks no endpoint that is off, and none of a profile that is off.
+  checked: 'attr("enabled", true) && ref_attr("profile_id", "azurerm_traffic_manager_profile", "profile_status", "Enabled") == "Enabled"'
+not_priced:
+  - name: endpoint
+    note: true
+    when: '!known_later("enabled") && !checked'
+    reason: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+components:
+  - name: endpoint
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: Units
+    when: 'checked'
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Nested Endpoint"'
+      meterName: '"Nested Endpoint Nested Endpoint"'
+    quantity: 1

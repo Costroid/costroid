@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_traffic_manager_profile.child:
+    queries: 1500000000
+  azurerm_traffic_manager_profile.parent:
+    queries: 40000000

@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_group
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Container%20Instances%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Container Instances"; skuName "Standard", "Standard Spot" and "Confidential containers ACI"; meterName "<skuName> vCPU Duration", by 1 Hour, "<skuName> Memory Duration", by 1 GB Hour, and "Standard Windows Software Duration", by 1 Second'
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-instances/
+    retrieved: 2026-12-22
+    for: the vCPUs of a group are rounded up to whole ones and its memory to a tenth of a GB, and both are charged for the time it runs
+    quote: "You are charged based on the vCPU request for your container group rounded up to the nearest whole number for the duration (measured in seconds) your instance is running. You are also charged for the GB request for your container group rounded up to the nearest tenths place for the duration (measured in seconds) your container group is running."
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-instances/
+    retrieved: 2026-12-22
+    for: the smallest group that is charged
+    quote: "For each container group, you can allocate a minimum of 1 vCPU and 1 GB"
+  - url: https://learn.microsoft.com/en-us/azure/container-instances/container-instances-overview
+    retrieved: 2026-12-22
+    for: a Spot group has a price of its own, and Azure can stop it
+    quote: "ACI Spot containers allow customers to run interruptible, containerized workloads on unused Azure capacity at discounted prices"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  run_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the group runs, for a group that does not restart always, a whole number.
+let:
+  # A group that restarts always runs all month.
+  seconds: 'attr("restart_policy", "Always") == "Always" ? month_hours() * 3600 : usage("run_seconds")'
+  spot: 'attr("priority", "Regular") == "Spot"'
+  dedicated: 'attr("sku", "Standard") == "Dedicated"'
+  sold: 'spot ? "Standard Spot" : attr("sku", "Standard") == "Confidential" ? "Confidential containers ACI" : "Standard"'
+  # In thousandths of a vCPU, and of a GB.
+  cpu_asked: 'quantities("container[].cpu", "0", "m")'
+  memory_asked: 'quantities("container[].memory", "0", "m")'
+  vcpus: 'cpu_asked > 1000 ? (cpu_asked + 999) / 1000 : 1'
+  tenths: 'memory_asked > 1000 ? (memory_asked + 99) / 100 : 10'
+not_priced:
+  - name: dedicated group
+    when: 'dedicated'
+    reason: Microsoft's price page has no price for a group of the Dedicated SKU, which runs on hosts of its own.
+  - name: spot capacity
+    note: true
+    when: 'spot'
+    reason: Azure can stop a Spot group when it needs the capacity back. The estimate states the Spot price of the day its prices were read.
+components:
+  - name: vcpu
+    service: Container Instances
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: '!dedicated'
+    where:
+      productName: '"Container Instances"'
+      skuName: 'sold'
+      meterName: 'sold + " vCPU Duration"'
+    quantity: 'seconds * vcpus'
+    per: "3600"
+  - name: memory
+    service: Container Instances
+    class: ondemand
+    category: Compute
+    unit: GB-Hours
+    when: '!dedicated'
+    where:
+      productName: '"Container Instances"'
+      skuName: 'sold'
+      meterName: 'sold + " Memory Duration"'
+    quantity: 'seconds * tenths'
+    per: "36000"
+  - name: windows licence
+    service: Container Instances
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: '!dedicated && attr("os_type") == "Windows"'
+    where:
+      productName: '"Container Instances"'
+      skuName: '"Standard"'
+      meterName: '"Standard Windows Software Duration"'
+    quantity: 'seconds * vcpus'
