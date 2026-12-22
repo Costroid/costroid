@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 0
+google_dataproc_cluster.flexible
+  unsupported: flexible machine types: Dataproc picks the machines of a flexible group from a list or a hardware class when it makes them, so the group is not priced, nor is the fee of a cluster that has one; external ip addresses: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses; data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced
+  left out flexible machine types: Dataproc picks the machines of a flexible group from a list or a hardware class when it makes them, so the group is not priced, nor is the fee of a cluster that has one.
+  left out external ip addresses: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.

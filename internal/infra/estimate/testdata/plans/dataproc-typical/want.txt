@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 7038.472
+google_dataproc_autoscaling_policy.busy
+  free: https://cloud.google.com/products/managed-service-for-apache-spark/pricing google_dataproc_cluster
+google_dataproc_cluster.jobs
+  after master vcpus: 8928 Hours x 0.039 USD = 348.192 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after master memory: 35712 GiB-Hours x 0.0051 USD = 182.1312 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after master boot disks: 300 GiB-Months x 0.21 USD = 63 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  after worker vcpus: 23808 Hours x 0.039 USD = 928.512 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after worker memory: 190464 GiB-Hours x 0.0051 USD = 971.3664 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after worker boot disks: 800 GiB-Months x 0.125 USD = 100 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after worker local ssds: 3000 GiB-Months x 0.105 USD = 315 USD, 0D18-A9AA-6DB30 in europe-west3, complete
+  after secondary worker vcpus: 35712 Hours x 0.0095 USD = 339.264 USD, E823-4290-3A390 in europe-west3, complete
+  after secondary worker memory: 285696 GiB-Hours x 0.0013 USD = 371.4048 USD, D340-4B39-93880 in europe-west3, complete
+  after secondary worker boot disks: 900 GiB-Months x 0.052 USD = 46.8 USD, 7A7B-EA46-28970 in europe-west3, complete
+  after secondary worker local ssds: 2250 GiB-Months x 0.052 USD = 117 USD, 32CD-69B6-F8EE0 in europe-west3, complete
+  after management fee: 68448 Hours x 0.0137 USD = 937.7376 USD, 7E41-A09B-5D260 in global, complete
+  left out autoscaling: The cluster scales with load by its policy. It is priced at the nodes the plan states, and nodes added past them are not priced.
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_cluster.single
+  after master vcpus: 5952 Hours x 0.027 USD = 160.704 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master memory: 23808 GiB-Hours x 0.0036 USD = 85.7088 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master boot disks: 500 GiB-Months x 0.052 USD = 26 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after management fee: 5952 Hours x 0.0137 USD = 81.5424 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 0, cluster_config[0].preemptible_worker_config[0].num_instances defaulted to 0, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after lightning engine: 5952 Hours x 0.0034 USD = 20.2368 USD, C3B8-14F7-92AE0 in global, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 0, cluster_config[0].preemptible_worker_config[0].num_instances defaulted to 0, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  left out attached disks: The Hyperdisks attached to each node beside its boot disk are not priced here.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_cluster.steady
+  after master vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after master boot disks: 500 GiB-Months x 0.052 USD = 26 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].master_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].master_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  after worker vcpus: 11904 Hours x 0.036 USD = 428.544 USD, 18D3-E0E1-C1A10 in europe-west3, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 2: Dataproc makes two workers when the plan names no number
+  after worker memory: 47616 GiB-Hours x 0.0049 USD = 233.3184 USD, A57E-8491-5C530 in europe-west3, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 2: Dataproc makes two workers when the plan names no number
+  after worker boot disks: 1000 GiB-Months x 0.052 USD = 52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 2: Dataproc makes two workers when the plan names no number, cluster_config[0].worker_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size
+  after secondary worker vcpus: 11904 Hours x 0.036 USD = 428.544 USD, 18D3-E0E1-C1A10 in europe-west3, complete
+  after secondary worker memory: 47616 GiB-Hours x 0.0049 USD = 233.3184 USD, A57E-8491-5C530 in europe-west3, complete
+  after secondary worker boot disks: 1000 GiB-Months x 0.052 USD = 52 USD, 7A7B-EA46-28970 in europe-west3, defaulted_attribute: cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_type defaulted to pd-standard, cluster_config[0].preemptible_worker_config[0].disk_config[0].boot_disk_size_gb defaulted to 500: Dataproc makes 500 GiB boot disks when the plan names no size
+  after management fee: 26784 Hours x 0.0137 USD = 366.9408 USD, 7E41-A09B-5D260 in global, defaulted_attribute: cluster_config[0].worker_config[0].num_instances defaulted to 2: Dataproc makes two workers when the plan names no number, cluster_config[0].master_config[0].num_instances defaulted to 1: Dataproc makes one master when the plan names no number
+  note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
+  left out external ip addresses: A node with an external address pays for it by the hour, which is not priced here. Dataproc gives each node one unless the cluster or its image version keeps the nodes to internal addresses.
+  left out data transfer: Data the nodes send to another zone or region or to the internet is charged by the GiB and is not priced.
+google_dataproc_job.count
+  free: https://cloud.google.com/products/managed-service-for-apache-spark/pricing google_dataproc_cluster

@@ -1174,3 +1174,12 @@ groups:
       - google_redis_cluster_acl_policy
       - google_redis_cluster_token_auth_user
       - google_redis_cluster_user_created_connections
+  - source:
+      url: https://cloud.google.com/products/managed-service-for-apache-spark/pricing
+      retrieved: 2026-12-22
+      for: a cluster is charged for its uptime, whatever policy sizes it and whatever jobs it runs
+      quote: "With the clusters deployment model, you pay for cluster uptime billed by the second."
+    part_of: google_dataproc_cluster
+    types:
+      - google_dataproc_autoscaling_policy
+      - google_dataproc_job
