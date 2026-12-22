@@ -1,0 +1,22 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSShield
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+SHOSKU0000,JRTCKXETXF,SHOSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.0511000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,CloudFrontDistribution,
+SHOSKU0000,JRTCKXETXF,SHOSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.2326000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,CloudFrontDistribution,
+SHOSKU0000,JRTCKXETXF,SHOSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,1024001,GB,0.2965000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,CloudFrontDistribution,
+SHOSKU0000,JRTCKXETXF,SHOSKU0000.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,1024001,Inf,GB,0.2568000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,CloudFrontDistribution,
+SHOSKU0001,JRTCKXETXF,SHOSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.0663000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,GlobalAccelerator,
+SHOSKU0001,JRTCKXETXF,SHOSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.2908000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,GlobalAccelerator,
+SHOSKU0001,JRTCKXETXF,SHOSKU0001.JRTCKXETXF.D42MF2PVJS,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,1024001,GB,0.2656000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,GlobalAccelerator,
+SHOSKU0001,JRTCKXETXF,SHOSKU0001.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"Global-DataTransfer-Shield-Bytes, invented",2026-11-01,1024001,Inf,GB,0.3455000000,USD,Shield-DataTransfer,AWSShield,,,Global-DataTransfer-Shield-Bytes,GlobalAccelerator,
+SHOSKU0002,JRTCKXETXF,SHOSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.2222000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SHOSKU0002,JRTCKXETXF,SHOSKU0002.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.0360000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SHOSKU0002,JRTCKXETXF,SHOSKU0002.JRTCKXETXF.D42MF2PVJS,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,Inf,GB,0.2422000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SHOSKU0003,JRTCKXETXF,SHOSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.2157000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,
+SHOSKU0003,JRTCKXETXF,SHOSKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.1401000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,
+SHOSKU0003,JRTCKXETXF,SHOSKU0003.JRTCKXETXF.D42MF2PVJS,OnDemand,"MEC1-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,Inf,GB,0.1863000000,USD,Shield-DataTransfer,AWSShield,,,MEC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,
+SHOSKU0004,JRTCKXETXF,SHOSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Shield-Monthly-Fee, invented",2026-11-01,0,1,month,0.2138000000,USD,Shield Advanced Monthly Fee,AWSShield,Any,AWS Region,Shield-Monthly-Fee,,
+SHOSKU0004,JRTCKXETXF,SHOSKU0004.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Shield-Monthly-Fee, invented",2026-11-01,1,Inf,month,0.0000000000,USD,Shield Advanced Monthly Fee,AWSShield,Any,AWS Region,Shield-Monthly-Fee,,

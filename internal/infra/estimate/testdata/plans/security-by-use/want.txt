@@ -1,0 +1,153 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_auditmanager_assessment.soc2
+  no fixed monthly charge
+  left out resource assessments: resource_assessments is not set in the usage file, so the quantity is not known; the price is USD 0.1202 per unit Assessments
+  note on evidence of other services: The evidence comes from AWS Config, Security Hub and CloudTrail, which are billed on their own resources.
+aws_config_organization_conformance_pack.baseline
+  no fixed monthly charge
+  left out pack evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.2512 per unit Evaluations
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_custom_policy_rule.guard
+  no fixed monthly charge
+  left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_custom_rule.own
+  no fixed monthly charge
+  left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
+  note on the function of the rule: A custom rule also runs a Lambda function, which its own resource prices.
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_config_organization_managed_rule.tags
+  no fixed monthly charge
+  left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
+  note on volume: Each account has price tiers of its own. The estimate reads the accounts as one, which can only make the price lower.
+aws_detective_graph.main
+  no fixed monthly charge
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1428 per unit GB
+  note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+aws_detective_member.team
+  no fixed monthly charge
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1428 per unit GB
+  note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+aws_guardduty_malware_protection_plan.uploads
+  no fixed monthly charge
+  left out scanned data: scanned_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14 per unit GB
+  left out scanned objects: scanned_objects is not set in the usage file, so the quantity is not known; the price is USD 0.00000157 per unit Events
+  note on free amount: AWS scans the first gigabyte and the first 1,000 objects of an account each month free. The estimate states the list price and takes nothing off for them.
+  left out requests to s3: GuardDuty reads each object and may tag it, through requests that S3 bills. State them in the usage of the bucket.
+aws_inspector2_enabler.all
+  no fixed monthly charge
+  left out ec2 instances: ec2_instances is not set in the usage file, so the quantity is not known; the price is USD 0.2397 per unit Hours
+  left out images pushed: images_pushed is not set in the usage file, so the quantity is not known; the price is USD 0.2187 per unit Assessments
+  left out images scanned again: images_scanned_again is not set in the usage file, so the quantity is not known; the price is USD 0.284 per unit Assessments
+  left out functions: functions is not set in the usage file, so the quantity is not known; the price is USD 2.737 per unit Hours
+  left out code of functions: functions is not set in the usage file, so the quantity is not known; the price is USD 1.957 per unit Hours
+  left out dependency scans: dependency_scans is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit Assessments
+  left out code scans: code_scans is not set in the usage file, so the quantity is not known; the price is USD 0.264 per unit Assessments
+  left out template scans: template_scans is not set in the usage file, so the quantity is not known; the price is USD 0.1069 per unit Assessments
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  note on images scanned by ecr: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+aws_inspector2_enabler.instances
+  no fixed monthly charge
+  left out ec2 instances: ec2_instances is not set in the usage file, so the quantity is not known; the price is USD 0.2397 per unit Hours
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.code
+  no fixed monthly charge
+  left out dependency scans: dependency_scans is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit Assessments
+  left out code scans: code_scans is not set in the usage file, so the quantity is not known; the price is USD 0.264 per unit Assessments
+  left out template scans: template_scans is not set in the usage file, so the quantity is not known; the price is USD 0.1069 per unit Assessments
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.functions
+  no fixed monthly charge
+  left out functions: functions is not set in the usage file, so the quantity is not known; the price is USD 2.737 per unit Hours
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.images
+  no fixed monthly charge
+  left out images pushed: images_pushed is not set in the usage file, so the quantity is not known; the price is USD 0.2187 per unit Assessments
+  left out images scanned again: images_scanned_again is not set in the usage file, so the quantity is not known; the price is USD 0.284 per unit Assessments
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  note on images scanned by ecr: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+aws_inspector2_organization_configuration.instances
+  no fixed monthly charge
+  left out ec2 instances: ec2_instances is not set in the usage file, so the quantity is not known; the price is USD 0.2397 per unit Hours
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_macie2_account.main
+  no fixed monthly charge
+  left out buckets watched: buckets is not set in the usage file, so the quantity is not known; the price is USD 0.1542 per unit Bucket-Days
+  left out objects watched: objects is not set in the usage file, so the quantity is not known; the price is USD 0.00000141 per unit Object-Days
+  left out data read past the first gigabyte: scanned_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1004 per unit GB
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_account.paused
+  priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
+aws_macie2_classification_job.once
+  no fixed monthly charge
+  left out data read past the first gigabyte: scanned_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1004 per unit GB
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_member.paused
+  priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
+aws_macie2_member.team
+  no fixed monthly charge
+  left out buckets watched: buckets is not set in the usage file, so the quantity is not known; the price is USD 0.1542 per unit Bucket-Days
+  left out objects watched: objects is not set in the usage file, so the quantity is not known; the price is USD 0.00000141 per unit Object-Days
+  left out data read past the first gigabyte: scanned_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1004 per unit GB
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_organization_configuration.all
+  no fixed monthly charge
+  left out buckets watched: buckets is not set in the usage file, so the quantity is not known; the price is USD 0.1542 per unit Bucket-Days
+  left out objects watched: objects is not set in the usage file, so the quantity is not known; the price is USD 0.00000141 per unit Object-Days
+  left out data read past the first gigabyte: scanned_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1004 per unit GB
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_securityhub_account.main
+  no fixed monthly charge
+  left out security checks: security_checks is not set in the usage file, so the quantity is not known; the price is USD 0.00000717 per unit Checks
+  left out findings: findings is not set in the usage file, so the quantity is not known; the price is USD 0.00000175 per unit Events
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securityhub_account_v2.plan
+  no fixed monthly charge
+  left out ec2 instances: ec2_instances is not set in the usage file, so the quantity is not known; the price is USD 0.0608 per unit Hours
+  left out container images: container_images is not set in the usage file, so the quantity is not known; the price is USD 0.191 per unit Hours
+  left out functions: functions is not set in the usage file, so the quantity is not known; the price is USD 2.863 per unit Hours
+  left out iam users: iam_users is not set in the usage file, so the quantity is not known; the price is USD 0.126 per unit Hours
+  left out iam roles: iam_roles is not set in the usage file, so the quantity is not known; the price is USD 2.69 per unit Hours
+  note on free trial: The first 30 days of the plan in an account and a Region cost nothing. The estimate shows a month after them.
+  note on services it includes: The plan includes the scans of Amazon Inspector and the checks of Security Hub CSPM. State them here and not on their own resources too.
+  left out scans of machine images and other clouds: Machine images, Azure and Google Cloud have prices of their own, which are not priced yet.
+aws_securityhub_organization_configuration.central
+  no fixed monthly charge
+  left out security checks: security_checks is not set in the usage file, so the quantity is not known; the price is USD 0.00000717 per unit Checks
+  left out findings: findings is not set in the usage file, so the quantity is not known; the price is USD 0.00000175 per unit Events
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securityhub_organization_configuration.local
+  no fixed monthly charge
+  left out security checks: security_checks is not set in the usage file, so the quantity is not known; the price is USD 0.00000717 per unit Checks
+  left out findings: findings is not set in the usage file, so the quantity is not known; the price is USD 0.00000175 per unit Events
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securitylake_aws_log_source.flows
+  no fixed monthly charge
+  left out log data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3384 per unit GB
+  left out normalization: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1292 per unit GB
+  note on volume: The tiers count the logs of the whole account. The estimate starts each source in the first tier.
+aws_shield_protection.accelerator
+  no fixed monthly charge
+  left out accelerator data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0663 per unit GB
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.address
+  no fixed monthly charge
+  left out address data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3189 per unit GB
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.balancer
+  no fixed monthly charge
+  left out load balancer data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2603 per unit GB
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.distribution
+  no fixed monthly charge
+  left out cloudfront data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0511 per unit GB
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.unread
+  unsupported: the protected resource: The plan does not say what kind of resource the protection covers, and AWS bills its data out by the kind
+  left out the protected resource: The plan does not say what kind of resource the protection covers, and AWS bills its data out by the kind.
+  note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
+aws_shield_protection.zone
+  priced elsewhere hosted zone: AWS bills no data for a hosted zone. Its protection is part of the fee of aws_shield_subscription.

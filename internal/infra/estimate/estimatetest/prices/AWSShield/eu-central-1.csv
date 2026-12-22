@@ -1,0 +1,12 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSShield
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+SLDSKU0000,JRTCKXETXF,SLDSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.2603000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SLDSKU0000,JRTCKXETXF,SLDSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.2893000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SLDSKU0000,JRTCKXETXF,SLDSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,Inf,GB,0.0599000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,LoadBalancing,
+SLDSKU0001,JRTCKXETXF,SLDSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,0,102400,GB,0.3189000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,
+SLDSKU0001,JRTCKXETXF,SLDSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,102400,512000,GB,0.1380000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,
+SLDSKU0001,JRTCKXETXF,SLDSKU0001.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-DataTransfer-Shield-Bytes, invented",2026-11-01,512000,Inf,GB,0.0917000000,USD,Shield-DataTransfer,AWSShield,,,EUC1-DataTransfer-Shield-Bytes,ShieldProtectionEIP,

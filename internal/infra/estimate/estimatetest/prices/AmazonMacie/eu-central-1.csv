@@ -1,0 +1,16 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonMacie
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+MACSKU0000,JRTCKXETXF,MACSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-FreeAutomatedObjectMonitoring, invented",2026-11-01,0,Inf,Object-days,0.0000000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-FreeAutomatedObjectMonitoring,,eu-central-1
+MACSKU0001,JRTCKXETXF,MACSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-FreeAutomatedSensitiveDataDiscovery, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-FreeAutomatedSensitiveDataDiscovery,,eu-central-1
+MACSKU0002,JRTCKXETXF,MACSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-FreeDataInventoryEvaluation, invented",2026-11-01,0,Inf,Bucket-days,0.0000000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-FreeDataInventoryEvaluation,,eu-central-1
+MACSKU0003,JRTCKXETXF,MACSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-MacieDailyUsage, invented",2026-11-01,0,Inf,days,0.0000000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-MacieDailyUsage,,eu-central-1
+MACSKU0004,JRTCKXETXF,MACSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidAutomatedObjectMonitoring, invented",2026-11-01,0,Inf,Object-days,0.0000014100,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-PaidAutomatedObjectMonitoring,,eu-central-1
+MACSKU0005,JRTCKXETXF,MACSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidDataInventoryEvaluation, invented",2026-11-01,0,Inf,Bucket-days,0.1542000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-PaidDataInventoryEvaluation,,eu-central-1
+MACSKU0006,JRTCKXETXF,MACSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-SensitiveDataDiscovery, invented",2026-11-01,0,1,GB,0.0000000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-SensitiveDataDiscovery,,eu-central-1
+MACSKU0006,JRTCKXETXF,MACSKU0006.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-SensitiveDataDiscovery, invented",2026-11-01,1,50000,GB,0.1004000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-SensitiveDataDiscovery,,eu-central-1
+MACSKU0006,JRTCKXETXF,MACSKU0006.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-SensitiveDataDiscovery, invented",2026-11-01,50000,500000,GB,0.3799000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-SensitiveDataDiscovery,,eu-central-1
+MACSKU0006,JRTCKXETXF,MACSKU0006.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-SensitiveDataDiscovery, invented",2026-11-01,500000,Inf,GB,0.2948000000,USD,Amazon Macie,AmazonMacie,EU (Frankfurt),AWS Region,EUC1-SensitiveDataDiscovery,,eu-central-1

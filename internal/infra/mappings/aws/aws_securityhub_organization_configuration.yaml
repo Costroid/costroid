@@ -1,0 +1,96 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_securityhub_organization_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSecurityHub/20261210175431/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a security check, of a finding and of a rule evaluation, with their tiers
+    sha256: 2bbd11439e3d3aa6d045364cb6806debce872eb6699039dee563ef5a1e1640c6
+  - url: https://aws.amazon.com/security-hub/cspm/pricing/
+    retrieved: 2026-12-22
+    for: the three parts of the price
+    quote: "priced along three dimensions: the quantity of security checks, the quantity of finding ingestion events"
+  - url: https://aws.amazon.com/security-hub/cspm/pricing/
+    retrieved: 2026-12-22
+    for: findings of its own checks are free
+    quote: "You are not charged for finding ingestion events associated with Security Hub CSPM security checks."
+  - url: https://aws.amazon.com/security-hub/cspm/pricing/
+    retrieved: 2026-12-22
+    for: the free findings of an account
+    quote: "Security Hub CSPM offers a perpetual free tier of 10,000 finding ingestion events per month."
+  - url: https://aws.amazon.com/security-hub/cspm/pricing/
+    retrieved: 2026-12-22
+    for: the items that AWS Config records come on top
+    quote: "configuration items are priced separately from Security Hub CSPM."
+usage:
+  security_checks:
+    kind: number
+    unit: Checks
+    description: "The checks of a month in all the accounts it turns Security Hub on for: one for each resource that a control looks at, each time it does."
+  findings:
+    kind: number
+    unit: Events
+    description: The findings of other products, also of GuardDuty and Inspector, that Security Hub takes in or updates in a month in all the accounts it turns Security Hub on for.
+  rule_evaluations:
+    kind: number
+    unit: Evaluations
+    description: The times that automation rules look at a finding in a month in all the accounts it turns Security Hub on for. Priced only when stated.
+location: region()
+by_use: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
+not_priced:
+  - name: no new accounts
+    elsewhere: true
+    when: 'known("auto_enable") && !attr("auto_enable") && attr("organization_configuration[0].configuration_type", "LOCAL") != "CENTRAL"'
+    reason: The organization turns Security Hub on for no account by itself, and the setting costs nothing.
+  - name: free amounts
+    note: true
+    when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
+    reason: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  - name: items of aws config
+    note: true
+    when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
+    reason: The checks read what AWS Config records, which its recorder is billed for.
+components:
+  - name: security checks
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Checks
+    when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
+    where_ends:
+      usageType: '"PaidComplianceCheck"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000", name: security checks next 400000}
+      - {from: "500000", name: security checks over 500000}
+    quantity: 'usage("security_checks")'
+  - name: findings
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Events
+    when: 'attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL"'
+    where_ends:
+      usageType: '"OtherProduct:PaidFindingsIngestion"'
+    tier_minimum: "10000"
+    quantity: 'usage("findings")'
+  - name: first million rule evaluations
+    service: AWSSecurityHub
+    class: ondemand
+    category: Security
+    unit: Evaluations
+    when: '(attr("auto_enable") || attr("organization_configuration[0].configuration_type", "LOCAL") == "CENTRAL") && usage_stated("rule_evaluations")'
+    where_ends:
+      usageType: '"RuleEvaluation"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000", name: rule evaluations}
+      - {from: "100000000", name: rule evaluations next 900000000}
+      - {from: "1000000000", name: rule evaluations over 1000000000}
+    quantity: 'usage("rule_evaluations")'

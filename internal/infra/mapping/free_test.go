@@ -1,6 +1,9 @@
 package mapping
 
 import (
+	"os"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -151,4 +154,46 @@ func TestTheBetaProvidersFreeTypesAreGoogles(t *testing.T) {
 			t.Errorf("%s: a service account is not free", provider)
 		}
 	}
+}
+
+// guideCount is how docs/infrastructure.md counts the resource types of AWS.
+var guideCount = regexp.MustCompile(`Version ([0-9.]+) of the AWS provider has [0-9,]+ resource types\. Costroid prices more than ([0-9]+) of them, and knows that more than ([0-9]+) others `)
+
+// TestTheGuideCountsNoMoreTypesThanThereAre holds the guide to the mapping
+// files: at least as many AWS types have a price as it says, and at least as
+// many others are known to have none of their own, at the provider's version
+// the files are read from.
+func TestTheGuideCountsNoMoreTypesThanThereAre(t *testing.T) {
+	text, err := os.ReadFile("../../../docs/infrastructure.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := guideCount.FindStringSubmatch(string(text))
+	if said == nil {
+		t.Fatal("docs/infrastructure.md no longer counts the resource types of AWS")
+	}
+	set, err := Load(mappings.Files, []string{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	priced, others := 0, 0
+	for key, m := range set.byType {
+		if strings.HasPrefix(key, "hashicorp/aws ") && len(m.Components) > 0 {
+			priced++
+		}
+		if m.Provider == "hashicorp/aws" && m.ProviderVersion != said[1] {
+			t.Errorf("%s is read from version %s of the provider, and the guide says %s", m.Type, m.ProviderVersion, said[1])
+		}
+	}
+	for key := range set.free {
+		if _, mapped := set.byType[key]; !mapped && strings.HasPrefix(key, "hashicorp/aws ") {
+			others++
+		}
+	}
+	for i, have := range []int{priced, others} {
+		if want, _ := strconv.Atoi(said[2+i]); have <= want {
+			t.Errorf("the guide says more than %d, and there are %d", want, have)
+		}
+	}
+	t.Logf("%d types of AWS have a price and %d others have none of their own", priced, others)
 }

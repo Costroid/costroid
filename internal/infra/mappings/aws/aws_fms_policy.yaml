@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_fms_policy
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSFMS/20260911124552/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type and the operation of each kind of policy
+    sha256: 653b79df060bcf92bc1ea376d537a528334845a13cfe64eb30f1e55c3f9c9ec5
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSFMS/20260911124552/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the same of a web ACL policy for CloudFront
+    sha256: 915c620b40d5437e48919ebe608396ee5d659331d07f9dc2b4e39accc9fa1e56
+  - url: https://aws.amazon.com/firewall-manager/pricing/
+    retrieved: 2026-12-22
+    for: a policy has a monthly fee in each Region
+    quote: "AWS Firewall Manager protection policies are priced with a monthly fee per region (see pricing below)."
+  - url: https://aws.amazon.com/firewall-manager/pricing/
+    retrieved: 2026-12-22
+    for: a subscriber of Shield Advanced pays no fee for it
+    quote: "For AWS Shield Advanced customers, AWS Firewall Manager protection policy is included at no additional charge."
+  - url: https://aws.amazon.com/firewall-manager/pricing/
+    retrieved: 2026-12-22
+    for: the rules of AWS Config come on top
+    quote: "Those rules created by Firewall Manager to monitor changes in resource configurations are charged based on current pricing."
+  - url: https://aws.amazon.com/firewall-manager/pricing/
+    retrieved: 2026-12-22
+    for: policies for Shield are for subscribers alone
+    quote: "AWS Shield protection policies can be created using AWS Firewall Manager only for Shield Advanced users."
+usage:
+  shield_advanced:
+    kind: text
+    description: State yes when the organization subscribes to Shield Advanced, which includes the fee of its web ACL policies.
+let:
+  policy: 'attr("security_service_policy_data[0].type")'
+  web: 'policy == "WAF" || policy == "WAFV2"'
+  subscriber: 'usage_stated("shield_advanced") && usage("shield_advanced") == "yes"'
+  edge: 'web && (configured("resource_type") && attr("resource_type") == "AWS::CloudFront::Distribution" || configured("resource_type_list") && "AWS::CloudFront::Distribution" in attr("resource_type_list"))'
+location: 'edge ? "aws-other" : region()'
+not_priced:
+  - name: fee of shield advanced
+    elsewhere: true
+    when: 'attr("security_service_policy_data[0].type", "") == "SHIELD_ADVANCED" || subscriber && attr("security_service_policy_data[0].type", "") in ["WAF", "WAFV2"]'
+    reason: The subscription to Shield Advanced includes the fee of this policy.
+  - name: policy for a firewall of another seller
+    when: 'attr("security_service_policy_data[0].type", "") == "THIRD_PARTY_FIREWALL"'
+    reason: The price list has a price for each seller, and the plan holds the name of the seller in a JSON text.
+  - name: what the policy makes
+    when: 'attr("security_service_policy_data[0].type", "") != "SHIELD_ADVANCED"'
+    reason: Firewall Manager makes web ACLs, firewalls and rules of AWS Config in each account it covers. AWS bills them in those accounts, and the plan does not say how many there are.
+components:
+  - name: policy fee
+    service: AWSFMS
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'policy in {"WAF": "Policy-WAF", "WAFV2": "Policy-WAF", "SECURITY_GROUPS_COMMON": "Policy-Security-Group", "SECURITY_GROUPS_CONTENT_AUDIT": "Policy-Security-Group", "SECURITY_GROUPS_USAGE_AUDIT": "Policy-Security-Group", "NETWORK_ACL_COMMON": "Policy-Network-Acl-Common", "NETWORK_FIREWALL": "Policy-Network-Firewall", "IMPORT_NETWORK_FIREWALL": "Policy-Import-Network-Firewall", "DNS_FIREWALL": "Policy-DNS-Firewall"} && !(web && subscriber)'
+    where:
+      operation: '{"WAF": "WAF", "WAFV2": "WAFv2", "SECURITY_GROUPS_COMMON": "Common", "SECURITY_GROUPS_CONTENT_AUDIT": "Content-Audit", "SECURITY_GROUPS_USAGE_AUDIT": "Usage-Audit", "NETWORK_ACL_COMMON": "Network-Acl-Common", "NETWORK_FIREWALL": "Network-Firewall", "IMPORT_NETWORK_FIREWALL": "Import-Network-Firewall", "DNS_FIREWALL": "DNS-Firewall"}[policy]'
+    where_ends:
+      usageType: '{"WAF": "Policy-WAF", "WAFV2": "Policy-WAF", "SECURITY_GROUPS_COMMON": "Policy-Security-Group", "SECURITY_GROUPS_CONTENT_AUDIT": "Policy-Security-Group", "SECURITY_GROUPS_USAGE_AUDIT": "Policy-Security-Group", "NETWORK_ACL_COMMON": "Policy-Network-Acl-Common", "NETWORK_FIREWALL": "Policy-Network-Firewall", "IMPORT_NETWORK_FIREWALL": "Policy-Import-Network-Firewall", "DNS_FIREWALL": "Policy-DNS-Firewall"}[policy]'
+    quantity: '1'

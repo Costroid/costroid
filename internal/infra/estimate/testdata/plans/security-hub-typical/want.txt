@@ -1,0 +1,148 @@
+month 2026-12, 744 hours; before 0, after 1942065.3672075
+aws_detective_graph.main
+  after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
+  after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
+  after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
+  after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_graph.main
+  note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+aws_detective_member.team
+  after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_member.team
+  note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+aws_detective_organization_configuration.all
+  after data taken in: 1000 GB x 0.1428 USD = 142.8 USD, DTVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  after data taken in next 4000: 4000 GB x 0.2158 USD = 863.2 USD, DTVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  after data taken in next 5000: 5000 GB x 0.2 USD = 1000 USD, DTVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  after data taken in over 10000: 2000 GB x 0.3353 USD = 670.6 USD, DTVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: ingested_gb is 12000, from the usage file's aws_detective_organization_configuration.all
+  note on free trial: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+aws_detective_organization_configuration.none
+  priced elsewhere no new accounts: The organization adds no account to the graph by itself, and the setting costs nothing.
+aws_inspector2_enabler.all
+  after ec2 instances: 14880 Hours x 0.2397 USD = 3566.736 USD, INSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_instances is 20, from the usage file's aws_inspector2_enabler.all
+  after ec2 instances without the agent: 3720 Hours x 0.2175 USD = 809.1 USD, INSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: agentless_ec2_instances is 5, from the usage file's aws_inspector2_enabler.all
+  after images pushed: 400 Assessments x 0.2187 USD = 87.48 USD, INSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_pushed is 400, from the usage file's aws_inspector2_enabler.all
+  after images scanned again: 9000 Assessments x 0.284 USD = 2556 USD, INSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_scanned_again is 9000, from the usage file's aws_inspector2_enabler.all
+  after functions: 44640 Hours x 2.737 USD = 122179.68 USD, INSSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 60, from the usage file's aws_inspector2_enabler.all
+  after code of functions: 44640 Hours x 1.957 USD = 87360.48 USD, INSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 60, from the usage file's aws_inspector2_enabler.all
+  after dependency scans: 300 Assessments x 0.1117 USD = 33.51 USD, INSSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dependency_scans is 300, from the usage file's aws_inspector2_enabler.all
+  after code scans: 310 Assessments x 0.264 USD = 81.84 USD, INSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: code_scans is 310, from the usage file's aws_inspector2_enabler.all
+  after template scans: 90 Assessments x 0.1069 USD = 9.621 USD, INSSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: template_scans is 90, from the usage file's aws_inspector2_enabler.all
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  note on images scanned by ecr: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+aws_inspector2_enabler.images
+  after images pushed: 30 Assessments x 0.2187 USD = 6.561 USD, INSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_pushed is 30, from the usage file's aws_inspector2_enabler.images
+  after images scanned again: 200 Assessments x 0.284 USD = 56.8 USD, INSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_scanned_again is 200, from the usage file's aws_inspector2_enabler.images
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  note on images scanned by ecr: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+aws_inspector2_organization_configuration.code
+  after dependency scans: 5 Assessments x 0.1117 USD = 0.5585 USD, INSSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dependency_scans is 5, from the usage file's aws_inspector2_organization_configuration.code
+  after code scans: 6 Assessments x 0.264 USD = 1.584 USD, INSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: code_scans is 6, from the usage file's aws_inspector2_organization_configuration.code
+  after template scans: 7 Assessments x 0.1069 USD = 0.7483 USD, INSSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: template_scans is 7, from the usage file's aws_inspector2_organization_configuration.code
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.functions
+  after functions: 2976 Hours x 2.737 USD = 8145.312 USD, INSSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 4, from the usage file's aws_inspector2_organization_configuration.functions
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.images
+  after images pushed: 8 Assessments x 0.2187 USD = 1.7496 USD, INSSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_pushed is 8, from the usage file's aws_inspector2_organization_configuration.images
+  after images scanned again: 9 Assessments x 0.284 USD = 2.556 USD, INSSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: images_scanned_again is 9, from the usage file's aws_inspector2_organization_configuration.images
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+  note on images scanned by ecr: aws_ecr_registry_scanning_configuration and the repositories have usage of their own for enhanced scans. State the images in one place.
+aws_inspector2_organization_configuration.new
+  after ec2 instances: 5208 Hours x 0.2397 USD = 1248.3576 USD, INSSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_instances is 7, from the usage file's aws_inspector2_organization_configuration.new
+  after ec2 instances without the agent: 2232 Hours x 0.2175 USD = 485.46 USD, INSSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: agentless_ec2_instances is 3, from the usage file's aws_inspector2_organization_configuration.new
+  after functions: 8184 Hours x 2.737 USD = 22399.608 USD, INSSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 11, from the usage file's aws_inspector2_organization_configuration.new
+  after code of functions: 8184 Hours x 1.957 USD = 16016.088 USD, INSSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 11, from the usage file's aws_inspector2_organization_configuration.new
+  after dependency scans: 20 Assessments x 0.1117 USD = 2.234 USD, INSSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dependency_scans is 20, from the usage file's aws_inspector2_organization_configuration.new
+  after code scans: 21 Assessments x 0.264 USD = 5.544 USD, INSSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: code_scans is 21, from the usage file's aws_inspector2_organization_configuration.new
+  after template scans: 22 Assessments x 0.1069 USD = 2.3518 USD, INSSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: template_scans is 22, from the usage file's aws_inspector2_organization_configuration.new
+  note on free trial: The first 15 days of Amazon Inspector in an account cost nothing. The estimate shows a month after them.
+aws_inspector2_organization_configuration.none
+  priced elsewhere no new accounts: The organization turns no scan on for a new account, and the setting costs nothing.
+aws_macie2_account.main
+  after buckets watched: 4340 Bucket-Days x 0.1542 USD = 669.228 USD, MACSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: buckets is 140, from the usage file's aws_macie2_account.main
+  after objects watched: 2790000000 Object-Days x 0.00000141 USD = 3933.9 USD, MACSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: objects is 90000000, from the usage file's aws_macie2_account.main
+  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
+  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
+  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
+  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_account.main
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_account.paused
+  priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
+aws_macie2_classification_job.weekly
+  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
+  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
+  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
+  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_classification_job.weekly
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_member.paused
+  priced elsewhere paused: Macie is paused. AWS bills nothing for it until it is enabled.
+aws_macie2_member.team
+  after buckets watched: 372 Bucket-Days x 0.1542 USD = 57.3624 USD, MACSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: buckets is 12, from the usage file's aws_macie2_member.team
+  after objects watched: 93000000 Object-Days x 0.00000141 USD = 131.13 USD, MACSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: objects is 3000000, from the usage file's aws_macie2_member.team
+  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
+  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
+  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
+  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_member.team
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_organization_configuration.all
+  after buckets watched: 12400 Bucket-Days x 0.1542 USD = 1912.08 USD, MACSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: buckets is 400, from the usage file's aws_macie2_organization_configuration.all
+  after objects watched: 6200000000 Object-Days x 0.00000141 USD = 8742 USD, MACSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: objects is 200000000, from the usage file's aws_macie2_organization_configuration.all
+  after first gigabyte read: 1 GB x 0 USD = 0 USD, MACSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
+  after data read: 49999 GB x 0.1004 USD = 5019.8996 USD, MACSKU0006.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
+  after data read next 450000: 450000 GB x 0.3799 USD = 170955 USD, MACSKU0006.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
+  after data read over 500000: 20000 GB x 0.2948 USD = 5896 USD, MACSKU0006.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: scanned_gb is 520000, from the usage file's aws_macie2_organization_configuration.all
+  note on free gigabyte: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+aws_macie2_organization_configuration.none
+  priced elsewhere no new accounts: The organization turns Macie on for no account by itself, and the setting costs nothing.
+aws_securityhub_account.main
+  after security checks: 100000 Checks x 0.00000717 USD = 0.717 USD, SHBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_account.main
+  after security checks next 400000: 400000 Checks x 0.0000081 USD = 3.24 USD, SHBSKU0008.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_account.main
+  after security checks over 500000: 120000 Checks x 0.00000594 USD = 0.7128 USD, SHBSKU0008.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_account.main
+  after findings: 45000 Events x 0.00000175 USD = 0.07875 USD, SHBSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: findings is 45000, from the usage file's aws_securityhub_account.main
+  after first million rule evaluations: 1000000 Evaluations x 0 USD = 0 USD, SHBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
+  after rule evaluations: 99000000 Evaluations x 0.00000624 USD = 617.76 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
+  after rule evaluations next 900000000: 900000000 Evaluations x 0.00000211 USD = 1899 USD, SHBSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
+  after rule evaluations over 1000000000: 500000000 Evaluations x 0.00000398 USD = 1990 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_account.main
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securityhub_account_v2.plan
+  after ec2 instances: 14880 Hours x 0.0608 USD = 904.704 USD, SHBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ec2_instances is 20, from the usage file's aws_securityhub_account_v2.plan
+  after container images: 89280 Hours x 0.191 USD = 17052.48 USD, SHBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: container_images is 120, from the usage file's aws_securityhub_account_v2.plan
+  after functions: 44640 Hours x 2.863 USD = 127804.32 USD, SHBSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: functions is 60, from the usage file's aws_securityhub_account_v2.plan
+  after iam users: 8928 Hours x 0.126 USD = 1124.928 USD, SHGSKU0003.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: iam_users is 12, from the usage file's aws_securityhub_account_v2.plan
+  after iam roles: 252960 Hours x 2.69 USD = 680462.4 USD, SHGSKU0002.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: iam_roles is 340, from the usage file's aws_securityhub_account_v2.plan
+  after code scans of functions: 44640 Hours x 1.935 USD = 86378.4 USD, SHBSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: code_scanned_functions is 60, from the usage file's aws_securityhub_account_v2.plan
+  after threat events: 30000000 Events x 0.00000127 USD = 38.1 USD, SHBSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: threat_events is 30000000, from the usage file's aws_securityhub_account_v2.plan
+  after threat logs: 1000 GB x 0.1318 USD = 131.8 USD, SHBSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: threat_logs_gb is 12000, from the usage file's aws_securityhub_account_v2.plan
+  after threat logs next 9000: 9000 GB x 0.231 USD = 2079 USD, SHBSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: threat_logs_gb is 12000, from the usage file's aws_securityhub_account_v2.plan
+  after threat logs over 10000: 2000 GB x 0.3704 USD = 740.8 USD, SHBSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: threat_logs_gb is 12000, from the usage file's aws_securityhub_account_v2.plan
+  after runtime vcpus: 500 vCPU-Months x 0.0974 USD = 48.7 USD, SHBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
+  after runtime vcpus next 4500: 4500 vCPU-Months x 0.0429 USD = 193.05 USD, SHBSKU0010.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
+  after runtime vcpus over 5000: 200 vCPU-Months x 0.2921 USD = 58.42 USD, SHBSKU0010.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: runtime_vcpus is 5200, from the usage file's aws_securityhub_account_v2.plan
+  note on free trial: The first 30 days of the plan in an account and a Region cost nothing. The estimate shows a month after them.
+  note on services it includes: The plan includes the scans of Amazon Inspector and the checks of Security Hub CSPM. State them here and not on their own resources too.
+  left out scans of machine images and other clouds: Machine images, Azure and Google Cloud have prices of their own, which are not priced yet.
+aws_securityhub_member.team
+  priced elsewhere the member account: A member costs nothing by itself. The checks and findings of the account are priced on its own aws_securityhub_account.
+aws_securityhub_organization_configuration.central
+  after security checks: 1000 Checks x 0.00000717 USD = 0.00717 USD, SHBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: security_checks is 1000, from the usage file's aws_securityhub_organization_configuration.central
+  after findings: 50 Events x 0.00000175 USD = 0.0000875 USD, SHBSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: findings is 50, from the usage file's aws_securityhub_organization_configuration.central
+  after first million rule evaluations: 1000000 Evaluations x 0 USD = 0 USD, SHBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rule_evaluations is 2000000, from the usage file's aws_securityhub_organization_configuration.central
+  after rule evaluations: 1000000 Evaluations x 0.00000624 USD = 6.24 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 2000000, from the usage file's aws_securityhub_organization_configuration.central
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securityhub_organization_configuration.local
+  after security checks: 100000 Checks x 0.00000717 USD = 0.717 USD, SHBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
+  after security checks next 400000: 400000 Checks x 0.0000081 USD = 3.24 USD, SHBSKU0008.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
+  after security checks over 500000: 120000 Checks x 0.00000594 USD = 0.7128 USD, SHBSKU0008.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: security_checks is 620000, from the usage file's aws_securityhub_organization_configuration.local
+  after findings: 12000 Events x 0.00000175 USD = 0.021 USD, SHBSKU0007.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: findings is 12000, from the usage file's aws_securityhub_organization_configuration.local
+  after first million rule evaluations: 1000000 Evaluations x 0 USD = 0 USD, SHBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
+  after rule evaluations: 99000000 Evaluations x 0.00000624 USD = 617.76 USD, SHBSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
+  after rule evaluations next 900000000: 900000000 Evaluations x 0.00000211 USD = 1899 USD, SHBSKU0009.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
+  after rule evaluations over 1000000000: 500000000 Evaluations x 0.00000398 USD = 1990 USD, SHBSKU0009.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: rule_evaluations is 1500000000, from the usage file's aws_securityhub_organization_configuration.local
+  note on free amounts: AWS takes in the first 10,000 findings of an account in a Region each month free, and the estimate takes nothing off for them. It evaluates the first million rules free, which the estimate does take off.
+  note on items of aws config: The checks read what AWS Config records, which its recorder is billed for.
+aws_securityhub_organization_configuration.none
+  priced elsewhere no new accounts: The organization turns Security Hub on for no account by itself, and the setting costs nothing.

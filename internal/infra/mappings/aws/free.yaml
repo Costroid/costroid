@@ -1593,3 +1593,229 @@ groups:
     types:
       - aws_synthetics_group
       - aws_synthetics_group_association
+  - source:
+      url: https://aws.amazon.com/guardduty/pricing/
+      retrieved: 2026-12-22
+      for: GuardDuty bills what it reads, on the detector, and not the lists, filters and links beside it
+      quote: "VPC Flow Logs and DNS query log analysis is charged per gigabyte (GB) per month."
+    part_of: aws_guardduty_detector
+    types:
+      - aws_guardduty_filter
+      - aws_guardduty_invite_accepter
+      - aws_guardduty_ipset
+      - aws_guardduty_organization_admin_account
+      - aws_guardduty_publishing_destination
+      - aws_guardduty_threatintelset
+  - source:
+      url: https://aws.amazon.com/security-hub/cspm/pricing/
+      retrieved: 2026-12-22
+      for: the checks, findings and rule evaluations are billed for the account, and not the settings that lead to them
+      quote: "priced along three dimensions: the quantity of security checks, the quantity of finding ingestion events"
+    part_of: aws_securityhub_account
+    types:
+      - aws_securityhub_action_target
+      - aws_securityhub_automation_rule
+      - aws_securityhub_configuration_policy
+      - aws_securityhub_configuration_policy_association
+      - aws_securityhub_finding_aggregator
+      - aws_securityhub_insight
+      - aws_securityhub_invite_accepter
+      - aws_securityhub_organization_admin_account
+      - aws_securityhub_product_subscription
+      - aws_securityhub_standards_control
+      - aws_securityhub_standards_control_association
+      - aws_securityhub_standards_subscription
+  - source:
+      url: https://aws.amazon.com/security-hub/pricing/
+      retrieved: 2026-12-22
+      for: the plan is billed for the resources it watches, and its settings are part of it
+      quote: "The following capabilities are included in the per-resource unit price:"
+    part_of: aws_securityhub_account_v2
+    types:
+      - aws_securityhub_aggregator_v2
+      - aws_securityhub_automation_rule_v2
+      - aws_securityhub_feature_v2
+  - source:
+      url: https://aws.amazon.com/inspector/pricing/
+      retrieved: 2026-12-22
+      for: the scans are billed, and not who runs them or what a filter hides
+      quote: "Each EC2 instance is continually scanned for software vulnerabilities and unintended network exposure."
+    part_of: aws_inspector2_enabler
+    types:
+      - aws_inspector2_delegated_admin_account
+      - aws_inspector2_filter
+      - aws_inspector2_member_association
+  - source:
+      url: https://docs.aws.amazon.com/macie/latest/user/account-mgmt-costs-calculations.html
+      retrieved: 2026-12-22
+      for: the buckets, the objects and the data read are billed, and not the settings
+      quote: "You're charged based on the amount of uncompressed data that Macie analyzes in S3 objects."
+    part_of: aws_macie2_account
+    types:
+      - aws_macie2_classification_export_configuration
+      - aws_macie2_custom_data_identifier
+      - aws_macie2_findings_filter
+      - aws_macie2_invitation_accepter
+      - aws_macie2_organization_admin_account
+  - source:
+      url: https://aws.amazon.com/detective/pricing/
+      retrieved: 2026-12-22
+      for: the data taken in is billed, and not who runs the graph
+      quote: "You are charged per gigabyte (GB) ingested per account/Region/month."
+    part_of: aws_detective_graph
+    types:
+      - aws_detective_invitation_accepter
+      - aws_detective_organization_admin_account
+  - source:
+      url: https://aws.amazon.com/shield/pricing/
+      retrieved: 2026-12-22
+      for: the subscription and the data out are billed, and not the settings of a protection
+      quote: "It requires a 1-year subscription commitment and charges a monthly fee"
+    part_of: aws_shield_subscription
+    types:
+      - aws_shield_application_layer_automatic_response
+      - aws_shield_drt_access_log_bucket_association
+      - aws_shield_drt_access_role_arn_association
+      - aws_shield_proactive_engagement
+      - aws_shield_protection_group
+      - aws_shield_protection_health_check_association
+  - source:
+      url: https://aws.amazon.com/firewall-manager/pricing/
+      retrieved: 2026-12-22
+      for: the policies are billed, and not the account that runs them or the sets of resources they name
+      quote: "AWS Firewall Manager protection policies are priced with a monthly fee per region (see pricing below)."
+    part_of: aws_fms_policy
+    types:
+      - aws_fms_admin_account
+      - aws_fms_resource_set
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/auditmanager/20260911124519/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the price list of AWS Audit Manager holds one price, for a resource assessment
+      quote: "Resource-Assessment-Collected"
+    part_of: aws_auditmanager_assessment
+    types:
+      - aws_auditmanager_account_registration
+      - aws_auditmanager_assessment_delegation
+      - aws_auditmanager_assessment_report
+      - aws_auditmanager_control
+      - aws_auditmanager_framework
+      - aws_auditmanager_framework_share
+      - aws_auditmanager_organization_admin_account_registration
+  - source:
+      url: https://aws.amazon.com/security-lake/pricing/
+      retrieved: 2026-12-22
+      for: a source of the customer's own is not billed, and a subscriber reads what the lake holds
+      quote: "There is no charge for bringing third-party or your own data."
+    part_of: aws_securitylake_data_lake
+    types:
+      - aws_securitylake_custom_log_source
+      - aws_securitylake_subscriber
+      - aws_securitylake_subscriber_notification
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: AWS WAF Classic ended on October 7, 2026, and nothing in it is billed any more
+      quote: "AWS WAF Classic"
+    types:
+      - aws_waf_byte_match_set
+      - aws_waf_geo_match_set
+      - aws_waf_ipset
+      - aws_waf_rate_based_rule
+      - aws_waf_regex_match_set
+      - aws_waf_regex_pattern_set
+      - aws_waf_rule
+      - aws_waf_rule_group
+      - aws_waf_size_constraint_set
+      - aws_waf_sql_injection_match_set
+      - aws_waf_web_acl
+      - aws_waf_xss_match_set
+      - aws_wafregional_byte_match_set
+      - aws_wafregional_geo_match_set
+      - aws_wafregional_ipset
+      - aws_wafregional_rate_based_rule
+      - aws_wafregional_regex_match_set
+      - aws_wafregional_regex_pattern_set
+      - aws_wafregional_rule
+      - aws_wafregional_rule_group
+      - aws_wafregional_size_constraint_set
+      - aws_wafregional_sql_injection_match_set
+      - aws_wafregional_web_acl
+      - aws_wafregional_web_acl_association
+      - aws_wafregional_xss_match_set
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon Inspector Classic ended on May 20, 2026, and nothing in it is billed any more
+      quote: "Amazon Inspector Classic"
+    types:
+      - aws_inspector_assessment_target
+      - aws_inspector_assessment_template
+      - aws_inspector_resource_group
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon QLDB ended on July 31, 2025, and nothing in it is billed any more
+      quote: "Amazon Quantum Ledger Database (Amazon QLDB)"
+    types:
+      - aws_qldb_ledger
+      - aws_qldb_stream
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon Elastic Transcoder ended on November 13, 2025, and nothing in it is billed any more
+      quote: "Amazon Elastic Transcoder"
+    types:
+      - aws_elastictranscoder_pipeline
+      - aws_elastictranscoder_preset
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: AWS Elemental MediaStore ended on November 12, 2025, and nothing in it is billed any more
+      quote: "AWS Elemental MediaStore"
+    types:
+      - aws_media_store_container
+      - aws_media_store_container_policy
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon CloudWatch Evidently ended on October 17, 2025, and nothing in it is billed any more
+      quote: "Amazon CloudWatch Evidently"
+    types:
+      - aws_evidently_feature
+      - aws_evidently_launch
+      - aws_evidently_project
+      - aws_evidently_segment
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon FinSpace ended on October 7, 2026, and nothing in it is billed any more
+      quote: "Amazon FinSpace"
+    types:
+      - aws_finspace_kx_cluster
+      - aws_finspace_kx_database
+      - aws_finspace_kx_dataview
+      - aws_finspace_kx_environment
+      - aws_finspace_kx_scaling_group
+      - aws_finspace_kx_user
+      - aws_finspace_kx_volume
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: Amazon Kinesis Data Analytics for SQL ended on January 27, 2026, and nothing in it is billed any more
+      quote: "Amazon Kinesis Data Analytics for SQL"
+    types:
+      - aws_kinesis_analytics_application
+  - source:
+      url: https://docs.aws.amazon.com/general/latest/gr/full_shutdown_services.html
+      retrieved: 2026-12-22
+      for: AWS App Mesh ended on September 30, 2026, and nothing in it is billed any more
+      quote: "AWS App Mesh"
+    types:
+      - aws_appmesh_gateway_route
+      - aws_appmesh_mesh
+      - aws_appmesh_route
+      - aws_appmesh_virtual_gateway
+      - aws_appmesh_virtual_node
+      - aws_appmesh_virtual_router
+      - aws_appmesh_virtual_service

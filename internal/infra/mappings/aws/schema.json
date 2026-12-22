@@ -377,6 +377,32 @@
         "tags_all": "map"
       }
     },
+    "aws_auditmanager_assessment": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "assessment_reports_destination": "list",
+        "assessment_reports_destination[].destination": "string",
+        "assessment_reports_destination[].destination_type": "string",
+        "description": "string",
+        "framework_id": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string",
+        "roles": "list",
+        "roles[].role_arn": "string",
+        "roles[].role_type": "string",
+        "roles_all": "list",
+        "scope": "list",
+        "scope[].aws_accounts": "list",
+        "scope[].aws_accounts[].id": "string",
+        "scope[].aws_services": "list",
+        "scope[].aws_services[].service_name": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
     "aws_autoscaling_group": {
       "schema_version": 1,
       "paths": {
@@ -1529,6 +1555,97 @@
         "template_s3_uri": "string"
       }
     },
+    "aws_config_organization_conformance_pack": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "delivery_s3_bucket": "string",
+        "delivery_s3_key_prefix": "string",
+        "excluded_accounts": "list",
+        "id": "string",
+        "input_parameter": "list",
+        "input_parameter[].parameter_name": "string",
+        "input_parameter[].parameter_value": "string",
+        "name": "string",
+        "region": "string",
+        "template_body": "string",
+        "template_s3_uri": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_config_organization_custom_policy_rule": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "debug_log_delivery_accounts": "list",
+        "description": "string",
+        "excluded_accounts": "list",
+        "id": "string",
+        "input_parameters": "string",
+        "maximum_execution_frequency": "string",
+        "name": "string",
+        "policy_runtime": "string",
+        "policy_text": "string",
+        "region": "string",
+        "resource_id_scope": "string",
+        "resource_types_scope": "list",
+        "tag_key_scope": "string",
+        "tag_value_scope": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "trigger_types": "list"
+      }
+    },
+    "aws_config_organization_custom_rule": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "description": "string",
+        "excluded_accounts": "list",
+        "id": "string",
+        "input_parameters": "string",
+        "lambda_function_arn": "string",
+        "maximum_execution_frequency": "string",
+        "name": "string",
+        "region": "string",
+        "resource_id_scope": "string",
+        "resource_types_scope": "list",
+        "tag_key_scope": "string",
+        "tag_value_scope": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "trigger_types": "list"
+      }
+    },
+    "aws_config_organization_managed_rule": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "description": "string",
+        "excluded_accounts": "list",
+        "id": "string",
+        "input_parameters": "string",
+        "maximum_execution_frequency": "string",
+        "name": "string",
+        "region": "string",
+        "resource_id_scope": "string",
+        "resource_types_scope": "list",
+        "rule_identifier": "string",
+        "tag_key_scope": "string",
+        "tag_value_scope": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
     "aws_dax_cluster": {
       "schema_version": 0,
       "paths": {
@@ -1861,6 +1978,44 @@
         "tags": "map",
         "tags_all": "map",
         "vpc_id": "string"
+      }
+    },
+    "aws_detective_graph": {
+      "schema_version": 0,
+      "paths": {
+        "created_time": "string",
+        "graph_arn": "string",
+        "id": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_detective_member": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "administrator_id": "string",
+        "disable_email_notification": "bool",
+        "disabled_reason": "string",
+        "email_address": "string",
+        "graph_arn": "string",
+        "id": "string",
+        "invited_time": "string",
+        "message": "string",
+        "region": "string",
+        "status": "string",
+        "updated_time": "string",
+        "volume_usage_in_bytes": "string"
+      }
+    },
+    "aws_detective_organization_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "auto_enable": "bool",
+        "graph_arn": "string",
+        "id": "string",
+        "region": "string"
       }
     },
     "aws_directory_service_directory": {
@@ -3879,6 +4034,70 @@
         "vpc_id": "string"
       }
     },
+    "aws_fms_policy": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "delete_all_policy_resources": "bool",
+        "delete_unused_fm_managed_resources": "bool",
+        "description": "string",
+        "exclude_map": "list",
+        "exclude_map[].account": "list",
+        "exclude_map[].orgunit": "list",
+        "exclude_resource_tags": "bool",
+        "id": "string",
+        "include_map": "list",
+        "include_map[].account": "list",
+        "include_map[].orgunit": "list",
+        "name": "string",
+        "policy_update_token": "string",
+        "region": "string",
+        "remediation_enabled": "bool",
+        "resource_set_ids": "list",
+        "resource_tag_logical_operator": "string",
+        "resource_tags": "map",
+        "resource_type": "string",
+        "resource_type_list": "list",
+        "security_service_policy_data": "list",
+        "security_service_policy_data[].managed_service_data": "string",
+        "security_service_policy_data[].policy_option": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].cidr_block": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].egress": "bool",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].icmp_type_code": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].icmp_type_code[].code": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].icmp_type_code[].type": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].ipv6_cidr_block": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].port_range": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].port_range[].from": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].port_range[].to": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].protocol": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].first_entry[].rule_action": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].force_remediate_for_first_entries": "bool",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].force_remediate_for_last_entries": "bool",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].cidr_block": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].egress": "bool",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].icmp_type_code": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].icmp_type_code[].code": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].icmp_type_code[].type": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].ipv6_cidr_block": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].port_range": "list",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].port_range[].from": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].port_range[].to": "number",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].protocol": "string",
+        "security_service_policy_data[].policy_option[].network_acl_common_policy[].network_acl_entry_set[].last_entry[].rule_action": "string",
+        "security_service_policy_data[].policy_option[].network_firewall_policy": "list",
+        "security_service_policy_data[].policy_option[].network_firewall_policy[].firewall_deployment_model": "string",
+        "security_service_policy_data[].policy_option[].third_party_firewall_policy": "list",
+        "security_service_policy_data[].policy_option[].third_party_firewall_policy[].firewall_deployment_model": "string",
+        "security_service_policy_data[].type": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
     "aws_fsx_backup": {
       "schema_version": 0,
       "paths": {
@@ -4314,6 +4533,153 @@
         "vpc_configuration": "list",
         "vpc_configuration[].security_group_ids": "list",
         "vpc_configuration[].subnet_ids": "list"
+      }
+    },
+    "aws_guardduty_detector": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "arn": "string",
+        "datasources": "list",
+        "datasources[].kubernetes": "list",
+        "datasources[].kubernetes[].audit_logs": "list",
+        "datasources[].kubernetes[].audit_logs[].enable": "bool",
+        "datasources[].malware_protection": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings[].ebs_volumes": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings[].ebs_volumes[].enable": "bool",
+        "datasources[].s3_logs": "list",
+        "datasources[].s3_logs[].enable": "bool",
+        "enable": "bool",
+        "finding_publishing_frequency": "string",
+        "id": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_guardduty_detector_feature": {
+      "schema_version": 0,
+      "paths": {
+        "additional_configuration": "list",
+        "additional_configuration[].name": "string",
+        "additional_configuration[].status": "string",
+        "detector_id": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string",
+        "status": "string"
+      }
+    },
+    "aws_guardduty_malware_protection_plan": {
+      "schema_version": 0,
+      "paths": {
+        "actions": "list",
+        "arn": "string",
+        "created_at": "string",
+        "id": "string",
+        "protected_resource": "list",
+        "protected_resource[].s3_bucket": "list",
+        "protected_resource[].s3_bucket[].bucket_name": "string",
+        "protected_resource[].s3_bucket[].object_prefixes": "list",
+        "region": "string",
+        "role": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_guardduty_member": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "detector_id": "string",
+        "disable_email_notification": "bool",
+        "email": "string",
+        "id": "string",
+        "invitation_message": "string",
+        "invite": "bool",
+        "region": "string",
+        "relationship_status": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_guardduty_member_detector_feature": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "additional_configuration": "list",
+        "additional_configuration[].name": "string",
+        "additional_configuration[].status": "string",
+        "detector_id": "string",
+        "name": "string",
+        "region": "string",
+        "status": "string"
+      }
+    },
+    "aws_guardduty_organization_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "auto_enable_organization_members": "string",
+        "datasources": "list",
+        "datasources[].kubernetes": "list",
+        "datasources[].kubernetes[].audit_logs": "list",
+        "datasources[].kubernetes[].audit_logs[].enable": "bool",
+        "datasources[].malware_protection": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings[].ebs_volumes": "list",
+        "datasources[].malware_protection[].scan_ec2_instance_with_findings[].ebs_volumes[].auto_enable": "bool",
+        "datasources[].s3_logs": "list",
+        "datasources[].s3_logs[].auto_enable": "bool",
+        "detector_id": "string",
+        "id": "string",
+        "region": "string"
+      }
+    },
+    "aws_guardduty_organization_configuration_feature": {
+      "schema_version": 0,
+      "paths": {
+        "additional_configuration": "list",
+        "additional_configuration[].auto_enable": "string",
+        "additional_configuration[].name": "string",
+        "auto_enable": "string",
+        "detector_id": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string"
+      }
+    },
+    "aws_inspector2_enabler": {
+      "schema_version": 0,
+      "paths": {
+        "account_ids": "list",
+        "id": "string",
+        "region": "string",
+        "resource_types": "list",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_inspector2_organization_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "auto_enable": "list",
+        "auto_enable[].code_repository": "bool",
+        "auto_enable[].ec2": "bool",
+        "auto_enable[].ecr": "bool",
+        "auto_enable[].lambda": "bool",
+        "auto_enable[].lambda_code": "bool",
+        "id": "string",
+        "max_account_limit_reached": "bool",
+        "region": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
       }
     },
     "aws_instance": {
@@ -5506,6 +5872,131 @@
         "vpc_id": "string",
         "xff_header_processing_mode": "string",
         "zone_id": "string"
+      }
+    },
+    "aws_macie2_account": {
+      "schema_version": 0,
+      "paths": {
+        "created_at": "string",
+        "finding_publishing_frequency": "string",
+        "id": "string",
+        "region": "string",
+        "service_role": "string",
+        "status": "string",
+        "updated_at": "string"
+      }
+    },
+    "aws_macie2_classification_job": {
+      "schema_version": 0,
+      "paths": {
+        "created_at": "string",
+        "custom_data_identifier_ids": "list",
+        "description": "string",
+        "id": "string",
+        "initial_run": "bool",
+        "job_arn": "string",
+        "job_id": "string",
+        "job_status": "string",
+        "job_type": "string",
+        "name": "string",
+        "name_prefix": "string",
+        "region": "string",
+        "s3_job_definition": "list",
+        "s3_job_definition[].bucket_criteria": "list",
+        "s3_job_definition[].bucket_criteria[].excludes": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].simple_criterion": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].simple_criterion[].comparator": "string",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].simple_criterion[].key": "string",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].simple_criterion[].values": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].tag_criterion": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].tag_criterion[].comparator": "string",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].tag_criterion[].tag_values": "list",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].tag_criterion[].tag_values[].key": "string",
+        "s3_job_definition[].bucket_criteria[].excludes[].and[].tag_criterion[].tag_values[].value": "string",
+        "s3_job_definition[].bucket_criteria[].includes": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].simple_criterion": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].simple_criterion[].comparator": "string",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].simple_criterion[].key": "string",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].simple_criterion[].values": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].tag_criterion": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].tag_criterion[].comparator": "string",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].tag_criterion[].tag_values": "list",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].tag_criterion[].tag_values[].key": "string",
+        "s3_job_definition[].bucket_criteria[].includes[].and[].tag_criterion[].tag_values[].value": "string",
+        "s3_job_definition[].bucket_definitions": "list",
+        "s3_job_definition[].bucket_definitions[].account_id": "string",
+        "s3_job_definition[].bucket_definitions[].buckets": "list",
+        "s3_job_definition[].scoping": "list",
+        "s3_job_definition[].scoping[].excludes": "list",
+        "s3_job_definition[].scoping[].excludes[].and": "list",
+        "s3_job_definition[].scoping[].excludes[].and[].simple_scope_term": "list",
+        "s3_job_definition[].scoping[].excludes[].and[].simple_scope_term[].comparator": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].simple_scope_term[].key": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].simple_scope_term[].values": "list",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term": "list",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].comparator": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].key": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].tag_values": "list",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].tag_values[].key": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].tag_values[].value": "string",
+        "s3_job_definition[].scoping[].excludes[].and[].tag_scope_term[].target": "string",
+        "s3_job_definition[].scoping[].includes": "list",
+        "s3_job_definition[].scoping[].includes[].and": "list",
+        "s3_job_definition[].scoping[].includes[].and[].simple_scope_term": "list",
+        "s3_job_definition[].scoping[].includes[].and[].simple_scope_term[].comparator": "string",
+        "s3_job_definition[].scoping[].includes[].and[].simple_scope_term[].key": "string",
+        "s3_job_definition[].scoping[].includes[].and[].simple_scope_term[].values": "list",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term": "list",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].comparator": "string",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].key": "string",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].tag_values": "list",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].tag_values[].key": "string",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].tag_values[].value": "string",
+        "s3_job_definition[].scoping[].includes[].and[].tag_scope_term[].target": "string",
+        "sampling_percentage": "number",
+        "schedule_frequency": "list",
+        "schedule_frequency[].daily_schedule": "bool",
+        "schedule_frequency[].monthly_schedule": "number",
+        "schedule_frequency[].weekly_schedule": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string",
+        "user_paused_details": "list"
+      }
+    },
+    "aws_macie2_member": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "administrator_account_id": "string",
+        "arn": "string",
+        "email": "string",
+        "id": "string",
+        "invitation_disable_email_notification": "bool",
+        "invitation_message": "string",
+        "invite": "bool",
+        "invited_at": "string",
+        "master_account_id": "string",
+        "region": "string",
+        "relationship_status": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.update": "string",
+        "updated_at": "string"
+      }
+    },
+    "aws_macie2_organization_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "auto_enable": "bool",
+        "region": "string"
       }
     },
     "aws_memorydb_cluster": {
@@ -8157,6 +8648,93 @@
         "type": "string"
       }
     },
+    "aws_securityhub_account": {
+      "schema_version": 1,
+      "paths": {
+        "arn": "string",
+        "auto_enable_controls": "bool",
+        "control_finding_generator": "string",
+        "enable_default_standards": "bool",
+        "id": "string",
+        "region": "string"
+      }
+    },
+    "aws_securityhub_account_v2": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_securityhub_member": {
+      "schema_version": 0,
+      "paths": {
+        "account_id": "string",
+        "email": "string",
+        "id": "string",
+        "invite": "bool",
+        "master_id": "string",
+        "member_status": "string",
+        "region": "string"
+      }
+    },
+    "aws_securityhub_organization_configuration": {
+      "schema_version": 0,
+      "paths": {
+        "auto_enable": "bool",
+        "auto_enable_standards": "string",
+        "id": "string",
+        "organization_configuration": "list",
+        "organization_configuration[].configuration_type": "string",
+        "region": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_securitylake_aws_log_source": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "region": "string",
+        "source": "list",
+        "source[].accounts": "list",
+        "source[].regions": "list",
+        "source[].source_name": "string",
+        "source[].source_version": "string"
+      }
+    },
+    "aws_securitylake_data_lake": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "configuration": "list",
+        "configuration[].encryption_configuration": "list",
+        "configuration[].lifecycle_configuration": "list",
+        "configuration[].lifecycle_configuration[].expiration": "list",
+        "configuration[].lifecycle_configuration[].expiration[].days": "number",
+        "configuration[].lifecycle_configuration[].transition": "list",
+        "configuration[].lifecycle_configuration[].transition[].days": "number",
+        "configuration[].lifecycle_configuration[].transition[].storage_class": "string",
+        "configuration[].region": "string",
+        "configuration[].replication_configuration": "list",
+        "configuration[].replication_configuration[].regions": "list",
+        "configuration[].replication_configuration[].role_arn": "string",
+        "id": "string",
+        "meta_store_manager_role_arn": "string",
+        "region": "string",
+        "s3_bucket_arn": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
     "aws_service_discovery_instance": {
       "schema_version": 0,
       "paths": {
@@ -8414,6 +8992,25 @@
         "tracing_configuration[].enabled": "bool",
         "type": "string",
         "version_description": "string"
+      }
+    },
+    "aws_shield_protection": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "id": "string",
+        "name": "string",
+        "resource_arn": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_shield_subscription": {
+      "schema_version": 0,
+      "paths": {
+        "auto_renew": "string",
+        "id": "string",
+        "skip_destroy": "bool"
       }
     },
     "aws_sns_topic": {

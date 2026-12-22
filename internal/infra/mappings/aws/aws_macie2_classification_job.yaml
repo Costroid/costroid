@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_macie2_classification_job
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMacie/20260911124449/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the data read, with its tiers from 1, 50,000 and 500,000 gigabytes
+    sha256: d27d000b2f31aa48d8fe90d34636c4d06bafbc9071375272109ece11899e48ed
+  - url: https://docs.aws.amazon.com/macie/latest/user/account-mgmt-costs-calculations.html
+    retrieved: 2026-12-22
+    for: the data read is billed by the gigabyte
+    quote: "You're charged based on the amount of uncompressed data that Macie analyzes in S3 objects."
+  - url: https://docs.aws.amazon.com/macie/latest/user/account-mgmt-costs-calculations.html
+    retrieved: 2026-12-22
+    for: the free gigabyte of a month
+    quote: "Each month, there's no charge to analyze up to 1 GB of data to discover and report sensitive data in S3 objects."
+usage:
+  scanned_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes, once unpacked, that the runs of the job read in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free gigabyte
+    note: true
+    reason: Macie reads the first gigabyte of an account each month free. The estimate takes it off each resource, and AWS gives it once.
+components:
+  - name: first gigabyte read
+    service: AmazonMacie
+    class: ondemand
+    category: Security
+    unit: GB
+    when: 'usage_stated("scanned_gb")'
+    where_ends:
+      usageType: '"SensitiveDataDiscovery"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1", name: data read}
+      - {from: "50000", name: data read next 450000}
+      - {from: "500000", name: data read over 500000}
+    quantity: 'usage("scanned_gb")'
+  - name: data read past the first gigabyte
+    service: AmazonMacie
+    class: ondemand
+    category: Security
+    unit: GB
+    when: '!usage_stated("scanned_gb")'
+    where_ends:
+      usageType: '"SensitiveDataDiscovery"'
+    tier_minimum: "1"
+    quantity: 'usage("scanned_gb")'

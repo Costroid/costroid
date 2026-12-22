@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_guardduty_member
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://docs.aws.amazon.com/guardduty/latest/ug/guardduty-pricing.html
+    retrieved: 2026-12-22
+    for: each account is billed for itself
+    quote: "When working with multiple accounts in a GuardDuty organization, each account gets its own 30-day free trial."
+location: region()
+not_priced:
+  - name: the member account
+    elsewhere: true
+    reason: A member costs nothing by itself. What GuardDuty reads in the account is priced on its own detector.

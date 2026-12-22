@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_detective_graph
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDetective/20260911124422/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the data taken in, with its tiers
+    sha256: 1c2551740b41c1d8edd70f74e429004d9d9a914cdec67f1c60e9c42848286461
+  - url: https://aws.amazon.com/detective/pricing/
+    retrieved: 2026-12-22
+    for: the data taken in is billed by the gigabyte
+    quote: "You are charged per gigabyte (GB) ingested per account/Region/month."
+  - url: https://docs.aws.amazon.com/detective/latest/userguide/usage-tracking-admin.html
+    retrieved: 2026-12-22
+    for: each account pays for its own data
+    quote: "Amazon Detective bills each account for the data used in each behavior graph that the account belongs to."
+usage:
+  ingested_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of logs and findings that Detective takes in in a month from the account.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free trial
+    note: true
+    reason: The first 30 days of Detective in an account cost nothing. The estimate shows a month after them.
+components:
+  - name: data taken in
+    service: AmazonDetective
+    class: ondemand
+    category: Security
+    unit: GB
+    where_ends:
+      usageType: '"PaidDataAnalyzed-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: data taken in next 4000}
+      - {from: "5000", name: data taken in next 5000}
+      - {from: "10000", name: data taken in over 10000}
+    quantity: 'usage("ingested_gb")'
