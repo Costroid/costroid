@@ -15,8 +15,8 @@ google_bigquery_dataset.model_later
   note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
   left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
 google_bigquery_dataset.placeless
-  unsupported: location: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced; streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced
-  left out location: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced.
+  unsupported: active storage, long term storage and queries: location decides, and is not known until apply; streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced
+  left out active storage, long term storage and queries: location decides, and is not known until apply
   note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
   left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
 google_bigquery_reservation.america
@@ -31,8 +31,8 @@ google_bigquery_reservation.paired
   note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
   left out disaster recovery: What a secondary location adds is not priced.
 google_bigquery_reservation.placeless
-  unsupported: location: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced
-  left out location: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced.
+  unsupported: slots: location decides, and is not known until apply
+  left out slots: location decides, and is not known until apply
 google_bigquery_reservation.slots_later
   unsupported: slots: slot_capacity is not known until apply, and the mapping gives no default
   left out slots: slot_capacity is not known until apply, and the mapping gives no default

@@ -52,9 +52,6 @@ let:
   one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
   physical: 'attr("storage_billing_model", "LOGICAL") == "PHYSICAL"'
 not_priced:
-  - name: location
-    when: 'known_later("location")'
-    reason: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced.
   - name: several regions
     when: '!known_later("location") && !one_region'
     reason: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced.

@@ -78,9 +78,6 @@ not_priced:
   - name: backups
     when: 'referred_by("aws_efs_backup_policy", "file_system_id") > 0'
     reason: AWS Backup keeps backups of this file system and bills for what they hold, which is not priced yet.
-  - name: throughput mode
-    when: 'configured("throughput_mode") && !known("throughput_mode")'
-    reason: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
 components:
   - name: standard storage
     service: AmazonEFS

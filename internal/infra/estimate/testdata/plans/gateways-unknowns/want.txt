@@ -14,7 +14,7 @@ aws_api_gateway_stage.unsized
   left out cache hours: cache_cluster_size is not set in the plan, and the mapping gives no default
 aws_apigatewayv2_api.kind
   no fixed monthly charge
+  left out requests, messages and connection minutes: protocol_type decides, and is not known until apply
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out protocol: The plan does not say yet whether this is an HTTP or a WebSocket API, which decides what it pays for.
 terraform_data.choice
   unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -114,8 +114,8 @@ tables:
       Zone: ZRS
 not_priced:
   - name: sku not known
-    when: '!configured("elastic_pool_id") && !known("sku_name")'
-    reason: The database's sku_name is not known until apply, or is left to Azure, and it decides every part of the price. It is not priced.
+    when: '!configured("elastic_pool_id") && !known("sku_name") && !known_later("sku_name")'
+    reason: The database's sku_name is left to Azure, and it decides every part of the price. It is not priced.
   - name: hardware not priced
     when: '!configured("elastic_pool_id") && known("sku_name") && cel.bind(s, attr("sku_name").split("_"), s.size() >= 3 && s[0] in ["GP", "BC", "HS"] && !(s[s.size() - 2] == "Gen5"))'
     reason: Only standard-series (Gen5) hardware is priced yet. Other hardware, as premium-series or DC-series, has products of its own.

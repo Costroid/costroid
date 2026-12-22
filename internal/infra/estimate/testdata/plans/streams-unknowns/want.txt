@@ -23,10 +23,11 @@ aws_kinesis_stream.kept
   left out extended storage: extended_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.13 per unit GB-Months
   note on advantage mode: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
 aws_kinesis_stream.mode
-  unsupported: capacity mode: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for
-  left out capacity mode: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for.
+  unsupported: shard hours, payload units, stream hours, data written and data read: stream_mode_details[0].stream_mode decides, and is not known until apply
+  left out shard hours, payload units, stream hours, data written and data read: stream_mode_details[0].stream_mode decides, and is not known until apply
 aws_kinesis_stream_consumer.mode
-  unsupported: capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream
+  unsupported: consumer hours and data read: stream_mode_details[0].stream_mode of the aws_kinesis_stream that stream_arn refers to decides, and is not known until apply; capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream
+  left out consumer hours and data read: stream_mode_details[0].stream_mode of the aws_kinesis_stream that stream_arn refers to decides, and is not known until apply
   left out capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream.
 aws_kinesis_stream_consumer.partner
   unsupported: capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream
@@ -44,7 +45,8 @@ aws_msk_cluster.quiet
   left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02 per unit GB
   left out express storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14 per unit GB-Months
 aws_msk_cluster.untold
-  unsupported: broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default
+  unsupported: broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default; storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply
   left out broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default
+  left out storage, data written and express storage: broker_node_group_info[0].instance_type decides, and is not known until apply
 terraform_data.later
   unsupported: no mapping prices terraform_data of builtin/terraform yet

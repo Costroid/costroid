@@ -119,6 +119,22 @@ func (r Resource) Missed() int {
 	return n
 }
 
+// leaveUndecided leaves out a part that may be there, for a reason that names
+// the value that decides. The parts one value decides on share an entry.
+func (r *Resource) leaveUndecided(component, reason string) {
+	n := slices.IndexFunc(r.LeftOut, func(left LeftOut) bool { return left.Parts != nil && left.Reason == reason })
+	if n < 0 {
+		r.LeftOut = append(r.LeftOut, LeftOut{Component: component, Parts: []string{component}, Reason: reason})
+		return
+	}
+	left := &r.LeftOut[n]
+	if !slices.Contains(left.Parts, component) {
+		left.Parts = append(left.Parts, component)
+		last := len(left.Parts) - 1
+		left.Component = strings.Join(left.Parts[:last], ", ") + " and " + left.Parts[last]
+	}
+}
+
 // Priced is one part of a resource's cost, priced.
 type Priced struct {
 	Component, Service, Category, Region string
@@ -136,6 +152,9 @@ type Priced struct {
 // LeftOut is a part of a resource's cost left out of the total.
 type LeftOut struct {
 	Component string
+	// Parts, when set, are the parts the entry stands for, which Component
+	// lists: those that one value not known until apply decides on.
+	Parts []string
 	// Provider, Service, Category and Region are the part's, when its price
 	// was found and only its quantity is missing.
 	Provider, Service, Category, Region string
@@ -216,6 +235,11 @@ func monthOf(at time.Time) (start, end time.Time) {
 	return start, start.AddDate(0, 1, 0)
 }
 
+// isOf says the entry leaves out the component, by itself or among others.
+func (l LeftOut) isOf(component string) bool {
+	return l.Component == component || slices.Contains(l.Parts, component)
+}
+
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
@@ -264,6 +288,10 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 			return Resource{}, err
 		}
 		for _, part := range parts {
+			if part.Undecided && side.after {
+				out.leaveUndecided(part.Component, part.Unsupported)
+				continue
+			}
 			priced, left := r.lookup(o, provider, part.Location, part)
 			switch {
 			case left != nil && side.after:
@@ -293,6 +321,10 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 				return Resource{}, err
 			}
 			for _, u := range unpriced {
+				if u.Undecided {
+					out.leaveUndecided(u.Name, u.Reason)
+					continue
+				}
 				out.LeftOut = append(out.LeftOut, LeftOut{Component: u.Name, Reason: u.Reason, Elsewhere: u.Elsewhere, Note: u.Note, On: u.On})
 			}
 			if byUse, err = m.OnlyByUse(in); err != nil {
@@ -362,6 +394,9 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 		},
 		RefConfigured: func(path, resourceType, name string) bool {
 			return p.ReferencedConfigured(resource, path, resourceType, name)
+		},
+		RefRefers: func(path, resourceType, attribute string) bool {
+			return p.ReferencedRefers(resource, path, resourceType, attribute)
 		},
 		Referring: func(resourceType, path string) (int, bool) {
 			return p.Referring(resource, resourceType, path, after)

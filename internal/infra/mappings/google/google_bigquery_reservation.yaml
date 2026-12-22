@@ -47,9 +47,6 @@ let:
   one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
   scales: 'attr("autoscale", []).size() > 0 || usage_stated("autoscaled_slot_hours")'
 not_priced:
-  - name: location
-    when: 'known_later("location")'
-    reason: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced.
   - name: several regions
     when: '!known_later("location") && !one_region'
     reason: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.

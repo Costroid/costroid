@@ -150,7 +150,7 @@ func settingValue(m *mapping.Mapping, name string, resource plan.Resource, in ma
 // or left out.
 func holds(resource Resource, components []string) bool {
 	return slices.ContainsFunc(resource.After, func(part Priced) bool { return slices.Contains(components, part.Component) }) ||
-		slices.ContainsFunc(resource.LeftOut, func(left LeftOut) bool { return slices.Contains(components, left.Component) })
+		slices.ContainsFunc(resource.LeftOut, func(left LeftOut) bool { return slices.ContainsFunc(components, left.isOf) })
 }
 
 // compare sets the figure from the resource as planned and with the setting
@@ -198,7 +198,7 @@ func (a *Repriced) compare(m *mapping.Mapping, planned, changed Resource) {
 // has one, and is no difference between the two sides.
 func unpriced(m *mapping.Mapping, resource Resource) (LeftOut, bool) {
 	for _, left := range resource.LeftOut {
-		n := slices.IndexFunc(m.Components, func(c mapping.Component) bool { return c.Name == left.Component })
+		n := slices.IndexFunc(m.Components, func(c mapping.Component) bool { return left.isOf(c.Name) })
 		if n >= 0 && left.Missing == nil && m.Components[n].LeftOut == "" {
 			return left, true
 		}

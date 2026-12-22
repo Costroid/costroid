@@ -1890,12 +1890,15 @@ type Input struct {
 	// attribute, which configured() answers.
 	Configured func(name string) bool
 	// Refers says whether the configuration gives the attribute at path a
-	// value of another resource, or one passed in, rather than write it out
-	// or leave it to the provider.
+	// value that may wait for the apply, as another resource's, rather than
+	// write it out, pass in one the plan knows or leave it to the provider.
 	Refers func(path string) bool
 	// RefConfigured says whether the configuration of the resource of the
 	// type that the attribute at path refers to sets a top-level attribute.
 	RefConfigured func(path, resourceType, name string) bool
+	// RefRefers is Refers for the attribute at attribute of the resource of
+	// the type that the attribute at path refers to.
+	RefRefers func(path, resourceType, attribute string) bool
 	// Referring counts the resources of a type whose attribute at path
 	// refers to this one, on the side priced, and says whether the plan
 	// tells each reference.
@@ -1948,6 +1951,9 @@ type Part struct {
 	NotSet string
 	// Unsupported, when set, says why the part cannot be priced.
 	Unsupported string
+	// Undecided says the reason is a value that only the apply tells, which
+	// decides whether the resource has the part.
+	Undecided bool
 	// Unsold names what the part is, for the sentence that says a
 	// location's price list sells none; empty when the mapping names none.
 	Unsold string
@@ -1977,6 +1983,15 @@ type evaluation struct {
 	// block is the place of the block the part is priced for, which a path
 	// writes as [each].
 	block int
+	// toCome names the values a program read a default for, though the
+	// configuration gives each one that only the apply tells. With strict,
+	// such a read stops the program, so that it answers only what holds
+	// whatever the value turns out to be.
+	toCome []string
+	strict bool
+	// optional says the programs are of a part not priced, whose condition
+	// asks known() for the sake of the answer false.
+	optional bool
 }
 
 // at writes the block's place into a path.
@@ -1989,6 +2004,47 @@ func (e *evaluation) degrade(q Quality, reason string) {
 	if !slices.Contains(e.reasons, reason) {
 		e.reasons = append(e.reasons, reason)
 	}
+}
+
+// waits notes a value that only the apply tells, which a program reads a
+// default for, and says whether the program stops at it.
+func (e *evaluation) waits(value string) bool {
+	if !slices.Contains(e.toCome, value) {
+		e.toCome = append(e.toCome, value)
+	}
+	return e.strict
+}
+
+// refWaits is waits for an attribute of the resource that the attribute at
+// path refers to, when its configuration gives it one the apply tells. The
+// condition of a part not priced may ask for a value for its own sake, to
+// say that it is not known.
+func (e *evaluation) refWaits(path, other, attribute string) bool {
+	return !e.optional && e.in.RefRefers != nil && e.in.RefRefers(path, other, attributeOf(attribute)) &&
+		e.waits(fmt.Sprintf("%s of the %s that %s refers to", attribute, other, path))
+}
+
+// undecided answers why it cannot be told whether the condition of a part
+// holds, which it does not with the defaults it read: a value that only the
+// apply tells decides it. It is empty when the condition fails whatever that
+// value is, as && and || answer without the side that stopped where the
+// other side is enough.
+func (e *evaluation) undecided(when cel.Program) (string, error) {
+	if len(e.toCome) == 0 {
+		return "", nil
+	}
+	again := &evaluation{in: e.in, m: e.m, done: e.done, block: e.block, strict: true, optional: e.optional}
+	vars, err := again.variables()
+	if err != nil {
+		return "", err
+	}
+	if _, _, err := when.Eval(vars); err == nil {
+		return "", nil
+	}
+	if len(again.toCome) == 1 {
+		return again.toCome[0] + " decides, and is not known until apply", nil
+	}
+	return strings.Join(again.toCome, " and ") + " decide, and are not known until apply", nil
 }
 
 // errStop ends a program whose part cannot be priced; the evaluation holds
@@ -2033,14 +2089,17 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.String(e.in.Region)
 		},
 		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
-			value, err := e.get(e.at(args[0]))
+			path := e.at(args[0])
+			value, err := e.get(path)
+			if err == nil && value.State == plan.Unknown && !e.optional && e.refers(attributeOf(path)) && e.waits(path) {
+				return errStop
+			}
 			return types.Bool(err == nil && value.State == plan.Known && value.Raw != nil)
 		},
 		laterPath: func(_ string, args ...ref.Val) ref.Val {
 			path := e.at(args[0])
 			value, err := e.get(path)
-			attribute, _, _ := strings.Cut(path, `["`)
-			return types.Bool(err == nil && value.State == plan.Unknown && e.refers(attribute))
+			return types.Bool(err == nil && value.State == plan.Unknown && e.refers(attributeOf(path)))
 		},
 		localZones: func(string, ...ref.Val) ref.Val {
 			return types.Bool(e.in.HasLocalZone != nil && e.in.HasLocalZone(e.in.Region))
@@ -2145,6 +2204,8 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			switch {
 			case err == nil && value.State == plan.Known && value.Raw != nil:
 				return types.String("known")
+			case err == nil && value.State == plan.Unknown && e.refWaits(path, other, attribute):
+				return errStop
 			case err == nil && value.State == plan.Unknown && strings.ContainsAny(attribute, ".["):
 				// A configuration states no nested attribute apart from its
 				// block, so one not known until apply is unknown.
@@ -2316,6 +2377,12 @@ func (e *evaluation) refers(path string) bool {
 	return e.in.Refers != nil && e.in.Refers(path)
 }
 
+// attributeOf is the attribute of a path that may end in a key of a map.
+func attributeOf(path string) string {
+	attribute, _, _ := strings.Cut(path, `["`)
+	return attribute
+}
+
 // cutLast cuts a text around the last separator in it.
 func cutLast(text, separator string) (before, after string, found bool) {
 	at := strings.LastIndex(text, separator)
@@ -2343,6 +2410,8 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 		return errStop
 	case len(args) == 1:
 		e.failed = path + " is not set in the plan, and the mapping gives no default"
+		return errStop
+	case value.State == plan.Unknown && e.refers(attributeOf(path)) && e.waits(path):
 		return errStop
 	case value.State == plan.Unknown && len(args) == 3:
 		e.degrade(DefaultedAttribute, fmt.Sprintf("%s defaulted to %s: %s", path, written(args[1]), args[2].(types.String)))
@@ -2397,6 +2466,9 @@ func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
 			return errStop
 		case value.State == plan.Unknown:
 			why = fmt.Sprintf("%s of the %s that %s refers to is not known until apply", attribute, other, path)
+			if len(args) == 4 && e.refWaits(path, other, attribute) {
+				return errStop
+			}
 		default:
 			why = fmt.Sprintf("%s of the %s that %s refers to is not set", attribute, other, path)
 		}
@@ -2730,6 +2802,14 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 			parts = append(parts, part)
 			continue
 		}
+		if why, err := counted.undecided(c.Each.blocks); err != nil {
+			return nil, err
+		} else if why != "" {
+			part := c.part()
+			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
+			parts = append(parts, part)
+			continue
+		}
 		for block := range int(blocks.(types.Int)) {
 			// What lowered the quality of the count lowers each part's.
 			priced, err := m.price(c, &evaluation{in: in, m: m, done: parts, block: block,
@@ -2797,7 +2877,12 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 			return []Part{part}, nil
 		}
 		if out != types.True {
-			return nil, nil
+			why, err := e.undecided(c.when)
+			if err != nil || why == "" {
+				return nil, err
+			}
+			part.Quality, part.Unsupported, part.Undecided = Unsupported, why, true
+			return []Part{part}, nil
 		}
 	}
 	location := m.location
@@ -2897,6 +2982,9 @@ type Unpriced struct {
 	Elsewhere bool
 	// Note says the entry is a fact about the price, not a part of the cost.
 	Note bool
+	// Undecided says the reason is a value that only the apply tells, which
+	// decides whether the resource has the part.
+	Undecided bool
 	// On is the address of the resource that prices a part priced
 	// elsewhere, when the mapping and the plan tell it.
 	On string
@@ -2909,17 +2997,27 @@ type Unpriced struct {
 func (m *Mapping) Unpriced(in Input) ([]Unpriced, error) {
 	var out []Unpriced
 	for _, entry := range m.NotPriced {
+		reason, undecided := entry.Reason, false
 		if entry.when != nil {
-			e := &evaluation{in: in, m: m}
+			e := &evaluation{in: in, m: m, optional: true}
 			vars, err := e.variables()
 			if err != nil {
 				return nil, err
 			}
 			if holds, _, err := entry.when.Eval(vars); err == nil && e.failed == "" && e.notSet == "" && holds != types.True {
-				continue
+				why, err := e.undecided(entry.when)
+				if err != nil {
+					return nil, err
+				}
+				// Another resource pays for a part priced elsewhere, and
+				// a note is no part, so neither can go missing here.
+				if why == "" || entry.Note || entry.Elsewhere {
+					continue
+				}
+				reason, undecided = why, true
 			}
 		}
-		u := Unpriced{Name: entry.Name, Reason: entry.Reason, Elsewhere: entry.Elsewhere, Note: entry.Note}
+		u := Unpriced{Name: entry.Name, Reason: reason, Undecided: undecided, Elsewhere: entry.Elsewhere, Note: entry.Note}
 		if entry.pricedOn != nil {
 			e := &evaluation{in: in, m: m}
 			vars, err := e.variables()

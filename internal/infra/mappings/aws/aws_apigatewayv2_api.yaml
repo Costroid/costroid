@@ -56,9 +56,6 @@ let:
 location: region()
 by_use: "true"
 not_priced:
-  - name: protocol
-    when: '!typed'
-    reason: The plan does not say yet whether this is an HTTP or a WebSocket API, which decides what it pays for.
   - name: free data transfer
     note: true
     when: 'usage_stated("internet_egress_gb")'

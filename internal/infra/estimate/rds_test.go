@@ -106,6 +106,9 @@ func leftOutOf(resource Resource) map[string]string {
 	out := map[string]string{}
 	for _, l := range resource.LeftOut {
 		out[l.Component] = l.Reason
+		for _, part := range l.Parts {
+			out[part] = l.Reason
+		}
 	}
 	return out
 }
@@ -136,17 +139,20 @@ func TestSQLServerWithNoLicenceModelIsPricedLicenceIncludedAndOracleIsLeftOut(t 
 // standard support, and names nothing.
 func TestExtendedSupportOfAVersionNotKnownUntilApplyIsLeftOut(t *testing.T) {
 	f := newFixture(t)
-	for _, c := range []struct{ golden, address, want string }{
-		{"rds-unknowns", "aws_db_instance.follower", "The version is not known until apply"},
-		{"cluster-unknowns", "aws_rds_cluster_instance.orphan", "or the cluster the instance belongs to is not in the plan"},
-		{"rds-unknowns", "aws_db_instance.watched", ""},
-		{"cluster-unknowns", "aws_rds_cluster_instance.plain", ""},
+	const notPriced = "extended support of an unknown version"
+	for _, c := range []struct{ golden, address, part, want string }{
+		{"rds-unknowns", "aws_db_instance.follower", "extended support", "engine_version decides, and is not known until apply"},
+		{"rds-unknowns", "aws_db_instance.follower", "extended support year 3", "engine_version decides, and is not known until apply"},
+		{"cluster-unknowns", "aws_rds_cluster_instance.orphan", notPriced, "The cluster the instance belongs to is not in the plan"},
+		{"rds-unknowns", "aws_db_instance.watched", "extended support", ""},
+		{"cluster-unknowns", "aws_rds_cluster_instance.plain", "extended support", ""},
+		{"cluster-unknowns", "aws_rds_cluster_instance.plain", notPriced, ""},
 	} {
 		dir := filepath.Join("testdata", "plans", c.golden)
 		resource := resourceOf(t, estimateOf(t, f, readPlan(t, dir), usageOf(t, dir)), c.address)
-		reason, named := leftOutOf(resource)["extended support of an unknown version"]
+		reason, named := leftOutOf(resource)[c.part]
 		if named != (c.want != "") || !strings.Contains(reason, c.want) {
-			t.Errorf("%s: named %t, %q, want %q", c.address, named, reason, c.want)
+			t.Errorf("%s: %s named %t, %q, want %q", c.address, c.part, named, reason, c.want)
 		}
 	}
 }

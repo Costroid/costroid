@@ -115,6 +115,40 @@ func TestRefersTellsAValueNotKnownFromOneTheProviderFillsIn(t *testing.T) {
 	}
 }
 
+// TestRefersFollowsAVariableToWhatIsPassedIn: a variable of the root module
+// has its value in the plan, so an attribute it gives that is still unknown
+// was given null, and the provider fills it in. One a module call passes from
+// a resource waits for the apply, as each.value and a local value may.
+func TestRefersFollowsAVariableToWhatIsPassedIn(t *testing.T) {
+	inner := `"module": {"resources": [{"address": "aws_instance.i", "mode": "managed", "type": "aws_instance", "name": "i", "expressions": {"tenancy": {"references": ["var.kind"]}}}]}`
+	p, err := Parse([]byte(`{"format_version": "1.2", "variables": {"kind": {}}, "resource_changes": [
+{"address": "module.made.aws_instance.i", "module_address": "module.made", "mode": "managed", "type": "aws_instance", "provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {}, "after_unknown": {"tenancy": true}}},
+{"address": "module.passed.aws_instance.i", "module_address": "module.passed", "mode": "managed", "type": "aws_instance", "provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {}, "after_unknown": {"tenancy": true}}},
+{"address": "module.left.aws_instance.i", "module_address": "module.left", "mode": "managed", "type": "aws_instance", "provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {}, "after_unknown": {"tenancy": true}}},
+{"address": "aws_instance.a", "mode": "managed", "type": "aws_instance", "provider_name": "registry.terraform.io/hashicorp/aws", "change": {"actions": ["create"], "after": {}, "after_unknown": {}}}],
+"configuration": {"root_module": {"module_calls": {
+"made": {"expressions": {"kind": {"references": ["terraform_data.t.output", "terraform_data.t"]}}, ` + inner + `},
+"passed": {"expressions": {"kind": {"references": ["var.kind"]}}, ` + inner + `},
+"left": {"expressions": {}, ` + inner + `}},
+"resources": [{"address": "aws_instance.a", "mode": "managed", "type": "aws_instance", "name": "a", "expressions": {
+"tenancy": {"references": ["var.kind"]}, "ami": {"references": ["each.key"]}, "instance_type": {"references": ["each.value"]}, "key_name": {"references": ["local.key"]},
+"user_data": {"references": ["module.made.id", "module.made"]}, "host_id": {"references": ["var.kind", "aws_ec2_host.h.id", "aws_ec2_host.h"]}, "subnet_id": {"constant_value": "s"}}}]}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]bool{
+		"module.made.aws_instance.i tenancy": true, "module.passed.aws_instance.i tenancy": false, "module.left.aws_instance.i tenancy": false,
+		"aws_instance.a tenancy": false, "aws_instance.a ami": false, "aws_instance.a instance_type": true, "aws_instance.a key_name": true,
+		"aws_instance.a user_data": true, "aws_instance.a host_id": true, "aws_instance.a subnet_id": false, "aws_instance.a monitoring": false,
+	} {
+		address, attribute, _ := strings.Cut(path, " ")
+		r := p.Resources[slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })]
+		if got := p.Refers(r, attribute); got != want {
+			t.Errorf("%s: %v, want %v", path, got, want)
+		}
+	}
+}
+
 // TestWithSetsOneAttributeAndLeavesTheObjectAsItWas: the text is known and
 // not sensitive, whatever the plan said of the attribute, and every other
 // attribute reads as before.
