@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_protection_backup_instance_cosmosdb_account
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "Cosmos DB" and "Standard"; meterName "Cosmos DB Protected Instance", by 1/Month, and "Standard LRS Data Stored", with ZRS, GRS and RA-GRS in the place of LRS, by 1 GB/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the fee is one for each 500 GB of the account
+    quote: "Protected Instance fee for each instance is determined by the size of data in the source Cosmos DB account which is being protected by Azure Backup. [...] Instance cost per 500 GB"
+location: 'ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  protected_gb:
+    kind: number
+    unit: GB
+    description: The data of the account, a whole number.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups the vault keeps on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  copies: 'ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "cross_region_restore_enabled", false) ? "RA-GRS" : table("redundancy")[ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "redundancy")]'
+components:
+  - name: protected instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    where:
+      productName: '"Backup"'
+      skuName: '"Cosmos DB"'
+      meterName: '"Cosmos DB Protected Instance"'
+    quantity: '(usage("protected_gb") + 499) / 500'
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Backup"'
+      skuName: '"Standard"'
+      meterName: '"Standard " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'

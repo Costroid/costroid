@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_backup_protected_vm
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "Azure VM" and "Standard"; meterName "Azure VM Protected Instance", by 1/Month, and "Standard LRS Data Stored", "Standard ZRS Data Stored", "Standard GRS Data Stored" and "Standard RA-GRS Data Stored", by 1 GB/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: an instance is charged once for each 500 GB, by the size its disks use, and one of 50 GB or less pays another price
+    quote: "For virtual machines (VM), the size calculation is based on actual (used) size of VM. [...] Instance is > 500 GB [...] for each 500 GB increment + storage consumed"
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the backups are kept in the Standard tier, at the redundancy of the vault
+    quote: "By default, all backup data protected by Azure Backup go into the Standard tier. [...] If you enable cross-region-restore, we upgrade your backup storage from GRS to read-access geo-redundant storage (RA-GRS)."
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the snapshots kept for a quick restore are charged as disk snapshots
+    quote: "Instant Restore option creates snapshots that are present in Disks and are charged as Disk snapshots."
+location: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  protected_gb:
+    kind: number
+    unit: GB
+    description: The space in use on the disks of the virtual machine, a whole number.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups the vault keeps on average in a month.
+  snapshot_gb:
+    kind: number
+    unit: GB
+    description: The snapshots kept beside the disks for a quick restore, on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  across: 'ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "cross_region_restore_enabled", false)'
+  copies: 'across ? "RA-GRS" : table("redundancy")[ref_attr("recovery_vault_name", "azurerm_recovery_services_vault", "storage_mode_type", "GeoRedundant")]'
+not_priced:
+  - name: small instance
+    when: 'usage_stated("protected_gb") && usage("protected_gb") <= 50'
+    reason: A virtual machine that uses 50 GB or less pays a lower price, which Azure's price list does not state on its own.
+components:
+  - name: protected instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    when: '!usage_stated("protected_gb") || usage("protected_gb") > 50'
+    where:
+      productName: '"Backup"'
+      skuName: '"Azure VM"'
+      meterName: '"Azure VM Protected Instance"'
+    quantity: '(usage("protected_gb") + 499) / 500'
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Backup"'
+      skuName: '"Standard"'
+      meterName: '"Standard " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'
+  - name: snapshots
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Standard HDD Managed Disks"'
+      skuName: '"Snapshots LRS"'
+      meterName: '"LRS Snapshots"'
+    quantity: 'usage("snapshot_gb")'

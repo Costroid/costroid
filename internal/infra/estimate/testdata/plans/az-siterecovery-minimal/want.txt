@@ -1,0 +1,15 @@
+month 2026-12, 744 hours; before 0, after 26.9
+azurerm_recovery_services_vault.main
+  free: https://azure.microsoft.com/en-us/pricing/details/backup/ azurerm_backup_protected_vm
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_site_recovery_fabric.north
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm
+azurerm_site_recovery_protection_container.north
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm
+azurerm_site_recovery_replicated_vm.main
+  after protected machine: 1 Months x 26.9 USD = 26.9 USD, 82a2e983-9683-4842-82b4-bb634c60c8be/DZH318Z0BQBG/000D/VM Replicated to Azure/Consumption/0.0 in northeurope, complete
+  note on first month: Each machine is free for its first 31 days. The estimate states a month after them.
+  left out replica disks: The disks that hold the copy, their snapshots, and the data sent to the other region are charged as well. The estimate does not price them.
+azurerm_site_recovery_replication_policy.main
+  free: https://azure.microsoft.com/en-us/pricing/details/site-recovery/ azurerm_site_recovery_replicated_vm

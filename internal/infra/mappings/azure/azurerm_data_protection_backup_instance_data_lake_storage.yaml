@@ -1,0 +1,78 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_data_protection_backup_instance_data_lake_storage
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Backup%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Backup"; skuName "ADLS Gen2 Vaulted" and "Standard"; meterName "ADLS Gen2 Vaulted Protected Instance", by 1/Month, "ADLS Gen2 Vaulted LRS Write Operations", by 10K, and "Standard LRS Data Stored", by 1 GB/Month, both with ZRS, GRS and RA-GRS in the place of LRS'
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the fee of a storage account, by the size of the data backed up in it
+    quote: "<10 GB [...] 10% of Azure Blob protected instance per month [...] 10-100 GB [...] 30% of Azure Blob protected instance per month [...] 100 GB-1 TB [...] 60% of Azure Blob protected instance per month"
+  - url: https://azure.microsoft.com/en-us/pricing/details/backup/
+    retrieved: 2026-12-22
+    for: the writes to the vault are charged, and so are the backups it keeps
+    quote: "You will incur a protected instance fee and charges for write transactions and back-up storage."
+location: 'ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "location").lowerAscii().replace(" ", "")'
+usage:
+  protected_gb:
+    kind: number
+    unit: GB
+    description: The data of the account that is backed up, a whole number.
+  write_operations:
+    kind: number
+    unit: operations
+    description: The writes a month Azure Backup makes to the vault, a whole number.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups the vault keeps on average in a month.
+tables:
+  redundancy:
+    description: What the names of Azure's prices call the redundancy of a vault.
+    values:
+      "LocallyRedundant": "LRS"
+      "ZoneRedundant": "ZRS"
+      "GeoRedundant": "GRS"
+let:
+  copies: 'ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "cross_region_restore_enabled", false) ? "RA-GRS" : table("redundancy")[ref_attr("data_protection_backup_vault_id", "azurerm_data_protection_backup_vault", "redundancy")]'
+components:
+  - name: protected instance
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: Months
+    where:
+      productName: '"Backup"'
+      skuName: '"ADLS Gen2 Vaulted"'
+      meterName: '"ADLS Gen2 Vaulted Protected Instance"'
+    quantity: 'usage("protected_gb") < 10 ? 1 : usage("protected_gb") < 100 ? 3 : usage("protected_gb") < 1024 ? 6 : 10'
+    per: "10"
+  - name: writes
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: 10000 Units
+    where:
+      productName: '"Backup"'
+      skuName: '"ADLS Gen2 Vaulted"'
+      meterName: '"ADLS Gen2 Vaulted " + copies + " Write Operations"'
+    quantity: 'usage("write_operations")'
+    per: "10000"
+  - name: backup storage
+    service: Backup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      productName: '"Backup"'
+      skuName: '"Standard"'
+      meterName: '"Standard " + copies + " Data Stored"'
+    quantity: 'usage("backup_gb")'

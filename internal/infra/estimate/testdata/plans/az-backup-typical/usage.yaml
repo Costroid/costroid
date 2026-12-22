@@ -1,0 +1,53 @@
+version: 1
+resources:
+  azurerm_backup_container_storage_account.main:
+    protected_gb: 1001
+  azurerm_backup_container_storage_account.exact:
+    protected_gb: 500
+  azurerm_backup_container_storage_account.edge:
+    protected_gb: 250
+  azurerm_backup_container_storage_account.more:
+    protected_gb: 251
+  azurerm_backup_container_storage_account.small:
+    vaulted_gb: 9
+    backup_gb: 9.5
+  azurerm_backup_container_storage_account.step_a:
+    vaulted_gb: 10
+    backup_gb: 12
+  azurerm_backup_container_storage_account.step_b:
+    vaulted_gb: 100
+    backup_gb: 140
+  azurerm_backup_container_storage_account.step_c:
+    vaulted_gb: 1023
+  azurerm_backup_container_storage_account.full:
+    vaulted_gb: 1024
+    backup_gb: 1500
+  azurerm_backup_container_storage_account.both:
+    protected_gb: 100
+    vaulted_gb: 400
+    backup_gb: 600
+  azurerm_backup_protected_vm.web:
+    protected_gb: 120
+    backup_gb: 260
+    snapshot_gb: 35.5
+  azurerm_backup_protected_vm.large:
+    protected_gb: 1001
+    backup_gb: 2600
+  azurerm_backup_protected_vm.edge:
+    protected_gb: 500
+    backup_gb: 700
+  azurerm_backup_protected_vm.tiny:
+    protected_gb: 50
+    backup_gb: 60
+  azurerm_backup_protected_vm.least:
+    protected_gb: 51
+    backup_gb: 60
+  azurerm_backup_protected_vm.test:
+    protected_gb: 501
+    backup_gb: 90
+  azurerm_backup_protected_vm.zones:
+    protected_gb: 80
+    backup_gb: 90
+  azurerm_backup_protected_vm.across:
+    protected_gb: 80
+    backup_gb: 90

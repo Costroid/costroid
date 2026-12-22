@@ -1,0 +1,15 @@
+version: 1
+resources:
+  azurerm_backup_container_storage_account.across:
+    vaulted_gb: 20
+    backup_gb: 30
+  azurerm_backup_container_storage_account.mode:
+    protected_gb: 300
+    vaulted_gb: 20
+    backup_gb: 30
+  azurerm_backup_protected_vm.mode:
+    protected_gb: 120
+    backup_gb: 260
+  azurerm_backup_protected_vm.across:
+    protected_gb: 120
+    backup_gb: 260
