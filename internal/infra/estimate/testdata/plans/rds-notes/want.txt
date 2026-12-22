@@ -1,0 +1,53 @@
+month 2026-12, 744 hours; before 0, after 829.84
+aws_db_instance.aurora
+  unsupported: aurora instance: An Aurora instance is priced as aws_rds_cluster_instance, and the cluster's storage as aws_rds_cluster; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does
+  left out aurora instance: An Aurora instance is priced as aws_rds_cluster_instance, and the cluster's storage as aws_rds_cluster.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.container
+  unsupported: multitenant oracle: Oracle in the multitenant configuration is not priced yet; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does
+  left out multitenant oracle: Oracle in the multitenant configuration is not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.ending
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after extended support year 3: 1488 vCPU-Hours x 0.2 USD = 297.6 USD, RDSSKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: engine_lifecycle_support defaulted to open-source-rds-extended-support, the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.insights
+  after instance hours: 744 Hours x 0.21 USD = 156.24 USD, RDSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  after storage: 20 GB-Months x 0.1 USD = 2 USD, RDSSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, multi_az defaulted to false
+  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.095 per unit GB-Months
+  left out performance insights retention: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
+  left out database insights advanced: CloudWatch Database Insights in advanced mode has a price of its own, which is not priced yet.
+  left out blue green deployment: A blue/green update runs a second copy of the instance only while it switches over, for a time the plan does not state.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_db_instance.licence
+  unsupported: instance: The price list sells no instance of this engine with this licence model; data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does
+  left out instance: The price list sells no instance of this engine with this licence model.
+  left out data transfer: Data transfer depends on traffic the plan does not state, as replication to another Region does.
+aws_rds_cluster.first
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_rds_cluster.old
+  unsupported: aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months; aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests; aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months; data transfer: Data transfer depends on traffic the plan does not state
+  left out aurora storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out aurora io requests: io_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Requests
+  left out aurora backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB-Months
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_rds_cluster_instance.first
+  after instance hours: 744 Hours x 0.29 USD = 215.76 USD, RDSSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1, storage_type of the aws_rds_cluster that cluster_identifier refers to is not known until apply, so storage_type defaulted to aurora
+  left out extended support version: The version is not in the table of support dates this release holds, so whether the instance pays for Extended Support is not known.
+  left out performance insights retention: Performance Insights retention past 7 days is billed for each vCPU and hour, at a price the RDS price list does not hold. It is not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_rds_cluster_instance.member
+  unsupported: engine: The engine is not priced yet. An instance of a Multi-AZ DB cluster is priced with aws_rds_cluster; data transfer: Data transfer depends on traffic the plan does not state
+  left out engine: The engine is not priced yet. An instance of a Multi-AZ DB cluster is priced with aws_rds_cluster.
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+aws_rds_cluster_instance.old
+  unsupported: serverless capacity: acu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit ACU-Hours; serverless extended support: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet; data transfer: Data transfer depends on traffic the plan does not state
+  left out serverless capacity: acu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.12 per unit ACU-Hours
+  left out serverless extended support: Extended Support of a Serverless v2 instance is billed for each capacity unit hour, which the plan does not state. It is not priced yet.
+  left out data transfer: Data transfer depends on traffic the plan does not state.

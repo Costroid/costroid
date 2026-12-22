@@ -197,3 +197,26 @@ func TestAnInstanceThatOptsOutOfExtendedSupportPaysNone(t *testing.T) {
 		}
 	}
 }
+
+// TestAnInstancePastItsExtendedSupportSaysSo: PostgreSQL 11's Extended Support
+// ends with March 2027. From April on the instance pays none, and the estimate
+// says that AWS upgrades it to a version the plan does not state.
+func TestAnInstancePastItsExtendedSupportSaysSo(t *testing.T) {
+	f := newFixture(t)
+	p, file := readGolden(t, filepath.Join("testdata", "plans", "rds-notes"))
+	for _, c := range []struct {
+		month      time.Month
+		pays, ends bool
+	}{{time.March, true, false}, {time.April, false, true}} {
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: file, Bundle: f.bundle, At: time.Date(2027, c.month, 15, 12, 0, 0, 0, time.UTC)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, pays := partsOf(result)["aws_db_instance.ending extended support year 3"]; pays != c.pays {
+			t.Errorf("in %s it pays for Extended Support: %t, want %t", c.month, pays, c.pays)
+		}
+		if _, ends := leftOutOf(resourceOf(t, result, "aws_db_instance.ending"))["support after extended support"]; ends != c.ends {
+			t.Errorf("in %s the end of Extended Support is named: %t, want %t", c.month, ends, c.ends)
+		}
+	}
+}
