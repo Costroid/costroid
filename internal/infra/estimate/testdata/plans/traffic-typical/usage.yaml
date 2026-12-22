@@ -1,0 +1,25 @@
+version: 1
+resources:
+  google_compute_instance.api:
+    cross_zone_gb: 900
+    cross_region_gb: 250
+    cross_region_to: us-east4
+  google_compute_instance.israel:
+    cross_region_gb: 12.5
+    cross_region_to: europe-west3
+  google_compute_instance.brazil:
+    cross_zone_gb: 40
+  google_compute_region_instance_group_manager.web:
+    cross_zone_gb: 1800
+    cross_region_gb: 60
+    cross_region_to: europe-west1
+  google_compute_region_instance_group_manager.south:
+    cross_zone_gb: 44
+  google_compute_instance_group_manager.batch:
+    cross_zone_gb: 75
+    cross_region_gb: 33
+    cross_region_to: us-east4
+  google_container_node_pool.main:
+    cross_zone_gb: 310
+    cross_region_gb: 20
+    cross_region_to: us-east4

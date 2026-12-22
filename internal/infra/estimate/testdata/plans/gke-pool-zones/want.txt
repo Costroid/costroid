@@ -11,10 +11,10 @@ google_container_node_pool.regional
   after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disks: 60 GiB-Months x 0.125 USD = 7.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
-  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_container_node_pool.zonal
   after vcpus: 5952 Hours x 0.027 USD = 160.704 USD, C921-088E-792A0 in europe-west3, complete
   after memory: 23808 GiB-Hours x 0.0036 USD = 85.7088 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after boot disks: 120 GiB-Months x 0.125 USD = 15 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
-  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
