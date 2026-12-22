@@ -77,7 +77,7 @@ The rows carry their amounts, and so does the check run's machine block.
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "520c0b27f5905115aecb93f552149e59effe4d186e91b7e4068222f0fe2c1a1d",
+    "pack_sha256": "f595a7883f7c40a1421aa91cd7b0d52023e3226e2302c358e618c30320db3ddc",
     "config_sha256": "09bfcc6a14b83e2192b8673677725c84883ee9cd0c70e45c9ec09daa8f2b2847",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

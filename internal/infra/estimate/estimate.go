@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
 	"github.com/Costroid/costroid/internal/infra/usage"
@@ -44,9 +45,9 @@ type Result struct {
 	Hours      int
 	// Partial says the plan is not the whole change.
 	Partial bool
-	// ChangesOnly says the figures hold only the resources that change,
-	// because the plan is of change sets that list no others.
-	ChangesOnly bool
+	// Covers is what the figures hold when that is not every resource: a
+	// Covers word of focusfile, and empty otherwise.
+	Covers string
 	// BundleID and ManifestSHA256 name the prices, and Unsigned, when set,
 	// says the bundle's signature was not checked, and why.
 	BundleID, ManifestSHA256, Unsigned string
@@ -310,13 +311,25 @@ var local = []string{
 	"hashicorp/local", "hashicorp/null", "hashicorp/random", "hashicorp/time", "hashicorp/tls",
 }
 
+// covers is what an estimate of the plan holds when that is not every
+// resource.
+func covers(p *plan.Plan) string {
+	switch {
+	case p.Partial:
+		return focusfile.CoversPart
+	case p.Stacks != nil && !p.Stacks.Whole:
+		return focusfile.CoversChanges
+	}
+	return ""
+}
+
 // Run prices every resource of the plan.
 func Run(o Options) (*Result, error) {
 	start, end := monthOf(o.At)
 	r := &Result{
 		Start: start, End: end, Hours: int(end.Sub(start) / time.Hour), Partial: o.Plan.Partial,
-		ChangesOnly: o.Plan.Stacks != nil && !o.Plan.Stacks.Whole,
-		BundleID:    o.Bundle.Manifest.BundleID, ManifestSHA256: o.Bundle.ManifestSHA256,
+		Covers:   covers(o.Plan),
+		BundleID: o.Bundle.Manifest.BundleID, ManifestSHA256: o.Bundle.ManifestSHA256,
 	}
 	switch {
 	case !o.Bundle.Signed():

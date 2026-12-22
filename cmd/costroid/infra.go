@@ -836,8 +836,8 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 		fmt.Fprintf(stdout, "\nNo monthly figure for %s: no resource of the plan is priced.\n", r.Start.Format("2006-01"))
 	} else {
 		only := ""
-		if r.ChangesOnly {
-			only = " for the resources that change"
+		if of := comment.Covered(r.Covers); of != "" {
+			only = " " + of
 		}
 		fmt.Fprintf(stdout, "\n%s a month for %s (%d hours)%s, %s before the change, from price bundle %s.\n",
 			comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, only, comment.Money("USD", before.String()), r.BundleID)

@@ -92,7 +92,7 @@ var differenceForms = []*regexp.Regexp{
 // titleChange is what the change moves it by, in the sentence after it. The
 // change is based only in such a line.
 var (
-	estimateLine = regexp.MustCompile(`^Infrastructure, estimated: ` + amountForm + ` for [0-9]{4}-[0-9]{2}(?:, for the resources that change)?\. `)
+	estimateLine = regexp.MustCompile(`^Infrastructure, estimated: ` + amountForm + ` for [0-9]{4}-[0-9]{2}(?:, for the resources that change|, for part of the resources)?\. `)
 	titleChange  = regexp.MustCompile(`^The change (?:adds ` + amountForm + ` a month|takes ` + amountForm + ` a month off)\.$`)
 )
 

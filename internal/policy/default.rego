@@ -14,10 +14,11 @@
 #   estimates   the infrastructure estimates the rows hold, one per currency,
 #               source and charge period: currency, list_cost as a decimal
 #               string, source, monthly, true when the period is one whole
-#               calendar month, changes_only, true when it holds only the
-#               resources that change, and increase, what the change adds as
-#               a decimal string, below zero when it takes cost off, present
-#               when the rows state the cost before the change.
+#               calendar month, covers, "changes" when it holds only the
+#               resources that change, "part" when it leaves others out and
+#               empty when it holds them all, and increase, what the change
+#               adds as a decimal string, below zero when it takes cost off,
+#               present when the rows state the cost before the change.
 #   model_rows  present when models is set. outside: the rows whose model the
 #               allowlist refuses; unreadable: the rows whose model cannot be
 #               read.
@@ -126,8 +127,8 @@ pull_request_within := {"outcome": "unproven", "reason": "other_currency"} if {
 # only an estimate for a whole month in that currency is compared with it. An
 # estimate in another currency is never converted: it keeps the rule from
 # passing. Like the agent's rows, an estimate a workflow step wrote can show
-# the change over the budget, and never within it. An estimate of only the
-# resources that change can be over by itself, and says nothing of the others.
+# the change over the budget, and never within it. An estimate that does not
+# hold every resource can be over by itself, and says nothing of the others.
 infrastructure(budget) := broken("over_limit") if {
 	some estimate in input.estimates
 	estimate.currency == budget.currency
@@ -137,7 +138,10 @@ infrastructure(budget) := broken("over_limit") if {
 	unread := unread_estimate(budget)
 } else := {"outcome": "unproven", "reason": "changes_only"} if {
 	some estimate in input.estimates
-	estimate.changes_only
+	estimate.covers == "changes"
+} else := {"outcome": "unproven", "reason": "part_only"} if {
+	some estimate in input.estimates
+	estimate.covers == "part"
 } else := {"outcome": "unproven", "reason": "unverified_rows"} if {
 	input.trust != "token_verified"
 } else := {"outcome": "pass", "reason": "within_limit"}

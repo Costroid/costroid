@@ -20,8 +20,8 @@ import (
 // reason. result/v0.12 adds the rule customer_pack and its four reasons, which
 // only the Go code sets. result/v0.16 adds the rule infrastructure_budget and
 // its two reasons, which the default pack returns, and result/v0.20 the rule
-// infrastructure_increase and its reason. result/v0.21 adds a reason of the
-// first.
+// infrastructure_increase and its reason. result/v0.21 adds two reasons of
+// the first.
 var (
 	resultSchema     = filepath.Join("..", "comment", "testdata", "result.schema.json")
 	resultSchemaV011 = filepath.Join("..", "comment", "testdata", "result-v0.11.schema.json")
@@ -34,7 +34,7 @@ var (
 // infrastructureReasons are the reasons result/v0.16, result/v0.20 and
 // result/v0.21 added, and infrastructureRules the rules they added.
 var (
-	infrastructureReasons = []string{ReasonNoEstimate, ReasonOtherPeriod, ReasonNoPriorCost, ReasonChangesOnly}
+	infrastructureReasons = []string{ReasonNoEstimate, ReasonOtherPeriod, ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly}
 	infrastructureRules   = []string{RuleInfrastructureBudget, RuleInfrastructureIncrease}
 )
 
@@ -108,8 +108,8 @@ func TestReasonsListEveryReasonTheResultCanHold(t *testing.T) {
 		{"result/v0.9's policy.results[].reason", held, v09.reasons},
 		{"result/v0.11's policy.results[].reason", held, v011.reasons},
 		{"result/v0.12's policy.results[].reason", before, v012.reasons},
-		{"result/v0.16's policy.results[].reason", without(every, []string{ReasonNoPriorCost, ReasonChangesOnly}), v016.reasons},
-		{"result/v0.20's policy.results[].reason", without(every, []string{ReasonChangesOnly}), v020.reasons},
+		{"result/v0.16's policy.results[].reason", without(every, []string{ReasonNoPriorCost, ReasonChangesOnly, ReasonPartOnly}), v016.reasons},
+		{"result/v0.20's policy.results[].reason", without(every, []string{ReasonChangesOnly, ReasonPartOnly}), v020.reasons},
 		{"result/v0.21's policy.results[].reason", every, v021.reasons},
 		{"the Reason constants of the source", every, reasonConstants(t)},
 	} {

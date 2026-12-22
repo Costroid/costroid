@@ -791,7 +791,7 @@
       }
     },
     {
-      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that covers only the resources that change, or one not available for the reason infrastructure_unchanged.",
+      "description": "A version 0.21 object holds something version 0.20 cannot: an estimate that does not cover every resource, or one not available for the reason infrastructure_unchanged.",
       "anyOf": [
         {
           "required": [
@@ -807,7 +807,10 @@
                 ],
                 "properties": {
                   "covers": {
-                    "const": "changes"
+                    "enum": [
+                      "changes",
+                      "part"
+                    ]
                   }
                 }
               }
@@ -838,7 +841,7 @@
       ]
     },
     {
-      "description": "An estimate of the resources that change is under the month's cost of all of them, so beside one the infrastructure budget is over its limit or not judged, and never within it.",
+      "description": "An estimate that states covers leaves resources out, so its cost is not that of the whole month, and beside one the infrastructure budget is over its limit or not judged, and never within it.",
       "if": {
         "required": [
           "estimates"
@@ -1479,7 +1482,8 @@
                   "no_estimate",
                   "other_period",
                   "no_prior_cost",
-                  "changes_only"
+                  "changes_only",
+                  "part_only"
                 ]
               },
               "held_by_warn_only": {
@@ -1833,7 +1837,7 @@
                 }
               },
               {
-                "description": "infrastructure_budget holds an estimate, never a run's cost: it states its limit in limit_amount and limit_currency, and none of the USD fields. It fails or warns only over its limit, passes only within it, and otherwise concludes unproven. no_estimate and other_period are reasons of this rule and of infrastructure_increase alone. changes_only is its reason alone.",
+                "description": "infrastructure_budget holds an estimate, never a run's cost: it states its limit in limit_amount and limit_currency, and none of the USD fields. It fails or warns only over its limit, passes only within it, and otherwise concludes unproven. no_estimate and other_period are reasons of this rule and of infrastructure_increase alone. changes_only and part_only are its reasons alone.",
                 "if": {
                   "properties": {
                     "rule": {
@@ -1864,7 +1868,8 @@
                         "no_estimate",
                         "other_currency",
                         "other_period",
-                        "changes_only"
+                        "changes_only",
+                        "part_only"
                       ]
                     }
                   },
@@ -1913,7 +1918,8 @@
                               "no_estimate",
                               "other_currency",
                               "other_period",
-                              "changes_only"
+                              "changes_only",
+                              "part_only"
                             ]
                           }
                         }
@@ -1930,11 +1936,14 @@
                 }
               },
               {
-                "description": "changes_only is a reason of infrastructure_budget alone.",
+                "description": "changes_only and part_only are reasons of infrastructure_budget alone.",
                 "if": {
                   "properties": {
                     "reason": {
-                      "const": "changes_only"
+                      "enum": [
+                        "changes_only",
+                        "part_only"
+                      ]
                     }
                   },
                   "required": [
@@ -2576,8 +2585,11 @@
           "$ref": "#/$defs/decimal"
         },
         "covers": {
-          "description": "What the figure holds when that is not every resource the configuration makes. changes: only the resources the change creates, changes or removes, because the input lists no other, as an AWS CloudFormation change set does. list_cost is then their cost for the period, and the resources that stay as they are cost more beside it. Absent otherwise. A copy that withholds amounts keeps it.",
-          "const": "changes"
+          "description": "What the figure holds when that is not every resource the configuration makes. changes: only the resources the change creates, changes or removes, because the input lists no other, as an AWS CloudFormation change set does. list_cost is then their cost for the period, and the resources that stay as they are cost more beside it. part: some of the resources, because the input says that it leaves others out, as a Terraform plan made with a target, one that ended in an error and an Azure what-if with warnings do. list_cost is then the cost of those it holds. Absent otherwise, also when the input leaves resources out and does not say so. A copy that withholds amounts keeps it.",
+          "enum": [
+            "changes",
+            "part"
+          ]
         },
         "rows": {
           "type": "integer",

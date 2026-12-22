@@ -124,16 +124,12 @@ type BlockEstimate struct {
 	ChargePeriodEnd   string `json:"charge_period_end,omitempty"`
 	CostBasis         string `json:"cost_basis,omitempty"`
 	ListCost          string `json:"list_cost,omitempty"`
-	// Covers is coversChanges for a figure of only the resources that change,
-	// and empty for one of every resource.
+	// Covers is what a figure holds that does not hold every resource: a
+	// Covers word of focusfile, and empty otherwise.
 	Covers string `json:"covers,omitempty"`
 	Rows   int    `json:"rows,omitempty"`
 	Reason string `json:"reason,omitempty"`
 }
-
-// coversChanges is what a figure covers that holds only the resources the
-// change creates, changes or removes.
-const coversChanges = "changes"
 
 // BlockLifetime is the pull request's total, one figure per currency and
 // basis, as the comment's lines state it.
@@ -400,13 +396,11 @@ func (i Input) blockEstimates(shown bool) []BlockEstimate {
 			ChargePeriodStart: figure.Period.Start.Format(focus.InstantLayout),
 			ChargePeriodEnd:   figure.Period.End.Format(focus.InstantLayout),
 			CostBasis:         figure.Basis,
+			Covers:            figure.Stated.Covers,
 			Rows:              figure.Rows,
 		}
 		if shown {
 			estimate.ListCost = figure.Cost.String()
-		}
-		if figure.Stated.ChangesOnly {
-			estimate.Covers = coversChanges
 		}
 		estimates = append(estimates, estimate)
 	}
@@ -501,10 +495,10 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // holds that result, whatever else the object holds.
 //
 // 0.21 holds the fields of 0.20, an estimate's covers, the reason
-// infrastructure_unchanged of one that was not available, and the reason
-// changes_only of an infrastructure_budget result. This release writes it for
-// every object that holds the first or the second, and the third only stands
-// beside the first.
+// infrastructure_unchanged of one that was not available, and the reasons
+// changes_only and part_only of an infrastructure_budget result. This release
+// writes it for every object that holds the first or the second, and the last
+// two only stand beside the first.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"
@@ -862,7 +856,7 @@ func addedValues(object string, block Block) []addedValue {
 		if result.Reason == policy.ReasonNoPriorCost {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV020})
 		}
-		if result.Reason == policy.ReasonChangesOnly {
+		if result.Reason == policy.ReasonChangesOnly || result.Reason == policy.ReasonPartOnly {
 			found = append(found, addedValue{"the reason " + result.Reason, schemaV021})
 		}
 		if slices.Contains(reasonsAddedIn016, result.Reason) {

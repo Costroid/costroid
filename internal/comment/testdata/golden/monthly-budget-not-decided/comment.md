@@ -116,7 +116,7 @@ Costroid is the cost check for pull requests. [How the check decides](https://do
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "520c0b27f5905115aecb93f552149e59effe4d186e91b7e4068222f0fe2c1a1d",
+    "pack_sha256": "f595a7883f7c40a1421aa91cd7b0d52023e3226e2302c358e618c30320db3ddc",
     "config_sha256": "88e785fff131d6c3a42b3619975c4e08213c8ecb8c72f704109cb48585aa5ae7",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",

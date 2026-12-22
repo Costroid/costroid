@@ -63,8 +63,9 @@ type StatedNotes struct {
 	// CurrencyStated says a row's estimate named no currency, and the
 	// workflow stated it.
 	CurrencyStated bool
-	// ChangesOnly says a row's estimate holds only the resources that change.
-	ChangesOnly bool
+	// Covers is what the rows' estimate holds when that is not every
+	// resource: a Covers word of focusfile, and empty otherwise.
+	Covers string
 	// PricesAge is the most days by which a row's prices are older than its
 	// plan, when a row states it.
 	PricesAge int
@@ -84,7 +85,7 @@ func (s *StatedNotes) add(notes focusfile.Notes, quality string) {
 		s.Qualities[quality]++
 	}
 	s.CurrencyStated = s.CurrencyStated || notes.CurrencyStated
-	s.ChangesOnly = s.ChangesOnly || notes.ChangesOnly
+	s.Covers = focusfile.Narrower(s.Covers, notes.Covers)
 	s.PricesAge = max(s.PricesAge, notes.PricesAge)
 	s.OneSided = s.OneSided.Add(notes.OneSided)
 	switch added := notes.Increase(); {
@@ -506,18 +507,29 @@ func (i Infrastructure) openLines(shown, titled bool) []string {
 // amounts are withheld.
 func (f InfrastructureFigure) line(shown bool) string {
 	if !shown {
-		return fmt.Sprintf("Infrastructure, %s, in %s for %s%s, from %s.", basisWords[f.Basis], f.Currency, f.Period, onlyChanges(f.Stated.ChangesOnly), f.Source.Code())
+		return fmt.Sprintf("Infrastructure, %s, in %s for %s%s, from %s.", basisWords[f.Basis], f.Currency, f.Period, aside(f.Stated.Covers), f.Source.Code())
 	}
-	return fmt.Sprintf("Infrastructure, %s: %s for %s%s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, onlyChanges(f.Stated.ChangesOnly), f.Source.Code())
+	return fmt.Sprintf("Infrastructure, %s: %s for %s%s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, aside(f.Stated.Covers), f.Source.Code())
 }
 
-// onlyChanges says after a figure's month that the figure holds only the
-// resources that change, and nothing of one that holds them all.
-func onlyChanges(only bool) string {
-	if !only {
-		return ""
+// Covered says of which resources an estimate is that does not hold them all,
+// and nothing of one that does.
+func Covered(covers string) string {
+	switch covers {
+	case focusfile.CoversChanges:
+		return "for the resources that change"
+	case focusfile.CoversPart:
+		return "for part of the resources"
 	}
-	return ", for the resources that change"
+	return ""
+}
+
+// aside is Covered after a figure's month.
+func aside(covers string) string {
+	if of := Covered(covers); of != "" {
+		return ", " + of
+	}
+	return ""
 }
 
 // changeSentence says what the change moves in the figure, empty when the rows

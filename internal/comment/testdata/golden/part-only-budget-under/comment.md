@@ -1,0 +1,109 @@
+<!-- costroid:comment -->
+**Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources. The change adds USD 45.85 a month.**
+
+Infrastructure budget: an estimate holds only part of the resources, so whether the whole month is within the USD 500.00 budget could not be judged.
+
+### Costroid
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+1 resource is left out of the estimate.
+
+<details>
+<summary>Infrastructure figures</summary>
+
+The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
+
+<details>
+<summary>Infrastructure rows</summary>
+
+| Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
+
+</details>
+
+</details>
+
+Costroid is the cost check for pull requests. [How the check decides](https://docs.costroid.com/policy)
+
+[Costroid Platform (not open yet)](https://app.costroid.com/?installation=github%3A58120394) · [Export to your FinOps platform or warehouse](https://docs.costroid.com/export)
+
+<details>
+<summary>Machine block, copied from check run 16873409921</summary>
+
+```json
+{
+  "schema": "costroid.result/0.21",
+  "check_run_id": 16873409921,
+  "conclusion": "neutral",
+  "state": "no_rows",
+  "reason": "no_agent",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "shown",
+  "rows": 0,
+  "run_identity": "unverified",
+  "figures": [],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [],
+    "models": [],
+    "models_omitted": 0,
+    "catalog_versions": [],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "estimates": [
+    {
+      "source": "hcp-terraform",
+      "currency": "USD",
+      "charge_period_start": "2026-12-01T00:00:00Z",
+      "charge_period_end": "2027-01-01T00:00:00Z",
+      "cost_basis": "estimate",
+      "list_cost": "164.27",
+      "covers": "part",
+      "rows": 1
+    }
+  ],
+  "estimates_omitted": 0,
+  "policy": {
+    "conclusion": "neutral",
+    "trust": "unverified",
+    "pack_sha256": "f595a7883f7c40a1421aa91cd7b0d52023e3226e2302c358e618c30320db3ddc",
+    "config_sha256": "edab7629781964a1918fd4c57462e15ebace0b148e40dabed516669bb35743d6",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-12T09:00:00Z",
+    "warn_only": {
+      "active": false,
+      "reason": "ended",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "infrastructure_budget",
+        "outcome": "unproven",
+        "reason": "part_only",
+        "limit_amount": "500",
+        "limit_currency": "USD"
+      }
+    ],
+    "joinable_rows": 0
+  }
+}
+```
+
+</details>

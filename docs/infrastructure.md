@@ -364,6 +364,19 @@ When a price list does not answer, the command reads the same prices from the la
 
 Set `COSTROID_PRICE_LIST` to read a mirror of AWS's price list, or one of each provider: `aws=http://127.0.0.1:8080,azure=http://127.0.0.1:8081`. In a pipeline, name the prices with `--prices`, as [the action](#price-a-plan-in-the-action) does, so each run reads the ones you chose.
 
+### A plan that leaves resources out
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A plan made with `-target` holds some of the configuration's resources, and so does one that ended in an error or defers a change. Their month is not the whole month. The total, the comment and the check's title then say `for part of the resources`, and [a budget for the month](#the-policy) can fail on them and never pass. What such a plan adds can be more than the comment says, because a resource it leaves out may change too. An Azure what-if that gave warnings is read the same way.
+
+Costroid takes this from the file and guesses nothing:
+
+- Terraform 1.8 and later states in each plan whether it is complete.
+- OpenTofu does not, and neither does an earlier Terraform. In their plans, a resource that runs today and has no action was left out, so the estimate says so. A new resource that `-target` or `-exclude` leaves out is not in the file at all, and the estimate cannot tell.
+
+Plan without `-target` and `-exclude` in the workflow that comments.
+
 ### What it prices
 
 The estimate prices the resource types of the table below, and names every other resource as not priced. The most common are:
@@ -1860,7 +1873,7 @@ Each figure of the infrastructure section for a whole calendar month in that cur
 
 The figure held is the whole month's cost of every resource in the plan, not what the pull request adds to it. A budget of USD 500 on an environment that already costs USD 700 warns on each pull request, however small its change. Set the amount to the most the environment may cost. The second rule holds [what a change adds](#hold-what-a-change-adds).
 
-A CloudFormation change set lists only the resources that change, so their month is less than the stack's. When it is over the budget by itself, the check fails. When it is not, the comment says that the whole month could not be judged, and never that it is within the budget. To hold what each pull request adds, set the second rule. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A CloudFormation change set lists only the resources that change, so their month is less than the stack's. When it is over the budget by itself, the check fails. When it is not, the comment says that the whole month could not be judged, and never that it is within the budget. To hold what each pull request adds, set the second rule. [A plan that leaves resources out](#a-plan-that-leaves-resources-out) is held in the same way. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 An estimate with no agent rows beside it, as when the agent stopped before it reported usage, is held to the budget too. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
@@ -2151,7 +2164,6 @@ The month's cost is that of the resources in the change set, and the comment say
 ```
 
 For a new stack that is every resource, and the comment does not say it. Set [`policy.infrastructure_increase`](#hold-what-a-change-adds) to hold what each pull request adds. [A budget for the whole month](#the-policy) can fail on these resources alone, and never pass on them.
-
 
 - **The template changes nothing in the stack.** The job passes, and the comment says that there is nothing to price.
 - **AWS refuses the template.** The `plan` job fails with AWS's reason in its log, and the comment says there is no estimate.

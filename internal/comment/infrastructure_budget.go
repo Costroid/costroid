@@ -8,6 +8,7 @@ import (
 
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/focus"
+	"github.com/Costroid/costroid/internal/focusfile"
 	"github.com/Costroid/costroid/internal/policy"
 )
 
@@ -57,7 +58,7 @@ func (b telling) infrastructureAgainst(result policy.Result, over bool) (figure,
 	if !shown || !found {
 		return "an infrastructure estimate is " + standingWord(over) + " the " + infrastructureLimit(result, shown), ""
 	}
-	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + onlyChanges(estimate.Covers == coversChanges), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
+	return "an infrastructure estimate is " + Money(estimate.Currency, estimate.ListCost) + " for " + period.String() + aside(estimate.Covers), ", " + standingWord(over) + " the " + infrastructureLimit(result, true)
 }
 
 // increaseAgainst is the verdict sentence's figure for the infrastructure
@@ -77,6 +78,13 @@ func (b telling) increaseAgainst(result policy.Result, over bool) (figure, limit
 	}
 	if period, one := b.estimatedMonth(result.LimitCurrency); one {
 		figure += " for " + period.String()
+	}
+	if slices.ContainsFunc(b.Estimates, func(e BlockEstimate) bool {
+		return e.Currency == result.LimitCurrency && e.Covers == focusfile.CoversPart
+	}) {
+		// What the resources left out add is not in the increase. Those that a
+		// change set leaves out add nothing.
+		figure += aside(focusfile.CoversPart)
 	}
 	return figure, ", " + standingWord(over) + " the " + Money(result.LimitCurrency, result.LimitAmount) + " infrastructure increase limit"
 }
@@ -181,6 +189,8 @@ func infrastructureSentence(result policy.Result, shown bool) string {
 		return "an estimate is not for one calendar month, so the rule cannot pass."
 	case policy.ReasonChangesOnly:
 		return "an estimate holds only the resources that change, so whether the whole month is within " + limit + " could not be judged."
+	case policy.ReasonPartOnly:
+		return "an estimate holds only part of the resources, so whether the whole month is within " + limit + " could not be judged."
 	case policy.ReasonNoPriorCost:
 		return "an estimate does not state the cost before the change, so the rule cannot pass."
 	}

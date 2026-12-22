@@ -33,8 +33,9 @@ type Plan struct {
 	// Version is the terraform_version the plan states, which OpenTofu writes
 	// as well; empty when it states none.
 	Version string
-	// Partial says the plan is not the whole change: Terraform stated it
-	// incomplete or errored, or deferred some of its changes.
+	// Partial says the plan is not the whole change: it states that it is
+	// incomplete or errored, that it defers some of its changes, or a state
+	// that holds a resource it leaves out.
 	Partial bool
 	// Errored says Terraform stated that the plan ended in an error.
 	Errored bool
@@ -211,16 +212,49 @@ type module struct {
 	} `json:"module_calls"`
 }
 
+// partial says the plan itself states that it leaves resources out. Terraform
+// writes complete since 1.8, false for a plan made with -target, one that
+// errored and one that defers a change. OpenTofu writes no such field, and
+// neither did Terraform before. The plan of either has an action for every
+// resource of its state, no-op for one that stays as it is, so one with no
+// action was left out by a -target or an -exclude. A new resource that such a
+// plan leaves out is told by nothing in the file, and so is not told here.
+func (d *document) partial() bool {
+	if d.Errored || len(d.DeferredChanges) > 0 {
+		return true
+	}
+	if d.Complete != nil {
+		return !*d.Complete
+	}
+	planned := make(map[string]bool, len(d.ResourceChanges))
+	for _, change := range d.ResourceChanges {
+		planned[change.Address] = true
+	}
+	return d.PriorState.Values.RootModule.holdsOther(planned, 0)
+}
+
+// holdsOther reports whether the state holds a managed resource of an address
+// that is none of planned.
+func (m stateModule) holdsOther(planned map[string]bool, depth int) bool {
+	if depth > maxModuleDepth {
+		return false
+	}
+	return slices.ContainsFunc(m.Resources, func(r stateResource) bool { return r.Mode == "managed" && !planned[r.Address] }) ||
+		slices.ContainsFunc(m.ChildModules, func(child stateModule) bool { return child.holdsOther(planned, depth+1) })
+}
+
 // stateModule is a module of the prior state, which holds the data
 // resources the plan read.
 type stateModule struct {
-	Resources []struct {
-		Address string         `json:"address"`
-		Mode    string         `json:"mode"`
-		Type    string         `json:"type"`
-		Values  map[string]any `json:"values"`
-	} `json:"resources"`
-	ChildModules []stateModule `json:"child_modules"`
+	Resources    []stateResource `json:"resources"`
+	ChildModules []stateModule   `json:"child_modules"`
+}
+
+type stateResource struct {
+	Address string         `json:"address"`
+	Mode    string         `json:"mode"`
+	Type    string         `json:"type"`
+	Values  map[string]any `json:"values"`
 }
 
 type resourceChange struct {
@@ -271,7 +305,7 @@ func Parse(data []byte) (*Plan, error) {
 	}
 	p := newPlan()
 	p.FormatVersion, p.Version, p.Errored = doc.FormatVersion, doc.TerraformVersion, doc.Errored
-	p.Partial = doc.Complete != nil && !*doc.Complete || doc.Errored || len(doc.DeferredChanges) > 0
+	p.Partial = doc.partial()
 	for key, config := range doc.Configuration.ProviderConfig {
 		p.providers[key] = provider{fullName: config.FullName, region: config.Expressions.Region}
 	}

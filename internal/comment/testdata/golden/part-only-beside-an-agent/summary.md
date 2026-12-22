@@ -1,0 +1,22 @@
+**Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.**
+
+### Costroid
+
+| Cost | Basis | Enforcement |
+| --- | --- | --- |
+| USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
+
+<details>
+<summary>Cap, policy, agents, models, catalog and tokens</summary>
+
+Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
+
+[The policy page](https://docs.costroid.com/policy) says what lets a rule pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+
+Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
+
+Tokens: 8 uncached input, 15605 cache read, 7945 cache write and 272 output.
+
+Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic API key, and this run is not that, so no day on [the accuracy page](https://docs.costroid.com/accuracy) speaks for these figures. Nothing has compared this run with a provider's report.
+
+</details>

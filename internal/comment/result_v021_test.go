@@ -23,47 +23,43 @@ var resultV021SchemaPath = filepath.Join("testdata", "result-v0.21.schema.json")
 // Costroid/costroid-schemas:
 //
 //	git show main:result/v0.21/result.schema.json | sha256sum
-const resultV021SchemaSHA256 = "d974e49e47a67f57037bca9c17b019bfded72bb0af92be7256c760af59ab0788"
+const resultV021SchemaSHA256 = "aaa283afc1853a6e99308ab87ced528f514a0070b4b8a6fd7bfb7ce6ddfbc202"
 
-// changesAlone is the note of an estimate that holds only the resources that
+// addedIn021 reports whether the report holds what only a result/v0.21 object
+// does: an estimate that leaves resources out, or one of a change set with no
 // change.
-const changesAlone = "; estimate of the resources that change alone"
-
-// readsAChangeSet reports whether the report is on a stack's change set: its
-// estimate holds only the resources that change, or the change set holds no
-// change.
-func readsAChangeSet(input Input) bool {
+func addedIn021(input Input) bool {
 	if note := input.EstimateNote; note != nil && note.Reason == focusfile.ReasonUnchanged {
 		return true
 	}
-	return slices.ContainsFunc(input.Ledger.Infrastructure.Figures, func(f InfrastructureFigure) bool { return f.Stated.ChangesOnly })
+	return slices.ContainsFunc(input.Ledger.Infrastructure.Figures, func(f InfrastructureFigure) bool { return f.Stated.Covers != "" })
 }
 
-// changesStates are reports on the change set of a stack: its estimate holds
-// only the resources that change, under no rule, over a monthly budget by
-// itself, under one, and beside an agent's run, and a change set with no
+// partialStates are reports whose estimate leaves resources out, of a change
+// set, which lists only the resources that change, and of a plan made with a
+// target: under no rule, over a monthly budget by itself, under one, and
+// beside an agent's run. With them are the reports on a change set with no
 // change, with an agent and without.
-func changesStates(t *testing.T) map[string]Input {
+func partialStates(t *testing.T) map[string]Input {
 	t.Helper()
 	const (
 		none = "version: 1\n"
 		held = "policy:\n  infrastructure_budget:\n    amount: \"%s\"\n    currency: USD\n"
 		adds = "monthly change 45.85"
 	)
-	lines := strings.Replace(hcpEstimateLines(t, "USD"), adds, adds+changesAlone, 1)
 	unchanged := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonUnchanged)
 	nothing, beside := noAgentInput(t, "", none, insidePeriod), realInput(t)
 	nothing.EstimateNote, beside.EstimateNote = &unchanged, &unchanged
-	states := map[string]Input{
-		"changes-only":                  noAgentInput(t, lines, none, insidePeriod),
-		"changes-only-budget-over":      noAgentInput(t, lines, fmt.Sprintf(held, "150"), afterPeriod),
-		"changes-only-budget-under":     noAgentInput(t, lines, fmt.Sprintf(held, "500"), afterPeriod),
-		"changes-only-beside-an-agent":  increaseInput(t, lines, "200", insidePeriod),
-		"stack-unchanged":               nothing,
-		"stack-unchanged-with-an-agent": beside,
+	states := map[string]Input{"stack-unchanged": nothing, "stack-unchanged-with-an-agent": beside}
+	for name, note := range map[string]string{"changes-only": "estimate of the resources that change alone", "part-only": "estimate of part of the resources"} {
+		lines := strings.Replace(hcpEstimateLines(t, "USD"), adds, adds+"; "+note, 1)
+		states[name] = noAgentInput(t, lines, none, insidePeriod)
+		states[name+"-budget-over"] = noAgentInput(t, lines, fmt.Sprintf(held, "150"), afterPeriod)
+		states[name+"-budget-under"] = noAgentInput(t, lines, fmt.Sprintf(held, "500"), afterPeriod)
+		states[name+"-beside-an-agent"] = increaseInput(t, lines, "200", insidePeriod)
+		states[name+"-withheld"] = withheld(states[name])
+		states[name+"-budget-over-withheld"] = withheld(states[name+"-budget-over"])
 	}
-	states["changes-only-withheld"] = withheld(states["changes-only"])
-	states["changes-only-budget-over-withheld"] = withheld(states["changes-only-budget-over"])
 	return states
 }
 
@@ -106,14 +102,14 @@ func TestResultV021SchemaCopyMatchesItsDigest(t *testing.T) {
 	}
 }
 
-// TestAnEstimateOfTheChangesAloneIsWrittenAsV021 writes the objects of each
+// TestAnEstimateThatLeavesResourcesOutIsWrittenAsV021 writes the objects of each
 // state: each is result/v0.21, holds to its copied schema, and says in every
 // copy what the estimate covers. A check run's object is read and written
 // again byte for byte, and is refused under an earlier version's name.
-func TestAnEstimateOfTheChangesAloneIsWrittenAsV021(t *testing.T) {
+func TestAnEstimateThatLeavesResourcesOutIsWrittenAsV021(t *testing.T) {
 	schema := compileSchemaFile(t, resultV021SchemaPath)
-	for name, input := range changesStates(t) {
-		covers := strings.HasPrefix(name, "changes-only")
+	for name, input := range partialStates(t) {
+		want := map[string]BlockEstimate{"changes": {Covers: "changes"}, "part": {Covers: "part"}, "stack": {Reason: "infrastructure_unchanged"}}[strings.Split(name, "-")[0]]
 		for copied, object := range copies(t, input) {
 			var block Block
 			if err := json.Unmarshal([]byte(object), &block); err != nil {
@@ -122,7 +118,7 @@ func TestAnEstimateOfTheChangesAloneIsWrittenAsV021(t *testing.T) {
 			if err := resultSchemaErrors(schema, object); err != nil || block.Schema != schemaV021 {
 				t.Errorf("%s, %s: written as %s, which breaks result/v0.21: %v\n%s", name, copied, block.Schema, err, object)
 			}
-			if len(block.Estimates) != 1 || (block.Estimates[0].Covers == coversChanges) != covers || (block.Estimates[0].Reason == focusfile.ReasonUnchanged) == covers {
+			if len(block.Estimates) != 1 || block.Estimates[0].Covers != want.Covers || block.Estimates[0].Reason != want.Reason {
 				t.Errorf("%s, %s: the estimates are %+v", name, copied, block.Estimates)
 			}
 		}
@@ -151,23 +147,40 @@ func TestAnEstimateOfTheChangesAloneIsWrittenAsV021(t *testing.T) {
 	}
 }
 
-// TestTheCommentSaysThatAnEstimateIsOfTheResourcesThatChange reads the title
-// and the body of each state. A budget the changed resources are over by
-// themselves fails the check. Under it, nothing says that it is held.
-func TestTheCommentSaysThatAnEstimateIsOfTheResourcesThatChange(t *testing.T) {
+// TestTheCommentSaysWhichResourcesAnEstimateHolds reads the title and the body
+// of each state. A budget the resources are over by themselves fails the
+// check. Under it, nothing says that it is held. What a change adds is whole
+// without the resources that stay, and not without those a target leaves out.
+func TestTheCommentSaysWhichResourcesAnEstimateHolds(t *testing.T) {
 	const line = "for 2026-12, for the resources that change, from `hcp-terraform`"
-	states := changesStates(t)
-	for name, want := range map[string]struct{ title, body, conclusion string }{
+	states := partialStates(t)
+	type said struct{ title, body, conclusion string }
+	wants := map[string]said{
 		"changes-only":                      {"Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.", "", policy.Neutral},
 		"changes-only-withheld":             {"Infrastructure, estimated in USD for 2026-12, for the resources that change. Amounts are withheld here.", line, policy.Neutral},
 		"changes-only-budget-over":          {"Over budget: an infrastructure estimate is USD 164.27 for 2026-12, for the resources that change, over the USD 150.00 infrastructure budget.", line, policy.Failure},
 		"changes-only-budget-over-withheld": {"Over budget: an infrastructure estimate is over the infrastructure budget.", line, policy.Failure},
 		"changes-only-budget-under": {"Infrastructure, estimated: USD 164.27 for 2026-12, for the resources that change. The change adds USD 45.85 a month.",
 			"Infrastructure budget: an estimate holds only the resources that change, so whether the whole month is within the USD 500.00 budget could not be judged.", policy.Neutral},
-		"changes-only-beside-an-agent":  {"Within limit, by the job's own figures: ", line, policy.Neutral},
+		"changes-only-beside-an-agent":  {"Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the ", line, policy.Neutral},
 		"stack-unchanged":               {"No infrastructure estimate: the template changes nothing in the stack, so there is nothing to price.", "", policy.Neutral},
 		"stack-unchanged-with-an-agent": {"", "Infrastructure estimate: none, because the template changes nothing in the stack, so there is nothing to price.", policy.Neutral},
-	} {
+	}
+	for name, want := range maps.Clone(wants) {
+		if rest, ok := strings.CutPrefix(name, "changes-only"); ok {
+			part := func(text string) string {
+				text = strings.ReplaceAll(text, "for the resources that change", "for part of the resources")
+				return strings.ReplaceAll(text, "holds only the resources that change", "holds only part of the resources")
+			}
+			wants["part-only"+rest] = said{part(want.title), part(want.body), want.conclusion}
+		}
+	}
+	wants["part-only-beside-an-agent"] = said{"Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, within the ",
+		wants["part-only-beside-an-agent"].body, policy.Neutral}
+	if len(wants) != len(states) {
+		t.Errorf("%d states, %d read", len(states), len(wants))
+	}
+	for name, want := range wants {
 		input := states[name]
 		title := VerdictSentence(input)
 		body, err := Comment(input)

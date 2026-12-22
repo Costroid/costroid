@@ -208,6 +208,42 @@ func TestAPlanThatErroredOrDefersIsPartial(t *testing.T) {
 	}
 }
 
+// TestAPlanThatStatesNoCompleteIsReadByItsState reads plans as OpenTofu and a
+// Terraform before 1.8 write them, with no word on whether they are whole. An
+// action for every resource of the state says that none was left out, so one
+// with no action was. What Terraform 1.8 states wins over it: a plan made with
+// -refresh-only is complete and has no action at all.
+func TestAPlanThatStatesNoCompleteIsReadByItsState(t *testing.T) {
+	const state = `"prior_state":{"values":{"root_module":{"resources":[{"address":"aws_eip.a","mode":"managed","type":"aws_eip"},{"address":"data.aws_region.r","mode":"data","type":"aws_region"}],
+"child_modules":[{"child_modules":[{"resources":[{"address":"module.m.module.n.aws_eip.b[0]","mode":"managed","type":"aws_eip"}]}]}]}}}`
+	actions := func(addresses ...string) string {
+		changes := []string{}
+		for _, address := range addresses {
+			changes = append(changes, `{"address":"`+address+`","mode":"managed","type":"aws_eip","change":{"actions":["no-op"]}}`)
+		}
+		return `"resource_changes":[` + strings.Join(changes, ",") + `]`
+	}
+	const a, b = "aws_eip.a", "module.m.module.n.aws_eip.b[0]"
+	for name, c := range map[string]struct {
+		fields  []string
+		partial bool
+	}{
+		"an action for each":                 {[]string{state, actions(a, b)}, false},
+		"and one for a new resource":         {[]string{state, actions(a, b, "aws_eip.c")}, false},
+		"none for one of a nested module":    {[]string{state, actions(a)}, true},
+		"none for one of the root":           {[]string{state, actions(b)}, true},
+		"a new one alone, and no state":      {[]string{actions("aws_eip.c")}, false},
+		"stated complete, with no action":    {[]string{`"complete":true`, state, actions()}, false},
+		"stated incomplete, with each":       {[]string{`"complete":false`, state, actions(a, b)}, true},
+		"an error beside an action for each": {[]string{`"errored":true`, state, actions(a, b)}, true},
+	} {
+		p, err := Parse([]byte(`{"format_version":"1.2",` + strings.Join(c.fields, ",") + `}`))
+		if err != nil || p.Partial != c.partial {
+			t.Errorf("%s: partial %v, %v, want %v", name, p != nil && p.Partial, err, c.partial)
+		}
+	}
+}
+
 func TestTheRegionComesFromAVariableOrIsSaidUnknown(t *testing.T) {
 	plan := func(region string) string {
 		return `{"format_version":"1.2","variables":{"region":{"value":"eu-west-1"}},

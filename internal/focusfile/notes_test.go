@@ -31,7 +31,7 @@ func TestThePricedNoteIsASentenceForPeople(t *testing.T) {
 		t.Fatalf("described as\n%s\nwant\n%s", description, want)
 	}
 	read := ReadNotes(description)
-	if read.ChangesOnly {
+	if read.Covers != "" {
 		t.Errorf("an estimate of every resource reads as one of the changes alone: %+v", read)
 	}
 	if read.Priced != nil || read.LeftOut != 2 || read.Unmatched != 1 || read.Resources != 3 || read.Change.String() != "-14.88" {
@@ -150,15 +150,35 @@ func TestTheIncreaseLeavesOutThePartsPricedOnOneSide(t *testing.T) {
 	}
 }
 
-// TestTheNoteOfTheResourcesThatChangeIsReadBack holds the note of an estimate
-// that leaves out what does not change to the one ReadNotes reads, and a
-// resource named after it to a name.
-func TestTheNoteOfTheResourcesThatChangeIsReadBack(t *testing.T) {
-	text := Notes{ChangesOnly: true}.DescribeName("shop/Web")
-	if text != "resource name shop/Web; estimate of the resources that change alone" || !ReadNotes(text).ChangesOnly {
-		t.Errorf("%s reads back as %+v", text, ReadNotes(text))
+// TestTheNoteOfWhatAnEstimateHoldsIsReadBack holds the notes of an estimate
+// that does not hold every resource to the ones ReadNotes reads, and a
+// resource named after one to a name.
+func TestTheNoteOfWhatAnEstimateHoldsIsReadBack(t *testing.T) {
+	for covers, note := range map[string]string{
+		CoversChanges: "estimate of the resources that change alone",
+		CoversPart:    "estimate of part of the resources",
+	} {
+		text := Notes{Covers: covers}.DescribeName("shop/Web")
+		if text != "resource name shop/Web; "+note || ReadNotes(text).Covers != covers {
+			t.Errorf("%s reads back as %+v", text, ReadNotes(text))
+		}
+		if text := (Notes{}).DescribeName("shop/Web; " + note); ReadNotes(text).Covers != "" {
+			t.Errorf("%s reads as the note", text)
+		}
 	}
-	if text := (Notes{}).DescribeName("shop/Web; estimate of the resources that change alone"); ReadNotes(text).ChangesOnly {
-		t.Errorf("%s reads as the note", text)
+	if text := (Notes{Covers: "else"}).DescribeName("shop/Web"); text != "resource name shop/Web" {
+		t.Errorf("a word off the list is stated: %s", text)
+	}
+}
+
+// TestEstimatesTogetherHoldNoMoreThanEach adds up what two estimates hold.
+func TestEstimatesTogetherHoldNoMoreThanEach(t *testing.T) {
+	for _, c := range [][3]string{
+		{"", "", ""}, {"", CoversChanges, CoversChanges}, {"", CoversPart, CoversPart},
+		{CoversChanges, CoversPart, CoversPart}, {CoversPart, CoversPart, CoversPart},
+	} {
+		if one, other := Narrower(c[0], c[1]), Narrower(c[1], c[0]); one != c[2] || other != c[2] {
+			t.Errorf("%q and %q hold %q and %q, want %q", c[0], c[1], one, other, c[2])
+		}
 	}
 }

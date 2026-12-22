@@ -58,7 +58,7 @@ Amounts and token counts are decimal strings. `reasoning_output` and `cached_inp
 
 An object is `costroid.result/0.18`, whatever else it holds, when an entry of `estimates` says the infrastructure estimate is not available with the reason `price_key_not_set`, the plan's Google Cloud resources need an API key to be priced and the step had none, or `prices_not_built`, the prices the plan needs could not be built and the cache kept none. Version 0.17 named the second reason for AWS's price list; version 0.18 states it for any provider.
 
-An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when it is about a CloudFormation change set of a stack that runs. An entry of `estimates` then states `covers` as `changes`: its amount is of the resources that change, not of the whole stack. Or its reason is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+An object is [`costroid.result/0.21`](https://github.com/Costroid/costroid-schemas/tree/main/result/v0.21) when its estimate does not hold every resource. The entry of `estimates` then states `covers`: `changes` for a CloudFormation change set, whose amount is of the resources that change and not of the whole stack, and `part` for a plan that leaves resources out, as one made with `-target` does. An object is 0.21 too when the reason of an entry is `infrastructure_unchanged`: the template changes nothing in the stack, which is no fault. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 ```json
 {

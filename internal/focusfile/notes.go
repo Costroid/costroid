@@ -27,7 +27,8 @@ const (
 	unmatchedNote      = "unmatched resources "
 	leftOutNote        = "components left out "
 	currencyStatedNote = "currency stated by the workflow"
-	changesOnlyNote    = "estimate of the resources that change alone"
+	changesNote        = "estimate of the resources that change alone"
+	partNote           = "estimate of part of the resources"
 )
 
 // pricesAge is the note of an estimate whose prices are older than its
@@ -52,6 +53,28 @@ var (
 	signedAmount     = regexp.MustCompile(`^-?(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 )
 
+// What an estimate holds that does not hold every resource. The words are
+// those of the result object's estimates.covers.
+const (
+	// CoversChanges is the resources the change creates, changes or removes,
+	// because the plan lists no others, as a change set does.
+	CoversChanges = "changes"
+	// CoversPart is some of the resources, because the plan says that it
+	// leaves others out, as one made with a target does.
+	CoversPart = "part"
+)
+
+// Narrower is what two estimates hold together that hold a and b: part of the
+// resources when either does, and then the changes when either does.
+func Narrower(a, b string) string {
+	for _, covers := range []string{CoversPart, CoversChanges} {
+		if a == covers || b == covers {
+			return covers
+		}
+	}
+	return ""
+}
+
 // Notes are what an estimate states beside its figure: the monthly cost
 // before the change and the change itself, the resources it could not match
 // to a price, and whether the workflow, not the estimate, stated the currency.
@@ -74,9 +97,9 @@ type Notes struct {
 	// CurrencyStated says the estimate names no currency, and the workflow
 	// stated it.
 	CurrencyStated bool
-	// ChangesOnly says the estimate holds only the resources that change,
-	// so that its month is not that of everything the change is part of.
-	ChangesOnly bool
+	// Covers is what the estimate holds when that is not every resource,
+	// CoversChanges or CoversPart, and empty otherwise.
+	Covers string
 	// PricesAge is the days by which the prices are older than the plan,
 	// when that is more than StaleWarning, and 0 otherwise.
 	PricesAge int
@@ -147,8 +170,11 @@ func (n Notes) describe(resource string) string {
 	if n.CurrencyStated {
 		notes = append(notes, currencyStatedNote)
 	}
-	if n.ChangesOnly {
-		notes = append(notes, changesOnlyNote)
+	switch n.Covers {
+	case CoversChanges:
+		notes = append(notes, changesNote)
+	case CoversPart:
+		notes = append(notes, partNote)
 	}
 	if n.PricesAge > StaleWarning {
 		notes = append(notes, fmt.Sprintf("prices %d days older than the plan", n.PricesAge))
@@ -168,8 +194,10 @@ func ReadNotes(description string) Notes {
 		switch {
 		case note == currencyStatedNote:
 			notes.CurrencyStated = true
-		case note == changesOnlyNote:
-			notes.ChangesOnly = true
+		case note == changesNote:
+			notes.Covers = Narrower(notes.Covers, CoversChanges)
+		case note == partNote:
+			notes.Covers = Narrower(notes.Covers, CoversPart)
 		case strings.HasPrefix(note, priorNote):
 			prior = readSigned(strings.TrimPrefix(note, priorNote), false)
 		case strings.HasPrefix(note, changeNote):
