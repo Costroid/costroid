@@ -31,7 +31,7 @@ azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 azurerm_route_server.main
   after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete
-  note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The provider has no setting for them, so the estimate prices a server without them.
+  note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The estimate prices a server without them.
 azurerm_route_server_bgp_connection.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/route-server/overview.md azurerm_route_server
 azurerm_virtual_network.main

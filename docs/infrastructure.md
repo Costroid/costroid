@@ -403,7 +403,7 @@ Costroid reads the five providers of Pulumi's below. Their types get the prices 
 | `aws` | 7.58.0 | more than 260 | more than 750 |
 | `azure` | 6.40.2 | more than 170 | more than 600 |
 | `gcp` | 10.6.0 | more than 170 | more than 840 |
-| `azure-native` | 3.32.2 | more than 60 | more than 170 |
+| `azure-native` | 3.32.2 | more than 150 | more than 380 |
 | `aws-native` | 1.89.0 | more than 210 | more than 420 |
 
 The version is the one whose schema the names come from. Another version of the provider is read the same way, and a property it names otherwise counts as not stated. Resources of any other provider, such as `docker-build` or `kubernetes`, are named as not priced.
@@ -961,38 +961,78 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 
 | Azure type | Priced as |
 | ---------- | --------- |
+| `Microsoft.AAD/domainServices` | `azurerm_active_directory_domain_service` |
+| `Microsoft.AnalysisServices/servers` | `azurerm_analysis_services_server` |
+| `Microsoft.ApiManagement/gateways` | `azurerm_api_management_standalone_gateway` |
+| `Microsoft.ApiManagement/service` | `azurerm_api_management` |
+| `Microsoft.ApiManagement/service/gateways` | `azurerm_api_management_gateway` |
 | `Microsoft.App/containerApps` | `azurerm_container_app` |
 | `Microsoft.App/jobs` | `azurerm_container_app_job` |
 | `Microsoft.App/managedEnvironments` | `azurerm_container_app_environment` |
+| `Microsoft.AppConfiguration/configurationStores` | `azurerm_app_configuration` |
+| `Microsoft.Automation/automationAccounts` | `azurerm_automation_account` |
+| `Microsoft.Batch/batchAccounts/pools` | `azurerm_batch_pool` |
+| `Microsoft.BotService/botServices` | `azurerm_bot_service_azure_bot`, `azurerm_bot_channels_registration` or `azurerm_bot_web_app` |
 | `Microsoft.Cache/redis` | `azurerm_redis_cache` |
 | `Microsoft.Cache/redisEnterprise` | `azurerm_managed_redis` |
 | `Microsoft.Cdn/profiles` | `azurerm_cdn_frontdoor_profile` |
 | `Microsoft.CognitiveServices/accounts` | `azurerm_cognitive_account` |
 | `Microsoft.CognitiveServices/accounts/deployments` | `azurerm_cognitive_deployment` |
+| `Microsoft.Communication/communicationServices` | `azurerm_communication_service` |
 | `Microsoft.Compute/disks` | `azurerm_managed_disk` |
+| `Microsoft.Compute/galleries/images/versions` | `azurerm_shared_image_version` |
 | `Microsoft.Compute/hostGroups/hosts` | `azurerm_dedicated_host` |
+| `Microsoft.Compute/images` | `azurerm_image` |
+| `Microsoft.Compute/snapshots` | `azurerm_snapshot` |
 | `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
 | `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
+| `Microsoft.ContainerInstance/containerGroups` | `azurerm_container_group` |
 | `Microsoft.ContainerRegistry/registries` | `azurerm_container_registry` |
+| `Microsoft.ContainerRegistry/registries/connectedRegistries` | `azurerm_container_connected_registry` |
 | `Microsoft.ContainerService/managedClusters` | `azurerm_kubernetes_cluster` |
 | `Microsoft.ContainerService/managedClusters/agentPools` | `azurerm_kubernetes_cluster_node_pool` |
+| `Microsoft.Dashboard/grafana` | `azurerm_dashboard_grafana` |
 | `Microsoft.Databricks/workspaces` | `azurerm_databricks_workspace` |
+| `Microsoft.DataFactory/factories` | `azurerm_data_factory` |
+| `Microsoft.DataFactory/factories/integrationRuntimes` | `azurerm_data_factory_integration_runtime_self_hosted`, `azurerm_data_factory_integration_runtime_azure_ssis` or `azurerm_data_factory_integration_runtime_azure` |
+| `Microsoft.DataProtection/backupVaults/backupInstances` | `azurerm_data_protection_backup_instance_blob_storage`, `azurerm_data_protection_backup_instance_cosmosdb_account`, `azurerm_data_protection_backup_instance_data_lake_storage`, `azurerm_data_protection_backup_instance_disk`, `azurerm_data_protection_backup_instance_kubernetes_cluster` or `azurerm_data_protection_backup_instance_postgresql_flexible_server` |
 | `Microsoft.DBforMySQL/flexibleServers` | `azurerm_mysql_flexible_server` |
 | `Microsoft.DBforPostgreSQL/flexibleServers` | `azurerm_postgresql_flexible_server` |
-| `Microsoft.DocumentDB/databaseAccounts/cassandraKeyspaces` | `azurerm_cosmosdb_cassandra_keyspace` |
-| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases/graphs` | `azurerm_cosmosdb_gremlin_graph` |
-| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases` | `azurerm_cosmosdb_gremlin_database` |
-| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases/collections` | `azurerm_cosmosdb_mongo_collection` |
-| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases` | `azurerm_cosmosdb_mongo_database` |
-| `Microsoft.DocumentDB/databaseAccounts/services` | `azurerm_cosmosdb_sql_dedicated_gateway` |
-| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers` | `azurerm_cosmosdb_sql_container` |
-| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases` | `azurerm_cosmosdb_sql_database` |
-| `Microsoft.DocumentDB/databaseAccounts/tables` | `azurerm_cosmosdb_table` |
+| `Microsoft.Devices/IotHubs` | `azurerm_iothub` |
+| `Microsoft.Devices/provisioningServices` | `azurerm_iothub_dps` |
+| `Microsoft.DigitalTwins/digitalTwinsInstances` | `azurerm_digital_twins_instance` |
 | `Microsoft.DocumentDB/databaseAccounts` | `azurerm_cosmosdb_account` |
+| `Microsoft.DocumentDB/databaseAccounts/cassandraKeyspaces` | `azurerm_cosmosdb_cassandra_keyspace` |
+| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases` | `azurerm_cosmosdb_gremlin_database` |
+| `Microsoft.DocumentDB/databaseAccounts/gremlinDatabases/graphs` | `azurerm_cosmosdb_gremlin_graph` |
+| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases` | `azurerm_cosmosdb_mongo_database` |
+| `Microsoft.DocumentDB/databaseAccounts/mongodbDatabases/collections` | `azurerm_cosmosdb_mongo_collection` |
+| `Microsoft.DocumentDB/databaseAccounts/services` | `azurerm_cosmosdb_sql_dedicated_gateway` |
+| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases` | `azurerm_cosmosdb_sql_database` |
+| `Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers` | `azurerm_cosmosdb_sql_container` |
+| `Microsoft.DocumentDB/databaseAccounts/tables` | `azurerm_cosmosdb_table` |
+| `Microsoft.ElasticSan/elasticSans` | `azurerm_elastic_san` |
+| `Microsoft.EventGrid/domains` | `azurerm_eventgrid_domain` |
+| `Microsoft.EventGrid/eventSubscriptions` | `azurerm_eventgrid_event_subscription` |
+| `Microsoft.EventGrid/namespaces` | `azurerm_eventgrid_namespace` |
+| `Microsoft.EventGrid/systemTopics` | `azurerm_eventgrid_system_topic` |
+| `Microsoft.EventGrid/topics` | `azurerm_eventgrid_topic` |
+| `Microsoft.EventHub/clusters` | `azurerm_eventhub_cluster` |
+| `Microsoft.EventHub/namespaces` | `azurerm_eventhub_namespace` |
+| `Microsoft.Fabric/capacities` | `azurerm_fabric_capacity` |
+| `Microsoft.HDInsight/clusters` | `azurerm_hdinsight_hadoop_cluster`, `azurerm_hdinsight_hbase_cluster`, `azurerm_hdinsight_interactive_query_cluster`, `azurerm_hdinsight_kafka_cluster` or `azurerm_hdinsight_spark_cluster` |
 | `Microsoft.Insights/actionGroups` | `azurerm_monitor_action_group` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
 | `Microsoft.Insights/metricAlerts` | `azurerm_monitor_metric_alert` |
+| `Microsoft.Insights/scheduledQueryRules` | `azurerm_monitor_scheduled_query_rules_alert_v2` or `azurerm_monitor_scheduled_query_rules_alert` |
+| `Microsoft.Insights/webtests` | `azurerm_application_insights_standard_web_test` or `azurerm_application_insights_web_test` |
+| `Microsoft.IoTCentral/iotApps` | `azurerm_iotcentral_application` |
+| `Microsoft.KeyVault/managedHSMs` | `azurerm_key_vault_managed_hardware_security_module` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
+| `Microsoft.KeyVault/vaults/keys` | `azurerm_key_vault_key` |
+| `Microsoft.Kusto/clusters` | `azurerm_kusto_cluster` |
+| `Microsoft.Logic/integrationAccounts` | `azurerm_logic_app_integration_account` |
+| `Microsoft.Logic/workflows` | `azurerm_logic_app_workflow` |
 | `Microsoft.MachineLearningServices/workspaces/computes` | `azurerm_machine_learning_compute_cluster` or `azurerm_machine_learning_compute_instance` |
 | `Microsoft.Monitor/accounts` | `azurerm_monitor_workspace` |
 | `Microsoft.NetApp/netAppAccounts/capacityPools` | `azurerm_netapp_pool` |
@@ -1003,30 +1043,73 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Network/dnsForwardingRulesets` | `azurerm_private_dns_resolver_dns_forwarding_ruleset` |
 | `Microsoft.Network/dnsResolvers/inboundEndpoints` | `azurerm_private_dns_resolver_inbound_endpoint` |
 | `Microsoft.Network/dnsResolvers/outboundEndpoints` | `azurerm_private_dns_resolver_outbound_endpoint` |
+| `Microsoft.Network/dnsZones` | `azurerm_dns_zone` |
+| `Microsoft.Network/expressRouteCircuits` | `azurerm_express_route_circuit` |
+| `Microsoft.Network/expressRouteGateways` | `azurerm_express_route_gateway` |
+| `Microsoft.Network/expressRouteGateways/expressRouteConnections` | `azurerm_express_route_connection` |
+| `Microsoft.Network/expressRoutePorts` | `azurerm_express_route_port` |
 | `Microsoft.Network/firewallPolicies` | `azurerm_firewall_policy` |
 | `Microsoft.Network/loadBalancers` | `azurerm_lb` |
 | `Microsoft.Network/natGateways` | `azurerm_nat_gateway` |
+| `Microsoft.Network/networkManagers` | `azurerm_network_manager` |
+| `Microsoft.Network/networkWatchers/connectionMonitors` | `azurerm_network_connection_monitor` |
+| `Microsoft.Network/networkWatchers/flowLogs` | `azurerm_network_watcher_flow_log` |
+| `Microsoft.Network/p2svpnGateways` | `azurerm_point_to_site_vpn_gateway` |
 | `Microsoft.Network/privateDnsZones` | `azurerm_private_dns_zone` |
 | `Microsoft.Network/privateEndpoints` | `azurerm_private_endpoint` |
 | `Microsoft.Network/publicIPAddresses` | `azurerm_public_ip` |
+| `Microsoft.Network/publicIPPrefixes` | `azurerm_public_ip_prefix` |
 | `Microsoft.Network/trafficManagerProfiles` | `azurerm_traffic_manager_profile` |
 | `Microsoft.Network/trafficManagerProfiles/azureEndpoints` | `azurerm_traffic_manager_azure_endpoint` |
 | `Microsoft.Network/trafficManagerProfiles/externalEndpoints` | `azurerm_traffic_manager_external_endpoint` |
 | `Microsoft.Network/trafficManagerProfiles/nestedEndpoints` | `azurerm_traffic_manager_nested_endpoint` |
+| `Microsoft.Network/virtualHubs` | `azurerm_virtual_hub` or `azurerm_route_server` |
+| `Microsoft.Network/virtualHubs/hubVirtualNetworkConnections` | `azurerm_virtual_hub_connection` |
 | `Microsoft.Network/virtualNetworkGateways` | `azurerm_virtual_network_gateway` |
 | `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | `azurerm_virtual_network_peering` |
+| `Microsoft.Network/vpnGateways` | `azurerm_vpn_gateway` |
+| `Microsoft.Network/vpnGateways/vpnConnections` | `azurerm_vpn_gateway_connection` |
+| `Microsoft.NotificationHubs/namespaces` | `azurerm_notification_hub_namespace` |
+| `Microsoft.OperationalInsights/clusters` | `azurerm_log_analytics_cluster` |
 | `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
 | `Microsoft.OperationalInsights/workspaces/dataExports` | `azurerm_log_analytics_data_export_rule` |
 | `Microsoft.OperationalInsights/workspaces/tables` | `azurerm_log_analytics_workspace_table` |
+| `Microsoft.PowerBIDedicated/capacities` | `azurerm_powerbi_embedded` |
 | `Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers` | `azurerm_backup_container_storage_account` |
 | `Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems` | `azurerm_backup_protected_vm` or `azurerm_backup_protected_file_share` |
+| `Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectedItems` | `azurerm_site_recovery_replicated_vm` or `azurerm_site_recovery_vmware_replicated_vm` |
+| `Microsoft.Relay/namespaces` | `azurerm_relay_namespace` |
+| `Microsoft.Relay/namespaces/hybridConnections` | `azurerm_relay_hybrid_connection` |
+| `Microsoft.Search/searchServices` | `azurerm_search_service` |
+| `Microsoft.ServiceBus/namespaces` | `azurerm_servicebus_namespace` |
+| `Microsoft.ServiceNetworking/trafficControllers` | `azurerm_application_load_balancer` |
+| `Microsoft.ServiceNetworking/trafficControllers/associations` | `azurerm_application_load_balancer_subnet_association` |
+| `Microsoft.ServiceNetworking/trafficControllers/frontends` | `azurerm_application_load_balancer_frontend` |
+| `Microsoft.SignalRService/signalR` | `azurerm_signalr_service` |
+| `Microsoft.SignalRService/webPubSub` | `azurerm_web_pubsub` |
 | `Microsoft.Sql/managedInstances` | `azurerm_mssql_managed_instance` |
 | `Microsoft.Sql/servers/databases` | `azurerm_mssql_database` |
 | `Microsoft.Sql/servers/elasticPools` | `azurerm_mssql_elasticpool` |
+| `Microsoft.Sql/servers/jobAgents` | `azurerm_mssql_job_agent` |
 | `Microsoft.Storage/storageAccounts` | `azurerm_storage_account` |
+| `Microsoft.Storage/storageAccounts/encryptionScopes` | `azurerm_storage_encryption_scope` |
+| `Microsoft.Storage/storageAccounts/fileServices/shares` | `azurerm_storage_share` |
+| `Microsoft.Storage/storageAccounts/inventoryPolicies` | `azurerm_storage_blob_inventory_policy` |
+| `Microsoft.Storage/storageAccounts/queueServices/queues` | `azurerm_storage_queue` |
+| `Microsoft.Storage/storageAccounts/tableServices/tables` | `azurerm_storage_table` |
+| `Microsoft.StorageCache/amlFilesystems` | `azurerm_managed_lustre_file_system` |
+| `Microsoft.StorageSync/storageSyncServices` | `azurerm_storage_sync` |
+| `Microsoft.StreamAnalytics/clusters` | `azurerm_stream_analytics_cluster` |
+| `Microsoft.StreamAnalytics/streamingjobs` | `azurerm_stream_analytics_job` |
+| `Microsoft.Synapse/workspaces` | `azurerm_synapse_workspace` |
+| `Microsoft.Synapse/workspaces/bigDataPools` | `azurerm_synapse_spark_pool` |
+| `Microsoft.Synapse/workspaces/sqlPools` | `azurerm_synapse_sql_pool` |
 | `Microsoft.Web/hostingEnvironments` | `azurerm_app_service_environment_v3` |
 | `Microsoft.Web/serverfarms` | `azurerm_service_plan` |
+| `Microsoft.Web/sites` | `azurerm_logic_app_standard`, `azurerm_function_app_flex_consumption` or `azurerm_linux_web_app` |
 | `Microsoft.Web/sites/hostNameBindings` | `azurerm_app_service_custom_hostname_binding` |
+| `Microsoft.Web/sites/slots/hostNameBindings` | `azurerm_app_service_slot_custom_hostname_binding` |
+| `Microsoft.Web/staticSites` | `azurerm_static_web_app` |
 
 These Azure types have no `azurerm` type and are priced under their own names:
 
@@ -1035,7 +1118,7 @@ These Azure types have no `azurerm` type and are priced under their own names:
 | `Microsoft.Network/dnsResolverPolicies` | The queries from the networks linked to the policy, from the usage file. Microsoft charges them once the policy has a rule | In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `Microsoft.Network/dnsResolverDomainLists` | Its domains, at the price of 1,000 domains for the month. The domains of a list filled from a file, from the usage file | In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 
-More than 160 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
+More than 370 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Purview/accounts`.
 
 A virtual machine, or a scale set, is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. A flexible scale set of Windows VMs states a `windowsConfiguration` in its `osProfile`. The data disks the body of a VM lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there. The endpoints the body of a Traffic Manager profile lists are named the same way.
 

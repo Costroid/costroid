@@ -1,0 +1,151 @@
+month 2026-12, 744 hours; before 0, after 23958.445888
+azapi_resource.anywhere
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on region: Azure picks the region of each run, near the data it writes. The estimate takes the factory's.
+azapi_resource.api
+  after units: 744 Hours x 4.6 USD = 3422.4 USD, 15ebd8a7-aeb0-4623-ac0f-d434504f9474/DZH318Z0BQCM/003D/Premium Unit/Consumption/0 in westeurope, complete
+  after further units: 744 Hours x 2.3 USD = 1711.2 USD, ad75eb29-e062-5b73-a26a-47b97891cc24/DZH318Z0BQCM/00HK/Secondary Unit/Consumption/0 in westeurope, complete
+  after region: 744 Hours x 2.392 USD = 1779.648 USD, ad75eb29-e062-5b73-a26a-47b97891cc24/DZH318Z0BQCM/00J0/Secondary Unit/Consumption/0 in northeurope, complete
+azapi_resource.archive
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02448 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.16208 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01616 per unit GB
+azapi_resource.bus
+  after messaging units: 1488 Hours x 1.297 USD = 1929.936 USD, 176d7148-0033-48c7-8b18-7af4a9d1dca7/DZH318Z0BQN0/003G/Premium Messaging Unit/Consumption/0 in westeurope, complete
+azapi_resource.checkout
+  after test runs: 2976 Units x 0.000593 USD = 1.764768 USD, 301dd520-69b3-52a7-9ad2-3cd457b79fb8/DZH318Z0BQLB/08LV/Standard Web Test Execution/Consumption/0 in westeurope, complete
+azapi_resource.data
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+azapi_resource.data_files
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/files/understanding-billing.md Microsoft.Storage/storageAccounts/fileServices/shares
+azapi_resource.data_queues
+  free: https://azure.microsoft.com/en-us/pricing/details/storage/queues/ Microsoft.Storage/storageAccounts
+azapi_resource.data_tables
+  free: https://azure.microsoft.com/en-us/pricing/details/storage/queues/ Microsoft.Storage/storageAccounts
+azapi_resource.dedicated
+  after throughput units: 744 Hours x 0.047 USD = 34.968 USD, e25dfd03-6fc0-5da6-aab0-8e6dd4e0d8ad/DZH318Z0BQG3/000H/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  left out mqtt operations: mqtt_operations is not set in the usage file, so the quantity is not known; the price is USD 1.17 per unit 1000000 Units
+  left out event operations: event_operations is not set in the usage file, so the quantity is not known; the price is USD 0.71 per unit 1000000 Units
+azapi_resource.empty
+  unsupported: The body lists no container, and the price depends on their CPU and memory.
+azapi_resource.factory
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on monitoring and changes: Azure also charges a little for reading, changing and monitoring what the factory holds, by the 50,000 operations, and for a pipeline it counts as inactive. They are not priced.
+azapi_resource.files
+azapi_resource.flex
+  after always ready instances: 10713600 GB-Seconds x 0.0000047 USD = 50.35392 USD, 5f7e3ceb-b762-516d-9fdc-703c1cccc7f7/DZH318Z0DW2R/0097/Always Ready Baseline/Consumption/0 in westeurope, complete
+  left out always ready execution time: always_ready_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000187 per unit GB-Seconds
+  left out always ready executions: always_ready_executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000048 per unit 10 Units
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, on its Microsoft.Web/serverfarms.
+azapi_resource.flows
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.1437 per unit 1000 Units
+  left out copies: copy_diu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2873 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00571 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000287 per unit Hours
+  left out data flows: data_flow_vcore_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3491 per unit Hours
+  note on region: Azure picks the region of each run, near the data it writes. The estimate takes the factory's.
+azapi_resource.gateway
+  unsupported: it is a gateway of a SKU other than WorkspaceGatewayPremium, whose price is not read yet
+azapi_resource.home
+  unsupported: runs of a test with no state: The body does not say whether the test is on. One that is on is charged, and is not in the figure
+  note on test with no state: The plan does not turn the test on, and a test that is off costs nothing.
+  left out runs of a test with no state: The body does not say whether the test is on. One that is on is charged, and is not in the figure.
+azapi_resource.hosted
+  unsupported: it is an app that runs in a Container Apps environment, whose price is not read yet
+azapi_resource.hubs
+  after throughput units: 2232 Hours x 0.0419 USD = 93.5208 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, defaulted_attribute: throughput_units defaulted to 3: the units it starts with
+  left out ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azapi_resource.hundred
+  after units: 3100 Days x 2.2219 USD = 6887.89 USD, 629ccd49-5991-5138-b87d-a800120c44f1/DZH318Z0BP4V/0023/Premium Unit/Consumption/0 in westeurope, complete
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1351 per unit 1000000 Units
+azapi_resource.insights
+  free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs Microsoft.OperationalInsights/workspaces
+azapi_resource.jobs
+  no fixed monthly charge
+  left out data stored: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.069 per unit GB-Months
+  left out class 1 operations: class_1_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0062 per unit 10000 Units
+  left out class 2 operations: class_2_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0058 per unit 10000 Units
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.office
+  no fixed monthly charge
+  left out activity runs: activity_runs is not set in the usage file, so the quantity is not known; the price is USD 1.7123 per unit 1000 Units
+  left out copies: copy_hours is not set in the usage file, so the quantity is not known; the price is USD 0.1147 per unit Hours
+  left out pipeline activities: pipeline_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.00231 per unit Hours
+  left out external activities: external_activity_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000117 per unit Hours
+azapi_resource.one
+  after units: 31 Days x 1.7213 USD = 53.3603 USD, 9706e6a9-3463-4a29-bcd2-7cb69683bff2/DZH318Z0BP4V/0002/Standard Unit/Consumption/0 in westeurope, complete
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1347 per unit 1000000 Units
+azapi_resource.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/service-bus-messaging/service-bus-faq.yml Microsoft.ServiceBus/namespaces
+azapi_resource.packages
+  no fixed monthly charge
+  left out nodes: running_hours is not set in the usage file, so the quantity is not known; the price is USD 1.0313 per unit Hours
+  left out catalog database: Azure creates the catalog's database, SSISDB, on the SQL server when the runtime first starts. It is charged as any other database of its pricing tier and is not priced here.
+azapi_resource.pages
+  after app: 1 Months x 7.31 USD = 7.31 USD, 56c80fab-f20c-5e41-951d-667dc9503604/DZH318Z08W5K/0002/Standard App/Consumption/0 in westeurope, complete
+  left out data past the free part: bandwidth_overage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1637 per unit GB
+azapi_resource.people
+  no fixed monthly charge
+  left out data stored: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.071 per unit GB-Months
+  left out writes: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00061 per unit 10000 Units
+  left out batch writes: batch_write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00063 per unit 10000 Units
+  left out reads: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00057 per unit 10000 Units
+  left out scans: scan_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00059 per unit 10000 Units
+  left out lists: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00066 per unit 10000 Units
+  left out deletes: delete_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00053 per unit 10000 Units
+azapi_resource.plan
+  no fixed monthly charge
+  left out flex execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000301 per unit GB-Seconds
+  left out flex executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit 10 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
+azapi_resource.pull
+  after throughput units: 744 Hours x 0.047 USD = 34.968 USD, e25dfd03-6fc0-5da6-aab0-8e6dd4e0d8ad/DZH318Z0BQG3/000H/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  left out mqtt operations: mqtt_operations is not set in the usage file, so the quantity is not known; the price is USD 1.17 per unit 1000000 Units
+  left out event operations: event_operations is not set in the usage file, so the quantity is not known; the price is USD 0.71 per unit 1000000 Units
+azapi_resource.reached
+  note on ping test: Azure charges nothing for a ping test.
+azapi_resource.search
+  after search units: 2232 Hours x 0.387 USD = 863.784 USD, 412d6928-652a-44ec-8bbb-d1dea652b7a6/DZH318Z0BQKZ/001G/Standard S1 Unit/Consumption/0 in westeurope, complete
+  left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
+azapi_resource.service
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/files/understanding-billing.md Microsoft.Storage/storageAccounts/fileServices/shares
+azapi_resource.signals
+  unsupported: A Premium_P2 service with no sku.capacity in its body has 100 units, a size this release does not read from its name.
+azapi_resource.site
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md Microsoft.Web/serverfarms
+azapi_resource.sockets
+  unsupported: A Premium_P2 service with no sku.capacity in its body has 100 units, a size this release does not read from its name.
+azapi_resource.sockets_hundred
+  after units: 3100 Days x 2.2237 USD = 6893.47 USD, fee389c9-b466-5ad0-bedb-bf148c21b9cd/DZH318Z08P48/003V/Premium Unit/Consumption/0 in westeurope, complete
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1453 per unit 1000000 Units
+azapi_resource.sockets_one
+  after units: 31 Days x 1.7317 USD = 53.6827 USD, a88ceb1c-e801-537a-a763-1b09134b3b7c/DZH318Z08P48/0004/Standard Unit/Consumption/0 in westeurope, complete
+  left out messages: messages_past_quota is not set in the usage file, so the quantity is not known; the price is USD 1.1449 per unit 1000000 Units
+azapi_resource.work
+  after provisioned: 200 GB-Months x 0.26208 USD = 52.416 USD, f5fe7cb0-564f-4e99-8cf2-ac5e0a16e8af/DZH1E63D5869/5F1B/Premium LRS Provisioned/Consumption/0 in westeurope, complete
+azapi_resource.worker
+  after vcpu: 1488 Hours x 0.0517 USD = 76.9296 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, complete
+  after memory: 1860 GB-Hours x 0.00583 USD = 10.8438 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, complete

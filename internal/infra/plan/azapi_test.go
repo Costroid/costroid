@@ -209,6 +209,36 @@ func TestTheParentOfAParentIsRead(t *testing.T) {
 	}
 }
 
+// TestAShareIsOfTheAccountOfItsFileService climbs from a share to the account,
+// through the file service between them, whether the plan makes it or the
+// share's parent_id only names it.
+func TestAShareIsOfTheAccountOfItsFileService(t *testing.T) {
+	const share = "Microsoft.Storage/storageAccounts/fileServices/shares@2024-01-01"
+	child := func(address, parent string) string {
+		return fmt.Sprintf(`{"address": "azapi_resource.%s", "expressions": {"parent_id": {"references": ["azapi_resource.%[2]s.id", "azapi_resource.%[2]s"]}}}`, address, parent)
+	}
+	configuration := `{"root_module": {"resources": [{"address": "azapi_resource.account", "expressions": {}}, {"address": "azapi_resource.group", "expressions": {}},
+		` + child("files", "account") + `, ` + child("of_files", "files") + `, ` + child("of_account", "account") + `, ` + child("of_group", "group") + `]}}`
+	p := azapiPlan(t, configuration,
+		[4]string{"group", "Microsoft.Resources/resourceGroups@2024-03-01", "{}", "{}"},
+		[4]string{"account", "Microsoft.Storage/storageAccounts@2024-01-01", `{"kind": "FileStorage"}`, "{}"},
+		[4]string{"files", "Microsoft.Storage/storageAccounts/fileServices@2024-01-01", "{}", "{}"},
+		[4]string{"of_files", share, "{}", "{}"},
+		[4]string{"of_account", share, "{}", "{}"},
+		[4]string{"of_group", share, "{}", "{}"})
+	for address, want := range map[string]bool{"of_files": true, "of_account": true, "of_group": false} {
+		for _, r := range p.Resources {
+			if r.Address != "azapi_resource."+address {
+				continue
+			}
+			account, ok := p.Referenced(r, "storage_account_id", "azurerm_storage_account")
+			if kind, _ := account.Get("account_kind"); ok != want || want && kind.Raw != "FileStorage" {
+				t.Errorf("the account of %s is %v, %v", address, kind.Raw, ok)
+			}
+		}
+	}
+}
+
 // TestEachItemOfAListThatRefersToAResourceCounts counts the addresses of an
 // interface that go through a gateway load balancer, and not those that have
 // another load balancer alone.

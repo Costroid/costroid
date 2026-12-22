@@ -25,15 +25,15 @@ azurerm_synapse_spark_pool.isolated
 azurerm_synapse_spark_pool.notebooks
   after nodes: 4080 Hours x 0.231 USD = 942.48 USD, 68c91d3e-4093-544a-954e-eba906bba7c6/DZH318Z0CGNC/0017/vCore/Consumption/0 in westeurope, assumed_usage: node_hours is 510, from the usage file's azurerm_synapse_spark_pool.notebooks
 azurerm_synapse_sql_pool.later
-  unsupported: data warehouse units: sku_name is not known until apply, and the mapping gives no default; storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced
+  unsupported: data warehouse units: sku_name is not known until apply, and the mapping gives no default; storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region unless its geo backup is off. The plan does not state how much, and they are not priced
   left out data warehouse units: sku_name is not known until apply, and the mapping gives no default
-  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region unless its geo backup is off. The plan does not state how much, and they are not priced.
 azurerm_synapse_sql_pool.nightly
   after data warehouse units: 3100 Hours x 2.13 USD = 6603 USD, 74d767a6-ec36-4152-b86f-c1a25730fe5a/DZH318Z0BZ1B/003Q/100 DWUs/Consumption/0 in westeurope, assumed_usage: running_hours is 310, from the usage file's azurerm_synapse_sql_pool.nightly
-  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region unless its geo backup is off. The plan does not state how much, and they are not priced.
 azurerm_synapse_sql_pool.small
   after data warehouse units: 2232 Hours x 2.13 USD = 4754.16 USD, 74d767a6-ec36-4152-b86f-c1a25730fe5a/DZH318Z0BZ1B/003Q/100 DWUs/Consumption/0 in westeurope, assumed_usage: running_hours defaulted to 744
-  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+  left out storage: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region unless its geo backup is off. The plan does not state how much, and they are not priced.
 azurerm_synapse_workspace.main
   after serverless queries: 12 TB x 7.9 USD = 94.8 USD, 064c354e-42cf-5dcc-9f50-f2927aa5b80c/DZH318Z0CGNP/0015/Standard Data Processed/Consumption/0 in westeurope, assumed_usage: sql_processed_tb is 12, from the usage file's azurerm_synapse_workspace.main
   after activity runs: 45 1000 Units x 1.72 USD = 77.4 USD, 3fe1fb0a-7358-4831-9042-7e0a7a5f4e2a/DZH318Z0CGNN/0004/Azure Hosted IR Orchestration Activity Run/Consumption/0 in westeurope, assumed_usage: activity_runs is 45000, from the usage file's azurerm_synapse_workspace.main

@@ -33,8 +33,12 @@ not_priced:
     reason: Azure charges nothing for a ping test.
   - name: disabled test
     note: true
-    when: 'told && steps && !runs'
-    reason: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+    when: 'told && steps && !runs && known("enabled")'
+    reason: A test costs nothing while it is disabled.
+  - name: test with no state
+    note: true
+    when: 'told && steps && !runs && !known("enabled")'
+    reason: The plan does not turn the test on, and a test that is off costs nothing.
 components:
   - name: test of several steps
     service: Application Insights

@@ -172,7 +172,7 @@ not_priced:
   - name: scaling
     note: true
     when: 'attr("optimized_auto_scale", []).size() > 0'
-    reason: The cluster is priced at its minimum_instances. Azure adds instances up to maximum_instances as the load asks for them.
+    reason: The cluster is priced at its minimum_instances. Azure adds instances as the load asks for them.
   - name: premium storage
     when: 'known("sku[0].name") && attr("sku[0].name").endsWith("_PS")'
     reason: Each VM of this sku keeps its cache on Premium SSD disks, which are charged as well. They are not priced.

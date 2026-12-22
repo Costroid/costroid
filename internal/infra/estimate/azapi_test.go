@@ -45,6 +45,8 @@ type azapiSetting struct {
 	// does for one of a new resource.
 	Default any `yaml:"default"`
 	New     any `yaml:"new"`
+	// Words are the texts the property takes.
+	Words []string `yaml:"words"`
 }
 
 // UnmarshalYAML reads a setting, or the text that is its From alone.
@@ -345,8 +347,71 @@ func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 	if !maps.Equal(listed, priced) {
 		t.Errorf("the guide lists %v, and the types with a price are %v", listed, priced)
 	}
-	if others <= 160 || !strings.Contains(string(text), "More than 160 others have no charge of their own") {
-		t.Errorf("%d other types are read, and the guide counts more than 160 of them", others)
+	if others <= 370 || !strings.Contains(string(text), "More than 370 others have no charge of their own") {
+		t.Errorf("%d other types are read, and the guide counts more than 370 of them", others)
+	}
+}
+
+// TestABodyThatLacksWhatAPriceNeedsSaysWhat holds each type to the property
+// its price depends on: with none, the estimate names it and states no price.
+func TestABodyThatLacksWhatAPriceNeedsSaysWhat(t *testing.T) {
+	f := newFixture(t)
+	for _, c := range []struct{ kind, body, missing string }{
+		{"Microsoft.AAD/domainServices", `{}`, "properties.sku"},
+		{"Microsoft.AnalysisServices/servers", `{}`, "sku.name"},
+		{"Microsoft.ApiManagement/service", `{}`, "sku.name"},
+		{"Microsoft.AppConfiguration/configurationStores", `{}`, "sku.name"},
+		{"Microsoft.Batch/batchAccounts/pools", `{"properties": {"vmSize": "Standard_D2s_v5"}}`, "properties.deploymentConfiguration.virtualMachineConfiguration.nodeAgentSkuId"},
+		{"Microsoft.Batch/batchAccounts/pools", `{"properties": {"deploymentConfiguration": {"virtualMachineConfiguration": {"nodeAgentSkuId": "batch.node.ubuntu 24.04"}}}}`, "properties.vmSize"},
+		{"Microsoft.BotService/botServices", `{"kind": "azurebot"}`, "sku.name"},
+		{"Microsoft.Devices/IotHubs", `{}`, "sku.name"},
+		{"Microsoft.ElasticSan/elasticSans", `{"properties": {"sku": {"name": "Premium_LRS"}}}`, "properties.baseSizeTiB"},
+		{"Microsoft.ElasticSan/elasticSans", `{"properties": {"baseSizeTiB": 1}}`, "properties.sku.name"},
+		{"Microsoft.EventHub/clusters", `{}`, "sku.name"},
+		{"Microsoft.EventHub/namespaces", `{}`, "sku.name"},
+		{"Microsoft.Fabric/capacities", `{}`, "sku.name"},
+		{"Microsoft.IoTCentral/iotApps", `{}`, "sku.name"},
+		{"Microsoft.KeyVault/managedHSMs", `{}`, "sku.name"},
+		{"Microsoft.KeyVault/vaults/keys", `{}`, "properties.kty"},
+		{"Microsoft.Kusto/clusters", `{}`, "sku.name"},
+		{"Microsoft.Logic/integrationAccounts", `{}`, "sku.name"},
+		{"Microsoft.Network/expressRouteCircuits", `{"sku": {"tier": "Standard"}}`, "sku.family"},
+		{"Microsoft.Network/expressRouteCircuits", `{"sku": {"family": "MeteredData"}}`, "sku.tier"},
+		{"Microsoft.Network/expressRoutePorts", `{}`, "properties.bandwidthInGbps"},
+		{"Microsoft.Network/networkWatchers/flowLogs", `{}`, "properties.enabled"},
+		{"Microsoft.Network/publicIPPrefixes", `{}`, "properties.prefixLength"},
+		{"Microsoft.NotificationHubs/namespaces", `{}`, "sku.name"},
+		{"Microsoft.OperationalInsights/clusters", `{}`, "sku.capacity"},
+		{"Microsoft.PowerBIDedicated/capacities", `{}`, "sku.name"},
+		{"Microsoft.Search/searchServices", `{}`, "sku.name"},
+		{"Microsoft.ServiceBus/namespaces", `{}`, "sku.name"},
+		{"Microsoft.SignalRService/signalR", `{}`, "sku.name"},
+		{"Microsoft.SignalRService/webPubSub", `{}`, "sku.name"},
+		{"Microsoft.Sql/servers/jobAgents", `{}`, "sku.name"},
+		{"Microsoft.StorageCache/amlFilesystems", `{"properties": {"storageCapacityTiB": 48}}`, "sku.name"},
+		{"Microsoft.StorageCache/amlFilesystems", `{"sku": {"name": "AMLFS-Durable-Premium-125"}}`, "properties.storageCapacityTiB"},
+		{"Microsoft.StreamAnalytics/clusters", `{}`, "sku.capacity"},
+		{"Microsoft.Synapse/workspaces/bigDataPools", `{"properties": {"nodeSizeFamily": "MemoryOptimized"}}`, "properties.nodeSize"},
+		{"Microsoft.Synapse/workspaces/bigDataPools", `{"properties": {"nodeSize": "Small"}}`, "properties.nodeSizeFamily"},
+		{"Microsoft.Synapse/workspaces/sqlPools", `{}`, "sku.name"},
+		{"Microsoft.Web/staticSites", `{}`, "sku.tier"},
+		{"Microsoft.ContainerInstance/containerGroups", `{"properties": {"containers": [{"properties": {"resources": {"requests": {"cpu": 1}}}}]}}`, "properties.containers[0].properties.resources.requests.memoryInGB"},
+		{"Microsoft.ContainerInstance/containerGroups", `{"properties": {"containers": [{"properties": {"resources": {"requests": {"memoryInGB": 1}}}}]}}`, "properties.containers[0].properties.resources.requests.cpu"},
+	} {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [{"address": "azapi_resource.a", "mode": "managed",
+			"type": "azapi_resource", "name": "a", "provider_name": "registry.terraform.io/azure/azapi", "change": {"actions": ["create"], "before": null,
+			"after": {"type": "` + c.kind + `@2025-01-01", "location": "westeurope", "body": ` + c.body + `}, "after_unknown": {}}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "body." + c.missing + " is not stated, and the price depends on it"
+		if r := result.Resources[0]; r.Unsupported != want || len(r.After) > 0 {
+			t.Errorf("%s with %s: %q and %d parts, want %q", c.kind, c.body, r.Unsupported, len(r.After), want)
+		}
 	}
 }
 
@@ -530,9 +595,9 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 // lists are the properties whose value is a list of what a block states, and
 // not one object.
 var lists = []string{
-	"agentPoolProfiles", "allOf", "azureAppPushReceivers", "capabilities", "containers", "dataDisks", "dimensions",
-	"emailReceivers", "ipConfigurations", "itsmReceivers", "locations", "networkInterfaceConfigurations", "profiles",
-	"smsReceivers", "voiceReceivers", "webhookReceivers", "workloadProfiles",
+	"additionalLocations", "agentPoolProfiles", "allOf", "alwaysReady", "azureAppPushReceivers", "capabilities", "containers",
+	"dataDisks", "dimensions", "emailReceivers", "ipConfigurations", "itsmReceivers", "locations", "networkInterfaceConfigurations",
+	"profiles", "roles", "smsReceivers", "targetRegions", "testGroups", "voiceReceivers", "webhookReceivers", "workloadProfiles",
 }
 
 // writeBlock states the instances of a block. A value inside one that waits
@@ -560,15 +625,16 @@ func writeBlock(as string, setting azapiSetting, blocks, laters []map[string]any
 	}
 	path := strings.Split(setting.From, ".")
 	switch {
+	case len(blocks) == 0:
 	case slices.Contains(lists, path[len(path)-1]):
 		// Two blocks may be one list of the body.
 		before, _ := stated(body, setting.From).([]any)
 		beforeLater, _ := stated(bodyLater, setting.From).([]any)
 		put(body, setting.From, append(before, items...))
 		put(bodyLater, setting.From, append(beforeLater, itemsLater...))
-	case len(blocks) > 0 && path[len(path)-1] == "useAadAuth":
+	case path[len(path)-1] == "useAadAuth":
 		put(body, setting.From, true)
-	case len(blocks) > 0:
+	default:
 		put(body, setting.From, items[0])
 		put(bodyLater, setting.From, itemsLater[0])
 	}
@@ -589,7 +655,7 @@ func (of azapiType) choose(as string, body map[string]any) {
 			switch words, isList := says.([]any); {
 			case says == "not stated":
 				fits = fits && value == nil
-			case isList && (value == nil || !slices.Contains(words, value)):
+			case isList && (value == nil || !slices.ContainsFunc(words, func(word any) bool { return strings.EqualFold(fmt.Sprint(word), fmt.Sprint(value)) })):
 				needs[path] = words[0]
 			case value == nil:
 				needs[path] = map[string]any{}
@@ -628,6 +694,9 @@ func (s azapiSetting) state(body map[string]any, value any) {
 		value = json.Number(number.Mul(number, big.NewRat(max(s.Per, 1), max(s.Times, 1))).RatString())
 	}
 	text, _ := value.(string)
+	if yes, isBool := value.(bool); isBool && s.Means != nil {
+		text = fmt.Sprint(yes)
+	}
 	if s.Prefix != nil {
 		var tier string
 		tier, text, _ = strings.Cut(text, "_")
@@ -648,6 +717,9 @@ func (s azapiSetting) state(body map[string]any, value any) {
 	}
 	if s.Number {
 		value = fmt.Sprint(value)
+	}
+	if word, isText := value.(string); isText && len(s.Words) > 0 {
+		value = strings.ToUpper(word) // Azure reads its words in any case.
 	}
 	put(body, s.From, value)
 }

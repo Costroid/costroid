@@ -246,6 +246,9 @@ func TestATypeOfTheCloudsOwnProviders(t *testing.T) {
 	_, by := readPreviews(t, previewOf(t, nil,
 		made(t, "azure-native:web:AppServicePlan", "plan", `{"location": "West Europe", "sku": {"name": "P1v3", "capacity": 2}, "reserved": true}`),
 		made(t, "azure-native:compute/v20240701:Disk", "disk", `{"sku": {"name": "Premium_LRS"}, "diskSizeGB": 64}`),
+		made(t, "azure-native:datafactory:IntegrationRuntime", "ssis", `{"properties": {"type": "Managed", "computeProperties": {"nodeSize": "Standard_D4_v3"}, "ssisProperties": {}}}`),
+		made(t, "azure-native:hdinsight:Cluster", "spark", `{"properties": {"clusterDefinition": {"kind": "Spark"}, "computeProfile": {"roles": [
+			{"name": "workernode", "autoscaleConfiguration": {"capacity": {"minInstanceCount": 2}}}]}}}`),
 		made(t, "azure-native:dns:RecordSet", "www", `{"recordType": "A"}`),
 		made(t, "azure-native:dns:RecordSet", "later", `{"recordType": "`+waitsFor+`"}`),
 		made(t, "aws-native:rds:DbInstance", "db", `{"dbInstanceClass": "db.t4g.micro", "allocatedStorage": "20"}`),
@@ -253,11 +256,13 @@ func TestATypeOfTheCloudsOwnProviders(t *testing.T) {
 		made(t, "aws-native:cloudformation:Stack", "nested", `{"templateUrl": "https://example.com/t.yaml"}`),
 	))
 	for address, want := range map[string]struct{ as, path, value string }{
-		"azure-native:web:AppServicePlan::plan":  {"azurerm_service_plan", "sku_name", "P1v3"},
-		"azure-native:compute:Disk::disk":        {"azurerm_managed_disk", "disk_size_gb", "64"},
-		"azure-native:dns:RecordSet::www":        {"azurerm_dns_a_record", "", ""},
-		"aws-native:rds:DbInstance::db":          {"aws_db_instance", "instance_class", "db.t4g.micro"},
-		"aws-native:dynamodb:GlobalTable::carts": {"aws_dynamodb_table", "billing_mode", "PAY_PER_REQUEST"},
+		"azure-native:web:AppServicePlan::plan":             {"azurerm_service_plan", "sku_name", "P1v3"},
+		"azure-native:compute:Disk::disk":                   {"azurerm_managed_disk", "disk_size_gb", "64"},
+		"azure-native:datafactory:IntegrationRuntime::ssis": {"azurerm_data_factory_integration_runtime_azure_ssis", "node_size", "Standard_D4_v3"},
+		"azure-native:hdinsight:Cluster::spark":             {"azurerm_hdinsight_spark_cluster", "roles[0].worker_node[0].autoscale[0].capacity[0].min_instance_count", "2"},
+		"azure-native:dns:RecordSet::www":                   {"azurerm_dns_a_record", "", ""},
+		"aws-native:rds:DbInstance::db":                     {"aws_db_instance", "instance_class", "db.t4g.micro"},
+		"aws-native:dynamodb:GlobalTable::carts":            {"aws_dynamodb_table", "billing_mode", "PAY_PER_REQUEST"},
 	} {
 		r := by[address]
 		as := r.Type

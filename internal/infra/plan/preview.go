@@ -862,6 +862,16 @@ func (r *previews) linkAzure(one *previewed, of azapiType) {
 // parentOf is the reference to the resource an Azure one is a part of, which
 // one of its properties names, as serverName.
 func (r *previews) parentOf(one *previewed) []string {
+	// What is made on a resource of any type names it as its scope.
+	var scopes []string
+	for _, name := range one.state.Dependencies["scope"] {
+		if other := r.byURN[name]; other != nil {
+			scopes = append(scopes, other.made[0].configAddress+".id")
+		}
+	}
+	if len(scopes) > 0 {
+		return scopes
+	}
 	parent := one.as[:strings.LastIndex(one.as, "/")]
 	var nearest *previewed
 	byName := false

@@ -13,7 +13,7 @@ jobs/dev/gcp:compute:Instance::worker
 shop/dev/azure-native:compute:Disk::disk
   after disk: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
 shop/dev/azure-native:dns:RecordSet::www
-  free: https://azure.microsoft.com/en-us/pricing/details/dns/ azurerm_dns_zone
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/ azure-native:dns:Zone
 shop/dev/azure-native:resources:ResourceGroup::shop
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 shop/dev/azure-native:sql:Database::orders

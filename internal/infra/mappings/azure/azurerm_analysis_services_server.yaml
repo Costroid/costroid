@@ -24,7 +24,7 @@ let:
 not_priced:
   - name: query replicas
     note: true
-    reason: Replicas added to the server for queries, which the resource does not set, are charged as another server each. They are not priced.
+    reason: Replicas added to the server for queries are charged as another server each. They are not priced.
 components:
   - name: server
     service: Azure Analysis Services

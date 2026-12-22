@@ -562,7 +562,8 @@ type Object struct {
 	// made says it is the whole of what the change makes new.
 	made bool
 	// flat says it is of a body of Azure's as Pulumi writes it: the names in the
-	// body's properties stand beside those of the body.
+	// body's properties, or in the typeProperties of one of its objects, stand
+	// beside those around them.
 	flat bool
 }
 

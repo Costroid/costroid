@@ -24,7 +24,7 @@ usage:
     description: The hours a month the pool is not paused. Every hour of the month, when it is not stated.
 not_priced:
   - name: storage
-    reason: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region when geo_backup_policy_enabled is not false. The plan does not state how much, and they are not priced.
+    reason: Azure charges the data the pool holds and its snapshots by the TB, and their copy in another region unless its geo backup is off. The plan does not state how much, and they are not priced.
 components:
   - name: data warehouse units
     service: Azure Synapse Analytics

@@ -32,7 +32,7 @@ azapi_resource.to_elsewhere
   unsupported: regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data
   left out regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data.
 azapi_resource.unread
-  unsupported: no mapping prices Microsoft.Search/searchServices of azure/azapi yet
+  unsupported: no mapping prices Microsoft.Purview/accounts of azure/azapi yet
 azapi_resource_action.start
   unsupported: it changes a Microsoft.Network/azureFirewalls, and no mapping prices what azapi_resource_action changes yet
 azapi_update_resource.larger

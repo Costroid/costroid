@@ -28,7 +28,7 @@ let:
 not_priced:
   - name: operations
     elsewhere: true
-    reason: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+    reason: What is done with the key is charged as an operation of its azurerm_key_vault.
 components:
   - name: hsm key
     service: Key Vault

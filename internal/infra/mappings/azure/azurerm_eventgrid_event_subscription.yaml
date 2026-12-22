@@ -35,7 +35,7 @@ not_priced:
   - name: operations
     elsewhere: true
     when: 'on_topic'
-    reason: A subscription has no charge of its own. The operations of the topic or domain it reads are priced on its azurerm_eventgrid_topic, azurerm_eventgrid_domain or azurerm_eventgrid_system_topic, from the usage file.
+    reason: A subscription has no charge of its own. The operations of the topic or domain it reads are priced there.
   - name: operations of the source
     charge: use
     when: '!on_topic && !on_source'

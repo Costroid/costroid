@@ -578,7 +578,7 @@ func (p *Plan) linkWhatIf(r *whatIfResource, types map[string]azapiType, byID ma
 	for name, setting := range types[strings.ToLower(r.Azure.Type)].Settings {
 		switch {
 		case setting.Parent:
-			own[name] = refersTo(r.parent, nil, byID)
+			own[name] = refersTo(r.parent, setting.To, byID)
 			r.Azure.ofParent[name] = setting.Of != ""
 		case len(setting.To) == 0:
 		case !strings.Contains(setting.From, "[]."):

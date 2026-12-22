@@ -20,7 +20,7 @@ location: '"Global"'
 not_priced:
   - name: routing units
     note: true
-    reason: Routing infrastructure units added to the server, and route maps, are charged by the hour. The provider has no setting for them, so the estimate prices a server without them.
+    reason: Routing infrastructure units added to the server, and route maps, are charged by the hour. The estimate prices a server without them.
 components:
   - name: route server
     service: Azure Route Server
