@@ -350,6 +350,7 @@ func together(kind string) bool {
 		"google_compute_target_",
 		"google_compute_vpn_gateway",
 		"google_certificate_manager_certificate",
+		"google_clouddeploy_",
 		"google_container_",
 		"google_kms_",
 		"google_monitoring_uptime_check_config",

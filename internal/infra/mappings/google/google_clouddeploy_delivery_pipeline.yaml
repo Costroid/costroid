@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_clouddeploy_delivery_pipeline
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/deploy/pricing
+    retrieved: 2026-12-22
+    for: a pipeline to more than one target is charged each month, past the first of an account
+    quote: "First active multiple-target delivery pipeline (per billing account) No charge [...] Each additional active multiple-target delivery pipeline"
+  - url: https://cloud.google.com/deploy/pricing
+    retrieved: 2026-12-22
+    for: which pipelines have more than one target
+    quote: "This may be a delivery pipeline with a progression using more than one target, or a delivery pipeline using a multi-target. Delivery pipelines using exactly one target do not incur a charge."
+  - url: https://cloud.google.com/deploy/pricing
+    retrieved: 2026-12-22
+    for: a pipeline with no release in the month is free
+    quote: "Delivery pipelines that aren't active don't incur the charge."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKU
+    quote: 'Cloud Deploy "Active Multiple Target Delivery Pipelines"'
+location: '"global"'
+rank_by: 'many ? "many" : "one"'
+let:
+  stages: 'attr("serial_pipeline[0].stages", [])'
+  many: 'stages.size() > 1 || stages.size() == 1 && ref_attr("serial_pipeline[].stages[].target_id", "google_clouddeploy_target", "multi_target", []).size() > 0'
+  runs: '!attr("suspended", false)'
+not_priced:
+  - name: single target
+    note: true
+    when: '!many'
+    reason: Google charges nothing for a pipeline to one target.
+  - name: free pipeline
+    note: true
+    when: 'many && runs'
+    reason: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+  - name: suspended
+    note: true
+    when: 'many && !runs'
+    reason: The pipeline is suspended, and one that has no release in a month costs nothing.
+components:
+  - name: pipeline
+    service: Cloud Deploy
+    class: ondemand
+    category: Developer Tools
+    unit: Units
+    when: 'many && runs'
+    where:
+      description: '"Active Multiple Target Delivery Pipelines"'
+    tier_minimum: "1"
+    quantity: 'rank_in_region() > 1 ? 1 : 0'

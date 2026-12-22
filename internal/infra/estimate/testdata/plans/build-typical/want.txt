@@ -1,0 +1,42 @@
+month 2026-12, 744 hours; before 0, after 656.77465
+google_cloudbuild_trigger.large
+  after vcpus: 10400 Minutes x 0.0031 USD = 32.24 USD, 4E17-C8A3-5B900 in europe-west3, assumed_usage: build_minutes is 1300, from the usage file's google_cloudbuild_trigger.large
+  after memory: 10400 GiB-Minutes x 0.00068 USD = 7.072 USD, B9A2-3F6D-07E10 in europe-west3, assumed_usage: build_minutes is 1300, from the usage file's google_cloudbuild_trigger.large
+  left out disk: The disk of a build past its first 100 GB is charged for the time the build runs. It is not priced.
+google_cloudbuild_trigger.medium
+  after vcpus: 900 Minutes x 0.0025 USD = 2.25 USD, 83D5-0A1F-4C6E0 in global, assumed_usage: build_minutes is 900, from the usage file's google_cloudbuild_trigger.medium
+  after memory: 3600 GiB-Minutes x 0.00055 USD = 1.98 USD, F60B-92E4-1D380 in global, assumed_usage: build_minutes is 900, from the usage file's google_cloudbuild_trigger.medium
+google_cloudbuild_trigger.pooled
+  priced elsewhere builds: The builds run in a private pool. The estimate prices them on the pool, from its own build_minutes.
+google_cloudbuild_trigger.standard
+  after build minutes: 4200.5 Minutes x 0.0093 USD = 39.06465 USD, 2C9E-61B0-F7A42500 in global, assumed_usage: build_minutes is 4200.5, from the usage file's google_cloudbuild_trigger.standard
+  note on free minutes: Google charges nothing for the first 2,500 minutes a month of a billing account on the standard machine. The estimate states the price past them.
+google_cloudbuild_trigger.wide
+  after vcpus: 8000 Minutes x 0.0031 USD = 24.8 USD, 4E17-C8A3-5B900 in europe-west3, assumed_usage: build_minutes is 250, from the usage file's google_cloudbuild_trigger.wide
+  after memory: 8000 GiB-Minutes x 0.00068 USD = 5.44 USD, B9A2-3F6D-07E10 in europe-west3, assumed_usage: build_minutes is 250, from the usage file's google_cloudbuild_trigger.wide
+google_cloudbuild_worker_pool.c3
+  after vcpus: 24200 Minutes x 0.0052 USD = 125.84 USD, DA36-48F9-C0B50 in me-west1, assumed_usage: build_minutes is 1100, from the usage file's google_cloudbuild_worker_pool.c3
+  after memory: 48400 GiB-Minutes x 0.00086 USD = 41.624 USD, 6B04-F1E7-832C0 in me-west1, assumed_usage: build_minutes is 1100, from the usage file's google_cloudbuild_worker_pool.c3
+google_cloudbuild_worker_pool.e2
+  after vcpus: 24000 Minutes x 0.0031 USD = 74.4 USD, 4E17-C8A3-5B900 in europe-west3, assumed_usage: build_minutes is 3000, from the usage file's google_cloudbuild_worker_pool.e2
+  after memory: 192000 GiB-Minutes x 0.00068 USD = 130.56 USD, B9A2-3F6D-07E10 in europe-west3, assumed_usage: build_minutes is 3000, from the usage file's google_cloudbuild_worker_pool.e2
+  left out disk: The disk of a build past its first 100 GB is charged for the time the build runs. It is not priced.
+google_cloudbuild_worker_pool.n2d
+  after vcpus: 22400 Minutes x 0.0038 USD = 85.12 USD, 05F8-D7C2-A64B0 in europe-west3, assumed_usage: build_minutes is 700, from the usage file's google_cloudbuild_worker_pool.n2d
+  after memory: 89600 GiB-Minutes x 0.00079 USD = 70.784 USD, 71CB-E504-9A2D0 in europe-west3, assumed_usage: build_minutes is 700, from the usage file's google_cloudbuild_worker_pool.n2d
+google_clouddeploy_delivery_pipeline.api
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+google_clouddeploy_delivery_pipeline.batch
+  after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, complete
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+google_clouddeploy_delivery_pipeline.one
+  note on single target: Google charges nothing for a pipeline to one target.
+google_clouddeploy_delivery_pipeline.paused
+  note on suspended: The pipeline is suspended, and one that has no release in a month costs nothing.
+google_clouddeploy_delivery_pipeline.shop
+  after pipeline: 1 Units x 7.8 USD = 7.8 USD, C713-5DA8-2F9E1 in global, complete
+  note on free pipeline: Google charges nothing for the first pipeline of a billing account that has several targets, nor for one that has no release in the month. The estimate gives the free one to the first of the plan in address order and takes the others as used.
+google_clouddeploy_target.everywhere
+  free: https://cloud.google.com/deploy/pricing
+google_clouddeploy_target.staging
+  free: https://cloud.google.com/deploy/pricing

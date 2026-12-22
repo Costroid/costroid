@@ -1,0 +1,71 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloudbuild_worker_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: a build in a private pool is charged by the minute it runs, at the machine of the pool
+    quote: "Cloud Build charges for build-minutes consumed. A build-minute is incurred every minute that a build is in process."
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: which machines a private pool has
+    quote: "The following table shows the regional pricing for builds run in the default pool and private pool [...] E2 standard machine types [...] N2D standard machine types [...] C3 standard machine types"
+  - url: https://cloud.google.com/build/pricing
+    retrieved: 2026-12-22
+    for: a larger disk is charged past 100 GB
+    quote: "You can request extra SSD storage for the VM that runs your build. The first 100GB is free"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/cloudbuild_worker_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the machine of a pool that names none
+    quote: "If left blank, Cloud Build will use `n1-standard-1`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Build "E2 cpu utilization per minute in europe-west3", "N2D ram utilization per minute in europe-west3 (Private Pool)", "C3 CPU utilization per minute in europe-west3 (Private Pool)"'
+location: attr("location")
+by_use: "true"
+usage:
+  build_minutes:
+    kind: number
+    unit: minutes
+    description: The minutes a month that builds run in the pool.
+let:
+  told: '!known_later("worker_config[0].machine_type")'
+  machine: 'attr("worker_config[0].machine_type", "")'
+  series: 'machine.split("-")[0]'
+  priced: 'series in ["e2", "n2d", "c3"] && machine in table("shapes")'
+  place: 'attr("location") + (series == "e2" ? "" : " (Private Pool)")'
+not_priced:
+  - name: machine type
+    when: 'told && !priced'
+    reason: The plan names no machine type that Google's page has a price for, so the builds of the pool are not priced.
+  - name: disk
+    when: 'attr("worker_config[0].disk_size_gb", 0) > 100'
+    reason: The disk of a build past its first 100 GB is charged for the time the build runs. It is not priced.
+components:
+  - name: vcpus
+    service: Cloud Build
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: 'priced'
+    where:
+      description: 'series.upperAscii() + (series == "c3" ? " CPU" : " cpu") + " utilization per minute in " + place'
+    quantity: 'usage("build_minutes") * int(table("shapes")[machine].split(" ")[0])'
+    times: "0.01"
+  - name: memory
+    service: Cloud Build
+    class: ondemand
+    category: Developer Tools
+    unit: GiB-Minutes
+    when: 'priced'
+    where:
+      description: 'series.upperAscii() + " ram utilization per minute in " + place'
+    quantity: 'usage("build_minutes") * int(table("shapes")[machine].split(" ")[1])'
+    times: "0.01"

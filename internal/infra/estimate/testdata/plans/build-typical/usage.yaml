@@ -1,0 +1,16 @@
+version: 1
+resources:
+  google_cloudbuild_trigger.standard:
+    build_minutes: 4200.5
+  google_cloudbuild_trigger.medium:
+    build_minutes: 900
+  google_cloudbuild_trigger.large:
+    build_minutes: 1300
+  google_cloudbuild_trigger.wide:
+    build_minutes: 250
+  google_cloudbuild_worker_pool.e2:
+    build_minutes: 3000
+  google_cloudbuild_worker_pool.n2d:
+    build_minutes: 700
+  google_cloudbuild_worker_pool.c3:
+    build_minutes: 1100
