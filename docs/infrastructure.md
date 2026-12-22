@@ -1,8 +1,123 @@
-# Show an infrastructure estimate beside the agent's cost
+# Estimate what a Terraform plan costs
 
-A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
+`costroid infra estimate` answers two questions about a Terraform or OpenTofu plan: what will it cost a month, and what does this change add or take off? It prices the plan from the cloud providers' own price lists, on your machine or your runner. The estimate itself makes no network call, so your plan stays where you run it.
 
-Costroid can also make the estimate itself. `costroid infra estimate` prices a Terraform or OpenTofu plan from a price bundle that `costroid prices build` wrote on your own machine or runner, as [Estimate a Terraform plan](#estimate-a-terraform-plan) describes. On GitHub Actions, one input of the action does both, as [Price a plan in the action](#price-a-plan-in-the-action) shows. It prices EC2 instances, Auto Scaling groups, EBS volumes and snapshots, public IPv4 addresses, NAT gateways, load balancers, EKS clusters and node groups, RDS instances, Aurora and Multi-AZ DB clusters, S3 buckets, Lambda functions, VPC endpoints, transit gateway attachments, and CloudWatch alarms and log groups on AWS. On Azure it prices VMs and scale sets, managed disks, load balancers, public IPs, NAT gateways, Application Gateways, App Service plans, AKS clusters, PostgreSQL and MySQL flexible servers, SQL databases and elastic pools, and storage accounts and file shares. Its tests price AWS in eu-central-1, its Istanbul Local Zone, eu-central-1-ist-1, and us-east-1, and Azure in westeurope and northeurope. On Google Cloud it prices Compute Engine VMs, managed instance groups, disks, addresses, forwarding rules, Cloud NAT and sole-tenant nodes, GKE clusters and node pools, Cloud SQL instances, Cloud Storage buckets, Cloud Run services and jobs, Secret Manager secrets, Artifact Registry repositories, Cloud KMS keys, Pub/Sub topics and subscriptions, and Cloud DNS zones, from prices read with an API key of your own, as [Google Cloud](#google-cloud) describes; its tests price Google in europe-west3 and me-west1. It names every other resource as not priced. For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds.
+- [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
+- [Price a plan in the action](#price-a-plan-in-the-action) puts the estimate on a pull request, and [the policy](#the-policy) holds it to a budget.
+- [What it prices](#what-it-prices) lists each resource type and what is left out of it.
+- [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
+- [The command](#the-command) reads an estimate that another tool made.
+
+## A first figure
+
+You need `costroid`, as [`docs/install.md`](install.md) installs it, and Terraform or OpenTofu. AWS's and Azure's prices need no account and no key. Google's need [an API key of your own](#make-a-google-api-key).
+
+If you have a configuration that plans, go to the commands. Otherwise, save this as `main.tf` in an empty directory. It is a server with its disk and a NAT gateway with its address:
+
+```hcl
+terraform {
+  required_providers {
+    aws = { source = "hashicorp/aws", version = "6.75.0" }
+  }
+}
+
+provider "aws" {
+  region = "eu-central-1"
+
+  # These lines let Terraform plan new resources with no AWS account.
+  # Leave them out where your credentials are set.
+  access_key                  = "none"
+  secret_key                  = "none"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+}
+
+resource "aws_instance" "web" {
+  ami           = "ami-00000000000000000"
+  instance_type = "m7i.large"
+  subnet_id     = "subnet-00000000000000000"
+
+  root_block_device {
+    volume_type = "gp3"
+    volume_size = 30
+  }
+}
+
+resource "aws_eip" "nat" {
+  domain = "vpc"
+}
+
+resource "aws_nat_gateway" "main" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = "subnet-00000000000000000"
+}
+```
+
+Then run:
+
+```sh
+terraform init
+terraform plan -out=plan.bin
+terraform show -json plan.bin > plan.json
+costroid prices build --for-plan plan.json --out prices
+costroid infra estimate --plan plan.json --prices prices
+```
+
+`prices build` reads the price lists the plan needs. For this one it took 6 seconds on 2026-12-22 and wrote 9.9 MB to `prices`. The estimate prints a table on standard output:
+
+```text
+RESOURCE              PART                 QUANTITY      UNIT PRICE   MONTHLY     QUALITY
+aws_eip.nat           address in use       744 Hours     USD 0.005    USD 3.72    complete
+aws_instance.web      compute              744 Hours     USD 0.12075  USD 89.838  defaulted_attribute
+aws_instance.web      root volume          30 GB-Months  USD 0.0952   USD 2.856   defaulted_attribute
+aws_instance.web      public ipv4 address                                         left out
+aws_instance.web      internet egress                                             left out
+aws_instance.web      other data transfer                                         left out
+aws_nat_gateway.main  hours                744 Hours     USD 0.052    USD 38.688  defaulted_attribute
+aws_nat_gateway.main  data processed                                              left out
+aws_nat_gateway.main  internet egress                                             left out
+aws_nat_gateway.main  other data transfer                                         left out
+
+USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+6 parts are left out, and no figure here holds their cost: stderr names each.
+```
+
+Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and the month has its own hours: 744 in December. The last column says what the figure rests on. `complete` means that the plan states every value. `defaulted_attribute` means that Terraform does not know a value until apply, here the Availability Zone, so a stated default took its place. `assumed_usage` means that you or a stated assumption gave a quantity. [Quality](#quality) has the full meaning.
+
+`left out` is a charge that depends on use, which no plan states. Standard error names each with its unit price and the key that adds it:
+
+```text
+costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.052 per unit GB
+```
+
+Write the ones that matter to you in `costroid-usage.yaml`, in the directory you run the command from:
+
+```yaml
+version: 1
+resources:
+  aws_nat_gateway.main:
+    data_processed_gb: 500
+```
+
+The same `costroid infra estimate` then prices 500 GB through the gateway:
+
+```text
+aws_nat_gateway.main  data processed       500 GB        USD 0.052    USD 26.00   defaulted_attribute
+USD 161.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+```
+
+### When Terraform cannot plan
+
+- **AWS.** Without credentials, the provider stops before it plans. The five settings in the `provider` block above let it plan new resources with no account. A configuration that looks something up in AWS, or that has a state to refresh, still needs credentials.
+- **Azure.** The provider signs in as it starts, so run `az login` first. The prices need no sign-in.
+- **Google Cloud.** `access_token = "none"` in the `provider` block lets it plan new resources with no account.
+
+`terraform show -json` also writes a file for a plan that failed, and that file names no resource. Costroid refuses it, and exits 125. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+### What a change adds
+
+Plan against the state of what already runs, and the plan holds both sides. The line under the table then states the month before the change and after it, and the pull request's comment states the difference.
 
 ## Estimate a Terraform plan
 
@@ -13,7 +128,11 @@ costroid prices build --for-plan plan.json --out prices
 costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jsonl
 ```
 
-`tofu show -json` writes the same plan. `prices build --for-plan` reads the plan as the estimate will, and builds only the prices its resources need: for a plan of instances in eu-central-1, that region's price lists of EC2, of VPC, which states public IPv4 addresses, and of data transfer. A plan of Azure resources, or of both, gets Azure's prices the same way, from the Retail Prices API. A plan with a subnet in a Local Zone of such a region also gets the Local Zone's prices of the same services, so a resource whose zone the plan does not know is priced as the next sections say. The same bundle serves later plans that need no other prices. The command reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is, that there is no figure, and exits 0. For any other plan, a `--prices` directory that holds no bundle ends the command with 125. Without `--out`, it prints a table of each priced part and the month's figure before and after the change. With `--out`, it adds one row for each priced part to the end of the rows file, after the agent's rows, as `ingest-run --from focus` does.
+`tofu show -json` writes the same plan. Without `--out`, `infra estimate` prints the table and the month's figure before and after the change. With `--out`, as above, it prints no table: it adds one row for each priced part to the end of the rows file, after the agent's rows, for the report to read.
+
+`prices build --for-plan` reads the plan as the estimate will, and builds only the prices its resources need: for a plan of instances in eu-central-1, that region's price lists of EC2, of VPC, which states public IPv4 addresses, and of data transfer. A plan of Azure resources, or of both, gets Azure's prices the same way, from the Retail Prices API. A plan with a subnet in a Local Zone of such a region also gets the Local Zone's prices of the same services, so a resource whose zone the plan does not know is priced as the next sections say. The same bundle serves later plans that need no other prices.
+
+`infra estimate` reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is, that there is no figure, and exits 0. For any other plan, a `--prices` directory that holds no bundle ends the command with 125.
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -29,6 +148,14 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
 
 ### What it prices
+
+The estimate prices the resource types of the table below, and names every other resource as not priced. The most common are:
+
+- **AWS:** EC2 instances, Auto Scaling groups, EBS volumes and snapshots, public IPv4 addresses, NAT gateways, load balancers, EKS clusters and node groups, RDS instances, Aurora and Multi-AZ DB clusters, S3 buckets, Lambda functions, VPC endpoints, transit gateway attachments, and CloudWatch alarms and log groups. Its tests price eu-central-1, its Istanbul Local Zone, eu-central-1-ist-1, and us-east-1.
+- **Azure:** VMs and scale sets, managed disks, load balancers, public IPs, NAT gateways, Application Gateways, App Service plans, AKS clusters, PostgreSQL and MySQL flexible servers, SQL databases and elastic pools, and storage accounts and file shares. Its tests price westeurope and northeurope.
+- **Google Cloud:** Compute Engine VMs, managed instance groups, disks, addresses, forwarding rules, Cloud NAT and sole-tenant nodes, GKE clusters and node pools, Cloud SQL instances, Cloud Storage buckets, Cloud Run services and jobs, Secret Manager secrets, Artifact Registry repositories, Cloud KMS keys, Pub/Sub topics and subscriptions, and Cloud DNS zones. Its tests price europe-west3 and me-west1. [Google Cloud](#google-cloud) says how to read the prices with your own key.
+
+For anything else, Costroid reads the estimate your workflow made, with whatever tool and keys your workflow already holds, as [The command](#the-command) shows.
 
 Each resource type has a mapping: which prices it takes, picked by the price list's own attributes, and in what quantity. A part's monthly cost is its unit price times its quantity, in decimal, never rounded. The month is the calendar month in UTC that `--at` falls in, at its own hours: 744 in December, 720 in November, 672 in February 2027.
 
@@ -263,8 +390,8 @@ Azure resources are priced from the Retail Prices API's names, which a mapping m
 | `azurerm_linux_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set`, `azurerm_orchestrated_virtual_machine_scale_set` | Each VM's hours, Red Hat licence, OS disk, OS disk transactions and first four data disks, as a VM's, times `instances`. When an `azurerm_monitor_autoscale_setting` of the plan targets the scale set, the VMs the usage file gives as `instances`, else the minimum of the setting's first profile at `defaulted_attribute`. When the plan cannot tell whether a setting targets it, the scale set's own count at `defaulted_attribute`, with the reason. The Ultra Disk reservation for each vCPU of each VM, when the scale set can take Ultra Disks and none of the data disks read is one. On an orchestrated scale set, each VM's public IP, when the first IP configuration of the first network interface states `sku_name` `Standard_Regional` or `Standard_Global` for IPv4. The data its VMs send to the internet and to another region, from the usage file | An orchestrated scale set with a mix of sizes, or a mix of Spot and regular VMs, which the plan does not say how Azure splits. Data disks past the fourth. The IOPS and throughput of Premium SSD v2 and Ultra data disks. An ephemeral OS disk, on any of the three types. Each VM's public IP on a Linux or Windows scale set, which does not state the IP's SKU, and on an orchestrated scale set a Basic or IPv6 public IP or one with no SKU stated. A public IP of any IP configuration but the first of the first network interface. The image's software charge and the licence of SQL Server, as for a VM. Data to another zone, data over a virtual network peering, and data an address with the routing preference Internet sends |
 | `azurerm_virtual_machine_scale_set` | The older type: each VM's hours and data disks, times `sku.capacity` or, with an autoscale setting, its minimum. Data sent to the internet and to another region, from the usage file | The OS disks, whose size the plan does not state. Low priority VMs. Public IPs. The software charge of an image, Red Hat's too. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_batch_pool` | The dedicated nodes of `fixed_scale` for every hour of the month, or the `node_hours` of the usage file, Windows by `node_agent_sku_id` and without its charge when `license_type` is set | Spot nodes, disks, public IPs and load balancer. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
-| `azurerm_mssql_database` | A vCore database's compute, from the price of its own size: `GP_Gen5_4` is priced from the General Purpose 4 vCore price, not from a price per vCore. That price is the hardware alone. A General Purpose or Business Critical database whose `license_type` is `LicenseIncluded` or not set also pays the SQL Server licence, a price for each vCore-hour that Azure states under the region `Global`. With `BasePrice`, Azure Hybrid Benefit, the customer's own licence covers the database and only the compute is priced. Hyperscale pays no licence: Microsoft dropped the Hyperscale licence fee in December 2023. Storage by `max_size_gb`. A Hyperscale database's compute as its vCores for the primary and each `read_replica_count` replica, as Microsoft's Hyperscale page states that each replica's vCores are charged, and its storage from the usage file. A serverless database's vCore-hours from the usage file, or with auto-pause off its `min_capacity` for every hour of the month, at `defaulted_attribute`. A DTU database's days, by `month_days()`, and its storage past what its size includes. Point-in-time backup storage and long-term retention backups, from the usage file, the second only with a long-term retention policy. The region is its server's, read with `ref_attr`. What the zone redundancy of General Purpose adds, provisioned or serverless. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The licence with `BasePrice`, named as the customer's own. A database in an elastic pool, which the pool pays for. A `sku_name` not known until apply. Hardware other than standard-series (Gen5). Hyperscale backups. Hyperscale serverless |
-| `azurerm_mssql_elasticpool` | vCore compute by size and, licence included, the SQL Server licence for each vCore-hour, as for a database. Storage by `max_size_gb`, Hyperscale compute with no licence, and the shared resource management of a Hyperscale pool. An eDTU pool's days by `month_days()`. What the zone redundancy of General Purpose adds. In no release yet: this is on `main`, after 1.0.0-alpha.49. | As for a database: the licence with `BasePrice`. Hardware other than standard-series. Storage past what an eDTU pool's size includes |
+| `azurerm_mssql_database` | A vCore database's compute, from the price of its own size: `GP_Gen5_4` is priced from the General Purpose 4 vCore price, not from a price per vCore. That price is the hardware alone. A General Purpose or Business Critical database whose `license_type` is `LicenseIncluded` or not set also pays the SQL Server licence, a price for each vCore-hour that Azure states under the region `Global`. With `BasePrice`, Azure Hybrid Benefit, the customer's own licence covers the database and only the compute is priced. Hyperscale pays no licence: Microsoft dropped the Hyperscale licence fee in December 2023. Storage by `max_size_gb`, and 30% more of a General Purpose or Business Critical database for its log, as Microsoft bills it. A Hyperscale database's compute as its vCores for the primary and each `read_replica_count` replica, as Microsoft's Hyperscale page states that each replica's vCores are charged, and its storage from the usage file. A serverless database's vCore-hours from the usage file, or with auto-pause off its `min_capacity` for every hour of the month, at `defaulted_attribute`. A DTU database's days, by `month_days()`, and its storage past what its size includes. Point-in-time backup storage and long-term retention backups, from the usage file, the second only with a long-term retention policy. The region is its server's, read with `ref_attr`. What the zone redundancy of General Purpose adds, provisioned or serverless. In no release yet: this is on `main`, after 1.0.0-alpha.49. | The licence with `BasePrice`, named as the customer's own. A database in an elastic pool, which the pool pays for. A `sku_name` not known until apply. Hardware other than standard-series (Gen5). Hyperscale backups. Hyperscale serverless |
+| `azurerm_mssql_elasticpool` | vCore compute by size and, licence included, the SQL Server licence for each vCore-hour, as for a database. Storage by `max_size_gb` and 30% more for the log, as for a database, Hyperscale compute with no licence, and the shared resource management of a Hyperscale pool. An eDTU pool's days by `month_days()`. What the zone redundancy of General Purpose adds. In no release yet: this is on `main`, after 1.0.0-alpha.49. | As for a database: the licence with `BasePrice`. Hardware other than standard-series. Storage past what an eDTU pool's size includes |
 | `azurerm_mssql_job_agent` | The elastic job agent by the hour, by its `sku` | The database that holds its jobs, which is priced as a resource of its own. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_mssql_managed_instance` | Its vCores by the hour, on Gen5 and the premium series, the SQL Server licence of each vCore unless the instance brings its own or only stands by for another, its storage past the first 32 GB, the IOPS that the next generation of General Purpose pays for, and what the zone redundancy of General Purpose adds. Its backups past the size of the storage and its long-term backups, from the usage file | What the zone redundancy of Business Critical adds. The hours a schedule keeps the instance stopped are counted as running, and the estimate says so. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_storage_account` | Blob capacity in the account's default access tier, from the usage file, at its redundancy. A Hot account's capacity in Azure's three tiers: the first 50 TB, the next 450 TB and the rest. Write, read, list and other operations, each from the usage file, by the 10,000. Data read from a Cool or Cold account, from the usage file. The hours SFTP is on, at the redundancy of the account. General Purpose v2, Data Lake Storage with a hierarchical namespace, legacy Blob Storage and Premium block blob accounts | A part whose tier and redundancy the price list states no price for, such as list operations on some, named with the reason. An account kind not priced, such as `Storage`, General Purpose v1. A `FileStorage` account, whose shares are priced. Early deletion. Geo-replication data transfer, billed under another service |
@@ -1109,6 +1236,8 @@ A month before the prices start cannot be priced from the bundle: `--at 2026-10-
 
 ## The command
 
+A pull request can cost money twice: the agent's run that wrote it, and the infrastructure the change will run on. `costroid ingest-run --from focus=FILE` adds the second to the rows the report reads, from a FOCUS cost file that a step of your own workflow wrote. `costroid ingest-run --from hcp-terraform=FILE` adds it from a cost estimate that HCP Terraform made for the change's run, as [an HCP Terraform cost estimate](#an-hcp-terraform-cost-estimate) describes. The comment then states both, apart. The two figures are never added together.
+
 ```sh
 costroid ingest-run --from focus=infrastructure.csv --optional --out costroid-rows.jsonl
 ```
@@ -1239,7 +1368,13 @@ policy:
     currency: USD
 ```
 
-Each figure of the infrastructure section for a whole calendar month in that currency is held to the amount. A figure over it fails the check, or warns in the warn-only period. An estimate in another currency is never converted and never compared, so beside one the rule cannot pass. Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
+Each figure of the infrastructure section for a whole calendar month in that currency is held to the amount. A figure over it fails the check, or warns in the warn-only period. An estimate in another currency is never converted and never compared, so beside one the rule cannot pass.
+
+The figure held is the whole month's cost of every resource in the plan, not what the pull request adds to it. A budget of USD 500 on an environment that already costs USD 700 warns on each pull request, however small its change. Set the amount to the most the environment may cost. The comment states what the change adds.
+
+An estimate with no agent rows beside it, as when the agent stopped before it reported usage, is held to the budget too. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+Over a USD 150 budget, the HCP Terraform estimate below gives the check the title `Over budget: an infrastructure estimate is USD 164.27 for 2026-12, over the USD 150.00 infrastructure budget.` [The infrastructure budget](policy.md#the-infrastructure-budget) in `docs/policy.md` says what the rule concludes in each case.
 
 ## Make the file
 
@@ -1397,6 +1532,16 @@ On GitHub Actions, name the plan your job saved, and the action prices it:
 | ----------------------- | ------------ |
 | `infrastructure-plan`   | The saved plan, as `terraform plan -out` writes it, or its `terraform show -json` output. Empty reads none |
 | `infrastructure-prices` | `build`, the default, or the path of a bundle `costroid prices build` wrote |
+
+If the job limits its egress, as the GitHub recipes do with `harden-runner`, add the hosts these steps reach to its `allowed-endpoints`. Otherwise the prices are not built, and the comment says so:
+
+| Host | What reaches it |
+| ---- | --------------- |
+| `pricing.us-east-1.amazonaws.com:443` | The build of AWS's prices |
+| `prices.azure.com:443` | The build of Azure's prices |
+| `cloudbilling.googleapis.com:443` | The build of Google's prices |
+| `registry.terraform.io:443`, `releases.hashicorp.com:443` | `terraform init`, for HashiCorp's providers, and `hashicorp/setup-terraform` |
+| Your cloud's own API | `terraform plan`, when it signs in and refreshes the state |
 
 A saved plan is read with `terraform show -json`, or `tofu show -json` when only `tofu` is on `PATH`, in the plan's own directory, where `init` installed its providers. Run the action in the job that planned. `hashicorp/setup-terraform` and `opentofu/setup-opentofu` install a wrapper under the plain name by default, which keeps all a command writes as the step's outputs; the action reads the plan with `terraform-bin` or `tofu-bin`, the binary the wrapper moved aside, so the wrapper can stay on. A weekly job of this repository runs both setup actions at their defaults and reads a saved plan through each. The plan's JSON goes to the runner's temp directory, is never kept in an artifact, and is removed when the estimate ends, since a plan can hold secrets.
 

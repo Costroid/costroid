@@ -89,6 +89,9 @@ type Options struct {
 	Sleep func(context.Context, time.Duration) error
 	// Reading, when set, is told of each part as its read starts.
 	Reading func(service, region string)
+	// Waiting, when set, is told why a page is asked for again, and after
+	// how long, as the wait starts.
+	Waiting func(reason string, wait time.Duration)
 }
 
 // Result is what the build read, for the manifest.
@@ -105,6 +108,7 @@ type build struct {
 	waits    []time.Duration
 	now      func() time.Time
 	sleep    func(context.Context, time.Duration) error
+	waiting  func(string, time.Duration)
 	classes  []string
 	version  string
 	note     string
@@ -117,7 +121,7 @@ type build struct {
 func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, error) {
 	b := &build{
 		endpoint: strings.TrimSuffix(cmp.Or(opts.Endpoint, RetailPrices), "/"), client: opts.Client,
-		interval: opts.Interval, waits: opts.Waits, now: opts.Now, sleep: opts.Sleep,
+		interval: opts.Interval, waits: opts.Waits, now: opts.Now, sleep: opts.Sleep, waiting: opts.Waiting,
 		classes: opts.Classes, version: APIVersion,
 	}
 	if b.client == nil {
@@ -131,6 +135,9 @@ func Build(ctx context.Context, opts Options, into *prices.Builder) (Result, err
 	}
 	if b.now == nil {
 		b.now = time.Now
+	}
+	if b.waiting == nil {
+		b.waiting = func(string, time.Duration) {}
 	}
 	if b.sleep == nil {
 		b.sleep = sleep
@@ -326,6 +333,7 @@ func (b *build) page(ctx context.Context, p part, skip, number int) (*page, erro
 			return nil, err
 		}
 		if len(got.Items) == 0 && attempt < len(waits) {
+			b.waiting("the API answered an empty page", waits[attempt])
 			if err := b.sleep(ctx, waits[attempt]); err != nil {
 				return nil, err
 			}
@@ -341,7 +349,9 @@ func (b *build) retrying(ctx context.Context, query string) (*page, error) {
 		got, err := b.get(ctx, query)
 		var failed *pageFailed
 		if errors.As(err, &failed) && attempt < len(b.waits) {
-			if err := b.sleep(ctx, cmp.Or(failed.retryAfter, b.waits[attempt])); err != nil {
+			wait := cmp.Or(failed.retryAfter, b.waits[attempt])
+			b.waiting(failed.reason, wait)
+			if err := b.sleep(ctx, wait); err != nil {
 				return nil, err
 			}
 			continue
@@ -402,6 +412,12 @@ func (b *build) get(ctx context.Context, query string) (*page, error) {
 	if err != nil {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
+		}
+		// The client's error repeats the page's address, which pageFailed
+		// states already.
+		var failed *url.Error
+		if errors.As(err, &failed) {
+			err = failed.Err
 		}
 		return nil, &pageFailed{url: query, reason: err.Error()}
 	}

@@ -48,6 +48,9 @@ const (
 var documentedBlocks = map[place]held{
 	{"README.md", "Costroid", "text"}:                                               {test: "TestReadmeAndListingQuoteTheDemoCommentsFirstLine", in: thisPackage},
 	{"README.md", "A run on your machine", "text"}:                                  {test: "TestReadmeFirstCommandShowsWhatTheProgramPrints", in: thisPackage},
+	{"README.md", "Price a Terraform plan", "text"}:                                 {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
+	{"docs/infrastructure.md", "A first figure", "text"}:                            {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
+	{"docs/infrastructure.md", "A first figure", "hcl"}:                             {test: "TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint", in: thisPackage},
 	{"README.md", "More", "text"}:                                                   {shows: "commands typed in Claude Code"},
 	{"docs/adapters.md", "Recording a fixture", ""}:                                 {shows: "commands a contributor types"},
 	{"docs/agents.md", "Read the figures", "json"}:                                  {test: thisTest, in: "internal/comment"},

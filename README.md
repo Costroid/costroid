@@ -91,6 +91,25 @@ costroid: note: BillingAccountId reads unknown: pass --billing-account or set CO
 
 Each row is one request's token class, such as `"SkuMeter":"input_uncached"`.
 
+## Price a Terraform plan
+
+What will the plan cost a month, and what does the change add? Costroid answers from the cloud providers' price lists. AWS's and Azure's need no account and no key:
+
+```sh
+terraform plan -out=plan.bin && terraform show -json plan.bin > plan.json
+costroid prices build --for-plan plan.json --out prices
+costroid infra estimate --plan plan.json --prices prices
+```
+
+It prints a line for each charge. For an `m7i.large` server with a 30 GB disk and a NAT gateway in Frankfurt, at the prices AWS listed on 2026-12-22, it ends:
+
+```text
+USD 135.102 a month for 2026-12 (744 hours), USD 0.00 before the change, from price bundle 0b1de62dcc2918d0.
+6 parts are left out, and no figure here holds their cost: stderr names each.
+```
+
+A part left out depends on use, such as the data the gateway carries, until you state it. [`docs/infrastructure.md`](docs/infrastructure.md) starts from an empty directory, and puts the figure on a pull request.
+
 ## More
 
 [`docs/`](docs/README.md) lists every task. In Claude Code, install the plugin:
