@@ -1,0 +1,49 @@
+month 2026-12, 744 hours; before 0, after 176.23872
+azurerm_function_app_flex_consumption.idle
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, which the usage file states on its azurerm_service_plan.
+azurerm_function_app_flex_consumption.many
+  after always ready instances: 37497600 GB-Seconds x 0.0000047 USD = 176.23872 USD, 5f7e3ceb-b762-516d-9fdc-703c1cccc7f7/DZH318Z0DW2R/0097/Always Ready Baseline/Consumption/0 in westeurope, complete
+  left out always ready execution time: always_ready_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000187 per unit GB-Seconds
+  left out always ready executions: always_ready_executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000048 per unit 10 Units
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, which the usage file states on its azurerm_service_plan.
+azurerm_function_app_flex_consumption.orders
+  left out always ready instances: always_ready[0].instance_count is not known until apply, and the mapping gives no default
+  left out always ready execution time: always_ready[0].instance_count is not known until apply, and the mapping gives no default
+  left out always ready executions: always_ready[0].instance_count is not known until apply, and the mapping gives no default
+  priced elsewhere executions on demand: What the app runs on demand is charged by its use, which the usage file states on its azurerm_service_plan.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_service_plan.idle
+  no fixed monthly charge
+  left out flex execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000301 per unit GB-Seconds
+  left out flex executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit 10 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_service_plan.later
+  unsupported: instance hours: sku_name is not known until apply, and the mapping gives no default; free plan: sku_name is not known until apply, and the mapping gives no default; elastic premium vcpus: sku_name is not known until apply, and the mapping gives no default; elastic premium memory: sku_name is not known until apply, and the mapping gives no default; workflow standard vcpus: sku_name is not known until apply, and the mapping gives no default; workflow standard memory: sku_name is not known until apply, and the mapping gives no default; execution time: sku_name is not known until apply, and the mapping gives no default; executions: sku_name is not known until apply, and the mapping gives no default; flex execution time: sku_name is not known until apply, and the mapping gives no default; flex executions: sku_name is not known until apply, and the mapping gives no default; internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB; other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it
+  left out instance hours: sku_name is not known until apply, and the mapping gives no default
+  left out free plan: sku_name is not known until apply, and the mapping gives no default
+  left out elastic premium vcpus: sku_name is not known until apply, and the mapping gives no default
+  left out elastic premium memory: sku_name is not known until apply, and the mapping gives no default
+  left out workflow standard vcpus: sku_name is not known until apply, and the mapping gives no default
+  left out workflow standard memory: sku_name is not known until apply, and the mapping gives no default
+  left out execution time: sku_name is not known until apply, and the mapping gives no default
+  left out executions: sku_name is not known until apply, and the mapping gives no default
+  left out flex execution time: sku_name is not known until apply, and the mapping gives no default
+  left out flex executions: sku_name is not known until apply, and the mapping gives no default
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_service_plan.many
+  no fixed monthly charge
+  left out flex execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000301 per unit GB-Seconds
+  left out flex executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit 10 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_service_plan.orders
+  no fixed monthly charge
+  left out flex execution time: execution_gb_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000301 per unit GB-Seconds
+  left out flex executions: executions is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit 10 Units
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  left out other data transfer: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
