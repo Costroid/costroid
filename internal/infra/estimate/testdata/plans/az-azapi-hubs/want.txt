@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 9929.59588
+month 2026-12, 744 hours; before 0, after 10165.44388
 azapi_resource.basic_hub
   note on basic hub: Microsoft charges nothing for a hub of a Basic virtual WAN.
 azapi_resource.basic_wan
@@ -45,6 +45,10 @@ azapi_resource.route_server
 azapi_resource.servers
   after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete
   note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The estimate prices a server without them.
+azapi_resource.small_hub
+  after hub: 744 Hours x 0.317 USD = 235.848 USD, 00b7a8b4-65d4-4adf-a00b-62baa8b597c4/DZH318Z0BZ5L/00CG/Standard Hub Unit/Consumption/0 in westeurope, complete
+  left out data processed: processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GB
+  left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
 azapi_resource.spoke
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
 azapi_resource.to_spoke

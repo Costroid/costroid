@@ -248,6 +248,22 @@ resource "azapi_resource" "basic_wan" {
   }
 }
 
+# A hub starts with two routing units when its body states none.
+resource "azapi_resource" "small_hub" {
+  type      = "Microsoft.Network/virtualHubs@2024-05-01"
+  name      = "example-small-hub"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    properties = {
+      addressPrefix = "10.2.0.0/23"
+      virtualWan = {
+        id = azapi_resource.wan.id
+      }
+    }
+  }
+}
+
 # A hub of a Basic virtual WAN costs nothing.
 resource "azapi_resource" "basic_hub" {
   type      = "Microsoft.Network/virtualHubs@2024-05-01"

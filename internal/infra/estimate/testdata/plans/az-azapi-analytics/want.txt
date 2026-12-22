@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 26758.348648
+month 2026-12, 744 hours; before 0, after 26867.508328
 azapi_resource.batch
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/batch/batch-technical-overview.md
 azapi_resource.charts
@@ -8,6 +8,9 @@ azapi_resource.copy
   unsupported: The snapshot is kept on another storage than Standard_LRS, whose price is not read yet.
 azapi_resource.custom
   unsupported: it is a cluster of a kind other than Hadoop, HBase, InteractiveHive, Kafka and Spark, which is not read yet
+azapi_resource.dedicated
+  after nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, assumed_usage: node_hours defaulted to 744
+  left out disks and network: The disks of each node, the public IP addresses and the load balancer Batch makes for them are charged as well. They are not priced.
 azapi_resource.domain
   after replica set: 744 Hours x 0.523 USD = 389.112 USD, d148a09e-07a5-4e98-89b3-a10fe304be30/DZH318Z0BQFM/0010/Enterprise User Forest/Consumption/0 in westeurope, complete
   left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
