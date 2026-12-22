@@ -677,6 +677,8 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Compute/virtualMachineScaleSets` | `azurerm_orchestrated_virtual_machine_scale_set`, `azurerm_windows_virtual_machine_scale_set` or `azurerm_linux_virtual_machine_scale_set` |
 | `Microsoft.Compute/virtualMachines` | `azurerm_windows_virtual_machine` or `azurerm_linux_virtual_machine` |
 | `Microsoft.ContainerRegistry/registries` | `azurerm_container_registry` |
+| `Microsoft.ContainerService/managedClusters/agentPools` | `azurerm_kubernetes_cluster_node_pool` |
+| `Microsoft.ContainerService/managedClusters` | `azurerm_kubernetes_cluster` |
 | `Microsoft.DBforMySQL/flexibleServers` | `azurerm_mysql_flexible_server` |
 | `Microsoft.DBforPostgreSQL/flexibleServers` | `azurerm_postgresql_flexible_server` |
 | `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
@@ -718,6 +720,8 @@ A resource is named, with the reason, and not priced when:
 - the body sets something that changes the price and that `azurerm` has no attribute for, such as a SQL database on Azure's free offer or an App Service plan of spot instances.
 
 The rules of a load balancer count where Azure's API takes them, in the body of the load balancer, as well as where they are `azurerm` resources of their own. A replication of a container registry is a resource of its own in Azure's API, and no price is read for it yet: it is named.
+
+The body of an AKS cluster can state several node pools, and the estimate prices the first, which is the `default_node_pool` of `azurerm`. The others are named, unless they are resources of `Microsoft.ContainerService/managedClusters/agentPools`. A pool that states no `osDiskType` has its OS disks named too, because Azure chooses their type by the size of the VM.
 
 An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action of another kind, such as one that starts a machine, is named too.
 

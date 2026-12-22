@@ -86,6 +86,10 @@ sources:
     retrieved: 2026-12-22
     for: the size of an Azure Managed Redis, which has two nodes unless its body turns the second off
     quote: "Enabled by default. If highAvailability is disabled, the data set is not replicated. [...] This property is only used with Enterprise and EnterpriseFlash SKUs. Determines the size of the cluster."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/containerservice/resource-manager/Microsoft.ContainerService/aks/stable/2026-10-01/managedClusters.json
+    retrieved: 2026-12-22
+    for: the nodes, disks and egress of a cluster and of its pools
+    quote: "The default value is 1. [...] If you specify 0, it will apply the default osDisk size according to the vmSize specified. [...] The default is 'Ephemeral' if the VM supports it and has a cache disk larger than the requested OSDiskSizeGB. Otherwise, defaults to 'Managed'."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -297,6 +301,72 @@ types:
     as: azurerm_container_registry_token
   Microsoft.ContainerRegistry/registries/webhooks:
     as: azurerm_container_registry_webhook
+  Microsoft.ContainerService/managedClusters:
+    as: azurerm_kubernetes_cluster
+    settings:
+      # A body states several pools at once. The first is the default one.
+      default_node_pool:
+        from: properties.agentPoolProfiles
+        items:
+          auto_scaling_enabled: {from: enableAutoScaling}
+          host_group_id: {from: hostGroupID}
+          min_count: {from: minCount}
+          node_count: {from: count, default: 1}
+          node_public_ip_enabled: {from: enableNodePublicIP}
+          node_public_ip_prefix_id: {from: nodePublicIPPrefixID}
+          os_disk_size_gb: {from: osDiskSizeGB, unset: 0}
+          # Azure chooses the type a body leaves out, by the size of the nodes.
+          os_disk_type: {from: osDiskType, words: [Ephemeral, Managed], default: chosen by Azure}
+          vm_size: {from: vmSize}
+      network_profile:
+        from: properties.networkProfile
+        items:
+          load_balancer_profile:
+            from: loadBalancerProfile
+            items:
+              managed_outbound_ip_count: {from: managedOutboundIPs.count}
+              outbound_ip_address_ids: {from: outboundIPs.publicIPs}
+              outbound_ip_prefix_ids: {from: outboundIPPrefixes.publicIPPrefixes}
+          load_balancer_sku: {from: loadBalancerSku, words: [basic, standard]}
+          outbound_type: {from: outboundType, words: [loadBalancer, managedNATGateway, none, userAssignedNATGateway, userDefinedRouting]}
+      node_provisioning_profile:
+        from: properties.nodeProvisioningProfile
+        items:
+          mode: {from: mode, words: [Auto, Manual]}
+      sku_tier: {from: sku.tier, words: [Free, Premium, Standard]}
+    unread:
+      - when: {sku.name: [Automatic]}
+        reason: AKS Automatic charges the cluster and each vCPU of its nodes at prices of its own, which are not read yet.
+      - name: other node pools
+        from: properties.agentPoolProfiles
+        after: 1
+        reason: The first pool of the body is priced as the default one. The others are not priced yet. Make them as resources of Microsoft.ContainerService/managedClusters/agentPools to price them.
+      - name: os disks of a chosen type
+        from: properties.agentPoolProfiles
+        unless: osDiskType
+        reason: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
+  Microsoft.ContainerService/managedClusters/agentPools:
+    as: azurerm_kubernetes_cluster_node_pool
+    settings:
+      auto_scaling_enabled: {from: properties.enableAutoScaling}
+      host_group_id: {from: properties.hostGroupID}
+      kubernetes_cluster_id: {parent: true}
+      min_count: {from: properties.minCount}
+      node_count: {from: properties.count, default: 1}
+      node_public_ip_enabled: {from: properties.enableNodePublicIP}
+      node_public_ip_prefix_id: {from: properties.nodePublicIPPrefixID}
+      os_disk_size_gb: {from: properties.osDiskSizeGB, unset: 0}
+      # Azure chooses the type a body leaves out, by the size of the nodes.
+      os_disk_type: {from: properties.osDiskType, words: [Ephemeral, Managed], default: chosen by Azure}
+      os_type: {from: properties.osType, words: [Linux, Windows]}
+      priority: {from: properties.scaleSetPriority, words: [Regular, Spot]}
+      vm_size: {from: properties.vmSize}
+    unread:
+      - when: {properties.virtualMachinesProfile: stated}
+        reason: The pool states several sizes of VMs, each with a count of its own, which are not read yet.
+      - name: os disks of a chosen type
+        when: {properties.osDiskType: not stated}
+        reason: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
   Microsoft.Databricks/accessConnectors:
     as: azurerm_databricks_access_connector
   Microsoft.DBforMySQL/flexibleServers:

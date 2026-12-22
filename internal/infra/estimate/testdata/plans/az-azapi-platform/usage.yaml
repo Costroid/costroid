@@ -1,0 +1,7 @@
+version: 1
+resources:
+  azapi_resource.cluster:
+    load_balancer_rules: 7
+    data_processed_gb: 500
+  azapi_resource.spot:
+    nodes: 3
