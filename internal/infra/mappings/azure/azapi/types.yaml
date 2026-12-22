@@ -3,6 +3,11 @@
 # both: a type's settings say which property of the body states each attribute
 # that the azurerm type's price reads. The API version in a type is not read:
 # no property below has another place in any version of the API that has it.
+#
+# A setting with items is a block: the object the property is, or each item of
+# its list, is one instance. A type with kinds is the first azurerm type whose
+# conditions the body meets. The parts under unread cost money and have no
+# attribute of azurerm, so the estimate names them.
 schema: costroid.azapi/v1
 sources:
   - url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/resource.md
@@ -13,6 +18,14 @@ sources:
     retrieved: 2026-12-22
     for: the properties of an address, a gateway, a peering and a private endpoint, the same in the 63 stable versions since 2015-06-15 that have them
     quote: "The public IP address allocation method. [...] The Public IP Prefix this Public IP Address should be allocated from. [...] The DDoS protection mode of the public IP"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/compute/resource-manager/Microsoft.Compute/Compute/stable/2026-04-01/ComputeRP.json
+    retrieved: 2026-12-22
+    for: the properties of a virtual machine, the same in the 29 stable versions since 2015-06-15 that have them
+    quote: "This property allows you to specify the type of the OS that is included in the disk if creating a VM from user-image or a specialized VHD. [...] Regular Priority for a standalone virtual machine or the virtual machines in the scale set.\nThis is the default priority"
+  - url: https://learn.microsoft.com/en-us/azure/virtual-machines/automatic-vm-guest-patching
+    retrieved: 2026-12-22
+    for: publishers whose images are all Windows, or all Linux
+    quote: "Supported Windows Images [...] MicrosoftWindowsServer [...] Supported Linux Images [...] AlmaLinux [...] Canonical [...] MicrosoftCblMariner [...] Redhat [...] SUSE"
   - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
     retrieved: 2026-12-22
     for: a Bastion host has two instances unless it states another number
@@ -98,6 +111,43 @@ types:
     as: azurerm_shared_image_gallery
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
+  Microsoft.Compute/virtualMachines:
+    kinds:
+      - {as: azurerm_windows_virtual_machine, when: {properties.osProfile.windowsConfiguration: stated}}
+      - {as: azurerm_linux_virtual_machine, when: {properties.osProfile.linuxConfiguration: stated}}
+      - {as: azurerm_windows_virtual_machine, when: {properties.storageProfile.osDisk.osType: [Windows]}}
+      - {as: azurerm_linux_virtual_machine, when: {properties.storageProfile.osDisk.osType: [Linux]}}
+      - {as: azurerm_windows_virtual_machine, when: {properties.storageProfile.imageReference.publisher: [MicrosoftWindowsServer]}}
+      - {as: azurerm_linux_virtual_machine, when: {properties.storageProfile.imageReference.publisher: [AlmaLinux, Canonical, MicrosoftCBLMariner, RedHat, SUSE]}}
+    settings:
+      # The body does not say whether a disk of its list is an Ultra Disk.
+      additional_capabilities: {from: properties.additionalCapabilities, unless: [properties.storageProfile.dataDisks], items: {ultra_ssd_enabled: {from: ultraSSDEnabled}}}
+      dedicated_host_group_id: {from: properties.hostGroup.id, to: azurerm_dedicated_host_group}
+      dedicated_host_id: {from: properties.host.id, to: azurerm_dedicated_host}
+      license_type: {from: properties.licenseType}
+      os_disk:
+        from: properties.storageProfile.osDisk
+        items:
+          diff_disk_settings: {from: diffDiskSettings, items: {}}
+          disk_size_gb: {from: diskSizeGB}
+          # A disk with an id is made beside the VM, and priced there.
+          storage_account_type: {from: managedDisk.storageAccountType, unless: [managedDisk.id]}
+      plan: {from: plan, items: {}}
+      priority: {from: properties.priority, words: [Regular, Spot], default: Regular}
+      size: {from: properties.hardwareProfile.vmSize}
+      source_image_id: {from: properties.storageProfile.imageReference.id, or: [properties.storageProfile.imageReference.sharedGalleryImageId, properties.storageProfile.imageReference.communityGalleryImageId]}
+      source_image_reference:
+        from: properties.storageProfile.imageReference
+        unless: [properties.storageProfile.imageReference.id, properties.storageProfile.imageReference.sharedGalleryImageId, properties.storageProfile.imageReference.communityGalleryImageId]
+        items: {offer: {from: offer}, publisher: {from: publisher}, sku: {from: sku}}
+    unread:
+      - name: data disks
+        from: properties.storageProfile.dataDisks
+        unless: managedDisk.id
+        reason: Disks the body makes with the VM are not priced yet. Make them as resources of Microsoft.Compute/disks to price them.
+      - name: ultra disk compatibility
+        when: {properties.additionalCapabilities.ultraSSDEnabled: ["true"], properties.storageProfile.dataDisks: stated}
+        reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
   Microsoft.Compute/virtualMachines/extensions:
     as: azurerm_virtual_machine_extension
   Microsoft.ContainerRegistry/registries/cacheRules:
@@ -363,6 +413,11 @@ types:
     as: azurerm_servicebus_topic
   Microsoft.ServiceBus/namespaces/topics/subscriptions:
     as: azurerm_servicebus_subscription
+  Microsoft.SqlVirtualMachine/sqlVirtualMachines:
+    as: azurerm_mssql_virtual_machine
+    settings:
+      sql_license_type: {from: properties.sqlServerLicenseType, words: [AHUB, DR, PAYG]}
+      virtual_machine_id: {from: properties.virtualMachineResourceId, to: [azurerm_linux_virtual_machine, azurerm_virtual_machine, azurerm_windows_virtual_machine]}
   Microsoft.Storage/storageAccounts:
     as: azurerm_storage_account
     settings:

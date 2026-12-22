@@ -403,6 +403,23 @@ func changesNoPrice(mappings *mapping.Set, resource plan.Resource) (free mapping
 	return free, "", mapped && len(of.Sets) == 0 && !of.Acts
 }
 
+// readAzure adds the parts of an Azure body that no mapping reads, and names
+// an attribute that waits, or is not set, by its property of the body.
+func (r *Resource) readAzure(of *plan.Azure) {
+	for i, left := range r.LeftOut {
+		attribute, rest, _ := strings.Cut(left.Reason, " ")
+		if property := of.Property(attribute); property != "" && strings.HasPrefix(rest, "is not ") {
+			r.LeftOut[i].Reason = property + " " + rest
+		}
+	}
+	for _, part := range of.UnreadBefore {
+		r.notPricedBefore = append(r.notPricedBefore, part.Name)
+	}
+	for _, part := range of.UnreadAfter {
+		r.LeftOut = append(r.LeftOut, LeftOut{Component: part.Name, Reason: part.Reason})
+	}
+}
+
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out, err := r.sides(o, resource)
 	if err == nil && !slices.Contains(local, resource.Provider) {
@@ -529,6 +546,9 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 				return Resource{}, err
 			}
 		}
+	}
+	if resource.Azure != nil {
+		out.readAzure(resource.Azure)
 	}
 	// A resource whose cost another resource prices, as a node template
 	// whose nodes its node group prices, is not unsupported though it has

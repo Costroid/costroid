@@ -2,6 +2,7 @@ package plan
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -43,6 +44,9 @@ type Azure struct {
 	// As is the azurerm type that makes the same thing, empty when AzapiTypes
 	// lists none. The attributes of the Resource are then that type's.
 	As string
+	// UnreadBefore and UnreadAfter are the parts of the body of that side that
+	// cost money and that no attribute of As states.
+	UnreadBefore, UnreadAfter []Part
 	// UntoldBefore and UntoldAfter, when set, say why the attributes of that
 	// side do not tell a price: a part of the body that is not known until
 	// the apply, or one the body leaves out.
@@ -61,6 +65,19 @@ type Azure struct {
 	// later are the attributes whose value the body gives and only the apply
 	// tells, and given those the body gives any value.
 	later, given map[string]bool
+	// at is the property of the body that states each attribute.
+	at map[string]string
+}
+
+// Property is the place in the body of the property that states an attribute
+// of As, as body.sku.name, and empty for one it does not state.
+func (a *Azure) Property(attribute string) string {
+	return a.at[attribute]
+}
+
+// Part is a part of a body no price is told for, and why.
+type Part struct {
+	Name, Reason string
 }
 
 // azapiFile is the file AzapiTypes names.
@@ -78,11 +95,65 @@ type azapiFile struct {
 // azapiType is an Azure type: the azurerm type that makes the same thing, and
 // where the body states each attribute of it that a price reads.
 type azapiType struct {
-	As       string                  `yaml:"as"`
+	As string `yaml:"as"`
+	// Kinds are the azurerm types of an Azure type that makes what several
+	// do, as a virtual machine with Linux or Windows. The first whose body it
+	// is makes the same thing.
+	Kinds    []azapiKind             `yaml:"kinds"`
 	Settings map[string]azapiSetting `yaml:"settings"`
 	// Ignores are the attributes a mapping reads that the settings leave
 	// out, each with the reason.
 	Ignores map[string]string `yaml:"ignores"`
+	Unread  []azapiUnread     `yaml:"unread"`
+}
+
+// azapiKind is an azurerm type and what a body states that makes one. With no
+// type the body does not say which it is.
+type azapiKind struct {
+	As   string    `yaml:"as"`
+	When azapiWhen `yaml:"when"`
+}
+
+// azapiWhen are properties of a body, each with what it says.
+type azapiWhen map[string]azapiSays
+
+// azapiSays is what a property says: "stated", "not stated", or a list of
+// texts one of which it has, in any case.
+type azapiSays struct {
+	stated bool
+	words  []string
+}
+
+func (s *azapiSays) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.SequenceNode {
+		s.stated = true
+		return node.Decode(&s.words)
+	}
+	if node.Value != "stated" && node.Value != "not stated" {
+		return fmt.Errorf("line %d: %q is not stated, not stated or a list of texts", node.Line, node.Value)
+	}
+	s.stated = node.Value == "stated"
+	return nil
+}
+
+// of says the property has a value that says so.
+func (s azapiSays) of(v Value) bool {
+	return v.stated() == s.stated && (len(s.words) == 0 ||
+		slices.ContainsFunc(s.words, func(word string) bool { return strings.EqualFold(word, fmt.Sprint(v.Raw)) }))
+}
+
+// azapiUnread is a part of a body that costs money and that no attribute of
+// the azurerm type states. With no name it is a body whose price as a whole
+// this release does not know.
+type azapiUnread struct {
+	Name string    `yaml:"name"`
+	When azapiWhen `yaml:"when"`
+	// From is a list of the body, of which an item past the first After is
+	// such a part unless it states the property Unless.
+	From   string `yaml:"from"`
+	After  int    `yaml:"after"`
+	Unless string `yaml:"unless"`
+	Reason string `yaml:"reason"`
 }
 
 // azapiSetting is one attribute of the azurerm type.
@@ -93,14 +164,27 @@ type azapiSetting struct {
 	// resource's parent_id instead.
 	From   string `yaml:"from"`
 	Parent bool   `yaml:"parent"`
-	// To is the azurerm type of the resource it refers to.
-	To string `yaml:"to"`
+	// Or are the properties that state it when From does not, and Unless
+	// those with which From says something else.
+	Or     []string `yaml:"or"`
+	Unless []string `yaml:"unless"`
+	// To are the azurerm types of the resource it refers to.
+	To oneOrMore `yaml:"to"`
+	// Items says the attribute is a block, with an instance for the object
+	// the property is, or for each item of its list. They are the settings of
+	// an instance, whose properties are the object's.
+	Items map[string]azapiSetting `yaml:"items"`
 	// Match takes a part of a text, the one the expression groups. A text it
 	// does not match leaves the attribute unset.
 	Match string `yaml:"match"`
 	// Words are the texts the property takes, as the mapping writes them.
 	// Azure reads them in any case.
 	Words []string `yaml:"words"`
+	// Means are the texts the property takes and what the mapping writes for
+	// each. Azure reads them in any case.
+	Means map[string]string `yaml:"means"`
+	// Number says the property is the text of a number.
+	Number bool `yaml:"number"`
 	// On is the text that turns on what the attribute says with true.
 	On string `yaml:"on"`
 	// Unset is the number that says the same as to leave the property out.
@@ -111,6 +195,17 @@ type azapiSetting struct {
 	Needs   bool `yaml:"needs"`
 
 	match *regexp.Regexp
+}
+
+// oneOrMore is a text, or a list of them.
+type oneOrMore []string
+
+func (o *oneOrMore) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.ScalarNode {
+		*o = oneOrMore{node.Value}
+		return nil
+	}
+	return node.Decode((*[]string)(o))
 }
 
 // azapiSchema is the version of the format of AzapiTypes.
@@ -141,26 +236,31 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 	types := make(map[string]azapiType, len(file.Types))
 	for name, of := range file.Types {
 		fail := func(format string, args ...any) error {
-			return fmt.Errorf("%s: %s: %s", AzapiTypes, name, fmt.Sprintf(format, args...))
+			return fmt.Errorf("%s: %s: %w", AzapiTypes, name, fmt.Errorf(format, args...))
 		}
-		if !azureType.MatchString(name) || !strings.HasPrefix(of.As, "azurerm_") {
+		kinds := make([]string, 0, len(of.Kinds)+1)
+		for _, kind := range of.Kinds {
+			if kind.As != "" {
+				kinds = append(kinds, kind.As)
+			}
+			if len(kind.When) == 0 {
+				return nil, fail("a kind needs what a body states that makes one")
+			}
+		}
+		if len(kinds) == 0 {
+			kinds = append(kinds, of.As)
+		} else if of.As != "" {
+			return nil, fail("needs one of as and kinds")
+		}
+		if !azureType.MatchString(name) || slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, "azurerm_") }) {
 			return nil, fail("needs the form of an Azure type and the azurerm type that makes the same thing")
 		}
-		for attribute, setting := range of.Settings {
-			if setting.Parent == (setting.From != "") {
-				return nil, fail("%s needs one of from and parent", attribute)
-			}
-			if setting.Match != "" {
-				match, err := regexp.Compile(setting.Match)
-				if err != nil || match.NumSubexp() != 1 {
-					return nil, fail("%s: match needs an expression with one group", attribute)
-				}
-				setting.match = match
-				of.Settings[attribute] = setting
-			}
-			if n, isNumber := setting.Default.(int); isNumber {
-				setting.Default = json.Number(fmt.Sprint(n))
-				of.Settings[attribute] = setting
+		if err := checkSettings(of.Settings); err != nil {
+			return nil, fail("%w", err)
+		}
+		for _, part := range of.Unread {
+			if part.Reason == "" || part.From == "" && len(part.When) == 0 || part.Name == "" && part.From != "" {
+				return nil, fail("a part that is not read needs a reason, and a list or what the body states, and one of a list a name")
 			}
 		}
 		lower := strings.ToLower(name)
@@ -170,6 +270,31 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 		types[lower] = of
 	}
 	return types, nil
+}
+
+// checkSettings checks the settings of a type or of a block, and readies each
+// to read its property.
+func checkSettings(settings map[string]azapiSetting) error {
+	for attribute, setting := range settings {
+		if setting.Parent == (setting.From != "") {
+			return fmt.Errorf("%s needs one of from and parent", attribute)
+		}
+		if setting.Match != "" {
+			match, err := regexp.Compile(setting.Match)
+			if err != nil || match.NumSubexp() != 1 {
+				return fmt.Errorf("%s: match needs an expression with one group", attribute)
+			}
+			setting.match = match
+		}
+		if n, isNumber := setting.Default.(int); isNumber {
+			setting.Default = json.Number(fmt.Sprint(n))
+		}
+		if err := checkSettings(setting.Items); err != nil {
+			return fmt.Errorf("%s: %w", attribute, err)
+		}
+		settings[attribute] = setting
+	}
+	return nil
 }
 
 // azureType is the form of an Azure resource type, a namespace and at least
@@ -194,10 +319,11 @@ func (r *Resource) fromAzapi() error {
 	if err != nil {
 		return err
 	}
-	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}}
+	r.Azure = &Azure{Type: name, body: bodyOf(object), later: map[string]bool{}, given: map[string]bool{}, at: map[string]string{}}
 	of, listed := types[strings.ToLower(name)]
+	unkind := ""
 	if listed {
-		r.Azure.As = of.As
+		r.Azure.As, unkind = of.kind(r.Azure.body)
 	}
 	change := r.Type
 	if change != azapiResource {
@@ -212,17 +338,120 @@ func (r *Resource) fromAzapi() error {
 		return nil
 	}
 	if !r.Creates() {
+		before := r.Before
+		was, unkindBefore := of.kind(bodyOf(before))
+		if unkindBefore == "" && unkind == "" && was != r.Azure.As {
+			unkindBefore = fmt.Sprintf("it was a %s before the change and is a %s after it, which are not compared yet", was, r.Azure.As)
+		}
 		r.Before, r.Azure.UntoldBefore = r.Azure.translate(r.Before, of)
+		r.Azure.UntoldBefore = cmp.Or(unkindBefore, r.Azure.UntoldBefore)
+		r.Azure.UnreadBefore, _ = of.parts(bodyOf(before))
 	}
 	if !r.Deletes() {
 		clear(r.Azure.later)
 		clear(r.Azure.given)
 		r.After, r.Azure.UntoldAfter = r.Azure.translate(r.After, of)
+		r.Azure.UntoldAfter = cmp.Or(unkind, r.Azure.UntoldAfter)
+		r.Azure.UnreadAfter, _ = of.parts(bodyOf(object))
 	}
 	if change == azapiResource {
-		r.Type, r.Provider = of.As, azurerm
+		r.Type, r.Provider = r.Azure.As, azurerm
 	}
 	return nil
+}
+
+// kind answers the azurerm type that makes what the body says, and why it is
+// not told when no kind is the body's. It then answers one of them, whose
+// mapping the resource waits for.
+func (t azapiType) kind(body Object) (as, untold string) {
+	if len(t.Kinds) == 0 {
+		return t.As, ""
+	}
+	var all []string
+	for _, kind := range t.Kinds {
+		if kind.As != "" && !slices.Contains(all, kind.As) {
+			all = append(all, kind.As)
+		}
+	}
+	for _, kind := range t.Kinds {
+		holds, waits := kind.When.holds(body)
+		if waits != "" {
+			return all[0], waits + " is not known until the apply, and the price depends on it"
+		}
+		if holds && kind.As != "" {
+			return kind.As, ""
+		}
+		if holds {
+			break
+		}
+	}
+	return all[0], "the body does not say which of " + strings.Join(all, " and ") + " it is, and the price depends on it"
+}
+
+// holds says the body is one the conditions are of. waits is the property, or
+// the part of the body above it, that only the apply tells, when no other
+// condition fails.
+func (w azapiWhen) holds(body Object) (holds bool, waits string) {
+	for _, path := range slices.Sorted(maps.Keys(w)) {
+		v, above := body.property(path)
+		switch {
+		case above != "" || v.State == Unknown:
+			waits = cmp.Or(waits, above, "body."+path)
+		case !w[path].of(v):
+			return false, ""
+		}
+	}
+	return waits == "", waits
+}
+
+// stated says a body gives the property something: a list with no item and an
+// empty text say nothing.
+func (v Value) stated() bool {
+	items, isList := v.Raw.([]any)
+	return v.State == Unknown || v.State == Known && v.Raw != "" && !(isList && len(items) == 0)
+}
+
+// parts answers the parts of the body that are not read, and why its price
+// is not told, when a part is the whole.
+func (t azapiType) parts(body Object) (parts []Part, untold string) {
+	for _, unread := range t.Unread {
+		holds, waits := unread.When.holds(body)
+		if unread.From != "" && (holds || waits != "") {
+			var above string
+			holds, above = body.others(unread)
+			waits = cmp.Or(waits, above)
+		}
+		reason := unread.Reason
+		switch {
+		case waits != "":
+			reason = waits + " is not known until the apply. " + reason
+		case !holds:
+			continue
+		}
+		if unread.Name == "" {
+			untold = cmp.Or(untold, reason)
+			continue
+		}
+		parts = append(parts, Part{Name: unread.Name, Reason: reason})
+	}
+	return parts, untold
+}
+
+// others says a list of the body has an item that is not read. waits is the
+// list, or the part of the body above it, that only the apply tells.
+func (o Object) others(unread azapiUnread) (other bool, waits string) {
+	list, above := o.part(unread.From)
+	if above != "" || list.unknown == true {
+		return false, cmp.Or(above, "body."+unread.From)
+	}
+	items, _ := list.value.([]any)
+	for index := unread.After; index < len(items); index++ {
+		item := Object{value: items[index], unknown: descend(list.unknown, step{index: index})}
+		if v, _ := item.property(unread.Unless); unread.Unless == "" || !v.stated() {
+			return true, ""
+		}
+	}
+	return false, ""
 }
 
 // updates says an action is an update of the resource, by the method of its
@@ -243,12 +472,14 @@ func changedBy(object Object, of azapiType) []string {
 		if setting.From == "" {
 			continue
 		}
-		value, above := body.property(setting.From)
-		switch {
-		case above != "":
-			return []string{above}
-		case value.State != Null && !slices.Contains(sets, "body."+setting.From):
-			sets = append(sets, "body."+setting.From)
+		for _, property := range append([]string{setting.From}, setting.Or...) {
+			value, above := body.property(property)
+			switch {
+			case above != "":
+				return []string{above}
+			case value.State != Null && !slices.Contains(sets, "body."+property):
+				sets = append(sets, "body."+property)
+			}
 		}
 	}
 	return sets
@@ -288,28 +519,32 @@ func withBody(object Object) Object {
 // is the part of the body that holds it, when that whole part is not known
 // until the apply, so that nobody knows whether the property is set.
 func (o Object) property(path string) (v Value, above string) {
-	value, unknown, sensitive := o.value, o.unknown, o.sensitive
-	steps := strings.Split(path, ".")
-	for n, name := range steps {
-		if unknown == true {
-			if n == 0 {
-				return Value{State: Unknown}, "body"
-			}
-			return Value{State: Unknown}, "body." + strings.Join(steps[:n], ".")
-		}
-		hidden := sensitive == true
-		value, unknown, sensitive = member(value, name), member(unknown, name), member(sensitive, name)
-		if hidden {
-			sensitive = true
-		}
-	}
+	at, above := o.part(path)
 	switch {
-	case unknown == true:
-		return Value{State: Unknown, Sensitive: marked(sensitive)}, ""
-	case value == nil:
+	case above != "":
+		return Value{State: Unknown}, above
+	case at.unknown == true:
+		return Value{State: Unknown, Sensitive: marked(at.sensitive)}, ""
+	case at.value == nil:
 		return Value{State: Null}, ""
 	}
-	return Value{State: Known, Raw: value, Sensitive: marked(sensitive)}, ""
+	return Value{State: Known, Raw: at.value, Sensitive: marked(at.sensitive)}, ""
+}
+
+// part is property with what the plan marks inside the property.
+func (o Object) part(path string) (at Object, above string) {
+	steps := strings.Split(path, ".")
+	for n, name := range steps {
+		if o.unknown == true {
+			return Object{}, strings.Join(append([]string{"body"}, steps[:n]...), ".")
+		}
+		hidden := o.sensitive == true
+		o = Object{value: member(o.value, name), unknown: member(o.unknown, name), sensitive: member(o.sensitive, name)}
+		if hidden {
+			o.sensitive = true
+		}
+	}
+	return o, ""
 }
 
 // member is the property of an object, whose name Azure reads in any case.
@@ -336,76 +571,178 @@ func (a *Azure) translate(object Object, of azapiType) (Object, string) {
 		return object, ""
 	}
 	body := bodyOf(object)
-	value, unknown, sensitive := map[string]any{}, map[string]any{}, map[string]any{}
-	put := func(name string, v Value) {
-		switch v.State {
-		case Known:
-			place(value, name, v.Raw)
-		case Unknown:
-			place(unknown, name, true)
-		case Null:
-			return
-		}
-		if v.Sensitive {
-			place(sensitive, name, true)
-		}
-	}
+	out := newSides()
 	for _, name := range []string{"id", "name", "location", "tags"} {
 		v, _ := object.property(name)
 		if own, _ := body.property(name); name == "location" && v.State != Known && own.State == Known {
 			v = own
 		}
-		put(name, v)
+		out.put(name, v)
 	}
-	untold := ""
+	for name, setting := range of.Settings {
+		if setting.Parent {
+			v, _ := object.property("parent_id")
+			out.put(name, v)
+			a.mark(name, v)
+		}
+	}
+	untold := out.fill(body, "body", of.Settings, func(name, path string, v Value) {
+		a.at[name] = path
+		if v.State != Null {
+			a.mark(name, v)
+		}
+	})
+	_, whole := of.parts(body)
+	return out.object(), cmp.Or(untold, whole)
+}
+
+// sides are the attributes of a resource, or of an instance of a block, as an
+// Object holds them.
+type sides struct {
+	value, unknown, sensitive map[string]any
+}
+
+func newSides() sides {
+	return sides{map[string]any{}, map[string]any{}, map[string]any{}}
+}
+
+func (s sides) object() Object {
+	return Object{value: s.value, unknown: s.unknown, sensitive: s.sensitive}
+}
+
+// put sets the attribute name.
+func (s sides) put(name string, v Value) {
+	switch v.State {
+	case Known:
+		place(s.value, name, v.Raw)
+	case Unknown:
+		place(s.unknown, name, true)
+	case Null:
+		return
+	}
+	if v.Sensitive {
+		place(s.sensitive, name, true)
+	}
+}
+
+// noted hears of each attribute a body can state: its name, the place of its
+// property in the body and what the body gives it.
+type noted func(name, path string, v Value)
+
+// fill sets the attributes settings states from the properties of an object
+// of the body, which is at path. untold says why they do not tell a price,
+// when they do not.
+func (s sides) fill(from Object, path string, settings map[string]azapiSetting, note noted) (untold string) {
 	tell := func(format string, args ...any) {
 		if untold == "" {
 			untold = fmt.Sprintf(format, args...)
 		}
 	}
-	for _, name := range slices.Sorted(maps.Keys(of.Settings)) {
-		setting := of.Settings[name]
-		if setting.Parent {
-			v, _ := object.property("parent_id")
-			put(name, v)
-			a.mark(name, v)
+	// under names a part of the object by its place in the body.
+	under := func(part string) string { return path + strings.TrimPrefix(part, "body") }
+	for _, name := range slices.Sorted(maps.Keys(settings)) {
+		setting := settings[name]
+		if setting.Parent || strings.Contains(setting.From, "[]") {
 			continue
 		}
-		if strings.Contains(setting.From, "[]") {
-			continue
-		}
-		v, above := body.property(setting.From)
-		if above != "" && setting.To != "" {
+		at, property, above := from.first(setting)
+		v, _ := at.property(property)
+		if above != "" && len(setting.To) > 0 {
 			// The configuration may still tell which resource it names.
-			a.mark(name, v)
-			put(name, v)
+			note(name, under("body."+property), v)
+			s.put(name, v)
 			continue
 		}
 		if above != "" {
-			tell("%s is not known until the apply, and the price depends on it", above)
+			tell("%s is not known until the apply, and the price depends on it", under(above))
 			continue
 		}
-		if err := setting.read(&v); err != nil {
+		if setting.Items != nil {
+			block, _ := at.part(property)
+			if !v.stated() {
+				v = Value{State: Null}
+			}
+			note(name, under("body."+property), v)
+			untold = cmp.Or(untold, s.block(name, block, under("body."+property), setting.Items, note))
+			continue
+		}
+		if err := setting.read(&v, under("body."+property)); err != nil {
 			tell("%v", err)
 			continue
 		}
+		note(name, under("body."+property), v)
 		if v.State == Unknown && setting.Needs {
-			tell("body.%s is not known until the apply, and the price depends on it", setting.From)
+			tell("%s is not known until the apply, and the price depends on it", under("body."+property))
 		}
 		if v.State == Null {
 			if setting.Needs {
-				tell("body.%s is not stated, and the price depends on it", setting.From)
+				tell("%s is not stated, and the price depends on it", under("body."+property))
 			}
 			if setting.Default == nil {
 				continue
 			}
 			v = Value{State: Known, Raw: setting.Default}
-		} else {
-			a.mark(name, v)
 		}
-		put(name, v)
+		s.put(name, v)
 	}
-	return Object{value: value, unknown: unknown, sensitive: sensitive}, untold
+	return untold
+}
+
+// first answers the object that states a setting, and the property of it that
+// does: From or the first of Or that is stated. It is an empty object when
+// one of Unless is stated. above is as property's.
+func (o Object) first(setting azapiSetting) (at Object, property, above string) {
+	for _, other := range setting.Unless {
+		v, above := o.property(other)
+		if above != "" {
+			return o, setting.From, above
+		}
+		if v.stated() {
+			return Object{}, setting.From, ""
+		}
+	}
+	for _, property := range append([]string{setting.From}, setting.Or...) {
+		if v, above := o.property(property); v.stated() {
+			return o, property, above
+		}
+	}
+	return o, setting.From, ""
+}
+
+// block sets the block name from the part of the body at path, which is an
+// object or a list of them, and answers why its attributes do not tell a
+// price, when they do not.
+func (s sides) block(name string, from Object, path string, settings map[string]azapiSetting, note noted) (untold string) {
+	if from.unknown == true {
+		s.put(name, Value{State: Unknown})
+		return ""
+	}
+	list, isList := from.value.([]any)
+	if !isList && from.value != nil {
+		list = []any{from.value}
+	}
+	instances := [3][]any{make([]any, len(list)), make([]any, len(list)), make([]any, len(list))}
+	for index := range list {
+		of, at := from, path
+		if isList {
+			next := step{index: index}
+			of = Object{value: descend(from.value, next), unknown: descend(from.unknown, next), sensitive: descend(from.sensitive, next)}
+			at = fmt.Sprintf("%s[%d]", path, index)
+		}
+		if of.unknown == true {
+			instances[0][index], instances[1][index] = map[string]any{}, true
+			continue
+		}
+		instance := newSides()
+		untold = cmp.Or(untold, instance.fill(of, at, settings, func(inner, path string, v Value) {
+			note(fmt.Sprintf("%s[%d].%s", name, index, inner), path, v)
+		}))
+		instances[0][index], instances[1][index], instances[2][index] = instance.value, instance.unknown, instance.sensitive
+	}
+	place(s.value, name, instances[0])
+	place(s.unknown, name, instances[1])
+	place(s.sensitive, name, instances[2])
+	return untold
 }
 
 // place sets an attribute, which may be one of the first instance of a block,
@@ -457,8 +794,11 @@ func (a *Azure) mark(name string, v Value) {
 	a.later[name] = v.State == Unknown
 }
 
-// read turns the property's value into the attribute's.
-func (s azapiSetting) read(v *Value) error {
+// wholeNumber is a number a property states as a text.
+var wholeNumber = regexp.MustCompile(`^(0|[1-9][0-9]{0,17})$`)
+
+// read turns the value of the property at path into the attribute's.
+func (s azapiSetting) read(v *Value, path string) error {
 	if n, isNumber := v.Raw.(json.Number); isNumber && s.Unset != "" && n == s.Unset {
 		*v = Value{State: Null}
 		return nil
@@ -471,10 +811,26 @@ func (s azapiSetting) read(v *Value) error {
 		v.Raw = strings.EqualFold(text, s.On)
 		return nil
 	}
+	if s.Number {
+		if !wholeNumber.MatchString(text) {
+			return unread(*v, text, path)
+		}
+		v.Raw = json.Number(text)
+		return nil
+	}
+	if len(s.Means) > 0 {
+		for _, word := range slices.Sorted(maps.Keys(s.Means)) {
+			if strings.EqualFold(word, text) {
+				v.Raw = s.Means[word]
+				return nil
+			}
+		}
+		return unread(*v, text, path)
+	}
 	if len(s.Words) > 0 {
 		n := slices.IndexFunc(s.Words, func(word string) bool { return strings.EqualFold(word, text) })
 		if n < 0 {
-			return s.unread(*v, text)
+			return unread(*v, text, path)
 		}
 		text = s.Words[n]
 	}
@@ -484,7 +840,7 @@ func (s azapiSetting) read(v *Value) error {
 		case found != nil && found[1] != "":
 			text = found[1]
 		case s.Needs:
-			return s.unread(*v, text)
+			return unread(*v, text, path)
 		default:
 			*v = Value{State: Null}
 			return nil
@@ -496,11 +852,11 @@ func (s azapiSetting) read(v *Value) error {
 
 // unread says the property has a text this release does not know, and which
 // one, when it may be told.
-func (s azapiSetting) unread(v Value, text string) error {
+func unread(v Value, text, path string) error {
 	if v.Sensitive || !plainText.MatchString(text) {
-		return fmt.Errorf("body.%s has a value this release does not read", s.From)
+		return fmt.Errorf("%s has a value this release does not read", path)
 	}
-	return fmt.Errorf("body.%s is %s, which this release does not read", s.From, text)
+	return fmt.Errorf("%s is %s, which this release does not read", path, text)
 }
 
 // ofAzapi says the resource is one of the azapi provider's this package reads.
@@ -531,7 +887,7 @@ func (p *Plan) linkAzapi() error {
 			switch {
 			case setting.Parent:
 				refs = own["parent_id"]
-			case setting.To != "":
+			case len(setting.To) > 0:
 				refs = p.naming(r, p.parents(r, own["body"]), setting.To)
 			}
 			if len(refs) == 0 {
@@ -576,10 +932,10 @@ func (p *Plan) parents(r Resource, refs []string) []string {
 	})
 }
 
-// naming answers those of refs that name a resource of resourceType, with
+// naming answers those of refs that name a resource of resourceTypes, with
 // the references that pick its instance. All of refs are answered when one of
 // them is not resolved, so that no reader takes the others for the whole.
-func (p *Plan) naming(r Resource, refs []string, resourceType string) []string {
+func (p *Plan) naming(r Resource, refs, resourceTypes []string) []string {
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
 	var named, picks []string
 	for _, ref := range refs {
@@ -592,7 +948,7 @@ func (p *Plan) naming(r Resource, refs []string, resourceType string) []string {
 			return refs
 		}
 		if slices.ContainsFunc(targets, func(t target) bool {
-			return slices.ContainsFunc(p.configuredAt[t.address], func(other Resource) bool { return other.Type == resourceType })
+			return slices.ContainsFunc(p.configuredAt[t.address], func(other Resource) bool { return slices.Contains(resourceTypes, other.Type) })
 		}) {
 			named = append(named, ref)
 		}
