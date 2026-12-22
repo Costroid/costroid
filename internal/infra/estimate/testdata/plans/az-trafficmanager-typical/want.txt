@@ -1,0 +1,44 @@
+month 2026-12, 744 hours; before 0, after 959.763
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_traffic_manager_azure_endpoint.paused
+  note on health checks: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azurerm_traffic_manager_azure_endpoint.spare
+  note on health checks: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azurerm_traffic_manager_azure_endpoint.steady
+  after health checks: 1 Units x 0.413 USD = 0.413 USD, 4e9518b1-3f80-4e8c-be0e-ff53c44a243b/DZH318Z0BNXM/0025/Azure Endpoint Health Checks/Consumption/0 in Global, complete
+azurerm_traffic_manager_azure_endpoint.west
+  after health checks: 1 Units x 0.413 USD = 0.413 USD, 4e9518b1-3f80-4e8c-be0e-ff53c44a243b/DZH318Z0BNXM/0025/Azure Endpoint Health Checks/Consumption/0 in Global, complete
+  after fast checks: 1 Units x 1.17 USD = 1.17 USD, 1b26a946-36f3-4bdd-a679-f4a7075399c4/DZH318Z0BNXM/0025/Azure Endpoint Fast Interval Health Check Add-ons/Consumption/0 in Global, complete
+  after https checks: 1 Units x 1.13 USD = 1.13 USD, d70f2d0f-a210-59dc-9413-14155715aa0e/DZH318Z0BNXM/0025/Azure Endpoint HTTPS Health Check Add-On/Consumption/0 in Global, complete
+azurerm_traffic_manager_external_endpoint.app
+  after health checks: 1 Units x 0.413 USD = 0.413 USD, 4e9518b1-3f80-4e8c-be0e-ff53c44a243b/DZH318Z0BNXM/0025/Azure Endpoint Health Checks/Consumption/0 in Global, complete
+  after fast checks: 1 Units x 1.17 USD = 1.17 USD, 1b26a946-36f3-4bdd-a679-f4a7075399c4/DZH318Z0BNXM/0025/Azure Endpoint Fast Interval Health Check Add-ons/Consumption/0 in Global, complete
+  after https checks: 1 Units x 1.13 USD = 1.13 USD, d70f2d0f-a210-59dc-9413-14155715aa0e/DZH318Z0BNXM/0025/Azure Endpoint HTTPS Health Check Add-On/Consumption/0 in Global, complete
+azurerm_traffic_manager_external_endpoint.fixed
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, complete
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+azurerm_traffic_manager_external_endpoint.old
+  note on health checks: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azurerm_traffic_manager_external_endpoint.partner
+  after health checks: 1 Units x 0.617 USD = 0.617 USD, 7bcaed13-b9c9-408c-a66f-a357e3dba257/DZH318Z0BNXM/0028/Non-Azure Endpoint Health Checks/Consumption/0 in Global, complete
+  after fast checks: 1 Units x 2.31 USD = 2.31 USD, 0ae927c7-850c-4f3e-b9f5-f05f3995f355/DZH318Z0BNXM/0028/Non-Azure Endpoint Fast Interval Health Check Add-ons/Consumption/0 in Global, complete
+  after https checks: 1 Units x 2.26 USD = 2.26 USD, 48f0d08b-8f5e-5310-bace-7117961d350a/DZH318Z0BNXM/0028/Non-Azure Endpoint HTTPS Health Check Add-On/Consumption/0 in Global, complete
+  note on azure rate: Azure charges a lower rate for an address of a service that runs in Azure. The target does not say so, and the estimate states the rate of other addresses.
+azurerm_traffic_manager_nested_endpoint.child
+  after endpoint: 1 Units x 11.3 USD = 11.3 USD, 17b68a4f-7b36-5d63-9e8f-7a5cacc401c1/DZH318Z0BNXM/003F/Nested Endpoint Nested Endpoint/Consumption/0 in Global, complete
+azurerm_traffic_manager_nested_endpoint.paused
+  note on endpoint: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azurerm_traffic_manager_nested_endpoint.resting
+  note on endpoint: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+azurerm_traffic_manager_profile.child
+  after queries: 1000 1000000 Units x 0.613 USD = 613 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/0 in Global, assumed_usage: queries is 1500000000, from the usage file's azurerm_traffic_manager_profile.child
+  after queries over 1 billion: 500 1000000 Units x 0.417 USD = 208.5 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/1000 in Global, assumed_usage: queries is 1500000000, from the usage file's azurerm_traffic_manager_profile.child
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+azurerm_traffic_manager_profile.parent
+  after queries: 40 1000000 Units x 0.613 USD = 24.52 USD, c7a0c9f2-b08a-4f54-955f-c2ba8c7b0837/DZH318Z0BNXM/0025/DNS Queries/Consumption/0 in Global, assumed_usage: queries is 40000000, from the usage file's azurerm_traffic_manager_profile.parent
+  after traffic view: 40 1000000 Units x 2.27 USD = 90.8 USD, 205e147a-b790-4a69-841d-3c5bb46223d5/DZH318Z0BNXM/0027/Traffic View Data Points Processed/Consumption/0 in Global, assumed_usage: queries is 40000000, from the usage file's azurerm_traffic_manager_profile.parent
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
+azurerm_traffic_manager_profile.paused
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
+  priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.

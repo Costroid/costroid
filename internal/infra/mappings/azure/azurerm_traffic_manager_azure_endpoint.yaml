@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_traffic_manager_azure_endpoint
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Traffic%20Manager%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Traffic Manager"; skuName "Azure Endpoint"; meterName "Azure Endpoint Health Checks", "Azure Endpoint Fast Interval Health Check Add-ons" and "Azure Endpoint HTTPS Health Check Add-On"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/traffic-manager/
+    retrieved: 2026-12-22
+    for: each endpoint is charged by the month, and more where it is checked every 10 seconds or by HTTPS
+    quote: "We also charge for each monitored endpoint (the rate depends on whether it’s an Azure or external service). [...] Fast endpoint health checks need to be purchased as an add-on to basic endpoint health checks."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/traffic-manager/traffic-manager-monitoring.md
+    retrieved: 2026-12-22
+    for: an endpoint that is off is not checked, and one that always serves pays for the basic checks
+    quote: "Endpoints in disabled profiles aren't monitored. [...] Disabled endpoints aren't monitored. [...] Endpoints that are configured to always serve traffic are billed for [basic health checks]"
+location: '"Global"'
+let:
+  # Azure checks no endpoint that is off, and none of a profile that is off.
+  checked: 'attr("enabled", true) && ref_attr("profile_id", "azurerm_traffic_manager_profile", "profile_status", "Enabled") == "Enabled"'
+not_priced:
+  - name: health checks
+    note: true
+    when: '!known_later("enabled") && !checked'
+    reason: The endpoint or its profile is disabled, and Azure checks and charges for no such endpoint.
+  - name: profile settings
+    note: true
+    when: 'ref_state("profile_id", "azurerm_traffic_manager_profile", "monitor_config[0].protocol") == "unresolved"'
+    reason: The plan does not say how the profile checks its endpoints. HTTPS checks and checks every 10 seconds cost more than the basic ones.
+components:
+  - name: health checks
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: Units
+    when: 'checked'
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Azure Endpoint"'
+      meterName: '"Azure Endpoint" + " Health Checks"'
+    quantity: 1
+  - name: fast checks
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: Units
+    when: 'checked && !attr("always_serve_enabled", false) && ref_attr("profile_id", "azurerm_traffic_manager_profile", "monitor_config[0].interval_in_seconds", 30) == 10'
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Azure Endpoint"'
+      meterName: '"Azure Endpoint" + " Fast Interval Health Check Add-ons"'
+    quantity: 1
+  - name: https checks
+    service: Traffic Manager
+    class: ondemand
+    category: Networking
+    unit: Units
+    when: 'checked && !attr("always_serve_enabled", false) && ref_attr("profile_id", "azurerm_traffic_manager_profile", "monitor_config[0].protocol", "HTTP") == "HTTPS"'
+    where:
+      productName: '"Traffic Manager"'
+      skuName: '"Azure Endpoint"'
+      meterName: '"Azure Endpoint" + " HTTPS Health Check Add-On"'
+    quantity: 1

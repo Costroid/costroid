@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_container_group.job:
+    run_seconds: 45250
+  azurerm_container_group.report:
+    run_seconds: 144000

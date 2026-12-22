@@ -1,0 +1,22 @@
+month 2026-12, 744 hours; before 0, after 47.13984
+azurerm_container_group.job
+  unsupported: vcpu: run_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0517 per unit Hours; memory: run_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00583 per unit GB-Hours
+  left out vcpu: run_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0517 per unit Hours
+  left out memory: run_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00583 per unit GB-Hours
+azurerm_container_group.kinds
+  after vcpu: 744 Hours x 0.0517 USD = 38.4648 USD, 455a4865-255c-4eb4-857c-ed04b0b47ab1/DZH318Z0BQV6/0005/Standard vCPU Duration/Consumption/0 in westeurope, defaulted_attribute: sku defaulted to Standard, priority defaulted to Regular, restart_policy defaulted to Always
+  after memory: 1488 GB-Hours x 0.00583 USD = 8.67504 USD, f9ecdd26-ac1b-43ea-b457-d7f10d84657a/DZH318Z0BQV6/0005/Standard Memory Duration/Consumption/0 in westeurope, defaulted_attribute: sku defaulted to Standard, priority defaulted to Regular, restart_policy defaulted to Always
+  left out windows licence: os_type is not known until apply, and the mapping gives no default
+  left out dedicated group: sku decides, and is not known until apply
+azurerm_container_group.place
+  unsupported: vcpu: location is not known until apply, and the mapping gives no default; memory: location is not known until apply, and the mapping gives no default
+  left out vcpu: location is not known until apply, and the mapping gives no default
+  left out memory: location is not known until apply, and the mapping gives no default
+azurerm_container_group.sizes
+  unsupported: vcpu: container[0].cpu is not known until apply, and the mapping gives no default; memory: container[1].memory is not known until apply, and the mapping gives no default
+  left out vcpu: container[0].cpu is not known until apply, and the mapping gives no default
+  left out memory: container[1].memory is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
