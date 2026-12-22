@@ -19,7 +19,9 @@ import (
 	"github.com/Costroid/costroid/internal/docstest"
 	"github.com/Costroid/costroid/internal/focus"
 	"github.com/Costroid/costroid/internal/focusfile"
+	"github.com/Costroid/costroid/internal/infra/estimate"
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
+	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/policy"
 	"github.com/Costroid/costroid/internal/prices"
 )
@@ -56,7 +58,7 @@ func TestInfraEstimatePrintsATableWithoutOut(t *testing.T) {
 	for _, want := range []string{
 		"costroid: aws_instance.web, public ipv4 address, is left out: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours",
 		"costroid: aws_nat_gateway.main, data processed, is left out: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB",
-		"costroid: aws_nat_gateway.main, internet egress, is left out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB",
+		"costroid: internet egress of 2 resources, left out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB. The resources are aws_instance.web and aws_nat_gateway.main\n",
 		"costroid: note: the prices come from an unsigned bundle",
 	} {
 		if !strings.Contains(stderr, want) {
@@ -331,6 +333,89 @@ func TestAPlanThatEndedInAnErrorIsRefused(t *testing.T) {
 	}
 }
 
+// TestResourcesThatSayTheSameShareALine gives the lines the instances of a
+// block and resources of several blocks: each says the same as before, once,
+// and names every resource. A part priced on another resource keeps apart the
+// blocks that price it, so no line mixes up which prices which.
+func TestResourcesThatSayTheSameShareALine(t *testing.T) {
+	left := func(address string, parts ...estimate.LeftOut) estimate.Resource {
+		return estimate.Resource{Address: address, LeftOut: parts}
+	}
+	egress := estimate.LeftOut{Component: "internet egress", Reason: "internet_egress_gb is not set"}
+	free := estimate.LeftOut{Component: "free tier", Reason: "AWS gives 5 GB.", Note: true}
+	support := estimate.LeftOut{Component: "a and b", Parts: []string{"a", "b"}, Reason: "engine_version decides"}
+	on := func(address string) estimate.LeftOut {
+		return estimate.LeftOut{Component: "instances", Reason: "Priced there.", Elsewhere: true, On: address}
+	}
+	for name, c := range map[string]struct {
+		resources []estimate.Resource
+		want      []string
+	}{
+		"one resource": {
+			[]estimate.Resource{left("aws_nat_gateway.a", egress, free)},
+			[]string{"aws_nat_gateway.a, internet egress, is left out: internet_egress_gb is not set", "aws_nat_gateway.a, note on free tier: AWS gives 5 GB."},
+		},
+		"one instance of a block": {
+			[]estimate.Resource{left(`aws_nat_gateway.a["x"]`, egress)},
+			[]string{`aws_nat_gateway.a["x"], internet egress, is left out: internet_egress_gb is not set`},
+		},
+		"the instances of a block": {
+			[]estimate.Resource{left("module.m[0].aws_nat_gateway.a[0]", egress), left("module.m[1].aws_nat_gateway.a[0]", egress)},
+			[]string{"module.m[*].aws_nat_gateway.a[*] (2), internet egress, is left out: internet_egress_gb is not set"},
+		},
+		"several blocks": {
+			[]estimate.Resource{left("aws_a.x[0]", egress, free, support), left("aws_a.x[1]", egress), left("aws_b.y", egress, free, support), left("aws_c.z", egress)},
+			[]string{
+				"internet egress of 4 resources, left out: internet_egress_gb is not set. The resources are aws_a.x[*] (2), aws_b.y and aws_c.z",
+				"note on free tier of 2 resources: AWS gives 5 GB. The resources are aws_a.x[0] and aws_b.y",
+				"a and b of 2 resources, left out: engine_version decides. The resources are aws_a.x[0] and aws_b.y",
+			},
+		},
+		"another reason": {
+			[]estimate.Resource{left("aws_a.x", egress), left("aws_b.y", estimate.LeftOut{Component: "internet egress", Reason: "no price"})},
+			[]string{"aws_a.x, internet egress, is left out: internet_egress_gb is not set", "aws_b.y, internet egress, is left out: no price"},
+		},
+		"parts priced on other resources": {
+			[]estimate.Resource{left("aws_t.a[0]", on("aws_g.a[0]")), left("aws_t.a[1]", on("aws_g.a[1]")), left("aws_t.b", on("aws_g.b"))},
+			[]string{"aws_t.a[*] (2), instances, is priced on aws_g.a[*] (2): Priced there.", "aws_t.b, instances, is priced on aws_g.b: Priced there."},
+		},
+		"no price at all": {
+			[]estimate.Resource{{Address: "aws_q.a", Unsupported: "no mapping prices aws_q yet"}, {Address: "aws_q.b", Unsupported: "no mapping prices aws_q yet"}},
+			[]string{"2 resources are not priced: no mapping prices aws_q yet. The resources are aws_q.a and aws_q.b"},
+		},
+	} {
+		var stderr bytes.Buffer
+		sayLeftOut(&stderr, &estimate.Result{Resources: c.resources})
+		if want := "costroid: " + strings.Join(c.want, "\ncostroid: ") + "\n"; stderr.String() != want {
+			t.Errorf("%s:\n%swant\n%s", name, stderr.String(), want)
+		}
+	}
+}
+
+// TestTheTableExplainsTheQualitiesItHolds reads the line under the figure.
+func TestTheTableExplainsTheQualitiesItHolds(t *testing.T) {
+	table := func(qualities ...mapping.Quality) string {
+		var resource estimate.Resource
+		for _, quality := range qualities {
+			resource.After = append(resource.After, estimate.Priced{Quality: quality})
+		}
+		var out bytes.Buffer
+		sayQualities(&out, &estimate.Result{Resources: []estimate.Resource{resource}})
+		return out.String()
+	}
+	const complete, assumed, defaulted = "complete: the plan states every value", "assumed_usage: a quantity comes from the usage file or from a stated assumption", "defaulted_attribute: the plan does not know a value until apply, so a stated default stands in"
+	for name, c := range map[string]struct{ got, want string }{
+		"nothing priced": {table(), ""},
+		"all complete":   {table(mapping.Complete, mapping.Complete), ""},
+		"one word":       {table(mapping.AssumedUsage), "QUALITY " + assumed + ".\n"},
+		"all three":      {table(mapping.DefaultedAttribute, mapping.Complete, mapping.AssumedUsage), "QUALITY " + complete + "; " + assumed + "; " + defaulted + ".\n"},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s: %q, want %q", name, c.got, c.want)
+		}
+	}
+}
+
 // TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut estimates the
 // sole-tenant golden: the VM's vCPUs and memory, priced on its node group,
 // and the node template's nodes are said to be priced elsewhere, in the table
@@ -354,14 +439,14 @@ func TestAPartPricedElsewhereIsSaidAndNotCountedAsLeftOut(t *testing.T) {
 	}
 	for _, want := range []string{
 		"costroid: google_compute_instance.tenant, sole tenant node, is priced on another resource: An instance on a sole-tenant node is billed through the node",
-		"costroid: google_compute_node_template.dedicated, nodes, is priced on another resource: ",
+		"costroid: nodes of 3 resources, priced on another resource: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it. The resources are google_compute_node_template.dedicated, google_compute_node_template.israel and google_compute_node_template.israel_n1\n",
 		"costroid: google_compute_instance.tenant, other data transfer, is left out: ",
 	} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("no %q in:\n%s", want, stderr)
 		}
 	}
-	if strings.Contains(stderr, " is not priced: ") {
+	if strings.Contains(stderr, " not priced: ") {
 		t.Errorf("a resource is named as not priced:\n%s", stderr)
 	}
 }
