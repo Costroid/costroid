@@ -1,0 +1,4 @@
+{"serviceId": "E722-8436-A7EB", "displayName": "Workflows", "skus": [
+    {"id": "1DB6-3B4E-62E2", "description": "Internal Steps", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["5000", "0.000013"]], "family": "ApplicationServices", "group": "Steps"},
+    {"id": "99AC-0E4C-FBE1", "description": "External Steps", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["2000", "0.000033"]], "family": "ApplicationServices", "group": "Steps"}
+]}

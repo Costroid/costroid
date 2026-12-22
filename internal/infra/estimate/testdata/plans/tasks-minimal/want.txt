@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 0
+google_cloud_tasks_queue.mail
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000053 per unit Units
+  left out data transfer: A task sent over HTTP is charged as data transfer when it leaves its region, which the plan does not state. It is not priced.
+  note on free operations: Google takes the first million operations of each month off the bill of a billing account, for all its queues together. The estimate states the price without it.
+google_eventarc_channel.partner
+  no fixed monthly charge
+  left out events published: events_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  note on events of others: Eventarc prices the events of other providers by the million, and charges nothing for them while they are in preview.
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_eventarc_message_bus.company
+  no fixed monthly charge
+  left out events: events is not set in the usage file, so the quantity is not known; the price is USD 0.0000013 per unit Units
+google_eventarc_trigger.uploads
+  no fixed monthly charge
+  left out events published: events_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  left out events delivered: events_gb is not set in the usage file, so the quantity is not known; the price is USD 54.4 per unit TiB
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_workflows_workflow.nightly
+  no fixed monthly charge
+  left out internal steps: internal_steps is not set in the usage file, so the quantity is not known; the price is USD 0.000013 per unit Units
+  left out external steps: external_steps is not set in the usage file, so the quantity is not known; the price is USD 0.000033 per unit Units
+  note on free steps: Google takes the first 5,000 internal and 2,000 external steps of each month off the bill of a billing account, for all its workflows together. The estimate states the price without it.

@@ -376,3 +376,39 @@ groups:
       - google_compute_subnetwork_iam_binding
       - google_compute_subnetwork_iam_member
       - google_compute_subnetwork_iam_policy
+  - source:
+      url: https://cloud.google.com/tasks/pricing
+      retrieved: 2026-12-22
+      for: a queue is charged by its operations, whoever may use it
+      quote: "A billable operation is an API call or push delivery attempt."
+    part_of: google_cloud_tasks_queue
+    types:
+      - google_cloud_tasks_queue_iam_binding
+      - google_cloud_tasks_queue_iam_member
+      - google_cloud_tasks_queue_iam_policy
+  - source:
+      url: https://cloud.google.com/eventarc/pricing
+      retrieved: 2026-12-22
+      for: an enrollment and a source send events over a bus, which is charged
+      quote: "Bus publishing [...] Pipeline messages [...] Pipeline transformations"
+    part_of: google_eventarc_message_bus
+    types:
+      - google_eventarc_enrollment
+      - google_eventarc_google_api_source
+  - source:
+      url: https://cloud.google.com/eventarc/pricing
+      retrieved: 2026-12-22
+      for: a pipeline is charged by its messages, whoever may use it
+      quote: "Pipeline messages [...] Pipeline transformations"
+    part_of: google_eventarc_pipeline
+    types:
+      - google_eventarc_pipeline_iam_binding
+      - google_eventarc_pipeline_iam_member
+      - google_eventarc_pipeline_iam_policy
+  - source:
+      url: https://cloud.google.com/eventarc/pricing
+      retrieved: 2026-12-22
+      for: the setting is a key for the events of Google's own services, which are free
+      quote: "Events from Google sources | $0 per million events published"
+    types:
+      - google_eventarc_google_channel_config

@@ -1,0 +1,45 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_tasks_queue
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/tasks/pricing
+    retrieved: 2026-12-22
+    for: what is charged, how it is counted, and the free operations of a billing account
+    quote: "A billable operation is an API call or push delivery attempt. [...] Billable operations (chunked at 32 KB) | 0 count to 1,000,000 count | $0.00 (Free) / 1,000,000 count, per 1 month / account"
+  - url: https://cloud.google.com/tasks/pricing
+    retrieved: 2026-12-22
+    for: sending a task to an address is data transfer
+    quote: "When using HTTP Targets tasks, regular network costs apply."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKU
+    quote: 'Cloud Tasks "Operations"'
+location: '"global"'
+by_use: "true"
+usage:
+  operations:
+    kind: number
+    unit: operations
+    description: The API calls and delivery attempts of the queue in a month. Each 32 KB of a task counts as one.
+not_priced:
+  - name: data transfer
+    reason: A task sent over HTTP is charged as data transfer when it leaves its region, which the plan does not state. It is not priced.
+  - name: free operations
+    note: true
+    reason: Google takes the first million operations of each month off the bill of a billing account, for all its queues together. The estimate states the price without it.
+components:
+  - name: operations
+    service: Cloud Tasks
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Operations"'
+    tier_minimum: "1000000"
+    quantity: usage("operations")

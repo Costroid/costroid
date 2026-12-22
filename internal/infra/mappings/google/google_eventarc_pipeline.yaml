@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_eventarc_pipeline
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/eventarc/pricing
+    retrieved: 2026-12-22
+    for: what is charged, and how it is counted
+    quote: "Eventarc Advanced billable component [...] Bus publishing [...] Pipeline messages [...] Pipeline transformations [...] Events larger than 16 KiB are considered multiple events. Each 16 KiB portion of a payload is billed as 1 event."
+  - url: https://cloud.google.com/eventarc/pricing
+    retrieved: 2026-12-22
+    for: a message whose format is converted is charged as one that is transformed
+    quote: "Assuming 100% of the messages apply either a conversion or a transformation"
+  - url: https://cloud.google.com/skus/sku-groups/application-development-and-testing-bundle-for-modern-genai-apps
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Eventarc "Events sent to an Eventarc Pipeline.", "Number of transformation operations executed in an Eventarc Pipeline."'
+location: '"global"'
+by_use: "true"
+usage:
+  messages:
+    kind: number
+    unit: messages
+    description: The messages a month sent to the pipeline. Each 16 KiB of a message counts as one.
+  transformations:
+    kind: number
+    unit: operations
+    description: The messages a month the pipeline changes, or writes in another format.
+let:
+  # A message is changed by a transformation, or written in another format than it came in.
+  changes: 'attr("mediations", []).size() > 0 || attr("destinations").exists(d, d.output_payload_format.size() > 0)'
+components:
+  - name: messages
+    service: Eventarc
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Events sent to an Eventarc Pipeline."'
+    quantity: usage("messages")
+  - name: transformations
+    service: Eventarc
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'changes'
+    where:
+      description: '"Number of transformation operations executed in an Eventarc Pipeline."'
+    quantity: usage("transformations")

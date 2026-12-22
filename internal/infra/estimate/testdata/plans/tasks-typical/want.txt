@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 60.573125
+google_cloud_tasks_queue.mail
+  after operations: 12500000 Units x 0.00000053 USD = 6.625 USD, CF94-78D2-23D11000000 in global, assumed_usage: operations is 12500000, from the usage file's google_cloud_tasks_queue.mail
+  left out data transfer: A task sent over HTTP is charged as data transfer when it leaves its region, which the plan does not state. It is not priced.
+  note on free operations: Google takes the first million operations of each month off the bill of a billing account, for all its queues together. The estimate states the price without it.
+google_cloud_tasks_queue_iam_member.mail
+  free: https://cloud.google.com/tasks/pricing google_cloud_tasks_queue
+google_eventarc_channel.partner
+  after events published: 0.00732421875 TiB x 54.4 USD = 0.3984375 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: events_gb is 7.5, from the usage file's google_eventarc_channel.partner
+  note on events of others: Eventarc prices the events of other providers by the million, and charges nothing for them while they are in preview.
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_eventarc_enrollment.plain
+  free: https://cloud.google.com/eventarc/pricing google_eventarc_message_bus
+google_eventarc_google_api_source.audit
+  free: https://cloud.google.com/eventarc/pricing google_eventarc_message_bus
+google_eventarc_message_bus.company
+  after events: 2500000 Units x 0.0000013 USD = 3.25 USD, C55C-0AAF-51470 in global, assumed_usage: events is 2500000, from the usage file's google_eventarc_message_bus.company
+google_eventarc_pipeline.changed
+  after messages: 700000 Units x 0.00000064 USD = 0.448 USD, 36DF-2B20-238D0 in global, assumed_usage: messages is 700000, from the usage file's google_eventarc_pipeline.changed
+  after transformations: 700000 Units x 0.00000052 USD = 0.364 USD, E1B8-EB60-C6AC0 in global, assumed_usage: transformations is 700000, from the usage file's google_eventarc_pipeline.changed
+google_eventarc_pipeline.converted
+  after messages: 300000 Units x 0.00000064 USD = 0.192 USD, 36DF-2B20-238D0 in global, assumed_usage: messages is 300000, from the usage file's google_eventarc_pipeline.converted
+  after transformations: 300000 Units x 0.00000052 USD = 0.156 USD, E1B8-EB60-C6AC0 in global, assumed_usage: transformations is 300000, from the usage file's google_eventarc_pipeline.converted
+google_eventarc_pipeline.plain
+  after messages: 1500000 Units x 0.00000064 USD = 0.96 USD, 36DF-2B20-238D0 in global, assumed_usage: messages is 1500000, from the usage file's google_eventarc_pipeline.plain
+google_eventarc_trigger.orders
+  after events delivered: 0.29296875 TiB x 54.4 USD = 15.9375 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: events_gb is 300, from the usage file's google_eventarc_trigger.orders
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_eventarc_trigger.partner
+  after events delivered: 0.00732421875 TiB x 54.4 USD = 0.3984375 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: events_gb is 7.5, from the usage file's google_eventarc_trigger.partner
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_eventarc_trigger.uploads
+  after events published: 0.0439453125 TiB x 54.4 USD = 2.390625 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: events_gb is 45, from the usage file's google_eventarc_trigger.uploads
+  after events delivered: 0.0439453125 TiB x 54.4 USD = 2.390625 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: events_gb is 45, from the usage file's google_eventarc_trigger.uploads
+  note on free tier: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+google_pubsub_topic.orders
+  after messages published: 0.29296875 TiB x 54.4 USD = 15.9375 USD, B9A0-E2BA-22890.009765625 in global, assumed_usage: published_gb is 300, from the usage file's google_pubsub_topic.orders
+  left out data transfer: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first 10 GiB of each month off the bill of a billing account, for all its topics and subscriptions together. The estimate states the price without it.
+google_workflows_workflow.nightly
+  after internal steps: 640000 Units x 0.000013 USD = 8.32 USD, 1DB6-3B4E-62E25000 in global, assumed_usage: internal_steps is 640000, from the usage file's google_workflows_workflow.nightly
+  after external steps: 85000 Units x 0.000033 USD = 2.805 USD, 99AC-0E4C-FBE12000 in global, assumed_usage: external_steps is 85000, from the usage file's google_workflows_workflow.nightly
+  note on free steps: Google takes the first 5,000 internal and 2,000 external steps of each month off the bill of a billing account, for all its workflows together. The estimate states the price without it.

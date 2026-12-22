@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_workflows_workflow
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/workflows/pricing
+    retrieved: 2026-12-22
+    for: what is charged, and the free steps of a billing account
+    quote: "Workflows pricing is calculated monthly based on the number of workflow steps executed. [...] Internal steps | 0 count to 5,000 count | $0.00 (Free) / 1,000 count, per 1 month / account [...] External steps | 0 count to 2,000 count | $0.00 (Free) / 1,000 count, per 1 month / account"
+  - url: https://cloud.google.com/workflows/pricing
+    retrieved: 2026-12-22
+    for: which steps are internal and which external
+    quote: "Steps that occur inside Google Cloud when you execute your workflow. [...] Steps that make an external HTTP request to resources outside of Google Cloud, or wait for HTTP callbacks."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Workflows "Internal Steps", "External Steps"'
+location: '"global"'
+by_use: "true"
+usage:
+  internal_steps:
+    kind: number
+    unit: steps
+    description: The steps a month that stay inside Google Cloud, each retry counted.
+  external_steps:
+    kind: number
+    unit: steps
+    description: The steps a month that call an address outside Google Cloud or wait for a callback.
+not_priced:
+  - name: free steps
+    note: true
+    reason: Google takes the first 5,000 internal and 2,000 external steps of each month off the bill of a billing account, for all its workflows together. The estimate states the price without it.
+components:
+  - name: internal steps
+    service: Workflows
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Internal Steps"'
+    tier_minimum: "5000"
+    quantity: usage("internal_steps")
+  - name: external steps
+    service: Workflows
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"External Steps"'
+    tier_minimum: "2000"
+    quantity: usage("external_steps")

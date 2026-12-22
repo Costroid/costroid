@@ -1,0 +1,5 @@
+{"serviceId": "BA71-906B-95A8", "displayName": "Eventarc", "skus": [
+    {"id": "C55C-0AAF-5147", "description": "Events Published to an Eventarc Bus.", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.0000013"]], "family": "ApplicationServices", "group": "Events"},
+    {"id": "36DF-2B20-238D", "description": "Events sent to an Eventarc Pipeline.", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000064"]], "family": "ApplicationServices", "group": "Events"},
+    {"id": "E1B8-EB60-C6AC", "description": "Number of transformation operations executed in an Eventarc Pipeline.", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000052"]], "family": "ApplicationServices", "group": "Events"}
+]}

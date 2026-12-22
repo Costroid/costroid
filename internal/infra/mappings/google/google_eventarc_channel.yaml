@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_eventarc_channel
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/eventarc/pricing
+    retrieved: 2026-12-22
+    for: an event of Google's own services or of Pub/Sub is free, and the Pub/Sub that carries it is charged
+    quote: "The total Eventarc Standard billable charge is the combined charge of Eventarc and its transport layer, Pub/Sub. [...] Events from Google sources | $0 per million events published [...] Events from Pub/Sub sources | $0 per million events published [...] Events from other sources [...] (free while in Preview)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/eventarc_channel.html.markdown
+    retrieved: 2026-12-22
+    for: a channel has a topic of its own
+    quote: "The name of the Pub/Sub topic created and managed by Eventarc system as a transport for the event delivery."
+  - url: https://cloud.google.com/skus/sku-groups/pub-sub
+    retrieved: 2026-12-22
+    for: the description of the SKU, which Google states once for every region
+    quote: 'Cloud Pub/Sub "Message Delivery Basic"'
+  - url: https://cloud.google.com/pubsub/pricing
+    retrieved: 2026-12-22
+    for: the data written to a topic and the data read from a subscription are each charged, and the first 10 GiB of a billing account are free
+    quote: "Throughput is the total number of bytes written (publish throughput) to a Pub/Sub topic or read (subscribe throughput) from a subscription to a topic over an interval of time. [...] Every calendar month, the first 10 GiB of throughput identified as the Message Delivery Basic SKU for a billing account is free."
+location: '"global"'
+by_use: "true"
+usage:
+  events_gb:
+    kind: number
+    unit: GiB
+    description: The data of the events in a month. An event counts for at least 1 KB.
+not_priced:
+  - name: events of others
+    note: true
+    reason: Eventarc prices the events of other providers by the million, and charges nothing for them while they are in preview.
+  - name: free tier
+    note: true
+    reason: Google takes the first 10 GiB of Pub/Sub data of each month off the bill of a billing account. The estimate states the price without it.
+components:
+  - name: events published
+    service: Cloud Pub/Sub
+    class: ondemand
+    category: Integration
+    unit: TiB
+    where:
+      description: '"Message Delivery Basic"'
+    tier_minimum: "0.009765625"
+    times: "0.0009765625"
+    quantity: usage("events_gb")
