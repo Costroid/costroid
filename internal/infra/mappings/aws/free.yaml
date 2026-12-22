@@ -403,3 +403,37 @@ groups:
       - aws_cloudfront_origin_request_policy
       - aws_cloudfront_public_key
       - aws_cloudfront_response_headers_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of ElastiCache's price list, none of which is a subnet group, a parameter group or a user; what a Global Datastore copies is billed to its primary group
+      quote: "Amazon ElastiCache Global Datastore [...] Cache Instance [...] ElastiCache Serverless [...] Storage Snapshot"
+    part_of: aws_elasticache_replication_group
+    types:
+      - aws_elasticache_global_replication_group
+      - aws_elasticache_parameter_group
+      - aws_elasticache_subnet_group
+      - aws_elasticache_user
+      - aws_elasticache_user_group
+      - aws_elasticache_user_group_association
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMemoryDB/20260911124452/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the usage types of MemoryDB's price list, none of which is a subnet group, a parameter group, a user or a list of them; a multi-Region cluster is billed through the cluster of each Region
+      quote: "DataWritten [...] MemoryDB-Out-Bytes [...] NodeUsage [...] SnapshotUsage"
+    part_of: aws_memorydb_cluster
+    types:
+      - aws_memorydb_acl
+      - aws_memorydb_multi_region_cluster
+      - aws_memorydb_parameter_group
+      - aws_memorydb_subnet_group
+      - aws_memorydb_user
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDAX/20261029174424/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the one usage type of DAX's price list, a node
+      quote: "NodeUsage"
+    part_of: aws_dax_cluster
+    types:
+      - aws_dax_parameter_group
+      - aws_dax_subnet_group

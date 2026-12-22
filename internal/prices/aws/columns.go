@@ -115,7 +115,7 @@ var units = map[string]string{
 	"minutes": "Minutes", "Month": "Months", "Mo": "Months",
 	"Quantity": "Units", "Units": "Units",
 	"GB": "GB", "GigaBytes": "GB",
-	"GB-Mo": "GB-Months", "GB-month": "GB-Months", "GB-Month": "GB-Months", "GigaBytesMonth": "GB-Months",
+	"GB-Mo": "GB-Months", "GB-months": "GB-Months", "GB-month": "GB-Months", "GB-Month": "GB-Months", "GigaBytesMonth": "GB-Months",
 	"GB-Hours": "GB-Hours", "GB-Seconds": "GB-Seconds", "Lambda-GB-Second": "GB-Seconds",
 	"IOPS-Mo": "IOPS-Months", "GiBps-mo": "GiBps-Months", "MBPS-Mo": "MiBps-Months", "IOs": "Requests",
 	"vCPU-Hours": "vCPU-Hours", "vCPU-hour": "vCPU-Hours", "vCPU-Seconds": "vCPU-Seconds",
@@ -123,7 +123,7 @@ var units = map[string]string{
 	"LCU-Hrs": "LCU-Hours", "ReservedLCU-Hr": "LCU-Hours",
 	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Calls": "Requests",
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
-	"FunctionExecutions": "Executions", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "URL": "URLs",
+	"FunctionExecutions": "Executions", "ElastiCacheProcessingUnit": "ElastiCacheProcessingUnits", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "URL": "URLs",
 	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
 }

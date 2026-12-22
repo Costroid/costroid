@@ -1,0 +1,80 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_elasticache_serverless_cache
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonElastiCache/20261210175511/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types that pick the price of the data a serverless cache holds, of its processing units and of its backups, by engine
+    sha256: 8df32271472d6b4da3d2db04e92dc17345a797c21ab4da7b17c753451cfbaeb3
+  - url: https://aws.amazon.com/elasticache/pricing/
+    retrieved: 2026-12-22
+    for: the least data a cache is billed for, which is 100 MB on Valkey and 1 GB on the others
+    quote: "Minimum metered data storage: 100 MB per cache for ElastiCache Serverless for Valkey"
+  - url: https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Scaling-serverless.html
+    retrieved: 2026-12-22
+    for: a minimum in the usage limits is billed even when the cache uses less
+    quote: "When you set a minimum usage limit, you are charged for that limit even if your actual usage is lower than the minimum usage limit."
+usage:
+  data_mb:
+    kind: number
+    unit: MB
+    description: The data the cache holds on average in a month, 1,000 MB to the GB. AWS bills at least 100 MB on Valkey and 1 GB on Redis OSS and Memcached, or the minimum of the usage limits.
+  processing_units:
+    kind: number
+    unit: units
+    description: The ElastiCache processing units (ECPUs) the cache uses in a month. A simple read or write uses one for each KB it moves.
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups of the cache kept on average in a month.
+let:
+  least_mb: 'math.greatest(attr("engine") == "valkey" ? 100 : 1000, attr("cache_usage_limits[0].data_storage[0].minimum", 0) * 1000)'
+  least_units: 'attr("cache_usage_limits[0].ecpu_per_second[0].minimum", 0) * 3600 * month_hours()'
+tables:
+  engines:
+    description: The price list's name for each engine.
+    values:
+      memcached: Memcached
+      redis: Redis
+      valkey: Valkey
+location: region()
+components:
+  - name: stored data
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: GB-Hours
+    where:
+      operation: '"CreateServerlessCache"'
+      Cache Engine: 'table("engines")[attr("engine")]'
+    where_ends:
+      usageType: '"CachedData:" + table("engines")[attr("engine")]'
+    quantity: 'math.greatest(usage("data_mb", least_mb), least_mb) * month_hours()'
+    times: "0.001"
+  - name: processing units
+    service: AmazonElastiCache
+    class: ondemand
+    category: Databases
+    unit: ElastiCacheProcessingUnits
+    where:
+      operation: '"CreateServerlessCache"'
+      Cache Engine: 'table("engines")[attr("engine")]'
+    where_ends:
+      usageType: '"ElastiCacheProcessingUnits:" + table("engines")[attr("engine")]'
+    quantity: 'least_units > 0 ? math.greatest(usage("processing_units", least_units), least_units) : usage("processing_units")'
+  - name: backup storage
+    service: AmazonElastiCache
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("snapshot_retention_limit", 0) > 0'
+    where:
+      operation: '"CreateServerlessCacheSnapshot"'
+      Cache Engine: 'table("engines")[attr("engine")]'
+    quantity: 'usage("backup_storage_gb")'
