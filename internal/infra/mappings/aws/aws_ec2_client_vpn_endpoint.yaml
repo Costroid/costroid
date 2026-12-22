@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ec2_client_vpn_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a Client VPN association's hours and of its clients' connections
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html
+    retrieved: 2026-12-22
+    for: each association and each connection of a client is billed by the hour
+    quote: "You are charged for each endpoint association and each VPN connection on an hourly basis."
+  - url: https://aws.amazon.com/blogs/networking-and-content-delivery/introducing-aws-client-vpn-native-aws-transit-gateway-attachment/
+    retrieved: 2026-12-22
+    for: an endpoint attached to a transit gateway pays for each of its zones instead of each subnet
+    quote: "Per-hour charges apply per Availability Zone association, similar to VPC association."
+  - url: https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/cvpn-tgw.html
+    retrieved: 2026-12-22
+    for: with no zone named, AWS picks two
+    quote: "If not specified, AWS automatically assigns 2 Availability Zones."
+  - url: https://aws.amazon.com/blogs/networking-and-content-delivery/introducing-aws-client-vpn-native-aws-transit-gateway-attachment/
+    retrieved: 2026-12-22
+    for: the data of its clients is billed by the transit gateway
+    quote: "Standard Transit Gateway data processing charges apply to traffic flowing through Transit Gateway"
+location: region()
+usage:
+  connection_hours:
+    kind: number
+    unit: hours
+    description: The hours that clients are connected in a month, added over all clients.
+let:
+  attached: 'configured("transit_gateway_configuration")'
+  zones: 'attr("transit_gateway_configuration[0].availability_zones", []).size() > 0 ? attr("transit_gateway_configuration[0].availability_zones", []).size() : (attr("transit_gateway_configuration[0].availability_zone_ids", []).size() > 0 ? attr("transit_gateway_configuration[0].availability_zone_ids", []).size() : 2)'
+not_priced:
+  - name: transit gateway data
+    when: 'attached'
+    reason: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+components:
+  - name: connection hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      Group: '"AWSClientVPN"'
+      operation: '"ClientVPNConnections"'
+    where_ends:
+      usageType: '"ClientVPN-ConnectionHours"'
+    quantity: 'usage("connection_hours")'
+  - name: association hours
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attached'
+    where:
+      Group: '"AWSClientVPN"'
+      operation: '"ClientVPNEndpoints"'
+    where_ends:
+      usageType: '"ClientVPN-EndpointHours"'
+    quantity: 'zones * month_hours()'

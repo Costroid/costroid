@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_vpn_connection.office:
+    internet_egress_gb: 160000
+  aws_vpn_connection.hub:
+    data_processed_gb: 400.5
+    internet_egress_gb: 300
+  aws_vpn_connection.fast:
+    data_processed_gb: 50
+  aws_vpn_concentrator.shops:
+    data_processed_gb: 900
+  aws_ec2_client_vpn_endpoint.staff:
+    connection_hours: 1760
+  aws_ec2_client_vpn_endpoint.hub:
+    connection_hours: 100

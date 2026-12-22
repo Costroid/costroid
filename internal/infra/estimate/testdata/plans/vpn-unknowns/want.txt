@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 470.208
+aws_customer_gateway.office
+  free: https://docs.aws.amazon.com/vpn/latest/s2svpn/VPC_VPN.html aws_vpn_connection
+aws_ec2_client_vpn_endpoint.zones
+  after association hours: 1488 Hours x 0.12 USD = 178.56 USD, VPCSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: transit_gateway_configuration[0].availability_zones defaulted to [], transit_gateway_configuration[0].availability_zone_ids defaulted to []
+  left out connection hours: connection_hours is not set in the usage file, so the quantity is not known; the price is USD 0.06 per unit Hours
+  left out transit gateway data: The transit gateway bills the data that clients send through it, and the price list does not state which of its prices that data has.
+aws_ec2_transit_gateway.hub
+  priced elsewhere attachments: A transit gateway costs nothing by itself. Each attachment to it is billed by the hour and for the data it sends, and is priced on its own resource.
+aws_vpn_connection.address
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: outside_ip_address_type is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: outside_ip_address_type is not known until apply, and the mapping gives no default
+  left out internet egress: outside_ip_address_type is not known until apply, and the mapping gives no default
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_vpn_connection.bandwidth
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after public ipv4 addresses: 1488 Hours x 0.006 USD = 8.928 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out connection hours: tunnel_bandwidth is not known until apply, and the mapping gives no default
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_vpn_connection.fast
+  after connection hours: 744 Hours x 0.07 USD = 52.08 USD, VPCSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after attachment hours: 744 Hours x 0.08 USD = 59.52 USD, VPCSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB
+  left out public ipv4 addresses: enable_acceleration is not known until apply, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out accelerators: AWS creates two accelerators of Global Accelerator for an accelerated connection. Their hours, their public IPv4 addresses and the premium on their data are not in the price files the estimate reads.
+terraform_data.choice
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
