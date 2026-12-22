@@ -83,7 +83,7 @@ costroid init github --agent claude
 
 `init` reads the host from the repository's remote. `github` or `gitlab` after `init`, or `--host`, names it instead. It writes `.github/workflows/costroid.yml` from the recipe this release ships, with Costroid's action pinned to the commit of the release the binary belongs to. `--agent` takes `claude`, `codex`, `claude-code-action` or `codex-action`. [`docs/recipes.md`](recipes.md) describes each recipe.
 
-`--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent). In no release yet: this is on `main`, after 1.0.0-alpha.49.
+`--agent none` writes a workflow that runs no agent and reads no model key: it [prices the Terraform plan of a pull request](infrastructure.md#price-a-plan-with-no-agent), or, in a repository with no Terraform, its [Bicep deployment](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) or [CloudFormation stack](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request). In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 On GitLab, `init` writes `.gitlab/costroid.yml`, with `COSTROID_VERSION` and `COSTROID_COMMIT` set to that release and `COSTROID_AGENT` to the agent, `claude` or `codex`:
 

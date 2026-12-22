@@ -5,7 +5,7 @@
 - [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
 - [Estimate a Bicep or ARM deployment](#estimate-a-bicep-or-arm-deployment) does the same with no Terraform. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Estimate a CloudFormation, SAM or CDK stack](#estimate-a-cloudformation-sam-or-cdk-stack) prices the change set of an AWS stack. In no release yet: this is on `main`, after 1.0.0-alpha.49.
-- [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, and [the policy](#the-policy) holds it to a budget.
+- [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request) and [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
@@ -2088,6 +2088,96 @@ az ad sp create-for-rbac --name costroid-what-if --role "Read and what-if" \
 A new role can take a few minutes to be found. The last command prints the values of three secrets: `appId` is `AZURE_CLIENT_ID`, `password` is `AZURE_CLIENT_SECRET` and `tenant` is `AZURE_TENANT_ID`. The fourth, `AZURE_SUBSCRIPTION_ID`, is your subscription's id.
 
 To sign in with no stored password, give the job `id-token: write`, put `azure/login` before the what-if step, and take the `az login` line, the `trap` line and `AZURE_CONFIG_DIR` out of that step. Such an action signs in the whole job, as [Sign in another way](#sign-in-another-way) says.
+
+## Price a CloudFormation stack on each pull request
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) is the same workflow for a repository of CloudFormation templates, and with one more step for [SAM and the CDK](#sam-and-the-cdk). It makes a change set from the pull request's template, prices it and comments with the month's cost of what changes and with what the change adds. It then deletes the change set. It deploys nothing, runs no coding agent and reads no model key.
+
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds CloudFormation and no Terraform or Bicep. Or copy it to `.github/workflows/costroid.yml`.
+2. Set `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` in the workflow.
+3. [Make a key that cannot deploy](#make-a-key-that-cannot-deploy), and set the two repository secrets, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+4. Open a pull request.
+
+The check, the comment and [the policy](#the-policy) then work as they do [for a Terraform plan](#price-a-plan-with-no-agent), and [the same pull requests get no estimate](#what-gets-no-estimate). The key stands in the change set step alone. Costroid's step after it reads the change set from the runner's temp directory and a public price list. The change set is kept in no artifact.
+
+- **The template changes nothing in the stack.** The job passes, its log says so, and the comment says there is no estimate.
+- **AWS refuses the template.** The `plan` job fails with AWS's reason in its log, and the comment says there is no estimate.
+- **The stack runs.** It keeps the parameters it has. To price other values, add `--parameter-overrides Size=large` to the `aws cloudformation deploy` command.
+- **The stack is new.** Give each parameter with no default a value in the same way. AWS keeps an empty stack of that name, in the status `REVIEW_IN_PROGRESS`, which costs nothing. The same `aws cloudformation deploy` creates it for real once you merge.
+- **The template is over 51,200 bytes.** Add `--s3-bucket` with a bucket of yours, and let the key write to it.
+- **A nested stack that changes** is named and not priced, because this change set does not hold its resources.
+- **Several stacks.** Repeat the step for each. In the later ones, put `cat "$RUNNER_TEMP/answer.json" >>"$RUNNER_TEMP/change-set.json"` in place of the `mv` line.
+
+### Make a key that cannot deploy
+
+A change set changes nothing until someone executes it, which takes a right of its own, `cloudformation:ExecuteChangeSet`. This policy does not give it. Put your account, Region and stack in place of the ones here:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateChangeSet",
+        "cloudformation:DeleteChangeSet",
+        "cloudformation:DescribeChangeSet",
+        "cloudformation:DescribeStacks",
+        "cloudformation:GetTemplate",
+        "cloudformation:GetTemplateSummary"
+      ],
+      "Resource": "arn:aws:cloudformation:us-east-1:111122223333:stack/my-stack/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "cloudformation:CreateChangeSet",
+      "Resource": "arn:aws:cloudformation:us-east-1:aws:transform/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ssm:GetParameters",
+      "Resource": "*"
+    }
+  ]
+}
+```
+
+The second statement is for a template with a transform, such as SAM's, and the third for one that reads a parameter from the Parameter Store, as the CDK's do. Leave out what your template does not need. When AWS wants to read something else to work out the change, the step fails and its log names the right to add.
+
+To sign in with a role in place of a key, change the workflow as [Sign in another way](#sign-in-another-way) shows for AWS.
+
+### SAM and the CDK
+
+Both write a template, so build it in a step of its own before `Change set`. That step runs the branch's code and gets no credential.
+
+For the CDK, set `TEMPLATE_FILE` to the file it writes for your stack, such as `cdk.out/Shop.template.json`, and add `registry.npmjs.org:443` to `allowed-endpoints`:
+
+```yaml
+      - name: Synthesize
+        run: |
+          npm ci
+          npx cdk synth --quiet
+```
+
+The stack needs its account and Region in the code, and what it looks up in AWS in a committed `cdk.context.json`, since this step cannot ask AWS.
+
+For SAM, build with `sam build`, and add the hosts your build installs from to `allowed-endpoints`:
+
+```yaml
+      - name: Build
+        run: sam build --template-file "$TEMPLATE_FILE"
+```
+
+Then put `sam deploy` in place of `aws cloudformation deploy` in the `Change set` step. It uploads the code of your functions, so name the bucket you deploy from and let the key write to it:
+
+```sh
+sam deploy --no-execute-changeset --no-fail-on-empty-changeset \
+  --stack-name "$STACK_NAME" \
+  --s3-bucket my-deployment-bucket \
+  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
+```
 
 ## Price a plan in the action
 

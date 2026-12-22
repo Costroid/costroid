@@ -85,6 +85,17 @@ Every workflow token reads the repository's metadata without asking, so a recipe
 | `report` | `metadata: read`, held unasked | whether the repository is public; an approver's role                                                                                                    | nothing                  |
 | `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; a pull request's reviews | Costroid's comment       |
 
+### `github-cloudformation-change-set.yml`
+
+| Job      | Permission                     | Can read                                                                                                                                                | Can change               |
+| -------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `plan`   | `contents: read`               | the repository's code                                                                                                                                   | nothing                  |
+| `ingest` | `id-token: write`              | the job's OIDC token                                                                                                                                    | nothing                  |
+| `report` | `checks: write`                | a commit's `costroid` check runs                                                                                                                        | the `costroid` check run |
+| `report` | `contents: read`               | the commits that touched a workflow file; the base branch's head commit; `costroid.yml` and the policy it names                                         | nothing                  |
+| `report` | `metadata: read`, held unasked | whether the repository is public; an approver's role                                                                                                    | nothing                  |
+| `report` | `pull-requests: write`         | the pull request's comments; a pull request's head, base and author; the repository's pull requests; a pull request's commits; a pull request's reviews | Costroid's comment       |
+
 ### `github-codex-action.yml`
 
 | Job      | Permission                     | Can read                                                                                                                                                | Can change               |
