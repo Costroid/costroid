@@ -276,11 +276,11 @@ func TestOneMeterUnderTwoNamesIsTwoPrices(t *testing.T) {
 // million operations per that count, and keeps a count per month, whose unit
 // Costroid does not map, with the refusal a lookup gives.
 func TestACountOfOperationsKeepsItsCount(t *testing.T) {
-	stated := items("Storage", "westeurope", 10)
-	for i, unit := range []string{"10K", "1M", "10K/Month", "10", "1 GB Second"} {
+	stated := items("Storage", "westeurope", 12)
+	for i, unit := range []string{"10K", "1M", "10K/Month", "10", "1 GB Second", "1"} {
 		stated[2*i]["unitOfMeasure"] = unit
 	}
-	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated[:9]}}, []string{"Storage"}, []string{"westeurope"})
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated[:11]}}, []string{"Storage"}, []string{"westeurope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestACountOfOperationsKeepsItsCount(t *testing.T) {
 			units[row.ProviderUnit] = *row.UnitRefusal
 		}
 	}
-	if !maps.Equal(units, map[string]string{"10": "10 Units", "10K": "10000 Units", "1M": "1000000 Units", "1 Hour": "Hours", "1 GB Second": "GB-Seconds",
+	if !maps.Equal(units, map[string]string{"1": "Units", "10": "10 Units", "10K": "10000 Units", "1M": "1000000 Units", "1 Hour": "Hours", "1 GB Second": "GB-Seconds",
 		"10K/Month": `Azure states the unit "10K/Month", which Costroid does not map to a FOCUS unit`}) {
 		t.Errorf("the units read %q", units)
 	}

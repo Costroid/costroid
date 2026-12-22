@@ -80,7 +80,7 @@ var units = map[string]string{
 	"1 GiB/Hour": "GiB-Hours", "1 GiB Hour": "GiB-Hours", "1 GB Second": "GB-Seconds", "1 TB/Month": "TB-Months", "1 IOPS/Month": "IOPS-Months",
 	// A count of units keeps its count, so the price stays as Azure wrote
 	// it: a mapping divides its quantity by the count.
-	"10": "10 Units", "10K": "10000 Units", "1M": "1000000 Units",
+	"1": "Units", "10": "10 Units", "10K": "10000 Units", "1M": "1000000 Units",
 }
 
 // counts are what add left out or kept once of a part's prices.

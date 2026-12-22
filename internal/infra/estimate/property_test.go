@@ -233,20 +233,20 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // region and cost nothing, are in both. A cluster and its instances, whose
 // price reads the cluster's storage, stay in one half together, as do an Auto
 // Scaling group or an EKS node group and its launch template, whose instance
-// type it reads, an ECS service and the task definition whose size it reads,
-// a read replica and its source, whose engine it reads, an
-// Azure cluster and its node pools, whose region they read, a load balancer
-// and its rules and gateway chains, which it counts, a storage account and its
-// shares, and a SQL server and its databases and pools, whose region and
-// settings they read, and a scale set, VM or App Service plan and the
-// autoscale settings and disk attachments that refer to it. Google's
-// forwarding rules, which are priced by their place among the plan's rules,
-// stay together with the addresses and VMs whose use of an address prices it,
-// as do a node group and its template, a GKE cluster and its node pools, an
-// instance group and its template, a NAT gateway and the addresses it counts,
-// and a key or a secret and the versions that read its settings. In a plan
-// with an Elastic IP address, so do AWS's instances, NAT gateways and load
-// balancers, whose use of the address prices it.
+// type it reads, an ECS service and the task definition whose size it reads, a
+// read replica and its source, whose engine it reads, an Azure cluster and its
+// node pools, whose region they read, a load balancer and its rules and
+// gateway chains, which it counts, a storage account and its shares, and a SQL
+// server and its databases and pools, whose region and settings they read, and
+// a scale set, VM or App Service plan and the autoscale settings and disk
+// attachments that refer to it. Google's forwarding rules, which are priced by
+// their place among the plan's rules, stay together with the addresses and VMs
+// whose use of an address prices it, as do a node group and its template, a
+// GKE cluster and its node pools, an instance group and its template, a NAT
+// gateway and the addresses it counts, and a key or a secret and the versions
+// that read its settings. In a plan with an Elastic IP address, so do AWS's
+// instances, NAT gateways and load balancers, whose use of the address prices
+// it.
 func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 	f := newFixture(t)
 	for _, dir := range goldens(t) {
@@ -333,18 +333,20 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // place among the project's global rules, which its address sets, and by no
 // attribute. A bucket's prices follow the storage classes and requests the
 // usage file states, a transit gateway attachment's its kind alone, a
-// composite alarm has one price, and a Fargate profile's pods, which the
-// usage file states, have one price for each of their parts. A key of every
-// kind costs the same a month, as every secret and hosted zone does. An image
+// composite alarm has one price, and a Fargate profile's pods, which the usage
+// file states, have one price for each of their parts. A key of every kind
+// costs the same a month, as every secret and hosted zone does. An image
 // repository's prices follow what the usage file states, and a CloudFront
 // distribution's the place of its viewers, which the usage file states too.
-// Google prices every kind of DNS zone alike. A name with a component is of
-// that part alone: the backlog of any Pub/Sub subscription, and a read of any
-// secret, have one price.
+// Azure states one price for a public DNS zone and one for a private, and one
+// for a private endpoint in every region. Google prices every kind of DNS zone
+// alike. A name with a component is of that part alone: the backlog of any
+// Pub/Sub subscription, and a read of any secret, have one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
-	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "azurerm_nat_gateway": true, "google_compute_global_forwarding_rule": true,
+	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
+	"azurerm_private_endpoint": true, "google_compute_global_forwarding_rule": true,
 	"google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true}
 
 // chosenByConfiguration names the types whose prices are chosen by what

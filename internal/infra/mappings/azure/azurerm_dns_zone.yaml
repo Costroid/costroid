@@ -1,0 +1,56 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_dns_zone
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20DNS%27%20and%20armRegionName%20eq%20%27Zone%201%27
+    retrieved: 2026-12-22
+    for: the names that pick a DNS zone's prices, which the API states for groups of regions, Zone 1 being Europe and North America
+    quote: 'productName "Azure DNS"; meterName "Public Zone" by 1 from 0 and 25, "Public Queries" by 1M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: a zone is charged by the month, and its queries by the million
+    quote: "Azure DNS billing is based on the number of DNS zones hosted in Azure and the number of DNS queries received. [...] First 25 hosted DNS zones | $- per zone per month; Additional hosted DNS zones (over 25) | $- per zone per month; First billion DNS queries/month | $- per million; Additional DNS queries (over 1 billion)/month | $- per million"
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: the regions of Zone 1
+    quote: "Zone 1—Australia Central, Australia Central 2, Canada Central, Canada East, North Europe, West Europe, France Central, France South, Germany North (Public), Germany West Central (Public), Norway East, Norway West, Switzerland North, Switzerland West, UK South, UK West, Central US, East US, East US 2, North Central US, South Central US, West US, West US 2, West Central US"
+location: '"Zone 1"'
+usage:
+  queries:
+    kind: number
+    unit: queries
+    description: The queries a month the zone answers.
+not_priced:
+  - name: zone count
+    note: true
+    reason: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
+components:
+  - name: zone
+    service: Azure DNS
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      productName: '"Azure DNS"'
+      meterName: '"Public Zone"'
+    tier_minimum: "0"
+    quantity: 1
+  - name: queries
+    service: Azure DNS
+    class: ondemand
+    category: Networking
+    unit: 1000000 Units
+    where:
+      productName: '"Azure DNS"'
+      meterName: '"Public Queries"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: queries over 1 billion}
+    times: "0.000001"
+    quantity: usage("queries")
