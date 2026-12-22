@@ -110,10 +110,10 @@ aws_sesv2_multi_region_endpoint.unstated
   no fixed monthly charge
   left out emails through the endpoint: emails is not set in the usage file, so the quantity is not known; the price is USD 0.00000747 per unit Units
 terraform_data.count
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.names
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.switch
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

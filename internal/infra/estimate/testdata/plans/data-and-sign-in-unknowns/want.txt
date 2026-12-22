@@ -53,4 +53,4 @@ aws_glue_job.version
   left out job runs: glue_version is not known until apply, and the mapping gives no default
   note on graviton: Since Glue 6.0 a job on Graviton workers costs less. The estimate prices the usual ones.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

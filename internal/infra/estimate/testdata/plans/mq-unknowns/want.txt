@@ -18,4 +18,4 @@ aws_mq_broker.unstated
   left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3558 per unit GB-Months
   left out data between zones: Data between brokers and clients in different zones is billed each way, and depends on traffic the plan does not state.
 terraform_data.mode
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

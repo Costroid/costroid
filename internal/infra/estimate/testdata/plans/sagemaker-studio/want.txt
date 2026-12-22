@@ -42,4 +42,4 @@ aws_sagemaker_space.lab
 aws_sagemaker_user_profile.ada
   free: https://aws.amazon.com/sagemaker/ai/pricing/ aws_sagemaker_app
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

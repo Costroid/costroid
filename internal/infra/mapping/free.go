@@ -20,6 +20,23 @@ import (
 // resource, such as a Cloud SQL database on its instance.
 const FreeTypes = "free.yaml"
 
+// LogicalProviders is the file, beside the providers' directories, that lists
+// the providers whose resources exist in Terraform's state or on the machine
+// that runs it and in no cloud, such as hashicorp/random. Every type of theirs
+// is free.
+const LogicalProviders = "logical.yaml"
+
+// logicalFile is the file LogicalProviders names.
+type logicalFile struct {
+	Schema    string `yaml:"schema"`
+	Providers []struct {
+		Provider string `yaml:"provider"`
+		Source   Source `yaml:"source"`
+	} `yaml:"providers"`
+}
+
+var providerName = regexp.MustCompile(`^[a-z0-9-]+/[a-z0-9-]+$`)
+
 // freeFile is the file FreeTypes names.
 type freeFile struct {
 	Schema          string      `yaml:"schema"`
@@ -114,13 +131,50 @@ func (f Free) Waits(object plan.Object, refers func(path string) bool) string {
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
 
 // Free answers why a resource type has no charge of its own, and whether it
-// has none. Google's beta provider reads as Google's.
+// has none, as every type of a provider that makes nothing in a cloud. Google's beta provider reads as Google's.
 func (s *Set) Free(provider, resourceType string) (Free, bool) {
 	if provider == betaProvider {
 		provider = "hashicorp/google"
 	}
-	free, ok := s.free[provider+" "+resourceType]
+	if free, ok := s.free[provider+" "+resourceType]; ok {
+		return free, true
+	}
+	free, ok := s.logical[provider]
 	return free, ok
+}
+
+// readLogical adds the providers of LogicalProviders to the set, when files
+// has it.
+func (s *Set) readLogical(files fs.FS) error {
+	text, err := fs.ReadFile(files, LogicalProviders)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(text))
+	decoder.KnownFields(true)
+	var file logicalFile
+	if err := decoder.Decode(&file); err != nil {
+		return fmt.Errorf("%s: %w", LogicalProviders, err)
+	}
+	if file.Schema != Schema {
+		return fmt.Errorf("%s: schema is %q, and this release reads %s", LogicalProviders, file.Schema, Schema)
+	}
+	for _, p := range file.Providers {
+		if !providerName.MatchString(p.Provider) {
+			return fmt.Errorf("%s: %q is not a provider, as hashicorp/random is", LogicalProviders, p.Provider)
+		}
+		if _, twice := s.logical[p.Provider]; twice {
+			return fmt.Errorf("%s: lists %s twice", LogicalProviders, p.Provider)
+		}
+		if !validSource(p.Source) || p.Source.Quote == "" {
+			return fmt.Errorf("%s: %s needs an https url, the day it was retrieved, what it is for and the words that say what the provider does", LogicalProviders, p.Provider)
+		}
+		s.logical[p.Provider] = Free{Source: p.Source}
+	}
+	return nil
 }
 
 // readFree adds the free types of a provider's directory to the set, when it

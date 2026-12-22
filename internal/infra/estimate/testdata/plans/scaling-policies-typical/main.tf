@@ -325,3 +325,19 @@ resource "aws_appautoscaling_policy" "backlog" {
     }
   }
 }
+
+# Switched off: AWS does not state whether its alarms stay.
+resource "aws_autoscaling_policy" "off" {
+  name                   = "off"
+  autoscaling_group_name = "workers"
+  policy_type            = "TargetTrackingScaling"
+  enabled                = false
+
+  target_tracking_configuration {
+    target_value = 60
+
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+  }
+}

@@ -47,4 +47,4 @@ google_compute_region_network_firewall_policy_rule.names
   no fixed monthly charge
   left out standard data: inspected_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0261 per unit GiB
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

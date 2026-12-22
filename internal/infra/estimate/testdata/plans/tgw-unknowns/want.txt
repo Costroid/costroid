@@ -7,4 +7,4 @@ aws_ec2_transit_gateway_vpc_attachment.virginia
   left out attachment hours: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Hours, so the price list sells no such part there
   left out data processed: the prices of AmazonVPC in us-east-1 state no usageType TransitGateway-Bytes, so the price list sells no such part there
 terraform_data.vpc
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

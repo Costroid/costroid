@@ -7,6 +7,6 @@ aws_route53_health_check.type
   unsupported: health check and optional features: type decides, and is not known until apply
   left out health check and optional features: type decides, and is not known until apply
 terraform_data.interval
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.type
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

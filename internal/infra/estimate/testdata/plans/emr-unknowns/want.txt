@@ -33,4 +33,4 @@ aws_emr_instance_group.uncounted
   left out root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes.
   left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

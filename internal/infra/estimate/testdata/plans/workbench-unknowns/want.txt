@@ -39,4 +39,4 @@ google_workbench_instance.series
   left out confidential vm: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
 terraform_data.machine
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

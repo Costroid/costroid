@@ -287,7 +287,8 @@ func TestTheEKSVersionTableIsCurrent(t *testing.T) {
 // TestASetForAPlansTypesPricesThemAndKnowsTheRest loads two types of the
 // shipped mappings: they answer as the whole set's do, the set still knows
 // every other type and its usage keys, and a type nobody named is refused
-// aloud, never priced as nothing.
+// aloud, never priced as nothing. A type stays refused once its usage keys are
+// read.
 func TestASetForAPlansTypesPricesThemAndKnowsTheRest(t *testing.T) {
 	set, err := mapping.Load(mappings.Files, []string{"aws_instance", "azurerm_public_ip", "aws_no_such_type"})
 	if err != nil {
@@ -304,6 +305,12 @@ func TestASetForAPlansTypesPricesThemAndKnowsTheRest(t *testing.T) {
 	if known, mapped := set.Declared("aws_db_proxy_target", "vcpus"); !known || !mapped {
 		t.Errorf("vcpus of aws_db_proxy_target: known %t, mapped %t", known, mapped)
 	}
+	if known, mapped := set.Declared("aws_eks_cluster", "no_such_key"); known || !mapped {
+		t.Errorf("no_such_key of aws_eks_cluster: known %t, mapped %t", known, mapped)
+	}
+	if set.Reads("no_such_key") {
+		t.Error("a mapping reads no_such_key")
+	}
 	if !set.Reads("acu_hours") {
 		t.Error("no mapping reads acu_hours")
 	}
@@ -311,7 +318,7 @@ func TestASetForAPlansTypesPricesThemAndKnowsTheRest(t *testing.T) {
 		t.Error("aws_db_proxy is not free")
 	}
 	defer func() {
-		if said, _ := recover().(string); !strings.Contains(said, "aws/aws_eks_cluster.yaml was read, and not compiled") {
+		if said, _ := recover().(string); !strings.Contains(said, "aws/aws_eks_cluster.yaml was not compiled") {
 			t.Errorf("a type nobody named: %q", said)
 		}
 	}()

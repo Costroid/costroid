@@ -13,10 +13,13 @@ import (
 	"embed"
 	"encoding/json"
 	"io/fs"
+	"os"
 	"path"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/Costroid/costroid/internal/prices"
@@ -168,14 +171,41 @@ func Bundle(t testing.TB) string {
 	return BundleIn(t, t.TempDir())
 }
 
-// BundleIn builds the bundle into the empty directory out and answers it. A
-// package whose tests all read the bundle builds it once, into a directory
-// that outlives each test.
+// BundleIn writes the bundle into the empty directory out and answers it. A
+// test program builds it once and writes every later one from memory, as the
+// build reads each provider's prices anew.
 func BundleIn(t testing.TB, out string) string {
 	t.Helper()
-	services := slices.Concat(Services, AzureServices, GoogleServices)
-	regions := slices.Concat(Regions, AzureRegions, GoogleRegions)
-	return bundleOf(t, out, services, regions, nil, nil)
+	whole.Lock()
+	defer whole.Unlock()
+	if whole.files == nil {
+		services := slices.Concat(Services, AzureServices, GoogleServices)
+		regions := slices.Concat(Regions, AzureRegions, GoogleRegions)
+		built := os.DirFS(bundleOf(t, out, services, regions, nil, nil))
+		read := fstest.MapFS{}
+		if err := fs.WalkDir(built, ".", func(name string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			data, err := fs.ReadFile(built, name)
+			read[name] = &fstest.MapFile{Data: data, Mode: 0o600}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		whole.files = read
+		return out
+	}
+	if err := os.CopyFS(out, whole.files); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// whole is the files of the bundle BundleIn builds, once it is built.
+var whole struct {
+	sync.Mutex
+	files fstest.MapFS
 }
 
 // BundleOf builds a bundle of the services and regions given, each read from

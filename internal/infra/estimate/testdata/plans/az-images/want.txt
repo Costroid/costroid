@@ -38,4 +38,4 @@ azurerm_shared_image_version.without_use
   no fixed monthly charge
   left out replicas: image_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0573 per unit GB-Months
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

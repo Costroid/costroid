@@ -55,4 +55,4 @@ azurerm_storage_account.main
   left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
   left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

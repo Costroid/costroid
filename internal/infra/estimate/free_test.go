@@ -191,3 +191,33 @@ func TestOnlyAResourceWhoseEveryPriceIsFoundCostsByUseAlone(t *testing.T) {
 		}
 	}
 }
+
+// TestAnUnpricedAzapiResourceIsNamedByItsAzureType names what a resource of
+// the azapi provider is, as its Terraform type is the same for all of them,
+// and counts one of a provider that makes nothing in a cloud as free.
+func TestAnUnpricedAzapiResourceIsNamedByItsAzureType(t *testing.T) {
+	f := newFixture(t)
+	const disk = `{"type": "Microsoft.Compute/disks@2024-03-02"}`
+	for _, c := range []struct{ kind, provider, action, before, after, unknown, unsupported string }{
+		{"azapi_resource", "azure/azapi", "create", "null", disk, "{}", "no mapping prices Microsoft.Compute/disks as azapi_resource of azure/azapi yet"},
+		{"azapi_resource", "Azure/azapi", "delete", disk, "null", "{}", "no mapping prices Microsoft.Compute/disks as azapi_resource of Azure/azapi yet"},
+		{"azapi_resource", "azure/azapi", "create", "null", `{"type": "a text\nof two lines"}`, "{}", "no mapping prices azapi_resource of azure/azapi yet"},
+		{"azapi_resource", "azure/azapi", "create", "null", "{}", `{"type": true}`, "no mapping prices azapi_resource of azure/azapi yet"},
+		{"example_disk", "example/cloud", "create", "null", disk, "{}", "no mapping prices example_disk of example/cloud yet"},
+		{"random_id", "hashicorp/random", "create", "null", `{"byte_length": 4}`, "{}", ""},
+	} {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [{"address": "` + c.kind + `.a", "mode": "managed",
+			"type": "` + c.kind + `", "name": "a", "provider_name": "registry.terraform.io/` + c.provider + `",
+			"change": {"actions": ["` + c.action + `"], "before": ` + c.before + `, "after": ` + c.after + `, "after_unknown": ` + c.unknown + `}}]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r := result.Resources[0]; r.Unsupported != c.unsupported || (r.Free != "") != (c.unsupported == "") {
+			t.Errorf("%s of %s: %+v, want %q", c.kind, c.provider, r, c.unsupported)
+		}
+	}
+}

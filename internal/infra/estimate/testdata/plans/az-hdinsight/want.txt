@@ -90,4 +90,4 @@ azurerm_storage_account.main
 azurerm_storage_container.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/storage-blobs-introduction.md azurerm_storage_account
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

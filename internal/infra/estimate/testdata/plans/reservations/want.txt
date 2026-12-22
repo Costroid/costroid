@@ -106,4 +106,4 @@ google_compute_reservation.template
   left out local ssd: specific_reservation[0].instance_properties[0].machine_type is not known until apply, and the mapping gives no default
   left out instance template: The reservation takes its machine type from an instance template, which is not read here. Its capacity is not priced.
 terraform_data.machine
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

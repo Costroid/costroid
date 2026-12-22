@@ -27,4 +27,4 @@ aws_osis_pipeline.logs
   unsupported: compute: min_units is not known until apply, and the mapping gives no default
   left out compute: min_units is not known until apply, and the mapping gives no default
 terraform_data.choices
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

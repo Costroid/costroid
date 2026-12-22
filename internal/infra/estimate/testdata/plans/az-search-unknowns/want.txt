@@ -17,4 +17,4 @@ azurerm_search_service.tier
   left out semantic ranker: sku is not known until apply, and the mapping gives no default
   left out features: Agentic retrieval, and the images and entities an indexer takes out of documents, are charged by use and are not priced.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

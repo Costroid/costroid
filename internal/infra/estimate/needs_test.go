@@ -122,8 +122,12 @@ func TestNeedsNamesEachGroupOnceAndTheLocalZonesThePlanNames(t *testing.T) {
 		t.Errorf("unmapped %+v, %v, want none", unmapped, err)
 	}
 	p, file = readGolden(t, filepath.Join("testdata", "plans", "nodes-unknowns"))
-	if _, unmapped, err := Needs(p, f.mappings, file, estimatetest.At); err != nil || !slices.ContainsFunc(unmapped, func(u Unmapped) bool { return u.Type == "terraform_data" }) {
-		t.Errorf("unmapped %+v, %v: want the plan's terraform_data", unmapped, err)
+	if _, unmapped, err := Needs(p, f.mappings, file, estimatetest.At); err != nil || len(unmapped) != 0 {
+		t.Errorf("unmapped %+v, %v, want none: a terraform_data makes nothing in a cloud", unmapped, err)
+	}
+	p.Resources = append(p.Resources, plan.Resource{Address: "example_disk.main", Type: "example_disk", Provider: "example/cloud"})
+	if _, unmapped, err := Needs(p, f.mappings, file, estimatetest.At); err != nil || !slices.Equal(unmapped, []Unmapped{{Address: "example_disk.main", Type: "example_disk", Provider: "example/cloud"}}) {
+		t.Errorf("unmapped %+v, %v: want the disk alone", unmapped, err)
 	}
 
 	minimal := readDocument(t, filepath.Join("testdata", "plans", "minimal"))

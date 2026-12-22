@@ -20,4 +20,4 @@ google_redis_cluster.type
   left out nodes: node_type is not known until apply, and the mapping gives no default
   left out data transfer: Data between a client and a cluster in another zone or region is charged by the GiB and is not priced.
 terraform_data.known_later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

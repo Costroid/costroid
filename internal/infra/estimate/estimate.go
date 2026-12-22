@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -239,6 +240,34 @@ func Run(o Options) (*Result, error) {
 	return r, nil
 }
 
+// azureTypeOf answers the Azure type of a resource of the azapi provider, as
+// Microsoft.Compute/disks: its Terraform type is the same for every one, and
+// says nothing of what it is. It answers "" for any other resource, and where
+// the plan does not state the type.
+func azureTypeOf(resource plan.Resource) string {
+	if !strings.EqualFold(resource.Provider, "azure/azapi") {
+		return ""
+	}
+	object := resource.After
+	if resource.Deletes() {
+		object = resource.Before
+	}
+	value, err := object.Get("type")
+	if err != nil || value.State != plan.Known {
+		return ""
+	}
+	stated, _ := value.Raw.(string)
+	name, _, _ := strings.Cut(stated, "@")
+	if !azureType.MatchString(name) {
+		return ""
+	}
+	return name
+}
+
+// azureType is the form of an Azure resource type, a namespace and at least
+// one type under it.
+var azureType = regexp.MustCompile(`^[A-Za-z0-9]+(\.[A-Za-z0-9]+)+(/[A-Za-z0-9]+)+$`)
+
 // monthOf answers the UTC month a moment is in, its end exclusive.
 func monthOf(at time.Time) (start, end time.Time) {
 	start = time.Date(at.UTC().Year(), at.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -293,6 +322,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	}
 	if !mapped || !known {
 		out.Unsupported = fmt.Sprintf("no mapping prices %s of %s yet", resource.Type, resource.Provider)
+		if of := azureTypeOf(resource); of != "" {
+			out.Unsupported = fmt.Sprintf("no mapping prices %s as %s of %s yet", of, resource.Type, resource.Provider)
+		}
 		return out, nil
 	}
 	// refused says a part after the change has no price for a reason other

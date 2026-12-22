@@ -21,4 +21,4 @@ aws_fsx_windows_file_system.later
   after throughput: 32 MiBps-Months x 2.1 USD = 67.2 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: deployment_type defaulted to SINGLE_AZ_1
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0525 per unit GB-Months
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

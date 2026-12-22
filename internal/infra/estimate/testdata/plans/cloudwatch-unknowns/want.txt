@@ -31,4 +31,4 @@ aws_cloudwatch_metric_alarm.unread
   left out metrics of the alarm: The plan does not tell which metrics the alarm's expression reads, and each one is billed.
   note on free tier: AWS gives each account 10 alarm metrics a month free, shared by all its alarms. The estimate states the list price and takes nothing off for it.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -24,4 +24,4 @@ google_vpc_access_connector.told
   after memory: 2976 GiB-Hours x 0.00515 USD = 15.3264 USD, 7D80-F9E4-6A440 in europe-west3, assumed_usage: instances is 4, from the usage file's google_vpc_access_connector.told
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

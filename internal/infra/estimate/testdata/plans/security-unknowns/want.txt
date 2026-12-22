@@ -114,4 +114,4 @@ aws_shield_protection.late
   left out accelerator data out: resource_arn is not known until apply, and the mapping gives no default
   note on volume: The tiers count the data of the whole organization. The estimate starts each resource in the first tier.
 terraform_data.late
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -3,4 +3,4 @@ aws_cloudfront_monitoring_subscription.later
   unsupported: additional metrics: monitoring_subscription[0].realtime_metrics_subscription_config[0].realtime_metrics_subscription_status is not known until apply, and the mapping gives no default
   left out additional metrics: monitoring_subscription[0].realtime_metrics_subscription_config[0].realtime_metrics_subscription_status is not known until apply, and the mapping gives no default
 terraform_data.late
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -49,4 +49,4 @@ google_bigquery_reservation.unstated
   left out slots: edition is not known until apply, and the mapping gives no default
   note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
 terraform_data.input
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -59,4 +59,4 @@ aws_codebuild_fleet.size
 aws_wafv2_web_acl_association.late
   free: https://aws.amazon.com/waf/pricing/ aws_wafv2_web_acl
 terraform_data.late
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -25,4 +25,4 @@ google_compute_global_forwarding_rule.target_untold
   left out first five rules, first five internal rules, proxy instances and service endpoint: target decides, and is not known until apply
   left out data processing: A global load balancer bills the data it processes by the GiB, at the price of the region that takes it in, which the plan does not state.
 terraform_data.settings
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

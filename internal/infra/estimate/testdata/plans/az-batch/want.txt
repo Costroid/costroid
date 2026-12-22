@@ -123,4 +123,4 @@ azurerm_virtual_machine_scale_set.windows_licensed
 azurerm_virtual_network.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

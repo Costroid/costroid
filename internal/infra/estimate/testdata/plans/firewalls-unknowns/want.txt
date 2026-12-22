@@ -40,4 +40,4 @@ aws_wafv2_web_acl_rule.away
 aws_wafv2_web_acl_rule_group_association.far
   after rule: 1 Months x 0.99 USD = 0.99 USD, WGSKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
 terraform_data.choice
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

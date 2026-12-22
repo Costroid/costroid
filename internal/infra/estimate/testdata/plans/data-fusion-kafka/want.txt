@@ -77,4 +77,4 @@ google_managed_kafka_connect_cluster.sinks
   after compute: 6249.6 Hours x 0.203 USD = 1268.6688 USD, 35EE-25B4-0F4E0 in europe-west3, complete
   left out data transfer: Data a connector reads from or writes to another region is charged by the GiB. It is not priced.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

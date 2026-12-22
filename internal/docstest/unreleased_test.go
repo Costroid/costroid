@@ -252,6 +252,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `handler_operations` | `aws_cloudformation_stack`, `aws_cloudformation_stack_set` |"},
 	{"infrastructure.md", "| `aws_eip` | Hours"},
 	{"infrastructure.md", "Version 6.75.0 of the AWS provider has 1,775 resource types"},
+	{"infrastructure.md", "A resource that exists only in Terraform's state"},
 	{"infrastructure.md", "| `storage_gb`, `io_requests`, `backup_storage_gb` | `aws_docdb_cluster`, `aws_neptune_cluster` |"},
 	{"infrastructure.md", "| `dcu_hours`, `ncu_hours` |"},
 	{"infrastructure.md", "| `storage_gb`, `snapshot_gb` | `aws_redshift_cluster`, `aws_redshiftserverless_namespace` |"},

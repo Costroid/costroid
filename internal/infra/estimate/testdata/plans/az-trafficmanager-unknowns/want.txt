@@ -41,4 +41,4 @@ azurerm_traffic_manager_profile.plain
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.613 per unit 1000000 Units
   priced elsewhere endpoints: Azure charges the health checks of each endpoint, and the estimate prices them on the endpoint.
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -32,4 +32,4 @@ aws_mwaa_environment.steady
   left out database storage: metadata_database_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1021 per unit GB-Months
   left out airflow logs: The logs the environment sends to CloudWatch are billed by the gigabyte, in log groups that AWS makes and the plan does not hold.
 terraform_data.word
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

@@ -97,4 +97,4 @@ azurerm_storage_account.off
 azurerm_storage_account_local_user.partner
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/secure-file-transfer-protocol-support.md azurerm_storage_account
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

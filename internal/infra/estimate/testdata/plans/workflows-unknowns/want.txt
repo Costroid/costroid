@@ -10,6 +10,6 @@ aws_sfn_state_machine.traces
   note on free tier: AWS gives each account 4,000 state transitions a month free, shared by all its state machines. The estimate states the list price and takes nothing off for it.
   left out traces: X-Ray bills the traces of the runs, which depend on the traffic.
 terraform_data.choice
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
 terraform_data.definition
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

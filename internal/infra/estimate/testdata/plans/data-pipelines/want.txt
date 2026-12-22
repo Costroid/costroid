@@ -98,4 +98,4 @@ google_storage_transfer_job.public_s3
 google_storage_transfer_job.to_files
   after data moved: 750 GiB x 0.0171 USD = 12.825 USD, 119A-5DCB-A9650 in global, assumed_usage: transferred_gb is 750, from the usage file's google_storage_transfer_job.to_files
 terraform_data.later
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

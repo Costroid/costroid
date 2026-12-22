@@ -30,4 +30,4 @@ aws_vpn_connection.fast
   left out addresses of the accelerators: AWS also bills the public IPv4 addresses of the two accelerators, and its pages do not say how many a connection has.
   left out accelerated data: Data through the accelerators is billed a premium for each GB, which is priced once the usage file states accelerated_gb.
 terraform_data.choice
-  unsupported: no mapping prices terraform_data of builtin/terraform yet
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data
