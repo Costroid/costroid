@@ -1,0 +1,64 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_monitor_scheduled_query_rules_alert_v2
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'meterName "Alerts Metric Monitored" from 0 and 10, "Alerts Dynamic Threshold", "Alerts System Log Monitored at 5 Minute Frequency" and "Alerts Resource Monitored at 5 Minute Frequency", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: a rule is charged by how often its query runs, and nothing while it is disabled
+    quote: "Log alert rules are billed by the interval at which the query is executed. If the query results in multiple dimensions (at-scale log monitoring), there is an additional charge for each dimension (time series) that is evaluated. There is no charge for Activity Log alert rules or other alert rules when they are disabled."
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: the price of a rule includes its first time series
+    quote: "Total monthly price = price per 1-minute log alert rule per month + ( 10 time series - 1 included free time series ) * price per 1-min interval monitored per month"
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  time_series:
+    kind: number
+    unit: time series
+    description: The time series the query of the rule yields, one for each value of a dimension or each resource it splits by, the one its price includes counted.
+let:
+  enabled: 'attr("enabled", true)'
+  told: '!known_later("evaluation_frequency")'
+  # The interval the price list names.
+  minutes: 'cel.bind(f, attr("evaluation_frequency"), f == "PT1M" ? "1" : f == "PT5M" ? "5" : f == "PT10M" ? "10" : f == "PT15M" ? "15" : f)'
+  priced: 'told && minutes in ["1", "5", "10", "15"]'
+  split: 'attr("criteria[0].dimension", []).size() > 0 || configured("target_resource_types") || known("criteria[0].resource_id_column")'
+not_priced:
+  - name: disabled rule
+    note: true
+    when: '!enabled'
+    reason: Azure charges nothing for an alert rule while it is disabled.
+  - name: interval
+    when: 'enabled && !priced'
+    reason: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+components:
+  - name: alert rule
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    when: 'enabled && priced'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Alerts System Log Monitored at " + minutes + " Minute Frequency"'
+    quantity: 1
+  - name: further time series
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    when: 'enabled && priced && split'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Alerts Resource Monitored at " + minutes + " Minute Frequency"'
+    quantity: 'math.greatest(usage("time_series") - 1, 0)'

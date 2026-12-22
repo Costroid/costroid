@@ -25,6 +25,15 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_virtual_network_gateway` "},
 	{"infrastructure.md", "| `p2s_connections` "},
 	{"infrastructure.md", "| `scale_units` "},
+	{"infrastructure.md", "| `azurerm_monitor_metric_alert` "},
+	{"infrastructure.md", "| `azurerm_monitor_scheduled_query_rules_alert_v2`, `azurerm_monitor_scheduled_query_rules_alert` "},
+	{"infrastructure.md", "| `azurerm_monitor_action_group` "},
+	{"infrastructure.md", "| `azurerm_monitor_diagnostic_setting` "},
+	{"infrastructure.md", "| `azurerm_application_insights_standard_web_test` "},
+	{"infrastructure.md", "| `azurerm_application_insights_web_test` "},
+	{"infrastructure.md", "| `time_series` "},
+	{"infrastructure.md", "| `emails`, `web_hooks` "},
+	{"infrastructure.md", "| `exported_gb` "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

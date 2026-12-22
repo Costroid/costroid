@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_application_insights_web_test
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Application%20Insights%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Application Insights"; skuName "Basic"; meterName "Multi-step Web Test" by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: a ping test costs nothing, and a multi-step test is charged by the month wherever and however often it runs
+    quote: "Ping web tests Free Multi-step web tests1 $- per test per month 1Multi-step web tests are prorated daily for each test that is active, independent of the number of locations from which the test is run or the test execution frequency."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.10.0/internal/services/applicationinsights/application_insights_web_test_resource.go
+    retrieved: 2026-12-22
+    for: the provider sends false when the plan does not state enabled, so the test is created disabled
+    quote: 'Enabled: pointer.To(d.Get("enabled").(bool))'
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  told: '!known_later("kind")'
+  steps: 'attr("kind") == "multistep"'
+  # The provider creates a test disabled unless the plan turns it on.
+  runs: 'known_later("enabled") ? attr("enabled", true) : attr("enabled", false)'
+not_priced:
+  - name: kind
+    when: '!told'
+    reason: Whether the test is a ping test, which is free, or a multi-step test is not known until apply.
+  - name: ping test
+    note: true
+    when: 'told && !steps'
+    reason: Azure charges nothing for a ping test.
+  - name: disabled test
+    note: true
+    when: 'told && steps && !runs'
+    reason: A test costs nothing while it is disabled, and the provider creates it disabled unless enabled is true.
+components:
+  - name: test of several steps
+    service: Application Insights
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    when: 'told && steps && runs'
+    where:
+      productName: '"Application Insights"'
+      skuName: '"Basic"'
+      meterName: '"Multi-step Web Test"'
+    quantity: 1

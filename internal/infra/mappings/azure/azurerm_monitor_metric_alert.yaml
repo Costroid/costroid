@@ -1,0 +1,73 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_monitor_metric_alert
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'meterName "Alerts Metric Monitored" from 0 and 10, "Alerts Dynamic Threshold", "Alerts System Log Monitored at 5 Minute Frequency" and "Alerts Resource Monitored at 5 Minute Frequency", by 1/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: a rule is charged for each time series it watches, a dynamic threshold beside it, and nothing while it is disabled
+    quote: "Metric alert rules are billed per each time series monitored. [...] There is no charge for Activity Log alert rules or other alert rules when they are disabled. [...] 1A dynamic alert is billed for the dynamic threshold capability and the underlying metric alert."
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-21
+    for: how the time series are counted, and the ten a month that cost nothing
+    quote: "Total monthly price = (10 VMs * 2 metric time-series per VM – 10 free units) * price per metric time-series per month + [(10 VMs * 2 metric time-series per VM) *price per dynamic threshold per month]"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/monitor_metric_alert.html.markdown
+    retrieved: 2026-12-21
+    for: a rule on one scope that names a kind of resource can watch every such resource of a subscription or a group
+    quote: "This is Required when using a Subscription as scope, a Resource Group as scope or Multiple Scopes."
+location: '"Global"'
+usage:
+  time_series:
+    kind: number
+    unit: time series
+    description: The time series the rule watches, one for each metric of each resource, and one for each value of a dimension it splits by.
+let:
+  enabled: 'attr("enabled", true)'
+  # The provider asks for the kind of resource unless the rule watches one resource.
+  one_scope: '!configured("target_resource_type")'
+  resources: 'one_scope ? 1 : attr("scopes").size()'
+  metrics: 'attr("criteria", []).size() + attr("dynamic_criteria", []).size()'
+  split: 'attr("criteria", []).exists(c, c.dimension.size() > 0) || attr("dynamic_criteria", []).exists(c, c.dimension.size() > 0)'
+  # Whether the plan says how many time series the rule watches.
+  counted: 'metrics > 0 && !split && (one_scope || known("scopes") && resources > 1)'
+  series: 'counted ? usage("time_series", resources * metrics, "one for each metric of each resource the rule names") : usage("time_series")'
+not_priced:
+  - name: disabled rule
+    note: true
+    when: '!enabled'
+    reason: Azure charges nothing for an alert rule while it is disabled.
+  - name: free time series
+    note: true
+    when: 'enabled'
+    reason: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+components:
+  - name: metric time series
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    when: 'enabled'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Alerts Metric Monitored"'
+    tier_minimum: "10"
+    quantity: 'series'
+  - name: dynamic thresholds
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: Months
+    when: 'enabled && attr("dynamic_criteria", []).size() > 0'
+    where:
+      productName: '"Azure Monitor"'
+      meterName: '"Alerts Dynamic Threshold"'
+    quantity: 'series'

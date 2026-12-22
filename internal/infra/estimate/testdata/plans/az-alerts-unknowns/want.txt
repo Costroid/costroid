@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 3.639
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_monitor_metric_alert.enabled_later
+  after metric time series: 1 Months x 0.117 USD = 0.117 USD, 6860c782-bbcc-41ed-a218-fb308dd0942e/DZH318Z0BQLB/016X/Alerts Metric Monitored/Consumption/10 in Global, defaulted_attribute: enabled defaulted to true, time_series defaulted to 1: one for each metric of each resource the rule names
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_metric_alert.scope_later
+  unsupported: metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  left out metric time series: time_series is not set in the usage file, so the quantity is not known; the price is USD 0.117 per unit Months
+  note on free time series: Azure charges nothing for the first 10 time series of a month, for all the rules together. The estimate states the price past them.
+azurerm_monitor_scheduled_query_rules_alert.enabled_later
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, defaulted_attribute: enabled defaulted to true
+azurerm_monitor_scheduled_query_rules_alert.interval_later
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+azurerm_monitor_scheduled_query_rules_alert_v2.elsewhere
+  unsupported: alert rule: bundle fixture-bundle holds no ondemand prices of azure Azure Monitor in francecentral: build them with costroid prices build --provider azure --service Azure Monitor --region francecentral
+  left out alert rule: bundle fixture-bundle holds no ondemand prices of azure Azure Monitor in francecentral: build them with costroid prices build --provider azure --service Azure Monitor --region francecentral
+azurerm_monitor_scheduled_query_rules_alert_v2.enabled_later
+  after alert rule: 1 Months x 1.761 USD = 1.761 USD, 92f6f16a-1e67-4a1d-8271-9d9498d609a1/DZH318Z0BQLB/002X/Alerts System Log Monitored at 5 Minute Frequency/Consumption/0 in westeurope, defaulted_attribute: enabled defaulted to true
+azurerm_monitor_scheduled_query_rules_alert_v2.interval_later
+  unsupported: interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced
+  left out interval: Azure states a price for a query that runs every 1, 5, 10 or 15 minutes. The interval of this rule is another one, or is not known until apply, and the rule is not priced.
+azurerm_monitor_scheduled_query_rules_alert_v2.placeless
+  unsupported: alert rule: location is not known until apply, and the mapping gives no default
+  left out alert rule: location is not known until apply, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

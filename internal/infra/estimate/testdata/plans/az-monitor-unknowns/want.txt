@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 43.465824
+azurerm_application_insights.app
+  free: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs azurerm_log_analytics_workspace
+azurerm_application_insights_standard_web_test.enabled_later
+  after test runs: 26784 Units x 0.000593 USD = 15.882912 USD, 301dd520-69b3-52a7-9ad2-3cd457b79fb8/DZH318Z0BQLB/08LV/Standard Web Test Execution/Consumption/0 in westeurope, defaulted_attribute: enabled defaulted to true
+azurerm_application_insights_standard_web_test.interval_later
+  after test runs: 26784 Units x 0.000593 USD = 15.882912 USD, 301dd520-69b3-52a7-9ad2-3cd457b79fb8/DZH318Z0BQLB/08LV/Standard Web Test Execution/Consumption/0 in westeurope, defaulted_attribute: frequency defaulted to 300
+azurerm_application_insights_standard_web_test.placeless
+  unsupported: test runs: location is not known until apply, and the mapping gives no default
+  left out test runs: location is not known until apply, and the mapping gives no default
+azurerm_application_insights_web_test.enabled_later
+  after test of several steps: 1 Months x 11.7 USD = 11.7 USD, 2ddca0e5-8666-449c-ad26-8a3009a15c34/DZH318Z0BQKW/0009/Multi-step Web Test/Consumption/0 in westeurope, defaulted_attribute: enabled defaulted to true
+azurerm_application_insights_web_test.kind_later
+  unsupported: kind: Whether the test is a ping test, which is free, or a multi-step test is not known until apply
+  left out kind: Whether the test is a ping test, which is free, or a multi-step test is not known until apply.
+azurerm_key_vault.main
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azurerm_log_analytics_workspace.main
+  no fixed monthly charge
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 2.47 per unit GB
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_monitor_diagnostic_setting.account_later
+  unsupported: exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
