@@ -1,0 +1,59 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_cloudtrail.later
+  no fixed monthly charge
+  left out copies of management events: extra_management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000446 per unit Events
+  left out events of a kind not known yet: The kind of events a selector picks, which decides what is billed, is not known until apply.
+  note on storage of the events: The bucket and the log group that keep the events bill for them on their own resources.
+  note on first copy of management events: The first copy of the management events of an account is free. State extra_management_events for a trail that records them again.
+aws_cloudtrail.managed
+  no fixed monthly charge
+  left out copies of management events: extra_management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000446 per unit Events
+  left out insights: insights_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000665 per unit Events
+  note on storage of the events: The bucket and the log group that keep the events bill for them on their own resources.
+  note on first copy of management events: The first copy of the management events of an account is free. State extra_management_events for a trail that records them again.
+aws_cloudtrail.plain
+  no fixed monthly charge
+  left out copies of management events: extra_management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000446 per unit Events
+  note on storage of the events: The bucket and the log group that keep the events bill for them on their own resources.
+  note on first copy of management events: The first copy of the management events of an account is free. State extra_management_events for a trail that records them again.
+aws_cloudtrail.written
+  no fixed monthly charge
+  left out copies of management events: extra_management_events is not set in the usage file, so the quantity is not known; the price is USD 0.00000446 per unit Events
+  note on storage of the events: The bucket and the log group that keep the events bill for them on their own resources.
+  note on first copy of management events: The first copy of the management events of an account is free. State extra_management_events for a trail that records them again.
+aws_cloudwatch_metric_stream.unstated
+  no fixed monthly charge
+  left out metric updates: metric_updates is not set in the usage file, so the quantity is not known; the price is USD 0.00000715 per unit MetricUpdates
+  note on delivery: Firehose bills the data it takes from the stream, on its own delivery stream, and the place it goes to bills what it keeps.
+aws_config_config_rule.detective
+  no fixed monthly charge
+  left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
+  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+aws_config_config_rule.later
+  no fixed monthly charge
+  left out rule evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.1291 per unit Evaluations
+  left out proactive evaluations: Checks of a resource before it is made are billed at prices of their own, which are not priced yet.
+  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+aws_config_configuration_recorder.later
+  no fixed monthly charge
+  left out configuration items: configuration_items is not set in the usage file, so the quantity is not known; the price is USD 0.0495 per unit ConfigurationItems
+  left out daily configuration items: recording_mode[0].recording_frequency decides, and is not known until apply
+aws_flow_log.format
+  no fixed monthly charge
+  left out logs to s3: log_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2597 per unit GB
+  left out conversion to parquet: destination_options[0].file_format decides, and is not known until apply
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.later
+  no fixed monthly charge
+  left out logs to cloudwatch: log_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3659 per unit GB
+  left out logs to s3 and logs to firehose: log_destination_type decides, and is not known until apply
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.unstated
+  no fixed monthly charge
+  left out logs to s3: log_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2597 per unit GB
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_ssm_parameter.later
+  unsupported: advanced parameter and intelligent tiering: tier decides, and is not known until apply
+  left out advanced parameter and intelligent tiering: tier decides, and is not known until apply
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

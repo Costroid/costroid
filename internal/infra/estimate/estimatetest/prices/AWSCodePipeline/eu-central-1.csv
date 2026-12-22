@@ -1,0 +1,11 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSCodePipeline
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+PIPSKU0000,JRTCKXETXF,PIPSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-actionExecutionMinute, invented",2026-11-01,0,Inf,minutes,0.0608000000,USD,Action Execution Minutes,AWSCodePipeline,EU (Frankfurt),AWS Region,EUC1-actionExecutionMinute,,eu-central-1
+PIPSKU0001,JRTCKXETXF,PIPSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-activePipeline, invented",2026-11-01,0,Inf,pipelines,0.1680000000,USD,Active Pipeline,AWSCodePipeline,EU (Frankfurt),AWS Region,EUC1-activePipeline,,eu-central-1
+PIPSKU0002,JRTCKXETXF,PIPSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-trialPipeline, invented",2026-11-01,0,Inf,pipelines,0.0000000000,USD,Active Pipeline,AWSCodePipeline,EU (Frankfurt),AWS Region,EUC1-trialPipeline,,eu-central-1
+PIPSKU0003,JRTCKXETXF,PIPSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-actionExecutionMinute, invented",2026-11-01,0,100,minutes,0.0000000000,USD,Action Execution Minutes,AWSCodePipeline,Any,AWS Region,Global-actionExecutionMinute,,
+PIPSKU0004,JRTCKXETXF,PIPSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-activePipeline, invented",2026-11-01,0,1,pipelines,0.0000000000,USD,Active Pipeline,AWSCodePipeline,Any,AWS Region,Global-activePipeline,,

@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_codebuild_project
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/CodeBuild/20261209102512/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a build minute by the kind and the size of the machine, and of a build second on Lambda
+    sha256: 011c9d319076cdc97adb24103d9b4d234854e76e1492af024c3c65538572a76c
+  - url: https://aws.amazon.com/codebuild/pricing/
+    retrieved: 2026-12-22
+    for: a build is billed by the minute
+    quote: "Build duration is calculated in minutes, from the time you submit your build until your build is terminated."
+  - url: https://aws.amazon.com/codebuild/pricing/
+    retrieved: 2026-12-22
+    for: part of a minute is billed as one
+    quote: "rounded up to the nearest minute"
+usage:
+  build_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes all the builds of the project run in a month, each build rounded up to a whole minute.
+tables:
+  machines:
+    description: The kinds of build environment, as the price list names the machines they run on.
+    values:
+      ARM_CONTAINER: ARM
+      LINUX_CONTAINER: Linux
+      LINUX_GPU_CONTAINER: LinuxGPU
+      WINDOWS_CONTAINER: Windows
+      WINDOWS_SERVER_2019_CONTAINER: Windows
+      WINDOWS_SERVER_2022_CONTAINER: Windows
+      ARM_LAMBDA_CONTAINER: arm
+      LINUX_LAMBDA_CONTAINER: x86-64
+let:
+  kind: 'attr("environment[0].type")'
+  size: 'attr("environment[0].compute_type")'
+  lambda: 'kind.endsWith("_LAMBDA_CONTAINER")'
+  fleet: 'attr("environment[0].fleet", []).size() > 0'
+  sold: 'kind in table("machines")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: builds on a fleet
+    when: 'fleet'
+    reason: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet.
+  - name: builds on other machines
+    when: '!fleet && !sold'
+    reason: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet.
+  - name: docker server
+    when: 'attr("environment[0].docker_server", []).size() > 0'
+    reason: A Docker server that is kept for the builds is billed for the time it runs, which is not priced yet.
+  - name: free minutes
+    note: true
+    when: 'kind == "LINUX_CONTAINER" && size == "BUILD_GENERAL1_SMALL"'
+    reason: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
+components:
+  - name: build minutes
+    service: CodeBuild
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: '!fleet && sold && !lambda'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"Build-Min:" + table("machines")[kind] + ":" + size.replace("BUILD_GENERAL1_", "g1.").lowerAscii()'
+    unsold: 'kind + " of size " + size'
+    quantity: 'usage("build_minutes")'
+  - name: build seconds on lambda
+    service: CodeBuild
+    class: ondemand
+    category: Developer Tools
+    unit: Seconds
+    when: '!fleet && sold && lambda'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"Build-Sec:Linux:Lambda:" + table("machines")[kind] + "." + size.replace("BUILD_LAMBDA_", "")'
+    unsold: 'kind + " of size " + size'
+    quantity: 'usage("build_minutes") * 60'

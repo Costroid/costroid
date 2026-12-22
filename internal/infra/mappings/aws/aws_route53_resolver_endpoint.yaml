@@ -1,0 +1,54 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_route53_resolver_endpoint
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonRoute53/20261210175529/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a network interface of an endpoint, at one price with DNS over HTTPS and without, and of the queries through it
+    sha256: d7ee6de199b621883d1e42e527433ee2aecb7a48c145d48d78854f35eabe7c99
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: an endpoint has an interface for each address
+    quote: "A Route 53 Resolver endpoint requires two or more IP addresses."
+  - url: https://aws.amazon.com/route53/pricing/
+    retrieved: 2026-12-22
+    for: the queries through it are billed
+    quote: "Only queries that pass through a Route 53 Resolver endpoint (either inbound or outbound) will be charged."
+usage:
+  queries:
+    kind: number
+    unit: Queries
+    description: The DNS queries that pass through the endpoint in a month.
+location: region()
+not_priced:
+  - name: metrics
+    when: 'attr("rni_enhanced_metrics_enabled", false) || attr("target_name_server_metrics_enabled", false)'
+    reason: Detailed metrics of the endpoint are billed as custom metrics of CloudWatch, which are not priced yet.
+components:
+  - name: network interfaces
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where_ends:
+      usageType: '"ResolverNetworkInterface"'
+    quantity: 'attr("ip_address").size() * month_hours()'
+  - name: queries
+    service: AmazonRoute53
+    class: ondemand
+    category: Networking
+    unit: Queries
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"-DNS-Queries"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000000", name: queries over 1 billion}
+    quantity: 'usage("queries")'

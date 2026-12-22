@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -31,7 +32,10 @@ type freeFile struct {
 // freeGroup is the types one page says are free, or, with PartOf, are billed
 // on a resource of the type it names, which a mapping prices. Unless names
 // the attributes that turn a charge on: one alone does at any value that is
-// not empty, and one written as path=value only at that value.
+// not empty, one written as path=value only at that value, and one written as
+// path~text at a value that holds the text. A mapping may price a type of the
+// group as well: it then prices the resources with such a charge, which are
+// named as not priced otherwise.
 type freeGroup struct {
 	Source Source   `yaml:"source"`
 	PartOf string   `yaml:"part_of"`
@@ -48,12 +52,13 @@ type Free struct {
 }
 
 // Charged says which attribute turns a charge on for a resource with these
-// attributes, as "log_config is set" or, when only one value does, "tier is
-// Advanced". It answers "" when none does. One known only after apply is one
+// attributes, as "log_config is set", "tier is Advanced" when only one value
+// does, or "arn holds :event-bus/". It answers "" when none does. One known only after apply is one
 // the provider fills in, and turns nothing on.
 func (f Free) Charged(object plan.Object) string {
 	for _, name := range f.unless {
 		path, only, oneValue := strings.Cut(name, "=")
+		path, part, holds := strings.Cut(path, "~")
 		value, err := object.Get(path)
 		if err != nil || value.State != plan.Known {
 			continue
@@ -61,6 +66,12 @@ func (f Free) Charged(object plan.Object) string {
 		if oneValue {
 			if value.Raw == only {
 				return path + " is " + only
+			}
+			continue
+		}
+		if holds {
+			if text, _ := value.Raw.(string); strings.Contains(text, part) {
+				return path + " holds " + part
 			}
 			continue
 		}
@@ -81,6 +92,17 @@ func (f Free) Charged(object plan.Object) string {
 		return path + " is set"
 	}
 	return ""
+}
+
+// Waits says whether an attribute that turns a charge on is not known until
+// apply though the configuration gives it a value, as refers tells of a path.
+func (f Free) Waits(object plan.Object, refers func(path string) bool) bool {
+	return slices.ContainsFunc(f.unless, func(name string) bool {
+		path, _, _ := strings.Cut(name, "=")
+		path, _, _ = strings.Cut(path, "~")
+		value, err := object.Get(path)
+		return err == nil && value.State == plan.Unknown && refers(path)
+	})
 }
 
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
@@ -139,8 +161,8 @@ func (s *Set) readFree(files fs.FS, dir string, schema schemaFile) error {
 			if _, twice := s.free[key]; twice {
 				return fmt.Errorf("%s: lists %s twice", name, resourceType)
 			}
-			if _, mapped := s.byType[key]; mapped {
-				return fmt.Errorf("%s: %s is free here, and a mapping prices it", name, resourceType)
+			if _, mapped := s.byType[key]; mapped && len(group.Unless) == 0 {
+				return fmt.Errorf("%s: %s is free here with no attribute that turns a charge on, and a mapping prices it", name, resourceType)
 			}
 			s.free[key] = Free{Source: group.Source, PartOf: group.PartOf, unless: group.Unless}
 		}

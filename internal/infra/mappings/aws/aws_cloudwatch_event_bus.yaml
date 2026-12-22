@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_event_bus
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/20261210175414/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type and the operations of an event sent to a bus
+    sha256: 9fe378f86abd5e55ccd33f78d3d9918f8628dc6525ff260b4495dcf0556dd06b
+  - url: https://aws.amazon.com/eventbridge/pricing/
+    retrieved: 2026-12-22
+    for: an event of over 64 KB is billed as more than one
+    quote: "Each 64 KB chunk of a payload is billed as one event"
+usage:
+  events:
+    kind: number
+    unit: Chunks
+    description: The events your own applications or a partner send to the bus in a month, each 64 KB of an event counted as one. Events of AWS services are free.
+location: region()
+by_use: 'true'
+components:
+  - name: events
+    service: AWSEvents
+    class: ondemand
+    category: Integration
+    unit: Chunks
+    where:
+      operation: 'configured("event_source_name") ? "ReceivedPartnerEvents" : "PutEvents"'
+    where_ends:
+      usageType: '"Event-64K-Chunks"'
+    quantity: 'usage("events")'

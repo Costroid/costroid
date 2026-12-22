@@ -242,16 +242,35 @@ func (l LeftOut) isOf(component string) bool {
 	return l.Component == component || slices.Contains(l.Parts, component)
 }
 
+// freeOf says whether a resource is of a type with no charge of its own, and
+// which attribute turns a charge on for it, empty when none does. A resource
+// with such a charge, before the change or after it, or with one that waits
+// for the apply, is not free when a mapping prices its type.
+func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free mapping.Free, charged string, ok bool) {
+	if free, ok = mappings.Free(resource.Provider, resource.Type); !ok {
+		return free, "", false
+	}
+	waits, was := false, ""
+	if !resource.Creates() {
+		was = free.Charged(resource.Before)
+		charged = was
+	}
+	if !resource.Deletes() {
+		charged = free.Charged(resource.After)
+		waits = free.Waits(resource.After, func(path string) bool { return p.Refers(resource, path) })
+	}
+	if _, mapped := mappings.Lookup(resource.Provider, resource.Type); mapped && (was != "" || charged != "" || waits) {
+		return free, "", false
+	}
+	return free, charged, true
+}
+
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
-	if free, ok := o.Mappings.Free(resource.Provider, resource.Type); ok {
-		side := resource.After
-		if resource.Deletes() {
-			side = resource.Before
-		}
-		if charged := free.Charged(side); charged != "" {
+	if free, charged, ok := freeOf(o.Plan, o.Mappings, resource); ok {
+		if charged != "" {
 			out.Unsupported = charged + ", which has a charge Costroid does not price yet"
 			return out, nil
 		}

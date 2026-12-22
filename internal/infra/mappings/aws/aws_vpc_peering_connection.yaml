@@ -1,0 +1,97 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_vpc_peering_connection
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonVPC/20261214171413/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the data a peering connection carries between zones, one for what is sent and one for what is received
+    sha256: 69b75750481cddfa3f593fd63a64e7aa2620d40b787fc35b235ef6db17d7a77b
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the prices of data to each other Region, by its code
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html
+    retrieved: 2026-12-22
+    for: the connection itself is free
+    quote: "There is no charge to create a VPC peering connection."
+  - url: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html
+    retrieved: 2026-12-22
+    for: data within a zone is free
+    quote: "All data transfer over a VPC peering connection that stays within an Availability Zone is free, even if it's between different accounts."
+  - url: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html
+    retrieved: 2026-12-22
+    for: data between zones and Regions is billed
+    quote: "Charges apply for data transfer over VPC peering connections that cross Availability Zones and Regions."
+usage:
+  cross_zone_gb:
+    kind: number
+    unit: GB
+    description: The data that crosses from one Availability Zone to another over the connection in a month, both ways together. It is billed where it is sent and again where it is received.
+  sent_gb:
+    kind: number
+    unit: GB
+    description: For a connection to another Region, the data this side sends in a month.
+  received_gb:
+    kind: number
+    unit: GB
+    description: For a connection to another Region, the data this side receives in a month, which the other side pays for.
+let:
+  peer: 'configured("peer_region") ? attr("peer_region") : region()'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: data received from the other region
+    when: 'peer != region() && !usage_stated("received_gb")'
+    reason: The side that sends the data pays for it. State received_gb to price what the other Region sends here.
+components:
+  - name: data sent between zones
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'peer == region()'
+    where_ends:
+      usageType: '"VpcPeering-Out-Bytes"'
+    quantity: 'usage("cross_zone_gb")'
+  - name: data received between zones
+    service: AmazonVPC
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'peer == region()'
+    where_ends:
+      usageType: '"VpcPeering-In-Bytes"'
+    quantity: 'usage("cross_zone_gb")'
+  - name: data to the other region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'peer != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'peer'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + peer'
+    quantity: 'usage("sent_gb")'
+  - name: data from the other region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'peer != region() && usage_stated("received_gb")'
+    location: peer
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'region()'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + region()'
+    quantity: 'usage("received_gb")'

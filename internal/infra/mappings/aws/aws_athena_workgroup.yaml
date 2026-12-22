@@ -1,0 +1,48 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_athena_workgroup
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonAthena/20261201160306/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the data a query scans
+    sha256: 852fd194a5c78e3437fc72d74812f03a8fae08cf692b25ef1d0cd40e349f83e4
+  - url: https://aws.amazon.com/athena/pricing/
+    retrieved: 2026-12-22
+    for: queries are billed by what they scan
+    quote: "pay only for the data scanned by queries you run."
+  - url: https://aws.amazon.com/athena/pricing/
+    retrieved: 2026-12-22
+    for: statements that only change tables are free
+    quote: "There are no charges for Data Definition Language (DDL) statements like CREATE, ALTER, or DROP TABLE"
+usage:
+  scanned_tb:
+    kind: number
+    unit: TB
+    description: The data the queries of the workgroup scan in a month, 10 MB at least for each query. Queries on reserved capacity scan it free.
+let:
+  spark: 'attr("configuration[0].engine_version[0].selected_engine_version", "AUTO").startsWith("PySpark")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: spark
+    when: 'spark'
+    reason: A workgroup of Apache Spark is billed by the DPU-hours its sessions run, which are not priced yet.
+  - name: results and sources
+    note: true
+    reason: S3 bills the requests of the queries and the results they leave, on the buckets.
+components:
+  - name: data scanned
+    service: AmazonAthena
+    class: ondemand
+    category: Analytics
+    unit: TB
+    when: '!spark'
+    where_ends:
+      usageType: '"DataScannedInTB"'
+    quantity: 'usage("scanned_tb")'

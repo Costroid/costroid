@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ssm_parameter
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/20261210175440/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an advanced parameter, whose price is stated by the hour, and of a call to one
+    sha256: c59f2bd21e5ba16c41f12a863d930f8c8143cb9b990b95f32a0dbcc7871b099e
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-22
+    for: a parameter of the advanced tier is billed while it exists
+    quote: "you are charged based on the number of advanced parameters stored each month"
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-22
+    for: part of a month is billed by the hour
+    quote: "Charges for parameters stored for less than a month are prorated on an hourly basis."
+usage:
+  api_requests:
+    kind: number
+    unit: Requests
+    description: The calls in a month that read or change the parameter, each parameter of a call counted as one.
+location: region()
+not_priced:
+  - name: intelligent tiering
+    when: 'attr("tier", "Standard") == "Intelligent-Tiering"'
+    reason: AWS makes the parameter an advanced one, which is billed, once it needs what only that tier has, such as a value over 4 KB or a policy.
+components:
+  - name: advanced parameter
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Hours
+    when: 'attr("tier", "Standard") == "Advanced"'
+    where_ends:
+      usageType: '"PS-Advanced-Param-Tier1"'
+    quantity: 'month_hours()'
+  - name: requests
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Requests
+    when: 'attr("tier", "Standard") == "Advanced" && usage_stated("api_requests")'
+    where_ends:
+      usageType: '"PS-Param-Processed-Tier1"'
+    quantity: 'usage("api_requests")'

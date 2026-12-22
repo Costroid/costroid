@@ -1,0 +1,74 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_codepipeline
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodePipeline/20260911124534/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an active pipeline and of a minute of an action
+    sha256: e322c12779a3c7dfdfa6aa54efe3da79c2215a55834f879856911a5b9ed77c45
+  - url: https://aws.amazon.com/codepipeline/pricing/
+    retrieved: 2026-12-22
+    for: one pipeline is free
+    quote: "One free active pipeline per month for V1-type pipelines."
+  - url: https://aws.amazon.com/codepipeline/pricing/
+    retrieved: 2026-12-22
+    for: a V2 pipeline is billed by the minute
+    quote: "per action execution minute"
+  - url: https://aws.amazon.com/codepipeline/pricing/
+    retrieved: 2026-12-22
+    for: approvals and custom actions are free
+    quote: "You are charged for all action types except for manual approval and custom action types."
+  - url: https://aws.amazon.com/codepipeline/pricing/
+    retrieved: 2026-12-22
+    for: a V1 pipeline is free at first
+    quote: "Pipelines are free for the first 30 days after creation."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/codepipeline.html.markdown
+    retrieved: 2026-12-22
+    for: a pipeline that states no type is a V1 one
+    quote: "Default value is `V1`."
+usage:
+  action_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes the actions of a V2 pipeline run in a month, manual approvals and custom actions left out.
+let:
+  second: 'attr("pipeline_type", "V1") == "V2"'
+location: region()
+by_use: 'attr("pipeline_type", "V1") == "V2"'
+not_priced:
+  - name: free use
+    note: true
+    reason: AWS gives each account one V1 pipeline and 100 minutes of V2 actions a month free. The estimate states the list price and takes nothing off for them.
+  - name: first month and idle months
+    note: true
+    when: '!second'
+    reason: A V1 pipeline is free for its first 30 days, and in a month in which no change runs through it. The estimate prices a month in which one does.
+components:
+  - name: active pipeline
+    service: AWSCodePipeline
+    class: ondemand
+    category: Developer Tools
+    unit: Pipelines
+    when: '!second'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"-activePipeline"'
+    quantity: '1'
+  - name: action minutes
+    service: AWSCodePipeline
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: 'second'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"-actionExecutionMinute"'
+    quantity: 'usage("action_minutes")'

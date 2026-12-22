@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonAthena
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+ATHSKU0000,JRTCKXETXF,ATHSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CodeExecutionInDPUHours, invented",2026-11-01,0,Inf,DPU-Hour,0.2655000000,USD,Athena Spark,AmazonAthena,EU (Frankfurt),AWS Region,EUC1-CodeExecutionInDPUHours,Spark_Execution,eu-central-1
+ATHSKU0001,JRTCKXETXF,ATHSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DataScannedInTB, invented",2026-11-01,0,Inf,Terabytes,0.1085000000,USD,Athena Queries,AmazonAthena,EU (Frankfurt),AWS Region,EUC1-DataScannedInTB,,eu-central-1
+ATHSKU0002,JRTCKXETXF,ATHSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ReservedCapacityInDPUHours, invented",2026-11-01,0,Inf,DPU-Hour,0.2680000000,USD,Athena Queries,AmazonAthena,EU (Frankfurt),AWS Region,EUC1-ReservedCapacityInDPUHours,,eu-central-1

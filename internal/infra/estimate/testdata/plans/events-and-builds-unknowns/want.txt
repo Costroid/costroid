@@ -1,0 +1,73 @@
+month 2026-12, 744 hours; before 0, after 299.256
+aws_cloudwatch_event_api_destination.unstated
+  no fixed monthly charge
+  left out invocations: invocations is not set in the usage file, so the quantity is not known; the price is USD 0.00000472 per unit Chunks
+aws_cloudwatch_event_archive.unstated
+  no fixed monthly charge
+  left out archived events: archived_gb is not set in the usage file, so the quantity is not known; the price is USD 0.267 per unit GB
+  left out storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0455 per unit GB-Months
+  note on replays: Events that are replayed from the archive are billed as events sent to the bus.
+aws_cloudwatch_event_bus.later
+  no fixed monthly charge
+  left out events: events is not set in the usage file, so the quantity is not known; the price is USD 0.00000249 per unit Chunks
+aws_cloudwatch_event_target.later
+  free: https://aws.amazon.com/eventbridge/pricing/
+aws_codebuild_project.later
+  unsupported: build minutes: environment[0].type is not known until apply, and the mapping gives no default; build seconds on lambda: environment[0].type is not known until apply, and the mapping gives no default; builds on other machines: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet
+  left out build minutes: environment[0].type is not known until apply, and the mapping gives no default
+  left out build seconds on lambda: environment[0].type is not known until apply, and the mapping gives no default
+  left out builds on other machines: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet.
+  note on free minutes: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
+aws_codebuild_project.unsold
+  unsupported: build minutes: eu-central-1 sells no WINDOWS_SERVER_2019_CONTAINER of size BUILD_GENERAL1_SMALL
+  left out build minutes: eu-central-1 sells no WINDOWS_SERVER_2019_CONTAINER of size BUILD_GENERAL1_SMALL
+aws_codebuild_project.unsold_lambda
+  unsupported: build seconds on lambda: eu-central-1 sells no ARM_LAMBDA_CONTAINER of size BUILD_GENERAL1_SMALL
+  left out build seconds on lambda: eu-central-1 sells no ARM_LAMBDA_CONTAINER of size BUILD_GENERAL1_SMALL
+aws_codebuild_project.unstated
+  no fixed monthly charge
+  left out build seconds on lambda: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00000204 per unit Seconds
+aws_codepipeline.later
+  after active pipeline: 1 Pipelines x 0.168 USD = 0.168 USD, PIPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: pipeline_type defaulted to V1
+  left out action minutes: pipeline_type decides, and is not known until apply
+  note on free use: AWS gives each account one V1 pipeline and 100 minutes of V2 actions a month free. The estimate states the list price and takes nothing off for them.
+  note on first month and idle months: A V1 pipeline is free for its first 30 days, and in a month in which no change runs through it. The estimate prices a month in which one does.
+aws_codepipeline.unstated
+  no fixed monthly charge
+  left out action minutes: action_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0608 per unit Minutes
+  note on free use: AWS gives each account one V1 pipeline and 100 minutes of V2 actions a month free. The estimate states the list price and takes nothing off for them.
+aws_config_conformance_pack.unstated
+  no fixed monthly charge
+  left out conformance pack evaluations: evaluations is not set in the usage file, so the quantity is not known; the price is USD 0.2512 per unit Evaluations
+  note on volume: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+aws_glue_crawler.unstated
+  no fixed monthly charge
+  left out crawler runs: dpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.3101 per unit DPU-Hours
+aws_pipes_pipe.unstated
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000608 per unit Chunks
+aws_route53_resolver_endpoint.later
+  after network interfaces: 1488 Hours x 0.201 USD = 299.088 USD, RSVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000643 per unit Queries
+  left out metrics: rni_enhanced_metrics_enabled decides, and is not known until apply
+aws_service_discovery_service.unstated
+  no fixed monthly charge
+  left out registered resources: registered_resources is not set in the usage file, so the quantity is not known; the price is USD 0.0866 per unit Resources
+  note on dns queries: Route 53 bills the queries over DNS to a public namespace on its hosted zone.
+aws_vpc_peering_connection.abroad
+  no fixed monthly charge
+  left out data to the other region: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.024 per unit GB
+  left out data received from the other region: The side that sends the data pays for it. State received_gb to price what the other Region sends here.
+aws_vpc_peering_connection.later
+  unsupported: data sent between zones: peer_region is not known until apply, and the mapping gives no default; data received between zones: peer_region is not known until apply, and the mapping gives no default; data to the other region: peer_region is not known until apply, and the mapping gives no default; data from the other region: peer_region is not known until apply, and the mapping gives no default; data received from the other region: The side that sends the data pays for it. State received_gb to price what the other Region sends here
+  left out data sent between zones: peer_region is not known until apply, and the mapping gives no default
+  left out data received between zones: peer_region is not known until apply, and the mapping gives no default
+  left out data to the other region: peer_region is not known until apply, and the mapping gives no default
+  left out data from the other region: peer_region is not known until apply, and the mapping gives no default
+  left out data received from the other region: The side that sends the data pays for it. State received_gb to price what the other Region sends here.
+aws_vpc_peering_connection.unstated
+  no fixed monthly charge
+  left out data sent between zones: cross_zone_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3677 per unit GB
+  left out data received between zones: cross_zone_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2907 per unit GB
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

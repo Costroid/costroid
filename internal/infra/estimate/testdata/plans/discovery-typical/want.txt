@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 8960.544
+aws_route53_resolver_endpoint.in
+  after network interfaces: 2232 Hours x 0.201 USD = 448.632 USD, RSVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after queries: 1000000000 Queries x 0.00000643 USD = 6430 USD, RSVSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: queries is 1100000000, from the usage file's aws_route53_resolver_endpoint.in
+  after queries over 1 billion: 100000000 Queries x 0.00000683 USD = 683 USD, RSVSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: queries is 1100000000, from the usage file's aws_route53_resolver_endpoint.in
+aws_route53_resolver_endpoint.out
+  after network interfaces: 1488 Hours x 0.201 USD = 299.088 USD, RSVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.00000643 per unit Queries
+  left out metrics: Detailed metrics of the endpoint are billed as custom metrics of CloudWatch, which are not priced yet.
+aws_service_discovery_http_namespace.app
+  free: https://aws.amazon.com/cloud-map/pricing/ aws_service_discovery_service
+aws_service_discovery_instance.legacy
+  after registered resource: 1 Resources x 0.0866 USD = 0.0866 USD, MAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_service_discovery_private_dns_namespace.app
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+aws_service_discovery_public_dns_namespace.app
+  after hosted zone: 1 HostedZones x 0.6 USD = 0.6 USD, R53SKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  after queries: 1000000000 Queries x 0.0000005 USD = 500 USD, R53SKU0001.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: queries is 1200000000, from the usage file's aws_service_discovery_public_dns_namespace
+  after queries over 1 billion: 200000000 Queries x 0.0000003 USD = 60 USD, R53SKU0001.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: queries is 1200000000, from the usage file's aws_service_discovery_public_dns_namespace
+  note on zones past 25: AWS charges less for each hosted zone an account has past its first 25. The estimate prices every zone as one of the first 25.
+aws_service_discovery_service.api
+  after registered resources: 12 Resources x 0.0866 USD = 1.0392 USD, MAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: registered_resources is 12, from the usage file's aws_service_discovery_service
+  note on dns queries: Route 53 bills the queries over DNS to a public namespace on its hosted zone.
+aws_service_discovery_service.web
+  after registered resources: 12 Resources x 0.0866 USD = 1.0392 USD, MAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: registered_resources is 12, from the usage file's aws_service_discovery_service
+  after discovery requests: 9000000 Requests x 0.00000502 USD = 45.18 USD, MAPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: discovery_requests is 9000000, from the usage file's aws_service_discovery_service.web
+  left out health checks: Route 53 bills each health check of a service in a public namespace, one for each resource registered.
+  note on dns queries: Route 53 bills the queries over DNS to a public namespace on its hosted zone.
+aws_vpc_peering_connection.far
+  after data to the other region: 250 GB x 0.024 USD = 6 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 250, from the usage file's aws_vpc_peering_connection
+  after data from the other region: 90 GB x 0.2711 USD = 24.399 USD, DTXSKU0000.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: received_gb is 90, from the usage file's aws_vpc_peering_connection
+aws_vpc_peering_connection.near
+  after data sent between zones: 700 GB x 0.3677 USD = 257.39 USD, PEERSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 700, from the usage file's aws_vpc_peering_connection
+  after data received between zones: 700 GB x 0.2907 USD = 203.49 USD, PEERSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: cross_zone_gb is 700, from the usage file's aws_vpc_peering_connection
+aws_vpc_peering_connection_accepter.far
+  free: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html aws_vpc_peering_connection

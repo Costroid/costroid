@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 1029.70834
+aws_codebuild_project.arm
+  after build minutes: 1300 Minutes x 0.0704 USD = 91.52 USD, BLDSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+aws_codebuild_project.docker
+  after build minutes: 1300 Minutes x 0.1129 USD = 146.77 USD, BLDSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+  left out docker server: A Docker server that is kept for the builds is billed for the time it runs, which is not priced yet.
+aws_codebuild_project.fleet
+  unsupported: builds on a fleet: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet
+  left out builds on a fleet: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet.
+  note on free minutes: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
+aws_codebuild_project.gpu
+  after build minutes: 1300 Minutes x 0.2104 USD = 273.52 USD, BLDSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+aws_codebuild_project.lambda
+  after build seconds on lambda: 78000 Seconds x 0.00000416 USD = 0.32448 USD, BLDSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+aws_codebuild_project.lambda_arm
+  after build seconds on lambda: 78000 Seconds x 0.00000687 USD = 0.53586 USD, BLDSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+aws_codebuild_project.mac
+  unsupported: builds on other machines: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet
+  left out builds on other machines: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet.
+aws_codebuild_project.small
+  after build minutes: 1300 Minutes x 0.2809 USD = 365.17 USD, BLDSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+  note on free minutes: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
+aws_codebuild_project.windows
+  after build minutes: 1300 Minutes x 0.0746 USD = 96.98 USD, BLDSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 1300, from the usage file's aws_codebuild_project
+aws_codepipeline.first
+  after active pipeline: 1 Pipelines x 0.168 USD = 0.168 USD, PIPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free use: AWS gives each account one V1 pipeline and 100 minutes of V2 actions a month free. The estimate states the list price and takes nothing off for them.
+  note on first month and idle months: A V1 pipeline is free for its first 30 days, and in a month in which no change runs through it. The estimate prices a month in which one does.
+aws_codepipeline.second
+  after action minutes: 900 Minutes x 0.0608 USD = 54.72 USD, PIPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: action_minutes is 900, from the usage file's aws_codepipeline
+  note on free use: AWS gives each account one V1 pipeline and 100 minutes of V2 actions a month free. The estimate states the list price and takes nothing off for them.

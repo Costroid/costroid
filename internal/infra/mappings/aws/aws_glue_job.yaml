@@ -1,0 +1,112 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_glue_job
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/20261215191914/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a DPU-hour of a job, of one on spare capacity, of one with more memory, and of each since Glue 6.0
+    sha256: e1fd3deef0220a221f9df53e3d4294a3eb5b3c0aa660285c234403299a3ad121
+  - url: https://aws.amazon.com/glue/pricing/
+    retrieved: 2026-12-22
+    for: a job is billed for its DPUs while it runs
+    quote: "AWS charges an hourly rate based on the number of Data Processing Units (DPUs) used to run your AWS Glue jobs."
+  - url: https://docs.aws.amazon.com/glue/latest/dg/worker-types.html
+    retrieved: 2026-12-22
+    for: the DPUs of a G worker are the number in its name
+    quote: "2 DPU (8 vCPUs, 32 GB memory)"
+  - url: https://docs.aws.amazon.com/glue/latest/dg/worker-types.html
+    retrieved: 2026-12-22
+    for: an R worker has as many DPUs with twice the memory, which are billed at a price of their own
+    quote: "2 M-DPU (8 vCPUs, 64 GB memory)"
+usage:
+  run_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes the runs of the job last in a month, all runs together. A run is billed by the second, for one minute at least.
+  dpus:
+    kind: number
+    unit: DPUs
+    description: The DPUs a run has, when the plan states neither max_capacity nor the workers, or when the job scales its workers and has fewer on average.
+  shell_dpu_hours:
+    kind: number
+    unit: DPU-Hours
+    description: For a Python shell job, the DPU-hours of its runs in a month. Such a job has 0.0625 of a DPU, or 1, as max_capacity says.
+tables:
+  workers:
+    description: The DPUs of each type of worker.
+    values:
+      G.1X: "1"
+      G.2X: "2"
+      G.4X: "4"
+      G.8X: "8"
+      G.12X: "12"
+      G.16X: "16"
+      R.1X: "1"
+      R.2X: "2"
+      R.4X: "4"
+      R.8X: "8"
+let:
+  worker: 'configured("worker_type") ? attr("worker_type") : ""'
+  memory: 'worker.startsWith("R.")'
+  flex: 'attr("execution_class", "STANDARD") == "FLEX"'
+  ray: 'attr("command[0].name", "glueetl") == "glueray"'
+  shell: 'attr("command[0].name", "glueetl") == "pythonshell"'
+  sixth: 'configured("glue_version") && double(attr("glue_version")) >= 6.0'
+  dpus: 'usage_stated("dpus") ? usage("dpus") : configured("max_capacity") ? attr("max_capacity") : worker in table("workers") && configured("number_of_workers") ? attr("number_of_workers") * int(table("workers")[worker]) : usage("dpus")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: ray jobs
+    when: 'ray'
+    reason: A job on Ray is billed by M-DPUs of another kind, which are not priced yet.
+  - name: scaling
+    note: true
+    when: '!usage_stated("dpus") && attr("default_arguments[\"--enable-auto-scaling\"]", "") != ""'
+    reason: A job that scales its workers is billed for those it has. The estimate counts all of them for the whole run.
+  - name: graviton
+    note: true
+    when: 'sixth'
+    reason: Since Glue 6.0 a job on Graviton workers costs less. The estimate prices the usual ones.
+components:
+  - name: job runs
+    service: AWSGlue
+    class: ondemand
+    category: Analytics
+    unit: DPU-Hours
+    when: '!ray && !shell && !flex && !memory'
+    where_ends:
+      usageType: 'sixth ? "ETL-DPU-Hour-Gen2" : "ETL-DPU-Hour"'
+    quantity: '(usage("run_minutes") * dpus + 59) / 60'
+  - name: shell job runs
+    service: AWSGlue
+    class: ondemand
+    category: Analytics
+    unit: DPU-Hours
+    when: 'shell'
+    where_ends:
+      usageType: '"ETL-DPU-Hour"'
+    quantity: 'usage("shell_dpu_hours")'
+  - name: flexible job runs
+    service: AWSGlue
+    class: ondemand
+    category: Analytics
+    unit: DPU-Hours
+    when: '!ray && flex'
+    where_ends:
+      usageType: 'sixth ? "ETL-Flex-DPU-Hour-Gen2" : "ETL-Flex-DPU-Hour"'
+    quantity: '(usage("run_minutes") * dpus + 59) / 60'
+  - name: job runs with more memory
+    service: AWSGlue
+    class: ondemand
+    category: Analytics
+    unit: M-DPU-Hours
+    when: '!ray && !flex && memory'
+    where_ends:
+      usageType: 'sixth ? "ETL-M-DPU-Hour-Gen2" : "ETL-M-DPU-Hour"'
+    quantity: '(usage("run_minutes") * dpus + 59) / 60'

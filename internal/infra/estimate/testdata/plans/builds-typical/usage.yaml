@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_codepipeline:
+    action_minutes: 900
+  aws_codebuild_project:
+    build_minutes: 1300

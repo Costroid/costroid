@@ -1,0 +1,19 @@
+version: 1
+resources:
+  aws_glue_job:
+    run_minutes: 2400
+  aws_glue_job.scaled:
+    run_minutes: 103
+    dpus: 7
+  aws_glue_job.spare:
+    run_minutes: 103
+    dpus: 7
+  aws_glue_job.memory:
+    run_minutes: 103
+    dpus: 7
+  aws_glue_job.shell:
+    shell_dpu_hours: 1.875
+  aws_glue_crawler:
+    dpu_hours: 15
+  aws_athena_workgroup:
+    scanned_tb: 2.5

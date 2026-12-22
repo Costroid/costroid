@@ -119,6 +119,51 @@ func TestAFreeResourceIsNoMissingPrice(t *testing.T) {
 	}
 }
 
+// TestAMappingPricesATypeThatIsFreeOnlyAtSomeValues prices a parameter by
+// its tier on either side of a change: it is free with no charge before or
+// after, and the mapping prices it otherwise, also when the tier waits for
+// the apply. A tier the provider fills in turns nothing on.
+func TestAMappingPricesATypeThatIsFreeOnlyAtSomeValues(t *testing.T) {
+	f := newFixture(t)
+	advanced, standard := `{"tier": "Advanced"}`, `{"tier": "Standard"}`
+	for _, c := range []struct {
+		name, action, before, after, unknown, expressions string
+		free                                              bool
+		was, is                                           int
+		unsupported                                       string
+	}{
+		{"made a standard one", "create", "null", standard, "{}", "{}", true, 0, 0, ""},
+		{"kept a standard one", "update", standard, standard, "{}", "{}", true, 0, 0, ""},
+		{"made an advanced one", "create", "null", advanced, "{}", "{}", false, 0, 1, ""},
+		{"turned advanced", "update", standard, advanced, "{}", "{}", false, 0, 1, ""},
+		{"turned standard", "update", advanced, standard, "{}", "{}", false, 1, 0, ""},
+		{"removed an advanced one", "delete", advanced, "null", "{}", "{}", false, 1, 0, ""},
+		{"filled in by the provider", "create", "null", "{}", `{"tier": true}`, "{}", true, 0, 0, ""},
+		{"given and not known", "create", "null", "{}", `{"tier": true}`, `{"tier": {"references": ["terraform_data.a.output"]}}`, false, 0, 0, "tier decides, and is not known until apply"},
+	} {
+		p, err := plan.Parse([]byte(`{"format_version": "1.2", "timestamp": "2026-12-15T12:00:00Z", "resource_changes": [{"address": "aws_ssm_parameter.a", "mode": "managed",
+			"type": "aws_ssm_parameter", "name": "a", "provider_name": "registry.terraform.io/hashicorp/aws",
+			"change": {"actions": ["` + c.action + `"], "before": ` + c.before + `, "after": ` + c.after + `, "after_unknown": ` + c.unknown + `}}],
+			"configuration": {"provider_config": {"aws": {"name": "aws", "full_name": "registry.terraform.io/hashicorp/aws", "expressions": {"region": {"constant_value": "eu-central-1"}}}},
+			"root_module": {"resources": [{"address": "aws_ssm_parameter.a", "mode": "managed", "type": "aws_ssm_parameter", "name": "a", "provider_config_key": "aws", "expressions": ` + c.expressions + `}]}}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := Run(Options{Plan: p, Mappings: f.mappings, Usage: &usage.File{}, Bundle: f.bundle, At: estimatetest.At})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := result.Resources[0]
+		if (r.Free != "") != c.free || len(r.Before) != c.was || len(r.After) != c.is || !strings.Contains(r.Unsupported, c.unsupported) || (r.Unsupported != "") != (c.unsupported != "") {
+			t.Errorf("a parameter %s: %+v", c.name, r)
+		}
+		needs, _, err := Needs(p, f.mappings, &usage.File{}, estimatetest.At)
+		if err != nil || (len(needs) == 0) != (c.was+c.is == 0) {
+			t.Errorf("a parameter %s needs %v, %v", c.name, needs, err)
+		}
+	}
+}
+
 // TestOnlyAResourceWhoseEveryPriceIsFoundCostsByUseAlone keeps apart the
 // three ways a resource has no figure: nothing but its use costs, a price
 // is missing, and a fixed charge has no price beside a part priced by use.

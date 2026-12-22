@@ -1,0 +1,68 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_acmpca_certificate_authority
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCertificateManager/20261210175342/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a private authority in each of its two modes and of the certificates it issues, with their tiers from 1,000 and 10,000
+    sha256: 4859b172ac60f1768648a7ba45a36f1b419f9ef9c811018297fe9e6c57c71c95
+  - url: https://aws.amazon.com/private-ca/pricing/
+    retrieved: 2026-12-22
+    for: part of a month is billed in part
+    quote: "Private CA operation is pro-rated for partial months based on when you create and delete the CA."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/acmpca_certificate_authority.html.markdown
+    retrieved: 2026-12-22
+    for: an authority that states no mode is a general-purpose one
+    quote: "Defaults to `GENERAL_PURPOSE`."
+usage:
+  certificates:
+    kind: number
+    unit: Certificates
+    description: The certificates the authority issues in a month.
+let:
+  short: 'configured("usage_mode") && attr("usage_mode") == "SHORT_LIVED_CERTIFICATE"'
+location: region()
+not_priced:
+  - name: ocsp
+    when: 'attr("revocation_configuration[0].ocsp_configuration[0].enabled", false)'
+    reason: AWS bills each certificate that is asked about over OCSP and each question. Neither is priced yet.
+  - name: first month
+    note: true
+    reason: The first private authority of an account is free for 30 days. The estimate takes nothing off for it.
+components:
+  - name: certificate authority
+    service: AWSCertificateManager
+    class: ondemand
+    category: Security
+    unit: CertificateAuthorities
+    where_ends:
+      usageType: 'short ? "ShortLivedCertificatePrivateCA" : "PaidPrivateCA"'
+    quantity: '1'
+  - name: certificates
+    service: AWSCertificateManager
+    class: ondemand
+    category: Security
+    unit: Certificates
+    when: '!short'
+    where_ends:
+      usageType: '"PrivateCertificatesIssued"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000", name: certificates next 9000}
+      - {from: "10000", name: certificates over 10000}
+    quantity: 'usage("certificates")'
+  - name: certificates of short life
+    service: AWSCertificateManager
+    class: ondemand
+    category: Security
+    unit: Certificates
+    when: 'short'
+    where_ends:
+      usageType: '"ShortLivedCertificatesIssued"'
+    quantity: 'usage("certificates")'

@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_glue_job.later:
+    run_minutes: 600
+  aws_glue_job.version:
+    run_minutes: 600
+  aws_glue_job.class:
+    run_minutes: 600
+  aws_glue_job.kind:
+    run_minutes: 600
+  aws_glue_job.sizeless:
+    run_minutes: 600
+  aws_glue_job.quarter:
+    run_minutes: 600

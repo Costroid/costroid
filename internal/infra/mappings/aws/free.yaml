@@ -1098,3 +1098,139 @@ groups:
       - aws_dms_replication_subnet_group
       - aws_dms_replication_task
       - aws_dms_s3_endpoint
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-22
+      for: a parameter of the standard tier is free; one of the advanced tier is charged for
+      quote: "Standard parameters are available at no additional charge."
+    unless: [tier=Advanced, tier=Intelligent-Tiering]
+    types:
+      - aws_ssm_parameter
+  - source:
+      url: https://aws.amazon.com/eventbridge/pricing/
+      retrieved: 2026-12-22
+      for: an event that goes to a target in the account is free; one that goes to an event bus of another account is charged for
+      quote: "custom events delivered to a service in the same account"
+    unless: ["arn~:event-bus/"]
+    types:
+      - aws_cloudwatch_event_target
+  - source:
+      url: https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_how-services-use-secrets_events.html
+      retrieved: 2026-12-22
+      for: a connection has no fee, and neither has the secret it keeps
+      quote: "The cost of storing the secret is included with the charge for using an API destination."
+    part_of: aws_cloudwatch_event_api_destination
+    types:
+      - aws_cloudwatch_event_connection
+  - source:
+      url: https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html
+      retrieved: 2026-12-22
+      for: a peering connection is free on both sides, and its data is priced on the side that asks for it
+      quote: "There is no charge to create a VPC peering connection."
+    part_of: aws_vpc_peering_connection
+    types:
+      - aws_vpc_peering_connection_accepter
+      - aws_vpc_peering_connection_options
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/20261210175414/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of EventBridge's price list, none of which is a group of schedules
+      quote: "CloudWatch Events [...] EventBridge"
+    part_of: aws_scheduler_schedule
+    types:
+      - aws_scheduler_schedule_group
+  - source:
+      url: https://aws.amazon.com/cloud-map/pricing/
+      retrieved: 2026-12-22
+      for: a namespace without DNS is free, and the resources registered in its services are charged for
+      quote: "AWS Cloud Map pricing is based on resources that you register in the service registry"
+    part_of: aws_service_discovery_service
+    types:
+      - aws_service_discovery_http_namespace
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudTrail/20261210175351/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of CloudTrail's price list, the events it records and reads, none of which is who may run it
+      quote: "Management Tools - AWS CloudTrail Data Events Recorded [...] Management Tools - AWS CloudTrail Insights Events"
+    part_of: aws_cloudtrail
+    types:
+      - aws_cloudtrail_organization_delegated_admin_account
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSConfig/20261210175357/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of AWS Config's price list, the items it records and the checks of its rules and packs, none of which is where it delivers them, how long it keeps them or who may read them together
+      quote: "Management Tools - AWS Config [...] Management Tools - AWS Config Conformance Packs [...] Management Tools - AWS Config Rules"
+    part_of: aws_config_configuration_recorder
+    types:
+      - aws_config_aggregate_authorization
+      - aws_config_configuration_aggregator
+      - aws_config_configuration_recorder_status
+      - aws_config_delivery_channel
+      - aws_config_retention_configuration
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCodePipeline/20260911124534/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of CodePipeline's price list, none of which is a webhook or a kind of action
+      quote: "Action Execution Minutes [...] Active Pipeline"
+    part_of: aws_codepipeline
+    types:
+      - aws_codepipeline_custom_action_type
+      - aws_codepipeline_webhook
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/CodeBuild/20261209102512/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of CodeBuild's price list, none of which is a webhook, a credential, a policy or a group of reports; a bucket pays for the reports that go to it
+      quote: "Compute [...] Storage"
+    part_of: aws_codebuild_project
+    types:
+      - aws_codebuild_report_group
+      - aws_codebuild_resource_policy
+      - aws_codebuild_source_credential
+      - aws_codebuild_webhook
+  - source:
+      url: https://aws.amazon.com/cognito/pricing/
+      retrieved: 2026-12-22
+      for: an identity pool is free
+      quote: "Use of Amazon Cognito identity pools for authenticating users and generating unique identifiers is provided at no charge."
+    types:
+      - aws_cognito_identity_pool
+      - aws_cognito_identity_pool_provider_principal_tag
+      - aws_cognito_identity_pool_roles_attachment
+  - source:
+      url: https://aws.amazon.com/cognito/pricing/
+      retrieved: 2026-12-22
+      for: a client of a pool has no fee, and neither has what else a pool is made of; its users are charged for on the pool
+      quote: "There is no additional charge for the number of app clients you have registered in your account."
+    part_of: aws_cognito_user_pool
+    types:
+      - aws_cognito_identity_provider
+      - aws_cognito_managed_login_branding
+      - aws_cognito_managed_user_pool_client
+      - aws_cognito_resource_server
+      - aws_cognito_user
+      - aws_cognito_user_group
+      - aws_cognito_user_in_group
+      - aws_cognito_user_pool_client
+      - aws_cognito_user_pool_domain
+      - aws_cognito_user_pool_ui_customization
+  - source:
+      url: https://aws.amazon.com/athena/pricing/
+      retrieved: 2026-12-22
+      for: a query is charged for what it scans, and a statement that makes a database is free
+      quote: "There are no charges for Data Definition Language (DDL) statements like CREATE, ALTER, or DROP TABLE"
+    part_of: aws_athena_workgroup
+    types:
+      - aws_athena_database
+      - aws_athena_named_query
+      - aws_athena_prepared_statement
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCertificateManager/20261210175342/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of AWS Private CA's price list, an authority and what it issues, none of which is a policy or a permission; the certificates are priced on the authority
+      quote: "Certificate Authority Paid [...] Certificate Issued [...] OCSP Query"
+    part_of: aws_acmpca_certificate_authority
+    types:
+      - aws_acmpca_certificate
+      - aws_acmpca_certificate_authority_certificate
+      - aws_acmpca_permission
+      - aws_acmpca_policy

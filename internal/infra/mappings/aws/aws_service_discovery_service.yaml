@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_service_discovery_service
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudMap/20261210175348/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a registered resource and of a call that looks one up
+    sha256: 730557c252987e8119c7b11fcd8d12fbeec5d8b8655f98b59bb3bdaf7de619bc
+  - url: https://aws.amazon.com/cloud-map/pricing/
+    retrieved: 2026-12-22
+    for: the resources of a service are billed
+    quote: "AWS Cloud Map pricing is based on resources that you register in the service registry"
+  - url: https://aws.amazon.com/cloud-map/pricing/
+    retrieved: 2026-12-22
+    for: the calls that find them are billed
+    quote: "API calls that you make to discover them"
+usage:
+  registered_resources:
+    kind: number
+    unit: Resources
+    description: The resources registered in the service on average in a month, such as instances or tasks, past those the plan holds as aws_service_discovery_instance.
+  discovery_requests:
+    kind: number
+    unit: Requests
+    description: The calls that look up the resources of the service in a month. Queries over DNS are not among them.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: health checks
+    when: 'attr("health_check_config", []).size() > 0'
+    reason: Route 53 bills each health check of a service in a public namespace, one for each resource registered.
+  - name: dns queries
+    note: true
+    reason: Route 53 bills the queries over DNS to a public namespace on its hosted zone.
+components:
+  - name: registered resources
+    service: AWSCloudMap
+    class: ondemand
+    category: Networking
+    unit: Resources
+    where_ends:
+      usageType: '"Cloud-Map-Resources"'
+    quantity: 'usage("registered_resources")'
+  - name: discovery requests
+    service: AWSCloudMap
+    class: ondemand
+    category: Networking
+    unit: Requests
+    when: 'usage_stated("discovery_requests")'
+    where_ends:
+      usageType: '"Cloud-Map-API-Calls"'
+    quantity: 'usage("discovery_requests")'

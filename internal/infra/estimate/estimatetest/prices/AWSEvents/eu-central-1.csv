@@ -1,0 +1,17 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSEvents
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+EVTSKU0000,JRTCKXETXF,EVTSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Event-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000015700,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Event-64K-Chunks,PutEvents,eu-central-1
+EVTSKU0001,JRTCKXETXF,EVTSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Event-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000024900,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Event-64K-Chunks,ReceivedPartnerEvents,eu-central-1
+EVTSKU0002,JRTCKXETXF,EVTSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Invocation-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000070300,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Invocation-64K-Chunks,CrossAccountInvoke-AWSEvent,eu-central-1
+EVTSKU0003,JRTCKXETXF,EVTSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Invocation-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000014600,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Invocation-64K-Chunks,CrossAccountInvoke-CustomEvent,eu-central-1
+EVTSKU0004,JRTCKXETXF,EVTSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Invocation-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000073000,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Invocation-64K-Chunks,CrossAccountInvoke-PartnerEvent,eu-central-1
+EVTSKU0005,JRTCKXETXF,EVTSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Invocation-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000047200,USD,CloudWatch Events,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Invocation-64K-Chunks,InvokeApiDestination,eu-central-1
+EVTSKU0006,JRTCKXETXF,EVTSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Request-64K-Chunks, invented",2026-11-01,0,Inf,64K-Chunks,0.0000060800,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-Request-64K-Chunks,PipeRequest,eu-central-1
+EVTSKU0007,JRTCKXETXF,EVTSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ArchivedEvents-Bytes, invented",2026-11-01,0,Inf,GigaBytes,0.2670000000,USD,CloudWatch Events,AWSEvents,EU (Frankfurt),AWS Region,EUC1-ArchivedEvents-Bytes,ArchiveEvents,eu-central-1
+EVTSKU0008,JRTCKXETXF,EVTSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-TimedStorage-ByteHrs, invented",2026-11-01,0,Inf,GB-Mo,0.0455000000,USD,CloudWatch Events,AWSEvents,EU (Frankfurt),AWS Region,EUC1-TimedStorage-ByteHrs,StandardStorage,eu-central-1
+EVTSKU0009,JRTCKXETXF,EVTSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ScheduledInvocation, invented",2026-11-01,0,14000000,Invocations,0.0000000000,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-ScheduledInvocation,Invocation,eu-central-1
+EVTSKU0009,JRTCKXETXF,EVTSKU0009.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-ScheduledInvocation, invented",2026-11-01,14000000,Inf,Invocations,0.0000026700,USD,EventBridge,AWSEvents,EU (Frankfurt),AWS Region,EUC1-ScheduledInvocation,Invocation,eu-central-1

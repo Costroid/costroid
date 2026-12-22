@@ -1,0 +1,28 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_service_discovery_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudMap/20261210175348/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a registered resource
+    sha256: 730557c252987e8119c7b11fcd8d12fbeec5d8b8655f98b59bb3bdaf7de619bc
+  - url: https://aws.amazon.com/cloud-map/pricing/
+    retrieved: 2026-12-22
+    for: a registered resource is billed
+    quote: "AWS Cloud Map pricing is based on resources that you register in the service registry"
+location: region()
+components:
+  - name: registered resource
+    service: AWSCloudMap
+    class: ondemand
+    category: Networking
+    unit: Resources
+    where_ends:
+      usageType: '"Cloud-Map-Resources"'
+    quantity: '1'

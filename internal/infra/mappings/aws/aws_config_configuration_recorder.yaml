@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_config_configuration_recorder
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSConfig/20261210175357/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a configuration item that is recorded as it changes and of one that is recorded once a day
+    sha256: e8dffa205448315a28483877662270d96af021c5532757eb9f928a923c21308c
+  - url: https://aws.amazon.com/config/pricing/
+    retrieved: 2026-12-22
+    for: each item is billed
+    quote: "you are charged based on the number of configuration items recorded"
+  - url: https://aws.amazon.com/config/pricing/
+    retrieved: 2026-12-22
+    for: a daily recorder makes at most one item a day for a resource
+    quote: "Under periodic recording, only 1 configuration item per resource is generated per day."
+usage:
+  configuration_items:
+    kind: number
+    unit: ConfigurationItems
+    description: The changes of resources the recorder writes down in a month, for the types it records as they change.
+  daily_configuration_items:
+    kind: number
+    unit: ConfigurationItems
+    description: The items of a month for the types it records once a day, at most one a day for each resource that changed.
+let:
+  usual: 'attr("recording_mode[0].recording_frequency", "CONTINUOUS")'
+  other: 'attr("recording_mode[0].recording_mode_override[0].recording_frequency", usual)'
+location: region()
+by_use: 'true'
+components:
+  - name: configuration items
+    service: AWSConfig
+    class: ondemand
+    category: Management and Governance
+    unit: ConfigurationItems
+    when: 'usual == "CONTINUOUS" || other == "CONTINUOUS"'
+    where_ends:
+      usageType: '"ConfigurationItemRecorded"'
+    quantity: 'usage("configuration_items")'
+  - name: daily configuration items
+    service: AWSConfig
+    class: ondemand
+    category: Management and Governance
+    unit: ConfigurationItems
+    when: 'usual == "DAILY" || other == "DAILY"'
+    where_ends:
+      usageType: '"ConfigurationItemRecordedDaily"'
+    quantity: 'usage("daily_configuration_items")'

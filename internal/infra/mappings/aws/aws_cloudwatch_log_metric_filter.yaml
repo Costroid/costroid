@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_log_metric_filter
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a custom metric and its tiers from 10,000, 250,000 and 1,000,000 metrics
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_billing.html
+    retrieved: 2026-12-22
+    for: what a filter makes is billed as custom metrics
+    quote: "Log group metric filters"
+  - url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_billing.html
+    retrieved: 2026-12-22
+    for: a metric is billed for the hours it is sent in
+    quote: "They're metered only when they're sent to CloudWatch."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: part of a month is billed by the hour
+    quote: "All custom metrics and Detailed Monitoring charges are prorated by the hour."
+usage:
+  metrics:
+    kind: number
+    unit: metrics
+    description: The custom metrics the filter makes. Each combination of the values of its dimensions is one, billed for the hours a log event matches in.
+location: region()
+not_priced:
+  - name: free metrics
+    note: true
+    reason: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
+components:
+  - name: custom metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: custom metrics next 240000}
+      - {from: "250000", name: custom metrics next 750000}
+      - {from: "1000000", name: custom metrics over 1000000}
+    quantity: 'usage("metrics", 1, "the filter is taken to make one metric, sent in every hour of the month")'

@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_event_api_destination
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/20261210175414/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type and the operation of an event sent to an API destination
+    sha256: 9fe378f86abd5e55ccd33f78d3d9918f8628dc6525ff260b4495dcf0556dd06b
+  - url: https://aws.amazon.com/eventbridge/pricing/
+    retrieved: 2026-12-22
+    for: an event of over 64 KB is billed as more than one
+    quote: "Each 64 KB chunk of a payload is billed as one event"
+usage:
+  invocations:
+    kind: number
+    unit: Chunks
+    description: The events sent to the destination in a month, each 64 KB of an event counted as one.
+location: region()
+by_use: 'true'
+components:
+  - name: invocations
+    service: AWSEvents
+    class: ondemand
+    category: Integration
+    unit: Chunks
+    where:
+      operation: '"InvokeApiDestination"'
+    where_ends:
+      usageType: '"Invocation-64K-Chunks"'
+    quantity: 'usage("invocations")'

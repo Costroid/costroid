@@ -1,0 +1,28 @@
+month 2026-12, 744 hours; before 0, after 246.95
+aws_cloudwatch_event_api_destination.partner
+  after invocations: 5000000 Chunks x 0.00000472 USD = 23.6 USD, EVTSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: invocations is 5000000, from the usage file's aws_cloudwatch_event_api_destination
+aws_cloudwatch_event_archive.orders
+  after archived events: 120 GB x 0.267 USD = 32.04 USD, EVTSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archived_gb is 120, from the usage file's aws_cloudwatch_event_archive
+  after storage: 400 GB-Months x 0.0455 USD = 18.2 USD, EVTSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: stored_gb is 400, from the usage file's aws_cloudwatch_event_archive
+  note on replays: Events that are replayed from the archive are billed as events sent to the bus.
+aws_cloudwatch_event_bus.orders
+  after events: 30000000 Chunks x 0.00000157 USD = 47.1 USD, EVTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: events is 30000000, from the usage file's aws_cloudwatch_event_bus
+aws_cloudwatch_event_bus.partner
+  after events: 30000000 Chunks x 0.00000249 USD = 74.7 USD, EVTSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: events is 30000000, from the usage file's aws_cloudwatch_event_bus
+aws_cloudwatch_event_connection.partner
+  free: https://docs.aws.amazon.com/secretsmanager/latest/userguide/integrating_how-services-use-secrets_events.html aws_cloudwatch_event_api_destination
+aws_cloudwatch_event_rule.orders
+  free: https://aws.amazon.com/eventbridge/pricing/
+aws_cloudwatch_event_target.other
+  unsupported: arn holds :event-bus/, which has a charge Costroid does not price yet
+aws_cloudwatch_event_target.queue
+  free: https://aws.amazon.com/eventbridge/pricing/
+aws_pipes_pipe.orders
+  after requests: 8000000 Chunks x 0.00000608 USD = 48.64 USD, EVTSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 8000000, from the usage file's aws_pipes_pipe
+aws_scheduler_schedule.nightly
+  after invocations: 44640 Invocations x 0 USD = 0 USD, EVTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: invocations defaulted to 44640: a schedule runs at most once a minute
+  note on free invocations: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.
+aws_scheduler_schedule.retried
+  after invocations: 14000000 Invocations x 0 USD = 0 USD, EVTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
+  after invocations past 14 million: 1000000 Invocations x 0.00000267 USD = 2.67 USD, EVTSKU0009.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: invocations is 15000000, from the usage file's aws_scheduler_schedule.retried
+  note on free invocations: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.

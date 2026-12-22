@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_dashboard
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a dashboard, which AWS states once for every Region under aws-other, at one price up to 50 metrics and past them
+    sha256: 0dd12b0d0437a2d40b62db6a212d1b952b067a631b63b8af2fd770da91c607b0
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: the first three of an account are free
+    quote: "3 Custom Dashboards referencing up to 50 metrics each per month."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: part of a month is billed by the hour
+    quote: "you incur dashboard costs by the hour for as long as your custom dashboard exists."
+location: '"aws-other"'
+not_priced:
+  - name: free dashboards
+    note: true
+    reason: AWS gives each account three dashboards of up to 50 metrics free. The estimate states the list price and takes nothing off for them.
+components:
+  - name: dashboard
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Dashboards
+    where:
+      usageType: '"DashboardsUsageHour-Basic"'
+    quantity: '1'

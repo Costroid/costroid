@@ -1,0 +1,10 @@
+version: 1
+resources:
+  aws_ssm_parameter:
+    api_requests: 300000
+  aws_cloudwatch_log_metric_filter.codes:
+    metrics: 1200000
+  aws_cloudwatch_metric_stream:
+    metric_updates: 43800000
+  aws_flow_log:
+    log_gb: 60000

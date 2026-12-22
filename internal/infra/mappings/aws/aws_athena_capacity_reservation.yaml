@@ -1,0 +1,24 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_athena_capacity_reservation
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonAthena/20261201160306/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a DPU-hour that is reserved
+    sha256: 852fd194a5c78e3437fc72d74812f03a8fae08cf692b25ef1d0cd40e349f83e4
+location: region()
+components:
+  - name: reserved capacity
+    service: AmazonAthena
+    class: ondemand
+    category: Analytics
+    unit: DPU-Hours
+    where_ends:
+      usageType: '"ReservedCapacityInDPUHours"'
+    quantity: 'attr("target_dpus") * month_hours()'

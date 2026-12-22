@@ -50,7 +50,7 @@ func Needs(p *plan.Plan, mappings *mapping.Set, u *usage.File, at time.Time) ([]
 	found := map[Need]bool{}
 	var unmapped []Unmapped
 	for _, resource := range p.Resources {
-		if _, free := mappings.Free(resource.Provider, resource.Type); free {
+		if _, _, free := freeOf(p, mappings, resource); free {
 			continue
 		}
 		m, mapped := mappings.Lookup(resource.Provider, resource.Type)

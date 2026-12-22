@@ -40,14 +40,16 @@ const (
 // Services are the services a build reads when none is named: the first
 // families the estimator prices.
 var Services = []string{
-	"AWSBackup", "AWSDataTransfer", "AWSDatabaseMigrationSvc", "AWSDirectoryService", "AWSELB",
-	"AWSGlobalAccelerator", "AWSLambda", "AWSNetworkFirewall", "AWSQueueService",
-	"AWSSecretsManager", "AmazonApiGateway", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX",
+	"AWSBackup", "AWSCertificateManager", "AWSCloudMap", "AWSCloudTrail", "AWSCodePipeline",
+	"AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc", "AWSDirectoryService", "AWSELB",
+	"AWSEvents", "AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
+	"AWSQueueService", "AWSSecretsManager", "AWSSystemsManager", "AmazonApiGateway",
+	"AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito", "AmazonDAX",
 	"AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECS", "AmazonEFS",
 	"AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx", "AmazonKinesis",
 	"AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMemoryDB", "AmazonNeptune",
 	"AmazonRDS", "AmazonRedshift", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonStates",
-	"AmazonVPC", "awskms", "awswaf",
+	"AmazonVPC", "CodeBuild", "awskms", "awswaf",
 }
 
 // Options say what to build.

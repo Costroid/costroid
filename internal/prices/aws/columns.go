@@ -123,11 +123,24 @@ var units = map[string]string{
 	"DCU-Hr": "DCU-Hours", "NCU-hr": "NCU-Hours", "RPU-Hr": "RPU-Hours", "seconds": "Seconds", "Terabytes": "TB",
 	"ConsumerShardHour": "ConsumerShard-Hours", "ShardHour": "Shard-Hours", "StreamHr": "Stream-Hours",
 	"OCU-hours": "OCU-Hours", "LCU-Hrs": "LCU-Hours", "ReservedLCU-Hr": "LCU-Hours",
-	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Calls": "Requests", "Operations": "Requests", "PutRequest": "Requests",
+	"Requests": "Requests", "Request": "Requests", "API Requests": "Requests", "API Request": "Requests", "API Calls": "Requests", "Operations": "Requests", "PutRequest": "Requests",
+	"DPU-Hour": "DPU-Hours", "M-DPU-Hour": "M-DPU-Hours", "Metric Update": "MetricUpdates", "64K-Chunks": "Chunks", "Invocations": "Invocations",
+	"ConfigurationItemRecorded": "ConfigurationItems", "ConfigurationItemRecordedDaily": "ConfigurationItems", "ConfigRuleEvaluations": "Evaluations", "ConformancePackEvaluations": "Evaluations",
+	"CloudMapResource": "Resources", "CloudMapAPICall": "Requests", "CognitoUserPoolsMAU": "Users", "Dashboards": "Dashboards", "pipelines": "Pipelines", "Certificates": "Certificates", "CertificateAuthorities": "CertificateAuthorities",
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
 	"FunctionExecutions": "Executions", "ElastiCacheProcessingUnit": "ElastiCacheProcessingUnits", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "StateTransitions": "StateTransitions", "URL": "URLs",
 	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",
 	"ReadRequestUnits": "ReadRequestUnits", "WriteRequestUnits": "WriteRequestUnits", "ReplicatedWriteRequestUnits": "ReplicatedWriteRequestUnits",
+}
+
+// unitOf answers the FOCUS unit for one of AWS's. AWS Config states some of
+// its units with the Region's prefix, as in EUC1-ConfigurationItemRecorded.
+func unitOf(provider string) (string, bool) {
+	if prefix, item, cut := strings.Cut(provider, "-"); cut && item == "ConfigurationItemRecorded" && len(prefix) == 4 {
+		provider = item
+	}
+	unit, ok := units[provider]
+	return unit, ok
 }
 
 // row reads one record into a row. A price of a class the build was not
@@ -166,7 +179,7 @@ func (c *columns) row(record []string, f file, m meta, classes []string) (*price
 	row.SkuPriceEffectiveStart = prices.Text(effective.Format(prices.TimeLayout))
 	row.SkuPriceCreated, row.SkuPriceLastUpdated = m.published, m.published
 	row.ProviderUnit = c.get(record, "Unit")
-	if unit, ok := units[row.ProviderUnit]; ok {
+	if unit, ok := unitOf(row.ProviderUnit); ok {
 		row.PricingUnit = unit
 	} else {
 		row.PricingUnit = row.ProviderUnit

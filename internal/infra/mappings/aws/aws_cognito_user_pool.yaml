@@ -1,0 +1,89 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cognito_user_pool
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCognito/20261119183922/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a monthly active user on each plan, with the tiers of Lite from 90,000, 990,000 and 9,990,000 users, and of one who signs in through SAML or OIDC
+    sha256: f375cbc2e9c1b80a246f2783bb16fc432cb007bcf5ce29ef2ceac1491f08a618
+  - url: https://aws.amazon.com/cognito/pricing/
+    retrieved: 2026-12-22
+    for: a pool that states no plan is on Essentials
+    quote: "Essentials will be the default tier for new users pools created by customers."
+  - url: https://aws.amazon.com/cognito/pricing/
+    retrieved: 2026-12-22
+    for: apps that sign in by themselves are billed for their tokens
+    quote: "Amazon Cognito charges you monthly per successful token response."
+usage:
+  monthly_active_users:
+    kind: number
+    unit: Users
+    description: The users who sign in, sign up or are looked up in a month, past those that sign in through SAML or OIDC.
+  federated_users:
+    kind: number
+    unit: Users
+    description: The users who sign in through SAML or OIDC in a month. They are billed at one price, and the plan sets none of it.
+let:
+  tier: 'configured("user_pool_tier") ? attr("user_pool_tier") : "ESSENTIALS"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free users
+    note: true
+    when: 'tier != "PLUS" || usage_stated("federated_users")'
+    reason: AWS gives each account 10,000 users a month free on Lite and Essentials together, and 50 who sign in through SAML or OIDC. The estimate states the list price and takes nothing off for them.
+  - name: threat protection
+    when: 'tier == "LITE" && attr("user_pool_add_ons[0].advanced_security_mode", "OFF") != "OFF"'
+    reason: Threat protection on the Lite plan is billed for each user on top, which is not priced yet.
+  - name: messages and tokens
+    reason: Text messages and mail are billed by SNS and SES, and apps that sign in without a user for each token they get. Neither is priced yet.
+components:
+  - name: lite users
+    service: AmazonCognito
+    class: ondemand
+    category: Identity
+    unit: Users
+    when: 'tier == "LITE"'
+    where_ends:
+      usageType: '"CognitoLiteMAU"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "90000", name: lite users next 900000}
+      - {from: "990000", name: lite users next 9 million}
+      - {from: "9990000", name: lite users over 9990000}
+    quantity: 'usage("monthly_active_users")'
+  - name: essentials users
+    service: AmazonCognito
+    class: ondemand
+    category: Identity
+    unit: Users
+    when: 'tier == "ESSENTIALS"'
+    where_ends:
+      usageType: '"CognitoEssentialsMAU"'
+    quantity: 'usage("monthly_active_users")'
+  - name: plus users
+    service: AmazonCognito
+    class: ondemand
+    category: Identity
+    unit: Users
+    when: 'tier == "PLUS"'
+    where_ends:
+      usageType: '"CognitoPlusMAU"'
+    quantity: 'usage("monthly_active_users")'
+  - name: federated users
+    service: AmazonCognito
+    class: ondemand
+    category: Identity
+    unit: Users
+    when: 'usage_stated("federated_users")'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"CognitoEnterpriseMAU"'
+    quantity: 'usage("federated_users")'

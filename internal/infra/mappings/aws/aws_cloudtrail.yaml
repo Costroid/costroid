@@ -1,0 +1,104 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudtrail
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSCloudTrail/20261210175351/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the events a trail records and of those Insights reads
+    sha256: c77dd2434220487ea21ce62c936ec0bdc71035fa56d7e72fa39c528b30e79de4
+  - url: https://aws.amazon.com/cloudtrail/pricing/
+    retrieved: 2026-12-22
+    for: the first copy of the management events is free
+    quote: "You can deliver one copy of your ongoing management events to your Amazon Simple Storage Service (S3) bucket for free"
+  - url: https://aws.amazon.com/cloudtrail/pricing/
+    retrieved: 2026-12-22
+    for: Insights is billed for the events it reads
+    quote: "CloudTrail Insights is charged based on the number of management and data events analyzed per Insights type."
+usage:
+  extra_management_events:
+    kind: number
+    unit: Events
+    description: The management events the trail records in a month when another trail of the account already records them. The first copy is free.
+  data_events:
+    kind: number
+    unit: Events
+    description: The data events the trail records in a month, such as reads of S3 objects or calls of functions.
+  network_events:
+    kind: number
+    unit: Events
+    description: The network activity events of VPC endpoints the trail records in a month.
+  insights_events:
+    kind: number
+    unit: Events
+    description: The management events that Insights reads in a month, counted once for each type of Insights.
+  insights_data_events:
+    kind: number
+    unit: Events
+    description: The data events that Insights reads in a month, counted once for each type of Insights.
+let:
+  data: 'attr("event_selector", []).exists(s, s.data_resource.size() > 0) || attr("advanced_event_selector", []).exists(s, s.field_selector.exists(f, f.field == "eventCategory" && has(f.equals) && f.equals.exists(v, v == "Data")))'
+  network: 'attr("advanced_event_selector", []).exists(s, s.field_selector.exists(f, f.field == "eventCategory" && has(f.equals) && f.equals.exists(v, v == "NetworkActivity")))'
+  insights: 'attr("insight_selector", []).size() > 0'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: events of a kind not known yet
+    when: 'attr("advanced_event_selector", []).exists(s, s.field_selector.exists(f, f.field == "eventCategory" && !has(f.equals)))'
+    reason: The kind of events a selector picks, which decides what is billed, is not known until apply.
+  - name: storage of the events
+    note: true
+    reason: The bucket and the log group that keep the events bill for them on their own resources.
+  - name: first copy of management events
+    note: true
+    reason: The first copy of the management events of an account is free. State extra_management_events for a trail that records them again.
+components:
+  - name: copies of management events
+    service: AWSCloudTrail
+    class: ondemand
+    category: Management and Governance
+    unit: Events
+    where_ends:
+      usageType: '"PaidEventsRecorded"'
+    quantity: 'usage("extra_management_events")'
+  - name: data events
+    service: AWSCloudTrail
+    class: ondemand
+    category: Management and Governance
+    unit: Events
+    when: 'data'
+    where_ends:
+      usageType: '"DataEventsRecorded"'
+    quantity: 'usage("data_events")'
+  - name: network activity events
+    service: AWSCloudTrail
+    class: ondemand
+    category: Management and Governance
+    unit: Events
+    when: 'network'
+    where_ends:
+      usageType: '"NetworkEventsRecorded"'
+    quantity: 'usage("network_events")'
+  - name: insights
+    service: AWSCloudTrail
+    class: ondemand
+    category: Management and Governance
+    unit: Events
+    when: 'insights'
+    where_ends:
+      usageType: '"InsightsEvents"'
+    quantity: 'usage("insights_events")'
+  - name: insights on data events
+    service: AWSCloudTrail
+    class: ondemand
+    category: Management and Governance
+    unit: Events
+    when: 'insights && usage_stated("insights_data_events")'
+    where_ends:
+      usageType: '"DataInsightsEvents"'
+    quantity: 'usage("insights_data_events")'

@@ -1,0 +1,20 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonCognito
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+COGSKU0000,JRTCKXETXF,COGSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CognitoASFMAU, invented",2026-11-01,0,50000,CognitoUserPoolsMAU,0.0897000000,USD,User Pool ASF MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoASFMAU,CognitoASFOperation,eu-central-1
+COGSKU0000,JRTCKXETXF,COGSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-CognitoASFMAU, invented",2026-11-01,50000,100000,CognitoUserPoolsMAU,0.0454000000,USD,User Pool ASF MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoASFMAU,CognitoASFOperation,eu-central-1
+COGSKU0000,JRTCKXETXF,COGSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-CognitoASFMAU, invented",2026-11-01,100000,1000000,CognitoUserPoolsMAU,0.1698000000,USD,User Pool ASF MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoASFMAU,CognitoASFOperation,eu-central-1
+COGSKU0000,JRTCKXETXF,COGSKU0000.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-CognitoASFMAU, invented",2026-11-01,1000000,10000000,CognitoUserPoolsMAU,0.1722000000,USD,User Pool ASF MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoASFMAU,CognitoASFOperation,eu-central-1
+COGSKU0000,JRTCKXETXF,COGSKU0000.JRTCKXETXF.C7A2D9QKRM,OnDemand,"EUC1-CognitoASFMAU, invented",2026-11-01,10000000,Inf,CognitoUserPoolsMAU,0.1594000000,USD,User Pool ASF MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoASFMAU,CognitoASFOperation,eu-central-1
+COGSKU0001,JRTCKXETXF,COGSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CognitoEnterpriseMAU, invented",2026-11-01,0,Inf,CognitoUserPoolsMAU,0.1060000000,USD,User Pool Enterprise MAU,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoEnterpriseMAU,CognitoEnterpriseOperation,eu-central-1
+COGSKU0002,JRTCKXETXF,COGSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CognitoEssentialsMAU, invented",2026-11-01,0,Inf,CognitoUserPoolsMAU,0.2794000000,USD,Amazon Cognito - Essentials,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoEssentialsMAU,CognitoEssentialsOperation,eu-central-1
+COGSKU0003,JRTCKXETXF,COGSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CognitoLiteMAU, invented",2026-11-01,0,90000,CognitoUserPoolsMAU,0.0539000000,USD,Amazon Cognito - Lite,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoLiteMAU,CognitoLiteOperation,eu-central-1
+COGSKU0003,JRTCKXETXF,COGSKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-CognitoLiteMAU, invented",2026-11-01,90000,990000,CognitoUserPoolsMAU,0.0977000000,USD,Amazon Cognito - Lite,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoLiteMAU,CognitoLiteOperation,eu-central-1
+COGSKU0003,JRTCKXETXF,COGSKU0003.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-CognitoLiteMAU, invented",2026-11-01,990000,9990000,CognitoUserPoolsMAU,0.0325000000,USD,Amazon Cognito - Lite,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoLiteMAU,CognitoLiteOperation,eu-central-1
+COGSKU0003,JRTCKXETXF,COGSKU0003.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-CognitoLiteMAU, invented",2026-11-01,9990000,Inf,CognitoUserPoolsMAU,0.1016000000,USD,Amazon Cognito - Lite,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoLiteMAU,CognitoLiteOperation,eu-central-1
+COGSKU0004,JRTCKXETXF,COGSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-CognitoPlusMAU, invented",2026-11-01,0,Inf,CognitoUserPoolsMAU,0.2111000000,USD,Amazon Cognito - Plus,AmazonCognito,EU (Frankfurt),AWS Region,EUC1-CognitoPlusMAU,CognitoPlusOperation,eu-central-1
+COGSKU0005,JRTCKXETXF,COGSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Globalv1-CognitoEnterpriseMAU, invented",2026-11-01,0,50,CognitoUserPoolsMAU,0.0000000000,USD,User Pool Enterprise MAU,AmazonCognito,Any,AWS Region,Globalv1-CognitoEnterpriseMAU,CognitoEnterpriseOperation,
+COGSKU0006,JRTCKXETXF,COGSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-CognitoFreeTierMAU, invented",2026-11-01,0,10000,CognitoUserPoolsMAU,0.0000000000,USD,Amazon Cognito - Essentials,AmazonCognito,Any,AWS Region,Global-CognitoFreeTierMAU,,

@@ -1,0 +1,13 @@
+version: 1
+resources:
+  aws_cloudwatch_event_bus:
+    events: 30000000
+  aws_cloudwatch_event_archive:
+    archived_gb: 120
+    stored_gb: 400
+  aws_cloudwatch_event_api_destination:
+    invocations: 5000000
+  aws_pipes_pipe:
+    requests: 8000000
+  aws_scheduler_schedule.retried:
+    invocations: 15000000

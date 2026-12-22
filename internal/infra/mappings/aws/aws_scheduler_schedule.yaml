@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_scheduler_schedule
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/20261210175414/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an invocation, free up to 14,000,000 a month and billed past them
+    sha256: 9fe378f86abd5e55ccd33f78d3d9918f8628dc6525ff260b4495dcf0556dd06b
+  - url: https://aws.amazon.com/eventbridge/pricing/
+    retrieved: 2026-12-22
+    for: the free invocations are those of the account
+    quote: "You can make 14,000,000 invocations per month for free."
+  - url: https://docs.aws.amazon.com/scheduler/latest/APIReference/API_CreateSchedule.html
+    retrieved: 2026-12-22
+    for: a schedule runs at most once a minute
+    quote: "minute | minutes | hour | hours | day | days"
+usage:
+  invocations:
+    kind: number
+    unit: Invocations
+    description: The times the schedule runs in a month, retries included.
+location: region()
+not_priced:
+  - name: free invocations
+    note: true
+    reason: The free invocations of a month are shared by all the schedules of an account. The estimate prices each schedule as the only one.
+components:
+  - name: invocations
+    service: AWSEvents
+    class: ondemand
+    category: Integration
+    unit: Invocations
+    where:
+      operation: '"Invocation"'
+    where_ends:
+      usageType: '"ScheduledInvocation"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "14000000", name: invocations past 14 million}
+    quantity: 'usage("invocations", month_hours() * 60, "a schedule runs at most once a minute")'

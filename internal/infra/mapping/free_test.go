@@ -51,6 +51,14 @@ func TestAFreeTypeIsListedOnceWithThePageThatSaysSo(t *testing.T) {
 			t.Errorf("%s: %+v, %v", c.kind, free, ok)
 		}
 	}
+	both, err := load(strings.Replace(testFree, "example_route", "example_disk", 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, isFree := both.Free("example/cloud", "example_disk")
+	if _, mapped := both.Lookup("example/cloud", "example_disk"); !isFree || !mapped {
+		t.Errorf("a type with an attribute that turns a charge on: free %v, mapped %v, want both", isFree, mapped)
+	}
 	for _, other := range [][2]string{{"example/cloud", "example_disk"}, {"example/cloud", "example_other"}, {"another/cloud", "example_network"}} {
 		if free, ok := set.Free(other[0], other[1]); ok {
 			t.Errorf("%v is free: %+v", other, free)
@@ -72,7 +80,7 @@ func TestAFreeTypeIsListedOnceWithThePageThatSaysSo(t *testing.T) {
 		"no types":      {replace("[example_network, example_route]", "[]"), "lists no type"},
 		"not a type":    {replace("example_route", "Example-Route"), `"Example-Route" is not a resource type`},
 		"twice":         {replace("example_snapshot", "example_network"), "lists example_network twice"},
-		"mapped":        {replace("example_route", "example_disk"), "example_disk is free here, and a mapping prices it"},
+		"mapped":        {strings.Replace(testFree, "[example_snapshot]", "[example_disk]", 1), "example_disk is free here with no attribute that turns a charge on, and a mapping prices it"},
 		"part of none":  {replace("part_of: example_disk", "part_of: example_pool"), "no mapping prices example_pool"},
 		"unknown field": {replace("part_of", "partof"), "field partof not found"},
 	} {
@@ -85,7 +93,7 @@ func TestAFreeTypeIsListedOnceWithThePageThatSaysSo(t *testing.T) {
 // TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt tells a value the
 // configuration gives from an empty one and from one the provider fills in.
 func TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt(t *testing.T) {
-	free := Free{unless: []string{"fast", "size", "mode", "note", "tier=Advanced", "options[0].export=ENABLED"}}
+	free := Free{unless: []string{"fast", "size", "mode", "note", "tier=Advanced", "options[0].export=ENABLED", "arn~:bus/"}}
 	for _, c := range []struct{ after, unknown, want string }{
 		{`{}`, `{}`, ""},
 		{`{"fast": false, "size": null, "mode": [], "note": "None"}`, `{}`, ""},
@@ -99,9 +107,35 @@ func TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt(t *testing.T) {
 		{`{"options": [{}]}`, `{"options": [{"export": true}]}`, ""},
 		{`{"tier": "Advanced"}`, `{}`, "tier is Advanced"},
 		{`{"options": [{"export": "ENABLED"}]}`, `{}`, "options[0].export is ENABLED"},
+		{`{"arn": "arn:queue/a"}`, `{}`, ""},
+		{`{"arn": 7}`, `{"tier": true}`, ""},
+		{`{"arn": "arn:bus/a"}`, `{}`, "arn holds :bus/"},
 	} {
 		if got := free.Charged(object(t, c.after, c.unknown)); got != c.want {
 			t.Errorf("%s with %s unknown: %q, want %q", c.after, c.unknown, got, c.want)
+		}
+	}
+}
+
+// TestAChargeWaitsForTheApplyOnlyWhereTheConfigurationGivesIt tells an
+// unknown value that comes from another resource from one the provider fills
+// in, which turns nothing on.
+func TestAChargeWaitsForTheApplyOnlyWhereTheConfigurationGivesIt(t *testing.T) {
+	free := Free{unless: []string{"fast", "tier=Advanced", "arn~:bus/"}}
+	for _, c := range []struct {
+		after, unknown, refers string
+		want                   bool
+	}{
+		{`{}`, `{}`, "tier", false},
+		{`{}`, `{"tier": true}`, "", false},
+		{`{"tier": "Standard"}`, `{}`, "tier", false},
+		{`{}`, `{"tier": true}`, "tier", true},
+		{`{}`, `{"arn": true}`, "arn", true},
+		{`{}`, `{"fast": true}`, "fast", true},
+		{`{}`, `{"fast": true}`, "tier", false},
+	} {
+		if got := free.Waits(object(t, c.after, c.unknown), func(path string) bool { return path == c.refers }); got != c.want {
+			t.Errorf("%s with %s unknown, %q given: %v, want %v", c.after, c.unknown, c.refers, got, c.want)
 		}
 	}
 }

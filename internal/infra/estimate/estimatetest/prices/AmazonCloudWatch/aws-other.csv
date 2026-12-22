@@ -1,0 +1,9 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonCloudWatch
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group
+CWGSKU0000,JRTCKXETXF,CWGSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"DashboardsUsageHour-Basic, invented",2026-11-01,0,Inf,Dashboards,0.0514000000,USD,Dashboard,AmazonCloudWatch,Any,AWS Region,DashboardsUsageHour-Basic,DashboardHour,,Dashboard
+CWGSKU0001,JRTCKXETXF,CWGSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"DashboardsUsageHour, invented",2026-11-01,0,Inf,Dashboards,0.1552000000,USD,Dashboard,AmazonCloudWatch,Any,AWS Region,DashboardsUsageHour,DashboardHour,,Dashboard
+CWGSKU0002,JRTCKXETXF,CWGSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-DashboardsUsageHour-Basic, invented",2026-11-01,0,3,Dashboards,0.0000000000,USD,Dashboard,AmazonCloudWatch,Any,AWS Region,Global-DashboardsUsageHour-Basic,DashboardHour,,Dashboard

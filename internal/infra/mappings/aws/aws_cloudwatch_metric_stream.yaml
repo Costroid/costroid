@@ -1,0 +1,44 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_metric_stream
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a metric update
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: a stream is billed for the updates it sends
+    quote: "CloudWatch Metric Streams pricing is based on the number of metric updates."
+usage:
+  metric_updates:
+    kind: number
+    unit: MetricUpdates
+    description: The metric updates the stream sends in a month. A metric that changes every minute makes 43,800 of them.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: delivery
+    note: true
+    reason: Firehose bills the data it takes from the stream, on its own delivery stream, and the place it goes to bills what it keeps.
+  - name: more statistics
+    note: true
+    when: 'attr("statistics_configuration", []).size() > 0'
+    reason: Statistics past the usual four make more updates out of one metric, which metric_updates has to count.
+components:
+  - name: metric updates
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: MetricUpdates
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"CW:MetricStreamUsage"'
+    quantity: 'usage("metric_updates")'

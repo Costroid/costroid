@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_config_config_rule
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSConfig/20261210175357/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an evaluation and its tiers from 100,000 and 500,000
+    sha256: e8dffa205448315a28483877662270d96af021c5532757eb9f928a923c21308c
+  - url: https://aws.amazon.com/config/pricing/
+    retrieved: 2026-12-22
+    for: each evaluation is billed
+    quote: "the number of active AWS Config rule evaluations"
+usage:
+  evaluations:
+    kind: number
+    unit: Evaluations
+    description: The times the rule checks a resource in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: proactive evaluations
+    when: 'attr("evaluation_mode", []).exists(m, !has(m.mode) || m.mode == "PROACTIVE")'
+    reason: Checks of a resource before it is made are billed at prices of their own, which are not priced yet.
+  - name: the function of the rule
+    note: true
+    when: 'attr("source[0].owner") == "CUSTOM_LAMBDA"'
+    reason: A custom rule also runs a Lambda function, which its own resource prices.
+  - name: volume
+    note: true
+    reason: The tiers count the evaluations of the whole account. The estimate starts each resource in the first tier.
+components:
+  - name: rule evaluations
+    service: AWSConfig
+    class: ondemand
+    category: Management and Governance
+    unit: Evaluations
+    where_ends:
+      usageType: '"ConfigRuleEvaluations"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "100000", name: rule evaluations next 400000}
+      - {from: "500000", name: rule evaluations over 500000}
+    quantity: 'usage("evaluations")'

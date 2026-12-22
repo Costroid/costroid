@@ -1,0 +1,50 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudwatch_event_archive
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSEvents/20261210175414/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of what an archive takes in and keeps
+    sha256: 9fe378f86abd5e55ccd33f78d3d9918f8628dc6525ff260b4495dcf0556dd06b
+usage:
+  archived_gb:
+    kind: number
+    unit: GB
+    description: The data of the events the archive takes in in a month.
+  stored_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the archive keeps on average in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: replays
+    note: true
+    reason: Events that are replayed from the archive are billed as events sent to the bus.
+components:
+  - name: archived events
+    service: AWSEvents
+    class: ondemand
+    category: Integration
+    unit: GB
+    where:
+      operation: '"ArchiveEvents"'
+    where_ends:
+      usageType: '"ArchivedEvents-Bytes"'
+    quantity: 'usage("archived_gb")'
+  - name: storage
+    service: AWSEvents
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"StandardStorage"'
+    where_ends:
+      usageType: '"TimedStorage-ByteHrs"'
+    quantity: 'usage("stored_gb")'

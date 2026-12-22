@@ -1,0 +1,18 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSGlue
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group
+GLUSKU0000,JRTCKXETXF,GLUSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-DPU-Hour-Gen2, invented",2026-11-01,0,Inf,DPU-Hour,0.0480000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-DPU-Hour-Gen2,Jobrun,eu-central-1,ETL Job Run Glue 6.0+
+GLUSKU0001,JRTCKXETXF,GLUSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-DPU-Hour-Graviton-Gen2, invented",2026-11-01,0,Inf,DPU-Hour,0.2965000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-DPU-Hour-Graviton-Gen2,Jobrun,eu-central-1,ETL Job Run Graviton Glue 6.0+
+GLUSKU0002,JRTCKXETXF,GLUSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-DPU-Hour, invented",2026-11-01,0,Inf,DPU-Hour,0.2568000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-DPU-Hour,Jobrun,eu-central-1,ETL Job run
+GLUSKU0003,JRTCKXETXF,GLUSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-Flex-DPU-Hour-Gen2, invented",2026-11-01,0,Inf,DPU-Hour,0.2657000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-Flex-DPU-Hour-Gen2,FlexJobrun,eu-central-1,ETL Flex Job Run Glue 6.0+
+GLUSKU0004,JRTCKXETXF,GLUSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-Flex-DPU-Hour, invented",2026-11-01,0,Inf,DPU-Hour,0.0686000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-Flex-DPU-Hour,FlexJobrun,eu-central-1,ETL Flex Job Run
+GLUSKU0005,JRTCKXETXF,GLUSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-M-DPU-Hour-Gen2, invented",2026-11-01,0,Inf,M-DPU-Hour,0.1957000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-M-DPU-Hour-Gen2,Jobrun,eu-central-1,ETL Memory-Optimized Job Run Glue 6.0+
+GLUSKU0006,JRTCKXETXF,GLUSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-M-DPU-Hour-Graviton-Gen2, invented",2026-11-01,0,Inf,M-DPU-Hour,0.0576000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-M-DPU-Hour-Graviton-Gen2,Jobrun,eu-central-1,ETL Memory-Optimized Job Run Graviton Glue 6.0+
+GLUSKU0007,JRTCKXETXF,GLUSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ETL-M-DPU-Hour, invented",2026-11-01,0,Inf,M-DPU-Hour,0.1688000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-ETL-M-DPU-Hour,Jobrun,eu-central-1,ETL Memory-Optimized Job Run
+GLUSKU0008,JRTCKXETXF,GLUSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-zeroETL-App-IngestionVolume-GB, invented",2026-11-01,0,Inf,GB,0.1193000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-zeroETL-App-IngestionVolume-GB,zeroETL-App-IngestionVolume,eu-central-1,ZETL Ingestion
+GLUSKU0009,JRTCKXETXF,GLUSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-zeroETL-Lakehouse-Compute-DPU-Hour, invented",2026-11-01,0,Inf,DPU-Hour,0.2995000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-zeroETL-Lakehouse-Compute-DPU-Hour,zeroETL-Lakehouse-Compute,eu-central-1,ZETL Compute
+GLUSKU0010,JRTCKXETXF,GLUSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Crawler-DPU-Hour, invented",2026-11-01,0,Inf,DPU-Hour,0.3101000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-Crawler-DPU-Hour,CrawlerRun,eu-central-1,Data catalog crawler run
+GLUSKU0011,JRTCKXETXF,GLUSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-GlueInteractiveSession-DPU-Hour, invented",2026-11-01,0,Inf,DPU-Hour,0.0148000000,USD,AWS Glue,AWSGlue,EU (Frankfurt),AWS Region,EUC1-GlueInteractiveSession-DPU-Hour,GlueInteractiveSession,eu-central-1,ETL Interactive Session

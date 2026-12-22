@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_glue_crawler
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSGlue/20261215191914/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a DPU-hour of a crawler
+    sha256: e1fd3deef0220a221f9df53e3d4294a3eb5b3c0aa660285c234403299a3ad121
+  - url: https://aws.amazon.com/glue/pricing/
+    retrieved: 2026-12-22
+    for: a crawler is billed while it runs
+    quote: "With AWS Glue, you pay an hourly rate, billed by the second, for crawlers (discovering data)"
+usage:
+  dpu_hours:
+    kind: number
+    unit: DPU-Hours
+    description: The DPU-hours the runs of the crawler use in a month. A run is billed for ten minutes at least.
+location: region()
+by_use: 'true'
+components:
+  - name: crawler runs
+    service: AWSGlue
+    class: ondemand
+    category: Analytics
+    unit: DPU-Hours
+    where_ends:
+      usageType: '"Crawler-DPU-Hour"'
+    quantity: 'usage("dpu_hours")'

@@ -1,0 +1,24 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,CodeBuild
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+BLDSKU0000,JRTCKXETXF,BLDSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:ARM:g1.large, invented",2026-11-01,0,Inf,minutes,0.0704000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:ARM:g1.large,,eu-central-1
+BLDSKU0001,JRTCKXETXF,BLDSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:ARM:g1.medium, invented",2026-11-01,0,Inf,minutes,0.1304000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:ARM:g1.medium,,eu-central-1
+BLDSKU0002,JRTCKXETXF,BLDSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:ARM:g1.small, invented",2026-11-01,0,Inf,minutes,0.0688000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:ARM:g1.small,,eu-central-1
+BLDSKU0003,JRTCKXETXF,BLDSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:Linux:g1.large, invented",2026-11-01,0,Inf,minutes,0.1564000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:Linux:g1.large,,eu-central-1
+BLDSKU0004,JRTCKXETXF,BLDSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:Linux:g1.medium, invented",2026-11-01,0,Inf,minutes,0.1129000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:Linux:g1.medium,,eu-central-1
+BLDSKU0005,JRTCKXETXF,BLDSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:Linux:g1.small, invented",2026-11-01,0,Inf,minutes,0.2809000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:Linux:g1.small,,eu-central-1
+BLDSKU0006,JRTCKXETXF,BLDSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-Build-Min:Linux:g1.small, invented",2026-11-01,0,100,minutes,0.0000000000,USD,Compute,CodeBuild,Any,AWS Region,Global-Build-Min:Linux:g1.small,,
+BLDSKU0007,JRTCKXETXF,BLDSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:LinuxGPU:g1.large, invented",2026-11-01,0,Inf,minutes,0.2104000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:LinuxGPU:g1.large,,eu-central-1
+BLDSKU0008,JRTCKXETXF,BLDSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:LinuxGPU:g1.small, invented",2026-11-01,0,Inf,minutes,0.1017000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:LinuxGPU:g1.small,,eu-central-1
+BLDSKU0009,JRTCKXETXF,BLDSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:Windows:g1.large, invented",2026-11-01,0,Inf,minutes,0.0761000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:Windows:g1.large,,eu-central-1
+BLDSKU0010,JRTCKXETXF,BLDSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Min:Windows:g1.medium, invented",2026-11-01,0,Inf,minutes,0.0746000000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Min:Windows:g1.medium,,eu-central-1
+BLDSKU0011,JRTCKXETXF,BLDSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:arm.1GB, invented",2026-11-01,0,Inf,seconds,0.0000068700,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:arm.1GB,,eu-central-1
+BLDSKU0012,JRTCKXETXF,BLDSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:arm.2GB, invented",2026-11-01,0,Inf,seconds,0.0000022800,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:arm.2GB,,eu-central-1
+BLDSKU0013,JRTCKXETXF,BLDSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:arm.4GB, invented",2026-11-01,0,Inf,seconds,0.0000021000,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:arm.4GB,,eu-central-1
+BLDSKU0014,JRTCKXETXF,BLDSKU0014.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:x86-64.1GB, invented",2026-11-01,0,Inf,seconds,0.0000077200,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:x86-64.1GB,,eu-central-1
+BLDSKU0015,JRTCKXETXF,BLDSKU0015.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:x86-64.2GB, invented",2026-11-01,0,Inf,seconds,0.0000041600,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:x86-64.2GB,,eu-central-1
+BLDSKU0016,JRTCKXETXF,BLDSKU0016.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Build-Sec:Linux:Lambda:x86-64.4GB, invented",2026-11-01,0,Inf,seconds,0.0000020400,USD,Compute,CodeBuild,EU (Frankfurt),AWS Region,EUC1-Build-Sec:Linux:Lambda:x86-64.4GB,,eu-central-1
+BLDSKU0017,JRTCKXETXF,BLDSKU0017.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Global-Build-Sec:Lambda.1GB, invented",2026-11-01,0,6000,seconds,0.0000000000,USD,Compute,CodeBuild,Any,AWS Region,Global-Build-Sec:Lambda.1GB,,

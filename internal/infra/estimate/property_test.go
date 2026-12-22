@@ -299,11 +299,13 @@ func TestTwoHalvesOfAPlanAddUpToTheWhole(t *testing.T) {
 func together(kind string) bool {
 	for _, prefix := range []string{
 		"aws_autoscaling_group",
+		"aws_cloudwatch_log_group",
 		"aws_dynamodb_",
 		"aws_ecs_",
 		"aws_efs_",
 		"aws_eks_node_group",
 		"aws_elasticache_",
+		"aws_flow_log",
 		"aws_fsx_",
 		"aws_kinesis_stream",
 		"aws_kms_",
@@ -361,9 +363,13 @@ func together(kind string) bool {
 // freePrices start the ids of the prices of zero the goldens meet: an
 // instance's on a Dedicated Host, which AWS bills through the host, the first
 // 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
-// rule groups of AWS WAF Fraud Control, and a Free App Service plan's, on
-// Windows and on Linux.
-var freePrices = []string{"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/"}
+// rule groups of AWS WAF Fraud Control, the first 14 million invocations of
+// EventBridge Scheduler, and a Free App Service plan's, on Windows and on
+// Linux.
+var freePrices = []string{
+	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7",
+	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
+}
 
 // TestNoRowCostsNothingUnlessItsPriceIsNothing reads every golden's rows: a
 // row's cost is its unit price times its quantity, and a row of no cost
@@ -389,40 +395,47 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 
 // chosenByNothing names the types whose prices no attribute of the plan
 // chooses, so that a part of one is complete, or on usage alone, though the
-// plan knows none of its values. Microsoft states a NAT gateway's prices once,
-// under Global, charges the hour whatever the gateway is attached to, and
-// prices its two SKUs alike. Google prices a VPN tunnel by its region alone, and a
-// Cloud Armor policy and its requests at one price each. A
-// bucket's prices follow the storage classes and requests the
-// usage file states, a transit gateway attachment's its kind alone, a
-// composite alarm has one price, and a Fargate profile's pods, which the usage
-// file states, have one price for each of their parts. A key of every kind
-// costs the same a month, as every secret and hosted zone does. An image
+// plan knows none of its values. A name with a component is of that part
+// alone. The price of data between zones or regions is chosen by the region
+// alone, which is the provider's when the configuration sets no zone; the
+// traffic-unknowns golden holds a zone it sets and the plan does not know.
+//
+// AWS: a bucket's prices follow the storage classes and requests the usage
+// file states, a transit gateway attachment's its kind alone, a composite
+// alarm has one price, and a Fargate profile's pods, which the usage file
+// states, have one price for each of their parts. A key of every kind costs
+// the same a month, as every secret and hosted zone does. An image
 // repository's prices follow what the usage file states, and a CloudFront
-// distribution's the place of its viewers, which the usage file states too.
-// A CloudFront function has one price for its runs and one for its reads.
-// Azure states one price for a public DNS zone and one for a private, and one
-// for a private endpoint in every region. Redshift Serverless has one price
-// for its capacity, one for its storage and one for its snapshots, as
-// Spectrum has for the data it scans. Google prices every kind of DNS zone
-// alike, every scheduled job, every task queue, every workflow, and every
-// event over a bus or a channel. An OpenSearch collection, a serverless Kafka
-// cluster and a Kafka replicator have one price for each of their parts. A name
-// with a component is of that part alone: the backlog of any Pub/Sub
-// subscription, a read of any secret, what a search domain keeps in managed
-// storage, the logs of AWS services and the decompression of any delivery
-// stream, what an EFS file system archives, the backups of a Lustre or
-// ONTAP file system, the calls of a REST API, what an HTTP or WebSocket API
-// sends to the internet, a request to any 2nd generation Google function, and
-// the data of a network firewall have one price. A
-// VPN concentrator and what is billed for a Client VPN endpoint have one price
-// for each of their parts, and so do a backup vault, a backup framework, a
-// restore test and the backups of an EFS file system. So do the hours of an
-// accelerator, and what an AWS database, cache or Kafka cluster exchanges with
-// other zones. The price of
-// data between zones or regions is chosen by the region alone, which is the
-// provider's when the configuration sets no zone; the traffic-unknowns golden
-// holds a zone it sets and the plan does not know.
+// distribution's the place of its viewers, which the usage file states too. A
+// CloudFront function has one price for its runs and one for its reads.
+// Redshift Serverless has one price for its capacity, one for its storage and
+// one for its snapshots, as Spectrum has for the data it scans. An OpenSearch
+// collection, a serverless Kafka cluster and a Kafka replicator have one price
+// for each of their parts, and so have a VPN concentrator, what is billed for
+// a Client VPN endpoint, a backup vault, a backup framework, a restore test,
+// the backups of an EFS file system, the hours of an accelerator, and what a
+// database, cache or Kafka cluster exchanges with other zones. One price also
+// serves a read of any secret, what a search domain keeps in managed storage,
+// the logs of AWS services and the decompression of any delivery stream, what
+// an EFS file system archives, the backups of a Lustre or ONTAP file system,
+// the calls of a REST API, what an HTTP or WebSocket API sends to the
+// internet, and the data of a network firewall. What an account is billed for
+// by the event, the check, the metric or the registered resource has one price
+// whatever makes it: EventBridge past the bus, AWS Config past the recorder,
+// Cloud Map with its hosted zones, a dashboard, a metric filter, a metric
+// stream, a crawler, the queries through a Resolver endpoint, the management
+// events of a trail and the users who sign in through SAML or OIDC.
+//
+// Azure: Microsoft states a NAT gateway's prices once, under Global, charges
+// the hour whatever the gateway is attached to, and prices its two SKUs alike.
+// It states one price for a public DNS zone and one for a private, and one for
+// a private endpoint in every region.
+//
+// Google prices a VPN tunnel by its region alone, a Cloud Armor policy and
+// its requests at one price each, and every kind of DNS zone alike, as every
+// scheduled job, every task queue, every workflow, and every event over a bus
+// or a channel. The backlog of any Pub/Sub subscription, an access of any
+// secret and a request to any 2nd generation function have one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
 	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
@@ -436,8 +449,13 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_globalaccelerator_accelerator accelerator hours": true, "aws_globalaccelerator_custom_routing_accelerator accelerator hours": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
 	"aws_docdb_cluster backup storage": true, "aws_neptune_cluster backup storage": true, "aws_redshift_cluster spectrum": true, "aws_redshiftserverless_namespace": true, "aws_redshiftserverless_workgroup": true,
+	"aws_cloudwatch_dashboard": true, "aws_cloudwatch_log_metric_filter": true, "aws_cloudwatch_metric_stream": true, "aws_cloudtrail copies of management events": true, "aws_cognito_user_pool federated users": true,
+	"aws_cloudwatch_event_api_destination": true, "aws_cloudwatch_event_archive": true, "aws_pipes_pipe": true, "aws_scheduler_schedule": true, "aws_config_config_rule": true, "aws_config_conformance_pack": true,
+	"aws_service_discovery_instance": true, "aws_service_discovery_private_dns_namespace": true, "aws_service_discovery_public_dns_namespace": true, "aws_service_discovery_service": true, "aws_glue_crawler": true,
+	"aws_route53_resolver_endpoint queries": true, "aws_route53_resolver_endpoint queries over 1 billion": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
-	"azurerm_private_endpoint": true, "google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
+	"azurerm_private_endpoint":              true,
+	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
 	"google_cloud_scheduler_job": true, "google_cloud_tasks_queue": true, "google_eventarc_channel": true, "google_eventarc_message_bus": true, "google_eventarc_pipeline messages": true, "google_eventarc_trigger events delivered": true, "google_workflows_workflow": true,
 	"google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
 	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
@@ -450,7 +468,9 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // value the configuration sets and the plan does not know leaves the part
 // unpriced: the unknowns goldens hold each type to that. A name with a
 // component is of that part alone.
-var chosenByConfiguration = map[string]bool{"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
+var chosenByConfiguration = map[string]bool{
+	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
+	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
 	"google_eventarc_trigger events published": true, "google_kms_crypto_key": true, "google_kms_crypto_key_version": true}
 

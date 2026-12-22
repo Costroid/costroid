@@ -1,0 +1,12 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSCloudTrail
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+TRLSKU0000,JRTCKXETXF,TRLSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DataEventsRecorded, invented",2026-11-01,0,Inf,Events,0.0000042800,USD,Management Tools - AWS CloudTrail Data Events Recorded,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-DataEventsRecorded,,eu-central-1
+TRLSKU0001,JRTCKXETXF,TRLSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DataInsightsEvents, invented",2026-11-01,0,Inf,Events,0.0000043900,USD,Management Tools - AWS CloudTrail Insights Events,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-DataInsightsEvents,,eu-central-1
+TRLSKU0002,JRTCKXETXF,TRLSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-FreeEventsRecorded, invented",2026-11-01,0,Inf,Events,0.0000000000,USD,Management Tools - AWS CloudTrail Free Events Recorded,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-FreeEventsRecorded,,eu-central-1
+TRLSKU0003,JRTCKXETXF,TRLSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-InsightsEvents, invented",2026-11-01,0,Inf,Events,0.0000066500,USD,Management Tools - AWS CloudTrail Insights Events,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-InsightsEvents,,eu-central-1
+TRLSKU0004,JRTCKXETXF,TRLSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-NetworkEventsRecorded, invented",2026-11-01,0,Inf,Events,0.0000064600,USD,Management Tools - AWS CloudTrail,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-NetworkEventsRecorded,,eu-central-1
+TRLSKU0005,JRTCKXETXF,TRLSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-PaidEventsRecorded, invented",2026-11-01,0,Inf,Events,0.0000044600,USD,Management Tools - AWS CloudTrail Paid Events Recorded,AWSCloudTrail,EU (Frankfurt),AWS Region,EUC1-PaidEventsRecorded,,eu-central-1

@@ -1,0 +1,100 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_flow_log
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/20261217171758/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the logs AWS services deliver, by where they go, with their tiers from 10,240, 30,720 and 51,200 GB, and of the change to Parquet
+    sha256: 261b1984fc7d866cbc13d3fcfa64e9294efac0f2b7c07361c7fe66f54950288b
+  - url: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs.html
+    retrieved: 2026-12-22
+    for: a flow log is billed as any vended log
+    quote: "Data ingestion and archival charges for vended logs apply when you publish flow logs."
+  - url: https://aws.amazon.com/cloudwatch/pricing/
+    retrieved: 2026-12-22
+    for: the price goes by the destination
+    quote: "you are charged based on the vended log tier per destination and any destination charges that may exist"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/flow_log.html.markdown
+    retrieved: 2026-12-22
+    for: a flow log that states no destination type goes to CloudWatch Logs, and one that states no format is plain text
+    quote: "Default: `cloud-watch-logs`."
+usage:
+  log_gb:
+    kind: number
+    unit: GB
+    description: The data the flow log delivers in a month, before compression.
+let:
+  to: 'attr("log_destination_type", "cloud-watch-logs")'
+  rare: 'ref_attr("log_destination", "aws_cloudwatch_log_group", "log_group_class", "STANDARD") == "INFREQUENT_ACCESS"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: storage of the logs
+    note: true
+    reason: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+components:
+  - name: logs to cloudwatch
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'to == "cloud-watch-logs"'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: 'rare ? "VendedLogIA-Bytes" : "VendedLog-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: logs to cloudwatch next 20 tb}
+      - {from: "30720", name: logs to cloudwatch to 50 tb}
+      - {from: "51200", name: logs to cloudwatch over 50 tb}
+    quantity: 'usage("log_gb")'
+  - name: logs to s3
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'to == "s3"'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"S3-Egress-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: logs to s3 next 20 tb}
+      - {from: "30720", name: logs to s3 to 50 tb}
+      - {from: "51200", name: logs to s3 over 50 tb}
+    quantity: 'usage("log_gb")'
+  - name: logs to firehose
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'to == "kinesis-data-firehose"'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"FH-Egress-Bytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: logs to firehose next 20 tb}
+      - {from: "30720", name: logs to firehose to 50 tb}
+      - {from: "51200", name: logs to firehose over 50 tb}
+    quantity: 'usage("log_gb")'
+  - name: conversion to parquet
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: GB
+    when: 'to == "s3" && attr("destination_options[0].file_format", "plain-text") == "parquet"'
+    where:
+      Region Code: 'region()'
+    where_ending:
+      usageType: '"S3-Egress-InputBytes"'
+    quantity: 'usage("log_gb")'

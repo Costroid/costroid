@@ -1,0 +1,11 @@
+version: 1
+resources:
+  aws_cognito_user_pool:
+    monthly_active_users: 20000
+  aws_cognito_user_pool.lite:
+    monthly_active_users: 12000000
+  aws_cognito_user_pool.company:
+    monthly_active_users: 500
+    federated_users: 3000
+  aws_acmpca_certificate_authority:
+    certificates: 15000

@@ -1,0 +1,66 @@
+month 2026-12, 744 hours; before 0, after 176287.8114
+aws_cloudwatch_dashboard.app
+  after dashboard: 1 Dashboards x 0.0514 USD = 0.0514 USD, CWGSKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on free dashboards: AWS gives each account three dashboards of up to 50 metrics free. The estimate states the list price and takes nothing off for them.
+aws_cloudwatch_log_group.app
+  no fixed monthly charge
+  left out log ingestion: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.65 per unit GB
+  left out log storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.035 per unit GB-Months
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+aws_cloudwatch_log_group.rare
+  no fixed monthly charge
+  left out infrequent access ingestion: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.33 per unit GB
+  left out infrequent access storage: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02 per unit GB-Months
+  left out queries and aws service logs: Queries are billed for the data they scan, and logs that AWS services write, as VPC flow logs, at prices of their own. Neither is priced yet.
+aws_cloudwatch_log_metric_filter.codes
+  after custom metrics: 10000 Metrics x 0.33 USD = 3300 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metrics is 1200000, from the usage file's aws_cloudwatch_log_metric_filter.codes
+  after custom metrics next 240000: 240000 Metrics x 0.12 USD = 28800 USD, CWSKU0014.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: metrics is 1200000, from the usage file's aws_cloudwatch_log_metric_filter.codes
+  after custom metrics next 750000: 750000 Metrics x 0.06 USD = 45000 USD, CWSKU0014.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: metrics is 1200000, from the usage file's aws_cloudwatch_log_metric_filter.codes
+  after custom metrics over 1000000: 200000 Metrics x 0.03 USD = 6000 USD, CWSKU0014.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: metrics is 1200000, from the usage file's aws_cloudwatch_log_metric_filter.codes
+  note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
+aws_cloudwatch_log_metric_filter.errors
+  after custom metrics: 1 Metrics x 0.33 USD = 0.33 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: metrics defaulted to 1: the filter is taken to make one metric, sent in every hour of the month
+  note on free metrics: AWS gives each account ten custom metrics free. The estimate states the list price and takes nothing off for them.
+aws_cloudwatch_metric_stream.all
+  after metric updates: 43800000 MetricUpdates x 0.00000715 USD = 313.17 USD, CWVSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: metric_updates is 43800000, from the usage file's aws_cloudwatch_metric_stream
+  note on delivery: Firehose bills the data it takes from the stream, on its own delivery stream, and the place it goes to bills what it keeps.
+  note on more statistics: Statistics past the usual four make more updates out of one metric, which metric_updates has to count.
+aws_flow_log.bucket
+  after logs to s3: 10240 GB x 0.2597 USD = 2659.328 USD, CWVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 next 20 tb: 20480 GB x 0.3477 USD = 7120.896 USD, CWVSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 to 50 tb: 20480 GB x 0.0449 USD = 919.552 USD, CWVSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 over 50 tb: 8800 GB x 0.3442 USD = 3028.96 USD, CWVSKU0003.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.group
+  after logs to cloudwatch: 10240 GB x 0.3659 USD = 3746.816 USD, CWVSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: log_group_class of the aws_cloudwatch_log_group that log_destination refers to is not known until apply, so log_group_class defaulted to STANDARD, log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch next 20 tb: 20480 GB x 0.0365 USD = 747.52 USD, CWVSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, defaulted_attribute: log_group_class of the aws_cloudwatch_log_group that log_destination refers to is not known until apply, so log_group_class defaulted to STANDARD, log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch to 50 tb: 20480 GB x 0.3787 USD = 7755.776 USD, CWVSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, defaulted_attribute: log_group_class of the aws_cloudwatch_log_group that log_destination refers to is not known until apply, so log_group_class defaulted to STANDARD, log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch over 50 tb: 8800 GB x 0.2533 USD = 2229.04 USD, CWVSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, defaulted_attribute: log_group_class of the aws_cloudwatch_log_group that log_destination refers to is not known until apply, so log_group_class defaulted to STANDARD, log_gb is 60000, from the usage file's aws_flow_log
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.parquet
+  after logs to s3: 10240 GB x 0.2597 USD = 2659.328 USD, CWVSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 next 20 tb: 20480 GB x 0.3477 USD = 7120.896 USD, CWVSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 to 50 tb: 20480 GB x 0.0449 USD = 919.552 USD, CWVSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to s3 over 50 tb: 8800 GB x 0.3442 USD = 3028.96 USD, CWVSKU0003.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after conversion to parquet: 60000 GB x 0.3405 USD = 20430 USD, CWVSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.rare
+  after logs to cloudwatch: 10240 GB x 0.2675 USD = 2739.2 USD, CWVSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch next 20 tb: 20480 GB x 0.0325 USD = 665.6 USD, CWVSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch to 50 tb: 20480 GB x 0.3185 USD = 6522.88 USD, CWVSKU0001.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to cloudwatch over 50 tb: 8800 GB x 0.2763 USD = 2431.44 USD, CWVSKU0001.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_flow_log.stream
+  after logs to firehose: 10240 GB x 0.2546 USD = 2607.104 USD, CWVSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to firehose next 20 tb: 20480 GB x 0.3037 USD = 6219.776 USD, CWVSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to firehose to 50 tb: 20480 GB x 0.3018 USD = 6180.864 USD, CWVSKU0002.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  after logs to firehose over 50 tb: 8800 GB x 0.3393 USD = 2985.84 USD, CWVSKU0002.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: log_gb is 60000, from the usage file's aws_flow_log
+  note on storage of the logs: What keeps the logs is billed on its own resource, a log group, a bucket or a delivery stream.
+aws_ssm_parameter.advanced
+  after advanced parameter: 744 Hours x 0.207 USD = 154.008 USD, SSMSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after requests: 300000 Requests x 0.00000308 USD = 0.924 USD, SSMSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: api_requests is 300000, from the usage file's aws_ssm_parameter
+aws_ssm_parameter.plain
+  free: https://aws.amazon.com/systems-manager/pricing/
+aws_ssm_parameter.tiered
+  unsupported: intelligent tiering: AWS makes the parameter an advanced one, which is billed, once it needs what only that tier has, such as a value over 4 KB or a policy
+  left out intelligent tiering: AWS makes the parameter an advanced one, which is billed, once it needs what only that tier has, such as a value over 4 KB or a policy.
