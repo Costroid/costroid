@@ -206,7 +206,7 @@ Microsoft.Web/serverfarms.plan  instance hours          1488 Hours  USD 0.163   
 Microsoft.Web/serverfarms.plan  internet data transfer                                       left out
 Microsoft.Web/serverfarms.plan  other data transfer                                          left out
 
-USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle daf2a802e3b758a6.
+USD 360.84 a month for 2026-12 (744 hours), USD 121.272 before the change, from price bundle d5b52efbd5b9d411.
 ```
 
 The unit prices of this example are made up. Yours are Azure's list prices of the day. The change adds USD 239.568 a month here: the cache and the second instance. The site `shop-web` runs on the plan and has no charge of its own.
@@ -624,6 +624,7 @@ Azure resources are priced from the Retail Prices API's names, which a mapping m
 | `azurerm_log_analytics_workspace_table`, `azurerm_log_analytics_workspace_table_custom_log`, `azurerm_log_analytics_workspace_table_microsoft` | Charged by use alone, from the usage file: the data a table on the Basic plan takes in and the data its queries scan, and what any table keeps in long-term retention | The data of a table on the Analytics plan, which is priced on its workspace. A table on the Auxiliary plan. Search jobs and restored data. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_log_analytics_cluster` | Its commitment for each day of the month, by `size_gb` | Data past the commitment of a day. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_log_analytics_data_export_rule` | The data it exports, from the usage file | None. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `azurerm_monitor_workspace` | Charged by use alone, from the usage file: the metric samples it takes in, those it processes and those its queries read. The samples a Prometheus rule group reads are among the last | In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_monitor_metric_alert` | The time series it watches, for the month, at the price past the 10 Azure charges nothing for: one for each metric of each resource it names, or the usage file's `time_series`. The dynamic threshold of each, when it uses one | The count of a rule on a resource group or a subscription, of one split by a dimension, and of one on the locations of a web test, which only the usage file can state. A disabled rule has no charge. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_monitor_scheduled_query_rules_alert_v2`, `azurerm_monitor_scheduled_query_rules_alert` | The rule for the month, by how often its query runs, and the time series past its first, from the usage file | A rule whose query runs at another interval than 1, 5, 10 or 15 minutes. A disabled rule has no charge. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `azurerm_monitor_action_group` | From the usage file, the emails and the calls to web hooks it sends, at the prices past the free ones | SMS and voice messages, push notifications, ITSM events and secure web hooks. The free notifications of a month. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
@@ -785,6 +786,7 @@ This one is priced as an `azurerm_managed_disk`. The API version after the `@` m
 | `Microsoft.Insights/metricAlerts` | `azurerm_monitor_metric_alert` |
 | `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
 | `Microsoft.MachineLearningServices/workspaces/computes` | `azurerm_machine_learning_compute_cluster` or `azurerm_machine_learning_compute_instance` |
+| `Microsoft.Monitor/accounts` | `azurerm_monitor_workspace` |
 | `Microsoft.NetApp/netAppAccounts/capacityPools` | `azurerm_netapp_pool` |
 | `Microsoft.Network/applicationGateways` | `azurerm_application_gateway` |
 | `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
@@ -1365,6 +1367,7 @@ resources:
 | `extra_instance_hours` | `azurerm_container_app_environment` | The hours a month of the instances beyond the minimum of its one dedicated profile, added up over them. No fallback |
 | `requests` | `azurerm_container_app` | The requests a month from outside the environment. No fallback |
 | `run_seconds`          | `azurerm_container_group` | The seconds a month a group runs whose `restart_policy` is `OnFailure` or `Never`, a whole number. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `samples_ingested`, `samples_processed`, `query_samples` | `azurerm_monitor_workspace` | The metric samples a month the workspace takes in, those Azure counts as processed, and those that queries, dashboards and Prometheus rules read. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `queries`              | `Microsoft.Network/dnsResolverPolicies` | The DNS queries a month from the networks linked to the policy, once it has a rule. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `domain_count`         | `Microsoft.Network/dnsResolverDomainLists` | The domains of a list whose body does not tell them, as one filled from a file. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
 | `queries`              | `azurerm_traffic_manager_profile` | The DNS queries a month the profile answers, a whole number. No fallback. In no release yet: this is on `main`, after 1.0.0-alpha.49. |

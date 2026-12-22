@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_monitor_workspace
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Monitor%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Monitor"; skuName "Metric Samples Ingested", "Metric Samples Processed", "Prometheus Metrics Queries"; meterName "<skuName> Metric samples", by 10M'
+  - url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+    retrieved: 2026-12-22
+    for: the metrics of a workspace are charged by their samples alone, taken in, processed and read by queries
+    quote: "Costs for all metrics sent to an Azure Monitor Workspace, including Managed Prometheus and OpenTelemetry metrics, are based on the number of samples ingested and processed for queries. The metrics ingestion cost includes 18 months of data retention. [...] Metric samples ingested $-/10 million samples ingested [...] Metric samples processed $-/10 million samples processed [...] Metric query samples processed $-/10 million samples processed"
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  samples_ingested:
+    kind: number
+    unit: samples
+    description: The metric samples the workspace takes in in a month.
+  samples_processed:
+    kind: number
+    unit: samples
+    description: The samples a month that Azure counts as processed, which its price page charges apart from those taken in.
+  query_samples:
+    kind: number
+    unit: samples
+    description: The samples that queries, dashboards and Prometheus rules read in a month.
+components:
+  - name: samples taken in
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: 10000000 Units
+    where:
+      productName: '"Azure Monitor"'
+      skuName: '"Metric Samples Ingested"'
+      meterName: '"Metric Samples Ingested Metric samples"'
+    times: "0.0000001"
+    quantity: usage("samples_ingested")
+  - name: samples processed
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: 10000000 Units
+    where:
+      productName: '"Azure Monitor"'
+      skuName: '"Metric Samples Processed"'
+      meterName: '"Metric Samples Processed Metric samples"'
+    times: "0.0000001"
+    quantity: usage("samples_processed")
+  - name: query samples
+    service: Azure Monitor
+    class: ondemand
+    category: Management and Governance
+    unit: 10000000 Units
+    where:
+      productName: '"Azure Monitor"'
+      skuName: '"Prometheus Metrics Queries"'
+      meterName: '"Prometheus Metrics Queries Metric samples"'
+    times: "0.0000001"
+    quantity: usage("query_samples")

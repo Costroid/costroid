@@ -1,0 +1,14 @@
+month 2026-12, 744 hours; before 0, after 80.838
+azurerm_monitor_alert_prometheus_rule_group.nodes
+  free: https://azure.microsoft.com/en-us/pricing/details/monitor/ azurerm_monitor_workspace
+azurerm_monitor_workspace.busy
+  after samples taken in: 432 10000000 Units x 0.131 USD = 56.592 USD, 41adb3d0-09ec-5c29-9c8a-a22141bb15a2/DZH318Z0BQLB/0DFG/Metric Samples Ingested Metric samples/Consumption/0 in westeurope, assumed_usage: samples_ingested is 4320000000, from the usage file's azurerm_monitor_workspace.busy
+  after samples processed: 216 10000000 Units x 0.061 USD = 13.176 USD, d809d8e7-1717-52a4-a35a-c8a2ebd7626e/DZH318Z0BQLB/0DFH/Metric Samples Processed Metric samples/Consumption/0 in westeurope, assumed_usage: samples_processed is 2160000000, from the usage file's azurerm_monitor_workspace.busy
+  after query samples: 9000 10000000 Units x 0.00123 USD = 11.07 USD, 125b0924-a076-5940-b03a-3f7151af2822/DZH318Z0BQLB/0BJ7/Prometheus Metrics Queries Metric samples/Consumption/0 in westeurope, assumed_usage: query_samples is 90000000000, from the usage file's azurerm_monitor_workspace.busy
+azurerm_monitor_workspace.quiet
+  no fixed monthly charge
+  left out samples taken in: samples_ingested is not set in the usage file, so the quantity is not known; the price is USD 0.131 per unit 10000000 Units
+  left out samples processed: samples_processed is not set in the usage file, so the quantity is not known; the price is USD 0.061 per unit 10000000 Units
+  left out query samples: query_samples is not set in the usage file, so the quantity is not known; the price is USD 0.00123 per unit 10000000 Units
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

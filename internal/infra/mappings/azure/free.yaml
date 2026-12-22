@@ -1482,3 +1482,11 @@ groups:
     part_of: azurerm_dedicated_host
     types:
       - azurerm_dedicated_host_group
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/monitor/
+      retrieved: 2026-12-22
+      for: a group of Prometheus rules is charged for the samples its queries read, which its workspace counts
+      quote: "Prometheus Metrics alerts are only charged the cost for the Prometheus Metrics query (see above)."
+    part_of: azurerm_monitor_workspace
+    types:
+      - azurerm_monitor_alert_prometheus_rule_group

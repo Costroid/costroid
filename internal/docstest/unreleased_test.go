@@ -739,6 +739,8 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `pushes`               | `azurerm_notification_hub_namespace`"},
 	{"infrastructure.md", "| `azurerm_virtual_machine_scale_set` |"},
 	{"infrastructure.md", "| `azurerm_dedicated_host` |"},
+	{"infrastructure.md", "| `azurerm_monitor_workspace` |"},
+	{"infrastructure.md", "| `samples_ingested`, `samples_processed`, `query_samples` | `azurerm_monitor_workspace`"},
 	{"infrastructure.md", "| `Microsoft.Network/dnsResolverPolicies` |"},
 	{"infrastructure.md", "| `Microsoft.Network/dnsResolverDomainLists` |"},
 	{"infrastructure.md", "| `queries`              | `Microsoft.Network/dnsResolverPolicies`"},

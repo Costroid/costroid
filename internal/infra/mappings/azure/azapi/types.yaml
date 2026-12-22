@@ -146,6 +146,8 @@ sources:
     for: what an item protects, by its type
     quote: "IaaS VM workload-specific backup item representing the Azure Resource Manager VM. [...] Azure File Share workload-specific backup item."
 types:
+  Microsoft.AlertsManagement/prometheusRuleGroups:
+    as: azurerm_monitor_alert_prometheus_rule_group
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
   Microsoft.ApiManagement/service/apis/operations:
@@ -751,6 +753,8 @@ types:
     as: azurerm_user_assigned_identity
   Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials:
     as: azurerm_federated_identity_credential
+  Microsoft.Monitor/accounts:
+    as: azurerm_monitor_workspace
   Microsoft.NetApp/netAppAccounts:
     as: azurerm_netapp_account
   Microsoft.NetApp/netAppAccounts/backupPolicies:

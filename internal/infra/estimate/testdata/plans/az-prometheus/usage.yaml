@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_monitor_workspace.busy:
+    samples_ingested: 4320000000
+    samples_processed: 2160000000
+    query_samples: 90000000000
