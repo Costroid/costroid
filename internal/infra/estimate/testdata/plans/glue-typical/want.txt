@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 5147.69285
+month 2026-12, 744 hours; before 0, after 5147.2068868314
 aws_athena_capacity_reservation.kept
   after reserved capacity: 17856 DPU-Hours x 0.268 USD = 4785.408 USD, ATHSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
 aws_athena_database.raw
@@ -13,12 +13,12 @@ aws_athena_workgroup.spark
 aws_glue_crawler.raw
   after crawler runs: 15 DPU-Hours x 0.3101 USD = 4.6515 USD, GLUSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: dpu_hours is 15, from the usage file's aws_glue_crawler
 aws_glue_job.memory
-  after job runs with more memory: 13 M-DPU-Hours x 0.1688 USD = 2.1944 USD, GLUSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.memory, dpus is 7, from the usage file's aws_glue_job.memory
+  after job runs with more memory: 12.016667 M-DPU-Hours x 0.1688 USD = 2.0284133896 USD, GLUSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.memory, dpus is 7, from the usage file's aws_glue_job.memory
 aws_glue_job.ray
   unsupported: ray jobs: A job on Ray is billed by M-DPUs of another kind, which are not priced yet
   left out ray jobs: A job on Ray is billed by M-DPUs of another kind, which are not priced yet.
 aws_glue_job.scaled
-  after job runs: 13 DPU-Hours x 0.2568 USD = 3.3384 USD, GLUSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.scaled, dpus is 7, from the usage file's aws_glue_job.scaled
+  after job runs: 12.016667 DPU-Hours x 0.2568 USD = 3.0858800856 USD, GLUSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.scaled, dpus is 7, from the usage file's aws_glue_job.scaled
 aws_glue_job.shell
   after shell job runs: 1.875 DPU-Hours x 0.2568 USD = 0.4815 USD, GLUSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: shell_dpu_hours is 1.875, from the usage file's aws_glue_job.shell
 aws_glue_job.sixth
@@ -32,6 +32,6 @@ aws_glue_job.sixth_spare
   after flexible job runs: 640 DPU-Hours x 0.2657 USD = 170.048 USD, GLUSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 2400, from the usage file's aws_glue_job
   note on graviton: Since Glue 6.0 a job on Graviton workers costs less. The estimate prices the usual ones.
 aws_glue_job.spare
-  after flexible job runs: 13 DPU-Hours x 0.0686 USD = 0.8918 USD, GLUSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.spare, dpus is 7, from the usage file's aws_glue_job.spare
+  after flexible job runs: 12.016667 DPU-Hours x 0.0686 USD = 0.8243433562 USD, GLUSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 103, from the usage file's aws_glue_job.spare, dpus is 7, from the usage file's aws_glue_job.spare
 aws_glue_job.spark
   after job runs: 400 DPU-Hours x 0.2568 USD = 102.72 USD, GLUSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: run_minutes is 2400, from the usage file's aws_glue_job

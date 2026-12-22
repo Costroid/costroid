@@ -229,6 +229,11 @@ func (d Decimal) Quo(other Decimal, places int) Decimal {
 	return Decimal{coefficient: quotient, scale: places}.normal()
 }
 
+// Round returns d rounded to places fractional digits, half to even.
+func (d Decimal) Round(places int) Decimal {
+	return d.Quo(FromInt(1), places)
+}
+
 // Fixed writes the value with exactly places fractional digits. A value with
 // more digits than that is written as String writes it, so nothing is cut.
 func (d Decimal) Fixed(places int) string {

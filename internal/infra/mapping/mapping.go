@@ -363,6 +363,10 @@ type Component struct {
 	// Times, a decimal, multiplies the quantity, as 0.0009765625 turns MiBps
 	// into the 1,024ths of a GiBps a price states.
 	Times string `yaml:"times"`
+	// Per, a decimal, divides the quantity, as 60 turns the minutes a
+	// provider bills by the second into the hours a price states. The
+	// quantity keeps its fraction: a CEL division drops it.
+	Per string `yaml:"per"`
 	// TierMinimum, a decimal, picks the price whose quantity tier starts
 	// there, when the price list states the part in tiers: Azure states a
 	// Premium SSD v2 disk's IOPS free from 0 and priced from 3,000, and the
@@ -397,8 +401,8 @@ type Component struct {
 	whereEnding, whereNotEnding      map[string]cel.Program
 	// alone is the usage key the quantity is on its own, empty when the
 	// quantity is any other expression.
-	alone string
-	times *decimal.Decimal
+	alone      string
+	times, per *decimal.Decimal
 }
 
 // Set is the mappings, by provider and type.
@@ -727,6 +731,13 @@ func parse(file string, text []byte, schema schemaFile, common map[string]Table)
 				return nil, fail("%s: %q is not a decimal above 0", what("times"), c.Times)
 			}
 			c.times = &times
+		}
+		if c.Per != "" {
+			per, err := decimal.Parse(c.Per)
+			if err != nil || per.Sign() <= 0 {
+				return nil, fail("%s: %q is not a decimal above 0", what("per"), c.Per)
+			}
+			c.per = &per
 		}
 		if c.TierMinimum != "" {
 			if _, err := decimal.Parse(c.TierMinimum); err != nil {
@@ -2006,6 +2017,9 @@ type Part struct {
 	// with, or must not; an empty text asks nothing.
 	WhereEnding, WhereNotEnding map[string]string
 	Quantity                    decimal.Decimal
+	// Divided says the quantity is a quotient, rounded, which may be rounded
+	// further so that its cost holds no more digits than a row does.
+	Divided bool
 	// TierMinimum, when set, is where the quantity tier of the part's price
 	// starts.
 	TierMinimum string
@@ -3067,6 +3081,9 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 			if c.times != nil {
 				part.Quantity = part.Quantity.Mul(*c.times)
 			}
+			if c.per != nil {
+				part.Quantity, part.Divided = part.Quantity.Quo(*c.per, dividedPlaces), true
+			}
 		}
 	}
 	e.finish(&part)
@@ -3075,6 +3092,9 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	}
 	return []Part{part}, nil
 }
+
+// dividedPlaces are the digits after the point a divided quantity keeps.
+const dividedPlaces = 6
 
 // inTiers splits a part's quantity over the tiers it reaches.
 func inTiers(part Part, tiers []Tier) []Part {

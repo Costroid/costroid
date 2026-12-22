@@ -52,7 +52,7 @@ let:
   idle_seconds: 'usage_stated("active_replica_seconds") ? (active_seconds < least_seconds ? least_seconds - active_seconds : 0) : least_seconds'
   # In thousandths of a vCPU.
   cpu: 'quantities("template[0].container[].cpu", "0", "m")'
-  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  # In KiB. A part turns it into GiB.
   memory: 'quantities("template[0].container[].memory", "0", "Ki")'
 not_priced:
   - name: workload profile
@@ -89,8 +89,8 @@ components:
       productName: '"Azure Container Apps"'
       skuName: '"Standard"'
       meterName: '"Standard Memory Idle Usage"'
-    times: "0.001"
-    quantity: '(idle_seconds * memory * 125 + 131071) / 131072'
+    quantity: 'idle_seconds * memory'
+    per: "1048576"
   - name: cpu
     service: Azure Container Apps
     class: ondemand
@@ -113,8 +113,8 @@ components:
       productName: '"Azure Container Apps"'
       skuName: '"Standard"'
       meterName: '"Standard Memory Active Usage"'
-    times: "0.001"
-    quantity: '(active_seconds * memory * 125 + 131071) / 131072'
+    quantity: 'active_seconds * memory'
+    per: "1048576"
   - name: requests
     service: Azure Container Apps
     class: ondemand

@@ -107,6 +107,7 @@ func TestAMappingWithATypeErrorOrAnUnknownNameIsRefusedAtLoad(t *testing.T) {
 		{[]string{where, `quantity: undeclared_function(1)`}, `undeclared reference`},
 		{[]string{where, `quantity: 1.5`}, `is a double`},
 		{[]string{where, `quantity: "1"`, `times: "-2"`}, `is not a decimal above 0`},
+		{[]string{where, `quantity: "1"`, `per: "0"`}, `per: "0" is not a decimal above 0`},
 		{[]string{where, `quantity: "1"`, `tier_minimum: "-1"`}, `is not a decimal of 0 or above`},
 		{[]string{where, `quantity: "1"`, `tier_minimum: "3e3"`}, `is not a decimal of 0 or above`},
 		{[]string{where, `quantity: "1"`, `tiers: [{from: "10", name: more}]`}, `needs tier_minimum: "0"`},
@@ -233,6 +234,32 @@ func TestAQuantityIsExactAndCountsWholeUnits(t *testing.T) {
 	}
 	if part := evaluate(t, size, `{"size": 1e3}`, `{}`, nil); part.Quantity.String() != "0.9765625" {
 		t.Errorf("a whole plan number in an exponent: %+v", part)
+	}
+}
+
+// TestPerKeepsTheFractionOfAQuotient divides a month's sum by what a price is
+// stated for, and rounds the quotient to six digits and no further.
+func TestPerKeepsTheFractionOfAQuotient(t *testing.T) {
+	where := `where: {Kind: '"x"'}`
+	minutes := mustLoad(t, where, `quantity: attr("size") * 7`, `per: "60"`)
+	for size, want := range map[string]string{"103": "12.016667", "60": "7", "0": "0"} {
+		part := evaluate(t, minutes, `{"size": `+size+`}`, `{}`, nil)
+		if part.Quantity.String() != want || !part.Divided {
+			t.Errorf("%s minutes at 7 units: %+v, want %s hours", size, part, want)
+		}
+	}
+	both := mustLoad(t, where, `quantity: attr("size")`, `times: "0.5"`, `per: "4"`)
+	if part := evaluate(t, both, `{"size": 3}`, `{}`, nil); part.Quantity.String() != "0.375" {
+		t.Errorf("3 times 0.5 per 4: %+v", part)
+	}
+	half := decimal.MustParse("2.5")
+	alone := mustLoad(t, where, `quantity: usage("hours")`, `per: "8"`)
+	if part := evaluate(t, alone, `{}`, `{}`, map[string]Value{"hours": {Number: &half, From: "example_disk"}}); part.Quantity.String() != "0.3125" {
+		t.Errorf("2.5 per 8: %+v", part)
+	}
+	plain := mustLoad(t, where, `quantity: attr("size")`)
+	if part := evaluate(t, plain, `{"size": 3}`, `{}`, nil); part.Divided {
+		t.Errorf("a quantity no per divides: %+v", part)
 	}
 }
 

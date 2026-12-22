@@ -98,7 +98,8 @@ components:
     tiers:
       - {from: "6000000000", name: duration second tier}
       - {from: "15000000000", name: duration third tier}
-    quantity: '(usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128) + 1023999) / 1024000'
+    quantity: 'usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128)'
+    per: "1024000"
   - name: arm duration
     service: AWSLambda
     class: ondemand
@@ -112,7 +113,8 @@ components:
     tiers:
       - {from: "7500000000", name: arm duration second tier}
       - {from: "18750000000", name: arm duration third tier}
-    quantity: '(usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128) + 1023999) / 1024000'
+    quantity: 'usage("requests") * usage("average_duration_ms") * (configured("memory_size") ? attr("memory_size") : 128)'
+    per: "1024000"
   - name: ephemeral storage
     service: AWSLambda
     class: ondemand
@@ -122,4 +124,5 @@ components:
     where:
       Group: '"AWS-Lambda-Storage-Duration" + ((configured("architectures") && "arm64" in attr("architectures")) ? "-ARM" : "")'
       Region Code: region()
-    quantity: '(usage("requests") * usage("average_duration_ms") * ((configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) - 512) + 1023999) / 1024000'
+    quantity: 'usage("requests") * usage("average_duration_ms") * ((configured("ephemeral_storage") ? attr("ephemeral_storage[0].size") : 512) - 512)'
+    per: "1024000"

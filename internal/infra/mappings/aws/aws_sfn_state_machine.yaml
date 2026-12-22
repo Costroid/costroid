@@ -90,4 +90,5 @@ components:
     tiers:
       - {from: "3600000", name: duration second tier}
       - {from: "18000000", name: duration third tier}
-    quantity: '(usage("requests") * usage("average_duration_ms") * usage("memory_mb", 64) + 1023999) / 1024000'
+    quantity: 'usage("requests") * usage("average_duration_ms") * usage("memory_mb", 64)'
+    per: "1024000"
