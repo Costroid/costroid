@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 126.48
+aws_eip.lb["blue"]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnet_mapping[].allocation_id of aws_lb.web["blue"] is read as aws_eip.lb["blue"], which has the same key
+aws_eip.lb["green"]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: subnet_mapping[].allocation_id of aws_lb.web["green"] is read as aws_eip.lb["green"], which has the same key
+aws_eip.nat[0]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: allocation_id of aws_nat_gateway.main[0] is read as aws_eip.nat[0], which has the same key
+aws_eip.nat[1]
+  after address in use: 744 Hours x 0.006 USD = 4.464 USD, VPCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: allocation_id of aws_nat_gateway.main[1] is read as aws_eip.nat[1], which has the same key
+aws_eip.nat[2]
+  after idle address: 744 Hours x 0.004 USD = 2.976 USD, VPCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: allocation_id of aws_nat_gateway.main[0] is read as aws_eip.nat[0], which has the same key
+aws_lb.web["blue"]
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_lb.web["green"]
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_nat_gateway.main[0]
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_nat_gateway.main[1]
+  after hours: 744 Hours x 0.04 USD = 29.76 USD, EUC1SKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_mode defaulted to zonal, the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the gateway sends to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.

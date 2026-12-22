@@ -749,6 +749,44 @@ func TestRefReferrersAnswersTheTextsOfWhatRefersToTheSameResource(t *testing.T) 
 	}
 }
 
+// TestWhatRefersByItsKeyLowersTheQuality reads what refers to a disk with
+// each function that does, where the plan pairs a pool with a disk by their
+// key: each part is priced at defaulted_attribute, and its reason names the
+// pool and the disk it was read as.
+func TestWhatRefersByItsKeyLowersTheQuality(t *testing.T) {
+	wide := pool(t, `{"width": 5, "tier": "fast", "fast": true}`, `{}`)
+	byKey := func(resourceType, path string) (string, string) {
+		if resourceType != "example_pool" || path != "network" {
+			t.Errorf("read by key: %q, %q", resourceType, path)
+		}
+		return "example_pool.p[1]", "example_disk.a[1]"
+	}
+	for quantity, want := range map[string]string{
+		`referred_by("example_pool", "network")`:                                          "1",
+		`referrer("example_pool", "network").size()`:                                      "17",
+		`referrer_attr("example_pool", "network", "width", 2)`:                            "5",
+		`any_referrer("example_pool", "network", "fast") ? 3 : 0`:                         "3",
+		`ref_referrers("pool", "example_pool", "example_pool", "network", "tier").size()`: "1",
+	} {
+		m := mustLoad(t, `where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)
+		parts, err := m.Evaluate(Input{Address: "example_disk.a[1]", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referring:         func(string, string) (int, bool) { return 1, true },
+			Referrers:         func(string, string) ([]plan.Object, bool) { return []plan.Object{wide}, true },
+			ReferrerAddresses: func(string, string) ([]string, bool) { return []string{"example_pool.p[1]"}, true },
+			ReferrerByKey:     byKey,
+			RefReferrers:      func(string, string, string, string) ([]plan.Object, bool) { return []plan.Object{wide}, true },
+			RefReferrerByKey:  func(_, _, other, otherPath string) (string, string) { return byKey(other, otherPath) },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		const reason = "network of example_pool.p[1] is read as example_disk.a[1], which has the same key"
+		if part := parts[0]; part.Unsupported != "" || part.Quantity.String() != want || part.Quality != DefaultedAttribute || !slices.Equal(part.Reasons, []string{reason}) {
+			t.Errorf("%s: %+v, want %s at %s", quantity, part, want, DefaultedAttribute)
+		}
+	}
+}
+
 // TestReferrerAttrReadsTheOneResourceThatRefersToIt reads the width of the
 // pool that refers to a disk, as a scale set reads its autoscale setting's
 // minimum: one pool that states it gives its width, at full quality; no
