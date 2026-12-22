@@ -9,12 +9,12 @@ This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://g
 | --- | --- | --- |
 | USD 0.001619725 | List-equivalent, not billed | client-side estimate, can pass the cap |
 
-<details>
-<summary>Infrastructure figures</summary>
-
 Infrastructure, estimated: EUR 25.488 for 2026-12, from `infrastructure`.
 
 Infrastructure, estimated: USD 1000.00 for 2026-12, from `infrastructure`.
+
+<details>
+<summary>Infrastructure figures</summary>
 
 The agent figure and these infrastructure figures are not added together, and no currency is added to another.
 

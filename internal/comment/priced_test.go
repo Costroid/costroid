@@ -39,7 +39,7 @@ func TestAPricedFigureSaysWhatWasLeftOutAndItsRowsQualities(t *testing.T) {
 			figure.Stated.add(row.notes, row.quality)
 		}
 		for _, shown := range []bool{true, false} {
-			if got := figure.statedLine(shown); got != tc.want {
+			if got := figure.statedLine(shown, false); got != tc.want {
 				t.Errorf("shown %v: %q, want %q", shown, got, tc.want)
 			}
 		}

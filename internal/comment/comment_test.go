@@ -708,7 +708,7 @@ const (
 // besideLines open the lines of a figure that is not this run's, or of a note
 // on one, by kind.
 var besideLines = map[string]*regexp.Regexp{
-	"an infrastructure figure":       regexp.MustCompile(`(?m)^Infrastructure, [a-z, -]+(: |, in )`),
+	"what an estimate rests on":      regexp.MustCompile(`(?m)^(Infrastructure, [a-z, -]+, in |The agent figure and these infrastructure figures )`),
 	"an estimate that was not there": regexp.MustCompile(`(?m)^Infrastructure estimate: not available`),
 	"a receipt's line":               regexp.MustCompile(`(?m)^(Developer-machine sessions, unchecked: |No developer-machine )`),
 	"the change's total":             regexp.MustCompile(`(?m)^Across this (pull|merge) request: `),
@@ -722,10 +722,11 @@ var besideLabel = regexp.MustCompile(`(?m)^<summary>((?:Infrastructure (?:figure
 // meets before opening anything. Outside the folds stand the verdict, its
 // reason, the next step, the table with the lines that qualify its figures,
 // and in the comment its heading and two closing lines: at most
-// maxOpenParagraphs paragraphs and maxOpenWords words, the table apart. A
-// figure that is not this run's stands in one folded section whose label
-// names what it holds, never in the open: an infrastructure figure, a
-// receipt's sessions and the change's total.
+// maxOpenParagraphs paragraphs and maxOpenWords words, the table apart. An
+// infrastructure figure is one line of them, with what the change moves. Any
+// other figure that is not this run's stands in one folded section whose label
+// names what it holds, never in the open: a receipt's sessions, the change's
+// total and what an estimate rests on.
 func TestWhatStandsOpenIsCountedInEveryGoldenState(t *testing.T) {
 	folded := map[string]int{}
 	labels := map[string]string{}

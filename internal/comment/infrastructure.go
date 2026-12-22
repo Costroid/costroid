@@ -23,8 +23,10 @@ const maxInfrastructureRows = 20
 type Infrastructure struct {
 	Figures        []InfrastructureFigure
 	FiguresOmitted int
-	Rows           []InfrastructureRow
-	RowsOmitted    int
+	// Rows are the resources whose monthly cost the change moves most, first,
+	// then the rest in the order of the file. RowsOmitted counts the others.
+	Rows        []InfrastructureRow
+	RowsOmitted int
 }
 
 // InfrastructureFigure is one currency, basis, source and period's sum.
@@ -104,6 +106,19 @@ type InfrastructureRow struct {
 	// SpotRead, when set, is the day the row's Spot price was read: a price
 	// the provider may change on any day.
 	SpotRead string
+	// Change is what the change adds to the resource's monthly cost, on the
+	// first of its rows, and nil on the others and when no row states it.
+	Change *decimal.Decimal
+}
+
+// infrastructureResource is the rows of one resource, which follow each other
+// in the file. change adds up what they state the change moves, nil when none
+// states it.
+type infrastructureResource struct {
+	key    infrastructureKey
+	name   string
+	rows   []InfrastructureRow
+	change *decimal.Decimal
 }
 
 // Period is a row's charge period, as the row states it. The end is
@@ -150,8 +165,10 @@ type infrastructureKey struct {
 // infrastructureTally gathers the rows that are not an agent's.
 type infrastructureTally struct {
 	figures map[infrastructureKey]*InfrastructureFigure
-	rows    []InfrastructureRow
-	count   int
+	// resources are the ones the change moves most so far, and the one read
+	// last. count is every row, the ones no longer held included.
+	resources []infrastructureResource
+	count     int
 }
 
 // add reads one row that is not an agent's. A row whose basis, amount or
@@ -190,18 +207,69 @@ func (t *infrastructureTally) add(parsed row) error {
 	notes := focusfile.ReadNotes(parsed.ChargeDescription)
 	figure.Stated.add(notes, quality)
 	t.count++
-	if len(t.rows) < maxInfrastructureRows {
-		t.rows = append(t.rows, InfrastructureRow{
-			Resource: cleanAddress(focusfile.Resource(parsed.ChargeDescription)),
-			Service:  cleanWords(parsed.ServiceName),
-			Currency: parsed.BillingCurrency,
-			Basis:    basis,
-			Period:   period,
-			Cost:     cost,
-			SpotRead: notes.SpotRead,
-		})
+	row := InfrastructureRow{
+		Resource: cleanAddress(focusfile.Resource(parsed.ChargeDescription)),
+		Service:  cleanWords(parsed.ServiceName),
+		Currency: parsed.BillingCurrency,
+		Basis:    basis,
+		Period:   period,
+		Cost:     cost,
+		SpotRead: notes.SpotRead,
 	}
+	t.hold(key, focusfile.Resource(parsed.ChargeDescription), row, notes.Change)
 	return nil
+}
+
+// hold puts a row with the others of its resource. A resource keeps no more
+// rows than the table shows, and the tally no more than twice the resources
+// it shows, so a file of any size is read in little memory.
+func (t *infrastructureTally) hold(key infrastructureKey, name string, row InfrastructureRow, change *decimal.Decimal) {
+	last := len(t.resources) - 1
+	if last < 0 || name == "" || t.resources[last].name != name || t.resources[last].key != key {
+		if len(t.resources) == 2*maxInfrastructureRows {
+			t.resources = byChange(t.resources)[:maxInfrastructureRows]
+		}
+		t.resources = append(t.resources, infrastructureResource{key: key, name: name})
+		last = len(t.resources) - 1
+	}
+	resource := &t.resources[last]
+	if change != nil {
+		sum := *change
+		if resource.change != nil {
+			sum = sum.Add(*resource.change)
+		}
+		resource.change = &sum
+	}
+	if len(resource.rows) < maxInfrastructureRows {
+		resource.rows = append(resource.rows, row)
+	}
+}
+
+// byChange orders the resources by how far the change moves each one's
+// monthly cost, up or down. Those it moves alike keep their order, and one
+// that states no change is last.
+func byChange(resources []infrastructureResource) []infrastructureResource {
+	size := func(resource infrastructureResource) decimal.Decimal {
+		if resource.change == nil {
+			return decimal.Decimal{}
+		}
+		if resource.change.Sign() < 0 {
+			return decimal.Decimal{}.Sub(*resource.change)
+		}
+		return *resource.change
+	}
+	slices.SortStableFunc(resources, func(a, b infrastructureResource) int {
+		return cmp.Or(size(b).Cmp(size(a)), stated(b)-stated(a))
+	})
+	return resources
+}
+
+// stated is 1 for a resource whose rows state what the change moves.
+func stated(resource infrastructureResource) int {
+	if resource.change == nil {
+		return 0
+	}
+	return 1
 }
 
 func readPeriod(start, end string) (Period, error) {
@@ -234,12 +302,18 @@ func (t *infrastructureTally) infrastructure() Infrastructure {
 			cmp.Compare(a.Source, b.Source),
 		)
 	})
+	var rows []InfrastructureRow
+	for _, resource := range byChange(t.resources) {
+		resource.rows[0].Change = resource.change
+		rows = append(rows, resource.rows...)
+	}
+	rows = rows[:min(len(rows), maxInfrastructureRows)]
 	shown := min(len(figures), maxFigures)
 	return Infrastructure{
 		Figures:        figures[:shown],
 		FiguresOmitted: len(figures) - shown,
-		Rows:           t.rows,
-		RowsOmitted:    t.count - len(t.rows),
+		Rows:           rows,
+		RowsOmitted:    t.count - len(rows),
 	}
 }
 
@@ -286,17 +360,20 @@ type infrastructureView struct {
 	ByUse string
 	// NoCharge says how many resources are free or billed as part of
 	// another, so that they are not taken for unmatched ones.
-	NoCharge     string
-	Missing      []string
-	Apart        string
-	ShowAmounts  bool
+	NoCharge    string
+	Missing     []string
+	Apart       string
+	ShowAmounts bool
+	// ShowChanges says a row states what the change moves, so the table has
+	// a column for it.
+	ShowChanges  bool
 	Rows         []infrastructureRowView
 	RowsOmitted  int
 	LinesOmitted int
 }
 
 type infrastructureRowView struct {
-	Resource, Service, Period, Amount, Basis string
+	Resource, Service, Period, Amount, Change, Basis string
 }
 
 // apart says, once, that the section's figures are not added to the agent's,
@@ -321,16 +398,21 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 	if len(i.Figures) == 0 {
 		return nil
 	}
+	// The figures openLines states are not said twice: the section holds what
+	// it leaves unsaid of them.
+	open := func(n int) bool { return shown && n < maxOpenInfrastructure }
 	section := &infrastructureView{ShowAmounts: shown, Apart: apartLine, RowsOmitted: i.RowsOmitted, LinesOmitted: i.FiguresOmitted}
 	currencies := map[string]bool{}
-	for _, figure := range i.Figures {
+	for n, figure := range i.Figures {
 		currencies[figure.Currency] = true
-		line := fmt.Sprintf("Infrastructure, %s, in %s for %s, from %s.", basisWords[figure.Basis], figure.Currency, figure.Period, figure.Source.Code())
-		if shown {
-			line = fmt.Sprintf("Infrastructure, %s: %s for %s, from %s.", basisWords[figure.Basis], Money(figure.Currency, figure.Cost.String()), figure.Period, figure.Source.Code())
+		stated := figure.statedLine(shown, open(n))
+		switch {
+		case !open(n):
+			section.Lines = append(section.Lines, figure.line(shown))
+		case stated != "" && len(i.Figures) > 1:
+			stated = fmt.Sprintf("The %s figure for %s, from %s: %s", figure.Currency, figure.Period, figure.Source.Code(), stated)
 		}
-		section.Lines = append(section.Lines, line)
-		if stated := figure.statedLine(shown); stated != "" {
+		if stated != "" {
 			section.Lines = append(section.Lines, stated)
 		}
 	}
@@ -359,31 +441,109 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 		}
 		if shown {
 			cells.Amount, cells.Basis = Money(row.Currency, row.Cost.String()), capital(basisWords[row.Basis])
+			if row.Change != nil {
+				cells.Change, section.ShowChanges = signedMoney(row.Currency, *row.Change), true
+			}
 		}
 		section.Rows = append(section.Rows, cells)
 	}
 	return section
 }
 
+// maxOpenInfrastructure is how many infrastructure figures the comment states
+// in the open. The section folded under them states every one.
+const maxOpenInfrastructure = 3
+
+// openLines are what a reviewer reads of the infrastructure without opening
+// the section: a line for each figure, with what the change moves and how much
+// is left out of it. A comment that withholds amounts has none to state, and
+// its section names each figure.
+func (i Infrastructure) openLines(shown bool) []string {
+	if !shown {
+		return nil
+	}
+	var lines []string
+	for _, figure := range i.Figures[:min(len(i.Figures), maxOpenInfrastructure)] {
+		line := figure.line(true)
+		if change := figure.changeSentence(); change != "" {
+			line += " " + change
+		}
+		if left := figure.Stated.leftOutSentence(); left != "" {
+			line += " " + left
+		}
+		lines = append(lines, line)
+	}
+	if more := len(i.Figures) + i.FiguresOmitted - len(lines); more > 0 {
+		lines = append(lines, fmt.Sprintf("%d more infrastructure %s in the section below.", more, plural(more, "figure is", "figures are")))
+	}
+	return lines
+}
+
+// line names the figure's basis, amount, period and source, and the currency
+// in place of the amount when amounts are withheld.
+func (f InfrastructureFigure) line(shown bool) string {
+	if !shown {
+		return fmt.Sprintf("Infrastructure, %s, in %s for %s, from %s.", basisWords[f.Basis], f.Currency, f.Period, f.Source.Code())
+	}
+	return fmt.Sprintf("Infrastructure, %s: %s for %s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, f.Source.Code())
+}
+
+// changeSentence says what the change moves, empty when the rows do not say.
+func (f InfrastructureFigure) changeSentence() string {
+	if f.Stated.Prior == nil || f.Stated.Change == nil {
+		return ""
+	}
+	change := *f.Stated.Change
+	switch change.Sign() {
+	case 1:
+		return "The change adds " + Money(f.Currency, change.String()) + " a month to the estimate."
+	case -1:
+		return "The change takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off the estimate."
+	}
+	return "The change does not move the estimate."
+}
+
+// leftOutSentence counts the resources and parts the figure does not hold,
+// empty when there is none.
+func (s StatedNotes) leftOutSentence() string {
+	var counts []string
+	if s.Unmatched > 0 {
+		counts = append(counts, fmt.Sprintf("%d %s", s.Unmatched, plural(s.Unmatched, "resource", "resources")))
+	}
+	if s.LeftOut > 0 {
+		counts = append(counts, fmt.Sprintf("%d %s", s.LeftOut, plural(s.LeftOut, "part", "parts")))
+	}
+	if len(counts) == 0 {
+		return ""
+	}
+	return strings.Join(counts, " and ") + " " + plural(s.Unmatched+s.LeftOut, "is", "are") + " left out of it."
+}
+
+// signedMoney draws what a change moves, with its sign before the currency.
+func signedMoney(currency string, change decimal.Decimal) string {
+	switch change.Sign() {
+	case 1:
+		return "+" + Money(currency, change.String())
+	case -1:
+		return "-" + Money(currency, decimal.Decimal{}.Sub(change).String())
+	}
+	return Money(currency, change.String())
+}
+
 // statedLine says what the figure's rows state beside their amounts, empty
 // when they state nothing more: that the workflow stated the currency, what
 // the change moves, and how many resources no price matched. Withheld, it
-// names no amount.
-func (f InfrastructureFigure) statedLine(shown bool) string {
+// names no amount. open says the comment states the figure and what the change
+// moves in the open, so the line leaves the change to it.
+func (f InfrastructureFigure) statedLine(shown, open bool) string {
 	var sentences []string
 	if f.Stated.CurrencyStated {
 		sentences = append(sentences, fmt.Sprintf("The estimate states no currency, so %s is the currency the workflow stated.", f.Currency))
 	}
 	if shown && f.Stated.Prior != nil && f.Stated.Change != nil {
 		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
-		change := *f.Stated.Change
-		switch change.Sign() {
-		case 1:
-			sentences = append(sentences, "The change adds "+Money(f.Currency, change.String())+" a month to the estimate.")
-		case -1:
-			sentences = append(sentences, "The change takes "+Money(f.Currency, decimal.Decimal{}.Sub(change).String())+" a month off the estimate.")
-		default:
-			sentences = append(sentences, "The change does not move the estimate.")
+		if !open {
+			sentences = append(sentences, f.changeSentence())
 		}
 	}
 	switch {
