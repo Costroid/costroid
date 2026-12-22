@@ -10,6 +10,7 @@
 #             cache key of the prices it needs.
 #   estimate  builds those prices, unless the cache kept today's or the
 #             workflow names a bundle, and prices the plan into the rows.
+#   neither   fails stage estimate, which has neither input to read.
 #
 # With infrastructure-optional true, a file or plan that is not there, a plan
 # that cannot be read, or prices that cannot be built add no rows and leave a
@@ -83,8 +84,14 @@ read_plan() {
   esac
   # The key also reads the plan and the usage file, so JSON that is no plan
   # is refused here, with costroid's own line above.
-  key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key) ||
+  if ! key=$(costroid prices build --for-plan "$COSTROID_PLAN_JSON" --cache-key); then
+    # Terraform saves a plan that failed too, with errored set and often no
+    # resource: a plan step with no credential ends so.
+    if LC_ALL=C grep -q '"errored":[[:space:]]*true' "$COSTROID_PLAN_JSON"; then
+      refuse "infrastructure-plan $plan is of a plan that ended in an error, as the line above says: read the log of the step that plans" plan_failed
+    fi
     refuse "costroid cannot read infrastructure-plan $plan or its usage file, as the line above says" plan_unreadable
+  fi
   # The key is empty when no resource of the plan needs a price: a build for
   # that plan wrote no bundle, and the estimate reads none.
   if [[ $prices != build && -n $key && ! -f $prices/CURRENT && ! -f $prices/manifest.json ]]; then
@@ -161,8 +168,9 @@ case ${COSTROID_INFRASTRUCTURE_STEP:-file} in
     estimate
     exit
     ;;
+  neither) fail "the estimate stage reads infrastructure-plan or infrastructure-file, and both are empty: name the plan an earlier step saved" ;;
   file) ;;
-  *) fail "COSTROID_INFRASTRUCTURE_STEP must be file, plan or estimate, got '$COSTROID_INFRASTRUCTURE_STEP'" ;;
+  *) fail "COSTROID_INFRASTRUCTURE_STEP must be file, plan, estimate or neither, got '$COSTROID_INFRASTRUCTURE_STEP'" ;;
 esac
 
 format=${COSTROID_INFRASTRUCTURE_FORMAT:-focus}

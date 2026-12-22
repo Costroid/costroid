@@ -88,6 +88,14 @@ var differenceForms = []*regexp.Regexp{
 	regexp.MustCompile(`\b` + amountForm + `(?: and [0-9]+ tokens)? (?:under|over) the cap\b`),
 }
 
+// estimateLine opens a line on one infrastructure figure with its basis, and
+// titleChange is what the change moves it by, in the sentence after it. The
+// change is based only in such a line.
+var (
+	estimateLine = regexp.MustCompile(`^Infrastructure, estimated: ` + amountForm + ` for [0-9]{4}-[0-9]{2}\. `)
+	titleChange  = regexp.MustCompile(`^The change (?:adds ` + amountForm + ` a month|takes ` + amountForm + ` a month off)\.$`)
+)
+
 // pricedRow marks a row of a figure's arithmetic: a price from the catalog,
 // beside the price id that names it and the tokens it was multiplied by.
 var pricedRow = regexp.MustCompile(`\| ` + amountForm + ` per (?:million|[0-9]+) tokens \|`)
@@ -127,6 +135,9 @@ func unbasedAmounts(text string) []string {
 		}
 		for sentence := range strings.SplitSeq(line, ". ") {
 			rest, cost := sentence, false
+			if estimateLine.MatchString(line) {
+				rest = titleChange.ReplaceAllString(rest, "~")
+			}
 			for _, known := range forms {
 				if known.form.MatchString(rest) {
 					cost = cost || known.kind == "cost"

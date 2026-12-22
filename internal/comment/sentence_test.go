@@ -20,7 +20,7 @@ import (
 // sentenceStates are the states a verdict sentence opens with. Each names
 // what is true of the run, and none is a conclusion value. A pack rule's
 // state names the rule, and a stopped pack's its reason.
-var sentenceStates = regexp.MustCompile(`^((Within budget|Over budget|Within limit|Over limit|Model not on the list|Models on the list|No budget set|Not decided|No figure \([a-z_]+\)|No agent run)(, by the job's own figures|, warn-only|, demoted to a warning|, approved by [A-Za-z0-9-]+|, on a fork's own rows)?|(Pack rule failed|Pack rule warned)(, warn-only|, on a fork's own rows)? \([a-z][a-z0-9_]{0,62}\)|Pack stopped \((pack_bound|pack_result)\)): `)
+var sentenceStates = regexp.MustCompile(`^((Within budget|Over budget|Within limit|Over limit|Model not on the list|Models on the list|No budget set|Not decided|No figure \([a-z_]+\)|No agent run)(, by the job's own figures|, warn-only|, demoted to a warning|, approved by [A-Za-z0-9-]+|, on a fork's own rows)?|(Pack rule failed|Pack rule warned)(, warn-only|, on a fork's own rows)? \([a-z][a-z0-9_]{0,62}\)|Pack stopped \((pack_bound|pack_result)\)|Infrastructure, estimated|No infrastructure estimate): |^Infrastructure, estimated in [A-Z]{3} for `)
 
 // markup is every character that would make a sentence render as anything
 // but its own text in a comment, or break a table.

@@ -31,6 +31,7 @@ const MaxMissing = 5
 const (
 	ReasonNoFile         = "no_file"
 	ReasonNotAPlanFile   = "not_a_plan_file"
+	ReasonPlanFailed     = "plan_failed"
 	ReasonPlanUnreadable = "plan_unreadable"
 	ReasonNoTerraform    = "no_terraform"
 	ReasonShowFailed     = "show_failed"
@@ -46,6 +47,7 @@ const (
 var reasonSentences = map[string]string{
 	ReasonNoFile:         "the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret",
 	ReasonNotAPlanFile:   "the plan the workflow names is neither terraform show -json output nor a saved plan file",
+	ReasonPlanFailed:     "the plan ended in an error, so it holds nothing to price, as the job log says",
 	ReasonPlanUnreadable: "Costroid could not read the plan or its usage file, as the job log says",
 	ReasonNoTerraform:    "the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it",
 	ReasonShowFailed:     "terraform show -json could not read the saved plan, as the job log says",

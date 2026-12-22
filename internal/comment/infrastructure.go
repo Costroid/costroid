@@ -397,8 +397,9 @@ const (
 // view lays out the section, nil when no row is outside an agent's. Withheld,
 // it names each figure's basis, currency, period and source without its
 // amount, and says where the amounts are: checkRuns is false on GitLab, which
-// has no check run.
-func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
+// has no check run. agent is false where the workflow runs none, so there is
+// no agent's figure to keep these apart from.
+func (i Infrastructure) view(shown, checkRuns, agent bool) *infrastructureView {
 	if len(i.Figures) == 0 {
 		return nil
 	}
@@ -420,15 +421,21 @@ func (i Infrastructure) view(shown, checkRuns bool) *infrastructureView {
 			section.Lines = append(section.Lines, stated)
 		}
 	}
-	if len(currencies) > 1 || i.FiguresOmitted > 0 {
+	several := len(currencies) > 1 || i.FiguresOmitted > 0
+	switch {
+	case agent && several:
 		section.Apart = apartCurrenciesLine
+	case !agent && several:
+		section.Apart = "No currency is added to another."
+	case !agent:
+		section.Apart = ""
 	}
 	if !shown {
 		withheld := withheldLine
 		if checkRuns {
 			withheld = withheldLineCheckRuns
 		}
-		section.Apart += " " + withheld
+		section.Apart = strings.TrimSpace(section.Apart + " " + withheld)
 	}
 	for _, row := range i.Rows {
 		cells := infrastructureRowView{Resource: notStatedCell, Service: notStatedCell, Period: row.Period.String()}
@@ -461,18 +468,26 @@ const maxOpenInfrastructure = 3
 // openLines are what a reviewer reads of the infrastructure without opening
 // the section: a line for each figure, with what the change moves and how much
 // is left out of it. A comment that withholds amounts has none to state, and
-// its section names each figure.
-func (i Infrastructure) openLines(shown bool) []string {
-	if !shown {
+// its section names each figure. titled says the verdict sentence above states
+// the one figure and what the change moves, so only what is left out of it is
+// said here.
+func (i Infrastructure) openLines(shown, titled bool) []string {
+	switch {
+	case !shown:
+		return nil
+	case titled:
+		if left := i.Figures[0].Stated.leftOutSentence("the estimate"); left != "" {
+			return []string{left}
+		}
 		return nil
 	}
 	var lines []string
 	for _, figure := range i.Figures[:min(len(i.Figures), maxOpenInfrastructure)] {
 		line := figure.line(true)
-		if change := figure.changeSentence(); change != "" {
+		if change := figure.changeSentence("the estimate"); change != "" {
 			line += " " + change
 		}
-		if left := figure.Stated.leftOutSentence(); left != "" {
+		if left := figure.Stated.leftOutSentence("it"); left != "" {
 			line += " " + left
 		}
 		lines = append(lines, line)
@@ -492,24 +507,38 @@ func (f InfrastructureFigure) line(shown bool) string {
 	return fmt.Sprintf("Infrastructure, %s: %s for %s, from %s.", basisWords[f.Basis], Money(f.Currency, f.Cost.String()), f.Period, f.Source.Code())
 }
 
-// changeSentence says what the change moves, empty when the rows do not say.
-func (f InfrastructureFigure) changeSentence() string {
+// changeSentence says what the change moves in the figure, empty when the rows
+// do not say. estimate names the figure, and is empty where the sentence
+// stands right after it.
+func (f InfrastructureFigure) changeSentence(estimate string) string {
 	if f.Stated.Prior == nil || f.Stated.Change == nil {
 		return ""
 	}
 	change := *f.Stated.Change
 	switch change.Sign() {
 	case 1:
-		return "The change adds " + Money(f.Currency, change.String()) + " a month to the estimate."
+		return "The change adds " + Money(f.Currency, change.String()) + " a month" + spaced("to", estimate) + "."
 	case -1:
-		return "The change takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off the estimate."
+		return "The change takes " + Money(f.Currency, decimal.Decimal{}.Sub(change).String()) + " a month off" + spaced("", estimate) + "."
 	}
-	return "The change does not move the estimate."
+	return "The change does not move " + cmp.Or(estimate, "it") + "."
 }
 
-// leftOutSentence counts the resources and parts the figure does not hold,
-// empty when there is none.
-func (s StatedNotes) leftOutSentence() string {
+// spaced is a phrase about the estimate after a word that leads to it, empty
+// when the estimate is not named.
+func spaced(lead, estimate string) string {
+	switch {
+	case estimate == "":
+		return ""
+	case lead == "":
+		return " " + estimate
+	}
+	return " " + lead + " " + estimate
+}
+
+// leftOutSentence counts the resources and parts the figure, named as
+// estimate, does not hold. It is empty when there is none.
+func (s StatedNotes) leftOutSentence(estimate string) string {
 	var counts []string
 	if s.Unmatched > 0 {
 		counts = append(counts, fmt.Sprintf("%d %s", s.Unmatched, plural(s.Unmatched, "resource", "resources")))
@@ -520,7 +549,7 @@ func (s StatedNotes) leftOutSentence() string {
 	if len(counts) == 0 {
 		return ""
 	}
-	return strings.Join(counts, " and ") + " " + plural(s.Unmatched+s.LeftOut, "is", "are") + " left out of it."
+	return strings.Join(counts, " and ") + " " + plural(s.Unmatched+s.LeftOut, "is", "are") + " left out of " + estimate + "."
 }
 
 // signedMoney draws what a change moves, with its sign before the currency.
@@ -547,7 +576,7 @@ func (f InfrastructureFigure) statedLine(shown, open bool) string {
 	if shown && f.Stated.Prior != nil && f.Stated.Change != nil {
 		sentences = append(sentences, "Before the change the estimate was "+Money(f.Currency, f.Stated.Prior.String())+" a month.")
 		if !open {
-			sentences = append(sentences, f.changeSentence())
+			sentences = append(sentences, f.changeSentence("the estimate"))
 		}
 		if apart := f.Stated.OneSided; apart.Sign() != 0 {
 			if apart.Sign() < 0 {

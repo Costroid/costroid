@@ -164,7 +164,7 @@ func everyTarget(t *testing.T, test func(t *testing.T, host, agent, recipe strin
 }
 
 // pinLine matches each line init may change in a shipped recipe.
-var pinLine = regexp.MustCompile(regexp.QuoteMeta(costroidActionPath) + `@[0-9a-f]{40}|^ +COSTROID_(VERSION|COMMIT|AGENT): `)
+var pinLine = regexp.MustCompile(`(?:` + regexp.QuoteMeta(costroidActionPath) + `|` + regexp.QuoteMeta(reportWorkflowPath) + `)@[0-9a-f]{40}|^ +COSTROID_(VERSION|COMMIT|AGENT): `)
 
 func TestInitWritesLintCleanRecipe(t *testing.T) {
 	everyTarget(t, func(t *testing.T, host, agent, recipe string) {
@@ -216,13 +216,16 @@ func TestInitWritesLintCleanRecipe(t *testing.T) {
 		if needs := sdkPrograms[agent]; sentence == "" && needs != "" {
 			sentence = fmt.Sprintf(needs, capAmount(string(recipeBudget.FindSubmatch(shippedRecipe(t, recipe))[1])))
 		}
+		if agent == noAgent {
+			sentence = planRecipeNeeds
+		}
 		if sentence == "" || !strings.Contains(flat, sentence) {
 			t.Errorf("stderr lacks the per-push sentence %q:\n%s", sentence, stderr)
 		}
 		wantKeys := secretNames([]byte(written))
 		if host == gitlabHost {
 			wantKeys = []string{gitlabKeys[agent]}
-		} else if len(wantKeys) != 1 {
+		} else if agent != noAgent && len(wantKeys) != 1 {
 			t.Errorf("recipes/%s reads the secrets %v", recipe, wantKeys)
 		}
 		for _, key := range wantKeys {
@@ -864,12 +867,14 @@ Agents on github that read OPENAI_API_KEY:
   codex         Runs Codex on a pull request under a cap
   codex-action  Reads what an openai/codex-action run cost
   codex-sdk     Runs your Codex SDK program on a pull request under a cap
+With no agent and no model key on github:
+  none  Prices the Terraform plan of a pull request
 Example:
   costroid init github --agent claude
 Run costroid help init to see its usage.
 `
 
-var agentHeading = regexp.MustCompile(`^Agents on (\S+) that read [A-Z_]+:$`)
+var agentHeading = regexp.MustCompile(`^(?:Agents on (\S+) that read [A-Z_]+|With no agent and no model key on (\S+)):$`)
 
 // listedAgents reads the agents a refusal of init lists, under the host each
 // stands under, and holds the refusal to one screen: 24 lines of at most 80
@@ -889,7 +894,7 @@ func listedAgents(t *testing.T, refusal string) map[string][]string {
 		heading := agentHeading.FindStringSubmatch(line)
 		switch {
 		case heading != nil:
-			host = heading[1]
+			host = heading[1] + heading[2]
 		case !strings.HasPrefix(line, "  "):
 			host = ""
 		case host != "":
@@ -2540,7 +2545,7 @@ func writtenSteps(t *testing.T, workflow string) map[string]map[string]any {
 
 func TestInitPostReviewWritesTheOptIn(t *testing.T) {
 	for agent, recipe := range initRecipes[githubHost] {
-		if sdkPrograms[agent] != "" {
+		if sdkPrograms[agent] != "" || agent == noAgent {
 			continue
 		}
 		t.Run(agent, func(t *testing.T) {

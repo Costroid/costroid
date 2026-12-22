@@ -1,0 +1,115 @@
+# Prices the Terraform plan of a pull request, then states on the pull request
+# what the month will cost and what the change adds. It runs no coding agent
+# and reads no model key. Copy to .github/workflows/costroid.yml, then set
+# TF_DIRECTORY to the directory of your configuration, and the two secrets of
+# the plan step to a credential that can only read. Only the plan step gets
+# them: Costroid's step does not. A pull request from a fork gets no secret, so
+# it gets no plan and no comment. https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent
+# says how to sign in to a cloud another way.
+name: costroid
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+env:
+  # The directory terraform runs in, from the repository's root.
+  TF_DIRECTORY: infra
+
+concurrency:
+  group: costroid-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    # Same-repository branches only: a plan runs the providers and the data
+    # sources the branch names, and the job holds your cloud's credential.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      # Block mode: the job reaches only these hosts. The last three are
+      # Terraform's and the cloud's own. For Azure, put login.microsoftonline.com,
+      # management.azure.com and prices.azure.com, each with :443, in place of
+      # AWS's, and for Google Cloud *.googleapis.com:443.
+      - uses: step-security/harden-runner@46b06cea07f9e64621fdf066ba77ac6915163d43 # v2.22.3
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443
+            results-receiver.actions.githubusercontent.com:443
+            productionresultssa*.blob.core.windows.net:443
+            release-assets.githubusercontent.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            registry.terraform.io:443
+            releases.hashicorp.com:443
+            *.amazonaws.com:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      # The plan reads your state, so it holds the resources before the change
+      # and after it. This step alone gets the credential.
+      - name: Plan
+        working-directory: ${{ env.TF_DIRECTORY }}
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          CHECKPOINT_DISABLE: "1"
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -lock=false -out=plan.tfplan
+      # Builds the prices the plan needs from the provider's public price list
+      # and prices the plan. The plan stays on the runner. When it cannot be
+      # priced, the comment says why.
+      - name: Estimate
+        if: always()
+        uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: estimate
+          infrastructure-plan: ${{ env.TF_DIRECTORY }}/plan.tfplan
+          infrastructure-optional: "true"
+          billing-account: ${{ github.repository_owner }}
+
+  ingest:
+    needs: plan
+    # Sends to a ledger when COSTROID_INGEST_URL is set, and to Costroid
+    # Platform when COSTROID_PLATFORM_URL is. https://docs.costroid.com/export says how.
+    if: >-
+      always() && needs.plan.result != 'skipped'
+      && (vars.COSTROID_INGEST_URL != '' || vars.COSTROID_PLATFORM_URL != '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: Costroid/costroid/action@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+        with:
+          stage: ingest
+          ingest-url: ${{ vars.COSTROID_INGEST_URL }}
+          ingest-audience: ${{ vars.COSTROID_INGEST_AUDIENCE }}
+          platform-url: ${{ vars.COSTROID_PLATFORM_URL }}
+          installation-id: github-owner:${{ github.repository_owner_id }}
+          platform-token: ${{ secrets.COSTROID_PLATFORM_TOKEN }}
+
+  # The report job in one call: Costroid's report workflow, pinned to the same
+  # commit as the estimate step, so it runs the release that kept the rows.
+  report:
+    needs: plan
+    # Posts when the plan failed too, and then says that there is no estimate.
+    if: always() && needs.plan.result != 'skipped'
+    permissions:
+      checks: write
+      # Reads costroid.yml at the base commit. Without it a private repository
+      # answers 403 and comment.show_cost cannot be read.
+      contents: read
+      pull-requests: write
+    uses: Costroid/costroid/.github/workflows/report.yml@67752874099d10a972b777877f13bafcbb6a5167 # v1.0.0-alpha.49
+    with:
+      # No agent runs here, so the report names none.
+      agent-result: none

@@ -2688,6 +2688,69 @@ infrastructure-not-available	`output`
 infrastructure-not-available	`policy.run_budget_usd`
 infrastructure-not-available	`reasoning_output`
 infrastructure-not-available	| client-side estimate, can pass the cap |
+infrastructure-plan-failed	0.0000008
+infrastructure-plan-failed	0.000136
+infrastructure-plan-failed	0.00015605
+infrastructure-plan-failed	0.000436875
+infrastructure-plan-failed	0.00089
+infrastructure-plan-failed	0.001619725
+infrastructure-plan-failed	0.01
+infrastructure-plan-failed	0.10
+infrastructure-plan-failed	0.125
+infrastructure-plan-failed	0.20
+infrastructure-plan-failed	0.50
+infrastructure-plan-failed	121
+infrastructure-plan-failed	15605
+infrastructure-plan-failed	19
+infrastructure-plan-failed	2026-12-21
+infrastructure-plan-failed	272
+infrastructure-plan-failed	3495
+infrastructure-plan-failed	4.998380275
+infrastructure-plan-failed	4450
+infrastructure-plan-failed	5.00
+infrastructure-plan-failed	8
+infrastructure-plan-failed	List-equivalent, not billed
+infrastructure-plan-failed	Run budget: USD 5.00, from `policy.run_budget_usd` in `costroid.yml`.
+infrastructure-plan-failed	USD 0.0000008
+infrastructure-plan-failed	USD 0.000136
+infrastructure-plan-failed	USD 0.00015605
+infrastructure-plan-failed	USD 0.000436875
+infrastructure-plan-failed	USD 0.00089
+infrastructure-plan-failed	USD 0.001619725
+infrastructure-plan-failed	USD 0.01
+infrastructure-plan-failed	USD 0.10
+infrastructure-plan-failed	USD 0.125
+infrastructure-plan-failed	USD 0.20
+infrastructure-plan-failed	USD 0.50
+infrastructure-plan-failed	USD 4.998380275
+infrastructure-plan-failed	USD 5.00
+infrastructure-plan-failed	Within budget, by the job's own figures: this run cost USD 0.001619725 at list (List-equivalent, not billed) of the USD 5.00 run budget. Nothing outside the job checked the figures, so the check is neutral.
+infrastructure-plan-failed	](https://app.costroid.com/?installation=github%3A58120394)
+infrastructure-plan-failed	](https://docs.costroid.com/accuracy)
+infrastructure-plan-failed	](https://docs.costroid.com/export)
+infrastructure-plan-failed	](https://docs.costroid.com/policy)
+infrastructure-plan-failed	](https://github.com/example/widgets/actions/runs/19203384756)
+infrastructure-plan-failed	`0.4.8`
+infrastructure-plan-failed	`9f2c6e1`
+infrastructure-plan-failed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_read`
+infrastructure-plan-failed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_1h`
+infrastructure-plan-failed	`anthropic:claude-haiku-5-5:global:standard:to-100000:cache_write_5m`
+infrastructure-plan-failed	`anthropic:claude-haiku-5-5:global:standard:to-100000:input_uncached`
+infrastructure-plan-failed	`anthropic:claude-haiku-5-5:global:standard:to-100000:output`
+infrastructure-plan-failed	`anthropic:informational:cached_input_reported`
+infrastructure-plan-failed	`anthropic:informational:reasoning_output`
+infrastructure-plan-failed	`cache_read`
+infrastructure-plan-failed	`cache_write_1h`
+infrastructure-plan-failed	`cache_write_5m`
+infrastructure-plan-failed	`cached_input_reported`
+infrastructure-plan-failed	`claude-code`
+infrastructure-plan-failed	`claude-haiku-5-5`
+infrastructure-plan-failed	`costroid.yml`
+infrastructure-plan-failed	`input_uncached`
+infrastructure-plan-failed	`output`
+infrastructure-plan-failed	`policy.run_budget_usd`
+infrastructure-plan-failed	`reasoning_output`
+infrastructure-plan-failed	| client-side estimate, can pass the cap |
 infrastructure-withheld	19
 infrastructure-withheld	2026-12
 infrastructure-withheld	2026-12-21
@@ -3237,6 +3300,128 @@ neutral-withheld	`input_uncached`
 neutral-withheld	`output`
 neutral-withheld	`reasoning_output`
 neutral-withheld	| client-side estimate, can pass the cap |
+no-agent	1
+no-agent	118.42
+no-agent	164.27
+no-agent	2026-12
+no-agent	45.85
+no-agent	9
+no-agent	Estimate
+no-agent	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+no-agent	USD 118.42
+no-agent	USD 164.27
+no-agent	USD 45.85
+no-agent	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent	](https://docs.costroid.com/export)
+no-agent	](https://docs.costroid.com/policy)
+no-agent	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent	`9f2c6e1`
+no-agent	`HCP Terraform cost estimation`
+no-agent	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-no-estimate	No infrastructure estimate: the job that prices the plan left no estimate, and its log says why.
+no-agent-no-estimate	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-no-estimate	](https://docs.costroid.com/export)
+no-agent-no-estimate	](https://docs.costroid.com/policy)
+no-agent-no-estimate	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-no-estimate	`9f2c6e1`
+no-agent-not-available	No infrastructure estimate: the step that writes it did not run or wrote nothing, as on a fork's pull request that gets no secret.
+no-agent-not-available	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-not-available	](https://docs.costroid.com/export)
+no-agent-not-available	](https://docs.costroid.com/policy)
+no-agent-not-available	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-not-available	`9f2c6e1`
+no-agent-over	1
+no-agent-over	118.42
+no-agent-over	164.27
+no-agent-over	2026-12
+no-agent-over	40.00
+no-agent-over	45.85
+no-agent-over	9
+no-agent-over	Estimate
+no-agent-over	Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, over the USD 40.00 infrastructure increase limit.
+no-agent-over	USD 118.42
+no-agent-over	USD 164.27
+no-agent-over	USD 40.00
+no-agent-over	USD 45.85
+no-agent-over	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-over	](https://docs.costroid.com/approval)
+no-agent-over	](https://docs.costroid.com/export)
+no-agent-over	](https://docs.costroid.com/policy)
+no-agent-over	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-over	`9f2c6e1`
+no-agent-over	`HCP Terraform cost estimation`
+no-agent-over	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-over	`hcp-terraform`
+no-agent-over-withheld	1
+no-agent-over-withheld	2026-12
+no-agent-over-withheld	9
+no-agent-over-withheld	Over limit: an infrastructure estimate adds more than the infrastructure increase limit allows. Amounts are withheld here.
+no-agent-over-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-over-withheld	](https://docs.costroid.com/approval)
+no-agent-over-withheld	](https://docs.costroid.com/export)
+no-agent-over-withheld	](https://docs.costroid.com/policy)
+no-agent-over-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-over-withheld	`9f2c6e1`
+no-agent-over-withheld	`HCP Terraform cost estimation`
+no-agent-over-withheld	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-over-withheld	`hcp-terraform`
+no-agent-plan-failed	No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.
+no-agent-plan-failed	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-plan-failed	](https://docs.costroid.com/export)
+no-agent-plan-failed	](https://docs.costroid.com/policy)
+no-agent-plan-failed	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-plan-failed	`9f2c6e1`
+no-agent-run-rules	1
+no-agent-run-rules	118.42
+no-agent-run-rules	164.27
+no-agent-run-rules	2026-12
+no-agent-run-rules	45.85
+no-agent-run-rules	9
+no-agent-run-rules	Estimate
+no-agent-run-rules	Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+no-agent-run-rules	USD 118.42
+no-agent-run-rules	USD 164.27
+no-agent-run-rules	USD 45.85
+no-agent-run-rules	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-run-rules	](https://docs.costroid.com/export)
+no-agent-run-rules	](https://docs.costroid.com/policy)
+no-agent-run-rules	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-run-rules	`9f2c6e1`
+no-agent-run-rules	`HCP Terraform cost estimation`
+no-agent-run-rules	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-withheld	1
+no-agent-withheld	2026-12
+no-agent-withheld	9
+no-agent-withheld	Infrastructure, estimated in USD for 2026-12. Amounts are withheld here.
+no-agent-withheld	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-withheld	](https://docs.costroid.com/export)
+no-agent-withheld	](https://docs.costroid.com/policy)
+no-agent-withheld	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-withheld	`9f2c6e1`
+no-agent-withheld	`HCP Terraform cost estimation`
+no-agent-withheld	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-withheld	`hcp-terraform`
+no-agent-within	1
+no-agent-within	118.42
+no-agent-within	164.27
+no-agent-within	200.00
+no-agent-within	2026-12
+no-agent-within	45.85
+no-agent-within	9
+no-agent-within	Estimate
+no-agent-within	USD 118.42
+no-agent-within	USD 164.27
+no-agent-within	USD 200.00
+no-agent-within	USD 45.85
+no-agent-within	Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+no-agent-within	](https://app.costroid.com/?installation=github%3A58120394)
+no-agent-within	](https://docs.costroid.com/export)
+no-agent-within	](https://docs.costroid.com/policy)
+no-agent-within	](https://github.com/example/widgets/actions/runs/19203384756)
+no-agent-within	`9f2c6e1`
+no-agent-within	`HCP Terraform cost estimation`
+no-agent-within	`ce-W4qN7rTzK2pXv8Lc`
+no-agent-within	`hcp-terraform`
 no-cap-held	0.10
 no-cap-held	1
 no-cap-held	1000000

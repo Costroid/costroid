@@ -348,6 +348,10 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 	priced := filepath.Join(s.root, "priced.json")
 	write(t, priced, goldenPlan(t, "minimal"))
 	write(t, notPlan, `{"version":4,"terraform_version":"1.17.3"}`)
+	// What terraform show -json prints of the plan a step with no credential
+	// saves.
+	failed := filepath.Join(s.root, "failed.json")
+	write(t, failed, `{"format_version":"1.2","terraform_version":"1.17.3","planned_values":{"root_module":{}},"configuration":{"root_module":{}},"applyable":false,"complete":false,"errored":true}`)
 	// tools holds the commands the script runs, and no terraform or tofu.
 	tools := filepath.Join(s.root, "tools")
 	if err := os.Mkdir(tools, 0o755); err != nil {
@@ -387,6 +391,7 @@ func TestActionRefusesAPlanItCannotReadEachWithItsSentence(t *testing.T) {
 		{"no tool", saved, "", "build", tools, "infrastructure-plan " + saved + " is a saved plan, and neither terraform nor tofu is on PATH to read it: name its terraform show -json output instead", focusfile.ReasonNoTerraform, false},
 		{"show fails", saved, "", "build", failing + ":" + tools, "terraform show -json could not read plan.tfplan in " + dir + "/: Error: Failed to load plugin schemas", focusfile.ReasonShowFailed, false},
 		{"not a plan", notPlan, "", "build", "", "costroid cannot read infrastructure-plan " + notPlan + " or its usage file, as the line above says", focusfile.ReasonPlanUnreadable, false},
+		{"a plan that failed", failed, "", "build", "", "infrastructure-plan " + failed + " is of a plan that ended in an error, as the line above says: read the log of the step that plans", focusfile.ReasonPlanFailed, false},
 		{"both", text, "infrastructure.csv", "build", "", "name infrastructure-file or infrastructure-plan, not both: each is an estimate of the same change", "", true},
 		{"no bundle", priced, "", dir, "", "infrastructure-prices names " + dir + ", which holds no price bundle", focusfile.ReasonNoPriceBundle, false},
 	}

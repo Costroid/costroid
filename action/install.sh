@@ -45,13 +45,14 @@ fail() {
 # variable unset, the script installs, as stage install does.
 check_stage() {
   case ${COSTROID_STAGE-install} in
-    run | read | ingest | report | install | all) return ;;
+    run | read | estimate | ingest | report | install | all) return ;;
     "") echo "costroid: stage is empty: set it to one of the stages below" >&2 ;;
     *) echo "costroid: stage '$COSTROID_STAGE' is not one of the stages below" >&2 ;;
   esac
   cat >&2 <<'STAGES'
   run      installs and runs the agent, then keeps its rows as an artifact
   read     reads a claude-code-action run that already ended, then keeps its rows
+  estimate prices a Terraform plan or reads an estimate's file with no agent, then keeps its rows
   ingest   sends the kept rows to a ledger
   report   posts the check and the comment from the kept rows
   install  installs costroid and does nothing else

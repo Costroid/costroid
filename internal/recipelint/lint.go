@@ -305,6 +305,8 @@ func parse(data []byte) ([]*yaml.Node, error) {
 type linter struct {
 	path   string
 	report Report
+	// pricing is what the job in hand prices, for the hosts its steps reach.
+	pricing pricingJob
 }
 
 func (l *linter) add(node *yaml.Node, rule, format string, args ...any) {

@@ -166,14 +166,24 @@ func (i Input) otherRules(shown, attribution bool) []string {
 	decided, ruled := deciding(i.Verdict)
 	_, packDecides := packDeciding(i.Verdict, i.State)
 	stated := !packDecides && ruled && named(decided) && (i.State == Reported || broken(decided))
+	if i.Reason == NoAgent && !packDecides && (!ruled || !broken(decided)) {
+		decided, ruled = infrastructureDeciding(i.Verdict)
+		stated = ruled && standsWithin(decided)
+	}
+	unread := false
 	var lines []string
 	for _, result := range i.Verdict.Results {
 		switch {
 		case stated && result.Rule == decided.Rule:
+		case i.agentRuleUnread(result):
+			unread = true
 		case result.Rule == policy.RuleAttribution && !attribution && result.Rule != decided.Rule:
 		default:
 			lines = append(lines, resultSentence(result, i.Verdict.JoinableRows, shown, i.addedBases(), i.request()))
 		}
+	}
+	if unread {
+		lines = append(lines, noAgentRules)
 	}
 	return lines
 }

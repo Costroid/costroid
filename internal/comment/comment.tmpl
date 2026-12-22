@@ -188,8 +188,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{if .LinesOmitted}}{{.LinesOmitted}} more lines are left out.
 
 {{end -}}
-{{.Apart}}
+{{if .Apart}}{{.Apart}}
 
+{{end -}}
 <details>
 <summary>Infrastructure rows</summary>
 

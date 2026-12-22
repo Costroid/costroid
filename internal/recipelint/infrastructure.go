@@ -36,8 +36,12 @@ const (
 // sourceName is the rule costroid ingest-run --source holds a name to.
 var sourceName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// rowStages are the stages that keep the agent's rows, which an estimate joins.
-var rowStages = map[string]bool{"run": true, "read": true, "all": true}
+// rowStages are the stages that keep rows: the agent's, which an estimate
+// joins, or in stage estimate the estimate's alone.
+var rowStages = map[string]bool{"run": true, "read": true, estimateStage: true, "all": true}
+
+// estimateStage is the stage that keeps an estimate's rows and reads no agent.
+const estimateStage = "estimate"
 
 // estimateGap is one way a step's estimate inputs fail, with the node to name.
 type estimateGap struct {
@@ -57,6 +61,9 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 	var gaps []estimateGap
 	switch {
 	case file == nil && plan == nil:
+		if stage == estimateStage {
+			return append(gaps, estimateGap{step, "stage estimate reads infrastructure-plan or infrastructure-file, and neither is set, so the step fails: set infrastructure-plan to the plan your plan step saves"})
+		}
 		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput, infrastructureSourceInput, infrastructureOptionalInput, infrastructurePricesInput} {
 			if input := field(with, name); input != nil {
 				gaps = append(gaps, estimateGap{input, name + " is set and neither infrastructure-file nor infrastructure-plan is, so no estimate is read: set infrastructure-plan to the plan your plan step saves"})
@@ -67,7 +74,7 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 		return append(gaps, estimateGap{plan, "infrastructure-file and infrastructure-plan are both set, so the step fails: each is an estimate of the same change, so keep one"})
 	case plan != nil:
 		if !rowStages[stage] {
-			gaps = append(gaps, estimateGap{plan, "infrastructure-plan is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run or read"})
+			gaps = append(gaps, estimateGap{plan, "infrastructure-plan is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run, read or estimate"})
 		}
 		for _, name := range []string{infrastructureFormatInput, infrastructureCurrencyInput} {
 			if input := field(with, name); input != nil {
@@ -77,7 +84,7 @@ func estimateGaps(step *yaml.Node) []estimateGap {
 		return append(gaps, sourceGaps(with)...)
 	}
 	if !rowStages[stage] {
-		gaps = append(gaps, estimateGap{file, "infrastructure-file is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run or read"})
+		gaps = append(gaps, estimateGap{file, "infrastructure-file is set on stage " + stage + ", which keeps no rows, so the estimate never reaches the report: set it on the step whose stage is run, read or estimate"})
 	}
 	if prices := field(with, infrastructurePricesInput); prices != nil {
 		gaps = append(gaps, estimateGap{prices, "infrastructure-prices is for infrastructure-plan, so it does nothing beside infrastructure-file: remove it"})

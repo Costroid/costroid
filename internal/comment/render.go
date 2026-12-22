@@ -81,6 +81,9 @@ const (
 	// AgentSkipped is a pull request whose agent job the CI system skipped,
 	// so no agent ran and no rows were written.
 	AgentSkipped Reason = "agent_skipped"
+	// NoAgent is a pull request whose workflow runs no agent, as the workflow
+	// states it: the rows hold an infrastructure estimate alone, or none.
+	NoAgent Reason = "no_agent"
 )
 
 // ArtifactRefused is the run reason a report states when the action refused
@@ -410,7 +413,7 @@ func (i Input) runReason() reason.Reason {
 	switch {
 	case i.refused():
 		return ArtifactRefused
-	case i.State != NoRows || i.Reason == AgentSkipped || i.RunReason.Sentence() == "":
+	case i.State != NoRows || i.Reason == AgentSkipped || i.Reason == NoAgent || i.RunReason.Sentence() == "":
 		return ""
 	case i.RunReason == reason.AgentError && reason.AgentErrorFix(i.AgentError) == "":
 		return ""
@@ -690,8 +693,8 @@ func (i Input) view() view {
 		ExportURL:      exportURL,
 		CheckRunID:     i.CheckRunID,
 	}
-	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown)
-	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns)
+	result.InfrastructureLines = i.Ledger.Infrastructure.openLines(shown, i.titled())
+	result.Infrastructure = i.Ledger.Infrastructure.view(shown, result.CheckRuns, i.Reason != NoAgent)
 	result.Infrastructure.withMissing(i.EstimateNote, shown)
 	// An estimate that was not there is named in the label only when no
 	// infrastructure figure stands beside it.
@@ -998,7 +1001,9 @@ func runLine(head, link string) string {
 func (i Input) why() string {
 	var said []string
 	if decided, ruled := deciding(i.Verdict); ruled && broken(decided) && !i.refused() {
-		said = append(said, i.telling().noFigure(false))
+		if none := i.telling().noFigure(false); none != "" {
+			said = append(said, none)
+		}
 	}
 	switch {
 	case i.refused():

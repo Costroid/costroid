@@ -491,6 +491,10 @@ func goldenStates(t *testing.T) map[string]Input {
 	note := focusfile.NotAvailable(focusfile.DefaultSource)
 	unavailable.EstimateNote = &note
 	states["infrastructure-not-available"] = unavailable
+	failedPlan := neutral
+	endedPlan := focusfile.NotAvailableFor(focusfile.DefaultSource, focusfile.ReasonPlanFailed)
+	failedPlan.EstimateNote = &endedPlan
+	states["infrastructure-plan-failed"] = failedPlan
 	// An HCP Terraform cost estimate's row beside the agent's: the currency
 	// the workflow stated, the change, and the resources no price matched.
 	hcp := withHCPEstimate(t, neutral, hcpEstimateLines(t, "USD"))
@@ -512,6 +516,7 @@ func goldenStates(t *testing.T) map[string]Input {
 		states["infrastructure-budget-"+name+"-withheld"] = withheld(held)
 	}
 	maps.Copy(states, increaseStates(t))
+	maps.Copy(states, noAgentStates(t))
 
 	for name, input := range opportunityStates(t, neutral) {
 		states[name] = input

@@ -3,7 +3,8 @@
 `costroid infra estimate` answers two questions about a Terraform or OpenTofu plan: what will it cost a month, and what does this change add or take off? It prices the plan from the cloud providers' own price lists, on your machine or your runner. The estimate itself makes no network call, so your plan stays where you run it.
 
 - [A first figure](#a-first-figure) goes from an empty directory to a month's cost.
-- [Price a plan in the action](#price-a-plan-in-the-action) puts the estimate on a pull request, and [the policy](#the-policy) holds it to a budget.
+- [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, and [the policy](#the-policy) holds it to a budget.
+- [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
 - [The command](#the-command) reads an estimate that another tool made.
@@ -1667,6 +1668,71 @@ For an HCP Terraform estimate, the step that saves it comes before the action's 
 
 The step needs no permission the agent's job does not hold. [`recipes/github-claude-code-action-infrastructure.yml`](../recipes/github-claude-code-action-infrastructure.yml) runs an estimator before `claude-code-action` and gives the `read` step its file. The report job does not change. `costroid lint-recipes` and `costroid lint` name an estimate input that does nothing or fails its step under `infrastructure-file`.
 
+## Price a plan with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-terraform-plan.yml`](../recipes/github-terraform-plan.yml) is a whole workflow for a repository of Terraform code. It plans the pull request, prices the plan and comments with the month's cost and what the change adds. It runs no coding agent and reads no model key.
+
+Terraform needs one credential, for your cloud, to read your resources and your state while it plans. The workflow gives it to the plan step alone. Costroid's step starts after that one, never gets the credential, and reads the saved plan and a public price list. The plan stays on the runner.
+
+1. Run `costroid init github --agent none`, or copy the recipe to `.github/workflows/costroid.yml`.
+2. Set `TF_DIRECTORY` in the workflow to the directory you run `terraform` in.
+3. Set the two repository secrets of the plan step, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, to a key that can read and change nothing. The plan runs with `-lock=false`, so it writes no state lock.
+4. Open a pull request.
+
+The check and the comment then open with the estimate:
+
+```markdown
+**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+```
+
+The check is neutral until you set a limit. [Hold what a change adds](#hold-what-a-change-adds) sets one on the change, and [the policy](#the-policy) one on the whole month. The check then opens with that rule, and fails when a pull request goes over it.
+
+### Sign in another way
+
+For another cloud, change the plan step's `env` and the last lines of `allowed-endpoints`:
+
+| Cloud | The plan step's `env` | The hosts |
+| ----- | --------------------- | --------- |
+| AWS | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | `*.amazonaws.com:443` |
+| Azure | `ARM_CLIENT_ID`, `ARM_CLIENT_SECRET`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | `login.microsoftonline.com:443`, `management.azure.com:443`, `prices.azure.com:443`, and `*.blob.core.windows.net:443` for state kept in Azure Storage |
+| Google Cloud | `GOOGLE_CREDENTIALS` | `*.googleapis.com:443` |
+
+Google's price list needs a key of its own, `COSTROID_GCP_API_KEY`, on Costroid's step. It is the one key that step reads, and it opens nothing in your project. [Make a Google API key](#make-a-google-api-key) shows how.
+
+To sign in with a role in place of a key, give the job `id-token: write` and put your cloud's sign-in action before the plan step, whose `env` then needs no key:
+
+```yaml
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # The steps before, as they are.
+      - uses: aws-actions/configure-aws-credentials@<commit>
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/costroid-plan
+          aws-region: eu-central-1
+```
+
+Such an action signs in the whole job. The role's short-lived credential then stands in the environment of every later step, Costroid's among them. Costroid does not read it, and a role that can only read is still the right one.
+
+### What gets no estimate
+
+- **A pull request from a fork.** GitHub gives it no secret, and a plan runs code the branch names, so the workflow skips it: no check and no comment. If you made the `costroid` check required, add [the follow-up recipe](recipes.md#a-forks-pull-request), which posts a neutral one. For an estimate, push the change to a branch of the repository itself.
+- **A pull request from Dependabot.** GitHub gives it [Dependabot's own secrets](https://docs.github.com/en/code-security/reference/supply-chain-security/troubleshoot-dependabot/dependabot-on-actions) and not the repository's. Set the same two there, or the plan fails.
+- **A plan that fails.** The `plan` job fails, and the comment still posts and says why there is no estimate:
+
+```markdown
+**No infrastructure estimate: the plan ended in an error, so it holds nothing to price, as the job log says.**
+```
+
+### Beside an agent's workflow
+
+Costroid writes one check and one comment on a pull request. Where a workflow of the repository runs an agent under Costroid already, set `infrastructure-plan` in that one, as [Price a plan in the action](#price-a-plan-in-the-action) shows, and leave this recipe out. `costroid init` refuses to write a second.
+
+In a workflow of your own, two settings make the difference. `stage: estimate` prices `infrastructure-plan`, or reads `infrastructure-file`, and keeps the rows with no agent. `agent-result: none` tells the report that the workflow runs none.
+
 ## Price a plan in the action
 
 On GitHub Actions, name the plan your job saved, and the action prices it:
@@ -1730,6 +1796,7 @@ When a provider's price list does not answer, the bundle the cache kept on an ea
 | A file that is neither JSON nor a saved plan | the plan the workflow names is neither terraform show -json output nor a saved plan file |
 | A saved plan with no `terraform` or `tofu` on `PATH` | the plan is a saved plan, and neither terraform nor tofu is on the runner's PATH to read it |
 | A saved plan `show -json` cannot read | terraform show -json could not read the saved plan, as the job log says |
+| A plan that ended in an error and names no resource. In no release yet: this is on `main`, after 1.0.0-alpha.49. | the plan ended in an error, so it holds nothing to price, as the job log says |
 | JSON that is not a plan, or a usage file costroid cannot read | Costroid could not read the plan or its usage file, as the job log says |
 | A bundle path that holds no bundle | the prices the workflow names hold no price bundle |
 | Prices that cannot be built, with no bundle in the cache | the prices the plan needs could not be built, as the job log says, and the cache kept none |

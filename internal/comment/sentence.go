@@ -48,6 +48,9 @@ type telling struct {
 	besideEstimates bool
 	// request is what the host calls the change the run was for.
 	request string
+	// moves says what the change moves in the report's one infrastructure
+	// figure, empty when there are several or the rows do not say.
+	moves string
 }
 
 // recordingShown reports figures that are the demo's recorded run's: a
@@ -68,6 +71,9 @@ func (i Input) telling() telling {
 	}
 	if i.approved() {
 		told.approval = i.Approval
+	}
+	if i.titled() {
+		told.moves = i.Ledger.Infrastructure.Figures[0].changeSentence("")
 	}
 	return told
 }
@@ -142,6 +148,8 @@ func (b telling) sentenceAt(said cut) string {
 		return b.overClaim(decided, said).text(said, withheld)
 	case ruled && broken(decided):
 		return b.packStopped(decided, said).text(said, withheld)
+	case b.Reason == NoAgent:
+		return b.noAgent(said)
 	case b.State != Reported:
 		return b.noFigure(!ruled && !packAnswered(b.Policy) && said.closing)
 	case b.Policy != nil && b.Policy.Config == policy.ConfigInvalid:
@@ -640,8 +648,12 @@ func (b Block) overCap() string {
 }
 
 // noFigure is the sentence for a report with no figures: the typed reason and
-// its sentence, and that no rule ran when none did.
+// its sentence, and that no rule ran when none did. A workflow that runs no
+// agent has no figure to miss.
 func (b telling) noFigure(noRule bool) string {
+	if b.Reason == NoAgent {
+		return ""
+	}
 	if b.Reason == AgentSkipped {
 		return "No agent run: the workflow skipped the agent's job on this " + b.request + ", so there is no cost to report."
 	}
