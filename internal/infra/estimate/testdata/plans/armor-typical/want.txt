@@ -1,0 +1,41 @@
+month 2026-12, 744 hours; before 0, after 80.248
+google_compute_region_security_policy.admin
+  after policy: 744 Hours x 0.0093 USD = 6.9192 USD, 980A-DCCC-E6C90 in global, complete
+  after rules: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000081 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_region_security_policy.intranet
+  after policy: 744 Hours x 0.0093 USD = 6.9192 USD, 980A-DCCC-E6C90 in global, complete
+  after rules: 1488 Hours x 0.0021 USD = 3.1248 USD, F2A9-3645-5FE30 in global, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000081 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_region_security_policy.packets
+  unsupported: network policy: A policy for network load balancers and VMs filters packets, not requests. The pricing page states no price for one outside a subscription to Cloud Armor Enterprise, which is not priced
+  left out network policy: A policy for network load balancers and VMs filters packets, not requests. The pricing page states no price for one outside a subscription to Cloud Armor Enterprise, which is not priced.
+google_compute_region_security_policy.portal
+  after policy: 744 Hours x 0.0093 USD = 6.9192 USD, 980A-DCCC-E6C90 in global, complete
+  after rules: 1488 Hours x 0.0021 USD = 3.1248 USD, F2A9-3645-5FE30 in global, complete
+  after requests: 3000000 Units x 0.00000081 USD = 2.43 USD, 6F01-8BE3-EC820 in global, assumed_usage: requests is 3000000, from the usage file's google_compute_region_security_policy.portal
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_region_security_policy_rule.admin_default
+  priced elsewhere default rule: The default rule of a policy is counted with its policy.
+google_compute_region_security_policy_rule.packets
+  unsupported: network policy: A rule of a policy for network load balancers and VMs filters packets, not requests. The pricing page states no price outside a subscription to Cloud Armor Enterprise, which is not priced
+  left out network policy: A rule of a policy for network load balancers and VMs filters packets, not requests. The pricing page states no price outside a subscription to Cloud Armor Enterprise, which is not priced.
+google_compute_region_security_policy_rule.portal
+  after rule: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, complete
+google_compute_security_policy.assets
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  after rules: 1488 Hours x 0.0019 USD = 2.8272 USD, 8F5C-D78B-AA7F0 in global, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000097 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_security_policy.shop
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  after rules: 2976 Hours x 0.0019 USD = 5.6544 USD, 8F5C-D78B-AA7F0 in global, complete
+  after requests: 25000000 Units x 0.00000097 USD = 24.25 USD, 3A53-BA45-D93E0 in global, assumed_usage: requests is 25000000, from the usage file's google_compute_security_policy.shop
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+  left out recaptcha: reCAPTCHA charges for the assessments its rules ask for. They are not priced.
+google_compute_security_policy_rule.assets
+  after rule: 744 Hours x 0.0019 USD = 1.4136 USD, 8F5C-D78B-AA7F0 in global, complete
+google_compute_security_policy_rule.assets_default
+  priced elsewhere default rule: The default rule of a policy is counted with its policy.

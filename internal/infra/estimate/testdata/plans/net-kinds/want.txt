@@ -15,6 +15,10 @@ google_compute_forwarding_rule.game
   after inbound data: 100 GiB x 0.0129 USD = 1.29 USD, 52D4-FF33-D6990 in europe-west3, assumed_usage: inbound_gb is 100, from the usage file's google_compute_forwarding_rule.game
   after outbound data: 110 GiB x 0.013 USD = 1.43 USD, F38C-A77C-AA960 in europe-west3, assumed_usage: outbound_gb is 110, from the usage file's google_compute_forwarding_rule.game
   priced on google_compute_forwarding_rule.database, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
+google_compute_forwarding_rule.legacy
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.database, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_forwarding_rule.partner
   after service endpoint: 744 Hours x 0.0147 USD = 10.9368 USD, 161B-1E10-678B0 in global, complete
   after endpoint data: 1048576 GiB x 0.0151 USD = 15833.4976 USD, 101D-0DB4-30680 in global, assumed_usage: inbound_gb is 1000000, from the usage file's google_compute_forwarding_rule.partner, outbound_gb is 6000000, from the usage file's google_compute_forwarding_rule.partner
@@ -60,6 +64,10 @@ google_compute_forwarding_rule.queue_public
   after first five rules: 744 Hours x 0.0403 USD = 29.9832 USD, 6D1B-44CF-EA1E0 in europe-west3, complete
   after inbound data: 60 GiB x 0.0123 USD = 0.738 USD, FD65-58AA-CD340 in europe-west3, assumed_usage: inbound_gb is 60, from the usage file's google_compute_forwarding_rule.queue_public
   after outbound data: 70 GiB x 0.0124 USD = 0.868 USD, E4E8-F44A-41D70 in europe-west3, assumed_usage: outbound_gb is 70, from the usage file's google_compute_forwarding_rule.queue_public
+google_compute_forwarding_rule.relay
+  left out inbound data: inbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0129 per unit GiB
+  left out outbound data: outbound_gb is not set in the usage file, so the quantity is not known; the price is USD 0.013 per unit GiB
+  priced on google_compute_forwarding_rule.database, shared minimum: Google prices up to five forwarding rules of a project's region as one, for each kind of load balancer. The estimate puts that price on the first rule in address order, and counts only the rules in the plan.
 google_compute_health_check.app
   free: https://cloud.google.com/load-balancing/pricing
 google_compute_region_backend_service.app
@@ -71,4 +79,8 @@ google_compute_region_target_https_proxy.app
 google_compute_region_target_tcp_proxy.queue
   free: https://cloud.google.com/load-balancing/pricing
 google_compute_region_url_map.app
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_target_instance.relay
+  free: https://cloud.google.com/load-balancing/pricing
+google_compute_target_pool.legacy
   free: https://cloud.google.com/load-balancing/pricing

@@ -1,0 +1,6 @@
+version: 1
+resources:
+  google_compute_security_policy.shop:
+    requests: 25000000
+  google_compute_region_security_policy.portal:
+    requests: 3000000

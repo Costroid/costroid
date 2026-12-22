@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 8.184
+google_compute_security_policy.site
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  after rules: 744 Hours x 0.0019 USD = 1.4136 USD, 8F5C-D78B-AA7F0 in global, defaulted_attribute: rule defaulted to []: the plan states no rule but the default one
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000097 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.

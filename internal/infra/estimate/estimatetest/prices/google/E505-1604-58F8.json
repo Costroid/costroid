@@ -41,5 +41,11 @@
   {"id": "161B-1E10-678B", "description": "Networking Private Service Connect Consumer End Point", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0147"]], "family": "Network", "group": "Networking"},
   {"id": "101D-0DB4-3068", "description": "Networking Private Service Connect Consumer Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0151"], ["1048576", "0.0091"], ["5242880", "0.0061"]], "family": "Network", "group": "Networking"},
   {"id": "9F2A-CDAB-CDA2", "description": "Networking Cloud VPN Tunnel Europewest3", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0973"]], "family": "Network", "group": "Networking"},
-  {"id": "880A-6025-D268", "description": "Networking Cloud VPN Tunnel Mewest1", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0981"]], "family": "Network", "group": "Networking"}
+  {"id": "880A-6025-D268", "description": "Networking Cloud VPN Tunnel Mewest1", "place": "me-west1", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0981"]], "family": "Network", "group": "Networking"},
+  {"id": "689D-1567-0B49", "description": "Networking Cloud Armor Policy", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0091"]], "family": "Network", "group": "Security"},
+  {"id": "980A-DCCC-E6C9", "description": "Networking Cloud Armor Policy Regional", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0093"]], "family": "Network", "group": "Security"},
+  {"id": "8F5C-D78B-AA7F", "description": "Networking Cloud Armor Rule", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0019"]], "family": "Network", "group": "Security"},
+  {"id": "F2A9-3645-5FE3", "description": "Networking Cloud Armor Rule Regional", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0021"]], "family": "Network", "group": "Security"},
+  {"id": "3A53-BA45-D93E", "description": "Networking Cloud Armor Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000097"]], "family": "Network", "group": "Security"},
+  {"id": "6F01-8BE3-EC82", "description": "Networking Cloud Armor Requests Regional", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.00000081"]], "family": "Network", "group": "Security"}
 ]}

@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 35.0424
+google_compute_region_security_policy.kind_untold
+  after policy: 744 Hours x 0.0093 USD = 6.9192 USD, 980A-DCCC-E6C90 in global, defaulted_attribute: type defaulted to CLOUD_ARMOR
+  after rules: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, defaulted_attribute: type defaulted to CLOUD_ARMOR
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000081 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+  left out network policy: type decides, and is not known until apply
+google_compute_region_security_policy.rules_untold
+  after policy: 744 Hours x 0.0093 USD = 6.9192 USD, 980A-DCCC-E6C90 in global, complete
+  after rules: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, complete
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000081 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_region_security_policy_rule.kind_untold
+  after rule: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, defaulted_attribute: type of the google_compute_region_security_policy that security_policy refers to is not known until apply, so type defaulted to CLOUD_ARMOR
+google_compute_region_security_policy_rule.policy_elsewhere
+  after rule: 744 Hours x 0.0021 USD = 1.5624 USD, F2A9-3645-5FE30 in global, defaulted_attribute: the plan does not tell the google_compute_region_security_policy that security_policy refers to, so type defaulted to CLOUD_ARMOR
+google_compute_security_policy.priority_untold
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  left out rules: rule[0].priority is not known until apply, and the mapping gives no default
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000097 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_security_policy.rules_untold
+  after policy: 744 Hours x 0.0091 USD = 6.7704 USD, 689D-1567-0B490 in global, complete
+  after rules: 744 Hours x 0.0019 USD = 1.4136 USD, 8F5C-D78B-AA7F0 in global, defaulted_attribute: rule defaulted to []: the plan states no rule but the default one
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000097 per unit Units
+  note on enterprise: A project enrolled in Cloud Armor Enterprise pays a subscription instead, which includes its policies, rules and requests. The estimate states the prices of Cloud Armor Standard.
+google_compute_security_policy_rule.priority_untold
+  unsupported: rule: priority is not known until apply, and the mapping gives no default
+  left out rule: priority is not known until apply, and the mapping gives no default
+terraform_data.settings
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -338,6 +338,7 @@ func together(kind string) bool {
 		"google_compute_instance",
 		"google_compute_node_",
 		"google_compute_region_instance_group_manager",
+		"google_compute_region_security_policy",
 		"google_compute_region_target_",
 		"google_compute_router_nat",
 		"google_compute_subnetwork",
@@ -387,7 +388,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // chooses, so that a part of one is complete, or on usage alone, though the
 // plan knows none of its values. Microsoft states a NAT gateway's prices once,
 // under Global, charges the hour whatever the gateway is attached to, and
-// prices its two SKUs alike. Google prices a VPN tunnel by its region alone. A
+// prices its two SKUs alike. Google prices a VPN tunnel by its region alone, and a
+// Cloud Armor policy and its requests at one price each. A
 // bucket's prices follow the storage classes and requests the
 // usage file states, a transit gateway attachment's its kind alone, a
 // composite alarm has one price, and a Fargate profile's pods, which the usage
@@ -428,7 +430,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_globalaccelerator_accelerator accelerator hours": true, "aws_globalaccelerator_custom_routing_accelerator accelerator hours": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,
 	"azurerm_dns_zone": true, "azurerm_nat_gateway": true, "azurerm_private_dns_zone": true,
-	"azurerm_private_endpoint": true, "google_compute_vpn_tunnel": true,
+	"azurerm_private_endpoint": true, "google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true,
 	"google_cloud_scheduler_job": true, "google_cloudfunctions2_function requests": true, "google_dns_managed_zone": true, "google_pubsub_subscription backlog": true, "google_secret_manager_secret access operations": true,
 	"google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,
 	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true,
