@@ -1,0 +1,33 @@
+version: 1
+resources:
+  azurerm_service_plan.placeless:
+    cross_region_gb: 250
+    cross_region_to: northeurope
+  azurerm_service_plan.unnamed:
+    cross_region_gb: 250
+  azurerm_service_plan.unmeasured:
+    cross_region_to: northeurope
+  azurerm_service_plan.home:
+    cross_region_gb: 250
+    cross_region_to: westeurope
+  azurerm_service_plan.government:
+    cross_region_gb: 250
+    cross_region_to: eastus
+  azurerm_service_plan.canada:
+    cross_region_gb: 250
+    cross_region_to: northeurope
+  azurerm_service_plan.japan:
+    cross_region_gb: 250
+    cross_region_to: northeurope
+  azurerm_service_plan.korea:
+    cross_region_gb: 250
+    cross_region_to: japaneast
+  azurerm_service_plan.brazil:
+    cross_region_gb: 250
+    cross_region_to: eastus
+  azurerm_service_plan.africa:
+    cross_region_gb: 250
+    cross_region_to: westeurope
+  azurerm_service_plan.australia:
+    cross_region_gb: 250
+    cross_region_to: southeastasia

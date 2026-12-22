@@ -1,0 +1,88 @@
+schema: costroid.mapping/v1
+sources:
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Bandwidth%27%20and%20productName%20eq%20%27Bandwidth%20Inter-Region%27
+    retrieved: 2026-12-22
+    for: the names the API states data between regions under, a continent's or Intercontinental in the place of a region
+    quote: 'armRegionName "Europe", "North America", "Middle East And Africa" and "Intercontinental"; meterName "Intra Continent Data Transfer Out" and "Inter Continent Data Transfer Out - NAM or EU To Any"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-22
+    for: the regions of each group of continents; the country a region is in tells the continents of a group apart
+    quote: "Zone 1 — North America and Europe - Canada Central, Canada East, Central US, East US, East US 2, France Central, France South, Germany North, Germany West Central, Italy North, Mexico Central"
+tables:
+  continent:
+    description: The continent of each region, as the price list names it. The regions of Azure Government and of China are left out.
+    values:
+      australiacentral: Oceania
+      australiacentral2: Oceania
+      australiaeast: Oceania
+      australiasoutheast: Oceania
+      austriaeast: Europe
+      belgiumcentral: Europe
+      brazilsouth: South America
+      canadacentral: North America
+      canadaeast: North America
+      centralindia: Asia
+      centralus: North America
+      chilecentral: South America
+      denmarkeast: Europe
+      eastasia: Asia
+      eastus: North America
+      eastus2: North America
+      eastus3: North America
+      francecentral: Europe
+      francesouth: Europe
+      germanynorth: Europe
+      germanywestcentral: Europe
+      indiasouthcentral: Asia
+      indonesiacentral: Asia
+      israelcentral: Middle East And Africa
+      israelnorthwest: Middle East And Africa
+      italynorth: Europe
+      japaneast: Asia
+      japanwest: Asia
+      jioindiacentral: Asia
+      jioindiawest: Asia
+      koreacentral: Asia
+      koreasouth: Asia
+      malaysiawest: Asia
+      mexicocentral: North America
+      newzealandnorth: Oceania
+      northcentralus: North America
+      northeurope: Europe
+      norwayeast: Europe
+      norwaywest: Europe
+      polandcentral: Europe
+      qatarcentral: Middle East And Africa
+      saudiarabiaeast: Middle East And Africa
+      southafricanorth: Middle East And Africa
+      southafricawest: Middle East And Africa
+      southcentralus: North America
+      southeastasia: Asia
+      southeastasia3: Asia
+      southindia: Asia
+      spaincentral: Europe
+      swedencentral: Europe
+      swedensouth: Europe
+      switzerlandnorth: Europe
+      switzerlandwest: Europe
+      taiwannorth: Asia
+      taiwannorthwest: Asia
+      uaecentral: Middle East And Africa
+      uaenorth: Middle East And Africa
+      uksouth: Europe
+      ukwest: Europe
+      westcentralus: North America
+      westeurope: Europe
+      westindia: Asia
+      westus: North America
+      westus2: North America
+      westus3: North America
+  sending_continent:
+    description: How the price of data to another continent names the continent it leaves from.
+    values:
+      Asia: ASIA
+      Europe: NAM or EU
+      Middle East And Africa: MEA
+      North America: NAM or EU
+      Oceania: OCEANIA
+      South America: LATAM

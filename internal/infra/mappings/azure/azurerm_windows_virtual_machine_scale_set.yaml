@@ -64,12 +64,28 @@ sources:
     retrieved: 2026-12-21
     for: the Microsoft global network is the default
     quote: "By default, the routing preference for public IP address is set to the Microsoft global network for all Azure services and can be associated with any Azure service."
+  - url: https://azure.microsoft.com/en-us/pricing/details/bandwidth/
+    retrieved: 2026-12-22
+    for: data to another region is charged to the sender, at one price inside a continent and another out of it
+    quote: "Between regions within Europe [...] From Europe to other continents [...] Outbound data transfer is charged at the normal rate and inbound data transfer is free."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-network-peering-overview.md
+    retrieved: 2026-12-22
+    for: data over a virtual network peering has a charge of its own
+    quote: "You pay a nominal fee for ingress and egress traffic that uses a virtual network peering connection."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
     kind: number
     unit: GB
     description: The data all the scale set's VMs send to the internet in a month, through a load balancer or gateway or not.
+  cross_region_gb:
+    kind: number
+    unit: GB
+    description: The data all the scale set's VMs send to another region in a month.
+  cross_region_to:
+    kind: text
+    values: [australiacentral, australiacentral2, australiaeast, australiasoutheast, austriaeast, belgiumcentral, brazilsouth, canadacentral, canadaeast, centralindia, centralus, chilecentral, denmarkeast, eastasia, eastus, eastus2, eastus3, francecentral, francesouth, germanynorth, germanywestcentral, indiasouthcentral, indonesiacentral, israelcentral, israelnorthwest, italynorth, japaneast, japanwest, jioindiacentral, jioindiawest, koreacentral, koreasouth, malaysiawest, mexicocentral, newzealandnorth, northcentralus, northeurope, norwayeast, norwaywest, polandcentral, qatarcentral, saudiarabiaeast, southafricanorth, southafricawest, southcentralus, southeastasia, southeastasia3, southindia, spaincentral, swedencentral, swedensouth, switzerlandnorth, switzerlandwest, taiwannorth, taiwannorthwest, uaecentral, uaenorth, uksouth, ukwest, westcentralus, westeurope, westindia, westus, westus2, westus3]
+    description: The region that data goes to.
   instances:
     kind: number
     unit: instances
@@ -110,6 +126,9 @@ tables:
       P: Premium SSD Managed Disks
       E: Standard SSD Managed Disks
       S: Standard HDD Managed Disks
+let:
+  here: 'attr("location").lowerAscii().replace(" ", "")'
+  one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
 not_priced:
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(cel.bind(d, attr("data_disk", []).size(), d <= 4 && !(d > 0 && attr("data_disk[0].storage_account_type") == "UltraSSD_LRS") && !(d > 1 && attr("data_disk[1].storage_account_type") == "UltraSSD_LRS") && !(d > 2 && attr("data_disk[2].storage_account_type") == "UltraSSD_LRS") && !(d > 3 && attr("data_disk[3].storage_account_type") == "UltraSSD_LRS")))'
@@ -118,7 +137,16 @@ not_priced:
     when: attr("data_disk", []).size() > 4
     reason: Only the first 4 data disks of a scale set's VMs are priced.
   - name: other data transfer
-    reason: Data to another availability zone or region is not priced, nor is data an address with the routing preference Internet sends. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+    reason: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to the internet is priced from the tier that starts at 100 GB a month, and the account's first 100 GB and its volume can lower it.
+  - name: data to a region not named
+    when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
+  - name: data to its own region
+    when: 'known("location") && usage_stated("cross_region_to") && usage("cross_region_to") == here'
+    reason: cross_region_to names the region the data leaves from. Data inside a region is not data to another region.
+  - name: data from a region of no continent
+    when: 'known("location") && usage_stated("cross_region_to") && !(here in table("continent"))'
+    reason: Azure states its prices of data between regions by continent, and this region is in none of those it names.
   - name: public ip
     when: attr("network_interface[0].ip_configuration[0].public_ip_address", []).size() > 0
     reason: Each VM of the scale set takes a public IP of its own, and the scale set does not state the IP's SKU, so it is not priced.
@@ -255,3 +283,15 @@ components:
       meterName: '"Standard Data Transfer Out"'
     tier_minimum: "100"
     quantity: usage("internet_egress_gb")
+  - name: data to another region
+    service: Bandwidth
+    class: ondemand
+    category: Networking
+    unit: GB
+    location: 'one_continent ? table("continent")[here] : "Intercontinental"'
+    when: 'usage_stated("cross_region_to") && here in table("continent") && usage("cross_region_to") != here'
+    where:
+      productName: '"Bandwidth Inter-Region"'
+      meterName: 'one_continent ? "Intra Continent Data Transfer Out" : "Inter Continent Data Transfer Out - " + table("sending_continent")[table("continent")[here]] + " To Any"'
+    unsold: '"data transfer from " + here + " to " + usage("cross_region_to")'
+    quantity: usage("cross_region_gb")
