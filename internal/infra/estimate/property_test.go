@@ -382,8 +382,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // with a component is of that part alone: the backlog of any Pub/Sub
 // subscription, a read of any secret, what a search domain keeps in managed
 // storage, the logs of AWS services and the decompression of any delivery
-// stream, what an EFS file system archives, and the backups of a Lustre or
-// ONTAP file system have one price. The price of
+// stream, what an EFS file system archives, the backups of a Lustre or
+// ONTAP file system, the calls of a REST API, and what an HTTP or WebSocket API
+// sends to the internet have one price. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
@@ -391,6 +392,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_ec2_transit_gateway_connect": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
+	"aws_api_gateway_rest_api requests": true, "aws_api_gateway_rest_api requests next 667 million": true, "aws_api_gateway_rest_api requests next 19 billion": true, "aws_api_gateway_rest_api requests over 20 billion": true, "aws_apigatewayv2_api internet egress": true, "aws_apigatewayv2_api internet egress next 40 tb": true, "aws_apigatewayv2_api internet egress next 100 tb": true, "aws_apigatewayv2_api internet egress over 150 tb": true,
 	"aws_efs_file_system archive storage": true, "aws_efs_file_system reads of archive": true, "aws_efs_file_system moves to archive": true, "aws_efs_file_system reads of infrequent access": true, "aws_efs_file_system moves to infrequent access": true,
 	"aws_fsx_lustre_file_system backup storage": true, "aws_fsx_ontap_file_system backup storage": true,
 	"aws_msk_replicator": true, "aws_msk_serverless_cluster": true, "aws_kinesis_firehose_delivery_stream decompression": true, "aws_kinesis_firehose_delivery_stream logs of aws services": true, "aws_kinesis_firehose_delivery_stream logs of aws services next 1536 tb": true, "aws_kinesis_firehose_delivery_stream logs of aws services over 2 pb": true,

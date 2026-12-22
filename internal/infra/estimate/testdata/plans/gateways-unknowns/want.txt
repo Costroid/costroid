@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 0.8041
+aws_api_gateway_rest_api.place
+  after requests: 1000 Requests x 0.0000041 USD = 0.0041 USD, AGSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000, from the usage file's aws_api_gateway_rest_api.place
+  after internet egress: 10 GB x 0.08 USD = 0.8 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 10, from the usage file's aws_api_gateway_rest_api.place
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_api_gateway_stage.perhaps
+  unsupported: cache hours: cache_cluster_enabled is not known until apply, and the mapping gives no default
+  left out cache hours: cache_cluster_enabled is not known until apply, and the mapping gives no default
+aws_api_gateway_stage.size
+  unsupported: cache hours: cache_cluster_size is not known until apply, and the mapping gives no default
+  left out cache hours: cache_cluster_size is not known until apply, and the mapping gives no default
+aws_api_gateway_stage.unsized
+  unsupported: cache hours: cache_cluster_size is not set in the plan, and the mapping gives no default
+  left out cache hours: cache_cluster_size is not set in the plan, and the mapping gives no default
+aws_apigatewayv2_api.kind
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out protocol: The plan does not say yet whether this is an HTTP or a WebSocket API, which decides what it pays for.
+terraform_data.choice
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

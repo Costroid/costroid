@@ -1,0 +1,121 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_apigatewayv2_api
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an HTTP API's calls, with a tier from 300 million, and of a WebSocket API's messages, with a tier from 1 billion, and connection minutes
+    sha256: 3175ed4c674387099e3ef451285222e0e1582e9b67e93bee9a18d91041c469fc
+  - url: https://aws.amazon.com/api-gateway/pricing/
+    retrieved: 2026-12-22
+    for: a call to an HTTP API counts once for each 512 KB, as in the example
+    quote: "25 call/minute * 60 minutes/hour * 24 hours/day * 30 days/month * 4.5 MB/512 KB/request"
+  - url: https://aws.amazon.com/api-gateway/pricing/
+    retrieved: 2026-12-22
+    for: a WebSocket API pays for its messages and for how long clients stay connected
+    quote: "Pay only for messages sent and received and the total number of connection minutes."
+  - url: https://aws.amazon.com/api-gateway/pricing/
+    retrieved: 2026-12-22
+    for: a message counts once for each 32 KB
+    quote: "Messages are metered in 32KB increments, so a 33KB message is metered as two messages."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the price of data sent out to the internet, its quantity tiers from 10,240, 51,200 and 153,600 GB, and that the free amount is stated under Global
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/ec2/pricing/on-demand/
+    retrieved: 2026-12-21
+    for: the free amount is the account's, not one resource's, so it is said beside the price and not taken off
+    quote: "AWS customers receive 100 GB of free data transfer out to the internet free each month"
+usage:
+  requests:
+    kind: number
+    unit: requests
+    description: The calls an HTTP API receives in a month. Each 512 KB of a call or its response counts as one.
+  messages:
+    kind: number
+    unit: messages
+    description: The messages a WebSocket API sends and receives in a month. Each 32 KB of a message counts as one.
+  connection_minutes:
+    kind: number
+    unit: minutes
+    description: The minutes that clients are connected to a WebSocket API in a month, added up over all of them.
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data the API sends out to the internet in a month.
+let:
+  typed: 'known("protocol_type")'
+  http: 'typed && attr("protocol_type") == "HTTP"'
+  socket: 'typed && !http'
+location: region()
+by_use: "true"
+not_priced:
+  - name: protocol
+    when: '!typed'
+    reason: The plan does not say yet whether this is an HTTP or a WebSocket API, which decides what it pays for.
+  - name: free data transfer
+    note: true
+    when: 'usage_stated("internet_egress_gb")'
+    reason: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+components:
+  - name: requests
+    service: AmazonApiGateway
+    class: ondemand
+    category: Networking
+    unit: Requests
+    when: 'http'
+    where:
+      operation: '"ApiGatewayHttpApi"'
+    where_ends:
+      usageType: '"ApiGatewayHttpRequest"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "300000000", name: requests over 300 million}
+    quantity: 'usage("requests")'
+  - name: messages
+    service: AmazonApiGateway
+    class: ondemand
+    category: Networking
+    unit: Messages
+    when: 'socket'
+    where:
+      operation: '"ApiGatewayWebSocket"'
+    where_ends:
+      usageType: '"ApiGatewayMessage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "1000000000", name: messages over 1 billion}
+    quantity: 'usage("messages")'
+  - name: connection minutes
+    service: AmazonApiGateway
+    class: ondemand
+    category: Networking
+    unit: Minutes
+    when: 'socket'
+    where:
+      operation: '"ApiGatewayWebSocket"'
+    where_ends:
+      usageType: '"ApiGatewayMinute"'
+    quantity: 'usage("connection_minutes")'
+  - name: internet egress
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    where:
+      Transfer Type: '"AWS Outbound"'
+      To Location: '"External"'
+    where_not_ending:
+      From Location: '"Global"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10240", name: internet egress next 40 tb}
+      - {from: "51200", name: internet egress next 100 tb}
+      - {from: "153600", name: internet egress over 150 tb}
+    quantity: 'usage("internet_egress_gb")'

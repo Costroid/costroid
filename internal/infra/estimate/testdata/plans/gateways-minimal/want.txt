@@ -1,0 +1,16 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_api_gateway_method.orders
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv aws_api_gateway_rest_api
+aws_api_gateway_resource.orders
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv aws_api_gateway_rest_api
+aws_api_gateway_rest_api.orders
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit Requests
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_api_gateway_stage.live
+aws_apigatewayv2_api.web
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000013 per unit Requests
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_apigatewayv2_stage.web
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv aws_apigatewayv2_api
