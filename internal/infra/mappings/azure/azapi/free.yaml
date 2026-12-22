@@ -1,0 +1,48 @@
+# The Azure types with no charge of their own that the azurerm provider makes
+# no resource of, and what the azapi provider does to a resource something else
+# makes. The other Azure types with no charge are those types.yaml gives an
+# azurerm type that ../free.yaml lists.
+schema: costroid.mapping/v1
+provider: azure/azapi
+provider_version: 2.14.0
+groups:
+  - source:
+      url: https://raw.githubusercontent.com/Azure/Azure-Verified-Modules/main/docs/content/help-support/telemetry.md
+      retrieved: 2026-12-22
+      for: the empty deployment Microsoft's modules make to count their use holds no resource, and only what a deployment makes is charged
+      quote: "An instrumented Terraform module creates an empty, subscription-scoped deployment through the generated `azapi_resource.telemetry`."
+    unless: [body.properties.template.resources, body.properties.templateLink]
+    types:
+      - Microsoft.Resources/deployments
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/private-link/private-endpoint-dns-integration.md
+      retrieved: 2026-12-22
+      for: a zone group ties a private endpoint to a private DNS zone, which are charged themselves
+      quote: "The DNS zone group has a strong association between the private DNS zone and the private endpoint. It helps with managing the private DNS zone records when there's an update on the private endpoint."
+    part_of: azurerm_private_endpoint
+    types:
+      - Microsoft.Network/privateEndpoints/privateDnsZoneGroups
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/dns/dns-zones-records.md
+      retrieved: 2026-12-22
+      for: the SOA record comes with its zone
+      quote: "A SOA record set gets created automatically at the apex of each zone (name = '\\@'), and gets deleted automatically when the zone gets deleted. SOA records can't be created or deleted separately."
+    part_of: azurerm_private_dns_zone
+    types:
+      - Microsoft.Network/privateDnsZones/SOA
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/soft-delete-blob-overview.md
+      retrieved: 2026-12-22
+      for: what the settings of the blobs of an account keep is charged as the data of the account
+      quote: "All soft-deleted data is billed at the same rate as active data."
+    part_of: azurerm_storage_account
+    types:
+      - Microsoft.Storage/storageAccounts/blobServices
+  - source:
+      url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md
+      retrieved: 2026-12-22
+      for: an update makes no resource, so the one it changes pays, when it sets nothing a price reads
+      quote: "This resource can manage a subset of any existing Azure resource manager resource's properties."
+    types:
+      - azapi_update_resource
+      - azapi_resource_action

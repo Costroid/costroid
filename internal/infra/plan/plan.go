@@ -95,6 +95,9 @@ type Resource struct {
 	// Before is empty of a resource the change creates, and After of one it
 	// deletes.
 	Before, After Object
+	// Azure is set for a resource of the azapi provider whose Azure type the
+	// plan states.
+	Azure *Azure
 
 	configAddress string
 	// steps are the modules and the resource its address goes through.
@@ -239,6 +242,7 @@ func Parse(data []byte) (*Plan, error) {
 	}
 	p.configure("", doc.Configuration.RootModule, 0)
 	p.state(doc.PriorState.Values.RootModule, 0)
+	azapi := false
 	for _, change := range doc.ResourceChanges {
 		if change.Mode != "managed" {
 			continue
@@ -253,9 +257,20 @@ func Parse(data []byte) (*Plan, error) {
 			configAddress: configAddress(change.Address),
 			steps:         stepsOf(change.Address),
 		}
+		if r.ofAzapi() {
+			if err := r.fromAzapi(); err != nil {
+				return nil, err
+			}
+			azapi = true
+		}
 		p.Resources = append(p.Resources, r)
 		p.ofType[r.Type] = append(p.ofType[r.Type], r)
 		p.configuredAt[r.configAddress] = append(p.configuredAt[r.configAddress], r)
+	}
+	if azapi {
+		if err := p.linkAzapi(); err != nil {
+			return nil, err
+		}
 	}
 	return p, nil
 }
@@ -527,7 +542,7 @@ type step struct {
 	index int
 }
 
-var pathStep = regexp.MustCompile(`^([a-z_][a-z0-9_]*)((?:\[[0-9]{1,6}\])*)$`)
+var pathStep = regexp.MustCompile(`^([a-zA-Z_][a-zA-Z0-9_]*)((?:\[[0-9]{1,6}\])*)$`)
 
 // mapKey is the key of a map at the end of a path, which may hold the
 // characters a name does not, as the dots and the slash of an annotation.
@@ -781,7 +796,7 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 			continue
 		}
 		if strings.Contains(key, ".") {
-			for _, refs := range p.blocks[other.configAddress][key] {
+			for _, refs := range p.blocksOf(other)[key] {
 				target, _, ok := p.resolve(other, refs, asked.to, false)
 				switch {
 				case ok:
@@ -803,6 +818,15 @@ func (p *Plan) refer(asked question) map[string][]Resource {
 		}
 	}
 	return answer
+}
+
+// blocksOf answers what the attributes of each instance of r's blocks refer
+// to.
+func (p *Plan) blocksOf(r Resource) map[string][][]string {
+	if r.Azure != nil && r.Azure.As != "" {
+		return r.Azure.blocks
+	}
+	return p.blocks[r.configAddress]
 }
 
 // targets answers the distinct resources the references of r's attribute
@@ -862,6 +886,14 @@ func (p *Plan) resolves(r Resource, refs []string) bool {
 // of the kind is one the provider fills in: a variable of the root module has
 // its value in the plan, and is null when the attribute is unknown.
 func (p *Plan) Refers(r Resource, path string) bool {
+	if r.Azure != nil {
+		if _, body := r.Azure.later[path]; body {
+			return r.Azure.later[path]
+		}
+		if path == "body" || strings.HasPrefix(path, "body.") {
+			return true
+		}
+	}
 	path = indexes.ReplaceAllString(path, "")
 	prefix := strings.TrimSuffix(r.configAddress, configName(r.configAddress))
 	return p.waits(prefix, p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")], 0) ||
@@ -902,6 +934,9 @@ var indexes = regexp.MustCompile(`\[[0-9]+\]`)
 // another resource or to a value the plan passes in: a literal, such as an
 // id written out, names none of the plan's resources.
 func (p *Plan) names(r Resource, path string) bool {
+	if r.Azure != nil && r.Azure.later[path] {
+		return true
+	}
 	return len(p.references[r.configAddress][strings.ReplaceAll(path, "[].", ".")]) > 0
 }
 
@@ -915,6 +950,9 @@ type Hop struct {
 // as a constant or an expression. An attribute it leaves out may still be
 // known, when the provider computes it, or unknown until apply.
 func (p *Plan) Configured(r Resource, name string) bool {
+	if r.Azure != nil && r.Azure.As != "" {
+		return r.Azure.given[name]
+	}
 	return p.set[r.configAddress][name]
 }
 

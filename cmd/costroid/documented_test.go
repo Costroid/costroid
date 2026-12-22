@@ -78,6 +78,7 @@ var documentedBlocks = map[place]held{
 	{"docs/gateway.md", "The gateway holds the budget in its own prices", "text"}:   {test: thisTest, in: "internal/run"},
 	{"docs/gh-aw.md", "Read a run", "text"}:                                         {test: "TestGhAwDocShowsWhatIngestRunPrints", in: thisPackage},
 	{"docs/infrastructure.md", "What it prices", "text"}:                            {test: "TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines", in: thisPackage},
+	{"docs/infrastructure.md", "Azure resources of the azapi provider", "hcl"}:      {test: "TestTheGuideListsTheAzureTypesWithAPrice", in: "internal/infra/estimate"},
 	{"docs/infrastructure.md", "What the comment shows", "markdown"}:                {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "What the comment shows", "json"}:                    {test: thisTest, in: "internal/comment"},
 	{"docs/infrastructure.md", "A fork's pull request", "text"}:                     {test: thisTest, in: thisPackage},

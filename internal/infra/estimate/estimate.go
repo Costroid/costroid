@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -88,6 +87,9 @@ const GoogleStale = 7
 // Resource is one resource of the plan.
 type Resource struct {
 	Address, Type string
+	// Azure is the Azure type of a resource of the azapi provider, whose Type
+	// is the azurerm type that makes the same thing, when there is one.
+	Azure string
 	// Deleted says the change removes the resource.
 	Deleted bool
 	// Before and After are its parts priced before and after the change.
@@ -290,7 +292,10 @@ type Missing struct {
 // providers maps a plan's provider source to the price bundle's provider.
 // Google's beta provider prices as its provider does: it is the same
 // provider with more attributes.
-var providers = map[string]string{"hashicorp/aws": "aws", "hashicorp/azurerm": "azure", "hashicorp/google": "google", "hashicorp/google-beta": "google"}
+var providers = map[string]string{"hashicorp/aws": "aws", azurerm: "azure", "hashicorp/google": "google", "hashicorp/google-beta": "google"}
+
+// azurerm is the provider whose types the mappings of Azure price.
+const azurerm = "hashicorp/azurerm"
 
 // local are the providers that make nothing at a provider that bills: values,
 // files and waits on the machine that applies the plan. No change to one of
@@ -337,34 +342,6 @@ func Run(o Options) (*Result, error) {
 	return r, nil
 }
 
-// azureTypeOf answers the Azure type of a resource of the azapi provider, as
-// Microsoft.Compute/disks: its Terraform type is the same for every one, and
-// says nothing of what it is. It answers "" for any other resource, and where
-// the plan does not state the type.
-func azureTypeOf(resource plan.Resource) string {
-	if !strings.EqualFold(resource.Provider, "azure/azapi") {
-		return ""
-	}
-	object := resource.After
-	if resource.Deletes() {
-		object = resource.Before
-	}
-	value, err := object.Get("type")
-	if err != nil || value.State != plan.Known {
-		return ""
-	}
-	stated, _ := value.Raw.(string)
-	name, _, _ := strings.Cut(stated, "@")
-	if !azureType.MatchString(name) {
-		return ""
-	}
-	return name
-}
-
-// azureType is the form of an Azure resource type, a namespace and at least
-// one type under it.
-var azureType = regexp.MustCompile(`^[A-Za-z0-9]+(\.[A-Za-z0-9]+)+(/[A-Za-z0-9]+)+$`)
-
 // monthOf answers the UTC month a moment is in, its end exclusive.
 func monthOf(at time.Time) (start, end time.Time) {
 	start = time.Date(at.UTC().Year(), at.UTC().Month(), 1, 0, 0, 0, 0, time.UTC)
@@ -381,6 +358,9 @@ func (l LeftOut) isOf(component string) bool {
 // a charge, before the change or after it, or with one that waits for the
 // apply, is not free when a mapping prices its type.
 func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free mapping.Free, charged string, ok bool) {
+	if resource.Provider == plan.Azapi && resource.Azure != nil && resource.Azure.Type != resource.Type {
+		return changesNoPrice(mappings, resource)
+	}
 	if free, ok = mappings.Free(resource.Provider, resource.Type); !ok {
 		return free, "", false
 	}
@@ -405,6 +385,24 @@ func freeOf(p *plan.Plan, mappings *mapping.Set, resource plan.Resource) (free m
 	return free, charged, true
 }
 
+// changesNoPrice is freeOf for a resource of the azapi provider that changes
+// one something else makes. It has no charge of its own when it sets nothing
+// that a price of the other's type reads, or when that type is free.
+func changesNoPrice(mappings *mapping.Set, resource plan.Resource) (free mapping.Free, charged string, ok bool) {
+	of := resource.Azure
+	free, ok = mappings.Free(azurerm, of.As)
+	if !ok {
+		free, ok = mappings.Free(resource.Provider, of.Type)
+	}
+	if ok {
+		return free, "", len(of.Sets) == 0 && !of.Acts
+	}
+	free, _ = mappings.Free(resource.Provider, resource.Type)
+	free.PartOf = of.As
+	_, mapped := mappings.Lookup(azurerm, of.As)
+	return free, "", mapped && len(of.Sets) == 0 && !of.Acts
+}
+
 func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	out, err := r.sides(o, resource)
 	if err == nil && !slices.Contains(local, resource.Provider) {
@@ -416,6 +414,9 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 // sides prices the resource before the change and after it.
 func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	out := Resource{Address: resource.Address, Type: resource.Type, Deleted: resource.Deletes()}
+	if resource.Azure != nil {
+		out.Azure = resource.Azure.Type
+	}
 	m, mapped := o.Mappings.Lookup(resource.Provider, resource.Type)
 	provider, known := providers[resource.Provider]
 	if free, charged, ok := freeOf(o.Plan, o.Mappings, resource); ok {
@@ -428,9 +429,17 @@ func (r *Result) sides(o Options, resource plan.Resource) (Resource, error) {
 	}
 	if !mapped || !known {
 		out.Unsupported = fmt.Sprintf("no mapping prices %s of %s yet", resource.Type, resource.Provider)
-		if of := azureTypeOf(resource); of != "" {
-			out.Unsupported = fmt.Sprintf("no mapping prices %s as %s of %s yet", of, resource.Type, resource.Provider)
+		if of := resource.Azure; of != nil && of.Type != resource.Type {
+			does := "changes"
+			if len(of.Sets) > 0 {
+				does = "sets " + strings.Join(of.Sets, ", ") + " of"
+			}
+			out.Unsupported = fmt.Sprintf("it %s a %s, and no mapping prices what %s changes yet", does, of.Type, resource.Type)
 		}
+		return out, nil
+	}
+	if of := resource.Azure; of != nil && cmp.Or(of.UntoldAfter, of.UntoldBefore) != "" {
+		out.Unsupported = cmp.Or(of.UntoldAfter, of.UntoldBefore)
 		return out, nil
 	}
 	// refused says a part after the change has no price for a reason other

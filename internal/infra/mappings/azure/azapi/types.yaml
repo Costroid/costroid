@@ -1,0 +1,361 @@
+# The Azure types the azapi provider writes as the body of a call to Azure's
+# API, each with the azurerm type that makes the same thing. One mapping prices
+# both: a type's settings say which property of the body states each attribute
+# that the azurerm type's price reads. The API version in a type is not read:
+# no property below has another place in any version of the API that has it.
+schema: costroid.azapi/v1
+sources:
+  - url: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/resource.md
+    retrieved: 2026-12-22
+    for: a resource's type, body and parent
+    quote: "In a format like `<resource-type>@<api-version>`. `<resource-type>` is the Azure resource type, for example, `Microsoft.Storage/storageAccounts`."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-05-01/virtualNetwork.json
+    retrieved: 2026-12-22
+    for: the properties of an address, a gateway, a peering and a private endpoint, the same in the 63 stable versions since 2015-06-15 that have them
+    quote: "The public IP address allocation method. [...] The Public IP Prefix this Public IP Address should be allocated from. [...] The DDoS protection mode of the public IP"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
+    retrieved: 2026-12-22
+    for: a Bastion host has two instances unless it states another number
+    quote: "When you configure Azure Bastion using the Basic SKU, two instances are created. If you use the Standard SKU or higher, you can specify the number of instances."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/ddos-protection/ddos-protection-overview.md
+    retrieved: 2026-12-22
+    for: an address has DDoS IP Protection when its body turns it on, and not otherwise
+    quote: "Customers can enable DDoS IP protection on any public IP resource."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/nat-gateway/nat-sku.md
+    retrieved: 2026-12-22
+    for: the SKU of a NAT gateway does not change its price
+    quote: "Standard and StandardV2 NAT gateways are the same price."
+types:
+  Microsoft.ApiManagement/service/apis:
+    as: azurerm_api_management_api
+  Microsoft.ApiManagement/service/apis/operations:
+    as: azurerm_api_management_api_operation
+  Microsoft.ApiManagement/service/apis/operations/policies:
+    as: azurerm_api_management_api_operation_policy
+  Microsoft.ApiManagement/service/apis/policies:
+    as: azurerm_api_management_api_policy
+  Microsoft.ApiManagement/service/apiVersionSets:
+    as: azurerm_api_management_api_version_set
+  Microsoft.ApiManagement/service/backends:
+    as: azurerm_api_management_backend
+  Microsoft.ApiManagement/service/loggers:
+    as: azurerm_api_management_logger
+  Microsoft.ApiManagement/service/namedValues:
+    as: azurerm_api_management_named_value
+  Microsoft.ApiManagement/service/policies:
+    as: azurerm_api_management_policy
+  Microsoft.ApiManagement/service/products:
+    as: azurerm_api_management_product
+  Microsoft.ApiManagement/service/subscriptions:
+    as: azurerm_api_management_subscription
+  Microsoft.App/managedEnvironments/certificates:
+    as: azurerm_container_app_environment_certificate
+  Microsoft.App/managedEnvironments/daprComponents:
+    as: azurerm_container_app_environment_dapr_component
+  Microsoft.App/managedEnvironments/managedCertificates:
+    as: azurerm_container_app_environment_managed_certificate
+  Microsoft.App/managedEnvironments/storages:
+    as: azurerm_container_app_environment_storage
+  Microsoft.Authorization/locks:
+    as: azurerm_management_lock
+  Microsoft.Authorization/policyAssignments:
+    as: azurerm_resource_policy_assignment
+  Microsoft.Authorization/policyDefinitions:
+    as: azurerm_policy_definition
+  Microsoft.Authorization/policyExemptions:
+    as: azurerm_resource_policy_exemption
+  Microsoft.Authorization/policySetDefinitions:
+    as: azurerm_policy_set_definition
+  Microsoft.Authorization/roleAssignments:
+    as: azurerm_role_assignment
+  Microsoft.Authorization/roleDefinitions:
+    as: azurerm_role_definition
+  Microsoft.CognitiveServices/accounts/projects:
+    as: azurerm_cognitive_account_project
+  Microsoft.CognitiveServices/accounts/raiBlocklists:
+    as: azurerm_cognitive_account_rai_blocklist
+  Microsoft.CognitiveServices/accounts/raiPolicies:
+    as: azurerm_cognitive_account_rai_policy
+  Microsoft.Compute/availabilitySets:
+    as: azurerm_availability_set
+  Microsoft.Compute/diskEncryptionSets:
+    as: azurerm_disk_encryption_set
+  Microsoft.Compute/disks:
+    as: azurerm_managed_disk
+    settings:
+      disk_iops_read_write: {from: properties.diskIOPSReadWrite}
+      disk_mbps_read_write: {from: properties.diskMBpsReadWrite}
+      disk_size_gb: {from: properties.diskSizeGB}
+      max_shares: {from: properties.maxShares}
+      on_demand_bursting_enabled: {from: properties.burstingEnabled}
+      storage_account_type: {from: sku.name, words: [Premium_LRS, Premium_ZRS, PremiumV2_LRS, Standard_LRS, StandardSSD_LRS, StandardSSD_ZRS, UltraSSD_LRS], needs: true}
+      tier: {from: properties.tier}
+  Microsoft.Compute/galleries:
+    as: azurerm_shared_image_gallery
+  Microsoft.Compute/galleries/images:
+    as: azurerm_shared_image
+  Microsoft.Compute/virtualMachines/extensions:
+    as: azurerm_virtual_machine_extension
+  Microsoft.ContainerRegistry/registries/cacheRules:
+    as: azurerm_container_registry_cache_rule
+  Microsoft.ContainerRegistry/registries/credentialSets:
+    as: azurerm_container_registry_credential_set
+  Microsoft.ContainerRegistry/registries/scopeMaps:
+    as: azurerm_container_registry_scope_map
+  Microsoft.ContainerRegistry/registries/tasks:
+    as: azurerm_container_registry_task
+  Microsoft.ContainerRegistry/registries/tokens:
+    as: azurerm_container_registry_token
+  Microsoft.ContainerRegistry/registries/webhooks:
+    as: azurerm_container_registry_webhook
+  Microsoft.Databricks/accessConnectors:
+    as: azurerm_databricks_access_connector
+  Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments:
+    as: azurerm_cosmosdb_sql_role_assignment
+  Microsoft.DocumentDB/databaseAccounts/sqlRoleDefinitions:
+    as: azurerm_cosmosdb_sql_role_definition
+  Microsoft.EventHub/namespaces/authorizationRules:
+    as: azurerm_eventhub_namespace_authorization_rule
+  Microsoft.EventHub/namespaces/eventhubs:
+    as: azurerm_eventhub
+    settings:
+      capture_description[0].enabled: {from: properties.captureDescription.enabled}
+      namespace_id: {parent: true}
+  Microsoft.EventHub/namespaces/eventhubs/authorizationRules:
+    as: azurerm_eventhub_authorization_rule
+  Microsoft.EventHub/namespaces/eventhubs/consumergroups:
+    as: azurerm_eventhub_consumer_group
+  Microsoft.Insights/activityLogAlerts:
+    as: azurerm_monitor_activity_log_alert
+  Microsoft.Insights/components:
+    as: azurerm_application_insights
+  Microsoft.Insights/dataCollectionEndpoints:
+    as: azurerm_monitor_data_collection_endpoint
+  Microsoft.Insights/dataCollectionRuleAssociations:
+    as: azurerm_monitor_data_collection_rule_association
+  Microsoft.Insights/dataCollectionRules:
+    as: azurerm_monitor_data_collection_rule
+  Microsoft.Insights/diagnosticSettings:
+    as: azurerm_monitor_diagnostic_setting
+    settings:
+      eventhub_authorization_rule_id: {from: properties.eventHubAuthorizationRuleId}
+      log_analytics_workspace_id: {from: properties.workspaceId}
+      partner_solution_id: {from: properties.marketplacePartnerId}
+      storage_account_id: {from: properties.storageAccountId, to: azurerm_storage_account}
+  Microsoft.Insights/workbooks:
+    as: azurerm_application_insights_workbook
+  Microsoft.KeyVault/vaults:
+    as: azurerm_key_vault
+    settings:
+      sku_name: {from: properties.sku.name, words: [premium, standard], needs: true}
+  Microsoft.KeyVault/vaults/accessPolicies:
+    as: azurerm_key_vault_access_policy
+  Microsoft.KeyVault/vaults/secrets:
+    as: azurerm_key_vault_secret
+  Microsoft.Maintenance/configurationAssignments:
+    as: azurerm_maintenance_assignment_virtual_machine
+  Microsoft.Maintenance/maintenanceConfigurations:
+    as: azurerm_maintenance_configuration
+  Microsoft.ManagedIdentity/userAssignedIdentities:
+    as: azurerm_user_assigned_identity
+  Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials:
+    as: azurerm_federated_identity_credential
+  Microsoft.NetApp/netAppAccounts:
+    as: azurerm_netapp_account
+  Microsoft.NetApp/netAppAccounts/backupPolicies:
+    as: azurerm_netapp_backup_policy
+  Microsoft.NetApp/netAppAccounts/backupVaults:
+    as: azurerm_netapp_backup_vault
+  Microsoft.NetApp/netAppAccounts/snapshotPolicies:
+    as: azurerm_netapp_snapshot_policy
+  Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies:
+    as: azurerm_web_application_firewall_policy
+  Microsoft.Network/applicationSecurityGroups:
+    as: azurerm_application_security_group
+  Microsoft.Network/azureFirewalls:
+    as: azurerm_firewall
+    settings:
+      firewall_policy_id: {from: properties.firewallPolicy.id, to: azurerm_firewall_policy}
+      sku_name: {from: properties.sku.name, words: [AZFW_Hub, AZFW_VNet], needs: true}
+      sku_tier: {from: properties.sku.tier, words: [Basic, Premium, Standard], needs: true}
+  Microsoft.Network/bastionHosts:
+    as: azurerm_bastion_host
+    settings:
+      scale_units: {from: properties.scaleUnits, default: 2}
+      sku: {from: sku.name, words: [Basic, Developer, Premium, Standard], needs: true}
+  Microsoft.Network/ddosProtectionPlans:
+    as: azurerm_network_ddos_protection_plan
+  Microsoft.Network/dnsForwardingRulesets:
+    as: azurerm_private_dns_resolver_dns_forwarding_ruleset
+  Microsoft.Network/dnsForwardingRulesets/forwardingRules:
+    as: azurerm_private_dns_resolver_forwarding_rule
+  Microsoft.Network/dnsForwardingRulesets/virtualNetworkLinks:
+    as: azurerm_private_dns_resolver_virtual_network_link
+  Microsoft.Network/dnsResolvers:
+    as: azurerm_private_dns_resolver
+  Microsoft.Network/dnsResolvers/inboundEndpoints:
+    as: azurerm_private_dns_resolver_inbound_endpoint
+  Microsoft.Network/dnsResolvers/outboundEndpoints:
+    as: azurerm_private_dns_resolver_outbound_endpoint
+  Microsoft.Network/dnsZones/A:
+    as: azurerm_dns_a_record
+  Microsoft.Network/dnsZones/AAAA:
+    as: azurerm_dns_aaaa_record
+  Microsoft.Network/dnsZones/CAA:
+    as: azurerm_dns_caa_record
+  Microsoft.Network/dnsZones/CNAME:
+    as: azurerm_dns_cname_record
+  Microsoft.Network/dnsZones/MX:
+    as: azurerm_dns_mx_record
+  Microsoft.Network/dnsZones/NS:
+    as: azurerm_dns_ns_record
+  Microsoft.Network/dnsZones/PTR:
+    as: azurerm_dns_ptr_record
+  Microsoft.Network/dnsZones/SRV:
+    as: azurerm_dns_srv_record
+  Microsoft.Network/dnsZones/TXT:
+    as: azurerm_dns_txt_record
+  Microsoft.Network/firewallPolicies:
+    as: azurerm_firewall_policy
+  Microsoft.Network/firewallPolicies/ruleCollectionGroups:
+    as: azurerm_firewall_policy_rule_collection_group
+  Microsoft.Network/ipGroups:
+    as: azurerm_ip_group
+  Microsoft.Network/loadBalancers/backendAddressPools:
+    as: azurerm_lb_backend_address_pool
+  Microsoft.Network/loadBalancers/inboundNatRules:
+    as: azurerm_lb_nat_rule
+  Microsoft.Network/localNetworkGateways:
+    as: azurerm_local_network_gateway
+  Microsoft.Network/natGateways:
+    as: azurerm_nat_gateway
+  Microsoft.Network/networkInterfaces:
+    as: azurerm_network_interface
+    settings:
+      auxiliary_sku: {from: properties.auxiliarySku}
+      ip_configuration[].gateway_load_balancer_frontend_ip_configuration_id: {from: 'properties.ipConfigurations[].properties.gatewayLoadBalancer.id', to: azurerm_lb}
+  Microsoft.Network/networkManagers/ipamPools:
+    as: azurerm_network_manager_ipam_pool
+  Microsoft.Network/networkSecurityGroups:
+    as: azurerm_network_security_group
+  Microsoft.Network/networkSecurityGroups/securityRules:
+    as: azurerm_network_security_rule
+  Microsoft.Network/networkWatchers:
+    as: azurerm_network_watcher
+  Microsoft.Network/privateDnsZones:
+    as: azurerm_private_dns_zone
+  Microsoft.Network/privateDnsZones/A:
+    as: azurerm_private_dns_a_record
+  Microsoft.Network/privateDnsZones/AAAA:
+    as: azurerm_private_dns_aaaa_record
+  Microsoft.Network/privateDnsZones/CNAME:
+    as: azurerm_private_dns_cname_record
+  Microsoft.Network/privateDnsZones/MX:
+    as: azurerm_private_dns_mx_record
+  Microsoft.Network/privateDnsZones/PTR:
+    as: azurerm_private_dns_ptr_record
+  Microsoft.Network/privateDnsZones/SRV:
+    as: azurerm_private_dns_srv_record
+  Microsoft.Network/privateDnsZones/TXT:
+    as: azurerm_private_dns_txt_record
+  Microsoft.Network/privateDnsZones/virtualNetworkLinks:
+    as: azurerm_private_dns_zone_virtual_network_link
+  Microsoft.Network/privateEndpoints:
+    as: azurerm_private_endpoint
+    settings:
+      private_service_connection[].private_connection_resource_id: {from: 'properties.privateLinkServiceConnections[].properties.privateLinkServiceId', to: azurerm_container_app_environment}
+  Microsoft.Network/publicIPAddresses:
+    as: azurerm_public_ip
+    settings:
+      allocation_method: {from: properties.publicIPAllocationMethod, words: [Dynamic, Static]}
+      ddos_protection_mode: {from: properties.ddosSettings.protectionMode, words: [Disabled, Enabled, VirtualNetworkInherited], default: VirtualNetworkInherited}
+      ddos_protection_plan_id: {from: properties.ddosSettings.ddosProtectionPlan.id}
+      ip_version: {from: properties.publicIPAddressVersion, words: [IPv4, IPv6]}
+      public_ip_prefix_id: {from: properties.publicIPPrefix.id}
+      # An address of a body with no SKU may be a Basic one, at another price.
+      sku: {from: sku.name, words: [Basic, Standard, StandardV2], needs: true}
+      sku_tier: {from: sku.tier, words: [Global, Regional]}
+  Microsoft.Network/routeTables:
+    as: azurerm_route_table
+  Microsoft.Network/routeTables/routes:
+    as: azurerm_route
+  Microsoft.Network/serviceEndpointPolicies:
+    as: azurerm_subnet_service_endpoint_storage_policy
+  Microsoft.Network/virtualNetworks:
+    as: azurerm_virtual_network
+  Microsoft.Network/virtualNetworks/subnets:
+    as: azurerm_subnet
+  Microsoft.Network/virtualNetworks/virtualNetworkPeerings:
+    as: azurerm_virtual_network_peering
+    settings:
+      remote_virtual_network_id: {from: properties.remoteVirtualNetwork.id, to: azurerm_virtual_network}
+      virtual_network_name: {parent: true}
+  Microsoft.OperationalInsights/queryPacks:
+    as: azurerm_log_analytics_query_pack
+  Microsoft.OperationalInsights/queryPacks/queries:
+    as: azurerm_log_analytics_query_pack_query
+  Microsoft.OperationalInsights/workspaces:
+    as: azurerm_log_analytics_workspace
+    settings:
+      reservation_capacity_in_gb_per_day: {from: properties.sku.capacityReservationLevel}
+      retention_in_days: {from: properties.retentionInDays}
+      sku: {from: properties.sku.name, words: [CapacityReservation, Free, LACluster, PerGB2018, PerNode, Premium, Standalone, Standard]}
+  Microsoft.OperationalInsights/workspaces/linkedServices:
+    as: azurerm_log_analytics_linked_service
+  Microsoft.OperationalInsights/workspaces/linkedStorageAccounts:
+    as: azurerm_log_analytics_linked_storage_account
+  Microsoft.OperationalInsights/workspaces/savedSearches:
+    as: azurerm_log_analytics_saved_search
+  Microsoft.OperationsManagement/solutions:
+    as: azurerm_log_analytics_solution
+    settings:
+      # The product is OMSGallery/ and the name azurerm gives the solution.
+      solution_name: {from: plan.product, match: '/(.+)$'}
+  Microsoft.RecoveryServices/vaults:
+    as: azurerm_recovery_services_vault
+    settings:
+      cross_region_restore_enabled: {from: properties.redundancySettings.crossRegionRestore, on: Enabled}
+      storage_mode_type: {from: properties.redundancySettings.standardTierStorageRedundancy, words: [GeoRedundant, LocallyRedundant, ZoneRedundant]}
+  Microsoft.RecoveryServices/vaults/backupPolicies:
+    as: azurerm_backup_policy_vm
+  Microsoft.RecoveryServices/vaults/replicationFabrics:
+    as: azurerm_site_recovery_fabric
+  Microsoft.RecoveryServices/vaults/replicationFabrics/replicationNetworks/replicationNetworkMappings:
+    as: azurerm_site_recovery_network_mapping
+  Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers:
+    as: azurerm_site_recovery_protection_container
+  Microsoft.RecoveryServices/vaults/replicationFabrics/replicationProtectionContainers/replicationProtectionContainerMappings:
+    as: azurerm_site_recovery_protection_container_mapping
+  Microsoft.RecoveryServices/vaults/replicationPolicies:
+    as: azurerm_site_recovery_replication_policy
+  Microsoft.Resources/resourceGroups:
+    as: azurerm_resource_group
+  Microsoft.ServiceBus/namespaces/queues:
+    as: azurerm_servicebus_queue
+  Microsoft.ServiceBus/namespaces/topics:
+    as: azurerm_servicebus_topic
+  Microsoft.ServiceBus/namespaces/topics/subscriptions:
+    as: azurerm_servicebus_subscription
+  Microsoft.Storage/storageAccounts:
+    as: azurerm_storage_account
+    settings:
+      access_tier: {from: properties.accessTier, words: [Cold, Cool, Hot, Premium]}
+      account_kind: {from: kind, words: [BlobStorage, BlockBlobStorage, FileStorage, Storage, StorageV2], needs: true}
+      account_replication_type: {from: sku.name, match: '^[A-Za-z0-9]+_([A-Z]+)$', needs: true}
+      account_tier: {from: sku.name, match: '^(Standard|Premium)(?:V2)?_', needs: true}
+      is_hns_enabled: {from: properties.isHnsEnabled}
+      provisioned_billing_model_version: {from: sku.name, match: '^[A-Za-z]+(V2)_'}
+      sftp_enabled: {from: properties.isSftpEnabled}
+      table_encryption_key_type: {from: properties.encryption.services.table.keyType, words: [Account, Service]}
+  Microsoft.Storage/storageAccounts/blobServices/containers:
+    as: azurerm_storage_container
+  Microsoft.Storage/storageAccounts/localUsers:
+    as: azurerm_storage_account_local_user
+  Microsoft.Storage/storageAccounts/managementPolicies:
+    as: azurerm_storage_management_policy
+  Microsoft.Storage/storageAccounts/queueServices:
+    as: azurerm_storage_account_queue_properties
+  Microsoft.Storage/storageAccounts/tableServices:
+    as: azurerm_storage_account_table_properties
+  Microsoft.Web/certificates:
+    as: azurerm_app_service_certificate

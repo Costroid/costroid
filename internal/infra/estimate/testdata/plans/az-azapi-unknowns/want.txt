@@ -1,0 +1,39 @@
+month 2026-12, 744 hours; before 0, after 188.232
+azapi_resource.audit
+  unsupported: exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  left out exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+azapi_resource.audit_later
+  unsupported: body.properties is not known until the apply, and the price depends on it
+azapi_resource.body_later
+  unsupported: body is not known until the apply, and the price depends on it
+azapi_resource.here
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azapi_resource.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.new_sku
+  unsupported: body.properties.sku.tier is Invented, which this release does not read
+azapi_resource.no_sku
+  unsupported: body.sku.name is not stated, and the price depends on it
+azapi_resource.properties_later
+  unsupported: body.properties is not known until the apply, and the price depends on it
+azapi_resource.size_later
+  unsupported: disk: disk_size_gb is not known until apply, and the mapping gives no default
+  left out disk: disk_size_gb is not known until apply, and the mapping gives no default
+azapi_resource.sku_later
+  unsupported: body.sku.name is not known until the apply, and the price depends on it
+azapi_resource.template
+  unsupported: body.properties.template.resources is set, which has a charge Costroid does not price yet
+azapi_resource.template_later
+  unsupported: body.properties.template.resources can turn a charge on, and is not known until apply
+azapi_resource.text_body
+  after host: 744 Hours x 0.253 USD = 188.232 USD, c6d29001-2ec1-43ce-8ec8-8c753399ff6c/DZH318Z0CB56/0013/Basic Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azapi_resource.to_elsewhere
+  unsupported: regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data
+  left out regions: The plan does not hold both ends, so it does not say whether they are in one region. That sets the price of the data.
+azapi_resource.unread
+  unsupported: no mapping prices Microsoft.Search/searchServices of azure/azapi yet
+azapi_resource_action.start
+  unsupported: it changes a Microsoft.Network/azureFirewalls, and no mapping prices what azapi_resource_action changes yet
+azapi_update_resource.larger
+  unsupported: it sets body.sku.name of a Microsoft.Compute/disks, and no mapping prices what azapi_update_resource changes yet

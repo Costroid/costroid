@@ -607,7 +607,7 @@ costroid: 3 resources are free by the provider's own pages: 1 google_project_ser
 costroid: 1 resource is billed as part of another: 1 google_storage_bucket_iam_member of google_storage_bucket
 ```
 
-A resource that exists only in Terraform's state, or on the machine that runs it, costs nothing and is counted with the free ones: a `random_id`, `null_resource`, `time_sleep`, `tls_private_key`, `local_file` or `terraform_data`. [`logical.yaml`](../internal/infra/mappings/logical.yaml) lists their providers. A resource of Azure's `azapi` provider has no mapping yet, and the reason names its Azure type, such as `Microsoft.Compute/disks`. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+A resource that exists only in Terraform's state, or on the machine that runs it, costs nothing and is counted with the free ones: a `random_id`, `null_resource`, `time_sleep`, `tls_private_key`, `local_file` or `terraform_data`. [`logical.yaml`](../internal/infra/mappings/logical.yaml) lists their providers. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 Some of these types have a setting that turns a charge on, such as the `log_config` of a `google_compute_subnetwork`, whose flow logs Google bills by the gigabyte, the private authority of an `aws_acm_certificate`, or Container Insights on an `aws_ecs_cluster`. With the setting, the resource is named as not priced.
 
@@ -618,6 +618,66 @@ Other resources cost nothing until they are used. A Cloud Storage bucket has no 
 ```text
 costroid: google_storage_bucket.a has no fixed monthly charge, and its use adds what the usage file states: storage (storage_gb, USD 0.0386 per GiB-Months), class a operations (class_a_operations, USD 0.000013 per Units), class b operations (class_b_operations, USD 0.00000102 per Units)
 ```
+
+### Azure resources of the azapi provider
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+Azure's `azapi` provider makes any Azure resource from its type and a `body`, as Azure's API takes them. Most of Microsoft's own Terraform modules use it. The estimate reads such a resource as the `azurerm` type that makes the same thing, so both cost the same and the table above says what is priced:
+
+```hcl
+resource "azapi_resource" "data" {
+  type      = "Microsoft.Compute/disks@2024-03-02"
+  name      = "data"
+  parent_id = azapi_resource.main.id
+  location  = azapi_resource.main.location
+  body = {
+    sku = {
+      name = "Premium_LRS"
+    }
+    properties = {
+      diskSizeGB = 200
+      creationData = {
+        createOption = "Empty"
+      }
+    }
+  }
+}
+```
+
+This one is priced as an `azurerm_managed_disk`. The API version after the `@` makes no difference, nor does `body` as text, which version 1 of the provider takes. These Azure types are priced:
+
+| Azure type | Priced as |
+| ---------- | --------- |
+| `Microsoft.Compute/disks` | `azurerm_managed_disk` |
+| `Microsoft.Insights/diagnosticSettings` | `azurerm_monitor_diagnostic_setting` |
+| `Microsoft.KeyVault/vaults` | `azurerm_key_vault` |
+| `Microsoft.Network/azureFirewalls` | `azurerm_firewall` |
+| `Microsoft.Network/bastionHosts` | `azurerm_bastion_host` |
+| `Microsoft.Network/ddosProtectionPlans` | `azurerm_network_ddos_protection_plan` |
+| `Microsoft.Network/dnsForwardingRulesets` | `azurerm_private_dns_resolver_dns_forwarding_ruleset` |
+| `Microsoft.Network/dnsResolvers/inboundEndpoints` | `azurerm_private_dns_resolver_inbound_endpoint` |
+| `Microsoft.Network/dnsResolvers/outboundEndpoints` | `azurerm_private_dns_resolver_outbound_endpoint` |
+| `Microsoft.Network/firewallPolicies` | `azurerm_firewall_policy` |
+| `Microsoft.Network/natGateways` | `azurerm_nat_gateway` |
+| `Microsoft.Network/privateDnsZones` | `azurerm_private_dns_zone` |
+| `Microsoft.Network/privateEndpoints` | `azurerm_private_endpoint` |
+| `Microsoft.Network/publicIPAddresses` | `azurerm_public_ip` |
+| `Microsoft.Network/virtualNetworks/virtualNetworkPeerings` | `azurerm_virtual_network_peering` |
+| `Microsoft.OperationalInsights/workspaces` | `azurerm_log_analytics_workspace` |
+| `Microsoft.Storage/storageAccounts` | `azurerm_storage_account` |
+
+More than 110 others have no charge of their own or are billed as part of another resource, such as virtual networks, subnets, role assignments, locks and blob containers. [`azapi/types.yaml`](../internal/infra/mappings/azure/azapi/types.yaml) lists every type the estimate reads, with the properties a price needs. Any other type is named by its Azure type, such as `Microsoft.Search/searchServices`.
+
+In the usage file, state a value under the resource's address, such as `azapi_resource.logs`, or under the `azurerm` type it is priced as. `costroid infra usage` writes a key for each such resource.
+
+A resource is named, with the reason, and not priced when:
+
+- its `body`, or the property a price depends on, is known only after the apply: `body.sku.name is not known until the apply, and the price depends on it`;
+- the body leaves out a property the price depends on, such as the SKU of an address;
+- the property has a value this release does not read.
+
+An `azapi_update_resource`, and an `azapi_resource_action` that writes with `PATCH` or `PUT`, changes a resource that something else makes. One that sets nothing a price reads, such as an encryption key, costs nothing by itself. One that sets a SKU or a size is named with the properties it sets, because the estimate does not price the change. An action of another kind, such as one that starts a machine, is named too.
 
 ### AWS Spot prices
 
