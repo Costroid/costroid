@@ -192,7 +192,7 @@ func (t *infrastructureTally) add(parsed row) error {
 	t.count++
 	if len(t.rows) < maxInfrastructureRows {
 		t.rows = append(t.rows, InfrastructureRow{
-			Resource: cleanWords(focusfile.Resource(parsed.ChargeDescription)),
+			Resource: cleanAddress(focusfile.Resource(parsed.ChargeDescription)),
 			Service:  cleanWords(parsed.ServiceName),
 			Currency: parsed.BillingCurrency,
 			Basis:    basis,
@@ -446,7 +446,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown boo
 	v.MissingLead = missingLead
 	for _, part := range note.Missing {
 		// The note's reader holds a part's name to lower-case words.
-		line := fmt.Sprintf("%s, %s: %s", Clean(part.Resource).Code(), part.Part, Clean(part.Key).Code())
+		line := fmt.Sprintf("%s, %s: %s", cleanAddress(part.Resource).Code(), part.Part, Clean(part.Key).Code())
 		if shown {
 			line += fmt.Sprintf(", at %s per %s", Money(part.Currency, part.UnitPrice), Clean(part.Unit).Code())
 		}

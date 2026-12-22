@@ -249,6 +249,35 @@ func TestANameFromTheRowsIsShownOnlyWhenEachWordIsClean(t *testing.T) {
 	}
 }
 
+func TestAResourceIsShownByItsAddress(t *testing.T) {
+	long := `module.region["` + strings.Repeat("a", 200) + `"].aws_lb.web`
+	for text, want := range map[string]Data{
+		"aws_instance.web":                              "aws_instance.web",
+		"aws_nat_gateway.main[0]":                       "aws_nat_gateway.main[0]",
+		`aws_lambda_function.fn["invoices"]`:            `aws_lambda_function.fn["invoices"]`,
+		`module.edge["eu west"].module.a[2].aws_lb.web`: `module.edge["eu west"].module.a[2].aws_lb.web`,
+		"aws_sqs_queue.long...#0123456789ab":            "aws_sqs_queue.long...#0123456789ab",
+		long:                                            Data(long),
+		long + strings.Repeat("a", maxAddressLength):    notShown,
+		"Amazon EC2":                                    "Amazon EC2",
+		"":                                              "",
+		`aws_lb.web["` + "`" + `"]`:                     notShown,
+		`aws_lb.web["<b>"]`:                             notShown,
+		`aws_lb.web["@octocat"]`:                        notShown,
+		`aws_lb.web["a\"b"]`:                            notShown,
+		"aws_lb.web[0":                                  notShown,
+		"aws_lb.web[]":                                  notShown,
+		"aws_lb.web[-1]":                                notShown,
+		"[0]":                                           notShown,
+		"aws_lb.web[0]\n| a |":                          notShown,
+		"![a](https://example.com/a.png)":               notShown,
+	} {
+		if got := cleanAddress(text); got != want {
+			t.Errorf("%q reads %q, want %q", text, got, want)
+		}
+	}
+}
+
 func TestTheVerdictReadsTheSameWithOrWithoutEstimates(t *testing.T) {
 	agent, err := os.ReadFile(goldenRowsFile)
 	if err != nil {
