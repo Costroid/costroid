@@ -137,6 +137,7 @@ func checkFree(file string, resource func(name string) (block, bool)) error {
 			walk(paths, "", b)
 			for _, unless := range group.Unless {
 				attribute, _, _ := strings.Cut(unless, "=")
+				attribute, _, _ = strings.Cut(attribute, "~")
 				if _, ok := paths[element.ReplaceAllString(attribute, "[]")]; !ok {
 					return fmt.Errorf("%s: %s has no attribute %s", file, name, attribute)
 				}
