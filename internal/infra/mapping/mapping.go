@@ -42,7 +42,9 @@
 // up, as the capacity of each of a table's indexes. quantities(path,
 // default, unit) adds up what a list of containers asks for at a path, as
 // Kubernetes writes it, in thousandths or in Ki, with the default for one
-// that asks for nothing. region() is the resource's region, location(path)
+// that asks for nothing. region() is the resource's region, or the provider's
+// at defaulted_attribute when the configuration sets the resource's to a value
+// the plan does not know, location(path)
 // the place a zone attribute is priced in, which reads the zone through
 // attr, and
 // location_of_subnets(path, ...) the place of the subnets the paths name.
@@ -2025,6 +2027,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return types.Bool(stated)
 		},
 		regionFunction: func(string, ...ref.Val) ref.Val {
+			if place := e.placeToCome(); place != "" {
+				e.degrade(DefaultedAttribute, fmt.Sprintf("%s is not known until apply, so the region defaulted to %s, the provider's", place, e.in.Region))
+			}
 			return types.String(e.in.Region)
 		},
 		zoneKnown: func(_ string, args ...ref.Val) ref.Val {
@@ -2196,6 +2201,24 @@ func (e *evaluation) get(path string) (plan.Value, error) {
 		}
 	}
 	return value, nil
+}
+
+// placeToCome names the attribute that states where the resource is, when the
+// configuration sets it to a value the plan does not know: the region is then
+// the provider's, which may not be the resource's. A place the configuration
+// leaves out is the provider's own.
+func (e *evaluation) placeToCome() string {
+	for _, name := range []string{"region", "zone", "location"} {
+		value, err := e.in.After.Get(name)
+		switch {
+		case err != nil:
+		case value.State == plan.Known && value.Raw != nil:
+			return ""
+		case value.State == plan.Unknown && e.refers(name):
+			return name
+		}
+	}
+	return ""
 }
 
 // attr answers an attribute of the plan, or its default when the plan does
