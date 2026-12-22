@@ -1,0 +1,19 @@
+version: 1
+resources:
+  google_firestore_database.main:
+    stored_gb: 40
+    document_reads: 12000000
+    document_writes: 2500000
+    document_deletes: 300000
+    ttl_deletes: 90000
+    backup_gb: 280
+  google_firestore_database.orders:
+    stored_gb: 15
+    read_units: 30000000
+    write_units: 8000000
+    realtime_units: 2000000
+  google_firestore_database.ledger:
+    stored_gb: 6
+    read_units: 1000000
+    write_units: 400000
+    backup_gb: 42

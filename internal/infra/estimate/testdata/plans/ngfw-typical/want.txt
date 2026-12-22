@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 1883.16726
+google_compute_firewall_policy.organization
+  after policy coverage: 29760 Hours x 0.00179 USD = 53.2704 USD, E382-00ED-65AA0 in global, assumed_usage: virtual_machines is 40, from the usage file's google_compute_firewall_policy.organization
+google_compute_firewall_policy_association.organization
+  free: https://cloud.google.com/firewall/pricing google_compute_firewall_policy
+google_compute_firewall_policy_rule.addresses
+  note on free rule: Google charges nothing for a rule that is off, or that reads only addresses, ports, protocols and tags.
+google_compute_firewall_policy_rule.countries
+  after standard data: 250 GiB x 0.0261 USD = 6.525 USD, 2EDC-B191-50320 in global, assumed_usage: inspected_gb is 250, from the usage file's google_compute_firewall_policy_rule.countries
+google_compute_firewall_policy_with_rules.large
+  after policy coverage: 8928 Hours x 0.00287 USD = 25.62336 USD, D17E-A769-B9D70 in global, assumed_usage: rule_attributes is 640, from the usage file's google_compute_firewall_policy_with_rules.large, virtual_machines is 12, from the usage file's google_compute_firewall_policy_with_rules.large
+  after standard data: 80 GiB x 0.0261 USD = 2.088 USD, 2EDC-B191-50320 in global, assumed_usage: standard_gb is 80, from the usage file's google_compute_firewall_policy_with_rules.large
+  after inspected data: 300 GiB x 0.0273 USD = 8.19 USD, 23FF-D6F9-880F0 in global, assumed_usage: inspected_gb is 300, from the usage file's google_compute_firewall_policy_with_rules.large
+  note on endpoint: The traffic is inspected by a firewall endpoint, which is charged by the hour as a resource of its own.
+google_compute_network_firewall_policy.main
+  free: https://cloud.google.com/firewall/pricing
+google_compute_network_firewall_policy_rule.inspect
+  after inspected data: 1500 GiB x 0.0273 USD = 40.95 USD, 23FF-D6F9-880F0 in global, assumed_usage: inspected_gb is 1500, from the usage file's google_compute_network_firewall_policy_rule.inspect
+  note on endpoint: The traffic is inspected by a firewall endpoint, which is charged by the hour as a resource of its own.
+google_compute_network_firewall_policy_rule.internal
+  note on free rule: Google charges nothing for a rule that is off, or that reads only addresses, ports, protocols and tags.
+google_compute_network_firewall_policy_rule.paused
+  note on free rule: Google charges nothing for a rule that is off, or that reads only addresses, ports, protocols and tags.
+google_compute_network_firewall_policy_rule.threats
+  after standard data: 900 GiB x 0.0261 USD = 23.49 USD, 2EDC-B191-50320 in global, assumed_usage: inspected_gb is 900, from the usage file's google_compute_network_firewall_policy_rule.threats
+  left out logs: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
+google_compute_network_firewall_policy_with_rules.plain
+  note on free rules: Google charges nothing for a policy of a network whose rules read only addresses, ports, protocols and tags.
+google_compute_network_firewall_policy_with_rules.spoke
+  after standard data: 35 GiB x 0.0261 USD = 0.9135 USD, 2EDC-B191-50320 in global, assumed_usage: standard_gb is 35, from the usage file's google_compute_network_firewall_policy_with_rules.spoke
+  left out logs: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
+google_compute_region_network_firewall_policy.regional
+  free: https://cloud.google.com/firewall/pricing
+google_compute_region_network_firewall_policy_rule.internal
+  note on free rule: Google charges nothing for a rule that is off, or that reads only addresses, ports, protocols and tags.
+google_compute_region_network_firewall_policy_rule.names
+  after standard data: 60 GiB x 0.0261 USD = 1.566 USD, 2EDC-B191-50320 in global, assumed_usage: inspected_gb is 60, from the usage file's google_compute_region_network_firewall_policy_rule.names
+google_compute_region_network_firewall_policy_with_rules.inspected
+  after inspected data: 70 GiB x 0.0273 USD = 1.911 USD, 23FF-D6F9-880F0 in global, assumed_usage: inspected_gb is 70, from the usage file's google_compute_region_network_firewall_policy_with_rules.inspected
+  note on endpoint: The traffic is inspected by a firewall endpoint, which is charged by the hour as a resource of its own.
+google_network_security_firewall_endpoint.main
+  after endpoint: 744 Hours x 2.31 USD = 1718.64 USD, 3C59-006E-DC140 in global, complete
+  note on inspected data: The data the endpoint inspects is priced on the firewall rules that send it there.

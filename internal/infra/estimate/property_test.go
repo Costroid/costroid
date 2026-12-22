@@ -459,8 +459,8 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // its requests at one price each, and every kind of DNS zone alike, as every
 // scheduled job, every task queue, every workflow, and every event over a bus
 // or a channel. The backlog of any Pub/Sub subscription, an access of any
-// secret, a request to any 2nd generation function and the backups of any Redis
-// cluster have one price.
+// secret, a request to any 2nd generation function, the backups of any Redis
+// cluster, a firewall endpoint and the VMs of a firewall policy have one price.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
 	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
@@ -504,6 +504,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_pubsub_subscription backlog":             true,
 	"google_secret_manager_secret access operations": true,
 	"google_redis_cluster backups":                   true,
+	"google_compute_firewall_policy":                 true, "google_compute_firewall_policy_with_rules policy coverage": true, "google_network_security_firewall_endpoint": true,
 }
 
 // chosenByConfiguration names the types whose prices are chosen by what

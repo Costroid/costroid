@@ -1,0 +1,73 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_network_firewall_policy_with_rules
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/firewall/pricing
+    retrieved: 2026-12-22
+    for: rules on addresses, ports and protocols are free
+    quote: "When you use Cloud NGFW Essentials rules in your firewall policies, you don’t incur any charges."
+  - url: https://cloud.google.com/firewall/pricing
+    retrieved: 2026-12-22
+    for: a rule on domain names, countries or lists of threats is charged by the data it evaluates
+    quote: "When a traffic flow is evaluated by a firewall policy rule containing Cloud NGFW Standard features, you are charged for data processing. [...] For example, if you enable a Standard geo-location rule, you are billed for all traffic evaluated by that rule"
+  - url: https://cloud.google.com/firewall/pricing
+    retrieved: 2026-12-22
+    for: a rule that inspects the traffic is charged by the data it inspects, and no more for the Standard features in it
+    quote: "You are charged for all traffic inspected by the Cloud NGFW Layer 7 security features, which includes traffic in both directions of a given flow. [...] When a single rule uses features from multiple tiers, the traffic is billed at the rate of the highest tier used."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Cloud NGFW Standard Rules: Data Processing Fee", Network Security "Cloud NGFW Enterprise Data Processing"'
+location: '"global"'
+by_use: 'reads || inspects'
+usage:
+  standard_gb:
+    kind: number
+    unit: GiB
+    description: The data a month from and to the internet that the rules on domain names, countries or lists of threats evaluate.
+  inspected_gb:
+    kind: number
+    unit: GiB
+    description: The data a month that the rules send for inspection.
+let:
+  rules: 'attr("rule", []).filter(r, !has(r.disabled) || r.disabled != true)'
+  inspects: 'rules.exists(r, r.action == "apply_security_profile_group")'
+  # Domain names, countries and lists of threats are what the Standard tier adds.
+  reads: 'rules.exists(r, r.action != "apply_security_profile_group" && r.match.exists(m, has(m.dest_fqdns) && m.dest_fqdns != null && m.dest_fqdns.size() > 0 || has(m.src_fqdns) && m.src_fqdns != null && m.src_fqdns.size() > 0 || has(m.dest_region_codes) && m.dest_region_codes != null && m.dest_region_codes.size() > 0 || has(m.src_region_codes) && m.src_region_codes != null && m.src_region_codes.size() > 0 || has(m.dest_threat_intelligences) && m.dest_threat_intelligences != null && m.dest_threat_intelligences.size() > 0 || has(m.src_threat_intelligences) && m.src_threat_intelligences != null && m.src_threat_intelligences.size() > 0))'
+not_priced:
+  - name: free rules
+    note: true
+    when: '!reads && !inspects'
+    reason: Google charges nothing for a policy of a network whose rules read only addresses, ports, protocols and tags.
+  - name: logs
+    when: 'rules.exists(r, has(r.enable_logging) && r.enable_logging == true)'
+    reason: The logs of the rule are charged by the gigabyte, which the plan does not state. They are not priced.
+  - name: endpoint
+    note: true
+    when: 'inspects'
+    reason: The traffic is inspected by a firewall endpoint, which is charged by the hour as a resource of its own.
+components:
+  - name: standard data
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'reads'
+    where:
+      description: '"Cloud NGFW Standard Rules: Data Processing Fee"'
+    quantity: 'usage("standard_gb")'
+  - name: inspected data
+    service: Network Security
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'inspects'
+    where:
+      description: '"Cloud NGFW Enterprise Data Processing"'
+    quantity: 'usage("inspected_gb")'

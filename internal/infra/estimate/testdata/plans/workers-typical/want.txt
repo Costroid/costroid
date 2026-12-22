@@ -1,0 +1,34 @@
+month 2026-12, 744 hours; before 0, after 625.565968
+google_cloud_run_v2_worker_pool.floor
+  after instances cpu: 2678400 Seconds x 0.0000193 USD = 51.69312 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 1339200 GiB-Seconds x 0.00000207 USD = 2.772144 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000193 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000207 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.idle
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000193 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.00000207 per unit GiB-Seconds
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.mail
+  after instances cpu: 2678400 Seconds x 0.0000193 USD = 51.69312 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 2678400 GiB-Seconds x 0.00000207 USD = 5.544288 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  after cpu: 1321600 Seconds x 0.0000193 USD = 25.50688 USD, 98D7-CBB0-FC340 in europe-west3, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloud_run_v2_worker_pool.mail
+  after memory: 1321600 GiB-Seconds x 0.00000207 USD = 2.735712 USD, FC30-9A40-BF7B0 in europe-west3, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloud_run_v2_worker_pool.mail
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.off
+  note on no instances: The pool is set to run no instances, so nothing is charged.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.queue
+  after instances cpu: 16070400 Seconds x 0.0000193 USD = 310.15872 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 32140800 GiB-Seconds x 0.00000207 USD = 66.531456 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+google_cloud_run_v2_worker_pool.quiet
+  after instances cpu: 5356800 Seconds x 0.0000193 USD = 103.38624 USD, 98D7-CBB0-FC340 in europe-west3, complete
+  after instances memory: 2678400 GiB-Seconds x 0.00000207 USD = 5.544288 USD, FC30-9A40-BF7B0 in europe-west3, complete
+  left out data transfer: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  note on free tier: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.

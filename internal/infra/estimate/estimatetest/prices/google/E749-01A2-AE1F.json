@@ -1,0 +1,4 @@
+{"serviceId": "E749-01A2-AE1F", "displayName": "Network Security", "skus": [
+    {"id": "3C59-006E-DC14", "description": "Cloud NGFW Enterprise Endpoint Uptime", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "2.31"]], "family": "Network", "group": "Firewall"},
+    {"id": "23FF-D6F9-880F", "description": "Cloud NGFW Enterprise Data Processing", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0273"]], "family": "Network", "group": "Firewall"}
+]}

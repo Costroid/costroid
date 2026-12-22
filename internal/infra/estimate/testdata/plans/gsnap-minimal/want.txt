@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_resource_policy.daily
+  no fixed monthly charge
+  left out stored snapshots: stored_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0719 per unit GiB-Months
+  note on data transfer: Snapshots kept outside the region of their disk are also charged for the data sent there, by the GiB.

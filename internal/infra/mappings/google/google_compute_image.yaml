@@ -1,0 +1,45 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_image
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/compute/disks-image-pricing
+    retrieved: 2026-12-22
+    for: an image is charged for its storage, by where it is kept
+    quote: "If you import or create custom images in Compute Engine, these images incur a storage cost. The cost of these custom images depends on the location where you store the image."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Compute Engine "Storage Image in Frankfurt"'
+location: 'place'
+by_use: "true"
+usage:
+  stored_gb:
+    kind: number
+    unit: GiB
+    description: The size of the archive the image is stored as, on average over the month.
+let:
+  place: 'known("storage_locations") && attr("storage_locations", []).size() > 0 ? attr("storage_locations", [])[0].lowerAscii() : ""'
+not_priced:
+  - name: storage location
+    when: 'place == ""'
+    reason: The plan does not say where the image is kept, and Google's price depends on it. Set storage_locations to a region to have it priced.
+  - name: multi region
+    when: 'place != "" && !place.contains("-")'
+    reason: The image is kept in a multi-region, whose prices are not read yet. It is not priced.
+components:
+  - name: stored image
+    service: Compute Engine
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    when: 'place.contains("-")'
+    where_starts:
+      description: '"Storage Image in "'
+    unsold: '"image storage"'
+    quantity: 'usage("stored_gb")'

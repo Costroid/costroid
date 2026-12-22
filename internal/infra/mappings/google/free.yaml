@@ -900,15 +900,6 @@ groups:
       - google_compute_region_network_firewall_policy
       - google_compute_region_network_firewall_policy_association
   - source:
-      url: https://cloud.google.com/firewall/pricing
-      retrieved: 2026-12-22
-      for: a rule of the Essentials tier is free; one that reads domain names, countries or lists of threats, or inspects the traffic, is charged by the gigabyte, and so are the logs of one
-      quote: "When you use Cloud NGFW Essentials rules in your firewall policies, you don’t incur any charges."
-    unless: [action=apply_security_profile_group, enable_logging, "match[0].dest_fqdns", "match[0].src_fqdns", "match[0].dest_region_codes", "match[0].src_region_codes", "match[0].dest_threat_intelligences", "match[0].src_threat_intelligences"]
-    types:
-      - google_compute_network_firewall_policy_rule
-      - google_compute_region_network_firewall_policy_rule
-  - source:
       url: https://cloud.google.com/kubernetes-engine/pricing
       retrieved: 2026-12-22
       for: a fleet, its teams and the clusters in it cost nothing beyond the clusters; a feature turned on for a fleet is another type
@@ -993,14 +984,6 @@ groups:
       - google_compute_resource_policy_attachment
       - google_compute_snapshot_settings
       - google_os_login_ssh_public_key
-  - source:
-      url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
-      retrieved: 2026-12-22
-      for: the same SKUs, none of which is a schedule or a placement; the snapshots a schedule makes are charged by the gigabyte
-      quote: "Storage PD Snapshot"
-    unless: [snapshot_schedule_policy]
-    types:
-      - google_compute_resource_policy
   - source:
       url: https://cloud.google.com/vpc/network-pricing
       retrieved: 2026-12-22
@@ -1183,3 +1166,32 @@ groups:
     types:
       - google_dataproc_autoscaling_policy
       - google_dataproc_job
+  - source:
+      url: https://cloud.google.com/firestore/pricing
+      retrieved: 2026-12-22
+      for: indexes, documents, backups and the other parts of a database are charged as its storage and operations
+      quote: "You are charged for the amount of data that you store in Firestore, including storage overhead. The amount of overhead includes metadata, automatic indexes, and composite indexes. [...] If you enable backups, you are charged for the storage of your database backups."
+    part_of: google_firestore_database
+    types:
+      - google_firestore_backup_schedule
+      - google_firestore_change_stream
+      - google_firestore_document
+      - google_firestore_field
+      - google_firestore_index
+      - google_firestore_user_creds
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-22
+      for: a policy is charged by its rules and the VMs it applies to, not by where it is attached
+      quote: "Pricing for hierarchical firewall policies is based on the total number of rule attributes within a policy and the number of virtual machine (VM) instances that the policy applies to."
+    part_of: google_compute_firewall_policy
+    types:
+      - google_compute_firewall_policy_association
+  - source:
+      url: https://cloud.google.com/firewall/pricing
+      retrieved: 2026-12-22
+      for: an endpoint is charged by the hour, whatever networks it is associated with
+      quote: "You are charged on an hourly basis for each firewall endpoint that is deployed in your organization."
+    part_of: google_network_security_firewall_endpoint
+    types:
+      - google_network_security_firewall_endpoint_association

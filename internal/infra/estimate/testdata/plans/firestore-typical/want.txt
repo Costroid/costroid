@@ -1,0 +1,32 @@
+month 2026-12, 744 hours; before 0, after 57.0522
+google_firestore_backup_schedule.daily
+  free: https://cloud.google.com/firestore/pricing google_firestore_database
+google_firestore_database.ledger
+  after storage: 6 GiB-Months x 0.337 USD = 2.022 USD, 8DBE-023C-A04F0 in europe-west3, assumed_usage: stored_gb is 6, from the usage file's google_firestore_database.ledger
+  after read units: 1000000 Units x 0.000000073 USD = 0.073 USD, 4E81-947F-5C300 in europe-west3, assumed_usage: read_units is 1000000, from the usage file's google_firestore_database.ledger
+  after write units: 400000 Units x 0.00000037 USD = 0.148 USD, 565E-1F94-D8F20 in europe-west3, assumed_usage: write_units is 400000, from the usage file's google_firestore_database.ledger
+  after point in time recovery: 6 GiB-Months x 0.259 USD = 1.554 USD, 043D-9EB2-66CC0 in europe-west3, assumed_usage: stored_gb is 6, from the usage file's google_firestore_database.ledger
+  after backups: 42 GiB-Months x 0.0433 USD = 1.8186 USD, C570-0F15-0C4E0 in europe-west3, assumed_usage: backup_gb is 42, from the usage file's google_firestore_database.ledger
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_firestore_database.main
+  after storage: 40 GiB-Months x 0.247 USD = 9.88 USD, 27D4-5259-93CF0 in europe-west3, assumed_usage: stored_gb is 40, from the usage file's google_firestore_database.main
+  after document reads: 12000000 Units x 0.00000043 USD = 5.16 USD, C73B-A24B-4F7D0 in europe-west3, assumed_usage: document_reads is 12000000, from the usage file's google_firestore_database.main
+  after document writes: 2500000 Units x 0.00000131 USD = 3.275 USD, 6B45-E8C0-1B740 in europe-west3, assumed_usage: document_writes is 2500000, from the usage file's google_firestore_database.main
+  after document deletes: 300000 Units x 0.00000016 USD = 0.048 USD, 29A6-E651-3DF70 in europe-west3, assumed_usage: document_deletes is 300000, from the usage file's google_firestore_database.main
+  after time to live deletes: 90000 Units x 0.00000014 USD = 0.0126 USD, 9AE3-D7F5-61A30 in europe-west3, assumed_usage: ttl_deletes is 90000, from the usage file's google_firestore_database.main
+  after point in time recovery: 40 GiB-Months x 0.251 USD = 10.04 USD, 809B-556C-2E3F0 in europe-west3, assumed_usage: stored_gb is 40, from the usage file's google_firestore_database.main
+  after backups: 280 GiB-Months x 0.0427 USD = 11.956 USD, B9B2-61C9-DBC70 in europe-west3, assumed_usage: backup_gb is 280, from the usage file's google_firestore_database.main
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_firestore_database.orders
+  after storage: 15 GiB-Months x 0.337 USD = 5.055 USD, 8DBE-023C-A04F0 in europe-west3, assumed_usage: stored_gb is 15, from the usage file's google_firestore_database.orders
+  after read units: 30000000 Units x 0.000000073 USD = 2.19 USD, 4E81-947F-5C300 in europe-west3, assumed_usage: read_units is 30000000, from the usage file's google_firestore_database.orders
+  after write units: 8000000 Units x 0.00000037 USD = 2.96 USD, 565E-1F94-D8F20 in europe-west3, assumed_usage: write_units is 8000000, from the usage file's google_firestore_database.orders
+  after real time updates: 2000000 Units x 0.00000043 USD = 0.86 USD, AC7F-4594-7CD20 in europe-west3, assumed_usage: realtime_units is 2000000, from the usage file's google_firestore_database.orders
+  left out data transfer: Data sent out of the region, restored backups and clones are charged by the GiB and are not priced.
+  note on free quota: One database of each project has a free quota for each day. State the use past it in the usage file.
+google_firestore_document.settings
+  free: https://cloud.google.com/firestore/pricing google_firestore_database
+google_firestore_index.customers
+  free: https://cloud.google.com/firestore/pricing google_firestore_database

@@ -1,0 +1,105 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_run_v2_worker_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-22
+    for: an instance of a worker pool is charged for its vCPUs and memory by the second
+    quote: "Worker pools [...] CPU (per vCPU-second) [...] Memory (per GiB-second)"
+  - url: https://cloud.google.com/run/pricing
+    retrieved: 2026-12-22
+    for: an instance is charged for as long as it runs
+    quote: "Your worker pool is configured to run a single instance for an entire month."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/cloud_run_v2_worker_pool.html.markdown
+    retrieved: 2026-12-22
+    for: a pool is scaled by hand when the plan does not say
+    quote: "The scaling mode for the worker pool. It defaults to MANUAL."
+  - url: https://raw.githubusercontent.com/GoogleCloudPlatform/magic-modules/main/mmv1/products/firebaseapphosting/Build.yaml
+    retrieved: 2026-12-22
+    for: what Cloud Run gives a container that states no limit
+    quote: "By default, cpu defaults to the Cloud Run's default of 1.0. [...] By default, memory defaults to the Cloud Run's default where each instance is allocated 512 MiB of memory."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, one for each region
+    quote: 'Cloud Run "Worker Pools CPU in europe-west3", "Worker Pools Memory in europe-west3"'
+location: attr("location").lowerAscii()
+by_use: '!stated || !manual && always == 0'
+usage:
+  instance_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the instances of the pool run, added up over all of them. For a pool that scales by itself, the minimum instances are included.
+let:
+  manual: 'attr("scaling[0].scaling_mode", "MANUAL") == "MANUAL"'
+  # The instances that run all month, when the plan states them.
+  stated: '!known("scaling") ? false : manual ? known("scaling[0].manual_instance_count") : known("scaling[0].min_instance_count")'
+  always: '!stated ? 0 : manual ? attr("scaling[0].manual_instance_count") : attr("scaling[0].min_instance_count")'
+  always_seconds: 'month_hours() * 3600 * always'
+  used_seconds: 'usage("instance_seconds")'
+  # The time stated counts the minimum instances too, which are priced already.
+  more_seconds: 'used_seconds > always_seconds ? used_seconds - always_seconds : 0'
+  # In thousandths of a vCPU.
+  cpu: 'quantities("template[0].containers[].resources[0].limits.cpu", "1", "m")'
+  # In KiB. A part turns it into GiB.
+  memory: 'quantities("template[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
+not_priced:
+  - name: gpu
+    when: 'attr("template[0].containers", []).exists(c, has(c.resources) && c.resources.size() > 0 && has(c.resources[0].limits) && c.resources[0].limits != null && "nvidia.com/gpu" in c.resources[0].limits)'
+    reason: The GPU is charged by the second an instance runs, and is not priced yet.
+  - name: no instances
+    note: true
+    when: 'manual && stated && always == 0'
+    reason: The pool is set to run no instances, so nothing is charged.
+  - name: data transfer
+    when: '!(manual && stated && always == 0)'
+    reason: Data sent to the internet or to another region is charged by the GiB, which the plan does not state. It is not priced.
+  - name: free tier
+    note: true
+    reason: Google takes the first use of each month off the bill of a billing account, for all its services together. The estimate states the price without it.
+components:
+  - name: instances cpu
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'always > 0'
+    where:
+      description: '"Worker Pools CPU in " + attr("location").lowerAscii()'
+    times: "0.001"
+    quantity: 'always_seconds * cpu'
+  - name: instances memory
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'always > 0'
+    where:
+      description: '"Worker Pools Memory in " + attr("location").lowerAscii()'
+    quantity: 'always_seconds * memory'
+    per: "1048576"
+  - name: cpu
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: '!(manual && stated)'
+    where:
+      description: '"Worker Pools CPU in " + attr("location").lowerAscii()'
+    times: "0.001"
+    quantity: 'more_seconds * cpu'
+  - name: memory
+    service: Cloud Run
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: '!(manual && stated)'
+    where:
+      description: '"Worker Pools Memory in " + attr("location").lowerAscii()'
+    quantity: 'more_seconds * memory'
+    per: "1048576"

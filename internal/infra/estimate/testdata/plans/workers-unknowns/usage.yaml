@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_cloud_run_v2_worker_pool.count:
+    instance_seconds: 2678400
