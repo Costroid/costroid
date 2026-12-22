@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_codebuild_fleet.near:
+    machine: 36cpu.72gib
+  aws_codebuild_fleet.scales:
+    machines: 4

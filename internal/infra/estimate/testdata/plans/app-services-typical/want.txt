@@ -1,0 +1,87 @@
+month 2026-12, 744 hours; before 0, after 11104.440372
+aws_amplify_app.large
+  after build minutes: 60 Minutes x 0.0595 USD = 3.57 USD, AMFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 60, from the usage file's aws_amplify_app.large
+  after storage: 1 GB x 0.0992 USD = 0.0992 USD, AMFSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 1, from the usage file's aws_amplify_app.large
+  after data served: 5 GB x 0.2137 USD = 1.0685 USD, AMFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: served_gb is 5, from the usage file's aws_amplify_app.large
+  after server requests: 1000 Requests x 0.00000428 USD = 0.00428 USD, AMFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ssr_requests is 1000, from the usage file's aws_amplify_app.large
+  after server memory: 7200 GB-Seconds x 0.00000111 USD = 0.007992 USD, AMFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ssr_gb_hours is 2, from the usage file's aws_amplify_app.large
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_amplify_app.shop
+  after build minutes: 900 Minutes x 0.2096 USD = 188.64 USD, AMFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 900, from the usage file's aws_amplify_app.shop
+  after storage: 12 GB x 0.0992 USD = 1.1904 USD, AMFSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 12, from the usage file's aws_amplify_app.shop
+  after data served: 700 GB x 0.2137 USD = 149.59 USD, AMFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: served_gb is 700, from the usage file's aws_amplify_app.shop
+  after server requests: 8000000 Requests x 0.00000428 USD = 34.24 USD, AMFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ssr_requests is 8000000, from the usage file's aws_amplify_app.shop
+  after server memory: 900000 GB-Seconds x 0.00000111 USD = 0.999 USD, AMFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ssr_gb_hours is 250, from the usage file's aws_amplify_app.shop
+  after firewall: 1 Months x 0.1968 USD = 0.1968 USD, AMFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_amplify_app.site
+  after build minutes: 300 Minutes x 0.0597 USD = 17.91 USD, AMFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 300, from the usage file's aws_amplify_app.site
+  after storage: 4 GB x 0.0992 USD = 0.3968 USD, AMFSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 4, from the usage file's aws_amplify_app.site
+  after data served: 120 GB x 0.2137 USD = 25.644 USD, AMFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: served_gb is 120, from the usage file's aws_amplify_app.site
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_amplify_branch.site
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAmplify/20260911124522/eu-central-1/index.csv aws_amplify_app
+aws_appconfig_application.shop
+  free: https://aws.amazon.com/systems-manager/pricing/ aws_appconfig_environment
+aws_appconfig_environment.production
+  after configuration requests: 1200000 Requests x 0.0000079 USD = 9.48 USD, SSMSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: configuration_requests is 1200000, from the usage file's aws_appconfig_environment.production
+  after configurations received: 400 Configurations x 0.1563 USD = 62.52 USD, SSMSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: configurations_received is 400, from the usage file's aws_appconfig_environment.production
+  after experiment hours: 300 Hours x 0.1648 USD = 49.44 USD, SSMSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: experiment_hours is 300, from the usage file's aws_appconfig_environment.production
+aws_appsync_api.events
+  after operations: 60000000 Operations x 0.0000078 USD = 468 USD, ASYSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operations is 60000000, from the usage file's aws_appsync_api.events
+  after connection minutes: 30000000 Minutes x 0.00000655 USD = 196.5 USD, ASYSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_minutes is 30000000, from the usage file's aws_appsync_api.events
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  left out logs: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
+aws_appsync_api_cache.large
+  after cache hours: 744 Hours x 0.541 USD = 402.504 USD, ASYSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.large_12x
+  after cache hours: 744 Hours x 1.906 USD = 1418.064 USD, ASYSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.large_2x
+  after cache hours: 744 Hours x 1.789 USD = 1331.016 USD, ASYSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.large_4x
+  after cache hours: 744 Hours x 1.392 USD = 1035.648 USD, ASYSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.large_8x
+  after cache hours: 744 Hours x 2.575 USD = 1915.8 USD, ASYSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.medium
+  after cache hours: 744 Hours x 0.498 USD = 370.512 USD, ASYSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.older
+  unsupported: older cache type: The type names an instance of an older kind, and AWS states prices by the sizes SMALL to LARGE_12X
+  left out older cache type: The type names an instance of an older kind, and AWS states prices by the sizes SMALL to LARGE_12X.
+aws_appsync_api_cache.small
+  after cache hours: 744 Hours x 1.635 USD = 1216.44 USD, ASYSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_cache.xlarge
+  after cache hours: 744 Hours x 1.435 USD = 1067.64 USD, ASYSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_appsync_api_key.orders
+  free: https://aws.amazon.com/appsync/pricing/ aws_appsync_graphql_api
+aws_appsync_graphql_api.merged
+  after operations: 5000000 Requests x 0.00000493 USD = 24.65 USD, ASYSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operations is 5000000, from the usage file's aws_appsync_graphql_api.merged
+  left out realtime updates: realtime_updates is not set in the usage file, so the quantity is not known; the price is USD 0.0000053 per unit Messages
+  left out connection minutes: connection_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00000343 per unit Minutes
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on source apis: The calls to a merged API are billed on it and not on its source APIs.
+aws_appsync_graphql_api.orders
+  after operations: 40000000 Requests x 0.00000493 USD = 197.2 USD, ASYSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operations is 40000000, from the usage file's aws_appsync_graphql_api.orders
+  after realtime updates: 90000000 Messages x 0.0000053 USD = 477 USD, ASYSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: realtime_updates is 90000000, from the usage file's aws_appsync_graphql_api.orders
+  after connection minutes: 120000000 Minutes x 0.00000343 USD = 411.6 USD, ASYSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_minutes is 120000000, from the usage file's aws_appsync_graphql_api.orders
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  left out enhanced metrics: The metrics are billed by CloudWatch, each as a custom metric, which is not priced yet.
+  left out logs: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
+aws_codeartifact_domain.packages
+  after storage: 80 GB-Months x 0.0922 USD = 7.376 USD, CDASKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 80, from the usage file's aws_codeartifact_domain.packages
+  after requests: 3000000 Requests x 0.00000499 USD = 14.97 USD, CDASKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 3000000, from the usage file's aws_codeartifact_domain.packages
+  left out data out: What it sends to the internet or to another Region is billed by the gigabyte.
+  note on free amounts: AWS gives an account 2 GB of storage and 100,000 requests each month free. The estimate takes nothing off for them.
+aws_codeartifact_repository.go
+  free: https://aws.amazon.com/codeartifact/pricing/ aws_codeartifact_domain
+aws_codecommit_repository.shop
+  after first five users: 5 User-Months x 0 USD = 0 USD, CDCSKU0000.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: active_users is 23, from the usage file's aws_codecommit_repository.shop
+  after more users: 18 User-Months x 0.2513 USD = 4.5234 USD, CDCSKU0000.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: active_users is 23, from the usage file's aws_codecommit_repository.shop
+  left out storage and git requests: Each user brings an amount of storage and of Git requests, and more is billed at prices the price list does not hold.
+aws_wafv2_web_acl_association.shop
+  free: https://aws.amazon.com/waf/pricing/ aws_wafv2_web_acl

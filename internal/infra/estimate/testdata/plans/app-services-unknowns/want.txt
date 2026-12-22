@@ -1,0 +1,62 @@
+month 2026-12, 744 hours; before 0, after 13360.752
+aws_amplify_app.machine
+  unsupported: build minutes: job_config[0].build_compute_type is not known until apply, and the mapping gives no default; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB; data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB; firewall: the plan does not tell whether each aws_wafv2_web_acl_association refers to it through resource_arn
+  left out build minutes: job_config[0].build_compute_type is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB
+  left out data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB
+  left out firewall: the plan does not tell whether each aws_wafv2_web_acl_association refers to it through resource_arn
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_amplify_app.platform
+  unsupported: build minutes: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0597 per unit Minutes; storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB; data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB; server requests: platform is not known until apply, and the mapping gives no default; server memory: platform is not known until apply, and the mapping gives no default; firewall: the plan does not tell whether each aws_wafv2_web_acl_association refers to it through resource_arn
+  left out build minutes: build_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.0597 per unit Minutes
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0992 per unit GB
+  left out data served: served_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2137 per unit GB
+  left out server requests: platform is not known until apply, and the mapping gives no default
+  left out server memory: platform is not known until apply, and the mapping gives no default
+  left out firewall: the plan does not tell whether each aws_wafv2_web_acl_association refers to it through resource_arn
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  note on flat rate plans: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+aws_appsync_api_cache.late
+  unsupported: cache hours: type is not known until apply, and the mapping gives no default
+  left out cache hours: type is not known until apply, and the mapping gives no default
+aws_appsync_graphql_api.late
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000493 per unit Requests
+  left out realtime updates: realtime_updates is not set in the usage file, so the quantity is not known; the price is USD 0.0000053 per unit Messages
+  left out connection minutes: connection_minutes is not set in the usage file, so the quantity is not known; the price is USD 0.00000343 per unit Minutes
+  left out data out: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  note on free amounts: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+aws_codebuild_fleet.attributes
+  unsupported: machines by attributes: compute_configuration[0].vcpu is not known until apply, and the mapping gives no default
+  left out machines by attributes: compute_configuration[0].vcpu is not known until apply, and the mapping gives no default
+  note on machine by attributes: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.count
+  unsupported: machines: base_capacity is not known until apply, and the mapping gives no default
+  left out machines: base_capacity is not known until apply, and the mapping gives no default
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.instance
+  unsupported: machines by instance type: compute_configuration[0].instance_type is not known until apply, and the mapping gives no default; disk of the instance: compute_configuration[0].disk decides, and is not known until apply
+  left out machines by instance type: compute_configuration[0].instance_type is not known until apply, and the mapping gives no default
+  left out disk of the instance: compute_configuration[0].disk decides, and is not known until apply
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.kind
+  unsupported: machines: environment_type is not known until apply, and the mapping gives no default
+  left out machines: environment_type is not known until apply, and the mapping gives no default
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.overflow
+  after machines: 44640 Minutes x 0.2993 USD = 13360.752 USD, BLDSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out builds past the fleet: Builds that find no free machine run on demand and are billed by the minute.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_codebuild_fleet.size
+  unsupported: machines: compute_type is not known until apply, and the mapping gives no default; machines by attributes: compute_type is not known until apply, and the mapping gives no default; machines by instance type: compute_type is not known until apply, and the mapping gives no default; disk of the instance: A custom instance comes with 64 GB of disk. What it has beyond that is billed by the gigabyte, which is not priced yet
+  left out machines: compute_type is not known until apply, and the mapping gives no default
+  left out machines by attributes: compute_type is not known until apply, and the mapping gives no default
+  left out machines by instance type: compute_type is not known until apply, and the mapping gives no default
+  left out disk of the instance: A custom instance comes with 64 GB of disk. What it has beyond that is billed by the gigabyte, which is not priced yet.
+  note on shortest time: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+aws_wafv2_web_acl_association.late
+  free: https://aws.amazon.com/waf/pricing/ aws_wafv2_web_acl
+terraform_data.late
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,110 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_codebuild_fleet
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/CodeBuild/20261209102512/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a minute of each reserved machine, by its size, its vCPUs and memory, or its instance type
+    sha256: 011c9d319076cdc97adb24103d9b4d234854e76e1492af024c3c65538572a76c
+  - url: https://docs.aws.amazon.com/codebuild/latest/userguide/fleets.html
+    retrieved: 2026-12-22
+    for: a machine is billed as long as it is there
+    quote: "your machines are always running and will continue to incur costs as long as they're provisioned."
+  - url: https://aws.amazon.com/codebuild/pricing/
+    retrieved: 2026-12-22
+    for: it is billed by the minute, for its type
+    quote: "Charges vary by the compute instance type that you choose for your fleet."
+  - url: https://docs.aws.amazon.com/cli/latest/reference/codebuild/create-fleet.html
+    retrieved: 2026-12-22
+    for: how many machines a fleet has
+    quote: "The initial number of machines allocated to the fleet"
+  - url: https://docs.aws.amazon.com/codebuild/latest/userguide/fleets.html
+    retrieved: 2026-12-22
+    for: CodeBuild picks the machine for the attributes
+    quote: "CodeBuild will choose the cheapest instance that matches all input requirements."
+  - url: https://docs.aws.amazon.com/codebuild/latest/userguide/build-env-ref-compute-types.html
+    retrieved: 2026-12-22
+    for: the machines of each kind of environment
+    quote: "AWS CodeBuild provides Linux x86, Arm, GPU, Windows and macOS environment types for reserved capacity fleets."
+usage:
+  machines:
+    kind: number
+    unit: machines
+    description: The machines of the fleet on average in a month, a whole number, when it scales past base_capacity.
+  machine:
+    kind: text
+    description: The machine that CodeBuild picks for the attributes, as the price list writes it, such as 36cpu.72gib or 72cpu.144gib.NVME.
+tables:
+  kinds:
+    description: The kinds of build environment, as the price list names the machines they run on.
+    values:
+      ARM_CONTAINER: Linux:Reserved:arm
+      ARM_EC2: Linux:Reserved:arm
+      LINUX_CONTAINER: Linux:Reserved:x86-64
+      LINUX_EC2: Linux:Reserved:x86-64
+      LINUX_GPU_CONTAINER: Linux:Reserved:gpu
+      WINDOWS_CONTAINER: Windows:Reserved:x86-64
+      WINDOWS_EC2: Windows:Reserved:x86-64
+      WINDOWS_SERVER_2019_CONTAINER: Windows:Reserved:x86-64
+      WINDOWS_SERVER_2022_CONTAINER: Windows:Reserved:x86-64
+      MAC_ARM: Mac:Reserved:arm.m2
+let:
+  kind: 'attr("environment_type")'
+  size: 'attr("compute_type")'
+  count: 'usage_stated("machines") ? usage("machines") : attr("base_capacity")'
+  sized: 'size.startsWith("BUILD_GENERAL1_")'
+location: region()
+not_priced:
+  - name: machines added by scaling
+    when: 'configured("scaling_configuration") && !usage_stated("machines")'
+    reason: The fleet adds machines when builds wait, up to max_capacity. They are priced once the usage file states machines.
+  - name: builds past the fleet
+    when: 'configured("overflow_behavior") && attr("overflow_behavior") == "ON_DEMAND"'
+    reason: Builds that find no free machine run on demand and are billed by the minute.
+  - name: disk of the instance
+    when: 'size == "CUSTOM_INSTANCE_TYPE" && attr("compute_configuration[0].disk", 0) > 0'
+    reason: A custom instance comes with 64 GB of disk. What it has beyond that is billed by the gigabyte, which is not priced yet.
+  - name: machine by attributes
+    note: true
+    when: 'known("compute_type") && size == "ATTRIBUTE_BASED_COMPUTE" && !usage_stated("machine")'
+    reason: CodeBuild picks the cheapest machine that has what is asked for. The estimate prices the one with exactly these vCPUs and memory, unless the usage file states machine.
+  - name: shortest time
+    note: true
+    reason: Each machine is billed for 60 minutes at least, and a Mac for 24 hours.
+components:
+  - name: machines
+    service: CodeBuild
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: 'sized'
+    where_ends:
+      usageType: '"Build-Min:" + table("kinds")[kind] + (kind == "MAC_ARM" ? "." : ".g1.") + size.replace("BUILD_GENERAL1_", "").lowerAscii()'
+    unsold: 'kind + " of size " + size'
+    quantity: 'count * month_hours() * 60'
+  - name: machines by attributes
+    service: CodeBuild
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: 'size == "ATTRIBUTE_BASED_COMPUTE"'
+    where_ends:
+      usageType: '"Build-Min:" + table("kinds")[kind] + "." + (usage_stated("machine") ? usage("machine") : string(attr("compute_configuration[0].vcpu")) + "cpu." + string(attr("compute_configuration[0].memory")) + "gib" + (kind == "LINUX_GPU_CONTAINER" || attr("compute_configuration[0].machine_type", "GENERAL") == "NVME" ? ".NVME" : ""))'
+    unsold: 'kind + " with exactly the vCPUs and memory asked for"'
+    quantity: 'count * month_hours() * 60'
+  - name: machines by instance type
+    service: CodeBuild
+    class: ondemand
+    category: Developer Tools
+    unit: Minutes
+    when: 'size == "CUSTOM_INSTANCE_TYPE"'
+    where_ends:
+      usageType: '"Build-Min:" + table("kinds")[kind].split(":")[0] + ":Reserved:" + attr("compute_configuration[0].instance_type")'
+    unsold: 'kind + " of instance type " + attr("compute_configuration[0].instance_type")'
+    quantity: 'count * month_hours() * 60'

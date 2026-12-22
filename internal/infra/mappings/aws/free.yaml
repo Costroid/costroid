@@ -1819,3 +1819,78 @@ groups:
       - aws_appmesh_virtual_node
       - aws_appmesh_virtual_router
       - aws_appmesh_virtual_service
+  - source:
+      url: https://aws.amazon.com/appsync/pricing/
+      retrieved: 2026-12-22
+      for: the operations, the updates and the time of connection are billed, on the API, and not its schema, its resolvers, its keys or its names
+      quote: "With AWS AppSync, you pay only for what you use with no minimum fees or mandatory service usage."
+    part_of: aws_appsync_graphql_api
+    types:
+      - aws_appsync_api_key
+      - aws_appsync_datasource
+      - aws_appsync_domain_name
+      - aws_appsync_domain_name_api_association
+      - aws_appsync_function
+      - aws_appsync_resolver
+      - aws_appsync_type
+  - source:
+      url: https://aws.amazon.com/appsync/pricing/
+      retrieved: 2026-12-22
+      for: the calls are billed on the merged API, and not the link to its sources
+      quote: "There are no additional charges related to the source APIs used to create your Merged API."
+    part_of: aws_appsync_graphql_api
+    types:
+      - aws_appsync_source_api_association
+  - source:
+      url: https://aws.amazon.com/appsync/pricing/
+      retrieved: 2026-12-22
+      for: the operations are billed, on the API, and not the namespaces of its channels
+      quote: "All inbound messages published, outbound messages broadcast, event handlers invoked, and WebSockets operations"
+    part_of: aws_appsync_api
+    types:
+      - aws_appsync_channel_namespace
+  - source:
+      url: https://aws.amazon.com/systems-manager/pricing/
+      retrieved: 2026-12-22
+      for: the requests for a configuration and what is received are billed, on the environment, and not the settings
+      quote: "With AWS AppConfig, you pay each time you request configuration data from AWS AppConfig via API calls"
+    part_of: aws_appconfig_environment
+    types:
+      - aws_appconfig_application
+      - aws_appconfig_configuration_profile
+      - aws_appconfig_deployment
+      - aws_appconfig_deployment_strategy
+      - aws_appconfig_extension
+      - aws_appconfig_extension_association
+      - aws_appconfig_hosted_configuration_version
+  - source:
+      url: https://aws.amazon.com/codeartifact/pricing/
+      retrieved: 2026-12-22
+      for: storage and requests are billed, on the domain, which keeps one copy for all its repositories
+      quote: "You pay for storing artifacts in CodeArtifact."
+    part_of: aws_codeartifact_domain
+    types:
+      - aws_codeartifact_domain_permissions_policy
+      - aws_codeartifact_repository
+      - aws_codeartifact_repository_permissions_policy
+  - source:
+      url: https://aws.amazon.com/codecommit/pricing/
+      retrieved: 2026-12-22
+      for: the active users of the account are billed, and not the rules and triggers of a repository
+      quote: "An active user is any unique AWS identity"
+    part_of: aws_codecommit_repository
+    types:
+      - aws_codecommit_approval_rule_template
+      - aws_codecommit_approval_rule_template_association
+      - aws_codecommit_trigger
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAmplify/20260911124522/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the usage types of Amplify, all of them for the whole app, and none is a branch, a domain or a webhook
+      quote: "EUC1-BuildDuration [...] EUC1-DataTransferOut [...] EUC1-DataStorage [...] EUC1-HostingComputeRequestCount"
+    part_of: aws_amplify_app
+    types:
+      - aws_amplify_backend_environment
+      - aws_amplify_branch
+      - aws_amplify_domain_association
+      - aws_amplify_webhook

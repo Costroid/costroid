@@ -1,0 +1,114 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_amplify_app
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAmplify/20260911124522/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a build minute by machine, of storage, of data served, of server rendering and of the firewall
+    sha256: cf56e1c2a7c9ac2dafb19d14e64d893307c851bcbcda2a4a35effe4ade883032
+  - url: https://aws.amazon.com/amplify/amplifyhosting/
+    retrieved: 2026-12-22
+    for: storage is billed until the app is gone
+    quote: "this charge recurs until the app is deleted"
+  - url: https://aws.amazon.com/amplify/amplifyhosting/
+    retrieved: 2026-12-22
+    for: the sizes of a build machine
+    quote: "Standard Instance (8 GB Memory; 4 vCPUs)"
+usage:
+  build_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes that the builds of all the branches of the app run in a month.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes of the app that are held for its visitors in a month, over all its branches.
+  served_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes that the app sends to its visitors in a month.
+  ssr_requests:
+    kind: number
+    unit: Requests
+    description: The requests that the server of the app answers in a month, when it renders pages.
+  ssr_gb_hours:
+    kind: number
+    unit: GB-hours
+    description: The gigabytes of memory times the hours that the server of the app works in a month.
+let:
+  machine: 'configured("job_config") ? attr("job_config[0].build_compute_type") : "STANDARD_8GB"'
+  renders: 'configured("platform") && attr("platform") == "WEB_COMPUTE"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free amounts
+    note: true
+    reason: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  - name: flat rate plans
+    note: true
+    reason: An app on a flat rate plan of Amplify pays the price of the plan in place of these. Terraform's plan does not say so.
+components:
+  - name: build minutes
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: Minutes
+    where_ends:
+      usageType: '{"STANDARD_8GB": "BuildDuration", "LARGE_16GB": "BuildDuration-Large16GB", "XLARGE_72GB": "BuildDuration-XLarge72GB"}[machine]'
+    quantity: 'usage("build_minutes")'
+  - name: storage
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: GB
+    where_ends:
+      usageType: '"DataStorage"'
+    quantity: 'usage("storage_gb")'
+  - name: data served
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: GB
+    where_ends:
+      usageType: '"DataTransferOut"'
+    quantity: 'usage("served_gb")'
+  - name: server requests
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: Requests
+    when: 'renders || usage_stated("ssr_requests")'
+    where:
+      operation: '"HostingComputeRequestCount"'
+    where_ends:
+      usageType: '"HostingComputeRequestCount"'
+    quantity: 'usage("ssr_requests")'
+  - name: server memory
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: GB-Seconds
+    when: 'renders || usage_stated("ssr_gb_hours")'
+    where:
+      operation: '"HostingComputeRequestDuration"'
+    where_ends:
+      usageType: '"HostingComputeRequestDuration"'
+    times: "3600"
+    quantity: 'usage("ssr_gb_hours")'
+  - name: firewall
+    service: AWSAmplify
+    class: ondemand
+    category: Web
+    unit: Months
+    when: 'referred_by("aws_wafv2_web_acl_association", "resource_arn") > 0'
+    where:
+      operation: '"HOSTING_WAF"'
+    where_ends:
+      usageType: '"AmplifyWAF"'
+    quantity: '1'

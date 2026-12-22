@@ -1,0 +1,86 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_appsync_graphql_api
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAppSync/20260911124525/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an operation, an update and a minute of connection
+    sha256: d6515d322f71a0d81aeafc9cfc2e17dfe62606768021f13a0758c41cd7ee09d9
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: an API costs nothing until it is called
+    quote: "With AWS AppSync, you pay only for what you use with no minimum fees or mandatory service usage."
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: which messages are updates
+    quote: "All outbound messages broadcast, and WebSockets operations, like client connections, are considered Real-time Updates."
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: the source APIs of a merged API are not billed
+    quote: "There are no additional charges related to the source APIs used to create your Merged API."
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: a large message counts as several
+    quote: "For example, an 8 KB payload is metered as two operations."
+usage:
+  operations:
+    kind: number
+    unit: Requests
+    description: The queries and mutations of a month, the calls to a merged API included.
+  realtime_updates:
+    kind: number
+    unit: Messages
+    description: The messages sent to subscribers in a month, each step of 5 KB counted as one, with connections and subscriptions.
+  connection_minutes:
+    kind: number
+    unit: Minutes
+    description: The minutes that clients are connected for updates in a month, all added up.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: data out
+    reason: What it sends to the internet or to another Region is billed at the prices of data out of EC2.
+  - name: free amounts
+    note: true
+    reason: AWS gives a new account some use free. The estimate states the list price and takes nothing off for it.
+  - name: enhanced metrics
+    when: 'configured("enhanced_metrics_config")'
+    reason: The metrics are billed by CloudWatch, each as a custom metric, which is not priced yet.
+  - name: logs
+    when: 'configured("log_config")'
+    reason: What the API writes to its log is billed by CloudWatch, on the ingested gigabytes.
+  - name: source apis
+    note: true
+    when: 'known("api_type") && attr("api_type", "GRAPHQL") == "MERGED"'
+    reason: The calls to a merged API are billed on it and not on its source APIs.
+components:
+  - name: operations
+    service: AWSAppSync
+    class: ondemand
+    category: Integration
+    unit: Requests
+    where_ends:
+      usageType: '"GraphQLInvocation"'
+    quantity: 'usage("operations")'
+  - name: realtime updates
+    service: AWSAppSync
+    class: ondemand
+    category: Integration
+    unit: Messages
+    where_ends:
+      usageType: '"GraphQLNotification"'
+    quantity: 'usage("realtime_updates")'
+  - name: connection minutes
+    service: AWSAppSync
+    class: ondemand
+    category: Integration
+    unit: Minutes
+    where_ends:
+      usageType: '"ConnectionDuration"'
+    quantity: 'usage("connection_minutes")'

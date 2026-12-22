@@ -40,13 +40,13 @@ const (
 // Services are the services a build reads when none is named: the first
 // families the estimator prices.
 var Services = []string{
-	"AWSAppRunner", "AWSBackup", "AWSCertificateManager", "AWSCloudMap", "AWSCloudTrail",
-	"AWSCodePipeline", "AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc",
-	"AWSDirectConnect", "AWSDirectoryService", "AWSELB", "AWSEvents", "AWSFMS",
-	"AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
-	"AWSQueueService", "AWSSecretsManager", "AWSSecurityHub", "AWSShield",
-	"AWSSystemsManager", "AWSTransfer", "AmazonApiGateway", "AmazonAthena",
-	"AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito", "AmazonDAX",
+	"AWSAmplify", "AWSAppRunner", "AWSAppSync", "AWSBackup", "AWSCertificateManager",
+	"AWSCloudMap", "AWSCloudTrail", "AWSCodeArtifact", "AWSCodeCommit", "AWSCodePipeline",
+	"AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc", "AWSDirectConnect",
+	"AWSDirectoryService", "AWSELB", "AWSEvents", "AWSFMS", "AWSGlobalAccelerator",
+	"AWSGlue", "AWSLambda", "AWSNetworkFirewall", "AWSQueueService", "AWSSecretsManager",
+	"AWSSecurityHub", "AWSShield", "AWSSystemsManager", "AWSTransfer", "AmazonApiGateway",
+	"AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito", "AmazonDAX",
 	"AmazonDetective", "AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR",
 	"AmazonECRPublic", "AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES",
 	"AmazonElastiCache", "AmazonFSx", "AmazonGrafana", "AmazonGuardDuty",

@@ -1,0 +1,37 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_appsync_api_cache
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAppSync/20260911124525/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a cache, by its memory
+    sha256: d6515d322f71a0d81aeafc9cfc2e17dfe62606768021f13a0758c41cd7ee09d9
+  - url: https://aws.amazon.com/appsync/pricing/
+    retrieved: 2026-12-22
+    for: a cache is billed by the hour, for its type
+    quote: "After you select the instance type, you will be charged the following hourly rates, without any long-term commitments."
+  - url: https://docs.aws.amazon.com/appsync/latest/devguide/enabling-caching.html
+    retrieved: 2026-12-22
+    for: the memory of each type, by which the price list names it, and the older types
+    quote: "As of July 2020, these legacy instance types continue to be available, but their use is deprecated and discouraged."
+location: region()
+not_priced:
+  - name: older cache type
+    when: 'known("type") && !(attr("type") in {"SMALL": "1.55", "MEDIUM": "3.22", "LARGE": "12.3", "XLARGE": "25.05", "LARGE_2X": "50.47", "LARGE_4X": "101.38", "LARGE_8X": "203.26", "LARGE_12X": "317.77"})'
+    reason: The type names an instance of an older kind, and AWS states prices by the sizes SMALL to LARGE_12X.
+components:
+  - name: cache hours
+    service: AWSAppSync
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'attr("type") in {"SMALL": "1.55", "MEDIUM": "3.22", "LARGE": "12.3", "XLARGE": "25.05", "LARGE_2X": "50.47", "LARGE_4X": "101.38", "LARGE_8X": "203.26", "LARGE_12X": "317.77"}'
+    where_ends:
+      usageType: '"AppSyncCacheUsage:" + {"SMALL": "1.55", "MEDIUM": "3.22", "LARGE": "12.3", "XLARGE": "25.05", "LARGE_2X": "50.47", "LARGE_4X": "101.38", "LARGE_8X": "203.26", "LARGE_12X": "317.77"}[attr("type")] + "GB"'
+    quantity: 'month_hours()'

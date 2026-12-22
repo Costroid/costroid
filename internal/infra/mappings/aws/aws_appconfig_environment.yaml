@@ -1,0 +1,66 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_appconfig_environment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSSystemsManager/20261210175440/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a request for a configuration, of a configuration received and of an hour of an experiment
+    sha256: c59f2bd21e5ba16c41f12a863d930f8c8143cb9b990b95f32a0dbcc7871b099e
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-22
+    for: a request is billed
+    quote: "With AWS AppConfig, you pay each time you request configuration data from AWS AppConfig via API calls"
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-22
+    for: a configuration received is billed on top
+    quote: "as well as each time your requesting target receives configuration data in response to that request."
+  - url: https://aws.amazon.com/systems-manager/pricing/
+    retrieved: 2026-12-22
+    for: an experiment is billed by the hour
+    quote: "You’re charged for each full or partial hour of use, rounded up to the nearest hour."
+usage:
+  configuration_requests:
+    kind: number
+    unit: Requests
+    description: The calls that ask AppConfig for a configuration of the environment in a month. Each host polls, every 45 seconds with the agent unless it is told otherwise.
+  configurations_received:
+    kind: number
+    unit: Configurations
+    description: "The configurations delivered in a month: each new version, times the hosts that receive it."
+  experiment_hours:
+    kind: number
+    unit: Hours
+    description: The hours that experiments run in the environment in a month, all added up, each begun hour counted whole.
+location: region()
+by_use: 'true'
+components:
+  - name: configuration requests
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Requests
+    where_ends:
+      usageType: '"AppConfig-Requests"'
+    quantity: 'usage("configuration_requests")'
+  - name: configurations received
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Configurations
+    where_ends:
+      usageType: '"AppConfig-Deployments"'
+    quantity: 'usage("configurations_received")'
+  - name: experiment hours
+    service: AWSSystemsManager
+    class: ondemand
+    category: Management and Governance
+    unit: Hours
+    where_ends:
+      usageType: '"AppConfig-ExperimentHours"'
+    quantity: 'usage("experiment_hours")'

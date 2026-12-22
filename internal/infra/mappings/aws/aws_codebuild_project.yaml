@@ -47,8 +47,9 @@ location: region()
 by_use: 'true'
 not_priced:
   - name: builds on a fleet
+    elsewhere: true
     when: 'fleet'
-    reason: A project with a fleet builds on machines that are kept ready and billed on the fleet, which is not priced yet.
+    reason: A project with a fleet builds on machines that are kept ready, which aws_codebuild_fleet prices.
   - name: builds on other machines
     when: '!fleet && !sold'
     reason: Builds on instances and on macOS are billed by the kind of machine, which is not priced yet.
@@ -57,7 +58,7 @@ not_priced:
     reason: A Docker server that is kept for the builds is billed for the time it runs, which is not priced yet.
   - name: free minutes
     note: true
-    when: 'kind == "LINUX_CONTAINER" && size == "BUILD_GENERAL1_SMALL"'
+    when: '!fleet && kind == "LINUX_CONTAINER" && size == "BUILD_GENERAL1_SMALL"'
     reason: AWS gives each account 100 minutes a month on its smallest Linux machine free. The estimate states the list price and takes nothing off for them.
 components:
   - name: build minutes
