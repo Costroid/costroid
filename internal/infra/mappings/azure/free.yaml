@@ -139,3 +139,42 @@ groups:
       - azurerm_windows_function_app_slot
       - azurerm_windows_web_app
       - azurerm_windows_web_app_slot
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/private-link/
+      retrieved: 2026-12-22
+      for: the service that endpoints connect to is free, but for a direct connection to an address
+      quote: "Private Link Service | No charge for private link service; Private Link Service Direct Connect | 10 Gbps - $- per hour"
+    unless: [destination_ip_address]
+    types:
+      - azurerm_private_link_service
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/dns/
+      retrieved: 2026-12-22
+      for: a public zone is charged with its queries, whatever records it holds
+      quote: "Azure DNS billing is based on the number of DNS zones hosted in Azure and the number of DNS queries received."
+    part_of: azurerm_dns_zone
+    types:
+      - azurerm_dns_a_record
+      - azurerm_dns_aaaa_record
+      - azurerm_dns_caa_record
+      - azurerm_dns_cname_record
+      - azurerm_dns_mx_record
+      - azurerm_dns_ns_record
+      - azurerm_dns_ptr_record
+      - azurerm_dns_srv_record
+      - azurerm_dns_txt_record
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/dns/
+      retrieved: 2026-12-22
+      for: a private zone is charged with its queries, whatever records and network links it has
+      quote: "Azure DNS billing is based on the number of DNS zones hosted in Azure and the number of DNS queries received."
+    part_of: azurerm_private_dns_zone
+    types:
+      - azurerm_private_dns_a_record
+      - azurerm_private_dns_aaaa_record
+      - azurerm_private_dns_cname_record
+      - azurerm_private_dns_mx_record
+      - azurerm_private_dns_ptr_record
+      - azurerm_private_dns_srv_record
+      - azurerm_private_dns_txt_record
+      - azurerm_private_dns_zone_virtual_network_link

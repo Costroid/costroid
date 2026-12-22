@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 67186.03625
+azurerm_mssql_server.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+azurerm_private_endpoint.blob
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  after data in: 1000000 GB x 0.0137 USD = 13700 USD, 10caa28b-6479-4852-9eb7-610870cb6417/DZH318Z0C0XP/0001/Standard Data Processed - Ingress/Consumption/0 in Global, assumed_usage: data_in_gb is 1500000, from the usage file's azurerm_private_endpoint.blob
+  after data in past 1 pb: 500000 GB x 0.0081 USD = 4050 USD, 10caa28b-6479-4852-9eb7-610870cb6417/DZH318Z0C0XP/0001/Standard Data Processed - Ingress/Consumption/1000000 in Global, assumed_usage: data_in_gb is 1500000, from the usage file's azurerm_private_endpoint.blob
+  after data out: 1000000 GB x 0.0133 USD = 13300 USD, e7f162f6-7cb8-4cea-ad4f-12cdb5dda25b/DZH318Z0C0XP/0001/Standard Data Processed - Egress/Consumption/0 in Global, assumed_usage: data_out_gb is 6000000, from the usage file's azurerm_private_endpoint.blob
+  after data out past 1 pb: 4000000 GB x 0.0077 USD = 30800 USD, e7f162f6-7cb8-4cea-ad4f-12cdb5dda25b/DZH318Z0C0XP/0001/Standard Data Processed - Egress/Consumption/1000000 in Global, assumed_usage: data_out_gb is 6000000, from the usage file's azurerm_private_endpoint.blob
+  after data out past 5 pb: 1000000 GB x 0.0053 USD = 5300 USD, e7f162f6-7cb8-4cea-ad4f-12cdb5dda25b/DZH318Z0C0XP/0001/Standard Data Processed - Egress/Consumption/5000000 in Global, assumed_usage: data_out_gb is 6000000, from the usage file's azurerm_private_endpoint.blob
+azurerm_private_endpoint.queue
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  after data in: 40 GB x 0.0137 USD = 0.548 USD, 10caa28b-6479-4852-9eb7-610870cb6417/DZH318Z0C0XP/0001/Standard Data Processed - Ingress/Consumption/0 in Global, assumed_usage: data_in_gb is 40, from the usage file's azurerm_private_endpoint.queue
+  left out data out: data_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB
+azurerm_private_endpoint.sql
+  after hours: 744 Hours x 0.0123 USD = 9.1512 USD, e6ab7238-e433-4fe0-a2b2-2b2564df2cdb/DZH318Z0C0XP/0001/Standard Private Endpoint/Consumption/0 in Global, complete
+  after data in: 120 GB x 0.0137 USD = 1.644 USD, 10caa28b-6479-4852-9eb7-610870cb6417/DZH318Z0C0XP/0001/Standard Data Processed - Ingress/Consumption/0 in Global, assumed_usage: data_in_gb is 120, from the usage file's azurerm_private_endpoint.sql
+  after data out: 480.5 GB x 0.0133 USD = 6.39065 USD, e7f162f6-7cb8-4cea-ad4f-12cdb5dda25b/DZH318Z0C0XP/0001/Standard Data Processed - Egress/Consumption/0 in Global, assumed_usage: data_out_gb is 480.5, from the usage file's azurerm_private_endpoint.sql
+azurerm_private_link_service.offer
+  free: https://azure.microsoft.com/en-us/pricing/details/private-link/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.private
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
