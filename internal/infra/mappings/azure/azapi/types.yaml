@@ -106,6 +106,42 @@ sources:
     retrieved: 2026-12-22
     for: the regions, backups and capabilities of a Cosmos DB account, and the throughput of what it holds
     quote: "An array that contains the georeplication locations enabled for the Cosmos DB account. [...] An integer representing the time (in hours) that each backup is retained [...] Represents maximum throughput, the resource can scale up to."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/network/resource-manager/Microsoft.Network/Network/stable/2026-05-01/networkGateway.json
+    retrieved: 2026-12-22
+    for: the SKU, kind and scale units of a virtual network gateway
+    quote: "The type of this virtual network gateway. [...] Minimum scale Units for Autoscale configuration"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/trafficmanager/resource-manager/Microsoft.Network/TrafficManager/stable/2026-09-01/trafficmanager.json
+    retrieved: 2026-12-22
+    for: the checks of a Traffic Manager profile and its endpoints, and the endpoints a profile lists in its own body
+    quote: "The protocol (HTTP, HTTPS or TCP) used to probe for endpoint health. [...] If Always Serve is enabled, probing for endpoint health will be disabled and endpoints will be included in the traffic routing method. [...] Null, indicates 'Disabled'."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/monitor/resource-manager/Microsoft.Insights/Insights/stable/2026-01-01/metricAlert.json
+    retrieved: 2026-12-22
+    for: the metrics of an alert rule, each with a fixed threshold or a dynamic one
+    quote: "Specifies the type of threshold criteria. [...] List of dimension conditions. [...] Specifies the PromQL criteria for the metric alert resource."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/netapp/resource-manager/Microsoft.NetApp/NetApp/stable/2026-10-01/netapp.json
+    retrieved: 2026-12-22
+    for: the size of a capacity pool, which is stated in bytes
+    quote: "Provisioned size of the pool (in bytes)."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/cdn/resource-manager/Microsoft.Cdn/Cdn/stable/2024-09-01/cdn.json
+    retrieved: 2026-12-22
+    for: one type is both a Front Door profile and one of an older CDN, by its SKU
+    quote: "Name of the pricing tier."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/cognitiveservices/resource-manager/Microsoft.CognitiveServices/CognitiveServices/stable/2026-11-01/cognitiveservices.json
+    retrieved: 2026-12-22
+    for: the model, SKU and capacity of a deployment
+    quote: "Properties of Cognitive Services account deployment model. [...] If the SKU supports scale out/in then the capacity integer should be included."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/databricks/resource-manager/Microsoft.Databricks/Databricks/stable/2026-01-01/openapi.json
+    retrieved: 2026-12-22
+    for: the SKU of a workspace and its enhanced security
+    quote: "The SKU name. [...] Contains settings related to the Enhanced Security and Compliance Add-On."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/machinelearningservices/resource-manager/Microsoft.MachineLearningServices/MachineLearningServices/stable/2026-11-01/openapi.json
+    retrieved: 2026-12-22
+    for: a compute is a cluster or an instance by its type, and a cluster that states no least number of nodes scales to none
+    quote: "The type of compute [...] Min number of nodes to use"
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/recoveryservicesbackup/resource-manager/Microsoft.RecoveryServices/RecoveryServicesBackup/stable/2026-11-01/bms.json
+    retrieved: 2026-12-22
+    for: what an item protects, by its type
+    quote: "IaaS VM workload-specific backup item representing the Azure Resource Manager VM. [...] Azure File Share workload-specific backup item."
 types:
   Microsoft.ApiManagement/service/apis:
     as: azurerm_api_management_api
@@ -214,8 +250,48 @@ types:
       # The Enterprise and EnterpriseFlash sizes are of the older service, which
       # counts its nodes in sku.capacity.
       sku_name: {from: sku.name, match: '^((?:Balanced_B|ComputeOptimized_X|FlashOptimized_A|MemoryOptimized_M)[0-9]+)$', needs: true}
+  Microsoft.Cdn/profiles:
+    kinds:
+      - {as: azurerm_cdn_frontdoor_profile, when: {sku.name: [Premium_AzureFrontDoor, Standard_AzureFrontDoor]}}
+      - when: {sku.name: stated}
+        reason: it is a CDN profile of a SKU other than Front Door's Standard and Premium, whose price is not read yet
+    settings:
+      sku_name: {from: sku.name, words: [Premium_AzureFrontDoor, Standard_AzureFrontDoor]}
+  Microsoft.Cdn/profiles/afdEndpoints:
+    as: azurerm_cdn_frontdoor_endpoint
+  Microsoft.Cdn/profiles/afdEndpoints/routes:
+    as: azurerm_cdn_frontdoor_route
+  Microsoft.Cdn/profiles/customDomains:
+    as: azurerm_cdn_frontdoor_custom_domain
+  Microsoft.Cdn/profiles/originGroups:
+    as: azurerm_cdn_frontdoor_origin_group
+  Microsoft.Cdn/profiles/originGroups/origins:
+    as: azurerm_cdn_frontdoor_origin
+  Microsoft.Cdn/profiles/ruleSets:
+    as: azurerm_cdn_frontdoor_rule_set
+  Microsoft.Cdn/profiles/ruleSets/rules:
+    as: azurerm_cdn_frontdoor_rule
+  Microsoft.Cdn/profiles/secrets:
+    as: azurerm_cdn_frontdoor_secret
+  Microsoft.Cdn/profiles/securityPolicies:
+    as: azurerm_cdn_frontdoor_security_policy
+  Microsoft.CognitiveServices/accounts:
+    as: azurerm_cognitive_account
+    settings:
+      kind: {from: kind}
+      sku_name: {from: sku.name}
+  Microsoft.CognitiveServices/accounts/connections:
+    as: azurerm_cognitive_account_connection_api_key
+  Microsoft.CognitiveServices/accounts/deployments:
+    as: azurerm_cognitive_deployment
+    settings:
+      cognitive_account_id: {parent: true}
+      model: {from: properties.model, items: {format: {from: format}, name: {from: name}, version: {from: version}}}
+      sku: {from: sku, items: {capacity: {from: capacity}, name: {from: name}}}
   Microsoft.CognitiveServices/accounts/projects:
     as: azurerm_cognitive_account_project
+  Microsoft.CognitiveServices/accounts/projects/connections:
+    as: azurerm_cognitive_account_project_connection_entra_id
   Microsoft.CognitiveServices/accounts/raiBlocklists:
     as: azurerm_cognitive_account_rai_blocklist
   Microsoft.CognitiveServices/accounts/raiPolicies:
@@ -336,6 +412,8 @@ types:
         reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
   Microsoft.Compute/virtualMachines/extensions:
     as: azurerm_virtual_machine_extension
+  Microsoft.Compute/virtualMachines/runCommands:
+    as: azurerm_virtual_machine_run_command
   Microsoft.ContainerRegistry/registries:
     as: azurerm_container_registry
     settings:
@@ -422,6 +500,16 @@ types:
         reason: The body states no osDiskType. Azure then gives a node a disk on its own storage, which costs nothing, where the size of the VM has room for one, and a managed disk otherwise. Which it is, is not read yet.
   Microsoft.Databricks/accessConnectors:
     as: azurerm_databricks_access_connector
+  Microsoft.Databricks/workspaces:
+    as: azurerm_databricks_workspace
+    settings:
+      enhanced_security_compliance:
+        from: properties.enhancedSecurityCompliance
+        items:
+          automatic_cluster_update_enabled: {from: automaticClusterUpdate.value, on: Enabled}
+          compliance_security_profile_enabled: {from: complianceSecurityProfile.value, on: Enabled}
+          enhanced_security_monitoring_enabled: {from: enhancedSecurityMonitoring.value, on: Enabled}
+      sku: {from: sku.name, words: [premium, standard, trial]}
   Microsoft.DBforMySQL/flexibleServers:
     as: azurerm_mysql_flexible_server
     settings:
@@ -559,6 +647,15 @@ types:
     as: azurerm_eventhub_authorization_rule
   Microsoft.EventHub/namespaces/eventhubs/consumergroups:
     as: azurerm_eventhub_consumer_group
+  Microsoft.Insights/actionGroups:
+    as: azurerm_monitor_action_group
+    settings:
+      azure_app_push_receiver: {from: properties.azureAppPushReceivers, items: {}}
+      email_receiver: {from: properties.emailReceivers, items: {}}
+      itsm_receiver: {from: properties.itsmReceivers, items: {}}
+      sms_receiver: {from: properties.smsReceivers, items: {}}
+      voice_receiver: {from: properties.voiceReceivers, items: {}}
+      webhook_receiver: {from: properties.webhookReceivers, items: {aad_auth: {from: useAadAuth, items: {}}}}
   Microsoft.Insights/activityLogAlerts:
     as: azurerm_monitor_activity_log_alert
   Microsoft.Insights/autoscaleSettings:
@@ -591,6 +688,22 @@ types:
       log_analytics_workspace_id: {from: properties.workspaceId}
       partner_solution_id: {from: properties.marketplacePartnerId}
       storage_account_id: {from: properties.storageAccountId, to: azurerm_storage_account}
+  Microsoft.Insights/metricAlerts:
+    as: azurerm_monitor_metric_alert
+    settings:
+      criteria:
+        from: properties.criteria.allOf
+        where: {criterionType: [StaticThresholdCriterion]}
+        items: {dimension: {from: dimensions, items: {}}}
+      dynamic_criteria:
+        from: properties.criteria.allOf
+        where: {criterionType: [DynamicThresholdCriterion]}
+        items: {dimension: {from: dimensions, items: {}}}
+      enabled: {from: properties.enabled}
+      scopes: {from: properties.scopes}
+      target_resource_type: {from: properties.targetResourceType}
+    unread:
+      - {when: {properties.criteria.odata.type: [Microsoft.Azure.Monitor.PromQLCriteria]}, reason: "An alert on the answer of a PromQL query is not priced yet."}
   Microsoft.Insights/privateLinkScopes:
     as: azurerm_monitor_private_link_scope
   Microsoft.Insights/privateLinkScopes/scopedResources:
@@ -605,6 +718,20 @@ types:
     as: azurerm_key_vault_access_policy
   Microsoft.KeyVault/vaults/secrets:
     as: azurerm_key_vault_secret
+  Microsoft.MachineLearningServices/workspaces:
+    as: azurerm_machine_learning_workspace
+  Microsoft.MachineLearningServices/workspaces/computes:
+    kinds:
+      - {as: azurerm_machine_learning_compute_cluster, when: {properties.computeType: [AmlCompute]}}
+      - {as: azurerm_machine_learning_compute_instance, when: {properties.computeType: [ComputeInstance]}}
+      - when: {properties.computeType: stated}
+        reason: it is a compute of a kind other than AmlCompute and ComputeInstance, which is not read yet
+    settings:
+      machine_learning_workspace_id: {parent: true}
+      scale_settings: {from: properties.properties.scaleSettings, items: {min_node_count: {from: minNodeCount, default: 0}}}
+      virtual_machine_size: {from: properties.properties.vmSize}
+      vm_priority: {from: properties.properties.vmPriority, words: [Dedicated, LowPriority]}
+      vm_size: {from: properties.properties.vmSize}
   Microsoft.Maintenance/configurationAssignments:
     as: azurerm_maintenance_assignment_virtual_machine
   Microsoft.Maintenance/maintenanceConfigurations:
@@ -619,6 +746,21 @@ types:
     as: azurerm_netapp_backup_policy
   Microsoft.NetApp/netAppAccounts/backupVaults:
     as: azurerm_netapp_backup_vault
+  Microsoft.NetApp/netAppAccounts/capacityPools:
+    as: azurerm_netapp_pool
+    settings:
+      cool_access_enabled: {from: properties.coolAccess}
+      custom_throughput_mibps: {from: properties.customThroughputMibps}
+      encryption_type: {from: properties.encryptionType, words: [Double, Single]}
+      service_level: {from: properties.serviceLevel, words: [Flexible, Premium, Standard, StandardZRS, Ultra]}
+      # The body states bytes.
+      size_in_tb: {from: properties.size, per: 1099511627776}
+  Microsoft.NetApp/netAppAccounts/capacityPools/volumes:
+    as: azurerm_netapp_volume
+  Microsoft.NetApp/netAppAccounts/capacityPools/volumes/snapshots:
+    as: azurerm_netapp_snapshot
+  Microsoft.NetApp/netAppAccounts/capacityPools/volumes/volumeQuotaRules:
+    as: azurerm_netapp_volume_quota_rule
   Microsoft.NetApp/netAppAccounts/snapshotPolicies:
     as: azurerm_netapp_snapshot_policy
   Microsoft.Network/applicationGateways:
@@ -645,6 +787,10 @@ types:
     settings:
       scale_units: {from: properties.scaleUnits, default: 2}
       sku: {from: sku.name, words: [Basic, Developer, Premium, Standard], needs: true}
+  Microsoft.Network/connections:
+    as: azurerm_virtual_network_gateway_connection
+    settings:
+      virtual_network_gateway_id: {from: properties.virtualNetworkGateway1.id, to: azurerm_virtual_network_gateway}
   Microsoft.Network/ddosProtectionPlans:
     as: azurerm_network_ddos_protection_plan
   Microsoft.Network/dnsForwardingRulesets:
@@ -681,6 +827,8 @@ types:
     as: azurerm_firewall_policy
   Microsoft.Network/firewallPolicies/ruleCollectionGroups:
     as: azurerm_firewall_policy_rule_collection_group
+  Microsoft.Network/frontDoorWebApplicationFirewallPolicies:
+    as: azurerm_cdn_frontdoor_firewall_policy
   Microsoft.Network/ipGroups:
     as: azurerm_ip_group
   Microsoft.Network/loadBalancers:
@@ -760,6 +908,44 @@ types:
     as: azurerm_route
   Microsoft.Network/serviceEndpointPolicies:
     as: azurerm_subnet_service_endpoint_storage_policy
+  Microsoft.Network/trafficManagerProfiles:
+    as: azurerm_traffic_manager_profile
+    settings:
+      monitor_config: {from: properties.monitorConfig, items: {interval_in_seconds: {from: intervalInSeconds}, protocol: {from: protocol, words: [HTTP, HTTPS, TCP]}}}
+      profile_status: {from: properties.profileStatus, words: [Disabled, Enabled]}
+      traffic_view_enabled: {from: properties.trafficViewEnrollmentStatus, on: Enabled}
+    unread:
+      - name: endpoints
+        from: properties.endpoints
+        reason: The checks of the endpoints in the body of a profile are not priced yet. Make them as resources of their own, such as Microsoft.Network/trafficManagerProfiles/azureEndpoints, to price them.
+  Microsoft.Network/trafficManagerProfiles/azureEndpoints:
+    as: azurerm_traffic_manager_azure_endpoint
+    settings:
+      always_serve_enabled: {from: properties.alwaysServe, on: Enabled}
+      enabled: {from: properties.endpointStatus, on: Enabled}
+      profile_id: {parent: true}
+  Microsoft.Network/trafficManagerProfiles/externalEndpoints:
+    as: azurerm_traffic_manager_external_endpoint
+    settings:
+      always_serve_enabled: {from: properties.alwaysServe, on: Enabled}
+      enabled: {from: properties.endpointStatus, on: Enabled}
+      profile_id: {parent: true}
+      target: {from: properties.target}
+  Microsoft.Network/trafficManagerProfiles/nestedEndpoints:
+    as: azurerm_traffic_manager_nested_endpoint
+    settings:
+      enabled: {from: properties.endpointStatus, on: Enabled}
+      profile_id: {parent: true}
+  Microsoft.Network/virtualNetworkGateways:
+    as: azurerm_virtual_network_gateway
+    settings:
+      maximum_scale_unit: {from: properties.autoScaleConfiguration.bounds.max}
+      minimum_scale_unit: {from: properties.autoScaleConfiguration.bounds.min}
+      sku: {from: properties.sku.name}
+      type: {from: properties.gatewayType, words: [ExpressRoute, LocalGateway, Vpn]}
+      vpn_client_configuration: {from: properties.vpnClientConfiguration, items: {}}
+  Microsoft.Network/virtualNetworkGateways/natRules:
+    as: azurerm_virtual_network_gateway_nat_rule
   Microsoft.Network/virtualNetworks:
     as: azurerm_virtual_network
   Microsoft.Network/virtualNetworks/subnets:
@@ -806,8 +992,25 @@ types:
     settings:
       cross_region_restore_enabled: {from: properties.redundancySettings.crossRegionRestore, on: Enabled}
       storage_mode_type: {from: properties.redundancySettings.standardTierStorageRedundancy, words: [GeoRedundant, LocallyRedundant, ZoneRedundant]}
+  Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers:
+    kinds:
+      - {as: azurerm_backup_container_storage_account, when: {properties.containerType: [StorageContainer]}}
+      - when: {properties.containerType: stated}
+        reason: it is a container of a kind other than a storage account's, which is not read yet
+    settings:
+      recovery_vault_name: {parent: true}
+  Microsoft.RecoveryServices/vaults/backupFabrics/protectionContainers/protectedItems:
+    kinds:
+      - {as: azurerm_backup_protected_vm, when: {properties.protectedItemType: [Microsoft.Compute/virtualMachines, AzureIaaSVMProtectedItem]}}
+      - {as: azurerm_backup_protected_file_share, when: {properties.protectedItemType: [AzureFileShareProtectedItem]}}
+      - when: {properties.protectedItemType: stated}
+        reason: it protects something other than a VM or a file share, whose price is not read yet
+    settings:
+      recovery_vault_name: {parent: true}
   Microsoft.RecoveryServices/vaults/backupPolicies:
     as: azurerm_backup_policy_vm
+  Microsoft.RecoveryServices/vaults/backupResourceGuardProxies:
+    as: azurerm_recovery_services_vault_resource_guard_association
   Microsoft.RecoveryServices/vaults/replicationFabrics:
     as: azurerm_site_recovery_fabric
   Microsoft.RecoveryServices/vaults/replicationFabrics/replicationNetworks/replicationNetworkMappings:

@@ -1372,6 +1372,14 @@ groups:
     types:
       - azurerm_virtual_machine_extension
   - source:
+      url: https://learn.microsoft.com/en-us/azure/virtual-machines/run-command-overview
+      retrieved: 2026-11-01
+      for: a run command is a script that runs in a VM, which is charged for its hours and its disks
+      quote: "Run Command uses the virtual machine (VM) agent to run scripts within an Azure Windows or Linux VM."
+    part_of: azurerm_linux_virtual_machine
+    types:
+      - azurerm_virtual_machine_run_command
+  - source:
       url: https://learn.microsoft.com/en-us/azure/virtual-machines/extensions/overview
       retrieved: 2026-12-22
       for: an extension is software that Azure installs in the VMs of a scale set, which are charged for their hours and their disks

@@ -32,6 +32,7 @@ type azapiSetting struct {
 	Of     string                  `yaml:"of"`
 	On     string                  `yaml:"on"`
 	Number bool                    `yaml:"number"`
+	Where  map[string][]string     `yaml:"where"`
 	Items  map[string]azapiSetting `yaml:"items"`
 	Prefix *azapiPart              `yaml:"prefix"`
 	Suffix *azapiPart              `yaml:"suffix"`
@@ -307,8 +308,8 @@ func TestTheGuideListsTheAzureTypesWithAPrice(t *testing.T) {
 	if !maps.Equal(listed, priced) {
 		t.Errorf("the guide lists %v, and the types with a price are %v", listed, priced)
 	}
-	if others <= 110 || !strings.Contains(string(text), "More than 110 others have no charge of their own") {
-		t.Errorf("%d other types are read, and the guide counts more than 110 of them", others)
+	if others <= 160 || !strings.Contains(string(text), "More than 160 others have no charge of their own") {
+		t.Errorf("%d other types are read, and the guide counts more than 160 of them", others)
 	}
 }
 
@@ -491,7 +492,11 @@ func writeSettings(as string, settings map[string]azapiSetting, values, unknown,
 
 // lists are the properties whose value is a list of what a block states, and
 // not one object.
-var lists = []string{"agentPoolProfiles", "capabilities", "containers", "dataDisks", "ipConfigurations", "locations", "networkInterfaceConfigurations", "profiles", "workloadProfiles"}
+var lists = []string{
+	"agentPoolProfiles", "allOf", "azureAppPushReceivers", "capabilities", "containers", "dataDisks", "dimensions",
+	"emailReceivers", "ipConfigurations", "itsmReceivers", "locations", "networkInterfaceConfigurations", "profiles",
+	"smsReceivers", "voiceReceivers", "webhookReceivers", "workloadProfiles",
+}
 
 // writeBlock states the instances of a block. A value inside one that waits
 // for the apply is in the body when the configuration refers to it.
@@ -511,13 +516,21 @@ func writeBlock(as string, setting azapiSetting, blocks, laters []map[string]any
 			}
 		}
 		writeSettings(as, setting.Items, block, unknown, gives, item, itemLater)
+		for property, words := range setting.Where {
+			place(item, property, words[0])
+		}
 		items[i], itemsLater[i] = item, itemLater
 	}
 	path := strings.Split(setting.From, ".")
 	switch {
 	case slices.Contains(lists, path[len(path)-1]):
-		place(body, setting.From, items)
-		place(bodyLater, setting.From, itemsLater)
+		// Two blocks may be one list of the body.
+		before, _ := stated(body, setting.From).([]any)
+		beforeLater, _ := stated(bodyLater, setting.From).([]any)
+		place(body, setting.From, append(before, items...))
+		place(bodyLater, setting.From, append(beforeLater, itemsLater...))
+	case len(blocks) > 0 && path[len(path)-1] == "useAadAuth":
+		place(body, setting.From, true)
 	case len(blocks) > 0:
 		place(body, setting.From, items[0])
 		place(bodyLater, setting.From, itemsLater[0])

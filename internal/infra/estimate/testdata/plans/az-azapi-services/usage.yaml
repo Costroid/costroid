@@ -1,0 +1,12 @@
+version: 1
+resources:
+  azapi_resource.chat:
+    input_tokens: 40000000
+    output_tokens: 5000000
+  azapi_resource.kept_vm:
+    protected_gb: 120
+    backup_gb: 300
+  azapi_resource.lake:
+    jobs_dbus: 400
+  azapi_resource.site:
+    p2s_connections: 150
