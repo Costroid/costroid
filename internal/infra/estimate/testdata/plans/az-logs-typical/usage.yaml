@@ -1,0 +1,10 @@
+version: 1
+resources:
+  azurerm_log_analytics_workspace.app:
+    ingested_gb: 420
+    retained_gb: 840
+  azurerm_log_analytics_workspace.central:
+    retained_gb: 30000
+  azurerm_log_analytics_workspace.tables:
+    ingested_gb: 2.5
+    retained_gb: 40

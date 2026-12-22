@@ -178,3 +178,34 @@ groups:
       - azurerm_private_dns_srv_record
       - azurerm_private_dns_txt_record
       - azurerm_private_dns_zone_virtual_network_link
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/key-vault/
+      retrieved: 2026-12-22
+      for: what a vault holds is charged by the operations on it, which the vault's usage states
+      quote: "Every successfully authenticated REST API call counts as one operation. [...] Examples of operations for secrets—create/update, get, list. Examples of operations for certificates—create, update policy, contacts, import, renewal or update of certificates."
+    part_of: azurerm_key_vault
+    types:
+      - azurerm_key_vault_access_policy
+      - azurerm_key_vault_certificate
+      - azurerm_key_vault_certificate_contacts
+      - azurerm_key_vault_certificate_issuer
+      - azurerm_key_vault_secret
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/container-registry/container-registry-skus
+      retrieved: 2026-12-22
+      for: tokens, scope maps and webhooks are features of a registry's tier
+      quote: "Webhooks | 2 | 10 | 500 [...] Repository-scoped permissions with non-Microsoft Entra tokens and scope maps | Supported | Supported | Supported"
+    part_of: azurerm_container_registry
+    types:
+      - azurerm_container_registry_scope_map
+      - azurerm_container_registry_token
+      - azurerm_container_registry_token_password
+      - azurerm_container_registry_webhook
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+      retrieved: 2026-12-22
+      for: the data of Application Insights is kept and charged in its workspace
+      quote: "Because workspace-based Application Insights resources store their data in a Log Analytics workspace, the billing for data ingestion and retention is done by the workspace where the Application Insights data is located."
+    part_of: azurerm_log_analytics_workspace
+    types:
+      - azurerm_application_insights

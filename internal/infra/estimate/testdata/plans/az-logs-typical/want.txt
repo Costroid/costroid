@@ -1,0 +1,18 @@
+month 2026-12, 744 hours; before 0, after 16241.835
+azurerm_log_analytics_workspace.app
+  after data ingested: 420 GB x 2.47 USD = 1037.4 USD, e5626349-2f1f-4563-babc-dc9219884716/DZH318Z0BQD2/003J/Analytics Logs Data Ingestion/Consumption/5 in westeurope, assumed_usage: ingested_gb is 420, from the usage file's azurerm_log_analytics_workspace.app
+  after data retained: 840 GB-Months x 0.143 USD = 120.12 USD, 127fa4bc-00f0-4ffe-b884-f3fcc5e62790/DZH318Z0BQD2/003J/Analytics Logs Data Retention/Consumption/0 in westeurope, assumed_usage: retained_gb is 840, from the usage file's azurerm_log_analytics_workspace.app
+  note on free data: Azure takes the first 5 GB of each month off the bill of a billing account. The estimate states the price without it.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.central
+  after commitment: 31 Days x 347.82 USD = 10782.42 USD, a525aa53-0a9c-4440-9ca9-57fff4913254/DZH318Z0BQLB/026J/200 GB Commitment Tier Capacity Reservation/Consumption/0 in westeurope, complete
+  after data retained: 30000 GB-Months x 0.143 USD = 4290 USD, 127fa4bc-00f0-4ffe-b884-f3fcc5e62790/DZH318Z0BQD2/003J/Analytics Logs Data Retention/Consumption/0 in westeurope, assumed_usage: retained_gb is 30000, from the usage file's azurerm_log_analytics_workspace.central
+  left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_log_analytics_workspace.tables
+  after data ingested: 2.5 GB x 2.47 USD = 6.175 USD, e5626349-2f1f-4563-babc-dc9219884716/DZH318Z0BQD2/003J/Analytics Logs Data Ingestion/Consumption/5 in westeurope, assumed_usage: ingested_gb is 2.5, from the usage file's azurerm_log_analytics_workspace.tables
+  after data retained: 40 GB-Months x 0.143 USD = 5.72 USD, 127fa4bc-00f0-4ffe-b884-f3fcc5e62790/DZH318Z0BQD2/003J/Analytics Logs Data Retention/Consumption/0 in westeurope, assumed_usage: retained_gb is 40, from the usage file's azurerm_log_analytics_workspace.tables
+  note on free data: Azure takes the first 5 GB of each month off the bill of a billing account. The estimate states the price without it.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs, long-term retention and data export are charged by the GB and are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

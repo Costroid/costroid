@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 0
+azurerm_key_vault.app
+  no fixed monthly charge
+  left out operations: operations is not set in the usage file, so the quantity is not known; the price is USD 0.0412 per unit 10000 Units
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azurerm_key_vault_secret.database
+  free: https://azure.microsoft.com/en-us/pricing/details/key-vault/ azurerm_key_vault
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

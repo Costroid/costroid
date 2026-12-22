@@ -1,0 +1,24 @@
+month 2026-12, 744 hours; before 0, after 36.01
+azurerm_key_vault.app
+  after operations: 125 10000 Units x 0.0412 USD = 5.15 USD, 0f824807-2376-435c-95c9-f992b67a07b0/DZH318Z0BQG0/003C/Operations/Consumption/0 in westeurope, assumed_usage: operations is 1250000, from the usage file's azurerm_key_vault.app
+  after certificate renewals: 2 Units x 3.7 USD = 7.4 USD, ff92c14c-af83-412e-9144-a2542dfe0b4f/DZH318Z0BQG0/003C/Certificate Renewal Request/Consumption/0 in westeurope, assumed_usage: certificate_renewals is 2, from the usage file's azurerm_key_vault.app
+  left out advanced key operations: advanced_key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.187 per unit 10000 Units
+  left out key rotations: key_rotations is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit Units
+azurerm_key_vault.keys
+  after operations: 40 10000 Units x 0.0412 USD = 1.648 USD, 0f824807-2376-435c-95c9-f992b67a07b0/DZH318Z0BQG0/001Z/Operations/Consumption/0 in westeurope, assumed_usage: operations is 400000, from the usage file's azurerm_key_vault.keys
+  after advanced key operations: 6 10000 Units x 0.187 USD = 1.122 USD, 0e2483c4-e549-4bdf-9f33-82fdfe3abb54/DZH318Z0BQG0/001Z/Advanced Key Operations/Consumption/0 in westeurope, assumed_usage: advanced_key_operations is 60000, from the usage file's azurerm_key_vault.keys
+  after key rotations: 3 Units x 1.31 USD = 3.93 USD, 0af7fc16-8af8-56c7-81ae-5d69b7dbaf78/DZH318Z0BQG0/001Z/Automated Key Rotation/Consumption/0 in westeurope, assumed_usage: key_rotations is 3, from the usage file's azurerm_key_vault.keys
+  left out certificate renewals: certificate_renewals is not set in the usage file, so the quantity is not known; the price is USD 3.7 per unit Units
+azurerm_key_vault_key.backup
+  after advanced hsm key: 1 Units x 6.4 USD = 6.4 USD, fcd7d1c8-9f04-4567-bac1-90b424c21c05/DZH318Z0BQG0/001Z/Premium HSM-protected Advanced Key/Consumption/0 in westeurope, defaulted_attribute: active_versions defaulted to 1: a key in use has one version in use, and each older one used in the last 30 days adds one
+  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+azurerm_key_vault_key.disks
+  after hsm key: 3 Units x 1.32 USD = 3.96 USD, 1b0fd2b5-5164-44c7-942d-02aac243b8c7/DZH318Z0BQG0/001Z/Premium HSM-protected RSA 2048-bit key/Consumption/0 in westeurope, assumed_usage: active_versions is 3, from the usage file's azurerm_key_vault_key.disks
+  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+azurerm_key_vault_key.release
+  after advanced hsm key: 1 Units x 6.4 USD = 6.4 USD, fcd7d1c8-9f04-4567-bac1-90b424c21c05/DZH318Z0BQG0/001Z/Premium HSM-protected Advanced Key/Consumption/0 in westeurope, defaulted_attribute: active_versions defaulted to 1: a key in use has one version in use, and each older one used in the last 30 days adds one
+  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+azurerm_key_vault_key.token
+  priced elsewhere operations: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
