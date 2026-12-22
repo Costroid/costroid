@@ -1505,3 +1505,91 @@ groups:
       - aws_sagemaker_servicecatalog_portfolio_status
       - aws_sagemaker_workforce
       - aws_sagemaker_workteam
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of EMR's price list, none of which is a studio, a policy or a configuration
+      quote: "Elastic Map Reduce Instance [...] EMR Containers [...] EMR Serverless [...] EMR WAL"
+    types:
+      - aws_emr_block_public_access_configuration
+      - aws_emr_managed_scaling_policy
+      - aws_emr_security_configuration
+      - aws_emr_studio
+      - aws_emr_studio_session_mapping
+      - aws_emrcontainers_job_template
+  - source:
+      url: https://aws.amazon.com/grafana/pricing/
+      retrieved: 2026-12-22
+      for: a workspace is billed by its active users, and an API key or a service account counts among them on the workspace
+      quote: "You pay only for what you use, based on an active user license per workspace."
+    part_of: aws_grafana_workspace
+    types:
+      - aws_grafana_role_association
+      - aws_grafana_workspace_api_key
+      - aws_grafana_workspace_saml_configuration
+      - aws_grafana_workspace_service_account
+      - aws_grafana_workspace_service_account_token
+  - source:
+      url: https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-costs.html
+      retrieved: 2026-12-22
+      for: a workspace is billed for its samples, its storage and what its rules and queries read, and not for its settings
+      quote: "Customers with high query usage will also see some cost based on *query samples processed*, with *metrics storage* being a small driver of overall costs."
+    part_of: aws_prometheus_workspace
+    types:
+      - aws_prometheus_alert_manager_definition
+      - aws_prometheus_query_logging_configuration
+      - aws_prometheus_resource_policy
+      - aws_prometheus_rule_group_namespace
+      - aws_prometheus_workspace_configuration
+  - source:
+      url: https://aws.amazon.com/prometheus/pricing/
+      retrieved: 2026-12-22
+      for: a collector is billed for its hours and samples, and not for its log settings
+      quote: "you are charged for the number of hours it is turned on"
+    part_of: aws_prometheus_scraper
+    types:
+      - aws_prometheus_scraper_logging_configuration
+  - source:
+      url: https://aws.amazon.com/apprunner/pricing/
+      retrieved: 2026-12-22
+      for: a service is billed for its instances, its builds and its automatic deployments, and not for its settings
+      quote: "You are charged for the compute and memory resources used by your application."
+    part_of: aws_apprunner_service
+    types:
+      - aws_apprunner_auto_scaling_configuration_version
+      - aws_apprunner_connection
+      - aws_apprunner_custom_domain_association
+      - aws_apprunner_default_auto_scaling_configuration_version
+      - aws_apprunner_deployment
+      - aws_apprunner_observability_configuration
+      - aws_apprunner_vpc_connector
+  - source:
+      url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+      retrieved: 2026-12-22
+      for: the ports are billed, each on its own connection, and not the group they are in, its keys or its sessions
+      quote: "Port hour pricing is determined by the connection type: dedicated or hosted."
+    part_of: aws_dx_connection
+    types:
+      - aws_dx_bgp_peer
+      - aws_dx_connection_association
+      - aws_dx_connection_confirmation
+      - aws_dx_lag
+      - aws_dx_macsec_key_association
+  - source:
+      url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+      retrieved: 2026-12-22
+      for: a gateway has no fee; the data that passes it is billed on the virtual interface
+      quote: "If you are using an AWS Direct Connect gateway, you will pay applicable DTO data rates based on the AWS Region"
+    types:
+      - aws_dx_gateway
+      - aws_dx_gateway_association
+      - aws_dx_gateway_association_proposal
+  - source:
+      url: https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_billing.html
+      retrieved: 2026-12-22
+      for: the one usage type of Synthetics is a run of a canary, and a group runs nothing
+      quote: "`Canary-runs`"
+    part_of: aws_synthetics_canary
+    types:
+      - aws_synthetics_group
+      - aws_synthetics_group_association

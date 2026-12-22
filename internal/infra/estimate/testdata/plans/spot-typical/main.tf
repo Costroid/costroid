@@ -51,6 +51,9 @@ resource "aws_launch_template" "spot" {
 
   instance_market_options {
     market_type = "spot"
+    spot_options {
+      max_price = "0.04"
+    }
   }
 }
 
@@ -145,7 +148,7 @@ resource "aws_autoscaling_group" "web" {
   name                = "web"
   min_size            = 1
   max_size            = 20
-  desired_capacity = 4
+  desired_capacity    = 4
   vpc_zone_identifier = [aws_subnet.a.id]
 
   mixed_instances_policy {
@@ -158,7 +161,7 @@ resource "aws_autoscaling_group" "web" {
       }
     }
     instances_distribution {
-      on_demand_base_capacity = 1
+      on_demand_base_capacity                  = 1
       on_demand_percentage_above_base_capacity = 30
     }
   }

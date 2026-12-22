@@ -328,7 +328,10 @@ func together(kind string) bool {
 		"aws_rds_",
 		"aws_redshift_",
 		"aws_directory_service_",
+		"aws_apprunner_",
 		"aws_docdb_cluster",
+		"aws_dx_",
+		"aws_emr_",
 		"aws_neptune_cluster",
 		"aws_sagemaker_endpoint",
 		"aws_wafv2_",
@@ -401,7 +404,7 @@ func together(kind string) bool {
 // EventBridge Scheduler, the first 50 GB of a public repository, the small
 // RStudio server, and a Free App Service plan's, on Windows and on Linux.
 var freePrices = []string{
-	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7",
+	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0001.JRTCKXETXF.6YS6EN2CT7", "AMPSKU0003.JRTCKXETXF.6YS6EN2CT7",
 	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
 }
 
@@ -481,6 +484,7 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
 	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
 	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
+	"aws_dx_private_virtual_interface data out": true, "aws_emrcontainers_virtual_cluster": true, "aws_emrserverless_application storage past 20 gb": true, "aws_grafana_workspace": true, "aws_prometheus_workspace": true, "aws_synthetics_canary": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
 	"aws_api_gateway_rest_api requests": true, "aws_api_gateway_rest_api requests next 667 million": true, "aws_api_gateway_rest_api requests next 19 billion": true, "aws_api_gateway_rest_api requests over 20 billion": true, "aws_apigatewayv2_api internet egress": true, "aws_apigatewayv2_api internet egress next 40 tb": true, "aws_apigatewayv2_api internet egress next 100 tb": true, "aws_apigatewayv2_api internet egress over 150 tb": true,

@@ -1,0 +1,19 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSDirectConnect
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Direct Connect Location,Port Speed,Virtual Interface Type
+DXCSKU0000,JRTCKXETXF,DXCSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-DataXfer-Out:dc.3, invented",2026-11-01,0,Inf,GB,0.2116000000,USD,Data Transfer,AWSDirectConnect,,,EUC1-EqFA5-DataXfer-Out:dc.3,,,,,Private
+DXCSKU0001,JRTCKXETXF,DXCSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-DataXfer-Out:dxfr.1, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Data Transfer,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-DataXfer-Out:dxfr.1,,eu-central-1,"Equinix FR5, Frankfurt, DEU",,Private Flat Rate
+DXCSKU0002,JRTCKXETXF,DXCSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-DataXfer-Out:dxfr, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Data Transfer,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-DataXfer-Out:dxfr,,eu-central-1,"Equinix FR5, Frankfurt, DEU",,Public Flat Rate
+DXCSKU0003,JRTCKXETXF,DXCSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-DataXfer-Out, invented",2026-11-01,0,Inf,GB,0.2521000000,USD,Data Transfer,AWSDirectConnect,,,EUC1-EqFA5-DataXfer-Out,,,,,Public
+DXCSKU0004,JRTCKXETXF,DXCSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-PortUsage:100G, invented",2026-11-01,0,Inf,hours,0.8570000000,USD,Direct Connect,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-PortUsage:100G,CreateDirectConnectPort,eu-central-1,Equinix FR4 & FR5,100G,
+DXCSKU0005,JRTCKXETXF,DXCSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-PortUsage:10G, invented",2026-11-01,0,Inf,hours,1.9530000000,USD,Direct Connect,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-PortUsage:10G,CreateDirectConnectPort,eu-central-1,Equinix FR4 & FR5,10G,
+DXCSKU0006,JRTCKXETXF,DXCSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-PortUsage:1G, invented",2026-11-01,0,Inf,hours,0.2290000000,USD,Direct Connect,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-PortUsage:1G,CreateDirectConnectPort,eu-central-1,Equinix FR4 & FR5,1G,
+DXCSKU0007,JRTCKXETXF,DXCSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-SiteLinkVifHour, invented",2026-11-01,0,Inf,hours,1.9990000000,USD,Direct Connect,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-SiteLinkVifHour,,eu-central-1,Equinix FR4 & FR5,,
+DXCSKU0008,JRTCKXETXF,DXCSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqDC2-DataXfer-Out:dc.3, invented",2026-11-01,0,Inf,GB,0.1223000000,USD,Data Transfer,AWSDirectConnect,,,EUC1-EqDC2-DataXfer-Out:dc.3,,,,,Private
+DXCSKU0009,JRTCKXETXF,DXCSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqDC2-DataXfer-Out:dxfr.1, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Data Transfer,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqDC2-DataXfer-Out:dxfr.1,,eu-central-1,"Equinix DC2/DC11, Ashburn, VA",,Private Flat Rate
+DXCSKU0010,JRTCKXETXF,DXCSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqDC2-DataXfer-Out:dxfr, invented",2026-11-01,0,Inf,GB,0.0000000000,USD,Data Transfer,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqDC2-DataXfer-Out:dxfr,,eu-central-1,"Equinix DC2/DC11, Ashburn, VA",,Public Flat Rate
+DXCSKU0011,JRTCKXETXF,DXCSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqDC2-DataXfer-Out, invented",2026-11-01,0,Inf,GB,0.2446000000,USD,Data Transfer,AWSDirectConnect,,,EUC1-EqDC2-DataXfer-Out,,,,,Public
+DXCSKU0012,JRTCKXETXF,DXCSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-EqFA5-HCPortUsage:1G, invented",2026-11-01,0,Inf,hours,1.0920000000,USD,Direct Connect,AWSDirectConnect,EU (Frankfurt),AWS Region,EUC1-EqFA5-HCPortUsage:1G,CreateDirectConnectPort,eu-central-1,Equinix FR4 & FR5,HC-1G,

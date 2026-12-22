@@ -1,0 +1,48 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_prometheus_scraper
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonPrometheus/20261014165444/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hours of a collector and of the samples it collects
+    sha256: eef8cfd2ab6b86332e389f5979b287a5507ab2d868036e7b8e8d2dbb4d5687f8
+  - url: https://aws.amazon.com/prometheus/pricing/
+    retrieved: 2026-12-22
+    for: a collector is billed while it is on
+    quote: "you are charged for the number of hours it is turned on"
+usage:
+  samples_collected:
+    kind: number
+    unit: samples
+    description: The metric samples the scraper collects in a month.
+let:
+  cloudwatch: 'attr("destination", []).exists(d, has(d.cloudwatch) && d.cloudwatch.size() > 0)'
+location: region()
+not_priced:
+  - name: metrics in cloudwatch
+    when: 'cloudwatch'
+    reason: What CloudWatch bills for the metrics the scraper sends to it is not in the estimate.
+components:
+  - name: collector hours
+    service: AmazonPrometheus
+    class: ondemand
+    category: Management and Governance
+    unit: Hours
+    where_ends:
+      usageType: 'cloudwatch ? "CloudWatch:CollectorHours" : "AMP:CollectorHours"'
+    quantity: 'month_hours()'
+  - name: samples collected
+    service: AmazonPrometheus
+    class: ondemand
+    category: Management and Governance
+    unit: Samples
+    when: '!cloudwatch'
+    where_ends:
+      usageType: '"AMP:MetricSamplesCollected"'
+    quantity: 'usage("samples_collected")'

@@ -40,17 +40,19 @@ const (
 // Services are the services a build reads when none is named: the first
 // families the estimator prices.
 var Services = []string{
-	"AWSBackup", "AWSCertificateManager", "AWSCloudMap", "AWSCloudTrail", "AWSCodePipeline",
-	"AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc", "AWSDirectoryService", "AWSELB",
-	"AWSEvents", "AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
+	"AWSAppRunner", "AWSBackup", "AWSCertificateManager", "AWSCloudMap", "AWSCloudTrail",
+	"AWSCodePipeline", "AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc",
+	"AWSDirectConnect", "AWSDirectoryService", "AWSELB", "AWSEvents",
+	"AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
 	"AWSQueueService", "AWSSecretsManager", "AWSSystemsManager", "AWSTransfer",
-	"AmazonApiGateway", "AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito",
-	"AmazonDAX", "AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECRPublic",
-	"AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx",
-	"AmazonInspectorV2", "AmazonKinesis", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK",
-	"AmazonMWAA", "AmazonMemoryDB", "AmazonNeptune", "AmazonRDS", "AmazonRedshift",
-	"AmazonRoute53", "AmazonS3", "AmazonSES", "AmazonSNS", "AmazonSageMaker", "AmazonStates",
-	"AmazonVPC", "CodeBuild", "awskms", "awswaf",
+	"AmazonApiGateway", "AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch",
+	"AmazonCognito", "AmazonDAX", "AmazonDocDB", "AmazonDynamoDB", "AmazonEC2",
+	"AmazonECR", "AmazonECRPublic", "AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES",
+	"AmazonElastiCache", "AmazonFSx", "AmazonGrafana", "AmazonInspectorV2",
+	"AmazonKinesis", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMWAA",
+	"AmazonMemoryDB", "AmazonNeptune", "AmazonPrometheus", "AmazonRDS", "AmazonRedshift",
+	"AmazonRoute53", "AmazonS3", "AmazonSES", "AmazonSNS", "AmazonSageMaker",
+	"AmazonStates", "AmazonVPC", "CodeBuild", "ElasticMapReduce", "awskms", "awswaf",
 }
 
 // Options say what to build.

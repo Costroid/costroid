@@ -1,0 +1,56 @@
+month 2026-12, 744 hours; before 0, after 5867.065
+aws_dx_connection.far
+  unsupported: port hours: the prices of AWSDirectConnect in eu-central-1 state no usageType EqDC2-PortUsage:10G, so the price list sells no such part there
+  left out port hours: the prices of AWSDirectConnect in eu-central-1 state no usageType EqDC2-PortUsage:10G, so the price list sells no such part there
+  note on flat rate: A port on the flat rate has a price of its own by its tier. The plan does not say how a port is billed, so the estimate takes the price of pay as you go.
+  note on cross connect: What the owner of the location and your network provider charge is not on the bill of AWS.
+aws_dx_connection.later
+  unsupported: port hours: location is not known until apply, and the mapping gives no default
+  left out port hours: location is not known until apply, and the mapping gives no default
+  note on flat rate: A port on the flat rate has a price of its own by its tier. The plan does not say how a port is billed, so the estimate takes the price of pay as you go.
+  note on cross connect: What the owner of the location and your network provider charge is not on the bill of AWS.
+aws_dx_connection.main
+  after port hours: 744 Hours x 1.953 USD = 1453.032 USD, DXCSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on flat rate: A port on the flat rate has a price of its own by its tier. The plan does not say how a port is billed, so the estimate takes the price of pay as you go.
+  note on cross connect: What the owner of the location and your network provider charge is not on the bill of AWS.
+aws_dx_connection.small
+  after port hours: 744 Hours x 0.229 USD = 170.376 USD, DXCSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on flat rate: A port on the flat rate has a price of its own by its tier. The plan does not say how a port is billed, so the estimate takes the price of pay as you go.
+  note on cross connect: What the owner of the location and your network provider charge is not on the bill of AWS.
+aws_dx_gateway.main
+  free: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+aws_dx_hosted_connection.customer
+  priced elsewhere port hours: A hosted connection is made on the port of a partner for the account in owner_account_id, and AWS bills its hours to that account.
+aws_dx_lag.main
+  free: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/ aws_dx_connection
+aws_dx_private_virtual_interface.main
+  after data out: 4000 GB x 0.2116 USD = 846.4 USD, DXCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 4000, from the usage file's aws_dx_private_virtual_interface.main
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+aws_dx_private_virtual_interface.named
+  after data out: 100 GB x 0.2116 USD = 21.16 USD, DXCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: location_code is EqFA5, from the usage file's aws_dx_private_virtual_interface.named, sent_gb is 100, from the usage file's aws_dx_private_virtual_interface.named
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+aws_dx_private_virtual_interface.site
+  after sitelink hours: 744 Hours x 1.999 USD = 1487.256 USD, DXCSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data out: 700 GB x 0.2116 USD = 148.12 USD, DXCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 700, from the usage file's aws_dx_private_virtual_interface.site
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+  left out data over sitelink: Data between two locations over SiteLink is billed by the gigabyte, by the two locations, which the plan does not state.
+aws_dx_private_virtual_interface.unnamed
+  unsupported: data out: the plan does not tell the aws_dx_connection that connection_id refers to, and the mapping gives no default
+  left out data out: the plan does not tell the aws_dx_connection that connection_id refers to, and the mapping gives no default
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+aws_dx_public_virtual_interface.main
+  after data out: 250 GB x 0.2521 USD = 63.025 USD, DXCSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 250, from the usage file's aws_dx_public_virtual_interface.main
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+aws_dx_public_virtual_interface.quiet
+  no fixed monthly charge
+  left out data out: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2521 per unit GB
+aws_dx_transit_virtual_interface.main
+  after sitelink hours: 744 Hours x 1.999 USD = 1487.256 USD, DXCSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data out: 900 GB x 0.2116 USD = 190.44 USD, DXCSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 900, from the usage file's aws_dx_transit_virtual_interface.main
+  note on data from other regions: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+  left out data over sitelink: Data between two locations over SiteLink is billed by the gigabyte, by the two locations, which the plan does not state.
+aws_dx_transit_virtual_interface.quiet
+  no fixed monthly charge
+  left out data out: sent_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2116 per unit GB
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

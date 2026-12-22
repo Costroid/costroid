@@ -149,6 +149,10 @@ not_priced:
     note: true
     when: 'market == "spot"'
     reason: AWS's price list holds no Spot price. The Spot instance is priced at the On-Demand price, the most it can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: stated maximum spot price
+    note: true
+    when: '!usage_stated("spot_price_percent") && (attr("instance_market_options", []).exists(m, has(m.spot_options) && m.spot_options.exists(o, has(o.max_price) && o.max_price != null && o.max_price != "")) || !configured("instance_market_options") && ref_state("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].spot_options[0].max_price") == "known" && ref_attr("launch_template[].id or launch_template[].name", "aws_launch_template", "instance_market_options[0].spot_options[0].max_price") != "") && market == "spot"'
+    reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
   - name: capacity block
     when: 'market == "capacity-block"'
     reason: An instance in a Capacity Block for ML is paid for up front with the block, whose price is not in the price list.

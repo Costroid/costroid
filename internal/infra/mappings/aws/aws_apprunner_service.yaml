@@ -1,0 +1,93 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_apprunner_service
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSAppRunner/20260911124525/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the memory and vCPU of its instances, of automatic deployments and of builds
+    sha256: 448713e30820147eb2417a708880250e34a66f06d0e434243ab89bf2b568819e
+  - url: https://docs.aws.amazon.com/apprunner/latest/api/API_CreateAutoScalingConfiguration.html
+    retrieved: 2026-12-22
+    for: how many instances are kept ready, and what they are billed for
+    quote: "You pay for memory usage of all the provisioned instances. You pay for CPU usage of only the active subset."
+  - url: https://docs.aws.amazon.com/apprunner/latest/api/API_CreateAutoScalingConfiguration.html
+    retrieved: 2026-12-22
+    for: how many when no configuration says
+    quote: "Default: `1`"
+  - url: https://aws.amazon.com/apprunner/pricing/
+    retrieved: 2026-12-22
+    for: a build is billed by its time
+    quote: "You will pay a build fee for the amount of time it takes App Runner to build your application from your source code."
+usage:
+  active_instance_hours:
+    kind: number
+    unit: hours
+    description: The hours in a month that instances of the service handle requests, all added up. They are billed for their vCPUs.
+  added_instance_hours:
+    kind: number
+    unit: hours
+    description: The hours in a month of the instances past min_size, all added up. They are billed for their memory beside that of the instances kept ready. Not priced unless stated.
+  build_minutes:
+    kind: number
+    unit: minutes
+    description: The minutes App Runner builds the service from its source code in a month.
+let:
+  cpu: 'attr("instance_configuration[0].cpu", "1024").replace(" ", "").lowerAscii()'
+  memory: 'attr("instance_configuration[0].memory", "2048").replace(" ", "").lowerAscii()'
+  cpu_units: 'cpu.endsWith("vcpu") ? (cpu == "0.25vcpu" ? 256 : cpu == "0.5vcpu" ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
+  memory_mb: 'memory.endsWith("gb") ? (memory == "0.5gb" ? 512 : int(memory.replace("gb", "")) * 1024) : int(memory)'
+  kept: 'configured("auto_scaling_configuration_arn") ? ref_attr("auto_scaling_configuration_arn", "aws_apprunner_auto_scaling_configuration_version", "min_size", 1) : 1'
+location: region()
+components:
+  - name: memory kept ready
+    service: AWSAppRunner
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"AppRunner-Provisioned-GB-hours"'
+    quantity: 'memory_mb * kept * month_hours()'
+    times: "0.0009765625"
+  - name: active vcpu
+    service: AWSAppRunner
+    class: ondemand
+    category: Compute
+    unit: vCPU-Hours
+    where_ends:
+      usageType: '"AppRunner-vCPU-hours"'
+    quantity: 'cpu_units * usage("active_instance_hours")'
+    times: "0.0009765625"
+  - name: added memory
+    service: AWSAppRunner
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'usage_stated("added_instance_hours")'
+    where_ends:
+      usageType: '"AppRunner-GB-hours"'
+    quantity: 'memory_mb * usage("added_instance_hours")'
+    times: "0.0009765625"
+  - name: automatic deployments
+    service: AWSAppRunner
+    class: ondemand
+    category: Compute
+    unit: Pipelines
+    when: 'attr("source_configuration[0].auto_deployments_enabled", true)'
+    where_ends:
+      usageType: '"AppRunner-AutomaticDeployment"'
+    quantity: '1'
+  - name: build minutes
+    service: AWSAppRunner
+    class: ondemand
+    category: Compute
+    unit: Minutes
+    when: 'attr("source_configuration[0].code_repository", []).size() > 0'
+    where_ends:
+      usageType: '"AppRunner-Build-mins"'
+    quantity: 'usage("build_minutes")'

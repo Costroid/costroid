@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_emrserverless_application.x86:
+    vcpu_hours: 900
+    memory_gb_hours: 3600
+    storage_gb_hours: 1500
+  aws_emrserverless_application.arm:
+    vcpu_hours: 400
+    memory_gb_hours: 1600
+  aws_emrcontainers_virtual_cluster.nodes:
+    vcpu_hours: 700
+    memory_gb_hours: 2800
+  aws_emrcontainers_virtual_cluster.fargate:
+    fargate_vcpu_hours: 50
+    fargate_memory_gb_hours: 100

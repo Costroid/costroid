@@ -1,0 +1,19 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dx_hosted_connection
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: a partner makes a hosted connection for a customer
+    quote: "Hosted connections are logical connections that an AWS Direct Connect Delivery Partner provisions on your behalf."
+location: region()
+not_priced:
+  - name: port hours
+    elsewhere: true
+    reason: A hosted connection is made on the port of a partner for the account in owner_account_id, and AWS bills its hours to that account.

@@ -1,0 +1,10 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonGrafana
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group
+GRFSKU0000,JRTCKXETXF,GRFSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Grafana:EditorUser, invented",2026-11-01,0,Inf,Users,0.2358000000,USD,User Fees,AmazonGrafana,EU (Frankfurt),AWS Region,EUC1-Grafana:EditorUser,,eu-central-1,Editor
+GRFSKU0001,JRTCKXETXF,GRFSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Grafana:EnterprisePluginsUser, invented",2026-11-01,0,Inf,Users,0.2689000000,USD,User Fees,AmazonGrafana,EU (Frankfurt),AWS Region,EUC1-Grafana:EnterprisePluginsUser,,eu-central-1,Enterprise Plugins User
+GRFSKU0002,JRTCKXETXF,GRFSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Grafana:FreeTrialUser, invented",2026-11-01,0,Inf,Users,0.0000000000,USD,User Fees,AmazonGrafana,EU (Frankfurt),AWS Region,EUC1-Grafana:FreeTrialUser,,eu-central-1,User
+GRFSKU0003,JRTCKXETXF,GRFSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Grafana:ViewerUser, invented",2026-11-01,0,Inf,Users,0.2140000000,USD,User Fees,AmazonGrafana,EU (Frankfurt),AWS Region,EUC1-Grafana:ViewerUser,,eu-central-1,Viewer

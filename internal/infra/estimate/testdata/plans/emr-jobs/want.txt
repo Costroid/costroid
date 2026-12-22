@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 8304.93
+aws_emrcontainers_virtual_cluster.fargate
+  after fargate vcpu: 50 Hours x 1.197 USD = 59.85 USD, EMRSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_vcpu_hours is 50, from the usage file's aws_emrcontainers_virtual_cluster.fargate
+  after fargate memory: 100 Hours x 0.241 USD = 24.1 USD, EMRSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: fargate_memory_gb_hours is 100, from the usage file's aws_emrcontainers_virtual_cluster.fargate
+  note on nodes and pods: The nodes and the Fargate pods the jobs run on are priced on the resources of EKS.
+aws_emrcontainers_virtual_cluster.nodes
+  after vcpu: 700 Hours x 1.782 USD = 1247.4 USD, EMRSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 700, from the usage file's aws_emrcontainers_virtual_cluster.nodes
+  after memory: 2800 Hours x 2.001 USD = 5602.8 USD, EMRSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 2800, from the usage file's aws_emrcontainers_virtual_cluster.nodes
+  note on nodes and pods: The nodes and the Fargate pods the jobs run on are priced on the resources of EKS.
+aws_emrcontainers_virtual_cluster.quiet
+  no fixed monthly charge
+  left out vcpu: vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 1.782 per unit Hours
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 2.001 per unit Hours
+  note on nodes and pods: The nodes and the Fargate pods the jobs run on are priced on the resources of EKS.
+aws_emrserverless_application.arm
+  after vcpu: 400 vCPU-Hours x 0.0706 USD = 28.24 USD, EMRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 400, from the usage file's aws_emrserverless_application.arm
+  after memory: 1600 GB-Hours x 0.0379 USD = 60.64 USD, EMRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 1600, from the usage file's aws_emrserverless_application.arm
+aws_emrserverless_application.quiet
+  no fixed monthly charge
+  left out vcpu: vcpu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2263 per unit vCPU-Hours
+  left out memory: memory_gb_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2818 per unit GB-Hours
+aws_emrserverless_application.x86
+  after vcpu: 900 vCPU-Hours x 0.2263 USD = 203.67 USD, EMRSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vcpu_hours is 900, from the usage file's aws_emrserverless_application.x86
+  after memory: 3600 GB-Hours x 0.2818 USD = 1014.48 USD, EMRSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: memory_gb_hours is 3600, from the usage file's aws_emrserverless_application.x86
+  after storage past 20 gb: 1500 GB-Hours x 0.0425 USD = 63.75 USD, EMRSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb_hours is 1500, from the usage file's aws_emrserverless_application.x86
+  note on workers kept ready: AWS bills the workers of initial_capacity from the start of the application to its stop, also while they wait. Count their hours in vcpu_hours and memory_gb_hours.

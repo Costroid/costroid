@@ -1,0 +1,11 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AWSAppRunner
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code,Group
+APRSKU0000,JRTCKXETXF,APRSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppRunner-AutomaticDeployment, invented",2026-11-01,0,Inf,pipelines,0.2430000000,USD,Compute,AWSAppRunner,EU (Frankfurt),AWS Region,EUC1-AppRunner-AutomaticDeployment,BuildService,eu-central-1,
+APRSKU0001,JRTCKXETXF,APRSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppRunner-Build-mins, invented",2026-11-01,0,Inf,Mins,0.0791000000,USD,Compute,AWSAppRunner,EU (Frankfurt),AWS Region,EUC1-AppRunner-Build-mins,,eu-central-1,
+APRSKU0002,JRTCKXETXF,APRSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppRunner-GB-hours, invented",2026-11-01,0,Inf,hours,2.6180000000,USD,Compute,AWSAppRunner,EU (Frankfurt),AWS Region,EUC1-AppRunner-GB-hours,RunService,eu-central-1,
+APRSKU0003,JRTCKXETXF,APRSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppRunner-Provisioned-GB-hours, invented",2026-11-01,0,Inf,hours,1.6390000000,USD,Compute,AWSAppRunner,EU (Frankfurt),AWS Region,EUC1-AppRunner-Provisioned-GB-hours,RunService,eu-central-1,
+APRSKU0004,JRTCKXETXF,APRSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AppRunner-vCPU-hours, invented",2026-11-01,0,Inf,vCPU-hour,0.2714000000,USD,Compute,AWSAppRunner,EU (Frankfurt),AWS Region,EUC1-AppRunner-vCPU-hours,RunService,eu-central-1,

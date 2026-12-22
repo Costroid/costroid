@@ -1,0 +1,41 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dx_connection
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectConnect/20261210223805/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hours of a port by its location and speed
+    sha256: ed307818734d9578a0acf50d115572f0ebe072d4670c715c6d56c382052883d6
+  - url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: a port is billed whether data passes or not
+    quote: "Even when no data is passing through the port, you are charged for port hours."
+  - url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: a dedicated port is billed while it is yours
+    quote: "Dedicated port hours are billed as long as that port is provisioned for your use."
+location: region()
+not_priced:
+  - name: flat rate
+    note: true
+    reason: A port on the flat rate has a price of its own by its tier. The plan does not say how a port is billed, so the estimate takes the price of pay as you go.
+  - name: cross connect
+    note: true
+    reason: What the owner of the location and your network provider charge is not on the bill of AWS.
+components:
+  - name: port hours
+    service: AWSDirectConnect
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      operation: '"CreateDirectConnectPort"'
+    where_ends:
+      usageType: 'attr("location") + "-PortUsage:" + attr("bandwidth").replace("bps", "")'
+    quantity: 'month_hours()'

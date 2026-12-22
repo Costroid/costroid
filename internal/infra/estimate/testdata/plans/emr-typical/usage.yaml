@@ -1,0 +1,13 @@
+version: 1
+resources:
+  aws_emr_cluster.nightly:
+    running_hours: 120
+    core_instances: 6
+    spot_price_percent: 40
+  aws_emr_cluster.several:
+    primary_instance_type: c7i.xlarge
+    core_instance_type: c7i.xlarge
+  aws_emr_instance_group.cheap:
+    running_hours: 200
+    instances: 5
+    spot_price_percent: 30

@@ -1,0 +1,36 @@
+month 2026-12, 744 hours; before 0, after 2592.552
+aws_emr_cluster.release
+  after primary emr fee: 744 Hours x 1.858 USD = 1382.352 USD, EMRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after primary compute: 744 Hours x 0.217 USD = 161.448 USD, EUC1SKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: release_label is not known until apply, and the mapping gives no default
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_cluster.type
+  after root volumes: 15 GB-Months x 0.08 USD = 1.2 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out primary emr fee: master_instance_group[0].instance_type is not known until apply, and the mapping gives no default
+  left out primary compute: master_instance_group[0].instance_type is not known until apply, and the mapping gives no default
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_cluster.unnamed
+  unsupported: primary emr fee: primary_instance_type is not set in the usage file, and the price depends on it; primary compute: primary_instance_type is not set in the usage file, and the price depends on it; root volumes: primary_instance_type is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB-Months; volumes of a fleet of several types: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run
+  left out primary emr fee: primary_instance_type is not set in the usage file, and the price depends on it
+  left out primary compute: primary_instance_type is not set in the usage file, and the price depends on it
+  left out root volumes: primary_instance_type is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB-Months
+  left out volumes of a fleet of several types: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run.
+aws_emr_instance_fleet.elsewhere
+  unsupported: emr fee: instance_type is not set in the usage file, and the price depends on it; compute: instance_type is not set in the usage file, and the price depends on it; root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes; volumes of a fleet of several types: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run
+  left out emr fee: instance_type is not set in the usage file, and the price depends on it
+  left out compute: instance_type is not set in the usage file, and the price depends on it
+  left out root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes.
+  left out volumes of a fleet of several types: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run.
+aws_emr_instance_group.elsewhere
+  after emr fee: 744 Hours x 1.219 USD = 906.936 USD, EMRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after compute: 744 Hours x 0.189 USD = 140.616 USD, EUC1SKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes.
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+aws_emr_instance_group.uncounted
+  unsupported: emr fee: instance_count is not known until apply, and the mapping gives no default; compute: instance_count is not known until apply, and the mapping gives no default; root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes; default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage
+  left out emr fee: instance_count is not known until apply, and the mapping gives no default
+  left out compute: instance_count is not known until apply, and the mapping gives no default
+  left out root volumes: The plan does not hold the cluster, whose release decides the kind and size of the root volumes.
+  left out default volumes: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

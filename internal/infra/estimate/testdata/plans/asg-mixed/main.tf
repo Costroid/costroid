@@ -65,6 +65,7 @@ resource "aws_autoscaling_group" "split" {
     instances_distribution {
       on_demand_base_capacity                  = 1
       on_demand_percentage_above_base_capacity = 50
+      spot_max_price                           = "0.05"
     }
   }
 }

@@ -1,0 +1,229 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_emr_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/ElasticMapReduce/20261210175549/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of EMR's own price by instance type
+    sha256: 34058de71ba1f9a9d1bd8172c1ea3001a365359972cdd60fac0c9f236b5847b9
+  - url: https://aws.amazon.com/emr/pricing/
+    retrieved: 2026-12-22
+    for: EMR's price comes on top of the price of the instances
+    quote: "The Amazon EMR price is added to the Amazon EC2 price (the price for the underlying servers)"
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the volumes are billed for the hours the cluster runs
+    quote: "The cost of the EBS root device volume is pro-rated by the hour, based on the monthly EBS charges for that volume type in the Region where the cluster runs. The same is true of storage volumes."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the size of a root volume the plan does not state
+    quote: "The default root volume size is 15 GiB in Amazon EMR 6.10.0 and higher. Earlier releases have a default root volume size of 10 GiB."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-custom-ami-root-volume-size.html
+    retrieved: 2026-12-22
+    for: the kind of the root volume
+    quote: "With Amazon EMR releases 6.15.0 and higher, Amazon EMR attaches General Purpose SSD (gp3) as the root device volume type."
+  - url: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-plan-storage.html
+    retrieved: 2026-12-22
+    for: an instance type with no storage of its own gets volumes the plan does not state
+    quote: "For EC2 instances that have EBS-only storage, Amazon EMR allocates Amazon EBS gp2 or gp3 storage volumes to instances."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/20261214215958/eu-central-1/index.csv
+    retrieved: 2026-12-15
+    for: the attribute names and values that pick an instance's and a volume's price
+    sha256: 0e9d3568d1229a1a8d392bb53f167ffe231a93aa30b8838d85e5503da2ded0ab
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours the cluster runs in a month. Without it, every hour, also for a cluster that ends when its work is done.
+  core_instances:
+    kind: number
+    unit: instances
+    description: The instances of the core instance group on average in a month, a whole number, for a cluster that scales. Without it, the instance_count of the group.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
+  primary_instance_type:
+    kind: text
+    description: The type of the primary instance, such as m7i.xlarge, for a fleet that lists several.
+  core_instance_type:
+    kind: text
+    description: The type of the core instances, such as m7i.xlarge, for a fleet that lists several.
+let:
+  hours: 'usage_stated("running_hours") ? usage("running_hours") : month_hours()'
+  release: 'attr("release_label").matches("^emr-[0-9]+[.][0-9]+") ? int(attr("release_label").substring(4).split(".")[0]) * 100 + int(attr("release_label").substring(4).split(".")[1]) : 9999'
+  primary_fleet: 'configured("master_instance_fleet")'
+  primary_types: 'primary_fleet ? attr("master_instance_fleet[0].instance_type_configs", []) : []'
+  primary_type: 'primary_fleet ? (primary_types.size() == 1 ? attr("master_instance_fleet[0].instance_type_configs[0].instance_type") : usage("primary_instance_type")) : attr("master_instance_group[0].instance_type")'
+  primary_weights: 'primary_types.filter(t, has(t.instance_type) && t.instance_type == primary_type && has(t.weighted_capacity) && t.weighted_capacity != null && t.weighted_capacity > 0).map(t, int(t.weighted_capacity))'
+  primary_weight: 'primary_weights.size() > 0 ? primary_weights[0] : 1'
+  primary_count: 'attr("master_instance_group[0].instance_count", 1)'
+  primary_bid: 'attr("master_instance_group[0].bid_price", "") != ""'
+  primary_on_demand_capacity: 'primary_fleet ? attr("master_instance_fleet[0].target_on_demand_capacity", 0) : primary_bid ? 0 : primary_count'
+  primary_spot_capacity: 'primary_fleet ? attr("master_instance_fleet[0].target_spot_capacity", 0) : primary_bid ? primary_count : 0'
+  primary_on_demand: '(primary_on_demand_capacity + primary_weight - 1) / primary_weight'
+  primary_spot: '(primary_spot_capacity + primary_weight - 1) / primary_weight'
+  core_fleet: 'configured("core_instance_fleet")'
+  core_on: 'core_fleet || configured("core_instance_group")'
+  core_types: 'core_fleet ? attr("core_instance_fleet[0].instance_type_configs", []) : []'
+  core_type: '!core_on ? "" : core_fleet ? (core_types.size() == 1 ? attr("core_instance_fleet[0].instance_type_configs[0].instance_type") : usage("core_instance_type")) : attr("core_instance_group[0].instance_type")'
+  core_weights: 'core_types.filter(t, has(t.instance_type) && t.instance_type == core_type && has(t.weighted_capacity) && t.weighted_capacity != null && t.weighted_capacity > 0).map(t, int(t.weighted_capacity))'
+  core_weight: 'core_weights.size() > 0 ? core_weights[0] : 1'
+  core_count: 'usage_stated("core_instances") ? usage("core_instances") : attr("core_instance_group[0].instance_count", 1)'
+  core_bid: 'attr("core_instance_group[0].bid_price", "") != ""'
+  core_on_demand_capacity: '!core_on ? 0 : core_fleet ? attr("core_instance_fleet[0].target_on_demand_capacity", 0) : core_bid ? 0 : core_count'
+  core_spot_capacity: '!core_on ? 0 : core_fleet ? attr("core_instance_fleet[0].target_spot_capacity", 0) : core_bid ? core_count : 0'
+  core_on_demand: '(core_on_demand_capacity + core_weight - 1) / core_weight'
+  core_spot: '(core_spot_capacity + core_weight - 1) / core_weight'
+  primary_disks: '!primary_fleet ? attr("master_instance_group[0].ebs_config", []) : primary_types.size() == 1 ? attr("master_instance_fleet[0].instance_type_configs[0].ebs_config", []) : []'
+  primary_listed_disks: 'primary_types.size() > 1 && primary_types.exists(t, has(t.ebs_config) && t.ebs_config != null && t.ebs_config.size() > 0)'
+  core_disks: '!core_fleet ? attr("core_instance_group[0].ebs_config", []) : core_types.size() == 1 ? attr("core_instance_fleet[0].instance_type_configs[0].ebs_config", []) : []'
+  core_listed_disks: 'core_types.size() > 1 && core_types.exists(t, has(t.ebs_config) && t.ebs_config != null && t.ebs_config.size() > 0)'
+  nodes: 'primary_on_demand + primary_spot + core_on_demand + core_spot'
+location: region()
+not_priced:
+  - name: hours of a cluster that ends
+    note: true
+    when: '!usage_stated("running_hours") && (configured("auto_termination_policy") || configured("keep_job_flow_alive_when_no_steps") && !attr("keep_job_flow_alive_when_no_steps"))'
+    reason: The plan says that the cluster ends when its work is done or when it is idle. The estimate counts every hour of the month until running_hours in the usage file says how many it runs.
+  - name: spot prices
+    note: true
+    when: 'primary_spot_capacity + core_spot_capacity > 0'
+    reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
+  - name: stated maximum spot price
+    note: true
+    when: '!usage_stated("spot_price_percent") && ((primary_fleet ? primary_types.exists(t, has(t.bid_price) && t.bid_price != null && t.bid_price != "" || has(t.bid_price_as_percentage_of_on_demand_price) && t.bid_price_as_percentage_of_on_demand_price != null && t.bid_price_as_percentage_of_on_demand_price < 100) : primary_bid) && primary_spot_capacity > 0 || (core_fleet ? core_types.exists(t, has(t.bid_price) && t.bid_price != null && t.bid_price != "" || has(t.bid_price_as_percentage_of_on_demand_price) && t.bid_price_as_percentage_of_on_demand_price != null && t.bid_price_as_percentage_of_on_demand_price < 100) : core_bid) && core_spot_capacity > 0)'
+    reason: The plan states the most it pays for an hour of a Spot instance. Where that is below the On-Demand price, the Spot part costs less than the estimate says. State it as spot_price_percent in the usage file to count it.
+  - name: default volumes
+    when: 'primary_disks.size() == 0 && !primary_listed_disks || core_on && core_disks.size() == 0 && !core_listed_disks'
+    reason: Amazon EMR gives an instance type that has no storage of its own volumes the plan does not state, by the size of the type. The plan does not say whether the type has storage.
+  - name: volumes of a fleet of several types
+    when: 'primary_listed_disks || core_listed_disks'
+    reason: The types the fleet lists have volumes of their own, and the plan does not say how many instances of each type run.
+  - name: iops and throughput
+    when: '(primary_disks + core_disks).exists(v, has(v.type) && (v.type == "io1" || v.type == "gp3" && (has(v.iops) && v.iops != null && v.iops > 3000 || has(v.throughput) && v.throughput != null && v.throughput > 125)))'
+    reason: A volume states IOPS or throughput that EBS bills beside its size. The estimate prices the size alone.
+components:
+  - name: primary emr fee
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'primary_on_demand_capacity + primary_spot_capacity > 0'
+    where_ends:
+      usageType: '"BoxUsage:" + primary_type'
+    quantity: '(primary_on_demand + primary_spot) * hours'
+  - name: primary compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'primary_on_demand_capacity > 0'
+    where:
+      Instance Type: 'primary_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'primary_on_demand * hours'
+  - name: primary spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'primary_spot_capacity > 0'
+    where:
+      Instance Type: 'primary_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'primary_spot * hours * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
+  - name: core emr fee
+    service: ElasticMapReduce
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'core_on_demand_capacity + core_spot_capacity > 0'
+    where_ends:
+      usageType: '"BoxUsage:" + core_type'
+    quantity: '(core_on_demand + core_spot) * hours'
+  - name: core compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'core_on_demand_capacity > 0'
+    where:
+      Instance Type: 'core_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'core_on_demand * hours'
+  - name: core spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'core_spot_capacity > 0'
+    where:
+      Instance Type: 'core_type'
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'core_spot * hours * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
+  - name: primary volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: primary volumes
+      blocks: primary_disks.size()
+    where_ends:
+      usageType: '{"gp3": "EBS:VolumeUsage.gp3", "gp2": "EBS:VolumeUsage.gp2", "io1": "EBS:VolumeUsage.piops", "st1": "EBS:VolumeUsage.st1", "sc1": "EBS:VolumeUsage.sc1", "standard": "EBS:VolumeUsage"}[(primary_fleet ? attr("master_instance_fleet[0].instance_type_configs[0].ebs_config[each].type") : attr("master_instance_group[0].ebs_config[each].type"))]'
+    quantity: '(primary_fleet ? attr("master_instance_fleet[0].instance_type_configs[0].ebs_config[each].size") : attr("master_instance_group[0].ebs_config[each].size")) * (primary_fleet ? attr("master_instance_fleet[0].instance_type_configs[0].ebs_config[each].volumes_per_instance", 1) : attr("master_instance_group[0].ebs_config[each].volumes_per_instance", 1)) * (primary_on_demand + primary_spot) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: core volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    each:
+      name: core volumes
+      blocks: core_disks.size()
+    where_ends:
+      usageType: '{"gp3": "EBS:VolumeUsage.gp3", "gp2": "EBS:VolumeUsage.gp2", "io1": "EBS:VolumeUsage.piops", "st1": "EBS:VolumeUsage.st1", "sc1": "EBS:VolumeUsage.sc1", "standard": "EBS:VolumeUsage"}[(core_fleet ? attr("core_instance_fleet[0].instance_type_configs[0].ebs_config[each].type") : attr("core_instance_group[0].ebs_config[each].type"))]'
+    quantity: '(core_fleet ? attr("core_instance_fleet[0].instance_type_configs[0].ebs_config[each].size") : attr("core_instance_group[0].ebs_config[each].size")) * (core_fleet ? attr("core_instance_fleet[0].instance_type_configs[0].ebs_config[each].volumes_per_instance", 1) : attr("core_instance_group[0].ebs_config[each].volumes_per_instance", 1)) * (core_on_demand + core_spot) * hours * 1000000 / month_hours()'
+    times: "0.000001"
+  - name: root volumes
+    service: AmazonEC2
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: 'release >= 615 ? "EBS:VolumeUsage.gp3" : "EBS:VolumeUsage.gp2"'
+    quantity: 'attr("ebs_root_volume_size", release >= 610 ? 15 : 10) * nodes * hours * 1000000 / month_hours()'
+    times: "0.000001"

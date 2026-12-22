@@ -1,0 +1,65 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dx_private_virtual_interface
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDirectConnect/20261210223805/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the data out and of the hours of SiteLink by location
+    sha256: ed307818734d9578a0acf50d115572f0ebe072d4670c715c6d56c382052883d6
+  - url: https://aws.amazon.com/directconnect/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: data out is billed by the gigabyte, by the location it leaves for
+    quote: "This is charged per gigabyte (GB), and unlike capacity measurements, DTO refers to the amount of data transferred"
+  - url: https://aws.amazon.com/directconnect/pricing/sitelink/
+    retrieved: 2026-12-22
+    for: SiteLink is billed by the hour
+    quote: "SiteLink hours reflect the number of hours an AWS Direct Connect virtual interface (VIF) has the SiteLink feature enabled."
+  - url: https://aws.amazon.com/directconnect/pricing/sitelink/
+    retrieved: 2026-12-22
+    for: its hours are billed with no data
+    quote: "you pay for SiteLink hours even when no data is sent or received."
+usage:
+  sent_gb:
+    kind: number
+    unit: GB
+    description: The gigabytes AWS sends over the virtual interface to the Direct Connect location in a month. What comes in is free.
+  location_code:
+    kind: text
+    description: The code of the Direct Connect location, such as EqFA5, when the plan does not hold the connection.
+let:
+  on_site_link: 'attr("sitelink_enabled", false)'
+  place: 'usage_stated("location_code") ? usage("location_code") : ref_attr("connection_id", "aws_dx_connection", "location")'
+location: region()
+by_use: '!on_site_link'
+not_priced:
+  - name: data from other regions
+    note: true
+    when: 'usage_stated("sent_gb")'
+    reason: The estimate takes the price of data from the Region of the virtual interface. Data from another Region, through a Direct Connect gateway, has a price of its own.
+  - name: data over sitelink
+    when: 'on_site_link'
+    reason: Data between two locations over SiteLink is billed by the gigabyte, by the two locations, which the plan does not state.
+components:
+  - name: sitelink hours
+    service: AWSDirectConnect
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'on_site_link'
+    where_ends:
+      usageType: 'place + "-SiteLinkVifHour"'
+    quantity: 'month_hours()'
+  - name: data out
+    service: AWSDirectConnect
+    class: ondemand
+    category: Networking
+    unit: GB
+    where_ends:
+      usageType: 'place + "-DataXfer-Out:dc.3"'
+    quantity: 'usage("sent_gb")'

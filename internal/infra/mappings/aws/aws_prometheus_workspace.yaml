@@ -1,0 +1,73 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_prometheus_workspace
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonPrometheus/20261014165444/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the samples taken in, the storage and the samples of queries, with their tiers
+    sha256: eef8cfd2ab6b86332e389f5979b287a5507ab2d868036e7b8e8d2dbb4d5687f8
+  - url: https://docs.aws.amazon.com/prometheus/latest/userguide/AMP-costs.html
+    retrieved: 2026-12-22
+    for: what a workspace is billed for beside the samples it takes in
+    quote: "Customers with high query usage will also see some cost based on *query samples processed*, with *metrics storage* being a small driver of overall costs."
+usage:
+  samples_ingested:
+    kind: number
+    unit: samples
+    description: The metric samples the workspace takes in in a month.
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes of samples and metadata the workspace holds on average in a month.
+  query_samples:
+    kind: number
+    unit: samples
+    description: The samples that queries, dashboards and rules read in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: free query samples
+    note: true
+    when: 'usage_stated("query_samples")'
+    reason: The first 200 billion query samples a month are free for an account. The estimate prices each at its list price.
+components:
+  - name: samples taken in
+    service: AmazonPrometheus
+    class: ondemand
+    category: Management and Governance
+    unit: Samples
+    where_ends:
+      usageType: '"AMP:MetricSampleCount"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "40000000", name: samples taken in next 1960 million}
+      - {from: "2000000000", name: samples taken in next 250 billion}
+      - {from: "252000000000", name: samples taken in over 252 billion}
+    quantity: 'usage("samples_ingested")'
+  - name: storage
+    service: AmazonPrometheus
+    class: ondemand
+    category: Management and Governance
+    unit: GB-Months
+    where_ends:
+      usageType: '"AMP:MetricStorageByteHrs"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10", name: storage over 10 gb}
+    quantity: 'usage("storage_gb")'
+  - name: query samples
+    service: AmazonPrometheus
+    class: ondemand
+    category: Management and Governance
+    unit: Samples
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"AMP:QuerySamplesProcessed"'
+    quantity: 'usage("query_samples")'

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 24913.651
+aws_apprunner_auto_scaling_configuration_version.plain
+  free: https://aws.amazon.com/apprunner/pricing/ aws_apprunner_service
+aws_apprunner_auto_scaling_configuration_version.ready
+  free: https://aws.amazon.com/apprunner/pricing/ aws_apprunner_service
+aws_apprunner_connection.github
+  free: https://aws.amazon.com/apprunner/pricing/ aws_apprunner_service
+aws_apprunner_service.default
+  after memory kept ready: 1488 Hours x 1.639 USD = 2438.832 USD, APRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_configuration[0].memory defaulted to 2048
+  after automatic deployments: 1 Pipelines x 0.243 USD = 0.243 USD, APRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out active vcpu: active_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.2714 per unit vCPU-Hours
+aws_apprunner_service.elsewhere
+  after memory kept ready: 1488 Hours x 1.639 USD = 2438.832 USD, APRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_configuration[0].memory defaulted to 2048, the plan does not tell the aws_apprunner_auto_scaling_configuration_version that auto_scaling_configuration_arn refers to, so min_size defaulted to 1
+  after active vcpu: 40 vCPU-Hours x 0.2714 USD = 10.856 USD, APRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: instance_configuration[0].cpu defaulted to 1024, active_instance_hours is 40, from the usage file's aws_apprunner_service.elsewhere
+aws_apprunner_service.plain
+  after memory kept ready: 372 Hours x 1.639 USD = 609.708 USD, APRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after active vcpu: 22.5 vCPU-Hours x 0.2714 USD = 6.1065 USD, APRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: active_instance_hours is 90, from the usage file's aws_apprunner_service.plain
+aws_apprunner_service.ready
+  after memory kept ready: 8928 Hours x 1.639 USD = 14632.992 USD, APRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after active vcpu: 3000 vCPU-Hours x 0.2714 USD = 814.2 USD, APRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: active_instance_hours is 1500, from the usage file's aws_apprunner_service.ready
+  after added memory: 1040 Hours x 2.618 USD = 2722.72 USD, APRSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: added_instance_hours is 260, from the usage file's aws_apprunner_service.ready
+aws_apprunner_service.source
+  after memory kept ready: 744 Hours x 1.639 USD = 1219.416 USD, APRSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after active vcpu: 50 vCPU-Hours x 0.2714 USD = 13.57 USD, APRSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: active_instance_hours is 100, from the usage file's aws_apprunner_service.source
+  after automatic deployments: 1 Pipelines x 0.243 USD = 0.243 USD, APRSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after build minutes: 75 Minutes x 0.0791 USD = 5.9325 USD, APRSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: build_minutes is 75, from the usage file's aws_apprunner_service.source
