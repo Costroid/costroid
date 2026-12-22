@@ -14,7 +14,7 @@ The `costroid` check concludes `success`, `neutral` or `failure` from a policy. 
 | `pr_budget`            | `policy.pr_budget_usd`        | The pull request's total at list, in USD, over every basis, this run included, against the budget |
 | `monthly_budget`       | `policy.monthly_budget_usd`   | The repository's month to date, in USD, against the budget. It reads a ledger only |
 | `infrastructure_budget` | `policy.infrastructure_budget` | Each infrastructure estimate for a calendar month, in the currency the setting states, against its amount. It reads estimate rows alone, never the agent's |
-| `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `infrastructure_increase` | `policy.infrastructure_increase` | What the change adds to each of those estimates, against its amount. |
 | `model_allowlist`      | `policy.models`               | Each row's `costroid/model` tag against the list |
 | `attribution`          | none                          | Rows that are `unattributed`, yet name a credential, a pull request and a head commit. A ledger that checked them against the job's OIDC token would grade them `windowed`, or `exact` when the credential is a gateway key a run of the protected default branch attested for their run and their head |
 
@@ -95,8 +95,6 @@ policy:
 The result names the budget as `limit_amount` and `limit_currency`, never as `limit_usd`, and states no estimate's amount: the object's `estimates` states each one.
 
 ## The infrastructure increase
-
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
 `infrastructure_increase` holds what a pull request adds to the month's estimate. The budget above holds the whole month, so an environment that already costs more than its budget warns on every pull request. This rule warns on the ones that add cost.
 
@@ -295,8 +293,8 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Pack stopped` and a code in brackets                  | The pack passed its bound on this run's rows, `pack_bound`, or answered outside its words, `pack_result` | `failure`, or `neutral` in the warn-only period |
 | `No figure` and a code in brackets                     | The report has no figures. The code is the result object's `run_reason`, `reason` or `state` | `neutral`, or `failure` for `artifact_refused` |
 | `No agent run`                                         | The workflow skipped the agent's job                                                         | `neutral`  |
-| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
-| `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
+| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. | `neutral`  |
+| `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. | `neutral`  |
 
 `Over limit` and `Within limit` name `run_cost_threshold`, the two increase rules and `run_p95`, whose amounts are limits. A budget is `run_budget`, `pr_budget` or `monthly_budget`.
 

@@ -199,6 +199,9 @@ func Parse(data []byte) (*Plan, error) {
 	if len(data) > MaxBytes {
 		return nil, fmt.Errorf("the plan is over %d bytes", MaxBytes)
 	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, errors.New("the file is empty, as terraform show leaves it when it fails: run terraform plan and terraform show -json again until each ends without an error")
+	}
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
 	var doc document

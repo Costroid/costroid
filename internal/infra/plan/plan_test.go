@@ -183,8 +183,10 @@ func TestAPlanOfAnotherFormatOrShapeIsRefused(t *testing.T) {
 		`{"format_version":"2.0","resource_changes":[]}`: `the plan's format_version is "2.0", and this release reads 1.x`,
 		`{"resource_changes":[]}`:                        "the plan states no format_version",
 		`{"format_version":"1.2"} {}`:                    "more than one JSON value",
+		"":                                               "the file is empty, as terraform show leaves it when it fails",
+		"\n":                                             "the file is empty",
 		`[1]`:                                            "not the JSON of terraform show -json",
-		`{"format_version":"1.2","resource_changes":`:    "not the JSON of terraform show -json",
+		`{"format_version":"1.2","resource_changes":`: "not the JSON of terraform show -json",
 	} {
 		if _, err := Parse([]byte(text)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", text, err, want)

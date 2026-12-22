@@ -112,8 +112,6 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 ## A Terraform plan with no agent
 
-> In no release yet: this is on `main`, after 1.0.0-alpha.49.
-
 [`recipes/github-terraform-plan.yml`](../recipes/github-terraform-plan.yml) runs no agent. It plans a pull request's Terraform code, prices the plan and posts the check and the comment with the month's cost and what the change adds. It needs a cloud credential that can read, which the plan step alone gets, and no model key. `costroid init github --agent none` writes it, and [Price a plan with no agent](infrastructure.md#price-a-plan-with-no-agent) says what to set.
 
 ## codex-action
@@ -213,7 +211,7 @@ The free tier covers public repositories on GitHub-hosted runners. The same page
 
 Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.0), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
 
-`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. In no release yet: this is on `main`, after 1.0.0-alpha.49. A note rejects nothing.
+`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. It prints a `plan-hosts` note when such a job allows no price list, or not the registry its `init` needs. A note rejects nothing.
 
 To drop the step, delete it. Costroid does not depend on it, and the job then reaches any host. GitLab's recipe has no equal, so limit a GitLab runner's egress at its network.
 

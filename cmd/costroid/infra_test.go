@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -130,23 +131,24 @@ func TestTheFirstFigureOfTheDocsIsWhatTheCommandsPrint(t *testing.T) {
 		t.Errorf("the README's figure is not in the page's:\n%s", readme[0])
 	}
 
-	// The page's own file names, which the table's last line repeats.
+	// The page's own command, with no --prices, reads the invented price list.
+	keptUnder(t)
+	server := httptest.NewServer(estimatetest.PriceList(t))
+	t.Cleanup(server.Close)
+	t.Setenv(priceListVariable, server.URL)
+	// The page's own file name, which the table's last line repeats.
 	t.Chdir(t.TempDir())
 	if err := os.WriteFile("plan.json", []byte(readFile(t, plan)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Mkdir("prices", 0o700); err != nil {
-		t.Fatal(err)
-	}
-	estimatetest.BundleIn(t, "prices")
-	_, before, stderr := execute(t, "infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--at", "2026-12-15T12:00:00Z")
+	_, before, stderr := execute(t, "infra", "estimate", "--plan", "plan.json", "--at", "2026-12-15T12:00:00Z")
 	if got, want := unpriced(texts[0]), unpriced(strings.TrimSuffix(before, "\n")); got != want {
 		t.Errorf("the page shows\n%s\nand the command prints\n%s", got, want)
 	}
 	if got, want := unpriced(texts[1]), unpriced(stderr); !strings.Contains(want, got) {
 		t.Errorf("the page shows the line\n%s\nand stderr reads\n%s", got, want)
 	}
-	_, after, _ := execute(t, "infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--usage", usage, "--at", "2026-12-15T12:00:00Z")
+	_, after, _ := execute(t, "infra", "estimate", "--plan", "plan.json", "--usage", usage, "--at", "2026-12-15T12:00:00Z")
 	added, total, _ := strings.Cut(texts[2], "\n")
 	for _, line := range []string{added, total} {
 		if !strings.Contains(unpriced(after), unpriced(line)) {
