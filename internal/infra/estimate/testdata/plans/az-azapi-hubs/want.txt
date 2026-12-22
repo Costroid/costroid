@@ -24,6 +24,10 @@ azapi_resource.hub
   left out data transfer: Data sent to another hub or out of Azure is charged by the GB and is not priced here.
 azapi_resource.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azapi_resource.old_flows
+  no fixed monthly charge
+  left out logs: collected_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.5713 per unit GB
+  note on stored logs: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
 azapi_resource.partner
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-wan/pricing-concepts.md Microsoft.Network/virtualHubs
 azapi_resource.port
