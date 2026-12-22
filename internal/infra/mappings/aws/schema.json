@@ -392,6 +392,24 @@
         "web_acl_id": "string"
       }
     },
+    "aws_cloudfront_function": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "code": "string",
+        "comment": "string",
+        "etag": "string",
+        "id": "string",
+        "key_value_store_associations": "list",
+        "live_stage_etag": "string",
+        "name": "string",
+        "publish": "bool",
+        "runtime": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
     "aws_cloudwatch_composite_alarm": {
       "schema_version": 0,
       "paths": {
@@ -611,6 +629,33 @@
         "vpc_id": "string"
       }
     },
+    "aws_dynamodb_global_secondary_index": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "index_name": "string",
+        "key_schema": "list",
+        "key_schema[].attribute_name": "string",
+        "key_schema[].attribute_type": "string",
+        "key_schema[].key_type": "string",
+        "on_demand_throughput": "list",
+        "on_demand_throughput[].max_read_request_units": "number",
+        "on_demand_throughput[].max_write_request_units": "number",
+        "projection": "list",
+        "projection[].non_key_attributes": "list",
+        "projection[].projection_type": "string",
+        "provisioned_throughput": "list",
+        "provisioned_throughput[].read_capacity_units": "number",
+        "provisioned_throughput[].write_capacity_units": "number",
+        "region": "string",
+        "table_name": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "warm_throughput": "object"
+      }
+    },
     "aws_dynamodb_table": {
       "schema_version": 1,
       "paths": {
@@ -703,6 +748,25 @@
         "warm_throughput[].read_units_per_second": "number",
         "warm_throughput[].write_units_per_second": "number",
         "write_capacity": "number"
+      }
+    },
+    "aws_dynamodb_table_replica": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "deletion_protection_enabled": "bool",
+        "global_table_arn": "string",
+        "id": "string",
+        "kms_key_arn": "string",
+        "point_in_time_recovery": "bool",
+        "region": "string",
+        "table_class_override": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
       }
     },
     "aws_ebs_snapshot": {
@@ -1100,6 +1164,49 @@
         "volume[].s3files_volume_configuration[].file_system_arn": "string",
         "volume[].s3files_volume_configuration[].root_directory": "string",
         "volume[].s3files_volume_configuration[].transit_encryption_port": "number"
+      }
+    },
+    "aws_ecs_task_set": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "capacity_provider_strategy": "list",
+        "capacity_provider_strategy[].base": "number",
+        "capacity_provider_strategy[].capacity_provider": "string",
+        "capacity_provider_strategy[].weight": "number",
+        "cluster": "string",
+        "external_id": "string",
+        "force_delete": "bool",
+        "id": "string",
+        "launch_type": "string",
+        "load_balancer": "list",
+        "load_balancer[].container_name": "string",
+        "load_balancer[].container_port": "number",
+        "load_balancer[].load_balancer_name": "string",
+        "load_balancer[].target_group_arn": "string",
+        "network_configuration": "list",
+        "network_configuration[].assign_public_ip": "bool",
+        "network_configuration[].security_groups": "list",
+        "network_configuration[].subnets": "list",
+        "platform_version": "string",
+        "region": "string",
+        "scale": "list",
+        "scale[].unit": "string",
+        "scale[].value": "number",
+        "service": "string",
+        "service_registries": "list",
+        "service_registries[].container_name": "string",
+        "service_registries[].container_port": "number",
+        "service_registries[].port": "number",
+        "service_registries[].registry_arn": "string",
+        "stability_status": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "task_definition": "string",
+        "task_set_id": "string",
+        "wait_until_stable": "bool",
+        "wait_until_stable_timeout": "string"
       }
     },
     "aws_eip": {
@@ -2189,6 +2296,36 @@
         "timeouts.update": "string",
         "warning_event_categories": "list",
         "writer": "bool"
+      }
+    },
+    "aws_route53_health_check": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "child_health_threshold": "number",
+        "child_healthchecks": "list",
+        "cloudwatch_alarm_name": "string",
+        "cloudwatch_alarm_region": "string",
+        "disabled": "bool",
+        "enable_sni": "bool",
+        "failure_threshold": "number",
+        "fqdn": "string",
+        "id": "string",
+        "insufficient_data_health_status": "string",
+        "invert_healthcheck": "bool",
+        "ip_address": "string",
+        "measure_latency": "bool",
+        "port": "number",
+        "reference_name": "string",
+        "regions": "list",
+        "request_interval": "number",
+        "resource_path": "string",
+        "routing_control_arn": "string",
+        "search_string": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "triggers": "map",
+        "type": "string"
       }
     },
     "aws_route53_zone": {

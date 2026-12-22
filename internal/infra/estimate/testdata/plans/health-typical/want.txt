@@ -1,0 +1,63 @@
+month 2026-12, 744 hours; before 0, after 150.68
+aws_cloudfront_distribution.site
+  no fixed monthly charge
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.091 per unit GB
+  left out https requests: https_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000106 per unit Requests
+  note on price plan: These are CloudFront's pay-as-you-go prices. AWS gives each account 1 TB of data and 10 million requests a month free, and 1,000 invalidation paths, and the estimate takes nothing off for them. A distribution on a flat-rate plan pays the price of its plan instead.
+aws_cloudfront_function.rewrite
+  after invocations: 40000000 Executions x 0.0000002 USD = 8 USD, CFSKU0011.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: invocations is 40000000, from the usage file's aws_cloudfront_function.rewrite
+  note on free invocations: AWS gives each account 2 million invocations and 2 million key value store reads a month free. The estimate states the list price and takes nothing off for it.
+  left out network calls: Calls the function's code makes over the network are billed for each call. The price list read does not state the price, and a plan does not say whether the code makes any.
+aws_eip.mail
+  after idle address: 744 Hours x 0.004 USD = 2.976 USD, VPCSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_elb.classic
+  after hours: 744 Hours x 0.035 USD = 26.04 USD, ELBSKU0112.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.009 per unit GB
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_instance.build
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: availability_zone defaulted to eu-central-1, operating_system defaulted to Linux, tenancy defaulted to default
+  left out root volume: root_block_device[0].volume_type is not known until apply, and the mapping gives no default
+  left out public ipv4 address: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the instance sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_lb.web
+  after hours: 744 Hours x 0.031 USD = 23.064 USD, ELBSKU0103.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: the zone of the subnets defaulted to eu-central-1
+  left out capacity units: capacity_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 0.007 per unit LCU-Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the load balancer sends to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
+aws_route53_health_check.alarm
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.all
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.build
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.classic
+  note on load balancer check: AWS does not bill for a health check of a load balancer.
+aws_route53_health_check.control
+  unsupported: routing control check: A check of a routing control belongs to a cluster of Application Recovery Controller. AWS's price page does not say what the check itself costs
+  left out routing control check: A check of a routing control belongs to a cluster of Application Recovery Controller. AWS's price page does not say what the check itself costs.
+aws_route53_health_check.mail
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
+  after optional features: 1 Months x 1.3 USD = 1.3 USD, R53SKU0007.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.partner
+  after health check outside aws: 1 Months x 0.9 USD = 0.9 USD, R53SKU0006.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: endpoint is other, from the usage file's aws_route53_health_check.partner
+  after optional features: 1 Months x 2.4 USD = 2.4 USD, R53SKU0008.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: endpoint is other, from the usage file's aws_route53_health_check.partner
+aws_route53_health_check.partner_port
+  after health check outside aws: 1 Months x 0.9 USD = 0.9 USD, R53SKU0006.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: endpoint is other, from the usage file's aws_route53_health_check.partner_port
+aws_route53_health_check.shop
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: endpoint is aws, from the usage file's aws_route53_health_check.shop
+  after optional features: 4 Months x 1.3 USD = 5.2 USD, R53SKU0007.JRTCKXETXF.6YS6EN2CT7 in aws-other, assumed_usage: endpoint is aws, from the usage file's aws_route53_health_check.shop
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.site
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, complete
+  after optional features: 1 Months x 1.3 USD = 1.3 USD, R53SKU0007.JRTCKXETXF.6YS6EN2CT7 in aws-other, complete
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+aws_route53_health_check.web
+  note on load balancer check: AWS does not bill for a health check of a load balancer.

@@ -1,0 +1,67 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_cloudfront_function
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudFront/20261218175304/aws-other/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of invocations and of reads from a key value store, which AWS states once for every Region, under aws-other, and that the first 2 million of each are a quantity tier of their own
+    sha256: c2243ae16823049b777bc8a7018694661625b3387f0362c023b94cdeae3c091f
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: an invocation is counted once wherever the function runs
+    quote: "CloudFront Functions counts one invocation in response to a CloudFront event globally."
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: the free amounts are the account's, so they are said beside the price and not taken off
+    quote: "2,000,000 CloudFront Function invocations per month"
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: reads from a key value store are billed over all functions
+    quote: "Charges apply based on the overall number of reads across all your functions."
+  - url: https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/
+    retrieved: 2026-12-22
+    for: a function's network calls are billed beside its invocations
+    quote: "Network calls are charged based on the number of calls your function makes, in addition to the invocation pricing."
+usage:
+  invocations:
+    kind: number
+    unit: invocations
+    description: The times the function runs in a month, over every distribution that uses it.
+  key_value_reads:
+    kind: number
+    unit: reads
+    description: The reads the function makes from its key value store in a month.
+location: '"aws-other"'
+by_use: "true"
+not_priced:
+  - name: free invocations
+    note: true
+    reason: AWS gives each account 2 million invocations and 2 million key value store reads a month free. The estimate states the list price and takes nothing off for it.
+  - name: network calls
+    reason: Calls the function's code makes over the network are billed for each call. The price list read does not state the price, and a plan does not say whether the code makes any.
+components:
+  - name: invocations
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: Executions
+    where:
+      usageType: '"Executions-CloudFrontFunctions"'
+    tier_minimum: "2000000"
+    quantity: 'usage("invocations")'
+  - name: key value store reads
+    service: AmazonCloudFront
+    class: ondemand
+    category: Networking
+    unit: Reads
+    when: 'configured("key_value_store_associations")'
+    where:
+      usageType: '"KeyValueStore-EdgeReads"'
+    tier_minimum: "2000000"
+    quantity: 'usage("key_value_reads")'

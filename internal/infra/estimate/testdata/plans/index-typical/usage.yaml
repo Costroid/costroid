@@ -1,0 +1,14 @@
+version: 1
+resources:
+  aws_dynamodb_global_secondary_index.orders_by_day:
+    storage_gb: 20
+  aws_dynamodb_global_secondary_index.archive_by_day:
+    storage_gb: 300
+  aws_dynamodb_global_secondary_index.sessions_by_day:
+    read_request_units: 2000000
+    write_request_units: 6000000
+    storage_gb: 4.5
+  aws_dynamodb_global_secondary_index.audit_by_day:
+    read_request_units: 500000
+    write_request_units: 1500000
+    storage_gb: 80

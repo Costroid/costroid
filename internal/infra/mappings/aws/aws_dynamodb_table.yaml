@@ -28,9 +28,29 @@ sources:
     retrieved: 2026-12-21
     for: writes to a table with replicas are billed as replicated ones
     quote: "Write requests for global tables are measured in replicated write request units (rWRU) for on-demand capacity"
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-22
+    for: a write is billed in the Region of each replica
+    quote: "Replicated write (rWCU or rWRU) charges are incurred in every Region containing a replica table for the global table."
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-22
+    for: the copy itself is not billed as data transfer
+    quote: "DynamoDB does not charge cross-Region data transfer fees for replicating data between the Regions of a global table."
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-22
+    for: a write to an index of a replica is billed at the price of a replicated one, so an index's writes are counted with its table's
+    quote: "Replicated write units (rWCUs and rWRUs) are priced the same as single-Region write units (WCUs and WRUs)."
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html
+    retrieved: 2026-12-22
+    for: a replica has the write capacity of its table
+    quote: "The write capacity must be the same on all table instances across Regions."
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/globaltables_HowItWorks.html
+    retrieved: 2026-12-22
+    for: a new replica takes the read capacity of its table
+    quote: "When adding a global replica to a table, the capacity of the source Region is propagated."
   - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
-    retrieved: 2026-12-21
-    for: a replica is billed in the Region it is in
+    retrieved: 2026-12-22
+    for: a replica's storage and reads are billed as a table's in its own Region
     quote: "you pay only for the resources your application uses on each replica table"
   - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
     retrieved: 2026-12-21
@@ -73,10 +93,15 @@ usage:
     kind: number
     unit: requests
     description: The GetRecords requests your own readers make to the table's stream in a month. Those Lambda makes cost nothing.
+  replica_read_request_units:
+    kind: number
+    unit: units
+    description: The read request units each replica of an on-demand table serves in a month.
 let:
   on_demand: 'attr("billing_mode") == "PAY_PER_REQUEST"'
   infrequent_access: 'attr("table_class", "STANDARD") == "STANDARD_INFREQUENT_ACCESS"'
-  replicated: configured("replica")
+  # A replica is a block of the table or a resource of its own.
+  replicated: configured("replica") || referred_by("aws_dynamodb_table_replica", "global_table_arn") > 0
   # A global index has capacity of its own beside the table's.
   read_units: 'usage_stated("read_capacity_units") ? usage("read_capacity_units") : attr("read_capacity") + (configured("global_secondary_index") ? sum(values("global_secondary_index[].read_capacity")) : 0)'
   write_units: 'usage_stated("write_capacity_units") ? usage("write_capacity_units") : attr("write_capacity") + (configured("global_secondary_index") ? sum(values("global_secondary_index[].write_capacity")) : 0)'
@@ -87,9 +112,10 @@ not_priced:
     note: true
     when: '!infrequent_access'
     reason: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
-  - name: replicas
-    when: replicated
-    reason: Each replica is billed in its own Region for its storage and for the writes copied to it, and the data sent there as data transfer, which are not priced here yet.
+  - name: first copy
+    note: true
+    when: configured("replica")
+    reason: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
   - name: warm throughput
     when: configured("warm_throughput")
     reason: Raising the warm throughput of a table or an index is charged for once, by the units it is raised by, and not by the month.
@@ -228,3 +254,111 @@ components:
       Group: '"DDB-StreamsReadRequests"'
     tier_minimum: "2500000"
     quantity: usage("stream_read_requests")
+  - name: replica read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: '!on_demand && !infrequent_access'
+    where:
+      Group: '"DDB-ReadUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: 'read_units * month_hours()'
+  - name: replica replicated write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteCapacityUnit-Hours
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: '!on_demand && !infrequent_access'
+    where:
+      Group: '"DDB-ReplicatedWriteUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: 'write_units * month_hours()'
+  - name: replica infrequent access read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: '!on_demand && infrequent_access'
+    where:
+      Group: '"DDB-ReadUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: 'read_units * month_hours()'
+  - name: replica infrequent access writes
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteCapacityUnit-Hours
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: '!on_demand && infrequent_access'
+    where:
+      Group: '"DDB-ReplicatedWriteUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: 'write_units * month_hours()'
+  - name: replica read requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadRequestUnits
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: 'on_demand'
+    where:
+      Group: '"DDB-ReadUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: 'usage("replica_read_request_units")'
+  - name: replica replicated write requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReplicatedWriteRequestUnits
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: 'on_demand'
+    where:
+      Group: '"DDB-ReplicatedWriteUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: 'usage("write_request_units")'
+  - name: replica storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: '!infrequent_access'
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore"'
+    tier_minimum: "25"
+    quantity: 'usage("storage_gb")'
+  - name: replica infrequent access storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: 'infrequent_access'
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore - IA"'
+    quantity: 'usage("storage_gb")'
+  - name: replica point in time recovery
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    each: {name: replica, blocks: 'attr("replica").size()'}
+    location: 'attr("replica[each].region_name")'
+    when: 'attr("replica[each].point_in_time_recovery", false)'
+    where:
+      Volume Type: '"Amazon DynamoDB - Point-In-Time-Restore (PITR) Backup Storage"'
+    quantity: 'usage("recovery_storage_gb")'

@@ -1,0 +1,12 @@
+month 2026-12, 744 hours; before 0, after 0.7
+aws_route53_health_check.interval
+  after health check: 1 Months x 0.7 USD = 0.7 USD, R53SKU0005.JRTCKXETXF.PGHJ3S3EYE in aws-other, assumed_usage: endpoint defaulted to aws
+  note on free health checks: AWS gives each account its first 50 health checks of endpoints on AWS free. The estimate states the list price and takes nothing off for it.
+  left out interval and latency: A check every 10 seconds and the measuring of latency are billed as optional features, and the plan does not say yet whether this check has them.
+aws_route53_health_check.type
+  unsupported: kind: The plan does not say yet what kind of check this is, which decides what it costs
+  left out kind: The plan does not say yet what kind of check this is, which decides what it costs.
+terraform_data.interval
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.type
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

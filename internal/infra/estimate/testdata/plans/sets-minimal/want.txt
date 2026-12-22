@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 46.128
+aws_ecs_service.web
+  priced elsewhere tasks of task sets: The service's deployment controller is external, so its tasks run in its task sets, which are priced as aws_ecs_task_set.
+aws_ecs_task_definition.web
+  free: https://aws.amazon.com/ecs/pricing/
+aws_ecs_task_set.web
+  after vcpu: 744 Hours x 0.05 USD = 37.2 USD, ECSSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after memory: 1488 Hours x 0.006 USD = 8.928 USD, ECSSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the task set's tasks send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.

@@ -1,0 +1,60 @@
+month 2026-12, 744 hours; before 0, after 87.5476
+aws_dynamodb_global_secondary_index.archive_by_day
+  after infrequent access read capacity: 2232 ReadCapacityUnit-Hours x 0.00025 USD = 0.558 USD, DDBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after infrequent access write capacity: 1488 WriteCapacityUnit-Hours x 0.0012 USD = 1.7856 USD, DDBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after infrequent access storage: 300 GB-Months x 0.15 USD = 45 USD, DDBSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 300, from the usage file's aws_dynamodb_global_secondary_index.archive_by_day
+aws_dynamodb_global_secondary_index.audit_by_day
+  after read requests: 500000 ReadRequestUnits x 0.00000025 USD = 0.125 USD, DDBSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_request_units is 500000, from the usage file's aws_dynamodb_global_secondary_index.audit_by_day
+  after write requests: 1500000 WriteRequestUnits x 0.0000012 USD = 1.8 USD, DDBSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: write_request_units is 1500000, from the usage file's aws_dynamodb_global_secondary_index.audit_by_day
+  after infrequent access storage: 80 GB-Months x 0.15 USD = 12 USD, DDBSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 80, from the usage file's aws_dynamodb_global_secondary_index.audit_by_day
+  left out warm throughput: Raising the warm throughput of an index is charged for once, by the units it is raised by, and not by the month.
+aws_dynamodb_global_secondary_index.elsewhere
+  unsupported: table: The plan does not hold the index's table, so its class and its billing mode are not known
+  left out table: The plan does not hold the index's table, so its class and its billing mode are not known.
+aws_dynamodb_global_secondary_index.orders_by_day
+  after read capacity: 8928 ReadCapacityUnit-Hours x 0.0002 USD = 1.7856 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after write capacity: 4464 WriteCapacityUnit-Hours x 0.0009 USD = 4.0176 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after storage: 20 GB-Months x 0.35 USD = 7 USD, DDBSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 20, from the usage file's aws_dynamodb_global_secondary_index.orders_by_day
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_global_secondary_index.profiles_by_day
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000009 per unit WriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  left out replicas: The index has the same cost again in the Region of each of its table's replicas, which is not priced here yet.
+aws_dynamodb_global_secondary_index.sessions_by_day
+  after read requests: 2000000 ReadRequestUnits x 0.0000002 USD = 0.4 USD, DDBSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_request_units is 2000000, from the usage file's aws_dynamodb_global_secondary_index.sessions_by_day
+  after write requests: 6000000 WriteRequestUnits x 0.0000009 USD = 5.4 USD, DDBSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: write_request_units is 6000000, from the usage file's aws_dynamodb_global_secondary_index.sessions_by_day
+  after storage: 4.5 GB-Months x 0.35 USD = 1.575 USD, DDBSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 4.5, from the usage file's aws_dynamodb_global_secondary_index.sessions_by_day
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.archive
+  after infrequent access read capacity: 1488 ReadCapacityUnit-Hours x 0.00025 USD = 0.372 USD, DDBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after infrequent access write capacity: 744 WriteCapacityUnit-Hours x 0.0012 USD = 0.8928 USD, DDBSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out infrequent access storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GB-Months
+aws_dynamodb_table.audit
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000025 per unit ReadRequestUnits
+  left out write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000012 per unit WriteRequestUnits
+  left out infrequent access storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GB-Months
+aws_dynamodb_table.orders
+  after read capacity: 7440 ReadCapacityUnit-Hours x 0.0002 USD = 1.488 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after write capacity: 3720 WriteCapacityUnit-Hours x 0.0009 USD = 3.348 USD, DDBSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.profiles
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out replicated write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000095 per unit ReplicatedWriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  left out replica read requests: replica_read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000018 per unit ReadRequestUnits
+  left out replica replicated write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.000000855 per unit ReplicatedWriteRequestUnits
+  left out replica storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.315 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_dynamodb_table.sessions
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000009 per unit WriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.

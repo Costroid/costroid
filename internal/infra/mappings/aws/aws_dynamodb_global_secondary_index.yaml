@@ -1,0 +1,141 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_dynamodb_global_secondary_index
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonDynamoDB/20261210175451/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the groups and operations of capacity and requests, the volume types of storage, and that the free amounts are the first quantity tier of each
+    sha256: d01f8757eb398fba876cad92a69914ff6e1acb8c1980fdaead4b53e915b0464a
+  - url: https://aws.amazon.com/dynamodb/pricing/provisioned/
+    retrieved: 2026-12-22
+    for: the free amounts are the account's in each Region, so they are said beside the price and not taken off
+    quote: "The DynamoDB free tier offers the following benefits each month on a per Region, per-payer account basis:"
+  - url: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/global-tables-billing.html
+    retrieved: 2026-12-22
+    for: a write to an index is billed in the units of a table in one Region, also where the table is a replica
+    quote: "Updates to Global Secondary Indexes (GSIs) are billed using the same units as single-Region DynamoDB tables, even if the base table for the GSI is a replica table."
+  - url: https://aws.amazon.com/dynamodb/pricing/on-demand/
+    retrieved: 2026-12-22
+    for: a write to an index is billed beside the write to its table
+    quote: "DynamoDB bills that index write independently of the base table write."
+usage:
+  read_request_units:
+    kind: number
+    unit: units
+    description: The read request units the index uses in a month on an on-demand table. An eventually consistent read of up to 4 KB, the only kind an index has, is half of one.
+  write_request_units:
+    kind: number
+    unit: units
+    description: The write request units the index uses in a month on an on-demand table. Each write of up to 1 KB that changes it is one.
+  storage_gb:
+    kind: number
+    unit: GB
+    description: The data the index holds on average in a month.
+let:
+  table_known: 'ref_state("table_name", "aws_dynamodb_table", "billing_mode") != "unresolved"'
+  on_demand: 'ref_state("table_name", "aws_dynamodb_table", "billing_mode") == "unset" ? false : ref_attr("table_name", "aws_dynamodb_table", "billing_mode") == "PAY_PER_REQUEST"'
+  infrequent_access: '(ref_state("table_name", "aws_dynamodb_table", "table_class") == "unset" ? "STANDARD" : ref_attr("table_name", "aws_dynamodb_table", "table_class")) == "STANDARD_INFREQUENT_ACCESS"'
+location: region()
+by_use: table_known && on_demand
+not_priced:
+  - name: free capacity and storage
+    note: true
+    when: 'table_known && !infrequent_access'
+    reason: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  - name: table
+    when: '!table_known'
+    reason: The plan does not hold the index's table, so its class and its billing mode are not known.
+  - name: replicas
+    when: 'table_known && ref_state("table_name", "aws_dynamodb_table", "replica[0].region_name") != "unset"'
+    reason: The index has the same cost again in the Region of each of its table's replicas, which is not priced here yet.
+  - name: warm throughput
+    when: configured("warm_throughput")
+    reason: Raising the warm throughput of an index is charged for once, by the units it is raised by, and not by the month.
+components:
+  - name: read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    when: 'table_known && !on_demand && !infrequent_access'
+    where:
+      Group: '"DDB-ReadUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: 'attr("provisioned_throughput[0].read_capacity_units") * month_hours()'
+  - name: write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteCapacityUnit-Hours
+    when: 'table_known && !on_demand && !infrequent_access'
+    where:
+      Group: '"DDB-WriteUnits"'
+      operation: '"CommittedThroughput"'
+    tier_minimum: "18600"
+    quantity: 'attr("provisioned_throughput[0].write_capacity_units") * month_hours()'
+  - name: infrequent access read capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadCapacityUnit-Hours
+    when: 'table_known && !on_demand && infrequent_access'
+    where:
+      Group: '"DDB-ReadUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: 'attr("provisioned_throughput[0].read_capacity_units") * month_hours()'
+  - name: infrequent access write capacity
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteCapacityUnit-Hours
+    when: 'table_known && !on_demand && infrequent_access'
+    where:
+      Group: '"DDB-WriteUnitsIA"'
+      operation: '"CommittedThroughput"'
+    quantity: 'attr("provisioned_throughput[0].write_capacity_units") * month_hours()'
+  - name: read requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: ReadRequestUnits
+    when: 'table_known && on_demand'
+    where:
+      Group: '"DDB-ReadUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: 'usage("read_request_units")'
+  - name: write requests
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: WriteRequestUnits
+    when: 'table_known && on_demand'
+    where:
+      Group: '"DDB-WriteUnits" + (infrequent_access ? "IA" : "")'
+      operation: '"PayPerRequestThroughput"'
+    quantity: 'usage("write_request_units")'
+  - name: storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: 'table_known && !infrequent_access'
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore"'
+    tier_minimum: "25"
+    quantity: 'usage("storage_gb")'
+  - name: infrequent access storage
+    service: AmazonDynamoDB
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: 'table_known && infrequent_access'
+    where:
+      Volume Type: '"Amazon DynamoDB - Indexed DataStore - IA"'
+    quantity: 'usage("storage_gb")'

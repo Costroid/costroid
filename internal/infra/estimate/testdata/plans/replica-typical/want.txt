@@ -1,0 +1,45 @@
+month 2026-12, 744 hours; before 0, after 396.27516
+aws_dynamodb_table.archive
+  after infrequent access read capacity: 5952 ReadCapacityUnit-Hours x 0.00025 USD = 1.488 USD, DDBSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after infrequent access replicated writes: 2976 ReplicatedWriteCapacityUnit-Hours x 0.00125 USD = 3.72 USD, DDBSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out infrequent access storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GB-Months
+aws_dynamodb_table.events
+  no fixed monthly charge
+  left out read requests: read_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit ReadRequestUnits
+  left out replicated write requests: write_request_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000095 per unit ReplicatedWriteRequestUnits
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.35 per unit GB-Months
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.orders
+  after read capacity: 14880 ReadCapacityUnit-Hours x 0.0002 USD = 2.976 USD, DDBSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after replicated write capacity: 5952 ReplicatedWriteCapacityUnit-Hours x 0.00095 USD = 5.6544 USD, DDBSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, complete
+  after storage: 60 GB-Months x 0.35 USD = 21 USD, DDBSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 60, from the usage file's aws_dynamodb_table.orders
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table.sessions
+  after read requests: 5000000 ReadRequestUnits x 0.0000002 USD = 1 USD, DDBSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_request_units is 5000000, from the usage file's aws_dynamodb_table.sessions
+  after replicated write requests: 7000000 ReplicatedWriteRequestUnits x 0.00000095 USD = 6.65 USD, DDBSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: write_request_units is 7000000, from the usage file's aws_dynamodb_table.sessions
+  after storage: 9 GB-Months x 0.35 USD = 3.15 USD, DDBSKU0012.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: storage_gb is 9, from the usage file's aws_dynamodb_table.sessions
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+aws_dynamodb_table_replica.archive
+  after infrequent access read capacity: 4464 ReadCapacityUnit-Hours x 0.000225 USD = 1.0044 USD, DDBSKU0103.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  after infrequent access replicated writes: 2232 ReplicatedWriteCapacityUnit-Hours x 0.001125 USD = 2.511 USD, DDBSKU0105.JRTCKXETXF.6YS6EN2CT7 in us-east-1, complete
+  after infrequent access storage: 1500 GB-Months x 0.135 USD = 202.5 USD, DDBSKU0113.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 1500, from the usage file's aws_dynamodb_table_replica.archive
+  left out index capacity: The replica's global indexes have the capacity of its table's, which is not priced here yet. Replicas stated in the table's own replica blocks are priced with it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_dynamodb_table_replica.events
+  after read requests: 1000000 ReadRequestUnits x 0.000000225 USD = 0.225 USD, DDBSKU0109.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: read_request_units is 1000000, from the usage file's aws_dynamodb_table_replica.events
+  after replicated write requests: 2500000 ReplicatedWriteRequestUnits x 0.000001125 USD = 2.8125 USD, DDBSKU0111.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: write_request_units is 2500000, from the usage file's aws_dynamodb_table_replica.events
+  after infrequent access storage: 700 GB-Months x 0.135 USD = 94.5 USD, DDBSKU0113.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: storage_gb is 700, from the usage file's aws_dynamodb_table_replica.events
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_dynamodb_table_replica.orders
+  after read capacity: 14880 ReadCapacityUnit-Hours x 0.00018 USD = 2.6784 USD, DDBSKU0100.JRTCKXETXF.PGHJ3S3EYE in us-east-1, complete
+  after replicated write capacity: 5952 ReplicatedWriteCapacityUnit-Hours x 0.000855 USD = 5.08896 USD, DDBSKU0102.JRTCKXETXF.PGHJ3S3EYE in us-east-1, complete
+  after storage: 60 GB-Months x 0.315 USD = 18.9 USD, DDBSKU0112.JRTCKXETXF.PGHJ3S3EYE in us-east-1, assumed_usage: storage_gb is 60, from the usage file's aws_dynamodb_table_replica.orders
+  after point in time recovery: 45.5 GB-Months x 0.243 USD = 11.0565 USD, DDBSKU0114.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: recovery_storage_gb is 45.5, from the usage file's aws_dynamodb_table_replica.orders
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.
+aws_dynamodb_table_replica.sessions
+  after read requests: 3000000 ReadRequestUnits x 0.00000018 USD = 0.54 USD, DDBSKU0106.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: read_request_units is 3000000, from the usage file's aws_dynamodb_table_replica.sessions
+  after replicated write requests: 7000000 ReplicatedWriteRequestUnits x 0.000000855 USD = 5.985 USD, DDBSKU0108.JRTCKXETXF.6YS6EN2CT7 in us-east-1, assumed_usage: write_request_units is 7000000, from the usage file's aws_dynamodb_table_replica.sessions
+  after storage: 9 GB-Months x 0.315 USD = 2.835 USD, DDBSKU0112.JRTCKXETXF.PGHJ3S3EYE in us-east-1, assumed_usage: storage_gb is 9, from the usage file's aws_dynamodb_table_replica.sessions
+  note on free capacity and storage: AWS gives each account 25 units of read and of write capacity on provisioned Standard tables and 25 GB of Standard storage a month free in each Region. The estimate states the list price and takes nothing off for it.
+  note on first copy: Making a replica of a table that holds data is charged for once, by the size of the data, and not by the month.

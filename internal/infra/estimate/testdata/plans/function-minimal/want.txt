@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_cloudfront_function.rewrite
+  no fixed monthly charge
+  left out invocations: invocations is not set in the usage file, so the quantity is not known; the price is USD 0.0000002 per unit Executions
+  note on free invocations: AWS gives each account 2 million invocations and 2 million key value store reads a month free. The estimate states the list price and takes nothing off for it.
+  left out network calls: Calls the function's code makes over the network are billed for each call. The price list read does not state the price, and a plan does not say whether the code makes any.
