@@ -36,6 +36,14 @@ sources:
     retrieved: 2026-12-22
     for: a node on a dedicated host has no compute price of its own, and pays its software
     quote: "Dedicated Host is charged at the host level. [...] you will pay for the entire host regardless of the number of VM instances that are running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
+  - url: https://raw.githubusercontent.com/Azure/azure-rest-api-specs/main/specification/containerservice/resource-manager/Microsoft.ContainerService/aks/stable/2026-10-01/managedClusters.json
+    retrieved: 2026-12-22
+    for: a pool can give each node a public IP of its own
+    quote: "Whether each node is allocated its own public IP."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/public-ip-addresses.md
+    retrieved: 2026-12-22
+    for: an IPv4 address of a node is charged as any other, and an IPv6 one is not
+    quote: "Public IPv4 addresses have a nominal charge; Public IPv6 addresses have no charge."
 location: ref_attr("kubernetes_cluster_id", "azurerm_kubernetes_cluster", "location").lowerAscii().replace(" ", "")
 usage:
   nodes:
@@ -107,3 +115,13 @@ components:
       productName: '"Premium SSD Managed Disks"'
       meterName: '"P" + table("tiers")[string(cel.bind(size, math.greatest(4, attr("os_disk_size_gb", cel.bind(name, attr("vm_size").split("_")[1], name.matches("^[A-Z]+[1-7][a-z]*$") ? 128 : name.matches("^[A-Z]+([89]|1[0-5])[a-z]*$") ? 256 : name.matches("^[A-Z]+(1[6-9]|[2-5][0-9]|6[0-3])[a-z]*$") ? 512 : name.matches("^[A-Z]+(6[4-9]|[7-9][0-9]|[1-9][0-9][0-9]+)[a-z]*$") ? 1024 : 0), "AKS sizes a node''s managed OS disk by the vCPUs of its size")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " LRS Disk"'
     quantity: '(attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+  - name: node public ips
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'attr("node_public_ip_enabled", false) && !(known("node_public_ip_prefix_id") || known_later("node_public_ip_prefix_id"))'
+    where:
+      productName: '"IP Addresses"'
+      meterName: '"Standard IPv4 Static Public IP"'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'

@@ -98,7 +98,8 @@ resource "azurerm_kubernetes_cluster" "routed" {
   }
 }
 
-# A Basic load balancer has no price.
+# A Basic load balancer has no price. Its nodes have public IPs of their own,
+# and AKS adds more nodes, which the plan does not state.
 resource "azurerm_kubernetes_cluster" "basic" {
   name                = "basic"
   location            = azurerm_resource_group.main.location
@@ -109,6 +110,8 @@ resource "azurerm_kubernetes_cluster" "basic" {
     name       = "system"
     vm_size    = "Standard_D2s_v5"
     node_count = 1
+
+    node_public_ip_enabled = true
   }
 
   identity {
@@ -116,7 +119,7 @@ resource "azurerm_kubernetes_cluster" "basic" {
   }
 
   node_provisioning_profile {
-    mode = "Manual"
+    mode = "Auto"
   }
 
   network_profile {

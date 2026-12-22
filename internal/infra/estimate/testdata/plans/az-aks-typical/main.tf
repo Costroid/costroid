@@ -58,6 +58,8 @@ resource "azurerm_kubernetes_cluster_node_pool" "windows" {
   vm_size               = "Standard_D4s_v5"
   node_count            = 2
   os_type               = "Windows"
+
+  node_public_ip_enabled = true
 }
 
 resource "azurerm_kubernetes_cluster_node_pool" "memory" {

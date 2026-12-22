@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 3313.85728
+month 2026-12, 744 hours; before 0, after 3325.04704
 azurerm_kubernetes_cluster.lts
   after default pool nodes: 1488 Hours x 0.13648 USD = 203.08224 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
   after default pool os disks: 2 Months x 28.896 USD = 57.792 USD, aff2b75a-dc54-4507-8f1a-372f813f3df8/DZHB9A01F996/B04A/P10 LRS Disk/Consumption/0 in northeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size, nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
@@ -31,5 +31,6 @@ azurerm_kubernetes_cluster_node_pool.plain
 azurerm_kubernetes_cluster_node_pool.windows
   after nodes: 1488 Hours x 0.58672 USD = 873.03936 USD, f2e6f0e4-d66d-4b1a-83d7-b1b477f35935/DZH3D1BB327C/600E/D4s v5/Consumption/0 in westeurope, complete
   after os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size
+  after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
