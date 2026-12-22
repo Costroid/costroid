@@ -9,6 +9,8 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -609,7 +611,9 @@ func FuzzEstimate(f *testing.F) {
 // times as long were every resource compared with every other. It reads no
 // clock against a fixed bound, since a slow machine is slow at both sizes. A
 // machine can stall in either run, so it keeps the fastest of up to five runs
-// of each size.
+// of each size. The garbage collector stays out of the runs: on a busy machine
+// it doubles the time of a run it falls into, and only the small plan can be
+// done before it starts.
 func TestTheTimeOfAPlanGrowsWithItsResources(t *testing.T) {
 	const small, times, bound, runs = 600, 4, 7, 5
 	f := newFixture(t)
@@ -628,7 +632,9 @@ func TestTheTimeOfAPlanGrowsWithItsResources(t *testing.T) {
 		}
 		return doc.with(changes)
 	}
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	price := func(data []byte, resources int) time.Duration {
+		runtime.GC()
 		start := time.Now()
 		result := estimateOf(t, f, data, &usage.File{})
 		took := time.Since(start)
