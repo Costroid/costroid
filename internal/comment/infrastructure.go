@@ -280,7 +280,10 @@ type infrastructureView struct {
 	// estimate's log names.
 	MissingLead, MissingMore string
 	// ByUse says how many resources cost only what their use adds.
-	ByUse        string
+	ByUse string
+	// NoCharge says how many resources are free or billed as part of
+	// another, so that they are not taken for unmatched ones.
+	NoCharge     string
 	Missing      []string
 	Apart        string
 	ShowAmounts  bool
@@ -436,6 +439,7 @@ func (v *infrastructureView) withMissing(note *focusfile.EstimateNote, shown boo
 		v.ByUse = fmt.Sprintf("%d %s no fixed monthly charge, and no figure here holds what %s use adds. The estimate's log names the usage-file keys that state it.",
 			note.ByUse, plural(note.ByUse, "resource has", "resources have"), plural(note.ByUse, "its", "their"))
 	}
+	v.NoCharge = note.NoCharge()
 	if len(note.Missing) == 0 {
 		return
 	}
@@ -460,5 +464,9 @@ func (i Input) estimateUnavailable() string {
 	if i.EstimateNote == nil || i.EstimateNote.Sentence() == "" {
 		return ""
 	}
-	return "Infrastructure estimate: not available (" + i.EstimateNote.Sentence() + ")."
+	line := "Infrastructure estimate: not available (" + i.EstimateNote.Sentence() + ")."
+	if known := i.EstimateNote.NoCharge(); known != "" {
+		line += " " + known
+	}
+	return line
 }

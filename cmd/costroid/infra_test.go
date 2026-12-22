@@ -384,7 +384,10 @@ func TestAPlanOfFreeAndPayPerUseResourcesSaysSoInFewLines(t *testing.T) {
 	if _, _, _, note = run(append(free, resource("google_storage_bucket", "a", bucket))...); note.ByUse != 0 || len(note.Missing) != 3 || note.Missing[0].Key != "storage_gb" {
 		t.Errorf("the note of one bucket is %+v", note)
 	}
-	if _, _, rows, note = run(free...); rows != "" || note.Reason != focusfile.ReasonNothingPriced {
+	if note.Free != 3 || note.PartOf != 1 || !strings.Contains(table, "\n"+note.NoCharge()+"\n") {
+		t.Errorf("the note counts %d free and %d of another, and the table reads:\n%s", note.Free, note.PartOf, table)
+	}
+	if _, _, rows, note = run(free...); rows != "" || note.Reason != focusfile.ReasonNothingPriced || note.Free != 3 || note.PartOf != 1 {
 		t.Errorf("a plan of free resources: note %+v, rows:\n%s", note, rows)
 	}
 }
@@ -414,7 +417,7 @@ func TestAPlanThatNeedsNoPriceIsEstimatedWithoutABundle(t *testing.T) {
 	}
 	for _, bundle := range []string{built, empty} {
 		code, stdout, stderr := execute(t, "infra", "estimate", "--plan", plan, "--prices", bundle)
-		if code != 0 || stdout != "No resource of plan "+plan+" needs a price, so there is no monthly figure.\n" ||
+		if code != 0 || stdout != "No resource of plan "+plan+" needs a price, so there is no monthly figure.\n1 resource is known and has no charge of its own: it is free.\n" ||
 			!strings.Contains(stderr, "costroid: 1 resource is free by the provider's own pages: 1 azurerm_resource_group\n") ||
 			!strings.Contains(stderr, "costroid: aws_mq_broker.logs is not priced: no mapping prices aws_mq_broker of hashicorp/aws yet\n") || strings.Contains(stderr, "unsigned") {
 			t.Errorf("%s: exit %d, stdout %q, stderr:\n%s", bundle, code, stdout, stderr)

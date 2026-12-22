@@ -331,6 +331,38 @@ func TestResourcesThatCostByUseAloneAreCountedOnOneLine(t *testing.T) {
 	}
 }
 
+// TestResourcesWithNoChargeAreSaidToBeKnown shows how many resources are
+// free or billed as part of another as one line, amounts shown or withheld,
+// as docs/infrastructure.md shows it, and after the reason of an estimate
+// that priced nothing.
+func TestResourcesWithNoChargeAreSaidToBeKnown(t *testing.T) {
+	place := docstest.Place{Page: "docs/infrastructure.md", Heading: "Price a plan in the action", Language: "markdown"}
+	line := docstest.At(t, "../..", place)[2]
+	note := focusfile.LeftOut(estimateSource, nil, 0).WithoutCharge(12, 2)
+	input := withEstimate(t, realInput(t), twoCurrencies)
+	input.EstimateNote = &note
+	for _, amounts := range []Amounts{input.Amounts, AmountsOff} {
+		input.Amounts = amounts
+		body, err := Comment(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(body, "\n"+line+"\n") != 1 || strings.Contains(body, missingLead) || strings.Contains(body, "not available") {
+			t.Errorf("amounts %v: the comment reads:\n%s", amounts, readable(body))
+		}
+	}
+	note = focusfile.NotAvailableFor(estimateSource, focusfile.ReasonNothingPriced).WithoutCharge(12, 2)
+	input = realInput(t)
+	input.EstimateNote = &note
+	body, err := Comment(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(body, "Infrastructure estimate: not available ("+note.Sentence()+"). "+strings.TrimSpace(line)) {
+		t.Errorf("the comment reads:\n%s", readable(body))
+	}
+}
+
 // TestEachReasonAnEstimateIsNotAvailableHasItsOwnSentence renders the note of
 // each reason on the closed list, and finds that reason's sentence. Only a
 // missing file's and a missing key's name a fork, which gets no secret.

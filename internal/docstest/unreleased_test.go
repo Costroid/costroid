@@ -58,6 +58,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `exported_gb` "},
 	{"infrastructure.md", "A priced part whose condition waits for a value"},
 	{"infrastructure.md", "On AWS the list also holds AWS Organizations"},
+	{"infrastructure.md", "Resources with no charge of their own are counted on one line too"},
 	{"infrastructure.md", "| `aws_fsx_backup` |"},
 	{"infrastructure.md", "| `aws_efs_replication_configuration` |"},
 	{"infrastructure.md", "| `aws_globalaccelerator_accelerator`,"},

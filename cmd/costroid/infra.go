@@ -289,8 +289,9 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		writeEstimateNote(flags, note, stderr)
 		return nil
 	}
-	if unmatched, _ := countLeftOut(result); len(result.Resources) > 0 && unmatched+withoutCharge(result) == len(result.Resources) {
-		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced)
+	free, partOf := withoutCharge(result)
+	if unmatched, _ := countLeftOut(result); len(result.Resources) > 0 && unmatched+free+partOf == len(result.Resources) {
+		note := focusfile.NotAvailableFor(*source, focusfile.ReasonNothingPriced).WithoutCharge(free, partOf)
 		cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), *out)
 		writeEstimateNote(flags, note, stderr)
 		return nil
@@ -312,8 +313,8 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		return err
 	}
 	summarizeEstimate(stderr, *planPath, *out, readEstimate{rows: written, from: "price bundle " + result.BundleID}, rows.Bytes())
-	if missing, byUse := missingParts(result); len(missing) > 0 || byUse > 0 {
-		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse), stderr)
+	if missing, byUse := missingParts(result); len(missing)+byUse+free+partOf > 0 {
+		writeEstimateNote(flags, focusfile.LeftOut(*source, missing, byUse).WithoutCharge(free, partOf), stderr)
 	}
 	if err := writeOpportunityNote(*out, options, result, namesOpportunities(ci, stderr)); err != nil {
 		// The rows stand without it: the report then reads no opportunity.
@@ -333,9 +334,10 @@ func estimateWithoutPrices(options estimate.Options, planPath string, flags inge
 	sayLeftOut(stderr, result)
 	if flags.out == "" {
 		fmt.Fprintf(stdout, "No resource of plan %s needs a price, so there is no monthly figure.\n", planPath)
+		sayNoCharge(stdout, result)
 		return nil
 	}
-	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced)
+	note := focusfile.NotAvailableFor(flags.estimate.source, focusfile.ReasonNothingPriced).WithoutCharge(withoutCharge(result))
 	cli.Say(stderr, "costroid: the infrastructure estimate is not available: %s. No rows were added to %s\n", note.Sentence(), flags.out)
 	writeEstimateNote(flags, note, stderr)
 	return nil
@@ -379,15 +381,20 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int)
 	return parts, byUse
 }
 
-// withoutCharge counts the resources with no charge of their own.
-func withoutCharge(r *estimate.Result) int {
-	n := 0
-	for _, resource := range r.Resources {
-		if resource.Free != "" {
-			n++
-		}
+// withoutCharge counts the resources with no charge of their own: those that
+// are free, and those another resource pays for.
+func withoutCharge(r *estimate.Result) (free, partOf int) {
+	free, _ = noCharge(r, false)
+	partOf, _ = noCharge(r, true)
+	return free, partOf
+}
+
+// sayNoCharge prints, under the figure, how many resources have no charge of
+// their own, in the comment's words.
+func sayNoCharge(stdout io.Writer, r *estimate.Result) {
+	if known := (focusfile.EstimateNote{}).WithoutCharge(withoutCharge(r)).NoCharge(); known != "" {
+		fmt.Fprintln(stdout, known)
 	}
-	return n
 }
 
 // noCharge counts the resources with no charge of their own, those another
@@ -535,6 +542,7 @@ func printEstimate(stdout io.Writer, r *estimate.Result) {
 	before, after := r.Totals()
 	fmt.Fprintf(stdout, "\n%s a month for %s (%d hours), %s before the change, from price bundle %s.\n",
 		comment.Money("USD", after.String()), r.Start.Format("2006-01"), r.Hours, comment.Money("USD", before.String()), r.BundleID)
+	sayNoCharge(stdout, r)
 	if unmatched, left := countLeftOut(r); unmatched+left > 0 {
 		var counts []string
 		if unmatched > 0 {

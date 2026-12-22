@@ -891,7 +891,13 @@ When a plan has two or more resources that cost only what their use adds, the co
 8 resources have no fixed monthly charge, and no figure here holds what their use adds. The estimate's log names the usage-file keys that state it.
 ```
 
-The note beside the rows carries the list and the count, as it carries a reason the estimate is not available. A comment that withholds amounts lists the parts and keys without their prices.
+Resources with no charge of their own are counted on one line too, so that you can tell them from the unmatched ones. The table that `costroid infra estimate` prints ends with the same line. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+```markdown
+14 resources are known and have no charge of their own: 12 are free, and 2 are billed as part of another resource.
+```
+
+The note beside the rows carries the list and the counts, as it carries a reason the estimate is not available. A comment that withholds amounts lists the parts and keys without their prices.
 
 ## A fork's pull request
 

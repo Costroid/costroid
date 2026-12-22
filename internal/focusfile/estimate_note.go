@@ -63,7 +63,8 @@ func Reason(reason string) bool {
 
 // EstimateNote is the note left beside the rows for the report: that an
 // estimate the workflow named is not available, and why, or the parts
-// infra estimate left out for want of a quantity, each with its unit price.
+// infra estimate left out for want of a quantity, each with its unit price,
+// and how many resources have no charge of their own.
 // The agent's job writes it, so a reader takes a reason from the closed list,
 // a source that passes CheckSource, parts whose every field reads in its one
 // form, and nothing else.
@@ -79,6 +80,44 @@ type EstimateNote struct {
 	// one stated, when there are several: the comment counts them in one
 	// line, and Missing leaves their parts out.
 	ByUse int `json:"by_use,omitempty"`
+	// Free and PartOf count the resources with no charge of their own:
+	// those the provider charges nothing for, and those another resource
+	// is charged for.
+	Free   int `json:"free,omitempty"`
+	PartOf int `json:"part_of,omitempty"`
+}
+
+// WithoutCharge is the note with the counts of the resources that have no
+// charge of their own.
+func (u EstimateNote) WithoutCharge(free, partOf int) EstimateNote {
+	u.Free, u.PartOf = free, partOf
+	return u
+}
+
+// NoCharge says how many resources have no charge of their own, so that no
+// reader takes them for resources Costroid does not know. It is empty when
+// there is none.
+func (u EstimateNote) NoCharge() string {
+	free, partOf := fmt.Sprintf("%d are", u.Free), fmt.Sprintf("%d are", u.PartOf)
+	if u.Free == 1 {
+		free = "1 is"
+	}
+	if u.PartOf == 1 {
+		partOf = "1 is"
+	}
+	switch {
+	case u.Free+u.PartOf == 0:
+		return ""
+	case u.Free == 1 && u.PartOf == 0:
+		return "1 resource is known and has no charge of its own: it is free."
+	case u.Free == 0 && u.PartOf == 1:
+		return "1 resource is known and has no charge of its own: it is billed as part of another resource."
+	case u.PartOf == 0:
+		return fmt.Sprintf("%d resources are known and have no charge of their own: they are free.", u.Free)
+	case u.Free == 0:
+		return fmt.Sprintf("%d resources are known and have no charge of their own: they are billed as part of another resource.", u.PartOf)
+	}
+	return fmt.Sprintf("%d resources are known and have no charge of their own: %s free, and %s billed as part of another resource.", u.Free+u.PartOf, free, partOf)
 }
 
 // MissingPart is a part an estimate left out because no one gave its
@@ -95,6 +134,8 @@ type MissingPart struct {
 
 // maxCounted bounds a count a note states.
 const maxCounted = 1_000_000
+
+func counted(n int) bool { return n >= 0 && n <= maxCounted }
 
 // Bounds of a missing part's texts: a resource address as an estimate's
 // row names it, and the names of a mapping's parts, keys and units.
@@ -148,6 +189,9 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 	if err := json.Unmarshal(data, &note); err != nil {
 		return EstimateNote{}, fmt.Errorf("focusfile: the note: %w", err)
 	}
+	if !counted(note.More) || !counted(note.ByUse) || !counted(note.Free) || !counted(note.PartOf) {
+		return EstimateNote{}, errors.New("focusfile: the note states a count out of its bounds")
+	}
 	switch note.Estimate {
 	case notAvailable:
 		if note.Sentence() == "" {
@@ -156,9 +200,11 @@ func ParseEstimateNote(data []byte) (EstimateNote, error) {
 		if len(note.Missing) > 0 || note.More != 0 || note.ByUse != 0 {
 			return EstimateNote{}, errors.New("focusfile: a note that the estimate is not available names parts left out of it")
 		}
+		if note.Reason != ReasonNothingPriced && note.Free+note.PartOf > 0 {
+			return EstimateNote{}, errors.New("focusfile: a note that the plan was not priced counts its resources")
+		}
 	case partsLeftOut:
-		if note.Reason != "" || len(note.Missing) == 0 && note.ByUse == 0 || len(note.Missing) > MaxMissing ||
-			note.More < 0 || note.More > maxCounted || note.ByUse < 0 || note.ByUse > maxCounted {
+		if note.Reason != "" || len(note.Missing) > MaxMissing || len(note.Missing)+note.ByUse+note.Free+note.PartOf == 0 {
 			return EstimateNote{}, errors.New("focusfile: the note of parts left out is not in its one form")
 		}
 		for _, part := range note.Missing {

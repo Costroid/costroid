@@ -171,6 +171,9 @@ Amounts are withheld, because `comment.show_cost` or the repository's visibility
 {{if .ByUse}}{{.ByUse}}
 
 {{end -}}
+{{if .NoCharge}}{{.NoCharge}}
+
+{{end -}}
 {{if .LinesOmitted}}{{.LinesOmitted}} more lines are left out.
 
 {{end -}}
