@@ -53,7 +53,7 @@ let:
   functions: 'attr("message_transforms", []).filter(t, t.javascript_udf.size() > 0 && t.disabled != true).size()'
 not_priced:
   - name: ai inference
-    when: 'attr("message_transforms", []).exists(t, t.ai_inference.size() > 0 && t.disabled != true)'
+    when: 'attr("message_transforms", []).exists(t, has(t.ai_inference) && t.ai_inference.size() > 0 && t.disabled != true)'
     reason: A transform that asks a model is charged by the data and by the use of the model, which the plan does not state. It is not priced.
   - name: data transfer
     reason: Messages that cross a region, or leave Google Cloud, are charged by the GiB, which the plan does not state. It is not priced.
