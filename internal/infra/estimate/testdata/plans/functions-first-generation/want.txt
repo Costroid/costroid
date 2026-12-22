@@ -1,0 +1,96 @@
+month 2026-12, 744 hours; before 0, after 1672.36466
+google_cloudfunctions_function.kept
+  after minimum instances memory: 9313600 GiB-Seconds x 0.0000037 USD = 34.46032 USD, 4731-4A29-7F3D0 in southamerica-east1, assumed_usage: instance_seconds is 700000, from the usage file's google_cloudfunctions_function.kept
+  after cpu: 1680000 Seconds x 0.0000131 USD = 22.008 USD, D265-C1F6-2E57200000 in southamerica-east1, assumed_usage: instance_seconds is 700000, from the usage file's google_cloudfunctions_function.kept
+  after memory: 1400000 GiB-Seconds x 0.0000034 USD = 4.76 USD, FA62-F731-D4DC400000 in southamerica-east1, assumed_usage: instance_seconds is 700000, from the usage file's google_cloudfunctions_function.kept
+  after requests: 5000000 Units x 0.00000057 USD = 2.85 USD, 0F1E-413D-6DC12000000 in global, assumed_usage: requests is 5000000, from the usage file's google_cloudfunctions_function.kept
+  left out minimum instances cpu: Google charges for the CPU of a kept instance while it waits. No page of Google's says how its price counts the CPU, so it is not priced.
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.kept_busy
+  after cpu: 3200000 Seconds x 0.0000173 USD = 55.36 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloudfunctions_function.kept_busy
+  after memory: 2000000 GiB-Seconds x 0.0000047 USD = 9.4 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 4000000, from the usage file's google_cloudfunctions_function.kept_busy
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out minimum instances cpu: Google charges for the CPU of a kept instance while it waits. No page of Google's says how its price counts the CPU, so it is not priced.
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.kept_idle
+  after minimum instances memory: 2678400 GiB-Seconds x 0.0000051 USD = 13.65984 USD, BDD1-7B32-41AF0 in europe-west3, complete
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000173 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out minimum instances cpu: Google charges for the CPU of a kept instance while it waits. No page of Google's says how its price counts the CPU, so it is not priced.
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.large
+  after memory: 16000000 GiB-Seconds x 0.0000047 USD = 75.2 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.large
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out cpu: Google's table does not hold the CPU of a function with this much memory, so its CPU is not priced.
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.later_least
+  after cpu: 400000 Seconds x 0.0000173 USD = 6.92 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.later_least
+  after memory: 250000 GiB-Seconds x 0.0000047 USD = 1.175 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.later_least
+  left out minimum instances memory: min_instances decides, and is not known until apply
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.later_memory
+  after cpu: 400000 Seconds x 0.0000173 USD = 6.92 USD, 72C2-D93D-6EE8200000 in europe-west3, defaulted_attribute: available_memory_mb defaulted to 256, instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.later_memory
+  after memory: 250000 GiB-Seconds x 0.0000047 USD = 1.175 USD, 17D3-0FF3-889B400000 in europe-west3, defaulted_attribute: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.later_memory, available_memory_mb defaulted to 256
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.mb_1024
+  after cpu: 1400000 Seconds x 0.0000173 USD = 24.22 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_1024
+  after memory: 1000000 GiB-Seconds x 0.0000047 USD = 4.7 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_1024
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.mb_128
+  after cpu: 200000 Seconds x 0.0000173 USD = 3.46 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_128
+  after memory: 125000 GiB-Seconds x 0.0000047 USD = 0.5875 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_128
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.mb_4096
+  after cpu: 4800000 Seconds x 0.0000173 USD = 83.04 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_4096
+  after memory: 4000000 GiB-Seconds x 0.0000047 USD = 18.8 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_4096
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.mb_8192
+  after cpu: 4800000 Seconds x 0.0000173 USD = 83.04 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_8192
+  after memory: 8000000 GiB-Seconds x 0.0000047 USD = 37.6 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 1000000, from the usage file's google_cloudfunctions_function.mb_8192
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.plain
+  after cpu: 1200000 Seconds x 0.0000173 USD = 20.76 USD, 72C2-D93D-6EE8200000 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloudfunctions_function.plain
+  after memory: 750000 GiB-Seconds x 0.0000047 USD = 3.525 USD, 17D3-0FF3-889B400000 in europe-west3, assumed_usage: instance_seconds is 3000000, from the usage file's google_cloudfunctions_function.plain
+  after requests: 12000000 Units x 0.00000057 USD = 6.84 USD, 0F1E-413D-6DC12000000 in global, assumed_usage: requests is 12000000, from the usage file's google_cloudfunctions_function.plain
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_cloudfunctions_function.unstated
+  no fixed monthly charge
+  left out cpu: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000173 per unit Seconds
+  left out memory: instance_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.0000047 per unit GiB-Seconds
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000057 per unit Units
+  left out data transfer and builds: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  note on free tier: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+google_compute_project_cloud_armor_tier.annual
+  unsupported: subscription: The annual subscription belongs to the billing account and covers its projects. The plan does not tell whether this project is the first, so it is not priced; data processing: Cloud Armor Enterprise charges by the GiB for the data its protected resources handle. It is not priced
+  left out subscription: The annual subscription belongs to the billing account and covers its projects. The plan does not tell whether this project is the first, so it is not priced.
+  left out data processing: Cloud Armor Enterprise charges by the GiB for the data its protected resources handle. It is not priced.
+google_compute_project_cloud_armor_tier.later
+  unsupported: enrollment: cloud_armor_tier is not known until apply, and the mapping gives no default; protected resources: cloud_armor_tier is not known until apply, and the mapping gives no default
+  left out enrollment: cloud_armor_tier is not known until apply, and the mapping gives no default
+  left out protected resources: cloud_armor_tier is not known until apply, and the mapping gives no default
+google_compute_project_cloud_armor_tier.paygo
+  after enrollment: 744 Hours x 0.391 USD = 290.904 USD, 79D8-550D-ABAD0 in global, complete
+  after protected resources: 3 Months x 287 USD = 861 USD, 0D76-E04E-4FE62 in global, assumed_usage: protected_resources is 3, from the usage file's google_compute_project_cloud_armor_tier.paygo
+  left out data processing: Cloud Armor Enterprise charges by the GiB for the data its protected resources handle. It is not priced.
+google_compute_project_cloud_armor_tier.standard
+  note on standard tier: Cloud Armor Standard has no subscription. Its policies are priced on their own resources.
+terraform_data.later
+  free: https://developer.hashicorp.com/terraform/language/resources/terraform-data

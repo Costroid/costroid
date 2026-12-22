@@ -29,6 +29,14 @@ groups:
       - google_service_account_iam_policy
       - google_service_account_key
   - source:
+      url: https://cloud.google.com/iam/pricing
+      retrieved: 2026-12-22
+      for: a service identity is a service account that Google manages
+      quote: "All use of Identity and Access Management API is free of charge."
+    beta: true
+    types:
+      - google_project_service_identity
+  - source:
       url: https://cloud.google.com/resource-manager/pricing
       retrieved: 2026-12-21
       for: projects, folders, and the IAM and organization policies on them are resources of the Resource Manager API

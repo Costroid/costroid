@@ -1,0 +1,106 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloudfunctions_function
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/functions
+    retrieved: 2026-12-22
+    for: what a function is charged for, how it is counted, and what is free of each month
+    quote: "Cloud Run functions is priced according to how long your function runs, how many times it's invoked, and how many resources you provision for the function. All customers get 2 million invocations, 5 GiB of outbound data transfer and 400,000 GB-seconds, 200,000 GHz-seconds of compute time for free per month."
+  - url: https://docs.cloud.google.com/functions/1stgendocs/configuring/memory
+    retrieved: 2026-12-22
+    for: the vCPU that comes with each size of memory, and the speed of one
+    quote: "128MB .083 vCPU 256MB .167 vCPU 512MB .333 vCPU 1024MB .583 vCPU 2048MB 1 vCPU 4096MB 2 vCPU 8192MB 2 vCPU [...] Note: 1 vCPU is equal to 2.4GHz."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/cloudfunctions_function.html.markdown
+    retrieved: 2026-12-22
+    for: the memory of a function that states none
+    quote: "`available_memory_mb` - (Optional) Memory (in MB), available to the function. Default value is `256`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Run Functions "Cloud Run Functions (1st Gen) Invocations", "Cloud Run functions (1st Gen) CPU (Request-based billing)", "Cloud Run functions (1st Gen) CPU Tier 2 (Request-based billing)", "Cloud Run functions (1st Gen) Memory (Request-based billing)", "Cloud Run functions (1st Gen) Min Instance Memory (Request-based billing)"'
+location: region()
+by_use: '!kept_later && least_instances == 0'
+usage:
+  instance_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the instances handle requests, added up over all of them.
+  requests:
+    kind: number
+    unit: requests
+    description: The requests a month that reach the function.
+let:
+  memory: 'int(attr("available_memory_mb", 256))'
+  # In MHz, to the nearest 100: the page states each size's share of a vCPU
+  # of 2.4 GHz to three places.
+  speeds: '{128: 200, 256: 400, 512: 800, 1024: 1400, 2048: 2400, 4096: 4800, 8192: 4800}'
+  least_instances: 'known("min_instances") ? int(attr("min_instances", 0)) : 0'
+  kept_later: 'known_later("min_instances")'
+  least_seconds: 'month_hours() * 3600 * least_instances'
+  used_seconds: 'usage("instance_seconds")'
+  # The time a kept instance is busy is charged as use, and the rest as idle.
+  idle_seconds: 'usage_stated("instance_seconds") ? (used_seconds < least_seconds ? least_seconds - used_seconds : 0) : least_seconds'
+not_priced:
+  - name: minimum instances cpu
+    charge: fixed
+    when: '!kept_later && least_instances > 0'
+    reason: Google charges for the CPU of a kept instance while it waits. No page of Google's says how its price counts the CPU, so it is not priced.
+  - name: cpu
+    charge: use
+    when: '!known_later("available_memory_mb") && !(memory in speeds)'
+    reason: Google's table does not hold the CPU of a function with this much memory, so its CPU is not priced.
+  - name: data transfer and builds
+    charge: use
+    reason: Data the function sends out is charged by the GiB, and Cloud Build and Artifact Registry charge for its image. They are not priced.
+  - name: free tier
+    note: true
+    reason: Google takes the first 2 million requests, 400,000 GB-seconds and 200,000 GHz-seconds of each month off the bill of a billing account. The estimate states the price without it.
+# Two prices are in the list, for two tiers of regions. A region has one of them.
+components:
+  - name: minimum instances memory
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'least_instances > 0'
+    where_starts:
+      description: '"Cloud Run functions (1st Gen) Min Instance Memory"'
+    quantity: 'idle_seconds * memory'
+    per: "1024"
+  - name: cpu
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'memory in speeds'
+    where_starts:
+      description: '"Cloud Run functions (1st Gen) CPU"'
+    tier_minimum: "200000"
+    quantity: 'used_seconds * speeds[memory]'
+    times: "0.001"
+  - name: memory
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    where_starts:
+      description: '"Cloud Run functions (1st Gen) Memory"'
+    tier_minimum: "400000"
+    quantity: 'used_seconds * memory'
+    per: "1024"
+  - name: requests
+    service: Cloud Run Functions
+    class: ondemand
+    category: Compute
+    unit: Units
+    location: '"global"'
+    where:
+      description: '"Cloud Run Functions (1st Gen) Invocations"'
+    tier_minimum: "2000000"
+    quantity: usage("requests")
