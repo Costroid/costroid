@@ -131,7 +131,8 @@ func (f Free) Waits(object plan.Object, refers func(path string) bool) string {
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)
 
 // Free answers why a resource type has no charge of its own, and whether it
-// has none, as every type of a provider that makes nothing in a cloud. Google's beta provider reads as Google's.
+// has none, as every type of a provider that makes nothing in a cloud. Google's
+// beta provider reads as Google's.
 func (s *Set) Free(provider, resourceType string) (Free, bool) {
 	if provider == betaProvider {
 		provider = "hashicorp/google"

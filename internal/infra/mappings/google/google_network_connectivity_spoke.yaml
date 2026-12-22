@@ -48,6 +48,7 @@ not_priced:
     reason: Google waives the hours of up to three VPN spokes and three Cloud Interconnect spokes. This one is among the first three of its kind in the plan.
   - name: site to site data
     when: sends
+    charge: use
     reason: Data sent from one site to another over Google's network is charged by the GiB, by the places it goes from and to, and is not priced.
 components:
   - name: spoke hours
