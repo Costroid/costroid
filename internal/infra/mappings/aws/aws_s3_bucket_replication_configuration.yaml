@@ -1,0 +1,70 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_replication_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of data copied under Replication Time Control, by the Region it goes to
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of data sent to another Region
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/s3/pricing/?trk=0bc0b9c3-3804-45d1-9dfd-aa6b019f5ff2
+    retrieved: 2026-12-22
+    for: Replication Time Control has a charge of its own on top
+    quote: "When you use S3 Replication Time Control, you also pay a Replication Time Control Data Transfer charge."
+usage:
+  replicated_gb:
+    kind: number
+    unit: GB
+    description: The data copied to the other bucket in a month. What is stated here is not stated again as cross_region_gb of the bucket.
+  replicated_to:
+    kind: text
+    description: The Region of the other bucket, by its code. The plan does not state it.
+let:
+  to: 'usage("replicated_to", region())'
+  timed: '"Enabled" in values("rule[].destination[].replication_time[].status")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: other region
+    note: true
+    when: 'usage_stated("replicated_gb") && !usage_stated("replicated_to")'
+    reason: The estimate takes both buckets to be in one Region. State replicated_to if the copies leave it.
+  - name: copies
+    note: true
+    reason: The other bucket bills the storage of the copies and the requests that write them.
+components:
+  - name: data to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'to != region()'
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'to'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + to'
+    quantity: 'usage("replicated_gb")'
+  - name: replication time control
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: 'timed'
+    where:
+      To Region Code: 'to'
+      From Region Code: 'region()'
+    where_ending:
+      usageType: '"-S3RTC-Out-Bytes"'
+    unsold: '"replication time control from there to " + to'
+    quantity: 'usage("replicated_gb")'

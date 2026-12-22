@@ -127,6 +127,7 @@ var units = map[string]string{
 	"DPU-Hour": "DPU-Hours", "M-DPU-Hour": "M-DPU-Hours", "Metric Update": "MetricUpdates", "64K-Chunks": "Chunks", "Invocations": "Invocations",
 	"ConfigurationItemRecorded": "ConfigurationItems", "ConfigurationItemRecordedDaily": "ConfigurationItems", "ConfigRuleEvaluations": "Evaluations", "ConformancePackEvaluations": "Evaluations",
 	"CloudMapResource": "Resources", "CloudMapAPICall": "Requests", "CognitoUserPoolsMAU": "Users", "Dashboards": "Dashboards", "pipelines": "Pipelines", "Certificates": "Certificates", "CertificateAuthorities": "CertificateAuthorities",
+	"Event-Poller-Unit-Hours": "EventPollerUnit-Hours", "Resource-assessment": "Assessments", "ReceivedChunk": "Chunks", "Updates": "Updates",
 	"Alarms": "Alarms", "Connections": "Connections", "Events": "Events", "Metrics": "Metrics", "Objects": "Objects",
 	"FunctionExecutions": "Executions", "ElastiCacheProcessingUnit": "ElastiCacheProcessingUnits", "EdgeReads": "Reads", "HostedZone": "HostedZones", "Keys": "Keys", "Messages": "Messages", "Notifications": "Notifications", "Queries": "Queries", "Secrets": "Secrets", "StateTransitions": "StateTransitions", "URL": "URLs",
 	"ReadCapacityUnit-Hrs": "ReadCapacityUnit-Hours", "WriteCapacityUnit-Hrs": "WriteCapacityUnit-Hours", "ReplicatedWriteCapacityUnit-Hrs": "ReplicatedWriteCapacityUnit-Hours",

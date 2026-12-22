@@ -1,0 +1,119 @@
+month 2026-12, 744 hours; before 0, after 127.0563186
+aws_ecr_registry_scanning_configuration.later
+  unsupported: images scanned: scan_type is not known until apply, and the mapping gives no default; image rescans: scan_type is not known until apply, and the mapping gives no default
+  left out images scanned: scan_type is not known until apply, and the mapping gives no default
+  left out image rescans: scan_type is not known until apply, and the mapping gives no default
+aws_ecr_registry_scanning_configuration.unstated
+  no fixed monthly charge
+  left out images scanned: images_scanned is not set in the usage file, so the quantity is not known; the price is USD 0.2187 per unit Assessments
+aws_ecr_replication_configuration.later
+  unsupported: copy to another region: replication_configuration[0].rule[0].destination[0].region is not known until apply, and the mapping gives no default
+  left out copy to another region: replication_configuration[0].rule[0].destination[0].region is not known until apply, and the mapping gives no default
+  note on storage of the copies: Each destination bills the images it keeps, as storage of its own repositories.
+aws_ecr_replication_configuration.unstated
+  no fixed monthly charge
+  left out copy to another region: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.024 per unit GB
+  note on storage of the copies: Each destination bills the images it keeps, as storage of its own repositories.
+aws_eks_addon.later
+  unsupported: addon_name can turn a charge on, and is not known until apply
+aws_eks_capability.later
+  unsupported: capability: type is not known until apply, and the mapping gives no default; managed resources: AWS bills each custom resource the capability manages by the hour. State custom_resources to price them
+  left out capability: type is not known until apply, and the mapping gives no default
+  left out managed resources: AWS bills each custom resource the capability manages by the hour. State custom_resources to price them.
+aws_lambda_event_source_mapping.least
+  after event pollers: 1488 EventPollerUnit-Hours x 0.0593 USD = 88.2384 USD, LEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: provisioned_poller_config[0].minimum_pollers defaulted to 2
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.source
+  after kafka event pollers: 744 EventPollerUnit-Hours x 0.051 USD = 37.944 USD, LEPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_function.app
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.
+aws_s3_bucket.data
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.025 per unit GB-Months
+  left out put requests: put_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out get requests: get_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out other data transfer: Data the bucket sends to another Region is priced once the usage file states cross_region_gb and cross_region_to.
+aws_s3_bucket_accelerate_configuration.later
+  unsupported: data accelerated in: status is not known until apply, and the mapping gives no default; data accelerated in elsewhere: status is not known until apply, and the mapping gives no default; data accelerated out: status is not known until apply, and the mapping gives no default
+  left out data accelerated in: status is not known until apply, and the mapping gives no default
+  left out data accelerated in elsewhere: status is not known until apply, and the mapping gives no default
+  left out data accelerated out: status is not known until apply, and the mapping gives no default
+  note on usual data transfer: The bucket bills the same data as data out to the internet. Acceleration comes on top of it.
+aws_s3_bucket_accelerate_configuration.unstated
+  no fixed monthly charge
+  left out data accelerated in: accelerated_in_gb is not set in the usage file, so the quantity is not known; the price is USD 0.3774 per unit GB
+  left out data accelerated out: accelerated_out_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2365 per unit GB
+  note on usual data transfer: The bucket bills the same data as data out to the internet. Acceleration comes on top of it.
+aws_s3_bucket_inventory.later
+  after objects listed: 100 Objects x 0.00000432 USD = 0.000432 USD, S3NVSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: enabled defaulted to true, objects_listed is 100, from the usage file's aws_s3_bucket_inventory.later
+  note on storage of the lists: The bucket that receives the lists bills what it keeps.
+aws_s3_bucket_metadata_configuration.later
+  after metadata updates: 100 Updates x 0.00000136 USD = 0.000136 USD, S3NVSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: updates is 100, from the usage file's aws_s3_bucket_metadata_configuration.later
+  left out objects in the inventory table: metadata_configuration[0].inventory_table_configuration[0].configuration_state decides, and is not known until apply
+  note on tables: S3 Tables bills the storage of the metadata tables and the queries on them.
+aws_s3_bucket_replication_configuration.later
+  after data to another region: 10 GB x 0.024 USD = 0.24 USD, DTSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_to is us-east-1, from the usage file's aws_s3_bucket_replication_configuration.later, replicated_gb is 10, from the usage file's aws_s3_bucket_replication_configuration.later
+  left out replication time control: rule[0].destination[0].replication_time[0].status is not known until apply, and the mapping gives no default
+  note on copies: The other bucket bills the storage of the copies and the requests that write them.
+aws_s3_bucket_replication_configuration.unstated
+  no fixed monthly charge
+  left out replication time control: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0363 per unit GB
+  note on copies: The other bucket bills the storage of the copies and the requests that write them.
+aws_s3_directory_bucket.later
+  after storage: 10 GB-Months x 0.0633 USD = 0.633 USD, S3NVSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: location[0].type defaulted to AvailabilityZone, storage_gb is 10, from the usage file's aws_s3_directory_bucket.later
+  left out local zone: location[0].type decides, and is not known until apply
+aws_s3_directory_bucket.unstated
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0633 per unit GB-Months
+aws_s3control_access_grants_instance.unstated
+  no fixed monthly charge
+  left out data access requests: data_access_requests is not set in the usage file, so the quantity is not known; the price is USD 0.00000184 per unit Requests
+aws_s3control_storage_lens_configuration.advanced_later
+  unsupported: objects watched: storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled decides, and is not known until apply
+  left out objects watched: storage_lens_configuration[0].account_level[0].activity_metrics[0].enabled decides, and is not known until apply
+aws_s3control_storage_lens_configuration.later
+  unsupported: objects watched: storage_lens_configuration[0].enabled is not known until apply, and the mapping gives no default
+  left out objects watched: storage_lens_configuration[0].enabled is not known until apply, and the mapping gives no default
+aws_ses_receipt_rule.later
+  after emails received: 100 Units x 0.00000337 USD = 0.000337 USD, SESSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: enabled defaulted to true, emails_received is 100, from the usage file's aws_ses_receipt_rule.later
+  after mail chunks: 10 Chunks x 0.00000136 USD = 0.0000136 USD, SESSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: enabled defaulted to true, mail_chunks is 10, from the usage file's aws_ses_receipt_rule.later
+  note on actions: The bucket, function or topic a rule passes an email to is billed on its own resource.
+aws_ses_receipt_rule.unstated
+  no fixed monthly charge
+  left out emails received: emails_received is not set in the usage file, so the quantity is not known; the price is USD 0.00000337 per unit Units
+  note on actions: The bucket, function or topic a rule passes an email to is billed on its own resource.
+aws_sesv2_account_vdm_attributes.later
+  unsupported: emails watched: vdm_enabled is not known until apply, and the mapping gives no default
+  left out emails watched: vdm_enabled is not known until apply, and the mapping gives no default
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  note on questions: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
+aws_sesv2_account_vdm_attributes.unstated
+  no fixed monthly charge
+  left out emails watched: emails is not set in the usage file, so the quantity is not known; the price is USD 0.00000474 per unit Units
+  note on pricing plans: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  note on questions: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
+aws_sesv2_dedicated_ip_pool.later
+  unsupported: managed addresses: scaling_mode is not known until apply, and the mapping gives no default; emails through managed addresses: scaling_mode is not known until apply, and the mapping gives no default; emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them
+  left out managed addresses: scaling_mode is not known until apply, and the mapping gives no default
+  left out emails through managed addresses: scaling_mode is not known until apply, and the mapping gives no default
+  note on several pools: AWS bills the monthly fee once for the account in a Region. With more managed pools than one, the estimate counts it for each.
+  left out emails sent: AWS also bills each email that goes through the managed addresses. State emails to price them.
+aws_sesv2_multi_region_endpoint.unstated
+  no fixed monthly charge
+  left out emails through the endpoint: emails is not set in the usage file, so the quantity is not known; the price is USD 0.00000747 per unit Units
+terraform_data.count
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.names
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
+terraform_data.switch
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

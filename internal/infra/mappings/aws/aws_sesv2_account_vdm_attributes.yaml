@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_account_vdm_attributes
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an email that Virtual Deliverability Manager watches, with its tiers from 10 and 100 million
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/sesv2_account_vdm_attributes.html.markdown
+    retrieved: 2026-12-22
+    for: what turns it on
+    quote: "Status of your VDM configuration. Valid values: `ENABLED`, `DISABLED`."
+usage:
+  emails:
+    kind: number
+    unit: Emails
+    description: The emails the account sends in the Region in a month, counted once for each recipient.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: pricing plans
+    note: true
+    reason: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  - name: questions
+    note: true
+    reason: AWS bills the questions asked on the dashboard past a free number each month. The estimate leaves them out.
+components:
+  - name: emails watched
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'attr("vdm_enabled") == "ENABLED"'
+    where_ends:
+      usageType: '"Recipients-VirtDelivMgr"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000000", name: emails watched next 90 million}
+      - {from: "100000000", name: emails watched over 100 million}
+    quantity: 'usage("emails")'

@@ -1,0 +1,38 @@
+version: 1
+resources:
+  aws_s3_bucket_inventory:
+    objects_listed: 30000000
+  aws_s3_bucket_analytics_configuration:
+    objects_monitored: 1000000
+  aws_s3_bucket_metric.some:
+    metrics: 5
+  aws_s3_bucket_metadata_configuration:
+    updates: 4000000
+    objects: 2000000000
+  aws_s3_bucket_metadata_configuration.small:
+    updates: 1000
+    objects: 1000000000
+  aws_s3_bucket_accelerate_configuration:
+    accelerated_in_gb: 500
+    accelerated_in_elsewhere_gb: 60
+    accelerated_out_gb: 200
+  aws_s3_bucket_replication_configuration:
+    replicated_gb: 700
+  aws_s3_bucket_replication_configuration.far:
+    replicated_to: us-east-1
+  aws_s3_bucket_replication_configuration.timed:
+    replicated_to: us-east-1
+  aws_s3control_storage_lens_configuration:
+    objects_monitored: 1000
+  aws_s3control_storage_lens_configuration.advanced:
+    objects_monitored: 150000000000
+  aws_s3control_storage_lens_configuration.prefixes:
+    objects_monitored: 60000000000
+  aws_s3_directory_bucket:
+    storage_gb: 250
+    write_requests: 6000000
+    read_requests: 90000000
+    upload_gb: 300
+    retrieval_gb: 4000
+  aws_s3control_access_grants_instance:
+    data_access_requests: 200000

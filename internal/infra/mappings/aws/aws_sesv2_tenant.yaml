@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_tenant
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a tenant and of an email it sends
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://docs.aws.amazon.com/ses/latest/dg/tenants.html
+    retrieved: 2026-12-22
+    for: a tenant is billed by the month, and by what it sends
+    quote: "There's an additional charge per tenant per month based on the number of emails."
+usage:
+  emails:
+    kind: number
+    unit: Emails
+    description: The emails the tenant sends in a month, counted once for each recipient. The identity they come from bills them too.
+location: region()
+not_priced:
+  - name: pricing plans
+    note: true
+    reason: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+  - name: emails sent
+    when: '!usage_stated("emails")'
+    reason: AWS adds a charge to each email a tenant sends. State emails to price it.
+components:
+  - name: tenant
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Months
+    where_ends:
+      usageType: '"Tenant-Count"'
+    quantity: '1'
+  - name: emails of the tenant
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'usage_stated("emails")'
+    where_ends:
+      usageType: '"Recipients-Tenant"'
+    quantity: 'usage("emails")'

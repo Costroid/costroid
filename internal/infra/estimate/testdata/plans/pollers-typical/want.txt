@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 8049.6336
+aws_ecs_capacity_provider.group
+  free: https://aws.amazon.com/ecs/pricing/ aws_autoscaling_group
+aws_ecs_capacity_provider.managed
+  unsupported: managed_instances_provider is set, which has a charge Costroid does not price yet
+aws_eks_addon.dns
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+aws_eks_addon.vendor
+  unsupported: addon_name holds _, which has a charge Costroid does not price yet
+aws_eks_capability.controllers
+  after capability: 744 Hours x 0.0357 USD = 26.5608 USD, CAPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after custom resources: 8928 Hours x 0.2647 USD = 2363.2416 USD, CAPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: custom_resources is 12, from the usage file's aws_eks_capability.controllers
+aws_eks_capability.deploy
+  after capability: 744 Hours x 0.1514 USD = 112.6416 USD, CAPSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after custom resources: 22320 Hours x 0.2138 USD = 4772.016 USD, CAPSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: custom_resources is 30, from the usage file's aws_eks_capability.deploy
+aws_eks_capability.groups
+  after capability: 744 Hours x 0.0658 USD = 48.9552 USD, CAPSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out managed resources: AWS bills each custom resource the capability manages by the hour. State custom_resources to price them.
+aws_lambda_event_source_mapping.busy_queue
+  after event pollers: 3720 EventPollerUnit-Hours x 0.0593 USD = 220.596 USD, LEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.even_kafka
+  after kafka event pollers: 2232 EventPollerUnit-Hours x 0.051 USD = 113.832 USD, LEPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.kafka
+  after kafka event pollers: 2232 EventPollerUnit-Hours x 0.051 USD = 113.832 USD, LEPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on shared units: Mappings of one poller group share their units. The estimate counts the units of each mapping by itself, so it can be too high.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.least_kafka
+  after kafka event pollers: 744 EventPollerUnit-Hours x 0.051 USD = 37.944 USD, LEPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: provisioned_poller_config[0].minimum_pollers defaulted to 1
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.own_kafka
+  after kafka event pollers: 2976 EventPollerUnit-Hours x 0.051 USD = 151.776 USD, LEPSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: event_poller_units is 4, from the usage file's aws_lambda_event_source_mapping.own_kafka
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_event_source_mapping.plain
+  free: https://aws.amazon.com/lambda/pricing/ aws_lambda_function
+aws_lambda_event_source_mapping.queue
+  after event pollers: 1488 EventPollerUnit-Hours x 0.0593 USD = 88.2384 USD, LEPSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: provisioned_poller_config[0].minimum_pollers defaulted to 2
+  note on scaling: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  note on invocations: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+aws_lambda_function.app
+  no fixed monthly charge
+  left out requests: requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000003 per unit Requests
+  left out duration: requests is not set in the usage file, so the quantity is not known; the price is USD 0.00002 per unit GB-Seconds
+  note on free tier: AWS gives each account a free amount of requests and duration a month, shared by all its functions. The estimate states the list price and takes nothing off for it.
+  left out data transfer: Data the function sends out is priced as data transfer, and a response it streams for each GB past the first 6 MB, which depend on traffic the plan does not state.

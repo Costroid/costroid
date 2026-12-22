@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
-	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -94,15 +93,22 @@ func (f Free) Charged(object plan.Object) string {
 	return ""
 }
 
-// Waits says whether an attribute that turns a charge on is not known until
-// apply though the configuration gives it a value, as refers tells of a path.
-func (f Free) Waits(object plan.Object, refers func(path string) bool) bool {
-	return slices.ContainsFunc(f.unless, func(name string) bool {
+// Waits says which attribute that turns a charge on is not known until apply
+// though the configuration gives it a value, as refers tells of a path. It
+// answers "" when none is. A value that turns a charge on only by a text it
+// holds does not wait: most of those are the ARN of a resource in the same
+// plan, and few of them hold the text.
+func (f Free) Waits(object plan.Object, refers func(path string) bool) string {
+	for _, name := range f.unless {
 		path, _, _ := strings.Cut(name, "=")
-		path, _, _ = strings.Cut(path, "~")
-		value, err := object.Get(path)
-		return err == nil && value.State == plan.Unknown && refers(path)
-	})
+		if strings.Contains(path, "~") {
+			continue
+		}
+		if value, err := object.Get(path); err == nil && value.State == plan.Unknown && refers(path) {
+			return path
+		}
+	}
+	return ""
 }
 
 var typeName = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)+$`)

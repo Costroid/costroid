@@ -1,0 +1,9 @@
+version: 1
+resources:
+  aws_ecr_registry_scanning_configuration:
+    images_scanned: 900
+    image_rescans: 12000
+  aws_ecr_replication_configuration:
+    replicated_gb: 80
+  aws_ecrpublic_repository:
+    storage_gb: 130

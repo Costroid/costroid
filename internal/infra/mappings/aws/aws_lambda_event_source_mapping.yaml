@@ -1,0 +1,74 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_lambda_event_source_mapping
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/20261210235912/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an hour of an event poller unit, for a queue and for Kafka
+    sha256: c55daf6ddf4c1cc4eb0ad6ca678932ff71ddca25d987ade975197d5d882cafe1
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: provisioned pollers are billed for the least the mapping keeps, and past it for those that scaling adds
+    quote: "Pricing is based on the provisioned minimum event pollers, and the event pollers consumed during autoscaling."
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: for a queue a unit is one poller
+    quote: "An EPU supports one event poller"
+  - url: https://aws.amazon.com/lambda/pricing/
+    retrieved: 2026-12-22
+    for: a mapping to a queue has two pollers at least
+    quote: "Each SQS ESM requires a minimum of 2 event pollers."
+  - url: https://docs.aws.amazon.com/lambda/latest/dg/kafka-scaling-modes.html
+    retrieved: 2026-12-22
+    for: for Kafka a unit is ten pollers
+    quote: "it uses minimum poller number to provision EPUs based on default of 10 event pollers per EPU"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/lambda_event_source_mapping.html.markdown
+    retrieved: 2026-12-22
+    for: a mapping that states topics reads from Kafka
+    quote: "Name of the Kafka topics."
+usage:
+  event_poller_units:
+    kind: number
+    unit: units
+    description: The event poller units the mapping has on average, when it scales past its minimum. For a queue a unit is one poller, for Kafka it is ten.
+let:
+  kafka: 'configured("topics")'
+  least: 'attr("provisioned_poller_config[0].minimum_pollers", kafka ? 1 : 2)'
+location: region()
+not_priced:
+  - name: scaling
+    note: true
+    when: '!usage_stated("event_poller_units")'
+    reason: The estimate counts the pollers the mapping always keeps. State event_poller_units to price those that scaling adds.
+  - name: shared units
+    note: true
+    when: 'attr("provisioned_poller_config[0].poller_group_name", "") != ""'
+    reason: Mappings of one poller group share their units. The estimate counts the units of each mapping by itself, so it can be too high.
+  - name: invocations
+    note: true
+    reason: The function bills the calls that the mapping makes, and the queue or the cluster bills the reads.
+components:
+  - name: event pollers
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: EventPollerUnit-Hours
+    when: '!kafka'
+    where_ends:
+      usageType: '"Lambda-SQS-Event-Poller-Unit-Hour"'
+    quantity: '(usage_stated("event_poller_units") ? usage("event_poller_units") : least) * month_hours()'
+  - name: kafka event pollers
+    service: AWSLambda
+    class: ondemand
+    category: Compute
+    unit: EventPollerUnit-Hours
+    when: 'kafka'
+    where_ends:
+      usageType: '"Lambda-Event-Poller-Unit-Hour"'
+    quantity: '(usage_stated("event_poller_units") ? usage("event_poller_units") : (least + 9) / 10) * month_hours()'

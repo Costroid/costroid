@@ -1,0 +1,24 @@
+version: 1
+resources:
+  aws_ses_receipt_rule.later:
+    emails_received: 100
+    mail_chunks: 10
+  aws_ecr_registry_scanning_configuration.later:
+    images_scanned: 100
+  aws_ecr_replication_configuration.later:
+    replicated_gb: 10
+  aws_s3_bucket_inventory.later:
+    objects_listed: 100
+  aws_s3_bucket_metadata_configuration.later:
+    updates: 100
+    objects: 2000000000
+  aws_s3_bucket_accelerate_configuration.later:
+    accelerated_in_gb: 100
+    accelerated_out_gb: 100
+  aws_s3_bucket_replication_configuration.later:
+    replicated_gb: 10
+    replicated_to: us-east-1
+  aws_s3control_storage_lens_configuration:
+    objects_monitored: 1000
+  aws_s3_directory_bucket.later:
+    storage_gb: 10

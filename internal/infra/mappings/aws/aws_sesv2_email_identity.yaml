@@ -1,0 +1,57 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_email_identity
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a recipient of an email that is sent and of a GB of attachments
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://aws.amazon.com/ses/pricing/
+    retrieved: 2026-12-22
+    for: without a plan each email is billed by itself
+    quote: "With Amazon SES à la carte pricing, you pay only for what you use with no minimum fees or mandatory service usage."
+  - url: https://docs.aws.amazon.com/ses/latest/dg/pricing-plans.html
+    retrieved: 2026-12-22
+    for: an account without a plan pays these prices
+    quote: "If you do not have a plan, you are on à la carte pricing (pay-per-use pricing for individual features)."
+usage:
+  emails:
+    kind: number
+    unit: Emails
+    description: The emails sent from the identity in a month. An email to several people counts once for each of them.
+  attachment_gb:
+    kind: number
+    unit: GB
+    description: The attachments sent from the identity in a month.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: pricing plans
+    note: true
+    reason: An account on an SES pricing plan pays for these emails at the price of its plan. The estimate states the price without one.
+components:
+  - name: emails
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      operation: '"Send"'
+    where_ends:
+      usageType: '"Recipients"'
+    quantity: 'usage("emails")'
+  - name: attachments
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: GB
+    when: 'usage_stated("attachment_gb")'
+    where_ends:
+      usageType: '"AttachmentsSize-Bytes"'
+    quantity: 'usage("attachment_gb")'

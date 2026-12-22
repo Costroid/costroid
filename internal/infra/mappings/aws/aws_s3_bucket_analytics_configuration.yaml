@@ -1,0 +1,34 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_analytics_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an object that Storage Class Analysis watches
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html
+    retrieved: 2026-12-22
+    for: each analysis counts the objects it watches
+    quote: "The number of unique objects monitored in each Storage Class Analysis configuration."
+usage:
+  objects_monitored:
+    kind: number
+    unit: Objects
+    description: The objects the analysis watches over the month, those its filter leaves in.
+location: region()
+by_use: 'true'
+components:
+  - name: objects monitored
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Objects
+    where_ends:
+      usageType: '"StorageAnalytics-ObjCount"'
+    quantity: 'usage("objects_monitored")'

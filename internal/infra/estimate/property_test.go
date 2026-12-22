@@ -376,10 +376,10 @@ func together(kind string) bool {
 // instance's on a Dedicated Host, which AWS bills through the host, the first
 // 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
 // rule groups of AWS WAF Fraud Control, the first 14 million invocations of
-// EventBridge Scheduler, and a Free App Service plan's, on Windows and on
-// Linux.
+// EventBridge Scheduler, the first 50 GB of a public repository, and a Free App
+// Service plan's, on Windows and on Linux.
 var freePrices = []string{
-	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7",
+	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7",
 	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
 }
 
@@ -465,6 +465,8 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_cloudwatch_event_api_destination": true, "aws_cloudwatch_event_archive": true, "aws_pipes_pipe": true, "aws_scheduler_schedule": true, "aws_config_config_rule": true, "aws_config_conformance_pack": true,
 	"aws_service_discovery_instance": true, "aws_service_discovery_private_dns_namespace": true, "aws_service_discovery_public_dns_namespace": true, "aws_service_discovery_service": true, "aws_glue_crawler": true,
 	"aws_route53_resolver_endpoint queries": true, "aws_route53_resolver_endpoint queries over 1 billion": true,
+	"aws_ecrpublic_repository": true, "aws_s3_bucket_analytics_configuration": true, "aws_s3_bucket_metadata_configuration metadata updates": true, "aws_s3_bucket_metric": true, "aws_s3_bucket_replication_configuration data to another region": true, "aws_s3control_access_grants_instance": true,
+	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
 
 	// Azure.
 	"azurerm_dns_zone":         true,

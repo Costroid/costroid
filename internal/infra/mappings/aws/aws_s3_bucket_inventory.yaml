@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_inventory
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an object that a list names
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://aws.amazon.com/s3/pricing/?trk=0bc0b9c3-3804-45d1-9dfd-aa6b019f5ff2
+    retrieved: 2026-12-22
+    for: S3 Inventory is billed
+    quote: "You pay for the storage management features and analytics (Annotations, Amazon S3 Metadata, Amazon S3 Inventory,"
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html
+    retrieved: 2026-12-22
+    for: every object of every list counts
+    quote: "The number of objects listed for an object group (objects are grouped by bucket or prefix) with an inventory list"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/s3_bucket_inventory.html.markdown
+    retrieved: 2026-12-22
+    for: an inventory is on unless the plan says so
+    quote: "`enabled` - (Optional, Default: `true`)"
+usage:
+  objects_listed:
+    kind: number
+    unit: Objects
+    description: The objects all the lists of a month name. A daily list of a million objects names about 30 million, and with all versions listed each version counts.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: storage of the lists
+    note: true
+    reason: The bucket that receives the lists bills what it keeps.
+components:
+  - name: objects listed
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Objects
+    when: 'attr("enabled", true)'
+    where_ends:
+      usageType: '"Inventory-ObjectsListed"'
+    quantity: 'usage("objects_listed")'

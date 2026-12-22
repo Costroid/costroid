@@ -1,0 +1,28 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sesv2_dedicated_ip_assignment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSES/20261218182116/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of an address that is leased
+    sha256: 56f8c2117b8878cede2511b6940d5f946278e11d3a59fec407edf19f4c766933
+  - url: https://docs.aws.amazon.com/ses/latest/dg/dedicated-ip.html
+    retrieved: 2026-12-22
+    for: an address is billed by the month
+    quote: "Dedicated IP addresses (standard)—are available for an additional monthly fee per IP address that you lease."
+location: region()
+components:
+  - name: dedicated address
+    service: AmazonSES
+    class: ondemand
+    category: Integration
+    unit: Months
+    where_ends:
+      usageType: '"DIP-Hours"'
+    quantity: '1'

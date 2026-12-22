@@ -1,0 +1,32 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3control_access_grants_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a request to S3 Access Grants, at one price for each of its operations
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+usage:
+  data_access_requests:
+    kind: number
+    unit: Requests
+    description: The requests for credentials in a month that Access Grants answers, one for each session of a user or a job.
+location: region()
+by_use: 'true'
+components:
+  - name: data access requests
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Requests
+    where:
+      operation: '"GetAGDataAccess"'
+    where_ends:
+      usageType: '"Requests-Tier8"'
+    quantity: 'usage("data_access_requests")'

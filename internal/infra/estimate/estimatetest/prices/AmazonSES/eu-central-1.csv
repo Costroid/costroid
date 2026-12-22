@@ -1,0 +1,30 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonSES
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,usageType,operation,Region Code
+SESSKU0000,JRTCKXETXF,SESSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-AttachmentsSize-Bytes, invented",2026-11-01,0,Inf,GB,0.0368000000,USD,Sending Attachments,AmazonSES,EU (Frankfurt),AWS Region,EUC1-AttachmentsSize-Bytes,Send,eu-central-1
+SESSKU0001,JRTCKXETXF,SESSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DIP-Hours, invented",2026-11-01,0,Inf,Mo,0.2322000000,USD,Sending Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-DIP-Hours,Lease,eu-central-1
+SESSKU0002,JRTCKXETXF,SESSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-DIP-Managed-Acc-Sub-Hours, invented",2026-11-01,0,Inf,Mo,0.0466000000,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-DIP-Managed-Acc-Sub-Hours,Subscription,eu-central-1
+SESSKU0003,JRTCKXETXF,SESSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Enterprise-Tenant-Count, invented",2026-11-01,0,1000,Mo,0.0000000000,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Enterprise-Tenant-Count,Tenant,eu-central-1
+SESSKU0003,JRTCKXETXF,SESSKU0003.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-Enterprise-Tenant-Count, invented",2026-11-01,1000,Inf,Mo,0.2048000000,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Enterprise-Tenant-Count,Tenant,eu-central-1
+SESSKU0004,JRTCKXETXF,SESSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Essentials-Outbound-Email, invented",2026-11-01,0,10000000,Count,0.0000032800,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Essentials-Outbound-Email,Send,eu-central-1
+SESSKU0004,JRTCKXETXF,SESSKU0004.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-Essentials-Outbound-Email, invented",2026-11-01,10000000,100000000,Count,0.0000041800,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Essentials-Outbound-Email,Send,eu-central-1
+SESSKU0004,JRTCKXETXF,SESSKU0004.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-Essentials-Outbound-Email, invented",2026-11-01,100000000,Inf,Count,0.0000022000,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Essentials-Outbound-Email,Send,eu-central-1
+SESSKU0005,JRTCKXETXF,SESSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Message, invented",2026-11-01,0,Inf,Count,0.0000024200,USD,Email Management,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Message,Processing,eu-central-1
+SESSKU0006,JRTCKXETXF,SESSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Message, invented",2026-11-01,0,Inf,Count,0.0000033700,USD,Receiving Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Message,Receive,eu-central-1
+SESSKU0007,JRTCKXETXF,SESSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Pro-DIP-Managed-Acc-Sub-Hours, invented",2026-11-01,0,Inf,Mo,0.0000000000,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Pro-DIP-Managed-Acc-Sub-Hours,Subscription,eu-central-1
+SESSKU0008,JRTCKXETXF,SESSKU0008.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ReceivedChunk, invented",2026-11-01,0,Inf,ReceivedChunk,0.0000015800,USD,Email Management,AmazonSES,EU (Frankfurt),AWS Region,EUC1-ReceivedChunk,Processing,eu-central-1
+SESSKU0009,JRTCKXETXF,SESSKU0009.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-ReceivedChunk, invented",2026-11-01,0,Inf,ReceivedChunk,0.0000013600,USD,Receiving Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-ReceivedChunk,Receive,eu-central-1
+SESSKU0010,JRTCKXETXF,SESSKU0010.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Recipients-DIP-Managed, invented",2026-11-01,0,10000000,Count,0.0000029700,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-DIP-Managed,Send,eu-central-1
+SESSKU0010,JRTCKXETXF,SESSKU0010.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-Recipients-DIP-Managed, invented",2026-11-01,10000000,50000000,Count,0.0000056800,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-DIP-Managed,Send,eu-central-1
+SESSKU0010,JRTCKXETXF,SESSKU0010.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-Recipients-DIP-Managed, invented",2026-11-01,50000000,100000000,Count,0.0000013400,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-DIP-Managed,Send,eu-central-1
+SESSKU0010,JRTCKXETXF,SESSKU0010.JRTCKXETXF.VF6T3GAUKQ,OnDemand,"EUC1-Recipients-DIP-Managed, invented",2026-11-01,100000000,Inf,Count,0.0000041200,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-DIP-Managed,Send,eu-central-1
+SESSKU0011,JRTCKXETXF,SESSKU0011.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Recipients-MultiRegnEP, invented",2026-11-01,0,Inf,Count,0.0000074700,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-MultiRegnEP,Send,eu-central-1
+SESSKU0012,JRTCKXETXF,SESSKU0012.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Recipients-Tenant, invented",2026-11-01,0,Inf,Count,0.0000041800,USD,Sending Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-Tenant,Send,eu-central-1
+SESSKU0013,JRTCKXETXF,SESSKU0013.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Recipients-VirtDelivMgr, invented",2026-11-01,0,10000000,Count,0.0000047400,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-VirtDelivMgr,Send,eu-central-1
+SESSKU0013,JRTCKXETXF,SESSKU0013.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"EUC1-Recipients-VirtDelivMgr, invented",2026-11-01,10000000,100000000,Count,0.0000051800,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-VirtDelivMgr,Send,eu-central-1
+SESSKU0013,JRTCKXETXF,SESSKU0013.JRTCKXETXF.D42MF2PVJS,OnDemand,"EUC1-Recipients-VirtDelivMgr, invented",2026-11-01,100000000,Inf,Count,0.0000023200,USD,,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients-VirtDelivMgr,Send,eu-central-1
+SESSKU0014,JRTCKXETXF,SESSKU0014.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Recipients, invented",2026-11-01,0,Inf,Count,0.0000073400,USD,Sending Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Recipients,Send,eu-central-1
+SESSKU0015,JRTCKXETXF,SESSKU0015.JRTCKXETXF.6YS6EN2CT7,OnDemand,"EUC1-Tenant-Count, invented",2026-11-01,0,Inf,Mo,0.2543000000,USD,Sending Email,AmazonSES,EU (Frankfurt),AWS Region,EUC1-Tenant-Count,Tenant,eu-central-1

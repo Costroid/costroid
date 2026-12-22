@@ -1,0 +1,61 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_bucket_metadata_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an update and of an object, which is billed in buckets of more than a billion
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://aws.amazon.com/s3/pricing/?trk=0bc0b9c3-3804-45d1-9dfd-aa6b019f5ff2
+    retrieved: 2026-12-22
+    for: S3 Metadata is billed
+    quote: "You pay for the storage management features and analytics (Annotations, Amazon S3 Metadata, Amazon S3 Inventory,"
+  - url: https://aws.amazon.com/s3/pricing/?trk=0bc0b9c3-3804-45d1-9dfd-aa6b019f5ff2
+    retrieved: 2026-12-22
+    for: what an update is
+    quote: "Updates include new object uploads, changes to object metadata, and object deletes for journal tables."
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html
+    retrieved: 2026-12-22
+    for: an update is billed
+    quote: "Per update fee for updates processed by S3 Metadata"
+usage:
+  updates:
+    kind: number
+    unit: Updates
+    description: The changes to objects written to the metadata tables in a month, counted once for each table.
+  objects:
+    kind: number
+    unit: Objects
+    description: The objects the live inventory table lists over the month. AWS bills them in a bucket of more than a billion.
+let:
+  inventory: 'attr("metadata_configuration[0].inventory_table_configuration[0].configuration_state", "DISABLED") == "ENABLED"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: tables
+    note: true
+    reason: S3 Tables bills the storage of the metadata tables and the queries on them.
+components:
+  - name: metadata updates
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Updates
+    where_ends:
+      usageType: '"Metadata-Updates"'
+    quantity: 'usage("updates")'
+  - name: objects in the inventory table
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Objects
+    when: 'inventory && usage_stated("objects") && usage("objects") > 1000000000'
+    where_ends:
+      usageType: '"Metadata-Objects"'
+    quantity: 'usage("objects")'

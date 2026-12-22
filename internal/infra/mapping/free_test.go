@@ -123,19 +123,18 @@ func TestAnAttributeTurnsAChargeOnOnlyWhenThePlanSetsIt(t *testing.T) {
 func TestAChargeWaitsForTheApplyOnlyWhereTheConfigurationGivesIt(t *testing.T) {
 	free := Free{unless: []string{"fast", "tier=Advanced", "arn~:bus/"}}
 	for _, c := range []struct {
-		after, unknown, refers string
-		want                   bool
+		after, unknown, refers, want string
 	}{
-		{`{}`, `{}`, "tier", false},
-		{`{}`, `{"tier": true}`, "", false},
-		{`{"tier": "Standard"}`, `{}`, "tier", false},
-		{`{}`, `{"tier": true}`, "tier", true},
-		{`{}`, `{"arn": true}`, "arn", true},
-		{`{}`, `{"fast": true}`, "fast", true},
-		{`{}`, `{"fast": true}`, "tier", false},
+		{`{}`, `{}`, "tier", ""},
+		{`{}`, `{"tier": true}`, "", ""},
+		{`{"tier": "Standard"}`, `{}`, "tier", ""},
+		{`{}`, `{"tier": true}`, "tier", "tier"},
+		{`{}`, `{"arn": true}`, "arn", ""},
+		{`{}`, `{"fast": true}`, "fast", "fast"},
+		{`{}`, `{"fast": true}`, "tier", ""},
 	} {
 		if got := free.Waits(object(t, c.after, c.unknown), func(path string) bool { return path == c.refers }); got != c.want {
-			t.Errorf("%s with %s unknown, %q given: %v, want %v", c.after, c.unknown, c.refers, got, c.want)
+			t.Errorf("%s with %s unknown, %q given: %q, want %q", c.after, c.unknown, c.refers, got, c.want)
 		}
 	}
 }

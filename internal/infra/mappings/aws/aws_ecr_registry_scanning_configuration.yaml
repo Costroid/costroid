@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecr_registry_scanning_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonInspectorV2/20261210175514/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the first scan of an image and of a later one
+    sha256: 3f23975b19aa5622b9e1776b6fc9394c840627fa02aade661473afed6c400c2c
+  - url: https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-scanning-enhanced.html
+    retrieved: 2026-12-22
+    for: Inspector bills enhanced scanning
+    quote: "There is no additional cost from Amazon ECR to use this feature, however there is a cost from Amazon Inspector to scan your images."
+  - url: https://aws.amazon.com/inspector/pricing/
+    retrieved: 2026-12-22
+    for: an image is billed when it is scanned again
+    quote: "the number of times those images are rescanned per month."
+usage:
+  images_scanned:
+    kind: number
+    unit: Images
+    description: The images pushed to the registry in a month that Inspector scans for the first time.
+  image_rescans:
+    kind: number
+    unit: Images
+    description: The scans in a month of images scanned before, which continuous scanning makes as new vulnerabilities become known.
+location: region()
+by_use: 'true'
+components:
+  - name: images scanned
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: 'attr("scan_type") == "ENHANCED"'
+    where_ends:
+      usageType: '"container-image-initial-scan"'
+    quantity: 'usage("images_scanned")'
+  - name: image rescans
+    service: AmazonInspectorV2
+    class: ondemand
+    category: Security
+    unit: Assessments
+    when: 'attr("scan_type") == "ENHANCED" && usage_stated("image_rescans")'
+    where_ends:
+      usageType: '"container-image-re-scan"'
+    quantity: 'usage("image_rescans")'

@@ -1,0 +1,48 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_eks_capability
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEKS/20261215231041/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an hour of a capability of each kind, and of an hour of a custom resource it manages
+    sha256: b6281952b74242b2afac2228c1eb12093e60662aacde7ff338f1273a895d8203
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-aws/v6.75.0/website/docs/r/eks_capability.html.markdown
+    retrieved: 2026-12-22
+    for: the three kinds of capability
+    quote: "Valid values: `ACK`, `KRO`, `ARGOCD`."
+usage:
+  custom_resources:
+    kind: number
+    unit: resources
+    description: The custom resources the capability manages on average, such as the applications of Argo CD.
+let:
+  kind: '{"ACK": "ACK", "ARGOCD": "ArgoCD", "KRO": "KRO"}[attr("type")]'
+location: region()
+not_priced:
+  - name: managed resources
+    when: '!usage_stated("custom_resources")'
+    reason: AWS bills each custom resource the capability manages by the hour. State custom_resources to price them.
+components:
+  - name: capability
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where_ends:
+      usageType: '"AmazonEKSCapabilities-" + kind + "-Hours:perCapability"'
+    quantity: 'month_hours()'
+  - name: custom resources
+    service: AmazonEKS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'usage_stated("custom_resources")'
+    where_ends:
+      usageType: '"AmazonEKSCapabilities-" + kind + "-CR-Hours:perCustomResource"'
+    quantity: 'usage("custom_resources") * month_hours()'

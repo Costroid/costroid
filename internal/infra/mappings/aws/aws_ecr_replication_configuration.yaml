@@ -1,0 +1,52 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_ecr_replication_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/20261216201215/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of data sent to another Region
+    sha256: 98fb8b3e5a0e34fe34679dbf85a2d24e789a3c90f9bf2b65552428f98b2a101d
+  - url: https://aws.amazon.com/ecr/pricing/
+    retrieved: 2026-12-22
+    for: images copied to another Region are billed as data that leaves this one
+    quote: "Data transferred when copying images across regions using Cross Region Replication incur ECR data transfer out charges"
+usage:
+  replicated_gb:
+    kind: number
+    unit: GB
+    description: The new image data copied to each destination in a month. What is stated here is not stated again as cross_region_gb of a repository.
+let:
+  places: 'attr("replication_configuration[0].rule[0].destination").size()'
+  to: 'attr("replication_configuration[0].rule[0].destination[each].region")'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: more rules
+    when: 'attr("replication_configuration[0].rule").size() > 1'
+    reason: The estimate prices the destinations of the first rule only.
+  - name: storage of the copies
+    note: true
+    reason: Each destination bills the images it keeps, as storage of its own repositories.
+components:
+  - name: copy to another region
+    service: AWSDataTransfer
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'to != region()'
+    each:
+      name: copy
+      blocks: places
+    where:
+      Transfer Type: '"InterRegion Outbound"'
+      To Region Code: 'to'
+    where_ending:
+      usageType: '"-AWS-Out-Bytes"'
+    unsold: '"data transfer from there to " + to'
+    quantity: 'usage("replicated_gb")'

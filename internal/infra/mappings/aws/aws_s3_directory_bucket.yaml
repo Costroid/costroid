@@ -1,0 +1,97 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_s3_directory_bucket
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/20261214230727/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of S3 Express One Zone, its storage, its requests and the data they move
+    sha256: 8d17d325e3449e33b9a0bba3bfcb6ef909b1718ffe25fe63d60aede66c68d488
+  - url: https://aws.amazon.com/blogs/aws/up-to-85-price-reductions-for-amazon-s3-express-one-zone/
+    retrieved: 2026-12-22
+    for: data is billed from the first byte of a request
+    quote: "now apply to all bytes transferred rather than just portions of requests greater than 512 KB."
+  - url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/aws-usage-report-understand.html
+    retrieved: 2026-12-22
+    for: which requests are of which kind
+    quote: "The number of `PUT` or `COPY` requests on S3 Express One Zone objects"
+usage:
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the bucket keeps over the month, on average.
+  write_requests:
+    kind: number
+    unit: Requests
+    description: The PUT, COPY, POST and LIST requests in a month.
+  read_requests:
+    kind: number
+    unit: Requests
+    description: The GET requests and all others in a month.
+  upload_gb:
+    kind: number
+    unit: GB
+    description: The data those requests write in a month.
+  retrieval_gb:
+    kind: number
+    unit: GB
+    description: The data those requests read in a month.
+let:
+  local: 'attr("location[0].type", "AvailabilityZone") == "LocalZone"'
+location: region()
+by_use: 'true'
+not_priced:
+  - name: local zone
+    when: 'local'
+    reason: A bucket in a Local Zone has prices of its own, which are not read yet.
+components:
+  - name: storage
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: '!local'
+    where_ends:
+      usageType: '"TimedStorage-XZ-ByteHrs"'
+    quantity: 'usage("storage_gb")'
+  - name: write requests
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: '!local && usage_stated("write_requests")'
+    where_ends:
+      usageType: '"Requests-XZ-Tier1"'
+    quantity: 'usage("write_requests")'
+  - name: read requests
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: '!local && usage_stated("read_requests")'
+    where_ends:
+      usageType: '"Requests-XZ-Tier2"'
+    quantity: 'usage("read_requests")'
+  - name: data written
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: '!local && usage_stated("upload_gb")'
+    where_ends:
+      usageType: '"Upload-XZ"'
+    quantity: 'usage("upload_gb")'
+  - name: data read
+    service: AmazonS3
+    class: ondemand
+    category: Storage
+    unit: GB
+    when: '!local && usage_stated("retrieval_gb")'
+    where_ends:
+      usageType: '"Retrieval-XZ"'
+    quantity: 'usage("retrieval_gb")'
