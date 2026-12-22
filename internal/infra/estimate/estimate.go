@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -425,24 +426,35 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	if err == nil && !slices.Contains(local, resource.Provider) {
 		out.compare(resource.Creates())
 	}
+	if resource.Azure != nil {
+		out.reword(resource.Azure.Words)
+	}
 	if o.Plan.WhatIf != nil {
-		out.sayDeployment()
+		out.reword(func(sentence string) string {
+			return bodied.ReplaceAllString(deployed.Replace(sentence), "$1")
+		})
 	}
 	return out, err
 }
 
-// sayDeployment has the reasons name what a what-if is followed by: a
-// deployment, where a plan of Terraform is followed by an apply.
-func (r *Resource) sayDeployment() {
-	words := strings.NewReplacer("until the apply", "until the deployment", "until apply", "until the deployment")
-	r.Unsupported = words.Replace(r.Unsupported)
+var (
+	// deployed names what a what-if is followed by: a deployment, where a plan
+	// of Terraform is followed by an apply.
+	deployed = strings.NewReplacer("until the apply", "until the deployment", "until apply", "until the deployment")
+	// bodied is a property as azapi writes it. Bicep has no body above it.
+	bodied = regexp.MustCompile(`\bbody\.([a-z])`)
+)
+
+// reword gives each sentence about the resource other words.
+func (r *Resource) reword(words func(string) string) {
+	r.Unsupported, r.PartOf = words(r.Unsupported), words(r.PartOf)
 	for n := range r.LeftOut {
-		r.LeftOut[n].Reason = words.Replace(r.LeftOut[n].Reason)
+		r.LeftOut[n].Reason = words(r.LeftOut[n].Reason)
 	}
 	for _, side := range [][]Priced{r.Before, r.After} {
 		for _, part := range side {
 			for n := range part.Reasons {
-				part.Reasons[n] = words.Replace(part.Reasons[n])
+				part.Reasons[n] = words(part.Reasons[n])
 			}
 		}
 	}

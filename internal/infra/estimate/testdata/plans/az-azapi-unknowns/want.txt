@@ -1,7 +1,7 @@
 month 2026-12, 744 hours; before 0, after 188.232
 azapi_resource.audit
-  unsupported: exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
-  left out exported logs: the plan does not tell the azurerm_storage_account that storage_account_id refers to, and the mapping gives no default
+  unsupported: exported logs: the plan does not tell the Microsoft.Storage/storageAccounts that body.properties.storageAccountId refers to, and the mapping gives no default
+  left out exported logs: the plan does not tell the Microsoft.Storage/storageAccounts that body.properties.storageAccountId refers to, and the mapping gives no default
 azapi_resource.audit_later
   unsupported: body.properties is not known until the apply, and the price depends on it
 azapi_resource.body_later

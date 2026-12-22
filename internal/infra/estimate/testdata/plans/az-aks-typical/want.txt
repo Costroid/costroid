@@ -1,8 +1,8 @@
 month 2026-12, 744 hours; before 0, after 3993.69472
 azurerm_kubernetes_cluster.lts
   after premium tier: 744 Hours x 0.89872 USD = 668.64768 USD, 6c6d5ef0-35d1-4754-861f-667a7302a32e/DZHBAD2D7420/51D8/Standard Long Term Support/Consumption/0 in northeurope, complete
-  after default pool nodes: 1488 Hours x 0.13648 USD = 203.08224 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  after default pool os disks: 2 Months x 28.896 USD = 57.792 USD, aff2b75a-dc54-4507-8f1a-372f813f3df8/DZHB9A01F996/B04A/P10 LRS Disk/Consumption/0 in northeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size, nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after default pool nodes: 1488 Hours x 0.13648 USD = 203.08224 USD, 5ce14e27-dc05-4ce7-8f33-6eea2eb3c3bd/DZHB7A768A75/316B/D2s v5/Consumption/0 in northeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at min_count
+  after default pool os disks: 2 Months x 28.896 USD = 57.792 USD, aff2b75a-dc54-4507-8f1a-372f813f3df8/DZHB9A01F996/B04A/P10 LRS Disk/Consumption/0 in northeurope, defaulted_attribute: default_node_pool[0].os_disk_size_gb defaulted to 128: AKS sizes a node's managed OS disk by the vCPUs of its size, nodes defaulted to 2: the pool scales, and is priced at min_count
   after egress public ip: 744 Hours x 0.0072 USD = 5.3568 USD, fe8b760f-4748-4f08-8316-a45fff6be71c/DZH7D9BDEC36/9FF4/Standard IPv4 Static Public IP/Consumption/0 in northeurope, defaulted_attribute: network_profile[0].outbound_type defaulted to loadBalancer, network_profile[0].load_balancer_profile defaulted to [], egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
   after load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, defaulted_attribute: network_profile[0].outbound_type defaulted to loadBalancer, network_profile[0].load_balancer_sku defaulted to standard
   left out load balancer rules past five: load_balancer_rules is not set in the usage file, so the quantity is not known; the price is USD 0.01712 per unit Hours
@@ -23,8 +23,8 @@ azurerm_kubernetes_cluster_node_pool.local
   after nodes: 744 Hours x 0.35296 USD = 262.60224 USD, da21186f-6b71-455c-8b86-f5f549f547a9/DZH05BFC1D21/6327/D4ds v5/Consumption/0 in westeurope, complete
   left out ephemeral os disks: An ephemeral OS disk is kept on the node's own storage and is not billed as a managed disk.
 azurerm_kubernetes_cluster_node_pool.memory
-  after nodes: 744 Hours x 0.39536 USD = 294.14784 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
-  after os disks: 1 Months x 112.912 USD = 112.912 USD, ae28df93-1c6e-4fb8-88e2-7b021ce8ded6/DZHF695778DC/2EFD/P20 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales from min_count to max_count; priced at min_count
+  after nodes: 744 Hours x 0.39536 USD = 294.14784 USD, 1e60b94d-7e82-43c0-8010-097c338118f7/DZHCBD8CC3F7/7258/E4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales, and is priced at min_count
+  after os disks: 1 Months x 112.912 USD = 112.912 USD, ae28df93-1c6e-4fb8-88e2-7b021ce8ded6/DZHF695778DC/2EFD/P20 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 1: the pool scales, and is priced at min_count
 azurerm_kubernetes_cluster_node_pool.plain
   after nodes: 744 Hours x 0.28496 USD = 212.01024 USD, bbb210fb-155b-4557-872e-73b760d1c66b/DZHF5CA6D255/970A/D4 v5/Consumption/0 in westeurope, complete
   left out os disks: AKS gives this node a managed OS disk, and the size's name does not show that it can use Premium SSD, the disk type of AKS's default OS disk sizes. It is not priced.

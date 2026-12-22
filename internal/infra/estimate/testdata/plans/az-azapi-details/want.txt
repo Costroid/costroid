@@ -10,7 +10,7 @@ azapi_resource.apps
   left out profile extra vcpu: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0931 per unit Hours
   left out profile extra memory: extra_instance_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0083 per unit Hours
 azapi_resource.blocks
-  after region throughput: 5952 Hours x 0.0094 USD = 55.9488 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 5952 Hours x 0.0094 USD = 55.9488 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.boxes
   unsupported: The plan runs Windows containers, which have a price of their own that is not read yet.
 azapi_resource.bursts
@@ -21,9 +21,9 @@ azapi_resource.chained
   after data processed: 100 GB x 0.00848 USD = 0.848 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 100, from the usage file's azapi_resource.chained
   left out data transfer: Data sent to the internet through the load balancer is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azapi_resource.copy
-  free: https://azure.microsoft.com/en-us/pricing/details/cache/ azurerm_redis_cache
+  free: https://azure.microsoft.com/en-us/pricing/details/cache/ Microsoft.Cache/redis
 azapi_resource.daily
-  after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.domain
   after ip ssl connection: 1 Months x 47.3 USD = 47.3 USD, 94db869d-b0ed-486a-8995-ddff0eba7412/DZH318Z0BP0S/002J/IP SSL Connection/Consumption/0 in Global, complete
@@ -31,11 +31,11 @@ azapi_resource.domain
 azapi_resource.enterprise
   unsupported: body.sku.name is Enterprise_E10, which this release does not read
 azapi_resource.environment
-  note on plans: An environment has no charge of its own while a plan runs in it. The instances of its plans are priced on each azurerm_service_plan.
+  note on plans: An environment has no charge of its own while a plan runs in it. The instances of its plans are priced on each Microsoft.Web/serverfarms.
 azapi_resource.evicted
   unsupported: The plan owns spot instances, which have a price of their own that is not read yet.
 azapi_resource.families
-  after region throughput: 1116 Hours x 0.0094 USD = 10.4904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 1116 Hours x 0.0094 USD = 10.4904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.fast_disk
   after compute: 744 Hours x 0.33808 USD = 251.53152 USD, 5c0985ad-bf61-4df8-8d9c-732b97ffa0d5/DZH6D805823B/6D76/vCore/Consumption/0 in westeurope, complete
@@ -47,15 +47,15 @@ azapi_resource.first
   left out data between zones: Azure charges for the data the nodes of the cache send each other between availability zones. It is not priced.
   left out copy in another region: The data the cache sends to its linked cache in another region is not priced.
 azapi_resource.flags
-  after region throughput: 7812 Hours x 0.0094 USD = 73.4328 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 7812 Hours x 0.0094 USD = 73.4328 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.follows
-  after region throughput: 5580 Hours x 0.0094 USD = 52.452 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 5580 Hours x 0.0094 USD = 52.452 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.free_offer
   unsupported: The instance is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
 azapi_resource.friends
-  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.grown
   after hyperscale compute: 8928 Hours x 0.29216 USD = 2608.40448 USD, ac75c308-1eb3-401d-8a58-31e8d01ed94a/DZHFCE78445A/7705/vCore/Consumption/0 in westeurope, complete
   after shared resource management: 2976 Hours x 0.08048 USD = 239.50848 USD, 461aa383-6227-4932-8aca-263687cba917/DZH56295BFA9/FA90/1 vCore/Consumption/0 in westeurope, complete
@@ -70,11 +70,11 @@ azapi_resource.hosted
 azapi_resource.hosts
   after dedicated hosts: 1488 Hours x 9.4 USD = 13987.2 USD, 6e1a9548-05f8-56fd-9770-05ec048b59e4/DZH318Z0DCR5/001Z/IDH v2/Consumption/0 in westeurope, complete
 azapi_resource.hourly
-  after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 6696 Hours x 0.0094 USD = 62.9424 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.in_pool
   unsupported: The instance runs in an instance pool, whose vCores pay for it and which has no price yet.
 azapi_resource.index
-  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+  priced elsewhere workload profile: The replicas run on instances of a workload profile, which their Microsoft.App/managedEnvironments pays for by the hour.
 azapi_resource.inspect
   after data processed: 100 GB x 0.00656 USD = 0.656 USD, a0f7c719-ecdc-4311-8fe9-44eb5031289a/DZHFA0A9B088/19DF/Gateway Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 100, from the usage file's azapi_resource.inspect
   after gateway hours: 744 Hours x 0.02192 USD = 16.30848 USD, 96fe5034-2380-420a-8fab-33706a7bdf3f/DZHCD0FF0189/03E6/Gateway/Consumption/0 in Global, complete
@@ -93,7 +93,7 @@ azapi_resource.isolated
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
 azapi_resource.items
-  after region throughput: 3348 Hours x 0.0094 USD = 31.4712 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 3348 Hours x 0.0094 USD = 31.4712 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.large
   after hyperscale compute: 2976 Hours x 0.29216 USD = 869.46816 USD, ac75c308-1eb3-401d-8a58-31e8d01ed94a/DZHFCE78445A/7705/vCore/Consumption/0 in westeurope, complete
@@ -118,7 +118,7 @@ azapi_resource.mirrored
 azapi_resource.named
   unsupported: A standby replica pays no licence, and a named replica shares the storage of its database. Neither is priced yet.
 azapi_resource.nights
-  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md azurerm_mssql_managed_instance
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md Microsoft.Sql/managedInstances
 azapi_resource.old_gateway
   after fixed hours: 744 Hours x 0.3112 USD = 231.5328 USD, c0ce9247-e2a8-479c-bf2e-0499e720ae0d/DZH318Z0BSD1/0004/Standard Fixed Cost/Consumption/0 in westeurope, complete
   after capacity units: 14880 Hours x 0.00951 USD = 141.5088 USD, 49bc1895-a428-4065-8128-ed6d1f198677/DZH318Z0BSD1/0004/Standard Capacity Units/Consumption/0 in westeurope, defaulted_attribute: capacity_units defaulted to 20: the gateway reserves 10 capacity units for each instance; units used above them are not counted until the usage file gives capacity_units
@@ -157,16 +157,16 @@ azapi_resource.registry
   left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
 azapi_resource.scaled
   after standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
-  after default pool nodes: 1488 Hours x 0.29344 USD = 436.63872 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  after default pool os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  after default pool public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after default pool nodes: 1488 Hours x 0.29344 USD = 436.63872 USD, ae82416b-aa8e-49e5-86a1-e0945aa5fdb8/DZH5EE40196F/0C5A/D4s v5/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.agentPoolProfiles[0].minCount
+  after default pool os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.agentPoolProfiles[0].minCount
+  after default pool public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.agentPoolProfiles[0].minCount
   after load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
   left out load balancer rules past five: load_balancer_rules is not set in the usage file, so the quantity is not known; the price is USD 0.01712 per unit Hours
   left out load balancer data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
 azapi_resource.seen
-  after region throughput: 5208 Hours x 0.0094 USD = 48.9552 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 5208 Hours x 0.0094 USD = 48.9552 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.serverless
   after serverless compute: 372 Hours x 0.83488 USD = 310.57536 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 372: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
   left out storage: body.properties.maxSizeBytes is not set in the plan, and the mapping gives no default
@@ -183,7 +183,7 @@ azapi_resource.sharded
   left out storage performance tier: A storage tier set above the one its size gives may be billed apart, and Microsoft's pages read for this estimate do not say how. The storage is priced by its size.
   left out other nodes: The compute and storage are priced for one node. The other nodes of an elastic cluster are not priced yet.
 azapi_resource.shared
-  after region throughput: 1116 Hours x 0.0094 USD = 10.4904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 1116 Hours x 0.0094 USD = 10.4904 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
 azapi_resource.spread
   after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
@@ -192,17 +192,17 @@ azapi_resource.spread
   left out sql licence: body.properties.licenseType is not set in the plan, and the mapping gives no default
   left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0359 per unit GB-Months
 azapi_resource.sql
-  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md Microsoft.Sql/servers/databases
 azapi_resource.todo
-  after region throughput: 2976 Hours x 0.0094 USD = 27.9744 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 2976 Hours x 0.0094 USD = 27.9744 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.trial
   unsupported: The database is on Azure's free offer, which takes a part of each month off the bill that is not read yet.
 azapi_resource.unset_size
-  after spot nodes: 1488 Hours x 0.03376 USD = 50.23488 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  after os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
-  after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales from min_count to max_count; priced at min_count
+  after spot nodes: 1488 Hours x 0.03376 USD = 50.23488 USD, 07f44edf-1486-4540-8c6b-3991ea1e2bf4/DZHBEE3BE6DD/90C8/D2s v5 Spot/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.minCount
+  after os disks: 2 Months x 30.416 USD = 60.832 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.minCount
+  after node public ips: 1488 Hours x 0.00752 USD = 11.18976 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: nodes defaulted to 2: the pool scales, and is priced at body.properties.minCount
 azapi_resource.users
-  after region throughput: 7440 Hours x 0.0094 USD = 69.936 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false, geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false
+  after region throughput: 7440 Hours x 0.0094 USD = 69.936 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false, body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false
 azapi_resource.versions
   after idle replicas cpu: 669600 Seconds x 0.0000043 USD = 2.87928 USD, 7b7747f8-2c0b-5b6b-a6d9-d998e92f6bcc/DZH318Z0B0NC/0001/Standard vCPU Idle Usage/Consumption/0 in westeurope, complete
   after idle replicas memory: 1339200 GiB-Seconds x 0.0000037 USD = 4.95504 USD, cea8b5c0-c6fe-59cf-baa7-123dbc4c6bb8/DZH318Z0B0NC/0001/Standard Memory Idle Usage/Consumption/0 in westeurope, complete

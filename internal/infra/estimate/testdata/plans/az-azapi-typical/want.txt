@@ -29,7 +29,7 @@ azapi_resource.kept
   left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
   left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
 azapi_resource.kept_blobs
-  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/soft-delete-blob-overview.md azurerm_storage_account
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/soft-delete-blob-overview.md Microsoft.Storage/storageAccounts
 azapi_resource.logs
   after data ingested: 42 GB x 2.47 USD = 103.74 USD, e5626349-2f1f-4563-babc-dc9219884716/DZH318Z0BQD2/003J/Analytics Logs Data Ingestion/Consumption/5 in westeurope, assumed_usage: ingested_gb is 42, from the usage file's azapi_resource.logs
   left out data retained: retained_gb is not set in the usage file, so the quantity is not known; the price is USD 0.143 per unit GB-Months
@@ -77,8 +77,8 @@ azapi_resource.zone
   left out queries: queries is not set in the usage file, so the quantity is not known; the price is USD 0.46 per unit 1000000 Units
   note on zone count: Azure counts all the DNS zones of a subscription together, and a zone past the 25th costs less. The estimate states the price of the first 25.
 azapi_resource.zone_group
-  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/private-link/private-endpoint-dns-integration.md azurerm_private_endpoint
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/private-link/private-endpoint-dns-integration.md Microsoft.Network/privateEndpoints
 azapi_resource.zone_link
-  free: https://azure.microsoft.com/en-us/pricing/details/dns/ azurerm_private_dns_zone
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/ Microsoft.Network/privateDnsZones
 azapi_update_resource.kept_encryption
-  free: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md azurerm_storage_account
+  free: https://raw.githubusercontent.com/Azure/terraform-provider-azapi/main/docs/resources/update_resource.md Microsoft.Storage/storageAccounts

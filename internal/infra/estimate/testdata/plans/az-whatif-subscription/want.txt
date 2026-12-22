@@ -8,7 +8,7 @@ Microsoft.Resources/resourceGroups.eu
 Microsoft.Resources/resourceGroups.jobs
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
 Microsoft.Sql/servers.server
-  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md Microsoft.Sql/servers/databases
 Microsoft.Sql/servers/databases/shop-eu-sql/orders
   after compute: 744 Hours x 0.80832 USD = 601.39008 USD, 884e9998-256e-44c6-85d9-71630deb9799/DZH9A88CD0E2/75AD/vCore/Consumption/0 in westeurope, complete
   after sql licence: 1488 Hours x 0.48 USD = 714.24 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete

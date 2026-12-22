@@ -5,8 +5,8 @@ azapi_resource.cache
   after cache: 1488 Hours x 0.641 USD = 953.808 USD, 283f166f-fa2b-4466-aaca-e77b730e70c5/DZH318Z0BQGP/006J/P1 Cache/Consumption/0 in westeurope, complete
   after additional replicas: 1488 Hours x 0.33973 USD = 505.51824 USD, 4ca7716f-b795-4753-81da-ede8f856c2b5/DZH318Z0BQGP/006J/P1 Cache Instance/Consumption/0 in westeurope, complete
 azapi_resource.catalog
-  after region throughput: 5580 Hours x 0.0094 USD = 52.452 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
-  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 5580 Hours x 0.0094 USD = 52.452 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
+  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
 azapi_resource.clicks
   note on shared throughput: The collection states no throughput. It uses its database's, or its account charges by the request.
 azapi_resource.documents
@@ -21,7 +21,7 @@ azapi_resource.events
 azapi_resource.fast
   after nodes: 744 Hours x 0.213 USD = 158.472 USD, 2fecb9b5-b5f2-50b6-8cc1-43299d265718/DZH318Z08MJT/006D/B5 Cache Instance/Consumption/0 in westeurope, complete
 azapi_resource.fast_data
-  free: https://azure.microsoft.com/en-us/pricing/details/managed-redis/ azurerm_managed_redis
+  free: https://azure.microsoft.com/en-us/pricing/details/managed-redis/ Microsoft.Cache/redisEnterprise
 azapi_resource.instance
   after compute: 5952 Hours x 0.1383 USD = 823.1616 USD, bd33ac42-ae27-5143-bd38-3a1a04df4fe6/DZH318Z0B17K/00B6/vCore/Consumption/0 in westeurope, complete
   after sql licence: 5952 Hours x 0.0893 USD = 531.5136 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
@@ -48,7 +48,7 @@ azapi_resource.pool
   after storage: 256 GB-Months x 0.18416 USD = 47.14496 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
   after log storage: 76.8 GB-Months x 0.18416 USD = 14.143488 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
 azapi_resource.pooled
-  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its azurerm_mssql_elasticpool.
+  priced elsewhere elastic pool: The database runs in an elastic pool, whose compute and storage are priced on its Microsoft.Sql/servers/elasticPools.
 azapi_resource.postgres
   after compute: 744 Hours x 0.67632 USD = 503.18208 USD, 2962185b-0cba-476c-846e-2305f16f212b/DZH3EF310562/37E2/vCore/Consumption/0 in westeurope, complete
   after standby: 744 Hours x 0.67632 USD = 503.18208 USD, 2962185b-0cba-476c-846e-2305f16f212b/DZH3EF310562/37E2/vCore/Consumption/0 in westeurope, complete
@@ -56,8 +56,8 @@ azapi_resource.postgres
   after standby storage: 128 GB-Months x 0.21936 USD = 28.07808 USD, b53ee2f6-dca5-4327-813a-8a6096a57165/DZHDD03588F0/258E/Storage Data Stored/Consumption/0 in westeurope, complete
   left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15248 per unit GB-Months
 azapi_resource.products
-  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
-  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: multiple_write_locations_enabled of the azurerm_cosmosdb_account that account_name refers to is not set, so multiple_write_locations_enabled defaulted to false
+  after region throughput: 4464 Hours x 0.0094 USD = 41.9616 USD, a55b03b5-3098-4141-ae72-d6f5643c6171/DZH318Z0BPJH/0028/100 RU/s/Consumption/0 in westeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
+  after region 2 throughput: 4464 Hours x 0.009776 USD = 43.640064 USD, 5bef5b01-8fc6-444e-ad53-fc6f04eadc6b/DZH318Z0BPJH/002M/100 RU/s/Consumption/0 in northeurope, defaulted_attribute: body.properties.enableMultipleWriteLocations of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.enableMultipleWriteLocations defaulted to false
   left out region autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.0094 per unit Hours
   left out region 2 autoscale throughput: autoscale_ru_per_second is not set in the usage file, so the quantity is not known; the price is USD 0.009776 per unit Hours
 azapi_resource.query_cache
@@ -66,7 +66,7 @@ azapi_resource.query_cache
 azapi_resource.reviews
   note on shared throughput: The container states no throughput. It uses its database's, or its account charges by the request.
 azapi_resource.sql
-  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md Microsoft.Sql/servers/databases
 azapi_resource.staging
   after dtu: 31 Days x 1.54832 USD = 47.99792 USD, c303052e-9b62-4abe-8ce7-1bfd3899ee66/DZH3B088CB65/0EC8/S1 DTUs/Consumption/0 in westeurope, complete
 azapi_resource.stock

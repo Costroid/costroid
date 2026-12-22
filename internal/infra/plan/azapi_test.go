@@ -349,7 +349,9 @@ func TestTheTypesOfAzapiAreChecked(t *testing.T) {
 		{head + "    settings: {sku: {from: a, where: {b: stated}}}\n", "sku: where needs items"},
 		{head + "    settings: {sku: {from: a, to: [azurerm_b, azurerm_c]}, tier: {from: b, to: azurerm_b}}\n", ""},
 		{head + "    kinds: [{as: azurerm_b, when: {a: stated}}]\n", "needs one of as and kinds"},
-		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}, reason: It is not told.}]\n", ""},
+		{kinds + "[{as: azurerm_b, when: {a: stated, b: not stated, c: [d]}}, {when: {a: stated}, reason: It is not told.}]\n    else: the body tells nothing\n", ""},
+		{kinds + "[{as: azurerm_b, when: {a: stated, b: stated}}]\n", "needs what a body of no kind does not tell"},
+		{kinds + "[{as: azurerm_b, when: {a: stated}}]\n    else: the body tells nothing\n", "needs what a body of no kind does not tell"},
 		{kinds + "[{as: azurerm_b}]\n", "a kind needs what a body states"},
 		{kinds + "[{as: azurerm_b, when: {a: stated}}, {when: {b: stated}}]\n", "and a type or a reason"},
 		{kinds + "[{as: b, when: {a: stated}}]\n", "needs the form of an Azure type"},
@@ -383,7 +385,7 @@ func TestAVirtualMachineIsOfTheSystemItsBodyTells(t *testing.T) {
 		{`{"properties": {"storageProfile": {"osDisk": {"osType": "Linux"}}}}`, "{}", linux, ""},
 		{image("microsoftwindowsserver"), "{}", windows, ""},
 		{image("Canonical"), "{}", linux, ""},
-		{image("cisco"), "{}", windows, "the body does not say which of " + windows + " and " + linux + " it is, and the price depends on it"},
+		{image("cisco"), "{}", windows, "the body does not tell whether it runs Linux or Windows, and the price depends on it"},
 		{image(""), `{"properties": {"storageProfile": {"osDisk": {"osType": true}}}}`, windows, "body.properties.storageProfile.osDisk.osType is not known until the apply, and the price depends on it"},
 		{`{}`, `{"properties": true}`, windows, "body.properties is not known until the apply, and the price depends on it"},
 	} {
@@ -549,11 +551,37 @@ func TestAKindTheBodyDoesNotTellIsNamed(t *testing.T) {
 	for _, c := range []struct{ body, untold string }{
 		{`{"sku": {"name": "premium_azurefrontdoor"}}`, ""},
 		{`{"sku": {"name": "Standard_Microsoft"}}`, "it is a CDN profile of a SKU other than Front Door's Standard and Premium, whose price is not read yet"},
-		{`{}`, "the body does not say whether it is a azurerm_cdn_frontdoor_profile, and the price depends on it"},
+		{`{}`, "body.sku.name is not stated, and the price depends on it"},
 	} {
 		r := azapiPlan(t, "{}", [4]string{"a", "Microsoft.Cdn/profiles@2024-09-01", c.body, "{}"}).Resources[0]
 		if r.Type != "azurerm_cdn_frontdoor_profile" || r.Azure.UntoldAfter != c.untold {
 			t.Errorf("%s is a %s, %q", c.body, r.Type, r.Azure.UntoldAfter)
+		}
+	}
+}
+
+// TestASentenceNamesAzuresOwnNames reads what a mapping says, in azurerm's
+// names, as a team that writes azapi or Bicep knows it.
+func TestASentenceNamesAzuresOwnNames(t *testing.T) {
+	pool := azapiPlan(t, "{}", [4]string{"pool", "Microsoft.ContainerService/managedClusters/agentPools@2025-01-01",
+		`{"properties": {"enableAutoScaling": true, "minCount": 2, "vmSize": "Standard_D2s_v5"}}`, "{}"}).Resources[0].Azure
+	container := azapiPlan(t, "{}", [4]string{"events", "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers@2024-05-15", "{}", "{}"}).Resources[0].Azure
+	disk := azapiPlan(t, "{}", [4]string{"vm", "Microsoft.Compute/virtualMachines@2024-11-01",
+		`{"properties": {"osProfile": {"linuxConfiguration": {}}, "storageProfile": {"osDisk": {"diskSizeGB": 64}}}}`, "{}"}).Resources[0].Azure
+	for _, c := range []struct {
+		of          *Azure
+		said, wants string
+	}{
+		{pool, "the pool scales, and is priced at min_count", "the pool scales, and is priced at body.properties.minCount"},
+		{container, "geo_location[0].zone_redundant of the azurerm_cosmosdb_account that account_name refers to is not set, so geo_location[0].zone_redundant defaulted to false",
+			"body.properties.locations.isZoneRedundant of the Microsoft.DocumentDB/databaseAccounts it belongs to is not set, so body.properties.locations.isZoneRedundant defaulted to false"},
+		{disk, "disk_size_gb is not set in the plan", "body.properties.storageProfile.osDisk.diskSizeGB is not set in the plan"},
+		{disk, "its price is that of the azurerm_managed_disk, and of the azurerm_of_no_table", "its price is that of the Microsoft.Compute/disks, and of the azurerm_of_no_table"},
+		{disk, "disk_size_gb is 64, from the usage file's azurerm_linux_virtual_machine", "disk_size_gb is 64, from the usage file's azurerm_linux_virtual_machine"},
+		{disk, "no_attribute of the azurerm_managed_disk that other_name refers to is not set", "no_attribute of the Microsoft.Compute/disks that other_name refers to is not set"},
+	} {
+		if says := c.of.Words(c.said); says != c.wants {
+			t.Errorf("%q is said as\n%q, want\n%q", c.said, says, c.wants)
 		}
 	}
 }

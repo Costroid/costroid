@@ -91,7 +91,7 @@ components:
       armSkuName: attr("vm_size")
     vm_system: 'attr("os_type", "Linux") == "Windows" ? "Windows" : "Linux"'
     unsold: '"VM of size " + attr("vm_size")'
-    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count") : attr("node_count"))'
   - name: spot nodes
     service: Virtual Machines
     class: ondemand
@@ -104,7 +104,7 @@ components:
       meterName: '" Spot"'
     vm_system: 'attr("os_type", "Linux") == "Windows" ? "Windows" : "Linux"'
     unsold: '"Spot VM of size " + attr("vm_size")'
-    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count") : attr("node_count"))'
   - name: os disks
     service: Storage
     class: ondemand
@@ -114,7 +114,7 @@ components:
     where:
       productName: '"Premium SSD Managed Disks"'
       meterName: '"P" + table("tiers")[string(cel.bind(size, math.greatest(4, attr("os_disk_size_gb", cel.bind(name, attr("vm_size").split("_")[1], name.matches("^[A-Z]+[1-7][a-z]*$") ? 128 : name.matches("^[A-Z]+([89]|1[0-5])[a-z]*$") ? 256 : name.matches("^[A-Z]+(1[6-9]|[2-5][0-9]|6[0-3])[a-z]*$") ? 512 : name.matches("^[A-Z]+(6[4-9]|[7-9][0-9]|[1-9][0-9][0-9]+)[a-z]*$") ? 1024 : 0), "AKS sizes a node''s managed OS disk by the vCPUs of its size")), size <= 4 ? 4 : size <= 8 ? 8 : size <= 16 ? 16 : size <= 32 ? 32 : size <= 64 ? 64 : size <= 128 ? 128 : size <= 256 ? 256 : size <= 512 ? 512 : size <= 1024 ? 1024 : size <= 2048 ? 2048 : size <= 4096 ? 4096 : size <= 8192 ? 8192 : size <= 16384 ? 16384 : size <= 32767 ? 32767 : 0))] + " LRS Disk"'
-    quantity: '(attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+    quantity: '(attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count") : attr("node_count"))'
   - name: node public ips
     service: Virtual Network
     class: ondemand
@@ -124,4 +124,4 @@ components:
     where:
       productName: '"IP Addresses"'
       meterName: '"Standard IPv4 Static Public IP"'
-    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count") : attr("node_count"))'
+    quantity: 'month_hours() * (attr("auto_scaling_enabled", false) ? usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count") : attr("node_count"))'

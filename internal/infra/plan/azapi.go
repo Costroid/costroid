@@ -111,7 +111,10 @@ type azapiType struct {
 	// Kinds are the azurerm types of an Azure type that makes what several
 	// do, as a virtual machine with Linux or Windows. The first whose body it
 	// is makes the same thing.
-	Kinds    []azapiKind             `yaml:"kinds"`
+	Kinds []azapiKind `yaml:"kinds"`
+	// Else is what a body that is none of the kinds does not tell, when more
+	// than one property tells the kind.
+	Else     string                  `yaml:"else"`
 	Settings map[string]azapiSetting `yaml:"settings"`
 	// Ignores are the attributes a mapping reads that the settings leave
 	// out, each with the reason.
@@ -121,6 +124,8 @@ type azapiType struct {
 	// of their own, which refer to this one, as the rules of a load balancer:
 	// by the type of those, the property.
 	Holds map[string]string `yaml:"holds"`
+
+	name string
 }
 
 // azapiKind is an azurerm type and what a body states that makes one, or the
@@ -298,6 +303,9 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 		if !azureType.MatchString(name) || slices.ContainsFunc(kinds, func(kind string) bool { return !strings.HasPrefix(kind, "azurerm_") }) {
 			return nil, fail("needs the form of an Azure type and the azurerm type that makes the same thing")
 		}
+		if (len(of.telling()) > 1) != (of.Else != "") {
+			return nil, fail("needs what a body of no kind does not tell when more than one property tells the kind, and only then")
+		}
 		if err := checkSettings(of.Settings); err != nil {
 			return nil, fail("%w", err)
 		}
@@ -310,6 +318,7 @@ func readAzapi(text []byte) (map[string]azapiType, error) {
 		if _, twice := types[lower]; twice {
 			return nil, fail("is listed twice")
 		}
+		of.name = name
 		types[lower] = of
 	}
 	return types, nil
@@ -431,25 +440,39 @@ func (t azapiType) kind(body Object) (as, untold string) {
 	if len(t.Kinds) == 0 {
 		return t.As, ""
 	}
-	var all []string
-	for _, kind := range t.Kinds {
-		if kind.As != "" && !slices.Contains(all, kind.As) {
-			all = append(all, kind.As)
-		}
-	}
+	first := t.asKinds()[0]
 	for _, kind := range t.Kinds {
 		holds, waits := kind.When.holds(body)
 		if waits != "" {
-			return all[0], waits + " is not known until the apply, and the price depends on it"
+			return first, waits + " is not known until the apply, and the price depends on it"
 		}
 		if holds {
-			return cmp.Or(kind.As, all[0]), kind.Reason
+			return cmp.Or(kind.As, first), kind.Reason
 		}
 	}
-	if len(all) == 1 {
-		return all[0], "the body does not say whether it is a " + all[0] + ", and the price depends on it"
+	return first, cmp.Or(t.Else, "body."+t.telling()[0]+" is not stated") + ", and the price depends on it"
+}
+
+// asKinds are the azurerm types of a type that makes what several do.
+func (t azapiType) asKinds() []string {
+	var as []string
+	for _, kind := range t.Kinds {
+		if kind.As != "" {
+			as = append(as, kind.As)
+		}
 	}
-	return all[0], "the body does not say which of " + strings.Join(all, " and ") + " it is, and the price depends on it"
+	return as
+}
+
+// telling are the properties that tell which kind a body is.
+func (t azapiType) telling() []string {
+	tells := map[string]bool{}
+	for _, kind := range t.Kinds {
+		for property := range kind.When {
+			tells[property] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(tells))
 }
 
 // holds says the body is one the conditions are of. waits is the property, or

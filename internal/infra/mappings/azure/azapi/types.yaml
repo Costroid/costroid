@@ -315,6 +315,7 @@ types:
   Microsoft.Compute/galleries/images:
     as: azurerm_shared_image
   Microsoft.Compute/virtualMachineScaleSets:
+    else: the body does not tell whether it runs Linux or Windows
     kinds:
       # A flexible scale set may state no VM: each then joins it by itself.
       - {as: azurerm_orchestrated_virtual_machine_scale_set, when: {properties.orchestrationMode: [Flexible], properties.virtualMachineProfile: not stated}}
@@ -374,6 +375,7 @@ types:
       - when: {properties.orchestrationMode: [Flexible], properties.hostGroup.id: stated}
         reason: Azure charges a dedicated host, and not the VMs on it. A flexible scale set on a group of hosts is not priced yet.
   Microsoft.Compute/virtualMachines:
+    else: the body does not tell whether it runs Linux or Windows
     kinds:
       - {as: azurerm_windows_virtual_machine, when: {properties.osProfile.windowsConfiguration: stated}}
       - {as: azurerm_linux_virtual_machine, when: {properties.osProfile.linuxConfiguration: stated}}

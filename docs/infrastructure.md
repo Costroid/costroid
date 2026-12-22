@@ -682,7 +682,7 @@ A mapping counts in whole numbers, and two keys of a part turn the count into wh
 
 Azure states some prices in quantity tiers: a Premium SSD v2 disk's IOPS are free from 0 and priced from 3,000. `tier_minimum: "3000"` picks the price whose tier starts there, and the quantity already leaves out what is free. A part whose price list states two tiers and whose mapping names none is not priced, and the reason names the tiers. `tiers` splits a quantity over them: S3 states one price for the first 51,200 GB a month and another past them, and `- {from: "51200", name: standard storage next 450 tb}` prices what is past 51,200 as a part of its own.
 
-`usage("nodes", attr("min_count"), "the pool scales from min_count to max_count; priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
+`usage("nodes", attr("min_count"), "the pool scales, and is priced at min_count")` takes the usage file's value when one is given, at `assumed_usage`, and the mapping's default otherwise, at `defaulted_attribute` with the reason.
 
 `each` prices a part once for every block of a list, as an instance's extra volumes. `each: {name: volume, blocks: 'attr("ebs_block_device").size()'}` counts the blocks, and the part's other expressions write `[each]` for the block's place, as `attr("ebs_block_device[each].volume_size")`. The parts are named `volume gp3 iops`, `volume 2 gp3 iops` and so on. A block with a value the plan does not know is named alone, and the others are priced.
 
