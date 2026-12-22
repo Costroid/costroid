@@ -1,0 +1,66 @@
+version: 1
+resources:
+  aws_kinesis_stream.orders:
+    put_payload_units: 900000000
+    long_term_storage_gb: 1200.5
+    long_term_read_gb: 300
+  aws_kinesis_stream_consumer.billing:
+    read_gb: 700
+  aws_kinesis_stream.audit:
+    put_payload_units: 40000000
+  aws_kinesis_stream.clicks:
+    written_gb: 500
+    read_gb: 1500.5
+    extended_storage_gb: 120
+    long_term_storage_gb: 800
+  aws_kinesis_stream_consumer.search:
+    read_gb: 450
+  aws_kinesis_stream_consumer.partner:
+    shards: 3
+    read_gb: 90
+  aws_kinesis_firehose_delivery_stream.orders:
+    ingested_gb: 700000
+    partitioned_objects: 250000
+    jq_hours: 70
+  aws_kinesis_firehose_delivery_stream.logs:
+    vended_logs_gb: 2100000
+    decompressed_gb: 5000
+  aws_kinesis_firehose_delivery_stream.events:
+    ingested_gb: 2100000
+  aws_kinesis_firehose_delivery_stream.tables:
+    ingested_gb: 1100000
+  aws_kinesis_firehose_delivery_stream.tables_orders:
+    ingested_gb: 300
+  aws_kinesis_firehose_delivery_stream.tables_events:
+    ingested_gb: 400
+  aws_kinesis_firehose_delivery_stream.warehouse:
+    ingested_gb: 250
+  aws_kinesis_firehose_delivery_stream.warehouse_orders:
+    ingested_gb: 350
+  aws_kinesis_firehose_delivery_stream.search:
+    ingested_gb: 150
+    vended_logs_gb: 20
+  aws_kinesis_firehose_delivery_stream.older:
+    ingested_gb: 160
+    availability_zones: 3
+  aws_kinesis_firehose_delivery_stream.docs:
+    ingested_gb: 170
+  aws_msk_cluster.events:
+    tiered_storage_gb: 5000
+    tiered_read_gb: 900.5
+    private_connectivity_gb: 640
+  aws_msk_cluster.express:
+    written_gb: 2000
+    storage_gb: 1500
+  aws_msk_cluster.newer:
+    written_gb: 2100
+    storage_gb: 1600
+  aws_msk_serverless_cluster.small:
+    partitions: 50
+    written_gb: 100
+    read_gb: 200
+    storage_gb: 40
+  aws_mskconnect_connector.mirror:
+    workers: 2
+  aws_msk_replicator.standby:
+    replicated_gb: 800

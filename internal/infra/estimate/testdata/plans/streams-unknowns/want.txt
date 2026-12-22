@@ -1,0 +1,50 @@
+month 2026-12, 744 hours; before 0, after 2094.32
+aws_kinesis_firehose_delivery_stream.partitions
+  no fixed monthly charge
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit GB
+  left out dynamic partitioning: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.04 per unit GB
+  left out partitioned objects: partitioned_objects is not set in the usage file, so the quantity is not known; the price is USD 0.00001 per unit Objects
+  left out jq parsing: jq_hours is not set in the usage file, so the quantity is not known; the price is USD 0.13 per unit Hours
+  left out decompression: decompressed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.01 per unit GB
+aws_kinesis_firehose_delivery_stream.search
+  after vpc delivery hours: 744 Hours x 0.02 USD = 14.88 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data taken in: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.05 per unit GB
+  left out vpc delivery data: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.021 per unit GB
+aws_kinesis_stream.burst
+  after stream hours: 744 Stream-Hours x 0.08 USD = 59.52 USD, KNSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.09 per unit GB
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB
+  note on advantage mode: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
+  left out shard metrics: AWS bills each metric of each shard, and the plan does not state how many shards an on-demand stream has.
+aws_kinesis_stream.kept
+  after stream hours: 744 Stream-Hours x 0.08 USD = 59.52 USD, KNSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.09 per unit GB
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB
+  left out extended storage: extended_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.13 per unit GB-Months
+  note on advantage mode: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
+aws_kinesis_stream.mode
+  unsupported: capacity mode: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for
+  left out capacity mode: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for.
+aws_kinesis_stream_consumer.mode
+  unsupported: capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream
+  left out capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream.
+aws_kinesis_stream_consumer.partner
+  unsupported: capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream
+  left out capacity mode: The plan does not tell whether the stream is provisioned or on demand, which decides what a consumer pays. State shards in the usage file for a provisioned stream.
+aws_msk_cluster.bare
+  after broker hours: 1488 Hours x 0.3 USD = 446.4 USD, MKSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out storage: broker_node_group_info[0].storage_info[0].ebs_storage_info[0].volume_size is not known until apply, and the mapping gives no default
+aws_msk_cluster.more
+  after broker hours: 1488 Hours x 0.25 USD = 372 USD, MKSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 200 GB-Months x 0.13 USD = 26 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out tiered storage: tiered_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.07 per unit GB-Months
+  left out reads of tiered storage: tiered_read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.003 per unit GB
+aws_msk_cluster.quiet
+  after broker hours: 2232 Hours x 0.5 USD = 1116 USD, MKSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.02 per unit GB
+  left out express storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14 per unit GB-Months
+aws_msk_cluster.untold
+  unsupported: broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default
+  left out broker hours: broker_node_group_info[0].instance_type is not known until apply, and the mapping gives no default
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

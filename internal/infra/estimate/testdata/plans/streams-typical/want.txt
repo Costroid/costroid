@@ -1,0 +1,121 @@
+month 2026-12, 744 hours; before 0, after 601560.5265
+aws_kinesis_firehose_delivery_stream.docs
+  after data taken in: 170 GB x 0.05 USD = 8.5 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 170, from the usage file's aws_kinesis_firehose_delivery_stream.docs
+  after vpc delivery hours: 744 Hours x 0.02 USD = 14.88 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after vpc delivery data: 170 GB x 0.021 USD = 3.57 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 170, from the usage file's aws_kinesis_firehose_delivery_stream.docs
+aws_kinesis_firehose_delivery_stream.events
+  after data taken in: 512000 GB x 0.07 USD = 35840 USD, FHSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
+  after data taken in next 1536 tb: 1536000 GB x 0.056 USD = 86016 USD, FHSKU0003.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
+  after data taken in over 2 pb: 52000 GB x 0.042 USD = 2184 USD, FHSKU0003.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.events
+aws_kinesis_firehose_delivery_stream.logs
+  after logs of aws services: 512000 GB x 0.17 USD = 87040 USD, FHSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
+  after logs of aws services next 1536 tb: 1536000 GB x 0.136 USD = 208896 USD, FHSKU0004.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
+  after logs of aws services over 2 pb: 52000 GB x 0.102 USD = 5304 USD, FHSKU0004.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: vended_logs_gb is 2100000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
+  after decompression: 5000 GB x 0.01 USD = 50 USD, FHSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: decompressed_gb is 5000, from the usage file's aws_kinesis_firehose_delivery_stream.logs
+aws_kinesis_firehose_delivery_stream.older
+  after data taken in: 160 GB x 0.05 USD = 8 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 160, from the usage file's aws_kinesis_firehose_delivery_stream.older
+  after vpc delivery hours: 2232 Hours x 0.02 USD = 44.64 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: availability_zones is 3, from the usage file's aws_kinesis_firehose_delivery_stream.older
+  after vpc delivery data: 160 GB x 0.021 USD = 3.36 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 160, from the usage file's aws_kinesis_firehose_delivery_stream.older
+aws_kinesis_firehose_delivery_stream.orders
+  after data taken in: 512000 GB x 0.06 USD = 30720 USD, FHSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  after data taken in next 1536 tb: 188000 GB x 0.048 USD = 9024 USD, FHSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  after format conversion: 700000 GB x 0.03 USD = 21000 USD, FHSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  after dynamic partitioning: 700000 GB x 0.04 USD = 28000 USD, FHSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 700000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  after partitioned objects: 250000 Objects x 0.00001 USD = 2.5 USD, FHSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: partitioned_objects is 250000, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+  after jq parsing: 70 Hours x 0.13 USD = 9.1 USD, FHSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: jq_hours is 70, from the usage file's aws_kinesis_firehose_delivery_stream.orders
+aws_kinesis_firehose_delivery_stream.search
+  after data taken in: 150 GB x 0.05 USD = 7.5 USD, FHSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 150, from the usage file's aws_kinesis_firehose_delivery_stream.search
+  after logs of aws services: 20 GB x 0.17 USD = 3.4 USD, FHSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: vended_logs_gb is 20, from the usage file's aws_kinesis_firehose_delivery_stream.search
+  after vpc delivery hours: 1488 Hours x 0.02 USD = 29.76 USD, FHSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after vpc delivery data: 150 GB x 0.021 USD = 3.15 USD, FHSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 150, from the usage file's aws_kinesis_firehose_delivery_stream.search
+aws_kinesis_firehose_delivery_stream.tables
+  after data to iceberg tables: 256000 GB x 0.08 USD = 20480 USD, FHSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
+  after data to iceberg tables next 768 tb: 768000 GB x 0.064 USD = 49152 USD, FHSKU0005.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
+  after data to iceberg tables over 1 pb: 76000 GB x 0.048 USD = 3648 USD, FHSKU0005.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: ingested_gb is 1100000, from the usage file's aws_kinesis_firehose_delivery_stream.tables
+  note on data a function adds: AWS also bills what a Lambda function adds to the records on their way to an Iceberg table, and the estimate does not count it.
+aws_kinesis_firehose_delivery_stream.tables_events
+  after data to iceberg tables: 400 GB x 0.1 USD = 40 USD, FHSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 400, from the usage file's aws_kinesis_firehose_delivery_stream.tables_events
+aws_kinesis_firehose_delivery_stream.tables_orders
+  after data to iceberg tables: 300 GB x 0.09 USD = 27 USD, FHSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 300, from the usage file's aws_kinesis_firehose_delivery_stream.tables_orders
+aws_kinesis_firehose_delivery_stream.warehouse
+  after data to snowflake: 250 GB x 0.11 USD = 27.5 USD, FHSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 250, from the usage file's aws_kinesis_firehose_delivery_stream.warehouse
+aws_kinesis_firehose_delivery_stream.warehouse_orders
+  after data to snowflake: 350 GB x 0.12 USD = 42 USD, FHSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: ingested_gb is 350, from the usage file's aws_kinesis_firehose_delivery_stream.warehouse_orders
+aws_kinesis_stream.audit
+  after shard hours: 1488 Shard-Hours x 0.02 USD = 29.76 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended retention: 1488 Shard-Hours x 0.03 USD = 44.64 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after payload units: 40000000 Requests x 0.00000003 USD = 1.2 USD, KNSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_payload_units is 40000000, from the usage file's aws_kinesis_stream.audit
+  after shard metrics: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_kinesis_stream.carts
+  after shard hours: 744 Shard-Hours x 0.02 USD = 14.88 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended retention: 744 Shard-Hours x 0.03 USD = 22.32 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out payload units: put_payload_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000003 per unit Requests
+aws_kinesis_stream.clicks
+  after long term storage: 800 GB-Months x 0.14 USD = 112 USD, KNSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: long_term_storage_gb is 800, from the usage file's aws_kinesis_stream.clicks
+  after stream hours: 744 Stream-Hours x 0.08 USD = 59.52 USD, KNSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data written: 500 GB x 0.09 USD = 45 USD, KNSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 500, from the usage file's aws_kinesis_stream.clicks
+  after data read: 1500.5 GB x 0.11 USD = 165.055 USD, KNSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 1500.5, from the usage file's aws_kinesis_stream.clicks
+  after extended storage: 120 GB-Months x 0.13 USD = 15.6 USD, KNSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: extended_storage_gb is 120, from the usage file's aws_kinesis_stream.clicks
+  note on advantage mode: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
+aws_kinesis_stream.orders
+  after shard hours: 2976 Shard-Hours x 0.02 USD = 59.52 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended retention: 2976 Shard-Hours x 0.03 USD = 89.28 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after payload units: 900000000 Requests x 0.00000003 USD = 27 USD, KNSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: put_payload_units is 900000000, from the usage file's aws_kinesis_stream.orders
+  after long term storage: 1200.5 GB-Months x 0.04 USD = 48.02 USD, KNSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: long_term_storage_gb is 1200.5, from the usage file's aws_kinesis_stream.orders
+  after long term reads: 300 GB x 0.05 USD = 15 USD, KNSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: long_term_read_gb is 300, from the usage file's aws_kinesis_stream.orders
+  after shard metrics: 8 Metrics x 0.33 USD = 2.64 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_kinesis_stream.week
+  after shard hours: 744 Shard-Hours x 0.02 USD = 14.88 USD, KNSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after extended retention: 744 Shard-Hours x 0.03 USD = 22.32 USD, KNSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after shard metrics: 1 Metrics x 0.33 USD = 0.33 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out payload units: put_payload_units is not set in the usage file, so the quantity is not known; the price is USD 0.00000003 per unit Requests
+aws_kinesis_stream_consumer.billing
+  after consumer hours: 2976 ConsumerShard-Hours x 0.06 USD = 178.56 USD, KNSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data read: 700 GB x 0.07 USD = 49 USD, KNSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 700, from the usage file's aws_kinesis_stream_consumer.billing
+aws_kinesis_stream_consumer.partner
+  after consumer hours: 2232 ConsumerShard-Hours x 0.06 USD = 133.92 USD, KNSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: shards is 3, from the usage file's aws_kinesis_stream_consumer.partner
+  after data read: 90 GB x 0.07 USD = 6.3 USD, KNSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 90, from the usage file's aws_kinesis_stream_consumer.partner
+aws_kinesis_stream_consumer.search
+  after data read: 450 GB x 0.12 USD = 54 USD, KNSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 450, from the usage file's aws_kinesis_stream_consumer.search
+aws_msk_cluster.events
+  after broker hours: 2232 Hours x 2.4 USD = 5356.8 USD, MKSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 3000 GB-Months x 0.13 USD = 390 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage throughput: 900 MiBps-Months x 0.09 USD = 81 USD, MKSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after tiered storage: 5000 GB-Months x 0.07 USD = 350 USD, MKSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: tiered_storage_gb is 5000, from the usage file's aws_msk_cluster.events
+  after reads of tiered storage: 900.5 GB x 0.003 USD = 2.7015 USD, MKSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: tiered_read_gb is 900.5, from the usage file's aws_msk_cluster.events
+  after private connectivity hours: 1488 Hours x 0.025 USD = 37.2 USD, MKSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after private connectivity data: 640 GB x 0.008 USD = 5.12 USD, MKSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: private_connectivity_gb is 640, from the usage file's aws_msk_cluster.events
+  left out broker metrics: Metrics past the default level are billed as CloudWatch metrics, and how many there are depends on the topics and partitions, which the plan does not state.
+aws_msk_cluster.express
+  after broker hours: 2232 Hours x 0.5 USD = 1116 USD, MKSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data written: 2000 GB x 0.02 USD = 40 USD, MKSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 2000, from the usage file's aws_msk_cluster.express
+  after express storage: 1500 GB-Months x 0.14 USD = 210 USD, MKSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 1500, from the usage file's aws_msk_cluster.express
+aws_msk_cluster.newer
+  after broker hours: 2232 Hours x 0.6 USD = 1339.2 USD, MKSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data written: 2100 GB x 0.03 USD = 63 USD, MKSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 2100, from the usage file's aws_msk_cluster.newer
+  after express storage: 1600 GB-Months x 0.14 USD = 224 USD, MKSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 1600, from the usage file's aws_msk_cluster.newer
+aws_msk_cluster.partners
+  after broker hours: 1488 Hours x 0.25 USD = 372 USD, MKSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after storage: 400 GB-Months x 0.13 USD = 52 USD, MKSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after private connectivity hours: 744 Hours x 0.025 USD = 18.6 USD, MKSKU0015.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].scram defaulted to false, broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].tls defaulted to false
+  left out private connectivity data: private_connectivity_gb is not set in the usage file, so the quantity is not known; the price is USD 0.008 per unit GB
+aws_msk_replicator.standby
+  after replicator hours: 744 Hours x 0.35 USD = 260.4 USD, MKSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after data replicated: 800 GB x 0.09 USD = 72 USD, MKSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: replicated_gb is 800, from the usage file's aws_msk_replicator.standby
+  note on transfer between regions: A replicator between two Regions also pays for the data sent from one to the other, which is not in this estimate.
+aws_msk_serverless_cluster.small
+  after cluster hours: 744 Hours x 0.8 USD = 595.2 USD, MKSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after partition hours: 37200 Hours x 0.002 USD = 74.4 USD, MKSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: partitions is 50, from the usage file's aws_msk_serverless_cluster.small
+  after data written: 100 GB x 0.16 USD = 16 USD, MKSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 100, from the usage file's aws_msk_serverless_cluster.small
+  after data read: 200 GB x 0.055 USD = 11 USD, MKSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 200, from the usage file's aws_msk_serverless_cluster.small
+  after storage: 40 GB-Months x 0.15 USD = 6 USD, MKSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 40, from the usage file's aws_msk_serverless_cluster.small
+aws_mskconnect_connector.mirror
+  after worker hours: 5952 Hours x 0.17 USD = 1011.84 USD, MKSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: workers is 2, from the usage file's aws_mskconnect_connector.mirror
+aws_mskconnect_connector.sink
+  after worker hours: 4464 Hours x 0.17 USD = 758.88 USD, MKSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_mskconnect_connector.source
+  after worker hours: 1488 Hours x 0.17 USD = 252.96 USD, MKSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: workers defaulted to 2: a connector runs at least min_worker_count workers and adds more with its load
+aws_subnet.a
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_subnet.b
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md

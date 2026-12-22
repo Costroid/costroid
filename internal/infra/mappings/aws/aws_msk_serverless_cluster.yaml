@@ -1,0 +1,91 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_msk_serverless_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a serverless cluster, its partitions, its storage and its data
+    sha256: 8c53777a495daeb2b52b8cca977e5ec216d6c3248db481f78f11a8c7b3103e43
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: a serverless cluster pays by the hour
+    quote: "you pay an hourly rate for your serverless clusters"
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: and for what it keeps
+    quote: "Amazon MSK charges you only for the storage you consume."
+usage:
+  partitions:
+    kind: number
+    unit: partitions
+    description: The partitions of all the topics of the cluster, on average in a month.
+  written_gb:
+    kind: number
+    unit: GB
+    description: The data written to the cluster in a month.
+  read_gb:
+    kind: number
+    unit: GB
+    description: The data read from the cluster in a month.
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data the cluster keeps on average in a month.
+location: region()
+components:
+  - name: cluster hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"Serverless"'
+    where_ends:
+      usageType: '"KafkaServerless-ClusterHours"'
+    quantity: 'month_hours()'
+  - name: partition hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"Serverless"'
+    where_ends:
+      usageType: '"KafkaServerless-PartitionHours"'
+    quantity: 'usage("partitions") * month_hours()'
+  - name: data written
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    where:
+      operation: '"Serverless"'
+    where_ends:
+      usageType: '"KafkaServerless-In-Bytes"'
+    quantity: 'usage("written_gb")'
+  - name: data read
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    where:
+      operation: '"Serverless"'
+    where_ends:
+      usageType: '"KafkaServerless-Out-Bytes"'
+    quantity: 'usage("read_gb")'
+  - name: storage
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    where:
+      operation: '"Serverless"'
+    where_ends:
+      usageType: '"KafkaServerless-StorageHours"'
+    quantity: 'usage("storage_gb")'

@@ -1,0 +1,221 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_kinesis_firehose_delivery_stream
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesisFirehose/20261210175520/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types and tiers of what a stream takes in, by source and destination, and of format conversion, dynamic partitioning, decompression and VPC delivery
+    sha256: e4b3d20a42eed10eed5482383dcc947dcaae11f864ecff50e9484bdd70d0adda
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: records sent to the stream or read from Kinesis Data Streams are billed in steps of 5 KB
+    quote: "Ingestion pricing is tiered and billed per GB ingested in 5KB increments"
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: records for Snowflake are not rounded and have one price
+    quote: "Pricing is billed per GB ingested with no 5KB increments."
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: records for Iceberg tables have their own price
+    quote: "you will be billed for the amount of data processed to the destination"
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: format conversion is billed by the data taken in
+    quote: "You can enable JSON to Apache Parquet or Apache ORC format conversion at a per-GB rate based on GBs ingested"
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: dynamic partitioning is billed by the data and by the object
+    quote: "you pay based on the amount of data processed through Dynamic Partitioning, and per object delivered to Amazon S3"
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: and by the hour of its JQ parser
+    quote: "If you use the JQ parser for Dynamic Partitioning, you pay per hour of processing for the JQ parsing."
+  - url: https://aws.amazon.com/firehose/pricing/
+    retrieved: 2026-12-22
+    for: delivery into a VPC is billed by the data and by the hour in each zone
+    quote: "you will be billed for the amount of data delivered to the destination in VPC"
+usage:
+  ingested_gb:
+    kind: number
+    unit: GB
+    description: The data the stream takes in during a month. AWS rounds each record up to 5 KB when it comes from the API or from Kinesis Data Streams, so count small records at 5 KB. Records for Snowflake or Iceberg tables and records from Amazon MSK are not rounded.
+  vended_logs_gb:
+    kind: number
+    unit: GB
+    description: The logs that AWS services send to the stream themselves in a month, which are not rounded. Do not count them in ingested_gb.
+  partitioned_objects:
+    kind: number
+    unit: objects
+    description: The objects that dynamic partitioning writes to S3 in a month.
+  jq_hours:
+    kind: number
+    unit: hours
+    description: The hours in a month that dynamic partitioning parses records with JQ.
+  decompressed_gb:
+    kind: number
+    unit: GB
+    description: The CloudWatch logs the stream decompresses in a month, counted at their size after it.
+  availability_zones:
+    kind: number
+    unit: zones
+    description: The Availability Zones the stream delivers in, for a destination in a VPC whose subnets the plan does not tell.
+let:
+  processors: 'values("extended_s3_configuration[].processing_configuration[].processors[].type") + values("redshift_configuration[].processing_configuration[].processors[].type") + values("elasticsearch_configuration[].processing_configuration[].processors[].type") + values("opensearch_configuration[].processing_configuration[].processors[].type") + values("opensearchserverless_configuration[].processing_configuration[].processors[].type") + values("splunk_configuration[].processing_configuration[].processors[].type") + values("http_endpoint_configuration[].processing_configuration[].processors[].type") + values("snowflake_configuration[].processing_configuration[].processors[].type") + values("iceberg_configuration[].processing_configuration[].processors[].type")'
+  iceberg: 'attr("destination") == "iceberg"'
+  snowflake: 'attr("destination") == "snowflake"'
+  from_msk: 'configured("msk_source_configuration")'
+  from_kinesis: 'configured("kinesis_source_configuration")'
+  operation: 'from_msk ? "MSKAsSource" : from_kinesis ? "GetKinesisRecords" : "PutRecord"'
+  usual: '!iceberg && (!snowflake || from_msk)'
+  partitioned: 'configured("extended_s3_configuration") && attr("extended_s3_configuration[0].dynamic_partitioning_configuration[0].enabled", false)'
+  in_vpc: 'values("elasticsearch_configuration[].vpc_config[].role_arn").size() + values("opensearch_configuration[].vpc_config[].role_arn").size() + values("opensearchserverless_configuration[].vpc_config[].role_arn").size() > 0'
+  placed: 'zones_of_subnets("elasticsearch_configuration[].vpc_config[].subnet_ids", "opensearch_configuration[].vpc_config[].subnet_ids", "opensearchserverless_configuration[].vpc_config[].subnet_ids")'
+  listed: '(known("elasticsearch_configuration[0].vpc_config[0].subnet_ids") ? attr("elasticsearch_configuration[0].vpc_config[0].subnet_ids").size() : 0) + (known("opensearch_configuration[0].vpc_config[0].subnet_ids") ? attr("opensearch_configuration[0].vpc_config[0].subnet_ids").size() : 0) + (known("opensearchserverless_configuration[0].vpc_config[0].subnet_ids") ? attr("opensearchserverless_configuration[0].vpc_config[0].subnet_ids").size() : 0)'
+  zones: 'placed > 0 ? placed : listed'
+location: region()
+by_use: '!in_vpc'
+not_priced:
+  - name: data a function adds
+    note: true
+    when: 'iceberg && "Lambda" in processors'
+    reason: AWS also bills what a Lambda function adds to the records on their way to an Iceberg table, and the estimate does not count it.
+components:
+  - name: data taken in
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'usual && (usage_stated("ingested_gb") || !usage_stated("vended_logs_gb"))'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: 'from_msk ? "MSKAsSourceBilledBytes" : from_kinesis ? "StreamsSourceBilledBytes" : "BilledBytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "512000", name: data taken in next 1536 tb}
+      - {from: "2048000", name: data taken in over 2 pb}
+    quantity: 'usage("ingested_gb")'
+  - name: data to iceberg tables
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'iceberg'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: '"IcebergTablesBilledBytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "256000", name: data to iceberg tables next 768 tb}
+      - {from: "1024000", name: data to iceberg tables over 1 pb}
+    quantity: 'usage("ingested_gb")'
+  - name: data to snowflake
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'snowflake && !from_msk'
+    where:
+      operation: 'operation'
+    where_ends:
+      usageType: 'from_kinesis ? "KDS-no-rounding-BilledBytes" : "DirectPUT-no-rounding-BilledBytes"'
+    quantity: 'usage("ingested_gb")'
+  - name: logs of aws services
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'usage_stated("vended_logs_gb")'
+    where:
+      operation: '"PutRecord"'
+    where_ends:
+      usageType: '"VendedLogsBilledBytes"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "512000", name: logs of aws services next 1536 tb}
+      - {from: "2048000", name: logs of aws services over 2 pb}
+    quantity: 'usage("vended_logs_gb")'
+  - name: format conversion
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'configured("extended_s3_configuration") && values("extended_s3_configuration[].data_format_conversion_configuration[].enabled").exists(on, on)'
+    where:
+      operation: '"DataFormatConversion"'
+    where_ends:
+      usageType: '"DFCBilledBytes"'
+    quantity: 'usage("ingested_gb")'
+  - name: dynamic partitioning
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'partitioned'
+    where:
+      operation: '"DynamicPartitioning"'
+    where_ends:
+      usageType: '"DPBytesDelivered"'
+    quantity: 'usage("ingested_gb")'
+  - name: partitioned objects
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: Objects
+    when: 'partitioned'
+    where:
+      operation: '"DynamicPartitioning"'
+    where_ends:
+      usageType: '"S3DeliveryObjectCount"'
+    quantity: 'usage("partitioned_objects")'
+  - name: jq parsing
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'partitioned && (usage_stated("jq_hours") || "MetadataExtraction" in processors)'
+    where:
+      operation: '"DynamicPartitioning"'
+    where_ends:
+      usageType: '"MetadataProcessingDuration"'
+    quantity: 'usage("jq_hours")'
+  - name: decompression
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'usage_stated("decompressed_gb") || "Decompression" in processors'
+    where:
+      operation: '"Decompression"'
+    where_ends:
+      usageType: '"DecompressionDecompressedBytes"'
+    quantity: 'usage("decompressed_gb")'
+  - name: vpc delivery hours
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'in_vpc'
+    where:
+      operation: '"RunVpcInstance"'
+    where_ends:
+      usageType: '"Firehose-VpcDelivery-Hours"'
+    quantity: '(zones > 0 && !usage_stated("availability_zones") ? zones : usage("availability_zones")) * month_hours()'
+  - name: vpc delivery data
+    service: AmazonKinesisFirehose
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'in_vpc'
+    where:
+      operation: '"VpcBandwidth"'
+    where_ends:
+      usageType: '"Firehose-VpcDelivery-Bytes"'
+    quantity: 'usage("ingested_gb")'

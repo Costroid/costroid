@@ -452,3 +452,25 @@ groups:
       - aws_opensearchserverless_lifecycle_policy
       - aws_opensearchserverless_security_config
       - aws_opensearchserverless_security_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of prices in the price list of Kinesis Data Streams, none of which is a policy
+      quote: "Provisioned shard hour [...] Payload Units [...] OnDemand [...] Enhanced fan-out consumer-shard hour"
+    part_of: aws_kinesis_stream
+    types:
+      - aws_kinesis_resource_policy
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the groups of prices in MSK's price list, none of which is a configuration, a policy, a secret, a topic or a plugin; the partitions of a topic are billed through a serverless cluster
+      quote: "Broker [...] Storage [...] Serverless [...] Connect [...] Connectivity [...] Replicator"
+    part_of: aws_msk_cluster
+    types:
+      - aws_msk_cluster_policy
+      - aws_msk_configuration
+      - aws_msk_scram_secret_association
+      - aws_msk_single_scram_secret_association
+      - aws_msk_topic
+      - aws_mskconnect_custom_plugin
+      - aws_mskconnect_worker_configuration

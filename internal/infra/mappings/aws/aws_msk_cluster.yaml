@@ -1,0 +1,172 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_msk_cluster
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of brokers by size, of their storage and its throughput, of data written to Express brokers, of tiered storage and of private connectivity
+    sha256: 8c53777a495daeb2b52b8cca977e5ec216d6c3248db481f78f11a8c7b3103e43
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: a cluster pays for its storage as provisioned
+    quote: "You also pay for the amount of storage you provision in your cluster."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: throughput is billed whole for each broker, as in the example
+    quote: "3 brokers * 300 MB/s = 900 MB/s-months"
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: what is written to Express brokers has a price
+    quote: "You also pay a per-GB rate for data written to an Express broker (billed at per-byte resolution)."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: and what they keep
+    quote: "You also pay for the amount of storage you use in your cluster."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: private connectivity is billed for each way to sign in
+    quote: "you pay an hourly rate for each cluster and authentication scheme that has private connectivity turned on."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: the copies between brokers cost nothing
+    quote: "You are not charged for data transfer used for replication between brokers or between metadata nodes and brokers."
+usage:
+  written_gb:
+    kind: number
+    unit: GB
+    description: The data written to a cluster of Express brokers in a month.
+  storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data a cluster of Express brokers keeps on average in a month.
+  tiered_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The data kept on average in the low-cost tier of a cluster whose storage_mode is TIERED.
+  tiered_read_gb:
+    kind: number
+    unit: GB
+    description: The data read from the low-cost tier in a month.
+  private_connectivity_gb:
+    kind: number
+    unit: GB
+    description: The data that passes through private connectivity to other VPCs in a month.
+let:
+  typed: 'known("broker_node_group_info[0].instance_type")'
+  broker: 'attr("broker_node_group_info[0].instance_type")'
+  size: 'broker.split(".")[1] + "." + broker.split(".")[2]'
+  express: 'typed && broker.startsWith("express.")'
+  standard: 'typed && broker.startsWith("kafka.")'
+  brokers: 'attr("number_of_broker_nodes")'
+  tiered: 'configured("storage_mode") && attr("storage_mode") == "TIERED"'
+  sign_ins: '(attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].iam", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].sasl[0].scram", false) ? 1 : 0) + (attr("broker_node_group_info[0].connectivity_info[0].vpc_connectivity[0].client_authentication[0].tls", false) ? 1 : 0)'
+location: region()
+not_priced:
+  - name: broker metrics
+    when: 'configured("enhanced_monitoring") && attr("enhanced_monitoring") != "DEFAULT"'
+    reason: Metrics past the default level are billed as CloudWatch metrics, and how many there are depends on the topics and partitions, which the plan does not state.
+components:
+  - name: broker hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"RunBroker"'
+    where_ends:
+      usageType: '(express ? "Express." : "Kafka.") + size'
+    quantity: 'brokers * month_hours()'
+  - name: storage
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'standard'
+    where:
+      operation: '"RunVolume"'
+    where_ends:
+      usageType: '"Kafka.Storage.GP2"'
+    quantity: 'attr("broker_node_group_info[0].storage_info[0].ebs_storage_info[0].volume_size") * brokers'
+  - name: storage throughput
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: MiBps-Months
+    when: 'standard && attr("broker_node_group_info[0].storage_info[0].ebs_storage_info[0].provisioned_throughput[0].enabled", false)'
+    where:
+      operation: '"RunVolume"'
+    where_ends:
+      usageType: '"Kafka.Throughput"'
+    quantity: 'attr("broker_node_group_info[0].storage_info[0].ebs_storage_info[0].provisioned_throughput[0].volume_throughput") * brokers'
+  - name: data written
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'express'
+    where:
+      operation: 'size.startsWith("m7g.") ? "Data-In" : "Data-In-Bundled:" + size.split(".")[0]'
+    where_ends:
+      usageType: '"Express.In-Bytes"'
+    quantity: 'usage("written_gb")'
+  - name: express storage
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'express'
+    where:
+      operation: '"Storage"'
+    where_ends:
+      usageType: '"Express.Storage"'
+    quantity: 'usage("storage_gb")'
+  - name: tiered storage
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'standard && tiered'
+    where:
+      operation: '"TieredStorage"'
+    where_ends:
+      usageType: '"Kafka.Storage.Tiered"'
+    quantity: 'usage("tiered_storage_gb")'
+  - name: reads of tiered storage
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'standard && tiered'
+    where:
+      operation: '"TieredStorage"'
+    where_ends:
+      usageType: '"Kafka.DataRetrieval.Tiered"'
+    quantity: 'usage("tiered_read_gb")'
+  - name: private connectivity hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: 'sign_ins > 0'
+    where:
+      operation: '"PrivateConnectivity"'
+    where_ends:
+      usageType: '"Kafka.PrivateConnectivityHours"'
+    quantity: 'sign_ins * month_hours()'
+  - name: private connectivity data
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'sign_ins > 0'
+    where:
+      operation: '"PrivateConnectivity"'
+    where_ends:
+      usageType: '"Kafka.PrivateConnectivity.BytesProcessed"'
+    quantity: 'usage("private_connectivity_gb")'

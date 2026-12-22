@@ -1,0 +1,37 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_mskconnect_connector
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of a connector's capacity units
+    sha256: 8c53777a495daeb2b52b8cca977e5ec216d6c3248db481f78f11a8c7b3103e43
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: a connector pays for its capacity units (MCUs) by the hour
+    quote: "You pay an hourly rate for connector usage (billed at one-second resolution)"
+usage:
+  workers:
+    kind: number
+    unit: workers
+    description: The workers a connector with autoscaling runs on average in a month. Without it, its min_worker_count.
+let:
+  provisioned: 'known("capacity[0].provisioned_capacity[0].worker_count")'
+location: region()
+components:
+  - name: worker hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"RunConnect"'
+    where_ends:
+      usageType: '"Kafka.mcu.general"'
+    quantity: '(provisioned ? attr("capacity[0].provisioned_capacity[0].worker_count") * attr("capacity[0].provisioned_capacity[0].mcu_count", 1) : usage("workers", attr("capacity[0].autoscaling[0].min_worker_count"), "a connector runs at least min_worker_count workers and adds more with its load") * attr("capacity[0].autoscaling[0].mcu_count", 1)) * month_hours()'

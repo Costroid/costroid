@@ -1,0 +1,57 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_msk_replicator
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMSK/20261207033816/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a replicator and of the data it copies, which has one price within a Region and across two
+    sha256: 8c53777a495daeb2b52b8cca977e5ec216d6c3248db481f78f11a8c7b3103e43
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: a replicator pays by the hour
+    quote: "you pay an hourly rate for each Replicator you create."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: and for the data it copies
+    quote: "you pay per GB of data (including metadata) that you process with MSK Replicator."
+  - url: https://aws.amazon.com/msk/pricing/
+    retrieved: 2026-12-22
+    for: a copy to another Region pays for the transfer too
+    quote: "For CRR, you also pay the standard AWS charges for cross-region data transfer between the source and target AWS regions."
+usage:
+  replicated_gb:
+    kind: number
+    unit: GB
+    description: The data the replicator copies in a month, metadata included.
+location: region()
+not_priced:
+  - name: transfer between regions
+    note: true
+    reason: A replicator between two Regions also pays for the data sent from one to the other, which is not in this estimate.
+components:
+  - name: replicator hours
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      operation: '"RunReplicator"'
+    where_ends:
+      usageType: '"KafkaReplication-ReplicatorHours"'
+    quantity: 'month_hours()'
+  - name: data replicated
+    service: AmazonMSK
+    class: ondemand
+    category: Analytics
+    unit: GB
+    where:
+      operation: '"SameRegionSource"'
+    where_ends:
+      usageType: '"KafkaReplication-Processed-Bytes"'
+    quantity: 'usage("replicated_gb")'

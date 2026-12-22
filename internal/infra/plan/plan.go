@@ -299,30 +299,34 @@ func (p *Plan) state(m stateModule, depth int) {
 }
 
 // referencesOf reads what each expression refers to: an attribute's, by
-// its name, and each attribute of a block's, by the block's name and its
-// own, from every instance of the block.
+// its name, and each attribute of a block's, by the names of the blocks
+// around it and its own, from every instance of the block.
 func referencesOf(expressions map[string]json.RawMessage) map[string][]string {
 	out := map[string][]string{}
 	for name, raw := range expressions {
-		var single expression
-		if json.Unmarshal(raw, &single) == nil && len(single.References) > 0 {
-			out[name] = single.References
-			continue
-		}
-		var blocks []map[string]json.RawMessage
-		if json.Unmarshal(raw, &blocks) != nil {
-			continue
-		}
-		for _, block := range blocks {
-			for inner, rawInner := range block {
-				var e expression
-				if json.Unmarshal(rawInner, &e) == nil {
-					out[name+"."+inner] = append(out[name+"."+inner], e.References...)
-				}
-			}
-		}
+		addReferences(out, name, raw)
 	}
 	return out
+}
+
+// addReferences adds what the attribute at path refers to, or each attribute
+// of the blocks at path and of the blocks inside them, as a delivery stream's
+// opensearch_configuration.vpc_config.subnet_ids.
+func addReferences(out map[string][]string, path string, raw json.RawMessage) {
+	var e expression
+	if json.Unmarshal(raw, &e) == nil && len(e.References) > 0 {
+		out[path] = append(out[path], e.References...)
+		return
+	}
+	var blocks []map[string]json.RawMessage
+	if json.Unmarshal(raw, &blocks) != nil {
+		return
+	}
+	for _, block := range blocks {
+		for inner, rawInner := range block {
+			addReferences(out, path+"."+inner, rawInner)
+		}
+	}
 }
 
 // blockReferencesOf reads what each attribute of each instance of a block
@@ -1160,11 +1164,11 @@ func subnetIDs(object Object, path string) (ids []string, known bool) {
 	}
 	list, _ := value.Raw.([]any)
 	for n := range list {
-		item, err := object.Get(fmt.Sprintf("%s[%d].%s", block, n, inner))
-		if err != nil || item.State == Unknown {
+		more, known := subnetIDs(object, fmt.Sprintf("%s[%d].%s", block, n, inner))
+		if !known {
 			return nil, false
 		}
-		ids = append(ids, texts(item.Raw)...)
+		ids = append(ids, more...)
 	}
 	return ids, true
 }

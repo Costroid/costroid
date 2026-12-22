@@ -1,0 +1,198 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_kinesis_stream
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonKinesis/20261210175517/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of a stream's shards or hours, of its records and of what it keeps, by capacity mode
+    sha256: 9da087209db0ca147ac12439b521092a36a1ae6927894e0462dd93842983aa9d
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: a provisioned stream pays for each shard by the hour
+    quote: "You’re charged for each shard at an hourly rate."
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: and for each 25 KB of each record
+    quote: "A PUT Payload Unit is counted in 25 KB payload “chunks” that comprise a record."
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: keeping records past a day, up to seven, adds a price to each shard hour
+    quote: "you’re charged for an additional rate on each shard hour incurred by your data stream."
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: what is kept past seven days is billed by the gigabyte-month
+    quote: "You’re charged a GB-month rate of data stored beyond seven days up to your specified retention period."
+  - url: https://aws.amazon.com/kinesis/data-streams/pricing/
+    retrieved: 2026-12-22
+    for: an on-demand stream pays by the hour
+    quote: "You’re charged for each stream operating in the On-demand Standard mode in your account at an hourly rate."
+  - url: https://docs.aws.amazon.com/streams/latest/dev/monitoring-with-cloudwatch.html
+    retrieved: 2026-12-22
+    for: each metric of each shard has a price
+    quote: "The charges are given per shard per metric per month."
+usage:
+  put_payload_units:
+    kind: number
+    unit: units
+    description: The payload units written to a provisioned stream in a month, one for each 25 KB of each record. A record of 30 KB is two.
+  written_gb:
+    kind: number
+    unit: GB
+    description: The data written to an on-demand stream in a month.
+  read_gb:
+    kind: number
+    unit: GB
+    description: The data that consumers without enhanced fan-out read from an on-demand stream in a month.
+  extended_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The records of an on-demand stream that are between one and seven days old, kept on average in a month.
+  long_term_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The records older than seven days, kept on average in a month.
+  long_term_read_gb:
+    kind: number
+    unit: GB
+    description: The data older than seven days read from a provisioned stream in a month.
+let:
+  mode: '!configured("stream_mode_details") ? "PROVISIONED" : known("stream_mode_details[0].stream_mode") ? attr("stream_mode_details[0].stream_mode") : ""'
+  on_demand: 'mode == "ON_DEMAND"'
+  provisioned: 'mode == "PROVISIONED"'
+  kept_hours: 'attr("retention_period", 24)'
+  metrics: 'configured("shard_level_metrics") ? (attr("shard_level_metrics").exists(m, m == "ALL") ? 7 : attr("shard_level_metrics").size()) : 0'
+location: region()
+not_priced:
+  - name: advantage mode
+    note: true
+    when: 'on_demand'
+    reason: An account can choose On-demand Advantage, which has lower prices and a least amount for the whole account. The plan does not state it, and the estimate uses the prices of On-demand Standard.
+  - name: capacity mode
+    when: 'mode == ""'
+    reason: The plan does not say yet whether the stream is provisioned or on demand, which decides what it pays for.
+  - name: shard metrics
+    when: 'on_demand && metrics > 0'
+    reason: AWS bills each metric of each shard, and the plan does not state how many shards an on-demand stream has.
+components:
+  - name: shard hours
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: Shard-Hours
+    when: 'provisioned'
+    where:
+      operation: '"shardHourStorage"'
+    where_ends:
+      usageType: '"Storage-ShardHour"'
+    quantity: 'attr("shard_count") * month_hours()'
+  - name: extended retention
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: Shard-Hours
+    when: 'provisioned && kept_hours > 24'
+    where:
+      operation: '"shardHourStorage"'
+    where_ends:
+      usageType: '"Extended-ShardHour"'
+    quantity: 'attr("shard_count") * month_hours()'
+  - name: payload units
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: Requests
+    when: 'provisioned'
+    where:
+      operation: '"PutRequest"'
+    where_ends:
+      usageType: '"PutRequestPayloadUnits"'
+    quantity: 'usage("put_payload_units")'
+  - name: long term storage
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'mode != "" && (usage_stated("long_term_storage_gb") || kept_hours > 168)'
+    where:
+      operation: '(on_demand ? "OnDemand" : "") + "LongTermRetentionByteHrs"'
+    where_ends:
+      usageType: '(on_demand ? "OnDemand-" : "") + "LongTermRetention-ByteHrs"'
+    quantity: 'usage("long_term_storage_gb")'
+  - name: long term reads
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'provisioned && usage_stated("long_term_read_gb")'
+    where:
+      operation: '"LongTermRetentionDataRetrieval"'
+    where_ends:
+      usageType: '"LongTermRetention-ReadBytes"'
+    quantity: 'usage("long_term_read_gb")'
+  - name: stream hours
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: Stream-Hours
+    when: 'on_demand'
+    where:
+      operation: '"OnDemandStreamHr"'
+    where_ends:
+      usageType: '"OnDemand-StreamHour"'
+    quantity: 'month_hours()'
+  - name: data written
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'on_demand'
+    where:
+      operation: '"OnDemandDataIngested"'
+    where_ends:
+      usageType: '"OnDemand-BilledIncomingBytes"'
+    quantity: 'usage("written_gb")'
+  - name: data read
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB
+    when: 'on_demand'
+    where:
+      operation: '"OnDemandDataRetrieval"'
+    where_ends:
+      usageType: '"OnDemand-BilledOutgoingBytes"'
+    quantity: 'usage("read_gb")'
+  - name: extended storage
+    service: AmazonKinesis
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    when: 'on_demand && (usage_stated("extended_storage_gb") || kept_hours > 24)'
+    where:
+      operation: '"OnDemandExtendedRetentionByteHrs"'
+    where_ends:
+      usageType: '"OnDemand-ExtendedRetention-ByteHrs"'
+    quantity: 'usage("extended_storage_gb")'
+  - name: shard metrics
+    service: AmazonCloudWatch
+    class: ondemand
+    category: Management and Governance
+    unit: Metrics
+    when: 'provisioned && metrics > 0'
+    location: region()
+    where:
+      Region Code: region()
+    where_ending:
+      usageType: '"CW:MetricMonitorUsage"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "10000", name: shard metrics next 240000}
+      - {from: "250000", name: shard metrics next 750000}
+      - {from: "1000000", name: shard metrics over 1000000}
+    quantity: 'attr("shard_count") * metrics'

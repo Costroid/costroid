@@ -246,7 +246,11 @@ const subnetPlan = `{"format_version": "1.2",
   "change": {"actions": ["create"], "after": {"subnet_id": "subnet-elsewhere"}, "after_unknown": {}}},
  {"address": "module.edge.aws_lb.web", "mode": "managed", "type": "aws_lb", "provider_name": "registry.terraform.io/hashicorp/aws",
   "change": {"actions": ["create"], "after": {}, "after_unknown": {"subnets": true}}},
- {"address": "aws_lb.mapped", "mode": "managed", "type": "aws_lb", "provider_name": "registry.terraform.io/hashicorp/aws",
+{"address": "aws_kinesis_firehose_delivery_stream.nested", "mode": "managed", "type": "aws_kinesis_firehose_delivery_stream", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"opensearch_configuration": [{"vpc_config": [{}]}]}, "after_unknown": {"opensearch_configuration": [{"vpc_config": [{"subnet_ids": true}]}]}}},
+ {"address": "aws_kinesis_firehose_delivery_stream.stated", "mode": "managed", "type": "aws_kinesis_firehose_delivery_stream", "provider_name": "registry.terraform.io/hashicorp/aws",
+  "change": {"actions": ["create"], "after": {"opensearch_configuration": [{"vpc_config": [{"subnet_ids": ["subnet-az1"]}]}]}, "after_unknown": {}}},
+  {"address": "aws_lb.mapped", "mode": "managed", "type": "aws_lb", "provider_name": "registry.terraform.io/hashicorp/aws",
   "change": {"actions": ["create"], "after": {"subnet_mapping": [{}]}, "after_unknown": {"subnet_mapping": [{"subnet_id": true}]}}}
 ],
 "prior_state": {"values": {"root_module": {"resources": [
@@ -261,7 +265,9 @@ const subnetPlan = `{"format_version": "1.2",
   {"address": "aws_nat_gateway.new", "expressions": {"subnet_id": {"references": ["aws_subnet.new.id", "aws_subnet.new"]}}},
   {"address": "aws_nat_gateway.local", "expressions": {"subnet_id": {"references": ["local.subnet"]}}},
   {"address": "aws_nat_gateway.elsewhere", "expressions": {"subnet_id": {"constant_value": "subnet-elsewhere"}}},
-  {"address": "aws_lb.mapped", "expressions": {"subnet_mapping": [{"subnet_id": {"references": ["aws_subnet.lz.id", "aws_subnet.lz"]}}]}}
+  {"address": "aws_lb.mapped", "expressions": {"subnet_mapping": [{"subnet_id": {"references": ["aws_subnet.lz.id", "aws_subnet.lz"]}}]}},
+  {"address": "aws_kinesis_firehose_delivery_stream.nested", "expressions": {"opensearch_configuration": [{"vpc_config": [{"subnet_ids": {"references": ["aws_subnet.az[0].id", "aws_subnet.az[0]", "aws_subnet.az", "aws_subnet.lz.id", "aws_subnet.lz"]}}]}]}},
+  {"address": "aws_kinesis_firehose_delivery_stream.stated", "expressions": {"opensearch_configuration": [{"vpc_config": [{"subnet_ids": {"constant_value": ["subnet-az1"]}}]}]}}
  ],
  "module_calls": {"edge": {
   "expressions": {"subnets": {"references": ["aws_subnet.az"]}},
@@ -275,15 +281,17 @@ func TestSubnetZonesFollowTheReferencesToTheSubnets(t *testing.T) {
 		t.Fatal(err)
 	}
 	for address, want := range map[string]string{
-		"aws_nat_gateway.lz":        "eu-central-1-ist-1a",
-		"aws_nat_gateway.second":    "eu-central-1b",
-		"aws_nat_gateway.read":      "eu-central-1c",
-		"aws_nat_gateway.byid":      "eu-central-1b",
-		"aws_nat_gateway.new":       "not told",
-		"aws_nat_gateway.local":     "not told",
-		"aws_nat_gateway.elsewhere": "not told",
-		"module.edge.aws_lb.web":    "eu-central-1a eu-central-1b",
-		"aws_lb.mapped":             "eu-central-1-ist-1a",
+		"aws_nat_gateway.lz":                          "eu-central-1-ist-1a",
+		"aws_nat_gateway.second":                      "eu-central-1b",
+		"aws_nat_gateway.read":                        "eu-central-1c",
+		"aws_nat_gateway.byid":                        "eu-central-1b",
+		"aws_nat_gateway.new":                         "not told",
+		"aws_nat_gateway.local":                       "not told",
+		"aws_nat_gateway.elsewhere":                   "not told",
+		"module.edge.aws_lb.web":                      "eu-central-1a eu-central-1b",
+		"aws_lb.mapped":                               "eu-central-1-ist-1a",
+		"aws_kinesis_firehose_delivery_stream.nested": "eu-central-1-ist-1a eu-central-1a",
+		"aws_kinesis_firehose_delivery_stream.stated": "eu-central-1b",
 	} {
 		i := slices.IndexFunc(p.Resources, func(r Resource) bool { return r.Address == address })
 		path := "subnet_id"
@@ -292,6 +300,8 @@ func TestSubnetZonesFollowTheReferencesToTheSubnets(t *testing.T) {
 			path = "subnets"
 		case "aws_lb.mapped":
 			path = "subnet_mapping[].subnet_id"
+		case "aws_kinesis_firehose_delivery_stream.nested", "aws_kinesis_firehose_delivery_stream.stated":
+			path = "opensearch_configuration[].vpc_config[].subnet_ids"
 		}
 		zones, known := p.SubnetZones(p.Resources[i], p.Resources[i].After, path)
 		got := strings.Join(zones, " ")
