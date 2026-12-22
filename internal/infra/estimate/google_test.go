@@ -1,6 +1,7 @@
 package estimate
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -111,9 +112,38 @@ func TestARankCountsOnlyTheResourcesOfItsRegion(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, first := r.rank(p, resource, region, c.after); got != c.want || first != c.first {
+		if got, first := r.rank(p, resource, region, c.after, ""); got != c.want || first != c.first {
 			t.Errorf("%s in %s ranks %d after %s, want %d after %s", resource.Address, region, got, first, c.want, c.first)
 		}
+	}
+}
+
+// TestARankByANameCountsOnlyTheResourcesThatStateTheSame ranks an Azure
+// namespace among those of its tier in the whole plan, whatever their
+// region: a Basic one before it, and one whose tier the plan does not know,
+// do not move it.
+func TestARankByANameCountsOnlyTheResourcesThatStateTheSame(t *testing.T) {
+	namespace := func(name, after, unknown string) string {
+		return `{"address": "azurerm_servicebus_namespace.` + name + `", "mode": "managed", "type": "azurerm_servicebus_namespace",
+  "provider_name": "registry.terraform.io/hashicorp/azurerm",
+  "change": {"actions": ["create"], "before": null, "after": ` + after + `, "after_unknown": ` + unknown + `}}`
+	}
+	p, err := plan.Parse([]byte(`{"format_version": "1.2", "resource_changes": [` + strings.Join([]string{
+		namespace("a", `{"sku": "Basic", "location": "westeurope"}`, `{}`), namespace("b", `{"location": "westeurope"}`, `{"sku": true}`),
+		namespace("c", `{"sku": "Standard", "location": "westeurope"}`, `{}`), namespace("d", `{"sku": "Standard", "location": "northeurope"}`, `{}`),
+	}, ",") + `]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Result{}
+	for n, want := range []string{"1 a", "1 b", "1 c", "2 c"} {
+		rank, first := r.rank(p, p.Resources[n], "", true, "sku")
+		if got := fmt.Sprintf("%d %s", rank, strings.TrimPrefix(first, "azurerm_servicebus_namespace.")); got != want {
+			t.Errorf("%s ranks %s, want %s", p.Resources[n].Address, got, want)
+		}
+	}
+	if rank, first := r.rank(p, p.Resources[3], "", true, ""); rank != 4 || first != "azurerm_servicebus_namespace.a" {
+		t.Errorf("without a name it ranks %d after %s", rank, first)
 	}
 }
 

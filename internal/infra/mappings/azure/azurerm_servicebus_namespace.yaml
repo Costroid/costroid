@@ -1,0 +1,178 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_servicebus_namespace
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Service%20Bus%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Service Bus"; meterName "Basic Messaging Operations", "Standard Base Unit" by 1/Hour, "Standard Messaging Operations" by 1M from 0, 13, 100 and 2,500, "Standard Brokered Connection" by 1 from 0, 1,000, 100,000 and 500,000, "Premium Messaging Unit" by 1/Hour'
+  - url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+    retrieved: 2026-12-21
+    for: the Basic tier is charged by the operation alone, the Standard tier by a base charge that includes 13 million operations and by the operations past them
+    quote: "Basic Operations $- per million operations Standard Base charge1 $-/hour First 13M ops/month Included First 87M ops/month $- per million operations [...] Next 2,400M ops (87-2,487M ops)/month $- per million operations"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/service-bus-messaging/service-bus-faq.yml
+    retrieved: 2026-12-21
+    for: Azure charges the base once for each subscription, not for each namespace
+    quote: "These charges represent the base charge per Azure subscription that has provisioned a Service Bus Standard namespace."
+  - url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+    retrieved: 2026-12-21
+    for: the base charge includes 1,000 connections, which the namespaces of a subscription share
+    quote: "1,000 brokered connections are included with the standard messaging tier (via the base charge) and can be shared across all queues, topics, and subscriptions within the associated Azure subscription."
+  - url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+    retrieved: 2026-12-21
+    for: a Premium namespace is charged by the hour for each messaging unit, and for no operation or connection
+    quote: "This is the hourly price per Messaging Unit. [...] Brokered connections are not charged in the premium tier."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/service-bus-messaging/enable-partitions-premium.md
+    retrieved: 2026-12-21
+    for: the capacity a namespace states is the units of all its partitions
+    quote: "in a namespace with 16 MU and 4 partitions, each partition is assigned 4 MU"
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: basic
+usage:
+  operations:
+    kind: number
+    unit: operations
+    description: The operations of the namespace in a month. Each call to Service Bus is one.
+  brokered_connections:
+    kind: number
+    unit: connections
+    description: The AMQP connections open to a Standard namespace, on average over the month.
+let:
+  basic: 'known("sku") && attr("sku") == "Basic"'
+  standard: 'known("sku") && attr("sku") == "Standard"'
+  premium: 'known("sku") && attr("sku") == "Premium"'
+  # Azure charges the base once for each subscription, so it is on the first Standard namespace of the plan.
+  first: 'rank_in_region("sku") == 1'
+  # What the base charge does not include.
+  operations: 'usage("operations") - (first ? 13000000 : 0)'
+  connections: 'usage("brokered_connections") - (first ? 1000 : 0)'
+not_priced:
+  - name: tier
+    when: 'known_later("sku")'
+    reason: The tier chooses every price of the namespace, and it is not known until apply.
+  - name: base charge
+    note: true
+    when: 'standard && first'
+    reason: Azure charges the base once for each subscription, with 13 million operations and 1,000 connections a month. A subscription that has a Standard namespace already pays it.
+  - name: shared base charge
+    elsewhere: true
+    when: 'standard && !first'
+    priced_on: first_in_region("sku")
+    reason: Azure charges the base of the Standard tier once for each subscription. The estimate puts it on the first Standard namespace of the plan.
+components:
+  - name: base
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: 'standard && first'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Base Unit"'
+      unitOfMeasure: '"1/Hour"'
+    quantity: month_hours()
+  - name: messaging units
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: 'premium'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Premium"'
+      meterName: '"Premium Messaging Unit"'
+    quantity: 'month_hours() * attr("capacity")'
+  - name: basic operations
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'basic'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Basic"'
+      meterName: '"Basic Messaging Operations"'
+    times: "0.000001"
+    quantity: usage("operations")
+  - name: operations
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'standard && (!usage_stated("operations") || operations > 0)'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Messaging Operations"'
+    tier_minimum: "13"
+    times: "0.000001"
+    quantity: 'operations < 87000000 ? operations : 87000000'
+  - name: second tier operations
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'standard && usage_stated("operations") && operations > 87000000'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Messaging Operations"'
+    tier_minimum: "100"
+    times: "0.000001"
+    quantity: 'operations < 2487000000 ? operations - 87000000 : 2400000000'
+  - name: third tier operations
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: 1000000 Units
+    when: 'standard && usage_stated("operations") && operations > 2487000000'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Messaging Operations"'
+    tier_minimum: "2500"
+    times: "0.000001"
+    quantity: 'operations - 2487000000'
+  - name: connections
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'standard && (!usage_stated("brokered_connections") || connections > 0)'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Brokered Connection"'
+    tier_minimum: "1000"
+    quantity: 'connections < 99000 ? connections : 99000'
+  - name: second tier connections
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'standard && usage_stated("brokered_connections") && connections > 99000'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Brokered Connection"'
+    tier_minimum: "100000"
+    quantity: 'connections < 499000 ? connections - 99000 : 400000'
+  - name: third tier connections
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Units
+    when: 'standard && usage_stated("brokered_connections") && connections > 499000'
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Standard"'
+      meterName: '"Standard Brokered Connection"'
+    tier_minimum: "500000"
+    quantity: 'connections - 499000'

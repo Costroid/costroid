@@ -1,0 +1,7 @@
+version: 1
+resources:
+  azurerm_servicebus_namespace.allowed:
+    operations: 13000000
+    brokered_connections: 1000
+  azurerm_servicebus_namespace.placeless:
+    operations: 1000

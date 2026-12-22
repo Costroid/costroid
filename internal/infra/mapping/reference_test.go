@@ -530,6 +530,53 @@ func TestATierMinimumGoesWithThePart(t *testing.T) {
 	}
 }
 
+// TestAnyReferrerSaysWhetherOneOfThemHoldsTrue asks whether a pool that refers
+// to a disk is fast: one that is answers for them all, and a plan that does
+// not tell leaves the part unpriced with the reason, never priced as if none
+// were.
+func TestAnyReferrerSaysWhetherOneOfThemHoldsTrue(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'any_referrer("example_pool", "network", "fast") ? "fast" : "slow"'}`, `quantity: "1"`)
+	fast, slow := pool(t, `{"fast": true}`, `{}`), pool(t, `{"fast": false}`, `{}`)
+	unset, later := pool(t, `{}`, `{}`), pool(t, `{}`, `{"fast": true}`)
+	for _, tc := range []struct {
+		name  string
+		pools []plan.Object
+		told  bool
+		kind  string
+		why   string
+	}{
+		{"none", nil, true, "slow", ""},
+		{"one of two", []plan.Object{slow, fast}, true, "fast", ""},
+		{"not set", []plan.Object{unset, slow}, true, "slow", ""},
+		{"known beside one that is not", []plan.Object{later, fast}, true, "fast", ""},
+		{"not known", []plan.Object{slow, later}, true, "", "fast of one example_pool that refers to it is not known until apply"},
+		{"not told", []plan.Object{fast}, false, "", "the plan does not tell whether each example_pool refers to it through network"},
+	} {
+		parts, err := m.Evaluate(Input{Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referrers: func(resourceType, path string) ([]plan.Object, bool) {
+				if resourceType != "example_pool" || path != "network" {
+					t.Errorf("Referrers(%q, %q)", resourceType, path)
+				}
+				return tc.pools, tc.told
+			}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part := parts[0]; part.Unsupported != tc.why || part.Where["Kind"] != tc.kind || part.Quality != Complete && tc.why == "" {
+			t.Errorf("%s: Kind %q, %q, %s, want %q, %q", tc.name, part.Where["Kind"], part.Unsupported, part.Quality, tc.kind, tc.why)
+		}
+	}
+	for quantity, want := range map[string]string{
+		`any_referrer("example_nope", "network", "fast") ? 1 : 0`:  "schema.json holds no type example_nope",
+		`any_referrer("example_pool", "width", "fast") ? 1 : 0`:    "the provider's schema defines no text attribute width of example_pool that refers to a resource",
+		`any_referrer("example_pool", "network", "width") ? 1 : 0`: "the provider's schema defines no true or false attribute width of example_pool",
+	} {
+		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, "quantity: '"+quantity+"'")); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}
+
 // TestReferrerAttrReadsTheOneResourceThatRefersToIt reads the width of the
 // pool that refers to a disk, as a scale set reads its autoscale setting's
 // minimum: one pool that states it gives its width, at full quality; no

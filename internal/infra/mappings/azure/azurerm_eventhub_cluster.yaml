@@ -1,0 +1,49 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_eventhub_cluster
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Event%20Hubs%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Event Hubs"; meterName "Basic Throughput Unit", "Standard Throughput Unit", "Standard Capture", "Premium Processing Unit" and "Dedicated Capacity Unit" by 1 Hour, "Basic Ingress Events" and "Standard Ingress Events" by 1M, "Premium Extended Retention" and "Dedicated Extended Retention" by 1 GB/Month'
+  - url: https://azure.microsoft.com/en-us/pricing/details/event-hubs/
+    retrieved: 2026-12-21
+    for: a dedicated cluster is charged by the hour for each capacity unit, and keeps 10 TB for each
+    quote: "$-/hour per Capacity Unit (CU) [...] $-/GB/month (10 TB included per CU)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/v5.16.0/website/docs/r/eventhub_cluster.html.markdown
+    retrieved: 2026-12-21
+    for: sku_name holds the capacity units
+    quote: "The SKU name of the EventHub Cluster. The only supported value at this time is `Dedicated_1`."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  extended_retention_gb:
+    kind: number
+    unit: GB
+    description: What the cluster keeps past the 10 TB each capacity unit includes, on average over the month.
+components:
+  - name: capacity units
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      productName: '"Event Hubs"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Capacity Unit"'
+    quantity: 'month_hours() * int(attr("sku_name").split("_")[1])'
+  - name: extended retention
+    service: Event Hubs
+    class: ondemand
+    category: Analytics
+    unit: GB-Months
+    where:
+      productName: '"Event Hubs"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Extended Retention"'
+    quantity: usage("extended_retention_gb")

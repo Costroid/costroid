@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 31.1736
+azurerm_eventhub.clicks
+  free: https://azure.microsoft.com/en-us/pricing/details/event-hubs/ azurerm_eventhub_namespace
+azurerm_eventhub_namespace.clicks
+  after throughput units: 744 Hours x 0.0419 USD = 31.1736 USD, 62d94a65-9300-48a6-8c15-0e70fc41eb44/DZH318Z0BQFF/003N/Standard Throughput Unit/Consumption/0 in westeurope, complete
+  left out ingress events: ingress_events is not set in the usage file, so the quantity is not known; the price is USD 0.0397 per unit 1000000 Units
+  left out connections and storage: Azure also charges for AMQP connections past the included ones, and for events kept past 84 GB for each throughput unit. They are not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
