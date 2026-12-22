@@ -1,0 +1,12 @@
+version: 1
+resources:
+  aws_autoscaling_group.chosen:
+    instance_type: c7i.large
+  aws_autoscaling_group.cheapest_stated:
+    instance_type: c7i.large
+  aws_autoscaling_group.attributes_stated:
+    instance_type: m7i.large
+    instances: 6
+  aws_autoscaling_group.burst:
+    cpu_credit_vcpu_hours: 40
+    public_ipv4_addresses: 1

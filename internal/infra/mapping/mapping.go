@@ -954,10 +954,13 @@ const (
 	// resource the path refers to: a text, a whole number, a bool or a list,
 	// by the attribute's kind.
 	refAttrFunction = "ref_attr"
-	refText         = "ref_attr_text"
-	refNumber       = "ref_attr_number"
-	refBool         = "ref_attr_bool"
-	refList         = "ref_attr_list"
+	// alternative parts the paths of a ref_attr or a ref_state whose resource
+	// may name the other in one of several attributes.
+	alternative = " or "
+	refText     = "ref_attr_text"
+	refNumber   = "ref_attr_number"
+	refBool     = "ref_attr_bool"
+	refList     = "ref_attr_list"
 	// ref_count(path, type) counts the plan's resources of the type that the
 	// attribute's references name, as a NAT gateway's addresses in nat_ips.
 	refCountFunction = "ref_count"
@@ -1488,12 +1491,31 @@ func referenceOf(eh parser.ExprHelper, schema schemaFile, paths map[string]strin
 	return path, other, nil
 }
 
+// alternativesOf checks the first two arguments of ref_attr and ref_state as
+// referenceOf does, where the path may be several, as the resource may name
+// the other in more than one attribute: "launch_template[].id or
+// launch_template[].name".
+func alternativesOf(eh parser.ExprHelper, schema schemaFile, paths map[string]string, name string, args []ast.Expr) (string, *common.Error) {
+	path, err := literal(eh, name, args)
+	if err != nil {
+		return "", err
+	}
+	var other string
+	for _, each := range strings.Split(path, alternative) {
+		one := append([]ast.Expr{eh.NewLiteral(types.String(each))}, args[1:]...)
+		if _, other, err = referenceOf(eh, schema, paths, name, one); err != nil {
+			return "", err
+		}
+	}
+	return other, nil
+}
+
 // refAttrMacro turns ref_attr(path, type, attribute, default) into the
 // function for the attribute's kind in the other type's schema: a text, a
 // whole number, true or false, or a list.
 func refAttrMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		_, other, err := referenceOf(eh, schema, paths, refAttrFunction, args)
+		other, err := alternativesOf(eh, schema, paths, refAttrFunction, args)
 		if err != nil {
 			return nil, err
 		}
@@ -1678,7 +1700,7 @@ func ofReferrer(eh parser.ExprHelper, schema schemaFile, function string, args [
 // quality.
 func refStateMacro(schema schemaFile, paths map[string]string) cel.MacroFactory {
 	return func(eh parser.ExprHelper, _ ast.Expr, args []ast.Expr) (ast.Expr, *common.Error) {
-		_, other, err := referenceOf(eh, schema, paths, refStateFunction, args)
+		other, err := alternativesOf(eh, schema, paths, refStateFunction, args)
 		if err != nil {
 			return nil, err
 		}
@@ -2337,7 +2359,8 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 			return errStop
 		},
 		refStateText: func(_ string, args ...ref.Val) ref.Val {
-			path, other, attribute := e.at(args[0]), string(args[1].(types.String)), e.at(args[2])
+			other, attribute := string(args[1].(types.String)), e.at(args[2])
+			path := e.refersTo(e.at(args[0]), other)
 			object, ok := e.referenced(path, other)
 			if !ok {
 				return types.String("unresolved")
@@ -2563,6 +2586,34 @@ func (e *evaluation) attr(_ string, args ...ref.Val) ref.Val {
 	return args[1]
 }
 
+// refersTo answers which of the paths of a reference to read: the first the
+// plan resolves to a resource of the type, else the first the configuration
+// gives a reference, else the first in an attribute it sets, else the first
+// of them, so that a reason names the attribute that is in the way.
+func (e *evaluation) refersTo(paths, other string) string {
+	choices := strings.Split(paths, alternative)
+	if len(choices) == 1 {
+		return paths
+	}
+	resolved := func(path string) bool {
+		if e.in.Referenced == nil {
+			return false
+		}
+		_, ok := e.in.Referenced(path, other)
+		return ok
+	}
+	set := func(path string) bool {
+		name, _, _ := strings.Cut(path, "[")
+		return e.in.Configured != nil && e.in.Configured(name)
+	}
+	for _, chosen := range []func(string) bool{resolved, e.refers, set} {
+		if n := slices.IndexFunc(choices, chosen); n >= 0 {
+			return choices[n]
+		}
+	}
+	return choices[0]
+}
+
 // referenced answers the resource a path refers to. One read by the
 // resource's own key lowers the quality, and the reason names it.
 func (e *evaluation) referenced(path, other string) (plan.Object, bool) {
@@ -2584,7 +2635,8 @@ func (e *evaluation) referenced(path, other string) (plan.Object, bool) {
 // defaulted_attribute, and with no default leaves the part unpriced: never a
 // guess.
 func (e *evaluation) refAttr(function string, args ...ref.Val) ref.Val {
-	path, other, attribute := e.at(args[0]), string(args[1].(types.String)), e.at(args[2])
+	other, attribute := string(args[1].(types.String)), e.at(args[2])
+	path := e.refersTo(e.at(args[0]), other)
 	var why string
 	if object, ok := e.referenced(path, other); !ok {
 		why = fmt.Sprintf("the plan does not tell the %s that %s refers to", other, path)
@@ -3009,7 +3061,7 @@ func (m *Mapping) Evaluate(in Input) ([]Part, error) {
 		if !ok {
 			// How many there are is not known, so the part is named once.
 			part := c.part()
-			counted.finish(&part)
+			counted.unpicked(&part)
 			parts = append(parts, part)
 			continue
 		}
@@ -3068,6 +3120,16 @@ func (e *evaluation) finish(part *Part) {
 	}
 }
 
+// unpicked is finish for a part that stopped before its price was picked: a
+// usage key that no one gave is then why it is not priced, and not only why
+// its quantity is not known.
+func (e *evaluation) unpicked(part *Part) {
+	if e.failed == "" && e.notSet != "" {
+		e.failed = e.notSet + " is not set in the usage file, and the price depends on it"
+	}
+	e.finish(part)
+}
+
 // part is the component's part before its programs ran.
 func (c Component) part() Part {
 	return Part{Component: c.Name, Service: c.Service, Class: c.Class, Category: c.Category, Unit: c.Unit, TierMinimum: c.TierMinimum, Where: map[string]string{}, WhereEnds: map[string]string{}, WhereStarts: map[string]string{}, WhereEnding: map[string]string{}, WhereNotEnding: map[string]string{}, Withheld: c.LeftOut}
@@ -3084,7 +3146,7 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	if c.when != nil {
 		out, ok := e.run(c.when, vars)
 		if !ok {
-			e.finish(&part)
+			e.unpicked(&part)
 			return []Part{part}, nil
 		}
 		if out != types.True {
@@ -3102,34 +3164,28 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 	}
 	out, ok := e.run(location, vars)
 	if !ok {
-		e.finish(&part)
+		e.unpicked(&part)
 		return []Part{part}, nil
 	}
 	part.Location = string(out.(types.String))
-	stopped := false
 	for _, field := range []struct {
 		programs map[string]cel.Program
 		into     map[string]string
 	}{{c.where, part.Where}, {c.whereEnds, part.WhereEnds}, {c.whereStarts, part.WhereStarts}, {c.whereEnding, part.WhereEnding}, {c.whereNotEnding, part.WhereNotEnding}} {
 		for _, attribute := range slices.Sorted(keysOf(field.programs)) {
 			out, ok := e.run(field.programs[attribute], vars)
-			if !ok {
-				stopped = true
-				break
-			}
 			text, isText := out.(types.String)
-			if !isText {
+			if ok && !isText {
 				e.failed = fmt.Sprintf("where %s is not a text", attribute)
-				stopped = true
-				break
+			}
+			if !ok || !isText {
+				e.unpicked(&part)
+				return []Part{part}, nil
 			}
 			field.into[attribute] = string(text)
 		}
-		if stopped {
-			break
-		}
 	}
-	if !stopped && c.unsold != nil {
+	if c.unsold != nil {
 		// The name of what the part is only words a sentence: it
 		// changes no quality, and one that cannot be read is left out.
 		// It reads the let names for itself: one it read first would
@@ -3145,23 +3201,21 @@ func (m *Mapping) price(c Component, e *evaluation) ([]Part, error) {
 			part.Unsold = string(text)
 		}
 	}
-	if !stopped {
-		// Only the quantity reads a usage number with a fraction, and
-		// only when it is that number alone.
-		e.alone = c.alone
-		if out, ok := e.run(c.quantity, vars); ok {
-			if part.Quantity, err = quantity(out); err != nil {
-				e.failed = err.Error()
-			}
-			if e.exact != nil {
-				part.Quantity = *e.exact
-			}
-			if c.times != nil {
-				part.Quantity = part.Quantity.Mul(*c.times)
-			}
-			if c.per != nil {
-				part.Quantity, part.Divided = part.Quantity.Quo(*c.per, dividedPlaces), true
-			}
+	// Only the quantity reads a usage number with a fraction, and
+	// only when it is that number alone.
+	e.alone = c.alone
+	if out, ok := e.run(c.quantity, vars); ok {
+		if part.Quantity, err = quantity(out); err != nil {
+			e.failed = err.Error()
+		}
+		if e.exact != nil {
+			part.Quantity = *e.exact
+		}
+		if c.times != nil {
+			part.Quantity = part.Quantity.Mul(*c.times)
+		}
+		if c.per != nil {
+			part.Quantity, part.Divided = part.Quantity.Quo(*c.per, dividedPlaces), true
 		}
 	}
 	e.finish(&part)

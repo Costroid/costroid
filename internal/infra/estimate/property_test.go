@@ -447,7 +447,7 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // events of a trail and the users who sign in through SAML or OIDC. A
 // snapshot of an RDS instance costs the same whatever its engine, as one of
 // each other kind of database does, and so does the data a Redshift cluster
-// copies to another region.
+// copies to another region. A vCPU of a hybrid node has one price.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -481,6 +481,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_ecrpublic_repository": true, "aws_s3_bucket_analytics_configuration": true, "aws_s3_bucket_metadata_configuration metadata updates": true, "aws_s3_bucket_metric": true, "aws_s3_bucket_replication_configuration data to another region": true, "aws_s3control_access_grants_instance": true,
 	"aws_db_instance_automated_backups_replication": true, "aws_db_snapshot": true, "aws_db_snapshot_copy": true, "aws_docdb_cluster_snapshot": true, "aws_neptune_cluster_snapshot": true, "aws_rds_cluster_snapshot_copy": true,
 	"aws_redshift_snapshot_copy data copied": true, "aws_redshiftserverless_snapshot": true,
+	"aws_eks_cluster hybrid nodes": true, "aws_eks_cluster hybrid nodes next 576000 hours": true, "aws_eks_cluster hybrid nodes next 4608000 hours": true, "aws_eks_cluster hybrid nodes next 5760000 hours": true, "aws_eks_cluster hybrid nodes over 11520000 hours": true,
 	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
 
 	// Azure.

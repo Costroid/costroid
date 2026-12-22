@@ -81,6 +81,43 @@ func TestRefAttrReadsTheReferencedResourceAndNeverGuesses(t *testing.T) {
 	}
 }
 
+// TestAReferenceMayStandInOneOfSeveralAttributes reads the pool a disk names
+// in its pool or in its zone: the one the plan resolves, and when it resolves
+// none, the reason names the one the configuration sets.
+func TestAReferenceMayStandInOneOfSeveralAttributes(t *testing.T) {
+	m := mustLoad(t, `where: {Kind: 'ref_attr("pool or zone", "example_pool", "tier", "standard")', State: 'ref_state("pool or zone", "example_pool", "tier")'}`, `quantity: "1"`)
+	for _, tc := range []struct {
+		name, resolves, refers, set string
+		kind, state, reason         string
+	}{
+		{"the first", "pool", "pool", "pool", "fast", "known", ""},
+		{"the second", "zone", "zone", "zone", "fast", "known", ""},
+		{"neither, and the second refers", "", "zone", "pool", "standard", "unresolved", "the example_pool that zone refers to"},
+		{"neither, and the second is set", "", "", "zone", "standard", "unresolved", "the example_pool that zone refers to"},
+		{"neither, and none is set", "", "", "", "standard", "unresolved", "the example_pool that pool refers to"},
+	} {
+		parts, err := m.Evaluate(Input{
+			Address: "example_disk.a", Type: "example_disk", After: object(t, `{}`, `{}`), MonthHours: 744,
+			Referenced: func(path, _ string) (plan.Object, bool) {
+				return pool(t, `{"tier": "fast"}`, `{}`), path == tc.resolves
+			},
+			Refers:     func(path string) bool { return path == tc.refers },
+			Configured: func(name string) bool { return name == tc.set },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		where, reasons := parts[0].Where, strings.Join(parts[0].Reasons, "; ")
+		if where["Kind"] != tc.kind || where["State"] != tc.state || !strings.Contains(reasons, tc.reason) {
+			t.Errorf("%s: Kind %q, State %q, reasons %q; want %q, %q, %q", tc.name, where["Kind"], where["State"], reasons, tc.kind, tc.state, tc.reason)
+		}
+	}
+	const wrong = `where: {Kind: 'ref_attr("pool or size", "example_pool", "tier", "x")'}`
+	if _, err := load(t, testMapping(wrong, `quantity: "1"`)); err == nil || !strings.Contains(err.Error(), "no text attribute size that refers to a resource") {
+		t.Errorf("%s: %v", wrong, err)
+	}
+}
+
 // skuMapping prices a disk and then its support, whose quantity reads the
 // vCPU column of the disk's price.
 const skuMapping = `schema: costroid.mapping/v1
@@ -696,6 +733,32 @@ func TestReferrerAttrReadsTheOneResourceThatRefersToIt(t *testing.T) {
 	} {
 		if _, err := load(t, testMapping(`where: {Kind: '"x"'}`, `quantity: '`+quantity+`'`)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", quantity, err, want)
+		}
+	}
+}
+
+// TestAPartWhosePriceWaitsForAUsageKeySaysSo: a key no one gave that the
+// condition, the location or the attributes read leaves the part with no price
+// to look up, and one the quantity alone reads leaves it with a price.
+func TestAPartWhosePriceWaitsForAUsageKeySaysSo(t *testing.T) {
+	const why = "hours is not set in the usage file, and the price depends on it"
+	for fields, want := range map[string]Part{
+		`when: usage("hours") > 0`:                   {Unsupported: why},
+		`location: 'usage("hours") > 0 ? "a" : "b"'`: {Unsupported: why},
+		`where: {Kind: string(usage("hours"))}`:      {Unsupported: why},
+		`where_ends: {Kind: string(usage("hours"))}`: {Unsupported: why},
+		`tier_minimum: "0"`:                          {NotSet: "hours"},
+	} {
+		lines := []string{fields, `quantity: usage("hours")`}
+		if !strings.HasPrefix(fields, "where:") {
+			lines = append(lines, `where: {Kind: '"x"'}`)
+		}
+		parts, err := mustLoad(t, lines...).Evaluate(Input{After: object(t, `{}`, `{}`), MonthHours: 744, Region: "a", Usage: func(string) (Value, bool) { return Value{}, false }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(parts) != 1 || parts[0].Unsupported != want.Unsupported || parts[0].NotSet != want.NotSet {
+			t.Errorf("%s: %+v, want %+v", fields, parts, want)
 		}
 	}
 }

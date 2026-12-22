@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 121.548
+month 2026-12, 744 hours; before 0, after 270.348
 aws_autoscaling_group.auto
   after compute: 1488 Hours x 0.05 USD = 74.4 USD, EUC1SKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
   after detailed monitoring: 14 Metrics x 0.33 USD = 4.62 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
@@ -13,9 +13,11 @@ aws_autoscaling_group.elsewhere
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.mixed
-  unsupported: internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; mixed instances policy: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  after compute: 1488 Hours x 0.1 USD = 148.8 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, instances defaulted to 2: AWS starts a group with no desired capacity at its minimum size
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out mixed instances policy: A mixed instances policy lets AWS choose among several instance types and between Spot and On-Demand, and the plan does not say how it splits, so the group's instances are not priced.
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
 aws_autoscaling_group.spot
   after volume: 120 GB-Months x 0.08 USD = 9.6 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete

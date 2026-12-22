@@ -1,0 +1,39 @@
+month 2026-12, 744 hours; before 0, after 0
+aws_autoscaling_group.size
+  unsupported: compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.1 per unit Hours; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list; root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: instances is not set in the usage file, so the quantity is not known; the price is USD 0.1 per unit Hours
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.template
+  unsupported: compute: the plan does not tell the aws_launch_template that mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id refers to, and the mapping gives no default; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: the plan does not tell the aws_launch_template that mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id refers to, and the mapping gives no default
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  note on instance types past the first: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.type
+  unsupported: compute: mixed_instances_policy[0].launch_template[0].override[0].instance_type is not known until apply, and the mapping gives no default; cpu credits: mixed_instances_policy[0].launch_template[0].override[0].instance_type is not known until apply, and the mapping gives no default; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: mixed_instances_policy[0].launch_template[0].override[0].instance_type is not known until apply, and the mapping gives no default
+  left out cpu credits: mixed_instances_policy[0].launch_template[0].override[0].instance_type is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_autoscaling_group.weight
+  unsupported: compute: mixed_instances_policy[0].launch_template[0].override[0].weighted_capacity is not known until apply, and the mapping gives no default; public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours; internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list; root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state; other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to
+  left out compute: mixed_instances_policy[0].launch_template[0].override[0].weighted_capacity is not known until apply, and the mapping gives no default
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+  left out spot instances: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
+  left out other data transfer: Data the group's instances send to another Availability Zone or Region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to.
+aws_launch_template.web
+  priced on aws_autoscaling_group.size, instances: A launch template costs nothing by itself. The instances launched from it, and their volumes, are priced on the aws_autoscaling_group or aws_eks_node_group that names it, by the group's size.
+aws_subnet.a
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+aws_vpc.main
+  free: https://raw.githubusercontent.com/awsdocs/amazon-vpc-user-guide/master/doc_source/what-is-amazon-vpc.md
+terraform_data.type
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

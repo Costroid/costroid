@@ -56,7 +56,7 @@ func TestAComponentWithEachIsPricedOnceForEveryBlock(t *testing.T) {
 		t.Errorf("a count the plan does not know: %q, want %q", got, want)
 	}
 	m = mustLoad(t, `each: {name: disk, blocks: usage("hours")}`, `where: {Kind: '"x"'}`, `quantity: 'attr("block[each].size")'`)
-	if got, want := blocksOf(t, m, `{}`, `{}`), "disk: needs hours"; got != want {
+	if got, want := blocksOf(t, m, `{}`, `{}`), "disk: hours is not set in the usage file, and the price depends on it"; got != want {
 		t.Errorf("a count no one gave: %q, want %q", got, want)
 	}
 }
