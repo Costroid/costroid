@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 10513.58
+month 2026-12, 744 hours; before 0, after 10590.29
 aws_autoscaling_group.baseline
   after compute: 1488 Hours x 0.08 USD = 119.04 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux
   after volume: 80 GB-Months x 0.08 USD = 6.4 USD, EUC1SKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
@@ -32,12 +32,14 @@ aws_autoscaling_group.magnetic
   after volume: 60 GB-Months x 0.05 USD = 3 USD, EUC1SKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
   left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out magnetic volume requests: Each instance's volume is of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
+  left out magnetic volume requests: Each instance has a volume of the magnetic type, which is also billed for the I/O requests it serves. A plan does not state them.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_autoscaling_group.old
-  unsupported: internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB; launch configuration: A group made from a launch configuration is not priced yet. A group made from a launch template is; other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet
+  after compute: 744 Hours x 0.1 USD = 74.4 USD, EUC1SKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: operating_system defaulted to Linux, instances defaulted to 1: AWS starts a group with no desired capacity at its minimum size
+  after detailed monitoring: 7 Metrics x 0.33 USD = 2.31 USD, CWSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: detailed_monitoring_metrics defaulted to 7: AWS counts 7 metrics for an instance in its own example, and the number depends on the instance type, instances defaulted to 1: AWS starts a group with no desired capacity at its minimum size
+  left out public ipv4 addresses: public_ipv4_addresses is not set in the usage file, so the quantity is not known; the price is USD 0.006 per unit Hours
   left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
-  left out launch configuration: A group made from a launch configuration is not priced yet. A group made from a launch template is.
+  left out root volume: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
   left out other data transfer: Data the group's instances send to another Availability Zone or Region is billed at prices of its own, which are not priced yet.
 aws_autoscaling_group.tiers
   after compute: 1488 Hours x 0.08 USD = 119.04 USD, EUC1SKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: operating_system defaulted to Linux

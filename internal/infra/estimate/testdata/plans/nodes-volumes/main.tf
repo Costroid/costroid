@@ -148,7 +148,7 @@ resource "aws_eks_node_group" "magnetic" {
   }
 }
 
-# The second volume and the monitoring are named and not priced.
+# A second volume, and detailed monitoring.
 resource "aws_launch_template" "watched" {
   name = "watched"
 
