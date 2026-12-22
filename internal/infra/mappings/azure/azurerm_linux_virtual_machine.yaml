@@ -104,6 +104,10 @@ sources:
     retrieved: 2026-12-22
     for: the names of the licences, by the system and the vCPUs of the VM
     quote: '"SQL Server Standard" "1-4 vCPU VM" [...] "SQL Server Linux Standard" "1-4 vCPU VM" [...] "SQL Server Standard Ubuntu Pro" "1-4 vCPU VM" [...] "SQL Server Standard Red Hat Enterprise Linux" "4 vCPU VM"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/virtual-machines/dedicated-host/
+    retrieved: 2026-12-22
+    for: a VM on a dedicated host has no compute price of its own, and pays its software
+    quote: "Dedicated Host is charged at the host level. [...] you will pay for the entire host regardless of the number of VM instances that are running on the host. [...] The software licenses are billed separately at individual VM level based on the usage."
 location: attr("location").lowerAscii().replace(" ", "")
 usage:
   internet_egress_gb:
@@ -167,6 +171,7 @@ tables:
       "13": "8"
       "14": "16"
 let:
+  on_host: '(known("dedicated_host_id") || known_later("dedicated_host_id")) && attr("dedicated_host_id") != "" || (known("dedicated_host_group_id") || known_later("dedicated_host_group_id")) && attr("dedicated_host_group_id") != ""'
   here: 'attr("location").lowerAscii().replace(" ", "")'
   one_continent: 'table("continent")[here] == table("continent")[usage("cross_region_to")]'
   # Red Hat states a plain image by its version, such as 9-lvm-gen2, and its
@@ -190,6 +195,9 @@ let:
   sql_product: 'sql_system == "Windows" ? "SQL Server " + sql_edition : sql_system == "Linux " ? "SQL Server Linux " + sql_edition : "SQL Server " + sql_edition + sql_system'
   sql_vcpus: 'vcpus in ["1", "2", "4"] && !(sql_system in [" Red Hat Enterprise Linux", " SLES"]) ? "1-4" : vcpus'
 not_priced:
+  - name: dedicated host
+    when: '!known_later("dedicated_host_id") && !known_later("dedicated_host_group_id") && on_host'
+    reason: A VM on a dedicated host has no compute price of its own. Azure charges the host, whatever runs on it, and no mapping prices a host yet.
   - name: ultra disk compatibility
     when: 'attr("additional_capabilities", []).size() > 0 && attr("additional_capabilities[0].ultra_ssd_enabled", false) && !(referred_by("azurerm_virtual_machine_data_disk_attachment", "virtual_machine_id") == 0)'
     reason: A VM that can take Ultra Disks pays a reservation charge for each vCPU while no Ultra Disk is attached, and whether an attached disk is an Ultra Disk is not read yet. It is not priced.
@@ -222,7 +230,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: '!(attr("priority", "Regular") == "Spot")'
+    when: '!(attr("priority", "Regular") == "Spot") && !on_host'
     where:
       armSkuName: attr("size")
     vm_system: '"Linux"'
@@ -233,7 +241,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'attr("priority", "Regular") == "Spot"'
+    when: 'attr("priority", "Regular") == "Spot" && !on_host'
     where:
       armSkuName: attr("size")
     where_ending:
