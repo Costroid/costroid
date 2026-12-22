@@ -94,17 +94,26 @@ func moreWord(over bool) string {
 // estimates for several months name none.
 func (b Block) estimatedMonth(currency string) (month Period, one bool) {
 	for _, estimate := range b.Estimates {
-		start, startErr := time.Parse(focus.InstantLayout, estimate.ChargePeriodStart)
-		end, endErr := time.Parse(focus.InstantLayout, estimate.ChargePeriodEnd)
-		if estimate.Currency != currency || startErr != nil || endErr != nil || !(policy.EstimateFigure{Start: start, End: end}).Monthly() {
+		period, monthly := estimate.month()
+		if estimate.Currency != currency || !monthly {
 			continue
 		}
-		if one && !start.Equal(month.Start) {
+		if one && !period.Start.Equal(month.Start) {
 			return Period{}, false
 		}
-		month, one = Period{Start: start, End: end}, true
+		month, one = period, true
 	}
 	return month, one && b.EstimatesOmitted == 0
+}
+
+// month is the one calendar month an estimate is for.
+func (e BlockEstimate) month() (month Period, monthly bool) {
+	start, startErr := time.Parse(focus.InstantLayout, e.ChargePeriodStart)
+	end, endErr := time.Parse(focus.InstantLayout, e.ChargePeriodEnd)
+	if startErr != nil || endErr != nil || !(policy.EstimateFigure{Start: start, End: end}).Monthly() {
+		return Period{}, false
+	}
+	return Period{Start: start, End: end}, true
 }
 
 // unpricedChanges names the parts of the change that the infrastructure

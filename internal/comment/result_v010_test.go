@@ -188,7 +188,7 @@ func TestMachineBlockStatesEveryEstimateFigureOrCountsIt(t *testing.T) {
 
 // TestResultWithoutAnEstimateIsWhatItWas holds every golden state that states
 // no estimate, and holds no value only result/v0.11, result/v0.12,
-// result/v0.13, result/v0.14, result/v0.15 or result/v0.19 defines, to result/v0.9:
+// result/v0.13, result/v0.14, result/v0.15, result/v0.19 or result/v0.20 defines, to result/v0.9:
 // its schema string, no estimates field, and the copied 0.9 schema. A note
 // whose reason is off the closed list states no line, so it states no
 // estimate either.
@@ -204,7 +204,7 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			stated++
 			continue
 		}
-		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil {
+		if holdsP95(input) || holdsPack(input) || holdsReceipt(input) || holdsDemotion(input) || readsARecording(input) || holdsInfrastructureBudget(input) || holdsInfrastructureIncrease(input) || holdsCache(input) || input.Opportunities != nil || input.Reason == NoAgent {
 			continue
 		}
 		for file, object := range machineBlocks(t, input) {
@@ -223,8 +223,8 @@ func TestResultWithoutAnEstimateIsWhatItWas(t *testing.T) {
 			}
 		}
 	}
-	if stated != 19 {
-		t.Errorf("%d golden states state an estimate, want the 19 infrastructure states", stated)
+	if stated != 28 {
+		t.Errorf("%d golden states state an estimate, want the 28 infrastructure states", stated)
 	}
 }
 

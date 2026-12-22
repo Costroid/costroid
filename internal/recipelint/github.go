@@ -49,6 +49,42 @@ var egressHosts = map[string]bool{
 	"registry.npmjs.org:443": true,
 }
 
+// planHosts are the hosts the steps that plan and price a Terraform plan
+// reach, which the job of a step that sets infrastructure-plan may allow too:
+// each provider's price list, and where terraform and tofu find providers.
+var planHosts = map[string]bool{
+	"pricing.us-east-1.amazonaws.com:443": true,
+	"prices.azure.com:443":                true,
+	"cloudbilling.googleapis.com:443":     true,
+	"registry.terraform.io:443":           true,
+	"registry.opentofu.org:443":           true,
+	"releases.hashicorp.com:443":          true,
+}
+
+// pricingJob says whether a job prices a Terraform plan, and whether it runs
+// an agent beside it. A plan step calls the APIs of whichever providers it
+// has, so in a job with no agent any host may be allowed.
+type pricingJob struct {
+	plan, agent bool
+}
+
+func pricingOf(steps []*yaml.Node) pricingJob {
+	return pricingJob{
+		plan:  slices.ContainsFunc(steps, pricesPlan),
+		agent: slices.ContainsFunc(steps, func(step *yaml.Node) bool { return stepAgent(step) != "" }),
+	}
+}
+
+// allows reports a host that a step of the job may need to reach.
+func (j pricingJob) allows(endpoint string) bool {
+	return egressHosts[endpoint] || j.plan && (!j.agent || planHosts[endpoint])
+}
+
+// pricesPlan reports a step of Costroid's action that prices a plan.
+func pricesPlan(step *yaml.Node) bool {
+	return rowStages[costroidStage(step)] && set(field(field(step, "with"), infrastructurePlanInput)) != nil
+}
+
 // endpointToken is one entry of allowed-endpoints: an expression, which may
 // hold spaces, or a run of other characters.
 var endpointToken = regexp.MustCompile(`\$\{\{.*?\}\}|\S+`)
@@ -185,6 +221,8 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 	}
 	l.permissions(job.key, permissions)
 
+	l.pricing = pricingOf(steps)
+	defer func() { l.pricing = pricingJob{} }()
 	agent, agentStep := "", (*yaml.Node)(nil)
 	ingest, gateway := false, false
 	checkedOut := ""
@@ -206,8 +244,8 @@ func (l *linter) job(root *yaml.Node, job entry, workflowPermissions *yaml.Node,
 	l.receiptsInputs(steps)
 	if agent == "" {
 		attests := gateway && namesEnvironment(job.value)
-		if granted["id-token"] == "write" && !ingest && !attests && !slices.ContainsFunc(steps, connects) && !slices.ContainsFunc(steps, merges) {
-			l.add(job.key, RuleIDTokenScope, "id-token: write belongs on the ingest job, the connect job, the job that runs costroid merged, and a job that mints or closes gateway keys in an environment")
+		if granted["id-token"] == "write" && !ingest && !attests && !l.pricing.plan && !slices.ContainsFunc(steps, connects) && !slices.ContainsFunc(steps, merges) {
+			l.add(job.key, RuleIDTokenScope, "id-token: write belongs on the ingest job, the connect job, the job that runs costroid merged, a job that mints or closes gateway keys in an environment, and a job with no agent that signs in to a cloud to plan and sets infrastructure-plan")
 		}
 		return
 	}
@@ -276,7 +314,7 @@ func (l *linter) egress(step, uses *yaml.Node) {
 	}
 	list := field(with, "allowed-endpoints")
 	for _, endpoint := range allowedEndpoints(list.Value) {
-		if !egressHosts[endpoint] {
+		if !l.pricing.allows(endpoint) {
 			l.note(list, RuleEgressEndpoint, "harden-runner allows %s, which is not the agent's provider, GitHub or a host the install steps reach, so an injected agent can send to it: keep it only for a step that needs it", endpoint)
 		}
 	}

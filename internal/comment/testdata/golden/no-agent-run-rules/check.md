@@ -1,0 +1,102 @@
+# Title
+
+Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.
+
+# Summary
+
+**Infrastructure, estimated: USD 164.27 for 2026-12. The change adds USD 45.85 a month.**
+
+The workflow runs no agent, so no rule on an agent's run was checked.
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+1 resource is left out of the estimate.
+
+<details>
+<summary>Infrastructure figures</summary>
+
+The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
+
+<details>
+<summary>Infrastructure rows</summary>
+
+| Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
+
+</details>
+
+</details>
+
+# Text
+
+```json
+{
+  "schema": "costroid.result/0.20",
+  "conclusion": "neutral",
+  "state": "no_rows",
+  "reason": "no_agent",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "shown",
+  "rows": 0,
+  "run_identity": "unverified",
+  "figures": [],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [],
+    "models": [],
+    "models_omitted": 0,
+    "catalog_versions": [],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "estimates": [
+    {
+      "source": "hcp-terraform",
+      "currency": "USD",
+      "charge_period_start": "2026-12-01T00:00:00Z",
+      "charge_period_end": "2027-01-01T00:00:00Z",
+      "cost_basis": "estimate",
+      "list_cost": "164.27",
+      "rows": 1
+    }
+  ],
+  "estimates_omitted": 0,
+  "policy": {
+    "conclusion": "neutral",
+    "trust": "unverified",
+    "pack_sha256": "5b185852cb25dad460c7b79fb1688e6dd06d52e656847913ed48110724616289",
+    "config_sha256": "d3cbc6bf0befd44c89f0089e36ad6998cc03013cd13de8e31bf49846be83d364",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-06T09:00:00Z",
+    "warn_only": {
+      "active": true,
+      "reason": "in_period",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "run_budget",
+        "outcome": "unproven",
+        "reason": "no_rows",
+        "limit_usd": "5"
+      }
+    ],
+    "joinable_rows": 0
+  }
+}
+```

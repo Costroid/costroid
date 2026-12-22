@@ -937,7 +937,7 @@ var withdrawn = map[string][]string{
 	"follow-up":    {"125 GitHub Actions was not detected, or the flags could not be read"},
 	"gateway":      {"When COSTROID_INGEST_URL is set, close first reads what the gateway counted on the key, waiting up to 30 seconds for the figure to settle, and after the delete attests it to that ledger under the job's OIDC token, for COSTROID_INGEST_AUDIENCE, which needs id-token: write."},
 	"ingest-run":   {"125 costroid could not read the flags or the source, or write the rows", "Send default rows to Costroid Platform and costroid export.", "KEY is work_item, an issue key such as ENG-142; arm, an experiment's arm; or team."},
-	"init":         {"2 the directory is in no git repository", "125 costroid could not read or write a file, refused to, or a command --pr runs failed"},
+	"init":         {"2 the directory is in no git repository", "125 costroid could not read or write a file, refused to, or a command --pr runs failed", "--agent is claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab."},
 	"keys":         {"125 costroid could not read the command line, reach the database or find the tenant or the key", "costroid keys create --owner HOST:OWNER"},
 	"lint-recipes": {"Each rejected line goes to stderr.", "costroid lint-recipes <paths>"},
 	"lint":         {"costroid lint [--strict] [paths]"},

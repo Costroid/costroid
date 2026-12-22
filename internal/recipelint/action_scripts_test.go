@@ -48,7 +48,7 @@ func TestStageHasNoDefault(t *testing.T) {
 		}
 	}
 	stages := actionStages(t)
-	if len(stages) != 6 {
+	if len(stages) != 7 {
 		t.Fatalf("the action names the stages %v", stages)
 	}
 	for name, value := range map[string]string{"empty": "", "unknown": "Report"} {

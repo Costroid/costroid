@@ -47,12 +47,12 @@ func readWorkflow(t *testing.T, name string) workflowFile {
 }
 
 // keepsRows reports a recipe that keeps the rows as the artifact
-// costroid-rows: through the action's run or read stage, or its own upload.
+// costroid-rows: through the action's run, read or estimate stage, or its own upload.
 func keepsRows(file workflowFile) bool {
 	for _, job := range file.Jobs {
 		for _, step := range job.Steps {
 			stage := step.With["stage"]
-			if strings.HasPrefix(step.Uses, costroidAction+"@") && (stage == "run" || stage == "read") ||
+			if strings.HasPrefix(step.Uses, costroidAction+"@") && (stage == "run" || stage == "read" || stage == estimateStage) ||
 				strings.HasPrefix(step.Uses, "actions/upload-artifact@") && step.With["name"] == "costroid-rows" {
 				return true
 			}

@@ -105,7 +105,7 @@ func parseReport(args []string, stdout, stderr io.Writer) (reportFlags, error) {
 	rows := set.String("rows", "", "the rows file costroid run wrote")
 	budget := set.String("budget-usd", "", "the run's cap in USD, read only when the run left no result object")
 	installation := set.String("installation-id", os.Getenv(installationVariable), "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id")
-	agentResult := set.String("agent-result", os.Getenv(agentResultVariable), "the agent job's result: success, failure, cancelled or skipped")
+	agentResult := set.String("agent-result", os.Getenv(agentResultVariable), "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent")
 	asJSON := set.Bool("json", false, "print the result object on stdout")
 	preview := set.Bool("preview", false, "print the comment as Markdown and post nothing")
 	exitOnVerdict := set.Bool("exit-on-verdict", false, "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one")
@@ -587,7 +587,7 @@ func previewRowsExist(flags reportFlags) error {
 		return nil
 	}
 	_, err := os.Lstat(flags.rows.path)
-	if !errors.Is(err, fs.ErrNotExist) || flags.agentResult == agentSkipped ||
+	if !errors.Is(err, fs.ErrNotExist) || flags.agentResult == agentSkipped || flags.agentResult == noAgentRuns ||
 		os.Getenv(refusedVariable) != "" || os.Getenv(refusedCountVariable) != "" {
 		return nil
 	}
@@ -735,11 +735,16 @@ const (
 	agentSkipped   = "skipped"
 )
 
+// noAgentRuns is the value of the agent's result where the workflow runs no
+// agent, as one that only prices a Terraform plan.
+const noAgentRuns = "none"
+
 // withAgentResult applies the agent job's result. A skipped job wrote no
 // rows, so a report whose rows file is empty or absent says the agent did not
 // run, in place of any other reason. A result the report does not know is
-// ignored, and so is a skipped job beside a rows file that holds rows or a
-// line that is not one, which says more than the result does.
+// ignored, and so is a skipped job, or the word that the workflow runs no
+// agent, beside a rows file that holds an agent's rows or a line that is not a
+// row, which says more than the result does.
 func withAgentResult(input comment.Input, result string, stderr io.Writer) comment.Input {
 	switch result {
 	case "":
@@ -748,13 +753,21 @@ func withAgentResult(input comment.Input, result string, stderr io.Writer) comme
 		ran := false
 		input.AgentSkipped = &ran
 		return input
-	case agentSkipped:
+	case agentSkipped, noAgentRuns:
 	default:
-		fmt.Fprintf(stderr, "costroid: warning: the agent's result %q is not success, failure, cancelled or skipped, so it is ignored\n", result)
+		fmt.Fprintf(stderr, "costroid: warning: the agent's result %q is not success, failure, cancelled, skipped or none, so it is ignored\n", result)
 		return input
 	}
 	if input.State != comment.NoRows && input.Reason != comment.NoRowsFile {
+		if result == noAgentRuns {
+			fmt.Fprintln(stderr, "costroid: warning: the workflow says that it runs no agent, and the rows file holds an agent's rows or cannot be read, so that is ignored")
+			return input
+		}
 		fmt.Fprintln(stderr, "costroid: warning: the agent's job reads skipped, and the rows file is not empty, so the result is ignored")
+		return input
+	}
+	if result == noAgentRuns {
+		input.State, input.Reason, input.ReasonLine, input.RunReason = comment.NoRows, comment.NoAgent, 0, ""
 		return input
 	}
 	skipped := true

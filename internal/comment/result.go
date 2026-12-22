@@ -252,7 +252,8 @@ func Result(input Input) (string, error) {
 // block writes the object with its receipts. A receipt makes it result/0.13,
 // unless it holds a demoted result, which only 0.14 holds, its rows are a
 // recording, which only 0.15 states, or it holds a value a later version
-// alone holds, as 0.20 an infrastructure_increase result.
+// alone holds, as 0.20 an infrastructure_increase result, the reason
+// no_agent or a plan that failed.
 func (i Input) block() (string, error) {
 	block := i.withReceipts(i.fields(), i.Amounts == AmountsShown)
 	switch {
@@ -794,12 +795,18 @@ func addedValues(object string, block Block) []addedValue {
 	if block.RunReason == ArtifactRefused {
 		found = append(found, addedValue{"the run reason " + string(ArtifactRefused), schemaV06})
 	}
+	if block.Reason == NoAgent {
+		found = append(found, addedValue{"the reason " + string(NoAgent), schemaV020})
+	}
 	if block.AgentStated != nil && slices.Contains(statedAddedIn09, block.AgentStated.Source) {
 		found = append(found, addedValue{"the agent_stated source " + string(Clean(block.AgentStated.Source)), schemaV09})
 	}
 	for _, estimate := range block.Estimates {
 		if estimate.Reason == focusfile.ReasonPriceKeyNotSet {
 			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV018})
+		}
+		if estimate.Reason == focusfile.ReasonPlanFailed {
+			found = append(found, addedValue{"the estimate reason " + estimate.Reason, schemaV020})
 		}
 	}
 	if block.Policy == nil {

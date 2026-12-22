@@ -30,7 +30,8 @@ on:
       agent-result:
         description: >-
           The result of the agent's job, as needs.<job>.result gives it. skipped makes the
-          report say the agent did not run on the pull request.
+          report say the agent did not run on the pull request, and none says that the
+          workflow runs no agent.
         type: string
         default: ""
       budget-usd:

@@ -134,8 +134,9 @@ func TestAnAgentResultTheReportCannotUseIsIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, test := range map[string]struct{ rows, result, warning string }{
-		"an unknown result": {empty, "neutral", `the agent's result "neutral" is not success, failure, cancelled or skipped`},
+		"an unknown result": {empty, "neutral", `the agent's result "neutral" is not success, failure, cancelled, skipped or none`},
 		"skipped with rows": {realRows, "skipped", "the agent's job reads skipped, and the rows file is not empty"},
+		"none with rows":    {realRows, "none", "the workflow says that it runs no agent, and the rows file holds an agent's rows or cannot be read"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			stub := reportEnvironment(t, pullRequestEvent())

@@ -110,6 +110,12 @@ The estimator's key, `INFRASTRUCTURE_ESTIMATOR_KEY` in the recipe, reaches the e
 
 Its `report` job is one call to Costroid's report workflow, [`.github/workflows/report.yml`](../.github/workflows/report.yml), pinned to the commit the `read` step is pinned to, so the report installs the release that kept the rows. [`docs/existing-workflow.md`](existing-workflow.md#the-report-job-in-one-call) says how the call finds its release. A recorded GitHub Actions run, 47660255884 of 2026-12-06, shows the call posting the check and the comment from rows a `read` step kept, with no agent in it. No run with an agent has been recorded through the call, and none from a fork's pull request. The other recipes keep the report job with one step.
 
+## A Terraform plan with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-terraform-plan.yml`](../recipes/github-terraform-plan.yml) runs no agent. It plans a pull request's Terraform code, prices the plan and posts the check and the comment with the month's cost and what the change adds. It needs a cloud credential that can read, which the plan step alone gets, and no model key. `costroid init github --agent none` writes it, and [Price a plan with no agent](infrastructure.md#price-a-plan-with-no-agent) says what to set.
+
 ## codex-action
 
 `openai/codex-action` runs Codex itself, so `costroid run` cannot wrap it. [`recipes/github-codex-action.yml`](../recipes/github-codex-action.yml) runs its own `codex-action` step and adds Costroid around it: the step writes its rollout files to `codex-home`, a directory the job makes under `runner.temp`, and the action's `read` stage reads that directory in the same job. A separate job posts the comment. Put your own prompt in the step that writes it.
@@ -207,7 +213,7 @@ The free tier covers public repositories on GitHub-hosted runners. The same page
 
 Add `host:443` to the job's `allowed-endpoints`, on a line of its own inside the folded block (`>-`). harden-runner's agent splits the list on spaces alone (`config.go` at v0.18.0), so a literal block (`|`) allows neither host on either side of a line break. Another port is `host:port`, and `*.example.com:443` allows every subdomain.
 
-`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. A note rejects nothing.
+`costroid lint-recipes` prints an `egress-audit` note for the step in audit mode, in block mode with no `allowed-endpoints`, and with a line break in the list, each with its fix. It prints an `egress-endpoint` note for a host outside the table above and for telemetry left on, so a recipe that needs another host says here why. In a job that sets `infrastructure-plan` it also accepts the hosts [Terraform and the price lists](infrastructure.md#price-a-plan-in-the-action) need, and any host where that job runs no agent. A note rejects nothing.
 
 To drop the step, delete it. Costroid does not depend on it, and the job then reaches any host. GitLab's recipe has no equal, so limit a GitLab runner's egress at its network.
 
@@ -228,7 +234,7 @@ Set the variables `COSTROID_INGEST_URL` and `COSTROID_INGEST_AUDIENCE`. The `ing
 | `pull_request`, never `pull_request_target`                                 | A fork's code never runs with the base repository's secrets                         |
 | Permissions declared per job                                                | The workflow grants nothing, and each job names what it needs                       |
 | The agent's job holds `contents: read` and nothing else                     | GitHub grants permissions per job, so the agent runs in a job of its own            |
-| `id-token: write` on the `ingest` job, the connect job, the job that runs `costroid merged`, and the jobs that mint and close a gateway key in its environment | An agent that could mint the token could forge its run's identity, and only a job the environment admitted may attest a key |
+| `id-token: write` on the `ingest` job, the connect job, the job that runs `costroid merged`, the jobs that mint and close a gateway key in its environment, and a job with no agent that signs in to a cloud to plan | An agent that could mint the token could forge its run's identity, and only a job the environment admitted may attest a key |
 | A job that runs `costroid merged` holds `pull-requests: read` and `id-token: write`, and at most the `contents: read` an earlier release's recipe asked for, runs on `push` alone with the default-branch test joined by `&&` in its `if`, holds no code and no agent, and reads the integration token from one secret in the step's `env` | A pull request's event runs the pull request's own workflow file, so only the default branch's own file decides what a fact says |
 | Every action pinned to a full SHA, with its release beside it               | A moved tag cannot change what runs                                                 |
 | Every GitLab image pinned to a digest, one a variable names included; `COSTROID_MIRROR` empty or an https URL with no user or password | A moved tag cannot change what runs, and the job's log shows the mirror's address |
@@ -271,6 +277,7 @@ Each SHA was read with `gh api repos/<action>/git/ref/tags/<release>` on Novembe
 | Action                      | Release | SHA                                        |
 | --------------------------- | ------- | ------------------------------------------ |
 | `actions/checkout`          | v7.0.1  | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `hashicorp/setup-terraform` | v4.0.1 | `dfe3c3f87815947d99a8997f908cb6525fc44e9e` |
 | `step-security/harden-runner` | v2.22.3 | `46b06cea07f9e64621fdf066ba77ac6915163d43` |
 | `Costroid/costroid/action` | v1.0.0-alpha.49 | `67752874099d10a972b777877f13bafcbb6a5167` |
 | `Costroid/costroid/.github/workflows/report.yml` | v1.0.0-alpha.49 | `67752874099d10a972b777877f13bafcbb6a5167` |

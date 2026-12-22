@@ -583,7 +583,7 @@ var reportHelp = cli.Page{
 		{"--rows FILE", "the rows file costroid run wrote"},
 		{"--budget-usd N", "the run's cap in USD, read only when the run left no result object"},
 		{"--installation-id ID", "the GitHub App installation, github:<id> or the bare number; GitLab uses the project id"},
-		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped"},
+		{"--agent-result RESULT", "the agent job's result: success, failure, cancelled or skipped, or none where the workflow runs no agent"},
 		{"--json", "print the result object on stdout"},
 		{"--exit-on-verdict", "on GitLab CI, exit 1 on a failure verdict and 3 on a neutral one"},
 		{"--preview", "print the comment as Markdown and post nothing"},
@@ -614,7 +614,8 @@ the check is the gate, and the flag is ignored with a warning.`)}},
 		{Heading: "The agent's job", Body: []cli.Block{cli.Text(`--agent-result is the agent job's result as CI states it: success, failure,
 cancelled or skipped. Without it, COSTROID_AGENT_RESULT does. When the job was
 skipped and left no rows, the comment says the agent did not run on the pull
-request, in place of a report with no rows.`)}},
+request, in place of a report with no rows. A workflow that runs no agent
+passes none: the report then opens with the infrastructure estimate.`)}},
 		{Heading: "A preview", Body: []cli.Block{cli.Text(`--preview prints, as Markdown, the comment report would post for the rows, and
 reads and posts nothing on any host. Its verdict holds the rows to costroid.yml
 in the working directory, as costroid policy does. Standard output is the

@@ -42,6 +42,7 @@ to.`,
 		"costroid init github --agent AGENT [--post-review] [--platform-url URL]",
 		"              [--pr [--key-env NAME | --keep-org-secret]]",
 		"costroid init github --agent claude-code-action --auth subscription",
+		"costroid init github --agent none [--platform-url URL]",
 		"costroid init github --existing PATH [--action-ref SHA] [--post-review]",
 		"              [--platform-url URL] [--budget-usd AMOUNT] [--agent AGENT]",
 		"              [--report-workflow]",
@@ -50,10 +51,11 @@ to.`,
 		"costroid init github --agent claude",
 		"costroid init github --agent claude --pr",
 		"costroid init gitlab --agent codex",
+		"costroid init github --agent none",
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
-		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab"},
+		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan"},
 		{"--host HOST", "the host the recipe runs on"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
@@ -82,7 +84,12 @@ prints what each push can spend and the commands that are left. It runs none
 of them, unless --pr is given.`)}},
 		{Heading: "The host and the agent", Body: []cli.Block{cli.Text(`The host is the one the repository's remote names. github, gitlab or --host
 names it instead. --agent is claude, codex, claude-code-action, codex-action,
-claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab.
+claude-agent-sdk, codex-sdk or none on GitHub, and claude or codex on GitLab.
+
+--agent none writes a workflow for GitHub that runs no agent and reads no
+model key. It prices the Terraform plan of a pull request and states what the
+month will cost and what the change adds. It refuses a repository where
+another workflow posts the costroid check already: name the plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
@@ -164,6 +171,10 @@ const (
 	subscriptionAuth   = "subscription"
 	apiKeyAuth         = "api-key"
 
+	// noAgent is the --agent of a workflow that prices a Terraform plan and
+	// runs no agent.
+	noAgent = "none"
+
 	// pullRequestOnly is the report job's condition in a patch. The report
 	// posts on pull_request alone, so no other event starts a runner for it.
 	pullRequestOnly = "always() && github.event_name == 'pull_request'"
@@ -181,6 +192,7 @@ var initRecipes = map[string]map[string]string{
 		"codex-action":       "github-codex-action.yml",
 		"claude-agent-sdk":   "github-claude-agent-sdk.yml",
 		"codex-sdk":          "github-codex-sdk.yml",
+		noAgent:              "github-terraform-plan.yml",
 	},
 	gitlabHost: {
 		"claude": "gitlab-ci.yml",
@@ -251,6 +263,7 @@ var (
 	releaseVersion = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$`)
 	fullSHA        = regexp.MustCompile(`^[0-9a-f]{40}$`)
 	actionPin      = regexp.MustCompile(regexp.QuoteMeta(costroidActionPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
+	workflowPin    = regexp.MustCompile(regexp.QuoteMeta(reportWorkflowPath) + `@[0-9a-f]{40}(?: #[^\n]*)?`)
 	gitlabVersion  = regexp.MustCompile(`(?m)^( +COSTROID_VERSION: ).*$`)
 	gitlabCommit   = regexp.MustCompile(`(?m)^( +COSTROID_COMMIT: ).*$`)
 	gitlabAgent    = regexp.MustCompile(`(?m)^( +COSTROID_AGENT: ).*$`)
@@ -603,7 +616,20 @@ func resolveTarget(repo repository, flags initFlags, recipes fs.FS) (initFlags, 
 	case agents[flags.agent] == "":
 		return flags, false, cli.Mistaken("init", fmt.Errorf("--agent on %s is one of %s, not %q", flags.host, agentNames(agents), flags.agent))
 	}
-	return flags, false, errors.Join(cli.Mistaken("init", errors.Join(flags.checkAuth(), flags.checkHost())), flags.checkProgram(repo))
+	return flags, false, errors.Join(cli.Mistaken("init", errors.Join(flags.checkAuth(), flags.checkHost(), flags.checkNoAgent())), flags.checkProgram(repo))
+}
+
+// checkNoAgent refuses what only a workflow with an agent takes.
+func (f initFlags) checkNoAgent() error {
+	switch {
+	case f.agent != noAgent:
+		return nil
+	case f.postReview:
+		return errors.New("--post-review posts the agent's answer, and --agent none runs no agent")
+	case f.pr:
+		return errors.New("--pr sets an agent's key and opens the pull request, and a plan needs your cloud's credential first: run init without --pr")
+	}
+	return nil
 }
 
 // checkProgram refuses what an SDK recipe cannot do. Costroid does not read
@@ -690,6 +716,10 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			if err != nil {
 				return nil, fmt.Errorf("read the shipped recipe: %w", err)
 			}
+			does[agent] = recipeDoes(source)
+			if agent == noAgent {
+				continue
+			}
 			key := gitlabKeys[agent]
 			if host == githubHost {
 				secrets := secretNames(source)
@@ -702,7 +732,6 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 				keys = append(keys, key)
 			}
 			agents[key] = append(agents[key], agent)
-			does[agent] = recipeDoes(source)
 			if host == gitlabHost {
 				does[agent] = strings.Replace(does[agent], "Claude Code or Codex", gitlabPrograms[agent], 1)
 			}
@@ -716,6 +745,9 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			for _, agent := range agents[key] {
 				lines = append(lines, fmt.Sprintf("  %-*s  %s", widest, agent, does[agent]))
 			}
+		}
+		if does[noAgent] != "" {
+			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s", noAgent, does[noAgent]))
 		}
 	}
 	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
@@ -923,6 +955,15 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(stderr, "costroid: init wrote nothing: recipes/%s breaks a rule of lint-recipes, which is a defect in costroid\n", name)
 		return exitRejected
 	}
+	if flags.agent == noAgent {
+		other, err := reportingWorkflow(repo.root, shown)
+		if err != nil {
+			return cli.Fail(stderr, err)
+		}
+		if other != "" {
+			return cli.Fail(stderr, fmt.Errorf("%s posts the costroid check already, and a second workflow would write over it: set infrastructure-plan on its run or read step instead", other))
+		}
+	}
 	var connect []byte
 	if flags.platformURL != "" {
 		if !bytes.Contains(recipe, []byte("platform-url: ${{ vars."+platformVariable+" }}")) {
@@ -1019,6 +1060,34 @@ func writeRecipe(repo repository, flags initFlags, release pin, recipes fs.FS, p
 		fmt.Fprintf(said, "\n%s\n", next)
 	}
 	return 0
+}
+
+// reportingWorkflow is a workflow under .github/workflows, other than out,
+// whose report posts the costroid check, or empty. Both write one check and
+// one comment, so of two such workflows the later one's figures stand alone.
+func reportingWorkflow(root, out string) (string, error) {
+	directory := path.Dir(initOut[githubHost])
+	entries, err := os.ReadDir(filepath.Join(root, filepath.FromSlash(directory)))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read the workflows: %w", err)
+	}
+	for _, entry := range entries {
+		name := path.Join(directory, entry.Name())
+		if entry.IsDir() || name == out || path.Ext(name) != ".yml" && path.Ext(name) != ".yaml" {
+			continue
+		}
+		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(name)))
+		if err != nil {
+			return "", fmt.Errorf("read the workflows: %w", err)
+		}
+		if workflowPin.Match(source) || actionPin.Match(source) && reportStage.Match(source) {
+			return name, nil
+		}
+	}
+	return "", nil
 }
 
 // connectRecipeName is the shipped workflow that binds the owner to Costroid
@@ -1129,7 +1198,8 @@ func pinRecipe(name string, source []byte, release pin, agent string) ([]byte, e
 		if count == 0 {
 			return nil, fmt.Errorf("recipes/%s pins no %s", name, costroidActionPath)
 		}
-		return actionPin.ReplaceAllLiteral(source, []byte(release.uses())), nil
+		source = actionPin.ReplaceAllLiteral(source, []byte(release.uses()))
+		return workflowPin.ReplaceAllLiteral(source, []byte(release.reportWorkflow())), nil
 	}
 	for _, set := range []struct {
 		line  *regexp.Regexp
@@ -1341,6 +1411,9 @@ func perPushSentence(recipe []byte) string {
 func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []string, recipe []byte) {
 	printSpend(said, flags, recipe)
 	printProgram(said, flags, recipe)
+	if flags.agent == noAgent {
+		fmt.Fprint(said, "\n"+wrap(planRecipeNeeds, usageWidth))
+	}
 	var commands []string
 	if repo.dir != repo.root {
 		if up, err := filepath.Rel(repo.dir, repo.root); err == nil {
@@ -1410,9 +1483,20 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 		fmt.Fprint(said, wrap(fmt.Sprintf("The label %s lets a maintainer start the agent on a first-time contributor's pull request.", agentLabel), usageWidth))
 	}
 	if slices.Contains(changed, configFile) {
-		fmt.Fprint(said, "\n"+wrap(firstComment, usageWidth))
+		first := firstComment
+		if flags.agent == noAgent {
+			first = firstPlanComment
+		}
+		fmt.Fprint(said, "\n"+wrap(first, usageWidth))
 	}
 }
+
+// planRecipeNeeds is what the recipe with no agent leaves to the person, and
+// firstPlanComment what its first comment says.
+const (
+	planRecipeNeeds  = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
+	firstPlanComment = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
+)
 
 // firstComment is said beside a costroid.yml that init commits for the first
 // time: a recipe's cap gives the check no budget to state, and the check reads

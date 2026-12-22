@@ -295,6 +295,8 @@ No figure (agent_error): the agent ended in an error before it reported usage, s
 | `Pack stopped` and a code in brackets                  | The pack passed its bound on this run's rows, `pack_bound`, or answered outside its words, `pack_result` | `failure`, or `neutral` in the warn-only period |
 | `No figure` and a code in brackets                     | The report has no figures. The code is the result object's `run_reason`, `reason` or `state` | `neutral`, or `failure` for `artifact_refused` |
 | `No agent run`                                         | The workflow skipped the agent's job                                                         | `neutral`  |
+| `Infrastructure, estimated`                            | The workflow [runs no agent](infrastructure.md#price-a-plan-with-no-agent), and no rule holds its estimate. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
+| `No infrastructure estimate`                           | The workflow runs no agent, and its plan could not be priced. In no release yet: this is on `main`, after 1.0.0-alpha.49. | `neutral`  |
 
 `Over limit` and `Within limit` name `run_cost_threshold`, the two increase rules and `run_p95`, whose amounts are limits. A budget is `run_budget`, `pr_budget` or `monthly_budget`.
 

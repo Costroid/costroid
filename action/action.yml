@@ -6,11 +6,13 @@ inputs:
     description: >-
       run installs and runs the agent, then keeps its rows as an artifact. read reads the
       execution file of a claude-code-action run that already ended, then keeps its rows the same
-      way. ingest sends those rows to a ledger, to Costroid Platform, or to both. report posts the
-      check and the comment. all does run and report in one job, which gives the agent's job the
-      report's permissions, so the recipes never use it. install installs costroid and does
-      nothing else, so a later step can run it, as the fork follow-up recipe does. It has no
-      default, and an empty stage fails the step with the list of stages.
+      way. estimate runs and reads no agent: it prices infrastructure-plan, or reads
+      infrastructure-file, and keeps those rows the same way. ingest sends those rows to a ledger,
+      to Costroid Platform, or to both. report posts the check and the comment. all does run and
+      report in one job, which gives the agent's job the report's permissions, so the recipes
+      never use it. install installs costroid and does nothing else, so a later step can run it,
+      as the fork follow-up recipe does. It has no default, and an empty stage fails the step with
+      the list of stages.
     required: true
   version:
     description: >-
@@ -98,8 +100,9 @@ inputs:
   agent-result:
     description: >-
       For stage report, the result of the agent's job, as needs.<job>.result gives it. skipped
-      makes the report say the agent did not run on the pull request, in place of a report
-      with no rows. Empty tells the report nothing.
+      makes the report say the agent did not run on the pull request, in place of a report with no
+      rows. none says the workflow runs no agent, so the report opens with the infrastructure
+      estimate. Empty tells the report nothing.
     default: ""
   ingest-url:
     description: The ledger's rows endpoint.
@@ -146,10 +149,10 @@ inputs:
     default: "false"
   infrastructure-file:
     description: >-
-      For stages run, read and all, a file that an earlier step of the job wrote: the workflow's
-      own estimate of the change's infrastructure, in the format infrastructure-format names. Its
-      rows join the agent's before the rows are kept, with the basis estimate, and the comment
-      states them apart from the agent's figure. Empty reads none. docs/infrastructure.md
+      For stages run, read, estimate and all, a file that an earlier step of the job wrote: the
+      workflow's own estimate of the change's infrastructure, in the format infrastructure-format
+      names. Its rows join the agent's before the rows are kept, with the basis estimate, and the
+      comment states them apart from the agent's figure. Empty reads none. docs/infrastructure.md
       describes the file.
     default: ""
   infrastructure-format:
@@ -177,13 +180,13 @@ inputs:
     default: "false"
   infrastructure-plan:
     description: >-
-      For stages run, read and all, the change's Terraform or OpenTofu plan: a saved plan file, as
-      terraform plan -out writes it, or its terraform show -json output. The action prices the
-      plan's resources from AWS's and Azure's public price lists, and from Google Cloud's with an API
-      key in COSTROID_GCP_API_KEY, and their rows join the agent's as infrastructure-file's do. A
-      saved plan is read with terraform show -json, or tofu show -json, in its own directory, where
-      init ran. Name infrastructure-file or this, not both. Empty reads none. docs/infrastructure.md
-      describes it.
+      For stages run, read, estimate and all, the change's Terraform or OpenTofu plan: a saved
+      plan file, as terraform plan -out writes it, or its terraform show -json output. The action
+      prices the plan's resources from AWS's and Azure's public price lists, and from Google
+      Cloud's with an API key in COSTROID_GCP_API_KEY, and their rows join the agent's as
+      infrastructure-file's do. A saved plan is read with terraform show -json, or tofu show
+      -json, in its own directory, where init ran. Name infrastructure-file or this, not both.
+      Empty reads none. docs/infrastructure.md describes it.
     default: ""
   infrastructure-prices:
     description: >-
@@ -328,11 +331,20 @@ runs:
         fi
         costroid review --keep "${from[@]}" --out "$RUNNER_TEMP/costroid-review.md"
 
+    # Stage estimate has no agent's rows to keep, so with neither input it would
+    # keep none and the report would have nothing to say.
+    - name: Hold the estimate to its input
+      if: inputs.stage == 'estimate' && inputs.infrastructure-file == '' && inputs.infrastructure-plan == ''
+      shell: bash
+      env:
+        COSTROID_INFRASTRUCTURE_STEP: neither
+      run: bash "$GITHUB_ACTION_PATH/add-infrastructure.sh"
+
     # The workflow's own estimate of the change's infrastructure joins the
     # agent's rows here, before they are kept, so the report reads both. The
     # step needs no permission the agent's job does not already hold.
     - name: Add the infrastructure estimate
-      if: always() && inputs.infrastructure-file != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'all')
+      if: always() && inputs.infrastructure-file != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
       shell: bash
       env:
         COSTROID_INFRASTRUCTURE_STEP: file
@@ -351,7 +363,7 @@ runs:
     # removed when the estimate ends: a plan can hold secrets.
     - name: Read the infrastructure plan
       id: infrastructure-plan
-      if: always() && inputs.infrastructure-plan != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'all')
+      if: always() && inputs.infrastructure-plan != '' && steps.install.outcome == 'success' && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate' || inputs.stage == 'all')
       shell: bash
       env:
         COSTROID_INFRASTRUCTURE_STEP: plan
@@ -405,7 +417,7 @@ runs:
         key: ${{ steps.infrastructure-plan.outputs.cache-key }}
 
     - name: Keep the rows
-      if: always() && (inputs.stage == 'run' || inputs.stage == 'read')
+      if: always() && (inputs.stage == 'run' || inputs.stage == 'read' || inputs.stage == 'estimate')
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: costroid-rows
