@@ -226,7 +226,7 @@ Reports with the same `rows_sha256` count once. An object older than `result/v0.
 | `rows_file_unread`     | The rows file could not be read.                                                                                               |
 | `invalid_row`          | A line is not a valid row, and `reason_line` names it. No partial total is shown.                                              |
 | `fork_no_rows`         | A fork's pull request whose workflow run left no rows file. The recipes run no agent there, and the follow-up posts its check. |
-| `no_agent`             | The workflow states that it runs no agent, as [one that only prices a plan](infrastructure.md#price-a-plan-with-no-agent) does. In no release yet: this is on `main`, after 1.0.0-alpha.49. |
+| `no_agent`             | The workflow states that it runs no agent, as [one that only prices a plan](infrastructure.md#price-a-plan-with-no-agent) does. |
 
 When the rows file holds no rows and the run said why, `run_reason` carries the run's own code:
 
