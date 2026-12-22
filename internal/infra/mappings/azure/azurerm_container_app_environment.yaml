@@ -1,0 +1,163 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_app_environment
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Container%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Container Apps"; skuName "Dedicated"; meterName "Dedicated Plan Management", "Dedicated vCPU Usage", "Dedicated Memory Usage", each by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: an environment with a dedicated profile pays a management fee, and for each instance of a profile
+    quote: "If you have one or more dedicated workload profiles in your environment, you're charged a Dedicated plan management fee. You aren't billed any plan management charges unless you use a Dedicated workload profile in your environment. [...] As profiles scale out, extra costs apply for the extra instances; as profiles scale in, billing is reduced."
+  - url: https://azure.microsoft.com/en-us/pricing/details/container-apps/
+    retrieved: 2026-12-22
+    for: each instance is charged by its vCPUs and memory
+    quote: "Billing for the Dedicated plan is based on the number of vCPU seconds and gibibyte (GiB) seconds allocated across instances. In addition, you are billed a base price for the Dedicated plan management."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/workload-profiles-manage-cli.md
+    retrieved: 2026-12-22
+    for: the vCPUs and memory of each size, in the tables vcpus and memory
+    quote: "D4 4 16 GeneralPurpose [...] E4 4 32 MemoryOptimized"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/private-endpoints-with-dns.md
+    retrieved: 2026-12-22
+    for: a private endpoint on the environment adds a management charge of its own
+    quote: "The dedicated private endpoint infrastructure for Container Apps. It appears as a separate **Dedicated Plan Management** charge and applies to both Consumption and Dedicated plans."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  extra_instance_hours:
+    kind: number
+    unit: hours
+    description: The hours a month that instances beyond the minimum of the dedicated profile run, added up over them. Read when the environment has one dedicated profile.
+tables:
+  vcpus:
+    description: The vCPUs of an instance of each size.
+    values:
+      D4: "4"
+      D8: "8"
+      D16: "16"
+      D32: "32"
+      E4: "4"
+      E8: "8"
+      E16: "16"
+      E32: "32"
+  memory:
+    description: The GiB of memory of an instance of each size.
+    values:
+      D4: "16"
+      D8: "32"
+      D16: "64"
+      D32: "128"
+      E4: "32"
+      E8: "64"
+      E16: "128"
+      E32: "256"
+let:
+  types: 'values("workload_profile[].workload_profile_type")'
+  # A plan with a value not known yet can hold one more profile, with no type.
+  managed: 'types.exists(t, t != "" && !t.startsWith("Consumption"))'
+  one_dedicated: 'types.exists_one(t, t != "" && !t.startsWith("Consumption"))'
+  # False when the plan does not know the size of a profile, which the parts it prices then say.
+  told: 'attr("workload_profile", []).all(p, has(p.workload_profile_type))'
+  size: 'attr("workload_profile[each].workload_profile_type")'
+  sized: 'size in table("vcpus")'
+  # values() fails on a minimum not known until apply, which would else count as 0.
+  least_hours: 'values("workload_profile[].minimum_count").size() < 0 ? 0 : month_hours() * attr("workload_profile[each].minimum_count", 0)'
+not_priced:
+  - name: environment
+    note: true
+    when: 'told && !managed && referred_by("azurerm_private_endpoint", "private_service_connection[].private_connection_resource_id") == 0'
+    reason: Azure charges nothing for an environment with no dedicated profile. Its apps and jobs are charged for what they use.
+  - name: gpu profiles
+    when: 'told && types.exists(t, t.startsWith("NC"))'
+    reason: The GPUs of a dedicated profile are charged by the hour. They are not priced yet.
+  - name: serverless gpus
+    when: 'told && types.exists(t, t.startsWith("Consumption-GPU"))'
+    reason: The GPU of each replica on this profile is charged by the second, with its vCPUs and memory. It is not priced yet.
+  - name: extra instances of several profiles
+    when: 'told && managed && !one_dedicated'
+    reason: Instances beyond the minimum are charged by the hour. The usage file states them for an environment with one dedicated profile, and this one has more.
+components:
+  - name: plan management
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'managed'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Plan Management"'
+    quantity: month_hours()
+  - name: private endpoint management
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'referred_by("azurerm_private_endpoint", "private_service_connection[].private_connection_resource_id") > 0'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Plan Management"'
+    quantity: month_hours()
+  - name: profile vcpu
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: profile
+      blocks: attr("workload_profile", []).size()
+    when: 'sized'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated vCPU Usage"'
+    quantity: 'least_hours * int(table("vcpus")[size])'
+  - name: profile memory
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: profile
+      blocks: attr("workload_profile", []).size()
+    when: 'sized'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Memory Usage"'
+    quantity: 'least_hours * int(table("memory")[size])'
+  - name: profile extra vcpu
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: profile
+      blocks: attr("workload_profile", []).size()
+    when: 'sized && one_dedicated'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated vCPU Usage"'
+    quantity: 'usage("extra_instance_hours") * int(table("vcpus")[size])'
+  - name: profile extra memory
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Hours
+    each:
+      name: profile
+      blocks: attr("workload_profile", []).size()
+    when: 'sized && one_dedicated'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Dedicated"'
+      meterName: '"Dedicated Memory Usage"'
+    quantity: 'usage("extra_instance_hours") * int(table("memory")[size])'

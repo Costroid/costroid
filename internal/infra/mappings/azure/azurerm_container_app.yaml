@@ -1,0 +1,132 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_app
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Container%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Container Apps"; meterName "Standard vCPU Active Usage" and "Standard vCPU Idle Usage" by 1 Second, "Standard Memory Active Usage" and "Standard Memory Idle Usage" by 1 GiB Second, "Standard Requests" by 1M'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: the Consumption plan charges what each replica is allocated, by the second
+    quote: "**vCPU-seconds**: The number of vCPU cores allocated to your container app on a per-second basis. [...] **GiB-seconds**: The amount of memory allocated to your container app on a per-second basis."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: the minimum replicas are charged at an idle rate while they handle nothing
+    quote: "When a replica is idle, resource consumption charges are calculated at the reduced idle rates. When a replica isn't idle, the active rates apply."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: requests are charged when they come from outside the environment
+    quote: "Only requests that come from outside a Container Apps environment are billable."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: an app on a dedicated profile is paid for through the profile's instances
+    quote: "You're billed based on workload profile instances, not by individual applications."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/scale-app.md
+    retrieved: 2026-12-22
+    for: an app keeps no replica when it states no minimum
+    quote: "Minimum number of replicas per revision | 0"
+location: ref_attr("container_app_environment_id", "azurerm_container_app_environment", "location").lowerAscii().replace(" ", "")
+by_use: '!kept_later'
+usage:
+  active_replica_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the replicas are active, added up over all of them. The minimum replicas are priced at the idle rate for the rest of the month.
+  requests:
+    kind: number
+    unit: requests
+    description: The requests a month the app receives from outside its environment.
+let:
+  serverless: 'attr("workload_profile_name", "Consumption") == "Consumption"'
+  kept_later: 'known_later("template[0].min_replicas")'
+  least_seconds: 'month_hours() * 3600 * attr("template[0].min_replicas", 0)'
+  active_seconds: 'usage("active_replica_seconds")'
+  # The time a kept replica is active is charged as use, and the rest as idle.
+  idle_seconds: 'usage_stated("active_replica_seconds") ? (active_seconds < least_seconds ? least_seconds - active_seconds : 0) : least_seconds'
+  # In thousandths of a vCPU.
+  cpu: 'quantities("template[0].container[].cpu", "0", "m")'
+  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  memory: 'quantities("template[0].container[].memory", "0", "Ki")'
+not_priced:
+  - name: workload profile
+    elsewhere: true
+    when: '!(attr("workload_profile_name", "Consumption") == "Consumption")'
+    reason: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+  - name: kept replicas
+    when: 'kept_later'
+    reason: The minimum number of replicas is not known until apply, so their price is not in the estimate.
+  - name: other revisions
+    when: 'attr("revision_mode") == "Multiple" && attr("template[0].min_replicas", 0) > 0'
+    reason: Each active revision keeps its own minimum of replicas. The estimate prices one revision.
+  - name: free grant
+    note: true
+    when: 'serverless && (least_seconds > 0 || usage_stated("active_replica_seconds") || usage_stated("requests"))'
+    reason: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+components:
+  - name: idle replicas cpu
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'serverless && least_seconds > 0'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard vCPU Idle Usage"'
+    times: "0.001"
+    quantity: 'idle_seconds * cpu'
+  - name: idle replicas memory
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'serverless && least_seconds > 0'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard Memory Idle Usage"'
+    times: "0.001"
+    quantity: '(idle_seconds * memory * 125 + 131071) / 131072'
+  - name: cpu
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'serverless'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard vCPU Active Usage"'
+    times: "0.001"
+    quantity: 'active_seconds * cpu'
+  - name: memory
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'serverless'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard Memory Active Usage"'
+    times: "0.001"
+    quantity: '(active_seconds * memory * 125 + 131071) / 131072'
+  - name: requests
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: 1000000 Units
+    when: 'serverless && attr("ingress", []).size() > 0 && attr("ingress[0].external_enabled", false)'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard Requests"'
+    times: "0.000001"
+    quantity: usage("requests")
