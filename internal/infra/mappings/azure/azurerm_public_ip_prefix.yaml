@@ -1,0 +1,62 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_public_ip_prefix
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Virtual%20Network%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Public IP Prefix"; skuName "Standard"; meterName "Standard Static IP Addresses"; skuName "Global"; meterName "Global Static Public IP"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/ip-addresses/
+    retrieved: 2026-12-22
+    for: a prefix is charged for each address it holds from the moment it exists, at one price for both Standard SKUs
+    quote: "Public IPv4 prefixes are charged per IPv4 per hour. As soon as a prefix is created, you are charged. [...] There is no charge for the use of any Public IPv4 Prefixes that are derived from Custom IPv4 Prefixes (BYOIP)."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/ip-services/public-ip-addresses.md
+    retrieved: 2026-12-22
+    for: a prefix of IPv6 addresses is free
+    quote: "Public IPv4 addresses have a nominal charge; Public IPv6 addresses have no charge."
+location: attr("location").lowerAscii().replace(" ", "")
+tables:
+  addresses:
+    description: The addresses a prefix of each length holds.
+    values:
+      "31": "2"
+      "30": "4"
+      "29": "8"
+      "28": "16"
+      "27": "32"
+      "26": "64"
+      "25": "128"
+      "24": "256"
+      "23": "512"
+      "22": "1024"
+      "21": "2048"
+let:
+  own_range: 'configured("custom_ip_prefix_id")'
+  ipv6: 'attr("ip_version") == "IPv6"'
+not_priced:
+  - name: ipv6 addresses
+    note: true
+    when: 'known("ip_version") && ipv6'
+    reason: Microsoft charges nothing for public IPv6 addresses.
+  - name: own addresses
+    note: true
+    when: 'own_range'
+    reason: Microsoft charges nothing for a prefix cut from a range of addresses the customer brought to Azure.
+components:
+  - name: addresses
+    service: Virtual Network
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: '!own_range && !ipv6'
+    where:
+      productName: '"Public IP Prefix"'
+      skuName: 'attr("sku_tier") == "Global" ? "Global" : "Standard"'
+      meterName: 'attr("sku_tier") == "Global" ? "Global Static Public IP" : "Standard Static IP Addresses"'
+    quantity: month_hours() * int(table("addresses")[string(attr("prefix_length"))])

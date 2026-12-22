@@ -1,0 +1,72 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_network_watcher_flow_log
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Network%20Watcher%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Network Watcher"; skuName "Standard"; meterName "Standard VNet Flow Logs Collected" and "Standard Network Logs Collected", by 1 GB in tiers that start at 0 and at 5, "Standard Traffic Analytics Processing" and "Standard Traffic Analytics Processing at 10-Minute Interval"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/vnet-flow-logs-overview.md
+    retrieved: 2026-12-22
+    for: a flow log is charged for the logs it collects past the free ones of the subscription, and traffic analytics for what it processes
+    quote: "Virtual network flow logs are charged per gigabyte of ***Network flow logs collected*** and come with a free tier of 5 GB/month per subscription. [...] traffic analytics pricing applies at per gigabyte processing rates. Traffic analytics isn't offered with a free tier of pricing."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/network-watcher/nsg-flow-logs-overview.md
+    retrieved: 2026-12-22
+    for: a flow log of a network security group has the same free part
+    quote: "NSG flow logs are charged per gigabyte of ***Network flow logs collected*** and come with a free tier of 5 GB/month per subscription."
+location: 'known("location") ? attr("location").lowerAscii().replace(" ", "") : ref_attr("network_watcher_name", "azurerm_network_watcher", "location").lowerAscii().replace(" ", "")'
+by_use: true
+usage:
+  collected_gb_past_free:
+    kind: number
+    unit: GB
+    description: The logs a month the flow log collects, past the 5 GB its subscription has free.
+  analytics_gb:
+    kind: number
+    unit: GB
+    description: The logs a month that traffic analytics processes.
+let:
+  on: 'attr("enabled")'
+  analytics: 'attr("traffic_analytics", []).size() > 0 && attr("traffic_analytics[0].enabled")'
+  # A target of this plan has no id yet. It is no security group: Azure makes
+  # no new flow log of one.
+  group: 'known("target_resource_id") && attr("target_resource_id").contains("/networkSecurityGroups/")'
+not_priced:
+  - name: disabled flow log
+    note: true
+    when: 'known("enabled") && !on'
+    reason: The flow log is turned off, so it collects nothing.
+  - name: stored logs
+    note: true
+    when: 'known("enabled") && on'
+    reason: What the logs take up in the storage account, and in the workspace when analytics is on, is charged there.
+components:
+  - name: logs
+    service: Network Watcher
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on'
+    where:
+      productName: '"Network Watcher"'
+      skuName: '"Standard"'
+      meterName: 'group ? "Standard Network Logs Collected" : "Standard VNet Flow Logs Collected"'
+    tier_minimum: "5"
+    quantity: usage("collected_gb_past_free")
+  - name: traffic analytics
+    service: Network Watcher
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'on && analytics'
+    where:
+      productName: '"Network Watcher"'
+      skuName: '"Standard"'
+      meterName: 'attr("traffic_analytics[0].interval_in_minutes") == 10 ? "Standard Traffic Analytics Processing at 10-Minute Interval" : "Standard Traffic Analytics Processing"'
+    quantity: usage("analytics_gb")

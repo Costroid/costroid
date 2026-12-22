@@ -1,0 +1,13 @@
+version: 1
+resources:
+  azurerm_network_manager.main:
+    virtual_networks: 12
+    managed_ips: 300
+    reachability_analyses: 25
+  azurerm_network_watcher_flow_log.network:
+    collected_gb_past_free: 45
+    analytics_gb: 50
+  azurerm_network_watcher_flow_log.hourly:
+    analytics_gb: 20
+  azurerm_network_watcher_flow_log.plain:
+    collected_gb_past_free: 8

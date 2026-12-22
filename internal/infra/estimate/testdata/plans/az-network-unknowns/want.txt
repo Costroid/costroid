@@ -12,7 +12,6 @@ azurerm_nat_gateway.v2
   left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.06928 per unit GB
   left out data transfer: Data sent to the internet through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here. Data to another availability zone or region is not priced.
 azurerm_public_ip.v6
-  unsupported: ipv6 address: The price list read for this estimate states no price for a public IPv6 address
-  left out ipv6 address: The price list read for this estimate states no price for a public IPv6 address.
+  note on ipv6 address: Microsoft charges nothing for a public IPv6 address.
 azurerm_resource_group.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

@@ -624,3 +624,21 @@ func TestAnApplicationGatewayPaysTheHigherOfItsReservedAndUsedCapacityUnits(t *t
 		t.Errorf("a v1 gateway is named %q", reason)
 	}
 }
+
+// TestAFlowLogOfASecurityGroupHasItsOwnPrice: Azure makes no new flow log of
+// a network security group, and the provider plans none. One that already
+// exists is priced by the meter of its kind.
+func TestAFlowLogOfASecurityGroupHasItsOwnPrice(t *testing.T) {
+	for target, want := range map[string]string{
+		"virtualNetworks":       "Standard VNet Flow Logs Collected",
+		"networkSecurityGroups": "Standard Network Logs Collected",
+	} {
+		parts, left := azurePriced(t, "az-netops-unknowns", sqlEdit("azurerm_network_watcher_flow_log.nowhere", map[string]any{
+			"location":           "westeurope",
+			"target_resource_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/example/providers/Microsoft.Network/" + target + "/old",
+		}))
+		if got := parts["azurerm_network_watcher_flow_log.nowhere logs"].SkuPriceID; !strings.Contains(got, "/"+want+"/") {
+			t.Errorf("a flow log of %s is priced by %q, want the meter %s; left out %v", target, got, want, left)
+		}
+	}
+}

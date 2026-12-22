@@ -1,0 +1,10 @@
+month 2026-12, 744 hours; before 0, after 35.0424
+azurerm_dashboard_grafana.later
+  after node: 744 Hours x 0.0471 USD = 35.0424 USD, 0ac71480-39ee-5538-b344-4d7e3fb8932d/DZH318Z0HHGR/0001/Standard Node/Consumption/0 in westeurope, complete
+  left out zone redundancy: zone_redundancy_enabled is not known until apply, and the mapping gives no default
+  left out active users: active_users is not set in the usage file, so the quantity is not known; the price is USD 6.913 per unit Months
+  left out size x2: The X2 size costs more than the X1 size, and Azure's price list does not say by which price. The estimate states the node of an X1.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

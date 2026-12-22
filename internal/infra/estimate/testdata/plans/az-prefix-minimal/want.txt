@@ -1,0 +1,5 @@
+month 2026-12, 744 hours; before 0, after 21.21888
+azurerm_public_ip_prefix.main
+  after addresses: 2976 Hours x 0.00713 USD = 21.21888 USD, b6b67fad-0336-4b8d-a2cd-969736dedf7a/DZH318Z0BZ5X/000N/Standard Static IP Addresses/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
