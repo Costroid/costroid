@@ -829,7 +829,7 @@ func planNeeds(planPath, usagePath, at string, now func() time.Time, stderr io.W
 	if err != nil {
 		return nil, fmt.Errorf("plan %s: %w", planPath, err)
 	}
-	set, err := mapping.LoadFor(mappings.Files, p.Types())
+	set, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {
 		return nil, err
 	}

@@ -158,7 +158,7 @@ func TestASharedTableIsReadByEveryMappingOfTheProvider(t *testing.T) {
 		}
 	}
 	text := testMapping(`where: {Kind: '"x"'}`, `quantity: 'int(table("sizes")[attr("kind")])'`)
-	set, err := Load(files(sharedTables(sharedSource, sharedSizes), text))
+	set, err := Load(files(sharedTables(sharedSource, sharedSizes), text), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestASharedTableIsReadByEveryMappingOfTheProvider(t *testing.T) {
 		"bad table":  {sharedTables(sharedSource, strings.Replace(sharedSizes, "Each kind's size.", "", 1)), text, "table sizes needs a name in lower-case words"},
 		"bad schema": {strings.Replace(sharedTables(sharedSource, sharedSizes), "v1", "v0", 1), text, `tables.yaml: schema is "costroid.mapping/v0"`},
 	} {
-		if _, err := Load(files(tc.shared, tc.mapping)); err == nil || !strings.Contains(err.Error(), tc.want) {
+		if _, err := Load(files(tc.shared, tc.mapping), nil); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %q", name, err, tc.want)
 		}
 	}

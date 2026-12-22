@@ -95,7 +95,7 @@ func TestMain(m *testing.M) {
 // shipped is the shipped mappings, read once for the package's tests: an
 // estimate changes none of them, and to compile them is most of what a
 // fixture costs.
-var shipped = sync.OnceValues(func() (*mapping.Set, error) { return mapping.Load(mappings.Files) })
+var shipped = sync.OnceValues(func() (*mapping.Set, error) { return mapping.Load(mappings.Files, nil) })
 
 // run estimates a golden's plan, with its usage file when it has one.
 func (f fixture) run(t testing.TB, dir string) (*Result, []byte) {

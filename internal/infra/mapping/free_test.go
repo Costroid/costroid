@@ -36,7 +36,7 @@ func TestAFreeTypeIsListedOnceWithThePageThatSaysSo(t *testing.T) {
 			"example/schema.json":       {Data: []byte(testSchema)},
 			"example/free.yaml":         {Data: []byte(free)},
 			"example/example_disk.yaml": {Data: []byte(testMapping(`where: {Kind: '"x"'}`, `quantity: "1"`))},
-		})
+		}, nil)
 	}
 	set, err := load(testFree)
 	if err != nil {
@@ -142,7 +142,7 @@ func TestAChargeWaitsForTheApplyOnlyWhereTheConfigurationGivesIt(t *testing.T) {
 // TestTheBetaProvidersFreeTypesAreGoogles reads a type of the google-beta
 // provider as Google's.
 func TestTheBetaProvidersFreeTypesAreGoogles(t *testing.T) {
-	set, err := Load(mappings.Files)
+	set, err := Load(mappings.Files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

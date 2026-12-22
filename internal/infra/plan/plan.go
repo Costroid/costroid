@@ -260,8 +260,10 @@ func Parse(data []byte) (*Plan, error) {
 // maxModuleDepth bounds the module calls configure follows.
 const maxModuleDepth = 64
 
-// Types answers the resource types the plan names, each once, in order.
-func (p *Plan) Types() []string { return slices.Sorted(maps.Keys(p.ofType)) }
+// Types answers the resource types the plan names, each once, in no order.
+func (p *Plan) Types() []string {
+	return slices.AppendSeq(make([]string, 0, len(p.ofType)), maps.Keys(p.ofType))
+}
 
 // configure records, for each resource the configuration declares, the
 // provider configuration it uses.

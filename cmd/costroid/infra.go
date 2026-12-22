@@ -216,7 +216,7 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 	if err != nil {
 		return fmt.Errorf("plan %s: %w", *planPath, err)
 	}
-	mappingSet, err := mapping.LoadFor(mappings.Files, p.Types())
+	mappingSet, err := mapping.Load(mappings.Files, p.Types())
 	if err != nil {
 		return err
 	}

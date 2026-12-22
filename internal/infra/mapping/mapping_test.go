@@ -52,7 +52,7 @@ func load(t *testing.T, text string) (*Set, error) {
 	return Load(fstest.MapFS{
 		"example/schema.json":       {Data: []byte(testSchema)},
 		"example/example_disk.yaml": {Data: []byte(text)},
-	})
+	}, nil)
 }
 
 func mustLoad(t *testing.T, fields ...string) *Mapping {

@@ -121,7 +121,7 @@ func TestAPriceInAnotherUnitThanTheMappingsIsLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.mappings, err = mapping.Load(files); err != nil {
+	if f.mappings, err = mapping.Load(files, nil); err != nil {
 		t.Fatal(err)
 	}
 	result, _ := f.run(t, "testdata/plans/minimal")

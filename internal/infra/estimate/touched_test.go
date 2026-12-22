@@ -50,7 +50,7 @@ func identified(t *testing.T, f fixture) fixture {
 	if turnedOn == 0 {
 		t.Fatal("no rule is off, so this test can read the mappings as they are")
 	}
-	set, err := mapping.Load(files)
+	set, err := mapping.Load(files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

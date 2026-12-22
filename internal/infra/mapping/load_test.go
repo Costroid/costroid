@@ -7,7 +7,7 @@ import (
 )
 
 func TestTheShippedMappingsLoad(t *testing.T) {
-	set, err := Load(mappings.Files)
+	set, err := Load(mappings.Files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -110,7 +110,7 @@ func databaseBefore(t *testing.T, before, sensitive string) plan.Object {
 func TestTheBillIDOfAnRDSInstanceIsOffUntilARealExportConfirmsIt(t *testing.T) {
 	const arn = "arn:aws:rds:eu-central-1:111122223333:db:orders"
 	stated := databaseBefore(t, `{"arn": "`+arn+`"}`, `{}`)
-	set, err := Load(mappings.Files)
+	set, err := Load(mappings.Files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestTheBillIDOfAnRDSInstanceIsOffUntilARealExportConfirmsIt(t *testing.T) {
 		}
 		files["aws/"+name] = &fstest.MapFile{Data: []byte(strings.Join(kept, "\n"))}
 	}
-	on, err := Load(files)
+	on, err := Load(files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

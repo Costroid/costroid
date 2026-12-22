@@ -421,9 +421,9 @@ func (s *Set) Lookup(provider, resourceType string) (*Mapping, bool) {
 	}
 	m, ok := s.byType[provider+" "+resourceType]
 	if ok && m.location == nil {
-		// A caller that asks for a type it did not name to LoadFor would
+		// A caller that asks for a type it did not name to Load would
 		// otherwise read a price of nothing.
-		panic("mapping: " + m.file + " was read, and not compiled: name its type to LoadFor")
+		panic("mapping: " + m.file + " was read, and not compiled: name its type to Load")
 	}
 	return m, ok
 }
@@ -484,22 +484,13 @@ var (
 	unitKinds   = []string{"number", "text"}
 )
 
-// Load reads every mapping of files, ready to price: each provider's
-// directory holds schema.json and one YAML file per type.
-func Load(files fs.FS) (*Set, error) {
-	return read(files, func(string) bool { return true })
-}
-
-// LoadFor reads every mapping of files, and makes those of the resource
-// types named ready to price. The set knows every type and usage key as
-// Load's does, and Lookup answers only for the types named: to compile the
-// expressions of hundreds of mappings takes longer than to price a plan that
-// uses ten of them.
-func LoadFor(files fs.FS, resourceTypes []string) (*Set, error) {
-	return read(files, func(resourceType string) bool { return slices.Contains(resourceTypes, resourceType) })
-}
-
-func read(files fs.FS, compiled func(resourceType string) bool) (*Set, error) {
+// Load reads every mapping of files, each provider's shared tables first, and
+// makes those of the resource types named ready to price, or every one where
+// types is nil. The set knows every type and usage key either way, and Lookup
+// answers only for a type made ready: to compile the expressions of hundreds
+// of mappings takes longer than to price a plan that uses ten of them.
+func Load(files fs.FS, types []string) (*Set, error) {
+	compiled := func(resourceType string) bool { return types == nil || slices.Contains(types, resourceType) }
 	set := &Set{byType: map[string]*Mapping{}, free: map[string]Free{}}
 	providers, err := fs.ReadDir(files, ".")
 	if err != nil {

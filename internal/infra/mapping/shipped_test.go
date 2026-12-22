@@ -25,7 +25,7 @@ import (
 func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 	restore := mapping.SetCostLimit(mapping.CostLimit / 10)
 	defer restore()
-	set, err := mapping.Load(mappings.Files)
+	set, err := mapping.Load(mappings.Files, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func TestTheEKSVersionTableIsCurrent(t *testing.T) {
 // every other type and its usage keys, and a type nobody named is refused
 // aloud, never priced as nothing.
 func TestASetForAPlansTypesPricesThemAndKnowsTheRest(t *testing.T) {
-	set, err := mapping.LoadFor(mappings.Files, []string{"aws_instance", "azurerm_public_ip", "aws_no_such_type"})
+	set, err := mapping.Load(mappings.Files, []string{"aws_instance", "azurerm_public_ip", "aws_no_such_type"})
 	if err != nil {
 		t.Fatal(err)
 	}
