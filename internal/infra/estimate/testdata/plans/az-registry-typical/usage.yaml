@@ -1,0 +1,9 @@
+version: 1
+resources:
+  azurerm_container_registry.team:
+    storage_gb: 340
+    task_vcpu_seconds: 90000
+  azurerm_container_registry.images:
+    storage_gb: 1200
+  azurerm_container_registry.small:
+    storage_gb: 4

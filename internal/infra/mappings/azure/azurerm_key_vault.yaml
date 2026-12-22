@@ -1,0 +1,82 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_key_vault
+provider_version: 5.16.0
+schema_version: 2
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Key%20Vault%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Key Vault", skuName "Standard" and "Premium"; meterName "Operations", "Advanced Key Operations", "Automated Key Rotation", "Certificate Renewal Request", "Premium HSM-protected RSA 2048-bit key", "Premium HSM-protected Advanced Key"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/key-vault/
+    retrieved: 2026-12-22
+    for: a vault has no fixed charge, and its operations, renewals and rotations are charged by the count
+    quote: "Secrets operations | $-/10,000 transactions; Renewals—$- per renewal request; Automated key rotation | $- per scheduled rotation [...] Every successfully authenticated REST API call counts as one operation. [...] No, there is no set up fee for Azure Key Vault."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: "true"
+usage:
+  operations:
+    kind: number
+    unit: operations
+    description: The requests a month to the vault for its secrets, certificates and RSA 2048-bit keys. A request that reads, writes or lists one counts.
+  advanced_key_operations:
+    kind: number
+    unit: operations
+    description: The operations a month with RSA 3072-bit, RSA 4096-bit and elliptic-curve keys, which cost more.
+  certificate_renewals:
+    kind: number
+    unit: renewals
+    description: The certificates the vault renews in a month through a certificate authority.
+  key_rotations:
+    kind: number
+    unit: rotations
+    description: The keys the vault rotates by itself in a month.
+let:
+  sku: 'attr("sku_name").lowerAscii() == "premium" ? "Premium" : "Standard"'
+components:
+  - name: operations
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: 10000 Units
+    where:
+      productName: '"Key Vault"'
+      skuName: 'sku'
+      meterName: '"Operations"'
+    times: "0.0001"
+    quantity: usage("operations")
+  - name: advanced key operations
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: 10000 Units
+    where:
+      productName: '"Key Vault"'
+      skuName: 'sku'
+      meterName: '"Advanced Key Operations"'
+    times: "0.0001"
+    quantity: usage("advanced_key_operations")
+  - name: certificate renewals
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      productName: '"Key Vault"'
+      skuName: 'sku'
+      meterName: '"Certificate Renewal Request"'
+    quantity: usage("certificate_renewals")
+  - name: key rotations
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      productName: '"Key Vault"'
+      skuName: 'sku'
+      meterName: '"Automated Key Rotation"'
+    quantity: usage("key_rotations")

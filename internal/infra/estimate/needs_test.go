@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Costroid/costroid/internal/infra/estimate/estimatetest"
@@ -59,7 +60,9 @@ func TestABundleOfAPlansNeedsPricesWhatTheWholeBundlePrices(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, want := summary(built), summary(whole); got != want {
+			// A region the price list does not hold is named with its bundle.
+			got := strings.ReplaceAll(summary(built), built.BundleID, whole.BundleID)
+			if want := summary(whole); got != want {
 				t.Errorf("from the plan's needs:\n%s\nfrom the whole bundle:\n%s", got, want)
 			}
 			built.BundleID, built.ManifestSHA256 = whole.BundleID, whole.ManifestSHA256

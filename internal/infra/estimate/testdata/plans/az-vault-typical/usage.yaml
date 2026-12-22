@@ -1,0 +1,11 @@
+version: 1
+resources:
+  azurerm_key_vault.app:
+    operations: 1250000
+    certificate_renewals: 2
+  azurerm_key_vault.keys:
+    operations: 400000
+    advanced_key_operations: 60000
+    key_rotations: 3
+  azurerm_key_vault_key.disks:
+    active_versions: 3

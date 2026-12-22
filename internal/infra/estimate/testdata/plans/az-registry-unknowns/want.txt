@@ -1,0 +1,37 @@
+month 2026-12, 744 hours; before 0, after 363.8904
+azurerm_container_registry.five
+  after registry: 31 Days x 1.92 USD = 59.52 USD, 2f8e1105-47d0-4105-a934-b2175c766a71/DZH318Z0BQV5/000W/Premium Registry Unit/Consumption/0 in westeurope, complete
+  after replica 5: 31 Days x 1.9552 USD = 60.6112 USD, 4fa21bb8-5bcf-55ba-b467-2787a81bf48e/DZH318Z0BQV5/0019/Premium Registry Replication Unit/Consumption/0 in northeurope, complete
+  left out replica 1: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in francecentral: build them with costroid prices build --provider azure --service Container Registry --region francecentral
+  left out replica 2: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in germanywestcentral: build them with costroid prices build --provider azure --service Container Registry --region germanywestcentral
+  left out replica 3: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in swedencentral: build them with costroid prices build --provider azure --service Container Registry --region swedencentral
+  left out replica 4: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in uksouth: build them with costroid prices build --provider azure --service Container Registry --region uksouth
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+  left out replica storage: What each replica keeps is charged by the GB. The page does not say how much of it the price of the replica includes, so it is not priced.
+azurerm_container_registry.later
+  unsupported: registry: sku is not known until apply, and the mapping gives no default; storage: sku is not known until apply, and the mapping gives no default; task time: sku is not known until apply, and the mapping gives no default
+  left out registry: sku is not known until apply, and the mapping gives no default
+  left out storage: sku is not known until apply, and the mapping gives no default
+  left out task time: sku is not known until apply, and the mapping gives no default
+azurerm_container_registry.moving
+  after registry: 31 Days x 1.92 USD = 59.52 USD, 2f8e1105-47d0-4105-a934-b2175c766a71/DZH318Z0BQV5/000W/Premium Registry Unit/Consumption/0 in westeurope, complete
+  left out replica 1: georeplications[0].location is not known until apply, and the mapping gives no default
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+  left out replica storage: What each replica keeps is charged by the GB. The page does not say how much of it the price of the replica includes, so it is not priced.
+azurerm_container_registry.wide
+  after registry: 31 Days x 1.92 USD = 59.52 USD, 2f8e1105-47d0-4105-a934-b2175c766a71/DZH318Z0BQV5/000W/Premium Registry Unit/Consumption/0 in westeurope, complete
+  after replica 3: 31 Days x 2.068 USD = 64.108 USD, 4fa21bb8-5bcf-55ba-b467-2787a81bf48e/DZH318Z0BQV5/007V/Premium Registry Replication Unit/Consumption/0 in italynorth, complete
+  after replica 4: 31 Days x 1.9552 USD = 60.6112 USD, 4fa21bb8-5bcf-55ba-b467-2787a81bf48e/DZH318Z0BQV5/0019/Premium Registry Replication Unit/Consumption/0 in northeurope, complete
+  left out replica 1: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in francecentral: build them with costroid prices build --provider azure --service Container Registry --region francecentral
+  left out replica 2: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in germanywestcentral: build them with costroid prices build --provider azure --service Container Registry --region germanywestcentral
+  left out replica 5: bundle f5cb3a67690edeee holds no ondemand prices of azure Container Registry in swedencentral: build them with costroid prices build --provider azure --service Container Registry --region swedencentral
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.127 per unit GB-Months
+  left out task time: task_vcpu_seconds is not set in the usage file, so the quantity is not known; the price is USD 0.000127 per unit Seconds
+  left out further replicas: The estimate prices the first 5 replicas of a registry. The others are not priced.
+  left out replica storage: What each replica keeps is charged by the GB. The page does not say how much of it the price of the replica includes, so it is not priced.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

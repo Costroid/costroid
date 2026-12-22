@@ -1,0 +1,55 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_key_vault_key
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Key%20Vault%27
+    retrieved: 2026-12-22
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Key Vault", skuName "Standard" and "Premium"; meterName "Operations", "Advanced Key Operations", "Automated Key Rotation", "Certificate Renewal Request", "Premium HSM-protected RSA 2048-bit key", "Premium HSM-protected Advanced Key"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/key-vault/
+    retrieved: 2026-12-22
+    for: a key kept in an HSM is charged by the month, and each version used counts
+    quote: "$- per key per month + $-/10,000 transactions [...] Only actively used HSM protected keys (used in prior 30-day period) are charged, and each version of an HSM protected key is counted as a separate key."
+location: ref_attr("key_vault_id", "azurerm_key_vault", "location").lowerAscii().replace(" ", "")
+usage:
+  active_versions:
+    kind: number
+    unit: versions
+    description: The versions of the key that were used in the last 30 days. Each is charged. 1 unless given.
+let:
+  hardware: 'attr("key_type") in ["RSA-HSM", "EC-HSM"]'
+  basic: 'attr("key_type") == "RSA-HSM" && attr("key_size") == 2048'
+not_priced:
+  - name: operations
+    elsewhere: true
+    reason: What is done with the key is charged as an operation of its vault, which the usage file states on the azurerm_key_vault.
+components:
+  - name: hsm key
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: Units
+    when: 'hardware && basic'
+    where:
+      productName: '"Key Vault"'
+      skuName: '"Premium"'
+      meterName: '"Premium HSM-protected RSA 2048-bit key"'
+    quantity: usage("active_versions", 1, "a key in use has one version in use, and each older one used in the last 30 days adds one")
+  - name: advanced hsm key
+    service: Key Vault
+    class: ondemand
+    category: Security
+    unit: Units
+    when: 'hardware && !basic'
+    where:
+      productName: '"Key Vault"'
+      skuName: '"Premium"'
+      meterName: '"Premium HSM-protected Advanced Key"'
+    tier_minimum: "0"
+    quantity: usage("active_versions", 1, "a key in use has one version in use, and each older one used in the last 30 days adds one")
