@@ -69,7 +69,7 @@ var commands = []command{
 	{name: "validate", where: onYourMachine, does: "check costroid.yml", help: validateHelp, run: validateCommand},
 	{name: "version", where: onYourMachine, does: "print the release", help: versionHelp, run: versionCommand},
 	{name: "report", where: inAWorkflowJob, does: "post the check and comment", help: reportHelp, run: reportCommand},
-	{name: "infra", where: inAWorkflowJob, does: "estimate a Terraform plan", help: infraUsage, run: withoutContext(infraCommand), subcommands: true},
+	{name: "infra", where: inAWorkflowJob, does: "estimate a Terraform plan", help: infraUsage, run: withOutputs(infraCommand), subcommands: true},
 	{name: "ingest-run", where: inAWorkflowJob, does: "write rows after a run", help: ingestRunHelp, run: withoutContext(ingestRunCommand)},
 	{name: "follow-up", where: inAWorkflowJob, does: "post a fork's check", help: followUpHelp, run: followUpCommand},
 	{name: "approve", where: inAWorkflowJob, does: "post an approved check", help: approveHelp, run: withOutputs(approveCommand)},

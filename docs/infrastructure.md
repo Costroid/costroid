@@ -86,6 +86,8 @@ QUALITY complete: the plan states every value; defaulted_attribute: the plan doe
 4 parts wait for a value the plan does not hold: costroid infra usage --plan plan.json --prices prices writes a usage file with a line for each.
 ```
 
+One command does both: `costroid infra estimate --plan plan.json`, with no `--prices`, builds the prices the plan needs and keeps them for the day. [Without a price build of your own](#without-a-price-build-of-your-own) says where. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
 Each line is one charge. `UNIT PRICE` is the provider's list price in USD, and the month has its own hours: 744 in December. The last column says what the figure rests on, and the line under the table explains the words it holds. Here the value that Terraform does not know until apply is the Availability Zone. A third word, `assumed_usage`, means that you or a stated assumption gave a quantity. [Quality](#quality) has the full meaning.
 
 `left out` is a charge that depends on use, which no plan states. Standard error names each with its unit price and the key that adds it, on one line for all the resources it holds for:
@@ -134,7 +136,7 @@ resources:
 
 Fill in the keys you know and run `infra estimate` again. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
 
-In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
+In an entry, the words that pick a price of the whole resource come first, such as the operating system, then the numbers whose next unit costs the most. A word that only serves one number, such as the Region its data goes to, stands below that number. An entry whose keys are all explained at an earlier one says so once. The first line the command prints names the three keys that cost the most. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, it reads the prices [an estimate kept today](#without-a-price-build-of-your-own), and states no price when there are none.
 
 Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
 
@@ -165,7 +167,7 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 
 `prices build --for-plan` reads the plan as the estimate will, and builds only the prices its resources need: for a plan of instances in eu-central-1, that region's price lists of EC2, of VPC, which states public IPv4 addresses, and of data transfer. A plan of Azure resources, or of both, gets Azure's prices the same way, from the Retail Prices API. A plan with a subnet in a Local Zone of such a region also gets the Local Zone's prices of the same services, so a resource whose zone the plan does not know is priced as the next sections say. The same bundle serves later plans that need no other prices.
 
-`infra estimate` reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is, that there is no figure, and exits 0. For any other plan, a `--prices` directory that holds no bundle ends the command with 125.
+With `--prices`, `infra estimate` reads only the plan, the usage file and the bundle, and makes no network call. A plan that needs no price gets no bundle, and `infra estimate` then says what each resource is, that there is no figure, and exits 0. For any other plan, a `--prices` directory that holds no bundle ends the command with 125.
 
 | Flag                       | What it does                                                                                                     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -179,6 +181,22 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 | `--optional`               | With `--out`, when the plan's file is not there, add no rows, say why and exit 0                                 |
 | `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
+
+### Without a price build of your own
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+```sh
+costroid infra estimate --plan plan.json
+```
+
+With no `--prices`, the command reads the public price lists for what the plan needs, as `prices build --for-plan` does, and then prices the plan. The plan stays on your machine: the price lists are asked for services and regions. Google Cloud's prices still need [your own key](#make-a-google-api-key).
+
+It keeps the prices in your user cache directory, under `costroid/prices`, and says on standard error where: on Linux in `$XDG_CACHE_HOME` or `~/.cache`, on macOS in `~/Library/Caches`, on Windows in `%LocalAppData%`. Until the day ends in UTC, each estimate that needs the same prices reads them there. `costroid infra usage` reads them too, and builds none.
+
+When a price list does not answer, the command reads the same prices from the last day it kept them, up to a week back, and warns which day that is. It removes older ones when it builds.
+
+Set `COSTROID_PRICE_LIST` to read a mirror of AWS's price list, or one of each provider: `aws=http://127.0.0.1:8080,azure=http://127.0.0.1:8081`. In a pipeline, name the prices with `--prices`, as [the action](#price-a-plan-in-the-action) does, so each run reads the ones you chose.
 
 ### What it prices
 

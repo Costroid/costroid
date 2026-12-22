@@ -73,6 +73,13 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 			return err
 		}
 	}
+	if *pricesDir == "" {
+		needs, _, err := estimate.Needs(p, mappingSet, file, now().UTC())
+		if err != nil {
+			return err
+		}
+		bundle = keptToday(needs, now(), stderr)
+	}
 	keys, err := estimate.Keys(estimate.Options{Plan: p, Mappings: mappingSet, Usage: file, Bundle: bundle, At: now().UTC()})
 	if err != nil {
 		return err

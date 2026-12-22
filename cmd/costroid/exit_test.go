@@ -221,7 +221,7 @@ var wrongLines = map[string]map[string]any{
 		unknownFlag: []string{"infra", "estimate", "--plans", "plan.json"},
 		flagAlone:   []string{"infra", "estimate", "--plan"},
 		wrongForm:   []string{"infra", "estimate", "--plan", "plan.json", "--prices", "prices", "--at", "tomorrow"},
-		leftOut:     []string{"infra", "estimate", "--plan", "plan.json"},
+		leftOut:     []string{"infra", "estimate", "--prices", "prices"},
 		oneTooMany:  []string{"infra", "estimate", "--plan", "plan.json", "--prices", "prices", "extra"},
 	},
 	"prices": {
