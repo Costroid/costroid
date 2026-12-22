@@ -539,6 +539,20 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `premium_messages`     | `azurerm_bot_service_azure_bot`"},
 	{"infrastructure.md", "| `emails`, `email_data_mb` | `azurerm_communication_service`"},
 	{"infrastructure.md", "| `export_gb`            | `azurerm_log_analytics_data_export_rule`"},
+	{"infrastructure.md", "| `azurerm_application_load_balancer`, `azurerm_application_load_balancer_frontend`, `azurerm_application_load_balancer_subnet_association` |"},
+	{"infrastructure.md", "| `azurerm_mssql_job_agent` |"},
+	{"infrastructure.md", "| `azurerm_managed_lustre_file_system` |"},
+	{"infrastructure.md", "| `azurerm_storage_sync` |"},
+	{"infrastructure.md", "| `azurerm_storage_blob_inventory_policy` |"},
+	{"infrastructure.md", "| `azurerm_relay_namespace` |"},
+	{"infrastructure.md", "| `azurerm_relay_hybrid_connection` |"},
+	{"infrastructure.md", "| `azurerm_active_directory_domain_service`, `azurerm_active_directory_domain_service_replica_set` |"},
+	{"infrastructure.md", "| `azurerm_log_analytics_cluster` |"},
+	{"infrastructure.md", "| `capacity_units`       | `azurerm_application_load_balancer`"},
+	{"infrastructure.md", "| `registered_servers`   | `azurerm_storage_sync`"},
+	{"infrastructure.md", "| `scanned_objects`      | `azurerm_storage_blob_inventory_policy`"},
+	{"infrastructure.md", "| `relay_hours`, `relay_messages` | `azurerm_relay_namespace`"},
+	{"infrastructure.md", "| `listeners`, `overage_gb` | `azurerm_relay_hybrid_connection`"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

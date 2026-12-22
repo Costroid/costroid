@@ -1266,3 +1266,65 @@ groups:
       - azurerm_email_communication_service
       - azurerm_email_communication_service_domain
       - azurerm_email_communication_service_domain_sender_username
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/for-containers/understanding-pricing.md
+      retrieved: 2026-12-22
+      for: a policy costs nothing by itself, it raises the prices of the gateway
+      quote: "When you enable Web Application Firewall (WAF) on your Application Gateway for Containers resource, you're billed at the higher WAF rates for each meter"
+    part_of: azurerm_application_load_balancer
+    types:
+      - azurerm_application_load_balancer_security_policy
+  - source:
+      url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/mssql_job.html.markdown
+      retrieved: 2026-12-22
+      for: a job is part of the agent that runs it, which is charged by its size
+      quote: "The ID of the Elastic Job Agent."
+    part_of: azurerm_mssql_job_agent
+    types:
+      - azurerm_mssql_job
+      - azurerm_mssql_job_credential
+      - azurerm_mssql_job_schedule
+      - azurerm_mssql_job_step
+      - azurerm_mssql_job_target_group
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/main/docs/identity/domain-services/concepts-replica-sets.md
+      retrieved: 2026-12-22
+      for: a managed domain is charged for its replica sets
+      quote: "Billing for each replica set is based on the domain configuration SKU."
+    part_of: azurerm_active_directory_domain_service
+    types:
+      - azurerm_active_directory_domain_service_trust
+  - source:
+      url: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs
+      retrieved: 2026-12-22
+      for: a key of the customer is a feature of the cluster, which is charged by its commitment
+      quote: "Dedicated clusters support advanced features, such as customer-managed keys, and use the same commitment-tier pricing model as workspaces"
+    part_of: azurerm_log_analytics_cluster
+    types:
+      - azurerm_log_analytics_cluster_customer_managed_key
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+      retrieved: 2026-12-22
+      for: a rule costs nothing, a relay is charged for its listeners or its messages and hours
+      quote: "Hybrid connections are charged per listener unit and for any data overage exceeding the included 5 GB/month. WCF relays are charged by message volume and relay hours."
+    part_of: azurerm_relay_namespace
+    types:
+      - azurerm_relay_namespace_authorization_rule
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+      retrieved: 2026-12-22
+      for: a rule costs nothing, a hybrid connection is charged for its listeners
+      quote: "Hybrid connections are charged per listener unit and for any data overage exceeding the included 5 GB/month."
+    part_of: azurerm_relay_hybrid_connection
+    types:
+      - azurerm_relay_hybrid_connection_authorization_rule
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/includes/storage-file-sync-cost-categories.md
+      retrieved: 2026-12-22
+      for: what is charged is the servers registered with the service
+      quote: "Each server that you register after the first server has a flat monthly fee."
+    part_of: azurerm_storage_sync
+    types:
+      - azurerm_storage_sync_cloud_endpoint
+      - azurerm_storage_sync_group
+      - azurerm_storage_sync_server_endpoint

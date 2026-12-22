@@ -50,7 +50,8 @@ not_priced:
     reason: The workspace is on a pricing tier Azure keeps for older subscriptions, which is not priced.
   - name: cluster
     when: 'told && tier == "LACluster"'
-    reason: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet.
+    elsewhere: true
+    reason: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
   - name: free data
     note: true
     when: 'usage_stated("ingested_gb") && told && tier == "PerGB2018"'

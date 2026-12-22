@@ -1,0 +1,148 @@
+month 2026-12, 744 hours; before 0, after 43006.50608
+azurerm_active_directory_domain_service.kind_later
+  unsupported: replica set: domain_configuration_type is not known until apply, and the mapping gives no default; network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced
+  left out replica set: domain_configuration_type is not known until apply, and the mapping gives no default
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_active_directory_domain_service.main
+  after replica set: 744 Hours x 0.523 USD = 389.112 USD, d148a09e-07a5-4e98-89b3-a10fe304be30/DZH318Z0BQFM/0010/Enterprise User Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_active_directory_domain_service.resource
+  after replica set: 744 Hours x 2.17 USD = 1614.48 USD, 225cf351-d213-4748-a46a-c164875fdea7/DZH318Z0BQFM/0016/Premium Resource Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_active_directory_domain_service.synced
+  after replica set: 744 Hours x 0.193 USD = 143.592 USD, 5ebd8165-26c0-4d5e-8444-155121adc72b/DZH318Z0BQFM/001C/Standard User Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_active_directory_domain_service_replica_set.resource
+  after replica set: 744 Hours x 2.17 USD = 1614.48 USD, 225cf351-d213-4748-a46a-c164875fdea7/DZH318Z0BQFM/0016/Premium Resource Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_active_directory_domain_service_replica_set.second
+  after replica set: 744 Hours x 0.523 USD = 389.112 USD, d148a09e-07a5-4e98-89b3-a10fe304be30/DZH318Z0BQFM/0010/Enterprise User Forest/Consumption/0 in westeurope, complete
+  left out network: Domain Services makes a public IP address and a load balancer for each replica set in the virtual network. They are not priced.
+azurerm_log_analytics_cluster.large
+  after commitment: 31 Days x 869.55 USD = 26956.05 USD, ba7fa78b-c4ae-448e-b90f-1595c79af72c/DZH318Z0BQLB/026F/500 GB Commitment Tier Capacity Reservation/Consumption/0 in westeurope, complete
+  left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  priced elsewhere retention: The data the workspaces of the cluster keep is charged on each workspace.
+azurerm_log_analytics_cluster.main
+  after commitment: 31 Days x 187 USD = 5797 USD, d864ee00-b8b0-4d36-b7ec-f8e88accb204/DZH318Z0BQLB/026H/100 GB Commitment Tier Capacity Reservation/Consumption/0 in westeurope, complete
+  left out data past the commitment: Data past the commitment of a day is charged at the price for each GB that the commitment comes to, and is not priced.
+  priced elsewhere retention: The data the workspaces of the cluster keep is charged on each workspace.
+azurerm_log_analytics_workspace.linked
+  priced elsewhere cluster: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
+  left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
+azurerm_managed_lustre_file_system.fills
+  after capacity: 12189696 GiB-Hours x 0.000271 USD = 3303.407616 USD, 4652a816-bad5-53b1-a552-d1de32241d85/DZH318Z0JPR7/000Q/Provisioned Capacity/Consumption/0 in westeurope, complete
+  priced elsewhere blob storage: The blobs a file system fills itself from, and writes back to, are charged on their storage account.
+azurerm_managed_lustre_file_system.main
+  after capacity: 6094848 GiB-Hours x 0.000353 USD = 2151.481344 USD, 435503bc-b414-5d40-be7d-22b73e73cca6/DZH318Z0JPR7/000W/Provisioned Capacity/Consumption/0 in westeurope, complete
+azurerm_mssql_database.main
+  after dtu: 31 Days x 1.54832 USD = 47.99792 USD, c303052e-9b62-4abe-8ce7-1bfd3899ee66/DZH3B088CB65/0EC8/S1 DTUs/Consumption/0 in westeurope, complete
+azurerm_mssql_job_agent.large
+  after job agent: 744 Hours x 0.541 USD = 402.504 USD, 4b66a93a-5d11-5f1c-afe6-7e423a3e192e/DZH318Z0K7SD/003S/JA400 Job Agent/Consumption/0 in westeurope, complete
+azurerm_mssql_job_agent.main
+  after job agent: 744 Hours x 0.137 USD = 101.928 USD, ab475a2b-78ce-5327-90e5-300f26f931b9/DZH318Z0K7SD/0048/JA100 Job Agent/Consumption/0 in westeurope, complete
+azurerm_mssql_job_agent.sku_later
+  unsupported: job agent: sku is not known until apply, and the mapping gives no default
+  left out job agent: sku is not known until apply, and the mapping gives no default
+azurerm_mssql_server.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
+azurerm_relay_hybrid_connection.main
+  after listeners: 1488 Hours x 0.0173 USD = 25.7424 USD, 238bc0f8-d9a0-4260-86d1-04deeef23538/DZH318Z0BQN0/0013/Hybrid Connections Listener Unit/Consumption/0 in westeurope, assumed_usage: listeners is 2, from the usage file's azurerm_relay_hybrid_connection.main
+  after data past the included: 30 GB x 1.31 USD = 39.3 USD, 0d6714cd-bc0a-4511-9f39-37c5e91004bf/DZH318Z0BQN0/0013/Hybrid Connections Data Transfer/Consumption/5 in westeurope, assumed_usage: overage_gb is 30, from the usage file's azurerm_relay_hybrid_connection.main
+azurerm_relay_hybrid_connection.quiet
+  no fixed monthly charge
+  left out listeners: listeners is not set in the usage file, so the quantity is not known; the price is USD 0.0173 per unit Hours
+  left out data past the included: overage_gb is not set in the usage file, so the quantity is not known; the price is USD 1.31 per unit GB
+azurerm_relay_namespace.main
+  after relay hours: 12 100 Hours x 0.137 USD = 1.644 USD, dbb918c6-1fa9-4f27-a5ef-8f65c59ca333/DZH318Z0BQN0/0007/WCF Relay/Consumption/0 in westeurope, assumed_usage: relay_hours is 1200, from the usage file's azurerm_relay_namespace.main
+  after relay messages: 450 10000 Units x 0.0137 USD = 6.165 USD, caa99e81-fbba-459b-a269-36d39b4a7472/DZH318Z0BQN0/0007/WCF Relay Message/Consumption/0 in westeurope, assumed_usage: relay_messages is 4500000, from the usage file's azurerm_relay_namespace.main
+  note on hybrid connections: A hybrid connection is charged by its listeners, on the hybrid connection.
+azurerm_relay_namespace.quiet
+  no fixed monthly charge
+  left out relay hours: relay_hours is not set in the usage file, so the quantity is not known; the price is USD 0.137 per unit 100 Hours
+  left out relay messages: relay_messages is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit 10000 Units
+  note on hybrid connections: A hybrid connection is charged by its listeners, on the hybrid connection.
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_storage_account.blocks
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+azurerm_storage_account.fast_lake
+  unsupported: account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share
+  left out account kind not priced: Only block blob storage in a StorageV2, BlobStorage or BlockBlobStorage account is priced yet. A general-purpose v1 account, page blobs and a Premium account with a hierarchical namespace are not. A FileStorage account's shares are priced as azurerm_storage_share.
+azurerm_storage_account.lake
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2167824 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit 10000 Units
+  left out data retrieval: data_retrieval_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0216144 per unit GB
+  left out list operations not stated: The price list states no price of list operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out other operations not stated: The price list states no price of other operations under the account's tier and redundancy. Azure states some prices under one sku only and bills the others at them, as it states none of list operations under Cool LRS, and the price list does not tie the two, so this part is not priced.
+  left out early deletion: A blob moved or deleted before the tier's minimum period is billed for the rest of the period, which depends on how long blobs stay. It is not priced.
+azurerm_storage_account.main
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000656 per unit 10000 Units
+azurerm_storage_account.names_later
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2528 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.03792 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00304 per unit 10000 Units
+  left out data retrieval, account kind not priced, capacity not stated, write operations not stated, read operations not stated, list operations not stated and other operations not stated: is_hns_enabled decides, and is not known until apply
+azurerm_storage_account.older
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.03008 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.08672 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00704 per unit 10000 Units
+azurerm_storage_account.second
+  no fixed monthly charge
+  left out capacity: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0752 per unit GB-Months
+  left out write operations: write_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2168 per unit 10000 Units
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0176 per unit 10000 Units
+  left out list operations: list_operations is not set in the usage file, so the quantity is not known; the price is USD 0.2168 per unit 10000 Units
+  left out other operations: other_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0176 per unit 10000 Units
+  left out geo replication data transfer: Data replicated to the secondary region is billed by the GB under another service, which the estimate does not read yet.
+azurerm_storage_blob_inventory_policy.blocks
+  after objects scanned: 90 1000000 Units x 0.00353 USD = 0.3177 USD, f5f92454-2132-5102-964b-4c497ad0b243/DZH318Z0BZ18/001B/Premium LRS Blob Inventory/Consumption/0 in westeurope, assumed_usage: scanned_objects is 90000000, from the usage file's azurerm_storage_blob_inventory_policy.blocks
+azurerm_storage_blob_inventory_policy.fast_lake
+  after objects scanned: 60 1000000 Units x 0.00419 USD = 0.2514 USD, d3bfb2b7-f05e-5a2f-8b42-f686d0a9df5e/DZH318Z0CPS4/002K/Premium ZRS Blob Inventory/Consumption/0 in westeurope, assumed_usage: scanned_objects is 60000000, from the usage file's azurerm_storage_blob_inventory_policy.fast_lake
+azurerm_storage_blob_inventory_policy.lake
+  after objects scanned: 150 1000000 Units x 0.00391 USD = 0.5865 USD, 03bd8741-28f8-513c-9270-2a496e0728a4/DZH318Z0C120/006Q/Cool ZRS Blob Inventory/Consumption/0 in westeurope, assumed_usage: scanned_objects is 150000000, from the usage file's azurerm_storage_blob_inventory_policy.lake
+azurerm_storage_blob_inventory_policy.main
+  after objects scanned: 300 1000000 Units x 0.00371 USD = 1.113 USD, 213725f5-636a-57bb-9d91-6c9b584cec93/DZH318Z0BPH7/00BJ/Hot LRS Blob Inventory/Consumption/0 in westeurope, defaulted_attribute: access_tier of the azurerm_storage_account that storage_account_id refers to is not known until apply, so access_tier defaulted to Hot, scanned_objects is 300000000, from the usage file's azurerm_storage_blob_inventory_policy.main
+azurerm_storage_blob_inventory_policy.names_later
+  after objects scanned: 40 1000000 Units x 0.00353 USD = 0.1412 USD, f5f92454-2132-5102-964b-4c497ad0b243/DZH318Z0BZ18/001B/Premium LRS Blob Inventory/Consumption/0 in westeurope, defaulted_attribute: is_hns_enabled of the azurerm_storage_account that storage_account_id refers to is not known until apply, so is_hns_enabled defaulted to false, scanned_objects is 40000000, from the usage file's azurerm_storage_blob_inventory_policy.names_later
+azurerm_storage_blob_inventory_policy.older
+  unsupported: account kind: The price list states the price of an inventory in a StorageV2 or a BlockBlobStorage account. This one is not priced
+  left out account kind: The price list states the price of an inventory in a StorageV2 or a BlockBlobStorage account. This one is not priced.
+azurerm_storage_blob_inventory_policy.quiet
+  no fixed monthly charge
+  left out objects scanned: scanned_objects is not set in the usage file, so the quantity is not known; the price is USD 0.00373 per unit 1000000 Units
+azurerm_storage_sync.main
+  after registered servers: 3 Months x 6.7 USD = 20.1 USD, 07dc7863-ffc8-4b2c-aa64-400750394bda/DZH318Z0BNZV/0002/Standard Server/Consumption/0 in westeurope, assumed_usage: registered_servers is 4, from the usage file's azurerm_storage_sync.main
+  note on first server: Azure charges nothing for the first server of a service.
+  note on file share: The share the servers sync with is charged on its own, with the operations the sync makes on it.
+azurerm_storage_sync.one
+  note on first server: Azure charges nothing for the first server of a service.
+  note on file share: The share the servers sync with is charged on its own, with the operations the sync makes on it.
+azurerm_storage_sync.quiet
+  no fixed monthly charge
+  left out registered servers: registered_servers is not set in the usage file, so the quantity is not known; the price is USD 6.7 per unit Months
+  note on first server: Azure charges nothing for the first server of a service.
+  note on file share: The share the servers sync with is charged on its own, with the operations the sync makes on it.
+azurerm_subnet.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

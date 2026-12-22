@@ -11,8 +11,7 @@ azurerm_log_analytics_workspace.later
   left out data retained: sku is not known until apply, and the mapping gives no default
   left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 azurerm_log_analytics_workspace.linked
-  unsupported: cluster: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet; other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced
-  left out cluster: The data of a workspace linked to a cluster is billed on the cluster, which is not priced yet.
+  priced elsewhere cluster: The data of a workspace linked to a cluster is billed on the cluster, by its commitment.
   left out other plans: Tables on the Basic and Auxiliary plans, search jobs and long-term retention are charged by the GB and are not priced.
 azurerm_log_analytics_workspace.month
   no fixed monthly charge

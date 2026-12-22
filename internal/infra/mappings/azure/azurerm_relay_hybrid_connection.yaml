@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_relay_hybrid_connection
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Service%20Bus%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Service Bus"; skuName "Hybrid Connections"; meterName "Hybrid Connections Listener Unit", by 1 Hour, and "Hybrid Connections Data Transfer", by 1 GB, free up to 5 GB'
+  - url: https://azure.microsoft.com/en-us/pricing/details/service-bus/
+    retrieved: 2026-12-22
+    for: a hybrid connection is charged for each listener, with 5 GB of data a month
+    quote: 'Hybrid connections are charged per listener unit and for any data overage exceeding the included 5 GB/month.'
+location: ref_attr("relay_namespace_name", "azurerm_relay_namespace", "location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  listeners:
+    kind: number
+    unit: listeners
+    description: The listeners connected to the hybrid connection in an average hour of the month.
+  overage_gb:
+    kind: number
+    unit: GB
+    description: The data sent over the hybrid connection in a month past the 5 GB that the price of each listener has in it.
+components:
+  - name: listeners
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Hybrid Connections"'
+      meterName: '"Hybrid Connections Listener Unit"'
+    quantity: 'usage("listeners") * month_hours()'
+  - name: data past the included
+    service: Service Bus
+    class: ondemand
+    category: Integration
+    unit: GB
+    where:
+      productName: '"Service Bus"'
+      skuName: '"Hybrid Connections"'
+      meterName: '"Hybrid Connections Data Transfer"'
+    tier_minimum: "5"
+    quantity: 'usage("overage_gb")'

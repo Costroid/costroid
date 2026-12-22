@@ -1,0 +1,36 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_application_load_balancer_subnet_association
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Application%20Gateway%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Application Gateway for Containers", or "Application Gateway for Containers WAF"; skuName "Standard"; meterName "Standard Association", by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/for-containers/understanding-pricing.md
+    retrieved: 2026-12-22
+    for: it is charged by the hour
+    quote: 'An Association hour measures the amount of time each Application Gateway for Containers association child resource is provisioned.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/for-containers/understanding-pricing.md
+    retrieved: 2026-12-22
+    for: with a WAF policy every part has a higher price
+    quote: 'When you enable Web Application Firewall (WAF) on your Application Gateway for Containers resource, you''re billed at the higher WAF rates for each meter'
+location: ref_attr("application_load_balancer_id", "azurerm_application_load_balancer", "location").lowerAscii().replace(" ", "")
+let:
+  waf: 'ref_referrers("application_load_balancer_id", "azurerm_application_load_balancer", "azurerm_application_load_balancer_security_policy", "application_load_balancer_id", "name").size() > 0'
+components:
+  - name: association
+    service: Application Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      productName: '"Application Gateway for Containers" + (waf ? " WAF" : "")'
+      skuName: '"Standard"'
+      meterName: '"Standard Association"'
+    quantity: 'month_hours()'

@@ -2,6 +2,73 @@
   "provider": "registry.terraform.io/hashicorp/azurerm",
   "version": "5.16.0",
   "types": {
+    "azurerm_active_directory_domain_service": {
+      "schema_version": 0,
+      "paths": {
+        "deployment_id": "string",
+        "domain_configuration_type": "string",
+        "domain_name": "string",
+        "filtered_sync_enabled": "bool",
+        "id": "string",
+        "initial_replica_set": "list",
+        "initial_replica_set[].domain_controller_ip_addresses": "list",
+        "initial_replica_set[].external_access_ip_address": "string",
+        "initial_replica_set[].id": "string",
+        "initial_replica_set[].location": "string",
+        "initial_replica_set[].service_status": "string",
+        "initial_replica_set[].subnet_id": "string",
+        "location": "string",
+        "name": "string",
+        "notifications": "list",
+        "notifications[].additional_recipients": "list",
+        "notifications[].notify_dc_admins": "bool",
+        "notifications[].notify_global_admins": "bool",
+        "resource_group_name": "string",
+        "resource_id": "string",
+        "secure_ldap": "list",
+        "secure_ldap[].certificate_expiry": "string",
+        "secure_ldap[].certificate_thumbprint": "string",
+        "secure_ldap[].enabled": "bool",
+        "secure_ldap[].external_access_enabled": "bool",
+        "secure_ldap[].pfx_certificate": "string",
+        "secure_ldap[].pfx_certificate_password": "string",
+        "secure_ldap[].public_certificate": "string",
+        "security": "list",
+        "security[].kerberos_armoring_enabled": "bool",
+        "security[].kerberos_rc4_encryption_enabled": "bool",
+        "security[].ntlm_v1_enabled": "bool",
+        "security[].sync_kerberos_passwords": "bool",
+        "security[].sync_ntlm_passwords": "bool",
+        "security[].sync_on_prem_passwords": "bool",
+        "security[].tls_v1_enabled": "bool",
+        "sku": "string",
+        "sync_owner": "string",
+        "tags": "map",
+        "tenant_id": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "version": "number"
+      }
+    },
+    "azurerm_active_directory_domain_service_replica_set": {
+      "schema_version": 0,
+      "paths": {
+        "domain_controller_ip_addresses": "list",
+        "domain_service_id": "string",
+        "external_access_ip_address": "string",
+        "id": "string",
+        "location": "string",
+        "service_status": "string",
+        "subnet_id": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string"
+      }
+    },
     "azurerm_analysis_services_server": {
       "schema_version": 0,
       "paths": {
@@ -655,6 +722,68 @@
         "synthetic_monitor_id": "string",
         "tags": "map",
         "timeout": "number",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_application_load_balancer": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "primary_configuration_endpoint": "string",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_application_load_balancer_frontend": {
+      "schema_version": 0,
+      "paths": {
+        "application_load_balancer_id": "string",
+        "fully_qualified_domain_name": "string",
+        "id": "string",
+        "name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "azurerm_application_load_balancer_security_policy": {
+      "schema_version": 0,
+      "paths": {
+        "application_load_balancer_id": "string",
+        "id": "string",
+        "location": "string",
+        "name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "web_application_firewall_policy_id": "string"
+      }
+    },
+    "azurerm_application_load_balancer_subnet_association": {
+      "schema_version": 0,
+      "paths": {
+        "application_load_balancer_id": "string",
+        "id": "string",
+        "name": "string",
+        "subnet_id": "string",
+        "tags": "map",
         "timeouts": "object",
         "timeouts.create": "string",
         "timeouts.delete": "string",
@@ -4992,6 +5121,28 @@
         "zones": "list"
       }
     },
+    "azurerm_log_analytics_cluster": {
+      "schema_version": 0,
+      "paths": {
+        "cluster_id": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].principal_id": "string",
+        "identity[].tenant_id": "string",
+        "identity[].type": "string",
+        "location": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "size_gb": "number",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_log_analytics_data_export_rule": {
       "schema_version": 1,
       "paths": {
@@ -5365,6 +5516,44 @@
         "trusted_launch_enabled": "bool",
         "upload_size_bytes": "number",
         "zone": "string"
+      }
+    },
+    "azurerm_managed_lustre_file_system": {
+      "schema_version": 0,
+      "paths": {
+        "encryption_key": "list",
+        "encryption_key[].key_url": "string",
+        "encryption_key[].source_vault_id": "string",
+        "hsm_setting": "list",
+        "hsm_setting[].container_id": "string",
+        "hsm_setting[].import_prefix": "string",
+        "hsm_setting[].logging_container_id": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].type": "string",
+        "location": "string",
+        "maintenance_window": "list",
+        "maintenance_window[].day_of_week": "string",
+        "maintenance_window[].time_of_day_in_utc": "string",
+        "mgs_address": "string",
+        "name": "string",
+        "resource_group_name": "string",
+        "root_squash": "list",
+        "root_squash[].mode": "string",
+        "root_squash[].no_squash_nids": "string",
+        "root_squash[].squash_gid": "number",
+        "root_squash[].squash_uid": "number",
+        "sku_name": "string",
+        "storage_capacity_in_tb": "number",
+        "subnet_id": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "zones": "list"
       }
     },
     "azurerm_managed_redis": {
@@ -5818,6 +6007,25 @@
         "timeouts.read": "string",
         "timeouts.update": "string",
         "zone_redundant": "bool"
+      }
+    },
+    "azurerm_mssql_job_agent": {
+      "schema_version": 0,
+      "paths": {
+        "database_id": "string",
+        "id": "string",
+        "identity": "list",
+        "identity[].identity_ids": "list",
+        "identity[].type": "string",
+        "location": "string",
+        "name": "string",
+        "sku": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_mssql_managed_instance": {
@@ -6745,6 +6953,43 @@
         "timeouts.read": "string"
       }
     },
+    "azurerm_relay_hybrid_connection": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "name": "string",
+        "relay_namespace_name": "string",
+        "requires_client_authorization": "bool",
+        "resource_group_name": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string",
+        "user_metadata": "string"
+      }
+    },
+    "azurerm_relay_namespace": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "location": "string",
+        "metric_id": "string",
+        "name": "string",
+        "primary_connection_string": "string",
+        "primary_key": "string",
+        "resource_group_name": "string",
+        "secondary_connection_string": "string",
+        "secondary_key": "string",
+        "sku_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_resource_group": {
       "schema_version": 0,
       "paths": {
@@ -7345,6 +7590,33 @@
         "timeouts.update": "string"
       }
     },
+    "azurerm_storage_blob_inventory_policy": {
+      "schema_version": 1,
+      "paths": {
+        "id": "string",
+        "rules": "list",
+        "rules[].filter": "list",
+        "rules[].filter[].blob_types": "list",
+        "rules[].filter[].created_within_days": "number",
+        "rules[].filter[].exclude_prefixes": "list",
+        "rules[].filter[].include_blob_versions": "bool",
+        "rules[].filter[].include_deleted": "bool",
+        "rules[].filter[].include_snapshots": "bool",
+        "rules[].filter[].prefix_match": "list",
+        "rules[].format": "string",
+        "rules[].name": "string",
+        "rules[].schedule": "string",
+        "rules[].schema_fields": "list",
+        "rules[].scope": "string",
+        "rules[].storage_container_name": "string",
+        "storage_account_id": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
+      }
+    },
     "azurerm_storage_encryption_scope": {
       "schema_version": 0,
       "paths": {
@@ -7399,6 +7671,23 @@
         "timeouts.read": "string",
         "timeouts.update": "string",
         "url": "string"
+      }
+    },
+    "azurerm_storage_sync": {
+      "schema_version": 0,
+      "paths": {
+        "id": "string",
+        "incoming_traffic_policy": "string",
+        "location": "string",
+        "name": "string",
+        "registered_servers": "list",
+        "resource_group_name": "string",
+        "tags": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.read": "string",
+        "timeouts.update": "string"
       }
     },
     "azurerm_storage_table": {

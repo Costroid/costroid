@@ -1,0 +1,27 @@
+month 2026-12, 744 hours; before 0, after 484.41096
+azurerm_application_load_balancer.main
+  after gateway: 744 Hours x 0.0231 USD = 17.1864 USD, fdac22f7-6644-57d1-913c-95804b622318/DZH318Z0KGFZ/0004/Standard AGC/Consumption/0 in westeurope, complete
+  after capacity units: 3720 Hours x 0.0113 USD = 42.036 USD, e3f4a6ce-655e-5e74-92ca-9c254dcd1c1a/DZH318Z0KGFZ/0004/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 5, from the usage file's azurerm_application_load_balancer.main
+azurerm_application_load_balancer.waf
+  after gateway: 744 Hours x 0.03927 USD = 29.21688 USD, 38de74ae-f372-53f1-908b-6e6e7b920b4e/DZH318Z0RP9J/000W/Standard AGC/Consumption/0 in westeurope, complete
+  after capacity units: 2232 Hours x 0.01921 USD = 42.87672 USD, 5c7c1d93-51be-5052-8e2e-5a8049121e97/DZH318Z0RP9J/000W/Standard Capacity Units/Consumption/0 in westeurope, assumed_usage: capacity_units is 3, from the usage file's azurerm_application_load_balancer.waf
+azurerm_application_load_balancer_frontend.api
+  after frontend: 744 Hours x 0.0137 USD = 10.1928 USD, 7cfa83cb-4236-5b61-9b83-0ffdd7ca64eb/DZH318Z0KGFZ/0004/Standard Frontend/Consumption/0 in westeurope, complete
+azurerm_application_load_balancer_frontend.shop
+  after frontend: 744 Hours x 0.0137 USD = 10.1928 USD, 7cfa83cb-4236-5b61-9b83-0ffdd7ca64eb/DZH318Z0KGFZ/0004/Standard Frontend/Consumption/0 in westeurope, complete
+azurerm_application_load_balancer_frontend.waf
+  after frontend: 744 Hours x 0.02329 USD = 17.32776 USD, df7110f0-b8c9-56f4-aee2-2eb5cdd91f12/DZH318Z0RP9J/000W/Standard Frontend/Consumption/0 in westeurope, complete
+azurerm_application_load_balancer_security_policy.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/for-containers/understanding-pricing.md azurerm_application_load_balancer
+azurerm_application_load_balancer_subnet_association.main
+  after association: 744 Hours x 0.157 USD = 116.808 USD, 1166ad9f-0502-558a-84d0-a810c5a78d89/DZH318Z0KGFZ/0004/Standard Association/Consumption/0 in westeurope, complete
+azurerm_application_load_balancer_subnet_association.waf
+  after association: 744 Hours x 0.2669 USD = 198.5736 USD, 8f3a399c-5b61-5f5b-a94e-37cdb7940c24/DZH318Z0RP9J/000W/Standard Association/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_web_application_firewall_policy.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/application-gateway/understanding-pricing.md azurerm_application_gateway

@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_application_load_balancer.main:
+    capacity_units: 5
+  azurerm_application_load_balancer.waf:
+    capacity_units: 3

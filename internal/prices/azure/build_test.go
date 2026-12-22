@@ -276,11 +276,11 @@ func TestOneMeterUnderTwoNamesIsTwoPrices(t *testing.T) {
 // million operations per that count, and keeps a count per month, whose unit
 // Costroid does not map, with the refusal a lookup gives.
 func TestACountOfOperationsKeepsItsCount(t *testing.T) {
-	stated := items("Storage", "westeurope", 26)
-	for i, unit := range []string{"10K", "1M", "10K/Month", "10", "1 GB Second", "1 GiB Second", "1", "1 Rotation", "1 Second", "1K", "1 Minute", "100K", "1 MB"} {
+	stated := items("Storage", "westeurope", 28)
+	for i, unit := range []string{"10K", "1M", "10K/Month", "10", "1 GB Second", "1 GiB Second", "1", "1 Rotation", "1 Second", "1K", "1 Minute", "100K", "1 MB", "100 Hours"} {
 		stated[2*i]["unitOfMeasure"] = unit
 	}
-	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated[:25]}}, []string{"Storage"}, []string{"westeurope"})
+	m, out, _, err := run(t, &azuretest.Server{Parts: map[[2]string][]map[string]any{{"Storage", "westeurope"}: stated[:27]}}, []string{"Storage"}, []string{"westeurope"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestACountOfOperationsKeepsItsCount(t *testing.T) {
 			units[row.ProviderUnit] = *row.UnitRefusal
 		}
 	}
-	if !maps.Equal(units, map[string]string{"1": "Units", "10": "10 Units", "1K": "1000 Units", "10K": "10000 Units", "100K": "100000 Units", "1M": "1000000 Units", "1 Hour": "Hours", "1 MB": "MB", "1 GB Second": "GB-Seconds", "1 GiB Second": "GiB-Seconds", "1 Rotation": "Units", "1 Minute": "Minutes", "1 Second": "Seconds",
+	if !maps.Equal(units, map[string]string{"1": "Units", "10": "10 Units", "1K": "1000 Units", "10K": "10000 Units", "100K": "100000 Units", "1M": "1000000 Units", "1 Hour": "Hours", "100 Hours": "100 Hours", "1 MB": "MB", "1 GB Second": "GB-Seconds", "1 GiB Second": "GiB-Seconds", "1 Rotation": "Units", "1 Minute": "Minutes", "1 Second": "Seconds",
 		"10K/Month": `Azure states the unit "10K/Month", which Costroid does not map to a FOCUS unit`}) {
 		t.Errorf("the units read %q", units)
 	}

@@ -1,0 +1,51 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_blob_inventory_policy
+provider_version: 5.16.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20contains(meterName,%27Blob%20Inventory%27)
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "General Block Blob v2" and "General Block Blob v2 Hierarchical Namespace"; skuName "Hot LRS"; meterName "Hot LRS Blob Inventory", by 1M; productName "Premium Block Blob"; skuName "Premium LRS"'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/storage/blobs/blob-inventory.md
+    retrieved: 2026-12-22
+    for: the policy is charged for each blob and container it looks at, in every report
+    quote: 'Pricing for inventory is based on the number of blobs and containers that you scan during the billing period. [...] Snapshots and versions of a blob also count towards billing'
+location: ref_attr("storage_account_id", "azurerm_storage_account", "location").lowerAscii().replace(" ", "")
+by_use: 'sold'
+usage:
+  scanned_objects:
+    kind: number
+    unit: objects
+    description: The blobs, snapshots, versions and containers the policy looks at in a month, counted again for every report.
+tables:
+  replication:
+    description: The redundancy each account_replication_type is named by in a price's skuName.
+    values: {LRS: LRS, ZRS: ZRS, GRS: GRS, RAGRS: RA-GRS, GZRS: GZRS, RAGZRS: RA-GZRS}
+let:
+  premium: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_tier", "Standard") == "Premium"'
+  sold: 'ref_attr("storage_account_id", "azurerm_storage_account", "account_kind", "StorageV2") == (premium ? "BlockBlobStorage" : "StorageV2")'
+  tier: '(premium ? "Premium" : ref_attr("storage_account_id", "azurerm_storage_account", "access_tier", "Hot")) + " " + table("replication")[ref_attr("storage_account_id", "azurerm_storage_account", "account_replication_type", "LRS")]'
+  product: '(premium ? "Premium Block Blob" + (ref_attr("storage_account_id", "azurerm_storage_account", "is_hns_enabled", false) ? " v2" : "") : "General Block Blob v2") + (ref_attr("storage_account_id", "azurerm_storage_account", "is_hns_enabled", false) ? " Hierarchical Namespace" : "")'
+not_priced:
+  - name: account kind
+    when: '!sold'
+    reason: The price list states the price of an inventory in a StorageV2 or a BlockBlobStorage account. This one is not priced.
+components:
+  - name: objects scanned
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: 1000000 Units
+    when: 'sold'
+    where:
+      productName: 'product'
+      skuName: 'tier'
+      meterName: 'tier + " Blob Inventory"'
+    times: "0.000001"
+    quantity: 'usage("scanned_objects")'

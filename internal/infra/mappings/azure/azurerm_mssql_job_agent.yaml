@@ -1,0 +1,30 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_mssql_job_agent
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27SQL%20Database%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "SQL Database - Elastic Jobs Agent"; skuName "JA100"; meterName "JA100 Job Agent", by 1 Hour'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/mssql_job_agent.html.markdown
+    retrieved: 2026-12-22
+    for: the size of an agent that states none
+    quote: 'Possible values are `JA100`, `JA200`, `JA400`, and `JA800`. Defaults to `JA100`.'
+location: attr("location").lowerAscii().replace(" ", "")
+components:
+  - name: job agent
+    service: SQL Database
+    class: ondemand
+    category: Databases
+    unit: Hours
+    where:
+      productName: '"SQL Database - Elastic Jobs Agent"'
+      skuName: 'attr("sku")'
+      meterName: 'attr("sku") + " Job Agent"'
+    quantity: 'month_hours()'

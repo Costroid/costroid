@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_storage_sync
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20productName%20eq%20%27File%20Sync%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "File Sync"; skuName "Standard"; meterName "Standard Server", by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/includes/storage-file-sync-cost-categories.md
+    retrieved: 2026-12-22
+    for: every registered server after the first is charged by the month
+    quote: 'Each server that you register after the first server has a flat monthly fee.'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/includes/storage-file-sync-cost-categories.md
+    retrieved: 2026-12-22
+    for: servers with Software Assurance are not charged
+    quote: 'organizations with [Software Assurance (SA)] and Azure Arc-enabled servers receive fully discounted per-server Azure File Sync pricing'
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  registered_servers:
+    kind: number
+    unit: servers
+    description: The servers registered with the service, but for those with Software Assurance, which Azure does not charge for.
+not_priced:
+  - name: first server
+    note: true
+    reason: Azure charges nothing for the first server of a service.
+  - name: file share
+    note: true
+    reason: The share the servers sync with is charged on its own, with the operations the sync makes on it.
+components:
+  - name: registered servers
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: Months
+    where:
+      productName: '"File Sync"'
+      skuName: '"Standard"'
+      meterName: '"Standard Server"'
+    quantity: 'math.greatest(0, usage("registered_servers") - 1)'

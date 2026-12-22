@@ -1,0 +1,22 @@
+version: 1
+resources:
+  azurerm_relay_hybrid_connection.main:
+    listeners: 2
+    overage_gb: 30
+  azurerm_relay_namespace.main:
+    relay_hours: 1200
+    relay_messages: 4500000
+  azurerm_storage_blob_inventory_policy.blocks:
+    scanned_objects: 90000000
+  azurerm_storage_blob_inventory_policy.fast_lake:
+    scanned_objects: 60000000
+  azurerm_storage_blob_inventory_policy.lake:
+    scanned_objects: 150000000
+  azurerm_storage_blob_inventory_policy.main:
+    scanned_objects: 300000000
+  azurerm_storage_blob_inventory_policy.names_later:
+    scanned_objects: 40000000
+  azurerm_storage_sync.main:
+    registered_servers: 4
+  azurerm_storage_sync.one:
+    registered_servers: 1

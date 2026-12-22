@@ -1,0 +1,35 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_managed_lustre_file_system
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Storage%27%20and%20productName%20eq%20%27Azure%20Managed%20Lustre%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API, which counts the GiB of the file system by the hour
+    quote: 'productName "Azure Managed Lustre"; skuName "AMLFS-Durable-Premium-250"; meterName "Provisioned Capacity", by 1 GiB/Hour'
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-azurerm/main/website/docs/r/managed_lustre_file_system.html.markdown
+    retrieved: 2026-12-22
+    for: the capacity is in TiB
+    quote: '`storage_capacity_in_tb` - (Required) The size of the Azure Managed Lustre File System in TiB.'
+location: attr("location").lowerAscii().replace(" ", "")
+not_priced:
+  - name: blob storage
+    elsewhere: true
+    when: 'configured("hsm_setting")'
+    reason: The blobs a file system fills itself from, and writes back to, are charged on their storage account.
+components:
+  - name: capacity
+    service: Storage
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    where:
+      productName: '"Azure Managed Lustre"'
+      skuName: 'attr("sku_name")'
+      meterName: '"Provisioned Capacity"'
+    quantity: 'attr("storage_capacity_in_tb") * 1024 * month_hours()'
