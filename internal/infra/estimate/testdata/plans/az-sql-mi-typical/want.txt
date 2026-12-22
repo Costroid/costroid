@@ -1,0 +1,81 @@
+month 2026-12, 744 hours; before 0, after 17968.31115
+azurerm_mssql_managed_database.orders
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md azurerm_mssql_managed_instance
+azurerm_mssql_managed_instance.critical
+  after compute: 11904 Hours x 0.3277 USD = 3900.9408 USD, 71dd722b-d68c-4aab-b7c0-cf70465e9a56/DZH318Z0BQK3/00CS/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 11904 Hours x 0.3341 USD = 3977.1264 USD, 397a6596-d1a8-48db-a14f-66313b9b5619/DZH318Z0BQDM/0015/vCore/Consumption/0 in Global, complete
+  after storage: 480 GB-Months x 0.3319 USD = 159.312 USD, 44ef2afa-41cc-5408-8509-eaf151adbcfa/DZH318Z0BQDX/00C9/Business Critical Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after backups: 250 GB-Months x 0.3659 USD = 91.475 USD, 10d15c01-c773-589b-b7ad-a3bf1acc0b37/DZH318Z0BXWR/0083/RA-GZRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_gb_past_free is 250, from the usage file's azurerm_mssql_managed_instance.critical
+  after long term backups: 1200 GB-Months x 0.0917 USD = 110.04 USD, b5b595e6-7a60-5913-96ad-c03c0dfad912/DZH318Z094PB/007S/LTR Backup RA-GZRS Data Stored/Consumption/0 in westeurope, assumed_usage: long_term_backup_gb is 1200, from the usage file's azurerm_mssql_managed_instance.critical
+  left out zone redundancy: Microsoft says zone redundancy costs more, and whether this price is the whole compute or what it adds is not settled; the price is USD 0.0987 per unit Hours
+azurerm_mssql_managed_instance.fast
+  after compute: 5952 Hours x 0.1383 USD = 823.1616 USD, bd33ac42-ae27-5143-bd38-3a1a04df4fe6/DZH318Z0B17K/00B6/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 5952 Hours x 0.0893 USD = 531.5136 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.main
+  after compute: 5952 Hours x 0.1217 USD = 724.3584 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 5952 Hours x 0.0893 USD = 531.5136 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 224 GB-Months x 0.1217 USD = 27.2608 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after backups: 40 GB-Months x 0.2147 USD = 8.588 USD, a61e832c-a7a9-45f7-a133-324ba5605566/DZH318Z0BXWR/002M/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_gb_past_free is 40, from the usage file's azurerm_mssql_managed_instance.main
+  after long term backups: 300 GB-Months x 0.0543 USD = 16.29 USD, 3f54621b-4d65-5a8d-aaaa-c9078328628a/DZH318Z094PB/004M/LTR Backup RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: long_term_backup_gb is 300, from the usage file's azurerm_mssql_managed_instance.main
+azurerm_mssql_managed_instance.memory
+  after compute: 2976 Hours x 0.4919 USD = 1463.8944 USD, 5e300384-45ae-5bc4-9c12-6701c37bce60/DZH318Z0B173/0002/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.3341 USD = 994.2816 USD, 397a6596-d1a8-48db-a14f-66313b9b5619/DZH318Z0BQDM/0015/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.2657 USD = 8.5024 USD, 466ca653-7354-49dd-8683-6376266d8c3f/DZH318Z0BQDX/0013/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.next
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 992 GB-Months x 0.1217 USD = 120.7264 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after extra iops: 3328 IOPS-Months x 0.0157 USD = 52.2496 USD, 8b73b937-723d-53d6-87de-90f4fea6c279/DZH318Z0BQCS/0080/Additional IOPS/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.next_small
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.next_some
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 64 GB-Months x 0.1217 USD = 7.7888 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after extra iops: 100 IOPS-Months x 0.0157 USD = 1.57 USD, 8b73b937-723d-53d6-87de-90f4fea6c279/DZH318Z0BQCS/0080/Additional IOPS/Consumption/0 in westeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.nights
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+  note on stopped hours: A schedule stops the instance, which then pays for its storage alone. The estimate counts every hour of the month.
+azurerm_mssql_managed_instance.old
+  after sql licence: 5952 Hours x 0.0893 USD = 531.5136 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+  left out compute: The hardware of this instance is not one this release prices. It prices Gen5 and the premium series.
+azurerm_mssql_managed_instance.own
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after backups: 15.5 GB-Months x 0.1073 USD = 1.66315 USD, 2c2dbfeb-ea33-4814-aaae-2d8b29417234/DZH318Z0BXWR/000R/LRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_gb_past_free is 15.5, from the usage file's azurerm_mssql_managed_instance.own
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0287 per unit GB-Months
+  note on own licence: The estimate states no SQL Server licence, because the instance brings its own or only stands by for another.
+azurerm_mssql_managed_instance.standby
+  after compute: 2976 Hours x 0.1193 USD = 355.0368 USD, 110dd6d9-d25e-4eff-9ee8-1f242e0fc16f/DZH318Z0BQKP/00CT/vCore/Consumption/0 in northeurope, complete
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+  note on own licence: The estimate states no SQL Server licence, because the instance brings its own or only stands by for another.
+azurerm_mssql_managed_instance.zones
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 96 GB-Months x 0.1523 USD = 14.6208 USD, 55bda7f2-084d-589c-aba7-3353bc7027c5/DZH318Z0BQCS/00CF/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after backups: 10 GB-Months x 0.1341 USD = 1.341 USD, 9a816236-4c18-491a-8b79-eecfad4297b6/DZH318Z0BXWR/0048/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_gb_past_free is 10, from the usage file's azurerm_mssql_managed_instance.zones
+  left out zone redundancy: Microsoft says zone redundancy costs more, and whether this price is the whole compute or what it adds is not settled; the price is USD 0.0731 per unit Hours
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0359 per unit GB-Months
+azurerm_mssql_managed_instance_start_stop_schedule.nights
+  free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md azurerm_mssql_managed_instance
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md

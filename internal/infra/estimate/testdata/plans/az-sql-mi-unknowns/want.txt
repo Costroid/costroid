@@ -1,0 +1,42 @@
+month 2026-12, 744 hours; before 0, after 1891.5968
+azurerm_mssql_managed_instance.licence
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  left out sql licence: license_type is not known until apply, and the mapping gives no default
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.next
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  left out extra iops: storage_iops decides, and is not known until apply
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.place
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  left out compute: location is not known until apply, and the mapping gives no default
+  left out backups: location is not known until apply, and the mapping gives no default
+  left out long term backups: location is not known until apply, and the mapping gives no default
+azurerm_mssql_managed_instance.size
+  unsupported: compute: vcores is not known until apply, and the mapping gives no default; sql licence: vcores is not known until apply, and the mapping gives no default; storage: storage_size_in_gb is not known until apply, and the mapping gives no default; backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months; long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+  left out compute: vcores is not known until apply, and the mapping gives no default
+  left out sql licence: vcores is not known until apply, and the mapping gives no default
+  left out storage: storage_size_in_gb is not known until apply, and the mapping gives no default
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.sku
+  unsupported: compute: sku_name is not known until apply, and the mapping gives no default; sql licence: sku_name is not known until apply, and the mapping gives no default; backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months; long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+  left out compute: sku_name is not known until apply, and the mapping gives no default
+  left out sql licence: sku_name is not known until apply, and the mapping gives no default
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_mssql_managed_instance.zones
+  after compute: 2976 Hours x 0.1217 USD = 362.1792 USD, 6d867de4-dbc5-4dd4-833e-2ea2cfed8838/DZH318Z0BQKP/00CQ/vCore/Consumption/0 in westeurope, complete
+  after sql licence: 2976 Hours x 0.0893 USD = 265.7568 USD, e52d6d04-c8a8-4387-9e76-0ceab532a294/DZH318Z0BQDN/0017/vCore/Consumption/0 in Global, complete
+  after storage: 32 GB-Months x 0.1217 USD = 3.8944 USD, 3c9984a7-9077-4d26-bb36-66e6d5cf5448/DZH318Z0BQCS/0015/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant_enabled defaulted to false
+  left out zone redundancy: zone_redundant_enabled decides, and is not known until apply
+  left out backups: backup_gb_past_free is not set in the usage file, so the quantity is not known; the price is USD 0.2147 per unit GB-Months
+  left out long term backups: long_term_backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0543 per unit GB-Months
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

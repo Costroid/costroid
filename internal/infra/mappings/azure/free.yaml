@@ -893,3 +893,15 @@ groups:
       quote: "There's no extra cost for using availability sets. You only pay for each VM instance that you create."
     types:
       - azurerm_availability_set
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md
+      retrieved: 2026-12-22
+      for: an instance is charged for its vCores, storage and backups, and its databases and settings have no charge of their own
+      quote: "Pricing/billing | [vCore, reserved storage, and backup storage](https://azure.microsoft.com/pricing/details/sql-database/managed/) is charged."
+    part_of: azurerm_mssql_managed_instance
+    types:
+      - azurerm_mssql_managed_database
+      - azurerm_mssql_managed_instance_active_directory_administrator
+      - azurerm_mssql_managed_instance_failover_group
+      - azurerm_mssql_managed_instance_start_stop_schedule
+      - azurerm_mssql_managed_instance_transparent_data_encryption

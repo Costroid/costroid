@@ -1,0 +1,158 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_mssql_managed_instance
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27SQL%20Managed%20Instance%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "SQL Managed Instance General Purpose - Compute Gen5", "SQL Managed Instance Business Critical - Premium Series Compute" and "SQL Managed Instance General Purpose - Premium Series Memory Optimized Compute", skuName "1 vCore", meterName "vCore"; productName "SQL Managed Instance General Purpose - SQL License", skuName "vCore", armRegionName "Global"; productName "SQL Managed Instance General Purpose - Storage", meterName "General Purpose Data Stored", "General Purpose Zone Redundancy Data Stored" and "Additional IOPS"; productName "SQL Managed Instance PITR Backup Storage", meterName "RA-GRS Data Stored"'
+  - url: https://azure.microsoft.com/en-us/pricing/details/azure-sql-managed-instance/single/
+    retrieved: 2026-12-22
+    for: the first 32 GB of storage are part of the price, the backups as large as the storage are too, and zone redundancy costs more
+    quote: "First 32 GB/month [...] Included [...] The backup storage amount equal to the database size is provided at no extra charge. [...] For the general purpose tier, this option incurs an additional cost."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/service-tiers-managed-instance-vcore.md
+    retrieved: 2026-12-22
+    for: the storage is charged at the size it is set to, and what the names of the hardware mean
+    quote: "In both service tiers, you are charged for the maximum storage size configured for a managed instance. [...] |Premium-series|G8IM| |Memory optimized premium-series|G8IH|"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/resource-limits.md
+    retrieved: 2026-12-22
+    for: the next generation of General Purpose pays for the IOPS past 3 for each GB of its storage, or past 300
+    quote: "Minimum guaranteed IOPS**: Every instance is guaranteed a minimum of 300 IOPS, regardless of the reserved storage. [...] Billable IOPS = Total IOPS - default IOPS"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/failover-group-standby-replica-how-to-configure.md
+    retrieved: 2026-12-22
+    for: an instance that only stands by pays no licence
+    quote: "When you designate a SQL managed instance replica as standby, Microsoft doesn't charge you SQL Server licensing costs for the vCores used by the standby replica."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/managed-instance/instance-stop-start-how-to.md
+    retrieved: 2026-12-22
+    for: a stopped instance pays for its storage alone
+    quote: "Stopped instances don't get billed for vCores and the SQL license, they're charged only for data and backup storage."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  backup_gb_past_free:
+    kind: number
+    unit: GB
+    description: The backups for a restore to a point in time, kept on average in a month, past the size of the storage, which is free.
+  long_term_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of long-term retention kept on average in a month.
+tables:
+  hardware:
+    description: What the names of Azure's prices call each hardware.
+    values:
+      "Gen5": "Compute Gen5"
+      "Gen8IM": "Premium Series Compute"
+      "Gen8IH": "Premium Series Memory Optimized Compute"
+  redundancy:
+    description: What the names of Azure's prices call each redundancy of backups.
+    values:
+      "LRS": "LRS"
+      "ZRS": "ZRS"
+      "GRS": "RA-GRS"
+      "GZRS": "RA-GZRS"
+let:
+  tier: 'attr("sku_name").startsWith("BC_") ? "Business Critical" : "General Purpose"'
+  machine: 'attr("sku_name").split("_")[1]'
+  sold: 'machine in table("hardware")'
+  storage: 'attr("storage_size_in_gb")'
+  zones: 'attr("zone_redundant_enabled", false)'
+  stored: 'tier + (zones ? " Zone Redundancy" : "")'
+  # What the storage brings with it: 3 for each GB, and at least 300.
+  built_in: 'storage > 100 ? storage * 3 : 300'
+  copies: 'table("redundancy")[attr("storage_account_type", "GRS")]'
+  licensed: 'attr("license_type") == "LicenseIncluded" && attr("hybrid_secondary_usage", "Active") == "Active"'
+not_priced:
+  - name: compute
+    when: '!known_later("sku_name") && !sold'
+    reason: The hardware of this instance is not one this release prices. It prices Gen5 and the premium series.
+  - name: own licence
+    note: true
+    when: '!known_later("license_type") && !known_later("hybrid_secondary_usage") && !licensed'
+    reason: The estimate states no SQL Server licence, because the instance brings its own or only stands by for another.
+  - name: stopped hours
+    note: true
+    when: 'referred_by("azurerm_mssql_managed_instance_start_stop_schedule", "managed_instance_id") > 0'
+    reason: A schedule stops the instance, which then pays for its storage alone. The estimate counts every hour of the month.
+components:
+  - name: compute
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'sold'
+    where:
+      productName: '"SQL Managed Instance " + tier + " - " + table("hardware")[machine]'
+      skuName: '"1 vCore"'
+      meterName: '"vCore"'
+    quantity: 'month_hours() * attr("vcores")'
+  - name: zone redundancy
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'zones && sold'
+    where:
+      productName: '"SQL Managed Instance " + tier + " - " + table("hardware")[machine]'
+      skuName: '"1 vCore Zone Redundancy"'
+      meterName: '"Zone Redundancy vCore"'
+    left_out: Microsoft says zone redundancy costs more, and whether this price is the whole compute or what it adds is not settled
+  - name: sql licence
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'licensed'
+    location: '"Global"'
+    where:
+      productName: '"SQL Managed Instance " + tier + " - SQL License"'
+      skuName: '"vCore"'
+      meterName: '"vCore"'
+    quantity: 'month_hours() * attr("vcores")'
+  - name: storage
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    when: 'storage > 32'
+    where:
+      productName: '"SQL Managed Instance " + tier + " - Storage"'
+      skuName: 'stored'
+      meterName: 'stored + " Data Stored"'
+    quantity: 'storage - 32'
+  - name: extra iops
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: IOPS-Months
+    when: 'attr("general_purpose_v2_enabled", false) && known("storage_iops") && attr("storage_iops") > built_in'
+    where:
+      productName: '"SQL Managed Instance General Purpose - Storage"'
+      skuName: '"Additional IOPS"'
+      meterName: '"Additional IOPS"'
+    quantity: 'attr("storage_iops") - built_in'
+  - name: backups
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    where:
+      productName: '"SQL Managed Instance PITR Backup Storage"'
+      skuName: '"Backup " + copies'
+      meterName: 'copies + " Data Stored"'
+    quantity: 'usage("backup_gb_past_free")'
+  - name: long term backups
+    service: SQL Managed Instance
+    class: ondemand
+    category: Databases
+    unit: GB-Months
+    where:
+      productName: '"SQL Managed Instance - LTR Backup Storage"'
+      skuName: '"LTR Backup " + copies'
+      meterName: '"LTR Backup " + copies + " Data Stored"'
+    quantity: 'usage("long_term_backup_gb")'
