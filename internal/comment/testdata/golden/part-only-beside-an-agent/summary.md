@@ -1,4 +1,8 @@
-**Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.**
+**Not decided: the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).**
+
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+Infrastructure increase: an estimate holds only part of the resources, so whether the change adds no more than the USD 200.00 limit could not be judged.
 
 ### Costroid
 
@@ -11,7 +15,7 @@
 
 Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
 
-[The policy page](https://docs.costroid.com/policy) says what lets a rule pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
 

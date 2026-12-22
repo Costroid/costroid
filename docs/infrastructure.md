@@ -368,7 +368,7 @@ Set `COSTROID_PRICE_LIST` to read a mirror of AWS's price list, or one of each p
 
 > In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-A plan made with `-target` holds some of the configuration's resources, and so does one that ended in an error or defers a change. Their month is not the whole month. The total, the comment and the check's title then say `for part of the resources`, and [a budget for the month](#the-policy) can fail on them and never pass. What such a plan adds can be more than the comment says, because a resource it leaves out may change too. An Azure what-if that gave warnings is read the same way.
+A plan made with `-target` holds some of the configuration's resources, and so does one that ended in an error or defers a change. Their month is not the whole month. The total, the comment and the check's title then say `for part of the resources`, and [a budget for the month](#the-policy) can fail on them and never pass. What such a plan adds can be more than the comment says, because a resource it leaves out may change too. So [a limit on what the change adds](#hold-what-a-change-adds) can also fail on them and never pass. An Azure what-if that gave warnings is read the same way.
 
 Costroid takes this from the file and guesses nothing:
 

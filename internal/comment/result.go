@@ -495,10 +495,11 @@ func (b Block) ApprovedConclusion(approval *Approval) string {
 // holds that result, whatever else the object holds.
 //
 // 0.21 holds the fields of 0.20, an estimate's covers, the reason
-// infrastructure_unchanged of one that was not available, and the reasons
-// changes_only and part_only of an infrastructure_budget result. This release
-// writes it for every object that holds the first or the second, and the last
-// two only stand beside the first.
+// infrastructure_unchanged of one that was not available, the reason
+// changes_only of an infrastructure_budget result and the reason part_only of
+// that rule and of infrastructure_increase. This release writes it for every
+// object that holds the first or the second, and the last two only stand
+// beside the first.
 const (
 	schemaV05  = "costroid.result/0.5"
 	schemaV06  = "costroid.result/0.6"

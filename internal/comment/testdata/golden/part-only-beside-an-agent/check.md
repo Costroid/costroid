@@ -1,10 +1,14 @@
 # Title
 
-Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.
+Not decided: the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).
 
 # Summary
 
-**Within limit, by the job's own figures: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, within the USD 200.00 infrastructure increase limit. Nothing outside the job checked the figures, so the check is neutral.**
+**Not decided: the infrastructure increase limit could not be checked. This run cost USD 0.001619725 at list (List-equivalent, not billed).**
+
+Unchecked: the agent's own job wrote these figures, and nothing outside it checked them.
+
+Infrastructure increase: an estimate holds only part of the resources, so whether the change adds no more than the USD 200.00 limit could not be judged.
 
 This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
 
@@ -37,7 +41,7 @@ The agent figure and these infrastructure figures are not added together.
 
 Cap: USD 5.00 (client-side estimate, can pass the cap). Cost: USD 0.001619725 at list (List-equivalent, not billed), USD 4.998380275 under the cap.
 
-[The policy page](https://docs.costroid.com/policy) says what lets a rule pass. A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
+A change to `costroid.yml` in this pull request applies after the merge, because the verdict reads the base branch's file.
 
 Agents: `claude-code`. Models: `claude-haiku-5-5`. 19 rows, catalog `0.4.8`, prices read 2026-12-21.
 
@@ -142,7 +146,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
   "policy": {
     "conclusion": "neutral",
     "trust": "unverified",
-    "pack_sha256": "f595a7883f7c40a1421aa91cd7b0d52023e3226e2302c358e618c30320db3ddc",
+    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
     "config_sha256": "0c06d6d5e7c1986e3027068655a26ffe1c4d66f0fd533c5c274dac8dfb15a893",
     "config_ref": "1111111111111111111111111111111111111111",
     "config": "found",
@@ -158,7 +162,7 @@ Costroid's own test, not this run: it runs `claude-code` alone on an Anthropic A
       {
         "rule": "infrastructure_increase",
         "outcome": "unproven",
-        "reason": "unverified_rows",
+        "reason": "part_only",
         "limit_amount": "200",
         "limit_currency": "USD",
         "increase_amount": "45.85"

@@ -272,6 +272,7 @@ func TestTheInfrastructureIncreasesLines(t *testing.T) {
 		policy.ReasonOtherCurrency:  {"an estimate is not in USD, and Costroid converts none, so the rule cannot pass.", "an estimate is not in USD, and Costroid converts none, so the rule cannot pass."},
 		policy.ReasonOtherPeriod:    {"an estimate is not for one calendar month, so the rule cannot pass.", "an estimate is not for one calendar month, so the rule cannot pass."},
 		policy.ReasonNoPriorCost:    {"an estimate does not state the cost before the change, so the rule cannot pass.", "an estimate does not state the cost before the change, so the rule cannot pass."},
+		policy.ReasonPartOnly:       {"an estimate holds only part of the resources, so whether the change adds no more than the USD 200.00 limit could not be judged.", "an estimate holds only part of the resources, so whether the change adds no more than the limit could not be judged."},
 	} {
 		result := policy.Result{Rule: policy.RuleInfrastructureIncrease, Reason: reason, LimitAmount: "200", LimitCurrency: "USD"}
 		if got := resultSentence(result, 0, true, addedBases{}, RequestNoun(AccountGitHub)); got != "Infrastructure increase: "+want.shown {

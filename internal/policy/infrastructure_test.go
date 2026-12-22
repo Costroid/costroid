@@ -246,11 +246,16 @@ func changeRowsIn(t *testing.T, currency, amount, notes string) string {
 // each estimate to policy.infrastructure_increase, whatever the estimate
 // itself comes to: after minus before, over the parts priced on both sides,
 // per currency, source and month. Only checked rows pass, and an estimate
-// that states no cost before the change never does.
+// that states no cost before the change, or leaves resources out for another
+// reason than that they do not change, never does.
 func TestTheInfrastructureIncreaseHoldsWhatTheChangeAdds(t *testing.T) {
 	adds := func(prior, change string) string { return "prior monthly cost " + prior + "; monthly change " + change }
 	usd := func(notes string) string { return changeRowsIn(t, "USD", "5000", notes) }
 	other := strings.Replace(usd(adds("4850", "150")), `"hcp-terraform"`, `"another-estimator"`, 1)
+	part := func(prior, change string) string {
+		return usd(adds(prior, change) + "; estimate of part of the resources")
+	}
+	unstated := strings.Replace(estimateRowsIn(t, "USD", "1", december, january), `"hcp-terraform"`, `"another-estimator"`, 1)
 	for name, tc := range map[string]struct {
 		rows, limit     string
 		trust           Trust
@@ -269,7 +274,13 @@ func TestTheInfrastructureIncreaseHoldsWhatTheChangeAdds(t *testing.T) {
 		"a part priced on one side":               {usd(adds("4700", "300") + "; change priced on one side 250; changed parts with no price 1"), "200", TokenVerified, Pass, ReasonWithinLimit, "50", 1},
 		"over beside parts with no price":         {usd(adds("4700", "300") + "; changed parts with no price 4"), "200", Unverified, Fail, ReasonOverLimit, "300", 4},
 		"only the resources that change":          {usd(adds("4850", "150") + "; estimate of the resources that change alone"), "200", TokenVerified, Pass, ReasonWithinLimit, "150", 0},
-		"part of the resources":                   {usd(adds("4850", "150") + "; estimate of part of the resources"), "200", TokenVerified, Pass, ReasonWithinLimit, "150", 0},
+		"part of the resources":                   {part("4850", "150"), "200", TokenVerified, Unproven, ReasonPartOnly, "150", 0},
+		"part of them, on rows the job wrote":     {part("4850", "150"), "200", Unverified, Unproven, ReasonPartOnly, "150", 0},
+		"part of them, taking cost off":           {part("5012", "-12"), "0", TokenVerified, Unproven, ReasonPartOnly, "-12", 0},
+		"part of them, over by itself":            {part("4700", "300"), "200", Unverified, Fail, ReasonOverLimit, "300", 0},
+		"part of them, beside every resource":     {part("4900", "100") + other, "200", TokenVerified, Unproven, ReasonPartOnly, "150", 0},
+		"part of them, beside no cost before":     {part("4900", "100") + unstated, "200", TokenVerified, Unproven, ReasonNoPriorCost, "100", 0},
+		"part of them, beside another currency":   {part("4900", "100") + changeRowsIn(t, "EUR", "1", adds("1", "0")), "200", TokenVerified, Unproven, ReasonOtherCurrency, "100", 0},
 		"no cost before the change":               {estimateRowsIn(t, "USD", "5000", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
 		"one row of an estimate states no change": {usd(adds("4700", "300")) + estimateRowsIn(t, "USD", "1", december, january), "200", TokenVerified, Unproven, ReasonNoPriorCost, "", 0},
 		"in another currency":                     {changeRowsIn(t, "EUR", "5000", adds("0", "5000")), "200", TokenVerified, Unproven, ReasonOtherCurrency, "", 0},

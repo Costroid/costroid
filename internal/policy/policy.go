@@ -142,9 +142,9 @@ const (
 	// only the resources that change, which is within it and does not say
 	// what the others cost.
 	ReasonChangesOnly = "changes_only"
-	// ReasonPartOnly is the infrastructure budget beside an estimate that
-	// leaves out resources of the plan, which is within it and does not say
-	// what those cost.
+	// ReasonPartOnly is an infrastructure rule beside an estimate that leaves
+	// out resources of the plan, which is within the limit and does not say
+	// what those cost or what the change adds to them.
 	ReasonPartOnly = "part_only"
 )
 

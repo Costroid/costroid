@@ -1,0 +1,105 @@
+# Title
+
+Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, over the USD 40.00 infrastructure increase limit.
+
+# Summary
+
+**Over limit: an infrastructure estimate adds USD 45.85 a month for 2026-12, for part of the resources, over the USD 40.00 infrastructure increase limit.**
+
+[The approval page](https://docs.costroid.com/approval) says how a reviewer approves a failed check.
+
+This is one run at commit `9f2c6e1`, not a total across runs. [CI run](https://github.com/example/widgets/actions/runs/19203384756)
+
+Infrastructure, estimated: USD 164.27 for 2026-12, for part of the resources, from `hcp-terraform`. The change adds USD 45.85 a month to the estimate. 1 resource is left out of it.
+
+<details>
+<summary>Infrastructure figures</summary>
+
+The estimate states no currency, so USD is the currency the workflow stated. Before the change the estimate was USD 118.42 a month. 1 of 9 resources is unmatched, and no figure here holds its cost.
+
+<details>
+<summary>Infrastructure rows</summary>
+
+| Resource | Service | Period | Amount | Monthly change | Basis |
+| --- | --- | --- | --- | --- | --- |
+| `ce-W4qN7rTzK2pXv8Lc` | `HCP Terraform cost estimation` | 2026-12 | USD 164.27 | +USD 45.85 | Estimated |
+
+</details>
+
+</details>
+
+# Text
+
+```json
+{
+  "schema": "costroid.result/0.21",
+  "conclusion": "failure",
+  "state": "no_rows",
+  "reason": "no_agent",
+  "agent_error": null,
+  "agent_skipped": null,
+  "head_sha": "9f2c6e1ab47d03f58c1e7726d0b4a93e5f618c2d",
+  "ci_run": null,
+  "rows_sha256": null,
+  "rows_file_sha256": null,
+  "amounts": "shown",
+  "rows": 0,
+  "run_identity": "unverified",
+  "figures": [],
+  "figures_omitted": 0,
+  "cap": null,
+  "data": {
+    "agents": [],
+    "models": [],
+    "models_omitted": 0,
+    "catalog_versions": [],
+    "fallback_models": [],
+    "fallback_models_omitted": 0,
+    "fallback_price_ids": [],
+    "fallback_price_ids_omitted": 0
+  },
+  "lifetime": null,
+  "agent_stated": null,
+  "recorded": null,
+  "estimates": [
+    {
+      "source": "hcp-terraform",
+      "currency": "USD",
+      "charge_period_start": "2026-12-01T00:00:00Z",
+      "charge_period_end": "2027-01-01T00:00:00Z",
+      "cost_basis": "estimate",
+      "list_cost": "164.27",
+      "covers": "part",
+      "rows": 1
+    }
+  ],
+  "estimates_omitted": 0,
+  "policy": {
+    "conclusion": "failure",
+    "trust": "unverified",
+    "pack_sha256": "f4c1ead8c3a3aee90df046f4f8b98f5092c0daf02fbd877779383f8635d0c6e0",
+    "config_sha256": "23ffc23d33325c2069a27c071a7ab8ae69ff6689a285b79723763aab950a4d00",
+    "config_ref": "1111111111111111111111111111111111111111",
+    "config": "found",
+    "config_from_base": true,
+    "evaluated_at": "2026-11-12T09:00:00Z",
+    "warn_only": {
+      "active": false,
+      "reason": "ended",
+      "started": "2026-11-02T09:00:00Z",
+      "ends": "2026-11-09T09:00:00Z"
+    },
+    "results": [
+      {
+        "rule": "infrastructure_increase",
+        "outcome": "fail",
+        "reason": "over_limit",
+        "limit_amount": "40",
+        "limit_currency": "USD",
+        "increase_amount": "45.85"
+      }
+    ],
+    "joinable_rows": 0
+  }
+}
+```

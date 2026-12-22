@@ -148,7 +148,10 @@ infrastructure(budget) := broken("over_limit") if {
 
 # The increase is held as the budget is, on what the change adds to the month
 # and not on what the month comes to. An estimate that states no cost before
-# the change keeps the rule from passing.
+# the change keeps the rule from passing. So does one of part of the
+# resources, because the change can add to the others too. The resources a
+# change set leaves out do not change, so an estimate of the ones that do
+# holds the whole increase.
 infrastructure_added(limit) := broken("over_limit") if {
 	some estimate in input.estimates
 	estimate.currency == limit.currency
@@ -159,6 +162,9 @@ infrastructure_added(limit) := broken("over_limit") if {
 } else := {"outcome": "unproven", "reason": "no_prior_cost"} if {
 	some estimate in input.estimates
 	not estimate.increase
+} else := {"outcome": "unproven", "reason": "part_only"} if {
+	some estimate in input.estimates
+	estimate.covers == "part"
 } else := {"outcome": "unproven", "reason": "unverified_rows"} if {
 	input.trust != "token_verified"
 } else := {"outcome": "pass", "reason": "within_limit"}

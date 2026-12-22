@@ -190,7 +190,11 @@ func infrastructureSentence(result policy.Result, shown bool) string {
 	case policy.ReasonChangesOnly:
 		return "an estimate holds only the resources that change, so whether the whole month is within " + limit + " could not be judged."
 	case policy.ReasonPartOnly:
-		return "an estimate holds only part of the resources, so whether the whole month is within " + limit + " could not be judged."
+		judged := "the whole month is within"
+		if result.Rule == policy.RuleInfrastructureIncrease {
+			judged = within
+		}
+		return "an estimate holds only part of the resources, so whether " + judged + " " + limit + " could not be judged."
 	case policy.ReasonNoPriorCost:
 		return "an estimate does not state the cost before the change, so the rule cannot pass."
 	}

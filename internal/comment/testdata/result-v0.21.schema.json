@@ -585,7 +585,8 @@
                             "enum": [
                               "over_limit",
                               "within_limit",
-                              "unverified_rows"
+                              "unverified_rows",
+                              "part_only"
                             ]
                           }
                         }
@@ -871,6 +872,64 @@
                     "properties": {
                       "rule": {
                         "const": "infrastructure_budget"
+                      }
+                    }
+                  },
+                  "then": {
+                    "properties": {
+                      "reason": {
+                        "not": {
+                          "enum": [
+                            "within_limit",
+                            "unverified_rows"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "An estimate that covers part of the resources does not say what the change adds to the others, so beside one the infrastructure increase is over its limit or not judged, and never within it. An estimate of the resources that change holds everything the change adds.",
+      "if": {
+        "required": [
+          "estimates"
+        ],
+        "properties": {
+          "estimates": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "properties": {
+                "covers": {
+                  "const": "part"
+                }
+              },
+              "required": [
+                "covers"
+              ]
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "policy": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "if": {
+                    "properties": {
+                      "rule": {
+                        "const": "infrastructure_increase"
                       }
                     }
                   },
@@ -1837,7 +1896,7 @@
                 }
               },
               {
-                "description": "infrastructure_budget holds an estimate, never a run's cost: it states its limit in limit_amount and limit_currency, and none of the USD fields. It fails or warns only over its limit, passes only within it, and otherwise concludes unproven. no_estimate and other_period are reasons of this rule and of infrastructure_increase alone. changes_only and part_only are its reasons alone.",
+                "description": "infrastructure_budget holds an estimate, never a run's cost: it states its limit in limit_amount and limit_currency, and none of the USD fields. It fails or warns only over its limit, passes only within it, and otherwise concludes unproven. no_estimate, other_period and part_only are reasons of this rule and of infrastructure_increase alone. changes_only is its reason alone.",
                 "if": {
                   "properties": {
                     "rule": {
@@ -1936,14 +1995,11 @@
                 }
               },
               {
-                "description": "changes_only and part_only are reasons of infrastructure_budget alone.",
+                "description": "changes_only is a reason of infrastructure_budget alone.",
                 "if": {
                   "properties": {
                     "reason": {
-                      "enum": [
-                        "changes_only",
-                        "part_only"
-                      ]
+                      "const": "changes_only"
                     }
                   },
                   "required": [
@@ -1992,7 +2048,8 @@
                         "no_estimate",
                         "other_currency",
                         "other_period",
-                        "no_prior_cost"
+                        "no_prior_cost",
+                        "part_only"
                       ]
                     }
                   },
@@ -2041,7 +2098,8 @@
                               "no_estimate",
                               "other_currency",
                               "other_period",
-                              "no_prior_cost"
+                              "no_prior_cost",
+                              "part_only"
                             ]
                           }
                         }
@@ -2138,7 +2196,8 @@
                       "not": {
                         "enum": [
                           "no_estimate",
-                          "other_period"
+                          "other_period",
+                          "part_only"
                         ]
                       }
                     }
