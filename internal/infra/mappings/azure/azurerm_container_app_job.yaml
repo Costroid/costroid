@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_container_app_job
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Container%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Container Apps"; meterName "Standard vCPU Active Usage" by 1 Second, "Standard Memory Active Usage" by 1 GiB Second'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: a job is charged at the active rate, and for no requests
+    quote: "In the Consumption plan, resources consumed by Azure Container Apps [jobs](jobs.md) are charged the *active* rate. Idle charges don't apply to jobs because executions stop consuming resources once the job completes. [...] Request charges don't apply to Azure Container Apps jobs because they don't support ingress."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/container-apps/billing.md
+    retrieved: 2026-12-22
+    for: a job on a dedicated profile is paid for through the profile's instances
+    quote: "Billing for apps and jobs running in the Dedicated plan is based on workload profile instances, not by individual applications."
+location: ref_attr("container_app_environment_id", "azurerm_container_app_environment", "location").lowerAscii().replace(" ", "")
+by_use: 'true'
+usage:
+  active_replica_seconds:
+    kind: number
+    unit: seconds
+    description: The seconds a month the replicas of the job run, added up over all of them.
+let:
+  serverless: 'attr("workload_profile_name", "Consumption") == "Consumption"'
+  # In thousandths of a vCPU.
+  cpu: 'quantities("template[0].container[].cpu", "0", "m")'
+  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  memory: 'quantities("template[0].container[].memory", "0", "Ki")'
+not_priced:
+  - name: workload profile
+    elsewhere: true
+    when: '!(attr("workload_profile_name", "Consumption") == "Consumption")'
+    reason: The replicas run on instances of a workload profile, which their azurerm_container_app_environment pays for by the hour.
+  - name: free grant
+    note: true
+    when: 'serverless && usage_stated("active_replica_seconds")'
+    reason: Azure takes the first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests of a month off the bill of a subscription, for all its apps together. The estimate states the price without it.
+components:
+  - name: cpu
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: Seconds
+    when: 'serverless'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard vCPU Active Usage"'
+    times: "0.001"
+    quantity: usage("active_replica_seconds") * cpu
+  - name: memory
+    service: Azure Container Apps
+    class: ondemand
+    category: Compute
+    unit: GiB-Seconds
+    when: 'serverless'
+    where:
+      productName: '"Azure Container Apps"'
+      skuName: '"Standard"'
+      meterName: '"Standard Memory Active Usage"'
+    times: "0.001"
+    quantity: '(usage("active_replica_seconds") * memory * 125 + 131071) / 131072'
