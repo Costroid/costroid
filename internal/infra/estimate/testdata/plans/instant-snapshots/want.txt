@@ -1,8 +1,8 @@
-month 2026-12, 744 hours; before 0, after 102.7651
+month 2026-12, 744 hours; before 0, after 140.73326
 google_compute_disk.data
-  after capacity: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after capacity: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, complete
 google_compute_disk.throughput
-  after capacity: 2048 GiB-Months x 0.0062 USD = 12.6976 USD, D9E7-C820-6B070 in europe-west3, complete
+  after capacity: 2048 GiB-Months x 0.00887 USD = 18.16576 USD, D9E7-C820-6B070 in europe-west3, complete
   left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
 google_compute_instant_snapshot.data
   after creation: 1 Units x 0.07 USD = 0.07 USD, 8BAA-68CE-54C10 in global, complete
@@ -14,10 +14,10 @@ google_compute_instant_snapshot.throughput
   unsupported: disk type: Google's price list has no instant snapshot of a disk of this type
   left out disk type: Google's price list has no instant snapshot of a disk of this type.
 google_compute_region_disk.available
-  after capacity: 100 GiB-Months x 0.21 USD = 21 USD, 1F47-0ED8-4BC50 in europe-west3, complete
+  after capacity: 100 GiB-Months x 0.3 USD = 30 USD, 1F47-0ED8-4BC50 in europe-west3, complete
   left out unknown provisioned performance: The plan does not state the IOPS or the throughput the disk is given, which Google then sets. Any above what the disk's price includes is not priced.
 google_compute_region_disk.pair
-  after capacity: 100 GiB-Months x 0.42 USD = 42 USD, 9FA0-CE24-170B0 in europe-west3, complete
+  after capacity: 100 GiB-Months x 0.601 USD = 60.1 USD, 9FA0-CE24-170B0 in europe-west3, complete
 google_compute_region_instant_snapshot.available
   after creation: 1 Units x 0.07 USD = 0.07 USD, 8BAA-68CE-54C10 in global, complete
   left out changed data: europe-west3 sells no instant snapshot of a disk of type hyperdisk-balanced-high-availability

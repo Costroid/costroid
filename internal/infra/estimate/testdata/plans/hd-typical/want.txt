@@ -1,16 +1,16 @@
-month 2026-12, 744 hours; before 0, after 2379.6952
+month 2026-12, 744 hours; before 0, after 3400.93152
 google_compute_disk.base
-  after capacity: 100 GiB-Months x 0.098 USD = 9.8 USD, 3AEC-A178-88B20 in europe-west3, complete
+  after capacity: 100 GiB-Months x 0.14 USD = 14 USD, 3AEC-A178-88B20 in europe-west3, complete
 google_compute_disk.database
-  after capacity: 1000 GiB-Months x 0.155 USD = 155 USD, 71C4-C88D-CBC80 in europe-west3, complete
-  after provisioned iops: 40000 Months x 0.041 USD = 1640 USD, F5E5-252C-34410 in europe-west3, complete
+  after capacity: 1000 GiB-Months x 0.222 USD = 222 USD, 71C4-C88D-CBC80 in europe-west3, complete
+  after provisioned iops: 40000 Months x 0.0586 USD = 2344 USD, F5E5-252C-34410 in europe-west3, complete
 google_compute_disk.logs
-  after capacity: 4096 GiB-Months x 0.0062 USD = 25.3952 USD, D9E7-C820-6B070 in europe-west3, complete
-  after provisioned throughput: 200 Months x 0.31 USD = 62 USD, CE64-C29B-5A500 in europe-west3, complete
+  after capacity: 4096 GiB-Months x 0.00887 USD = 36.33152 USD, D9E7-C820-6B070 in europe-west3, complete
+  after provisioned throughput: 200 Months x 0.443 USD = 88.6 USD, CE64-C29B-5A500 in europe-west3, complete
 google_compute_disk.weights
-  after capacity: 500 GiB-Months x 0.097 USD = 48.5 USD, 06F4-C258-20520 in europe-west3, complete
-  after provisioned throughput: 2400 Months x 0.15 USD = 360 USD, 5119-9214-07C30 in europe-west3, complete
+  after capacity: 500 GiB-Months x 0.139 USD = 69.5 USD, 06F4-C258-20520 in europe-west3, complete
+  after provisioned throughput: 2400 Months x 0.214 USD = 513.6 USD, 5119-9214-07C30 in europe-west3, complete
 google_compute_region_disk.shared
-  after capacity: 200 GiB-Months x 0.21 USD = 42 USD, 1F47-0ED8-4BC50 in europe-west3, complete
-  after provisioned iops: 2000 Months x 0.013 USD = 26 USD, 1532-B546-32330 in europe-west3, complete
-  after provisioned throughput: 100 Months x 0.11 USD = 11 USD, E8BB-F95B-5C260 in europe-west3, complete
+  after capacity: 200 GiB-Months x 0.3 USD = 60 USD, 1F47-0ED8-4BC50 in europe-west3, complete
+  after provisioned iops: 2000 Months x 0.0186 USD = 37.2 USD, 1532-B546-32330 in europe-west3, complete
+  after provisioned throughput: 100 Months x 0.157 USD = 15.7 USD, E8BB-F95B-5C260 in europe-west3, complete

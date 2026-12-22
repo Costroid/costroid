@@ -1,24 +1,24 @@
-month 2026-12, 744 hours; before 0, after 469.9476
+month 2026-12, 744 hours; before 0, after 671.9808
 google_monitoring_alert_policy.errors
   free: https://cloud.google.com/products/observability/pricing
 google_monitoring_notification_channel.mail
   free: https://cloud.google.com/products/observability/pricing
 google_vpc_access_connector.busy
-  after vcpus: 930 Hours x 0.027 USD = 25.11 USD, C921-088E-792A0 in europe-west3, assumed_usage: instances is 5, from the usage file's google_vpc_access_connector.busy
-  after memory: 3720 GiB-Hours x 0.0036 USD = 13.392 USD, 7D80-F9E4-6A440 in europe-west3, assumed_usage: instances is 5, from the usage file's google_vpc_access_connector.busy
+  after vcpus: 930 Hours x 0.0386 USD = 35.898 USD, C921-088E-792A0 in europe-west3, assumed_usage: instances is 5, from the usage file's google_vpc_access_connector.busy
+  after memory: 3720 GiB-Hours x 0.00515 USD = 19.158 USD, 7D80-F9E4-6A440 in europe-west3, assumed_usage: instances is 5, from the usage file's google_vpc_access_connector.busy
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 google_vpc_access_connector.fast
-  after vcpus: 744 Hours x 0.027 USD = 20.088 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
-  after memory: 2976 GiB-Hours x 0.0036 USD = 10.7136 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  after vcpus: 744 Hours x 0.0386 USD = 28.7184 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
+  after memory: 2976 GiB-Hours x 0.00515 USD = 15.3264 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 4: the fewest it runs
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 google_vpc_access_connector.link
-  after vcpus: 372 Hours x 0.027 USD = 10.044 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
-  after memory: 1488 GiB-Hours x 0.0036 USD = 5.3568 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
+  after vcpus: 372 Hours x 0.0386 USD = 14.3592 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
+  after memory: 1488 GiB-Hours x 0.00515 USD = 7.6632 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 google_vpc_access_connector.old
-  after shared core instances: 1488 Hours x 0.0105 USD = 15.624 USD, 91C1-5F17-35310 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
+  after shared core instances: 1488 Hours x 0.015 USD = 22.32 USD, 91C1-5F17-35310 in europe-west3, defaulted_attribute: instances defaulted to 2: the fewest it runs
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.
 google_vpc_access_connector.sized
-  after vcpus: 8928 Hours x 0.027 USD = 241.056 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 3: the fewest it runs
-  after memory: 35712 GiB-Hours x 0.0036 USD = 128.5632 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 3: the fewest it runs
+  after vcpus: 8928 Hours x 0.0386 USD = 344.6208 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: instances defaulted to 3: the fewest it runs
+  after memory: 35712 GiB-Hours x 0.00515 USD = 183.9168 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: instances defaulted to 3: the fewest it runs
   left out data transfer: Data sent through the connector is charged as a VM sends it, by where it goes. It is not priced.

@@ -1,9 +1,9 @@
-month 2026-12, 744 hours; before 0, after 240.3128
+month 2026-12, 744 hours; before 0, after 343.5744
 google_sql_database_instance.mssql
-  after vcpus: 1488 Hours x 0.0475 USD = 70.68 USD, F216-9B65-8A1D0 in europe-west3, complete
-  after memory: 5580 GiB-Hours x 0.0083 USD = 46.314 USD, F145-E7C1-A12F0 in europe-west3, complete
-  after storage: 10 GiB-Months x 0.207 USD = 2.07 USD, 622E-8574-D8C40 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
-  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.105 per unit GiB-Months
+  after vcpus: 1488 Hours x 0.0679 USD = 101.0352 USD, F216-9B65-8A1D0 in europe-west3, complete
+  after memory: 5580 GiB-Hours x 0.0119 USD = 66.402 USD, F145-E7C1-A12F0 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.296 USD = 2.96 USD, 622E-8574-D8C40 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
   left out sql server licence: A SQL Server instance carries a licence charge for each vCPU, which is not priced yet.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_sql_database_instance.plus
@@ -12,8 +12,8 @@ google_sql_database_instance.plus
   left out tier: The tier is not one this release prices yet. It prices db-f1-micro, db-g1-small and the db-custom tiers.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_sql_database_instance.unsaid
-  after vcpus: 1488 Hours x 0.0473 USD = 70.3824 USD, 935B-B3CF-C03F0 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed
-  after memory: 5952 GiB-Hours x 0.0082 USD = 48.8064 USD, EC68-EB32-4DE50 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed
-  after storage: 10 GiB-Months x 0.206 USD = 2.06 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed, settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
-  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.105 per unit GiB-Months
+  after vcpus: 1488 Hours x 0.0676 USD = 100.5888 USD, 935B-B3CF-C03F0 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed
+  after memory: 5952 GiB-Hours x 0.0117 USD = 69.6384 USD, EC68-EB32-4DE50 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed
+  after storage: 10 GiB-Months x 0.295 USD = 2.95 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].edition defaulted to ENTERPRISE: the plan does not state the edition; Enterprise is assumed, settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state.

@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 1229.5844
+month 2026-12, 744 hours; before 0, after 1230.4804
 google_app_engine_application.app
   free: https://cloud.google.com/appengine/pricing google_app_engine_standard_app_version
 google_app_engine_firewall_rule.office
@@ -6,7 +6,7 @@ google_app_engine_firewall_rule.office
 google_app_engine_flexible_app_version.flex
   after vcpus: 2976 Hours x 0.0917 USD = 272.8992 USD, D1DC-6511-154D0 in europe-west3, complete
   after memory: 5208 GiB-Hours x 0.0129 USD = 67.1832 USD, 929C-E07C-EBD30 in europe-west3, complete
-  after disks: 40 GiB-Months x 0.052 USD = 2.08 USD, 7A7B-EA46-28970 in europe-west3, complete
+  after disks: 40 GiB-Months x 0.0744 USD = 2.976 USD, 7A7B-EA46-28970 in europe-west3, complete
   after vcpus under load: 240 Hours x 0.0917 USD = 22.008 USD, D1DC-6511-154D0 in europe-west3, assumed_usage: instance_hours is 120, from the usage file's google_app_engine_flexible_app_version.flex
   after memory under load: 420 GiB-Hours x 0.0129 USD = 5.418 USD, 929C-E07C-EBD30 in europe-west3, assumed_usage: instance_hours is 120, from the usage file's google_app_engine_flexible_app_version.flex
   note on memory of the runtime: Google also charges the memory the runtime needs beside the application's, which the plan does not state.

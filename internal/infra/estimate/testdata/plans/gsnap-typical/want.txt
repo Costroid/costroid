@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 61.8708
+month 2026-12, 744 hours; before 0, after 72.6708
 google_compute_disk.data
-  after capacity: 200 GiB-Months x 0.125 USD = 25 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after capacity: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
 google_compute_disk_resource_policy_attachment.daily
   free: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
 google_compute_image.base

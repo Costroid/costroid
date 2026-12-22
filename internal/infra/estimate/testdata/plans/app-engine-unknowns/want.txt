@@ -1,7 +1,7 @@
-month 2026-12, 744 hours; before 0, after 68.7448
+month 2026-12, 744 hours; before 0, after 68.9688
 google_app_engine_flexible_app_version.one
   after vcpus: 744 Hours x 0.0917 USD = 68.2248 USD, D1DC-6511-154D0 in europe-west3, complete
-  after disks: 10 GiB-Months x 0.052 USD = 0.52 USD, 7A7B-EA46-28970 in europe-west3, complete
+  after disks: 10 GiB-Months x 0.0744 USD = 0.744 USD, 7A7B-EA46-28970 in europe-west3, complete
   note on region: The region of an App Engine version is that of the project's google_app_engine_application, which this plan does not hold. The estimate takes the provider's region.
   left out rest of the resources: The plan leaves out the vCPUs, the memory or the disk of an instance, and Google picks it. Set cpu, memory_gb and disk_gb to have all three priced.
   note on memory of the runtime: Google also charges the memory the runtime needs beside the application's, which the plan does not state.

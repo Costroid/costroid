@@ -54,6 +54,10 @@ not_priced:
   - name: gpu
     when: 'runs && told && gpus > 0 && !(gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee"))'
     reason: The GPU is not priced. This release prices the NVIDIA T4, L4, P4, P100, V100, A100 and A100 80GB.
+  - name: listed gpu price
+    note: true
+    when: 'runs && told && gpus > 0 && gpu in table("gpu_sku") && gpu in table("workbench_gpu_fee")'
+    reason: Google bills a GPU as a Compute Engine item and a fee item, and the estimate adds the two. Google's price page also lists a price for a GPU that is higher than their sum.
   - name: boot disk
     when: '!known("gce_setup[0].boot_disk[0].disk_type")'
     reason: The plan does not state the type of the boot disk, and Google's documentation names no default. Set disk_type to have it priced.

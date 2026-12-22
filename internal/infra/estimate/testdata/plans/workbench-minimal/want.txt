@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 3.4968
+month 2026-12, 744 hours; before 0, after 4.99968
 google_workbench_instance.main
-  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
   left out vcpus: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
   left out vcpus fee: gce_setup[0].machine_type is not known until apply, and the mapping gives no default
   left out memory: gce_setup[0].machine_type is not known until apply, and the mapping gives no default

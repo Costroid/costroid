@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 17.45
+month 2026-12, 744 hours; before 0, after 24.96
 google_storage_bucket.assets
-  after storage: 500 GiB-Months x 0.027 USD = 13.5 USD, F272-7933-F0650 in europe-west3, assumed_usage: storage_gb is 500, from the usage file's google_storage_bucket.assets
-  after class a operations: 200000 Units x 0.0000091 USD = 1.82 USD, 4DBF-185F-A4150 in global, assumed_usage: class_a_operations is 200000, from the usage file's google_storage_bucket.assets
-  after class b operations: 3000000 Units x 0.00000071 USD = 2.13 USD, 7870-010B-27630 in global, assumed_usage: class_b_operations is 3000000, from the usage file's google_storage_bucket.assets
+  after storage: 500 GiB-Months x 0.0386 USD = 19.3 USD, F272-7933-F0650 in europe-west3, assumed_usage: storage_gb is 500, from the usage file's google_storage_bucket.assets
+  after class a operations: 200000 Units x 0.000013 USD = 2.6 USD, 4DBF-185F-A4150 in global, assumed_usage: class_a_operations is 200000, from the usage file's google_storage_bucket.assets
+  after class b operations: 3000000 Units x 0.00000102 USD = 3.06 USD, 7870-010B-27630 in global, assumed_usage: class_b_operations is 3000000, from the usage file's google_storage_bucket.assets
   left out data transfer: Data transfer depends on traffic the plan does not state.

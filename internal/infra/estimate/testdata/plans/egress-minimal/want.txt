@@ -1,10 +1,10 @@
-month 2026-12, 744 hours; before 0, after 140.934
+month 2026-12, 744 hours; before 0, after 201.57016
 google_compute_instance.app
-  after vcpus: 1488 Hours x 0.039 USD = 58.032 USD, 53BB-FF1B-0C910 in europe-west3, complete
-  after memory: 5952 GiB-Hours x 0.0051 USD = 30.3552 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
-  after boot disk: 50 GiB-Months x 0.125 USD = 6.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
-  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
-  after internet data transfer: 400 GiB x 0.107 USD = 42.8 USD, B8D1-7028-A0091 in europe-west3, defaulted_attribute: network_interface[0].access_config[0].network_tier defaulted to PREMIUM: Google sends data on the project's network tier, Premium unless the project sets another, internet_egress_to is Western Europe, from the usage file's google_compute_instance.app, internet_egress_gb is 400, from the usage file's google_compute_instance.app
+  after vcpus: 1488 Hours x 0.0558 USD = 83.0304 USD, 53BB-FF1B-0C910 in europe-west3, complete
+  after memory: 5952 GiB-Hours x 0.00729 USD = 43.39008 USD, A5A6-3EDC-7F3C0 in europe-west3, complete
+  after boot disk: 50 GiB-Months x 0.179 USD = 8.95 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  after internet data transfer: 400 GiB x 0.153 USD = 61.2 USD, B8D1-7028-A0091 in europe-west3, defaulted_attribute: network_interface[0].access_config[0].network_tier defaulted to PREMIUM: Google sends data on the project's network tier, Premium unless the project sets another, internet_egress_to is Western Europe, from the usage file's google_compute_instance.app, internet_egress_gb is 400, from the usage file's google_compute_instance.app
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

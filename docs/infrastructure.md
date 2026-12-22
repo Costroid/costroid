@@ -354,7 +354,7 @@ Some types are free until a setting asks for a charge, and are priced from then 
 Other resources cost nothing until they are used. A Cloud Storage bucket has no monthly fee: you pay for what it stores and the operations on it. When the usage file states neither, the table shows a fixed monthly charge of zero marked `by use`, and one line names each part its use adds, with the usage key that states it and the unit price:
 
 ```text
-costroid: google_storage_bucket.a has no fixed monthly charge, and its use adds what the usage file states: storage (storage_gb, USD 0.027 per GiB-Months), class a operations (class_a_operations, USD 0.0000091 per Units), class b operations (class_b_operations, USD 0.00000071 per Units)
+costroid: google_storage_bucket.a has no fixed monthly charge, and its use adds what the usage file states: storage (storage_gb, USD 0.0386 per GiB-Months), class a operations (class_a_operations, USD 0.000013 per Units), class b operations (class_b_operations, USD 0.00000102 per Units)
 ```
 
 ### AWS Spot prices

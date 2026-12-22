@@ -1,58 +1,61 @@
-month 2026-12, 744 hours; before 0, after 2927.30024
+month 2026-12, 744 hours; before 0, after 3889.4756
 google_workbench_instance.g2
-  after vcpus: 2976 Hours x 0.0311 USD = 92.5536 USD, AFF4-6DF9-A7740 in europe-west3, complete
+  after vcpus: 2976 Hours x 0.0445 USD = 132.432 USD, AFF4-6DF9-A7740 in europe-west3, complete
   after vcpus fee: 2976 Hours x 0.0094 USD = 27.9744 USD, EBC7-E214-6A9C0 in europe-west3, complete
-  after memory: 11904 GiB-Hours x 0.00371 USD = 44.16384 USD, 10AA-7064-F09F0 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00531 USD = 63.21024 USD, 10AA-7064-F09F0 in europe-west3, complete
   after memory fee: 11904 GiB-Hours x 0.0012 USD = 14.2848 USD, 2CFF-FD49-0E280 in europe-west3, complete
-  after gpu: 744 Hours x 0.691 USD = 514.104 USD, D8F8-12AA-CE070 in europe-west3, complete
+  after gpu: 744 Hours x 0.988 USD = 735.072 USD, D8F8-12AA-CE070 in europe-west3, complete
   after gpu fee: 744 Hours x 0.213 USD = 158.472 USD, F204-9A81-4D230 in europe-west3, complete
-  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk: 150 GiB-Months x 0.179 USD = 26.85 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
   after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
-  after data disk: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  after data disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
   after data disk fee: 100 GiB-Months x 0.0378 USD = 3.78 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
-  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  note on listed gpu price: Google bills a GPU as a Compute Engine item and a fee item, and the estimate adds the two. Google's price page also lists a price for a GPU that is higher than their sum.
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
 google_workbench_instance.gpu
-  after vcpus: 2976 Hours x 0.041 USD = 122.016 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after vcpus: 2976 Hours x 0.0586 USD = 174.3936 USD, A9C0-BADB-1C340 in europe-west3, complete
   after vcpus fee: 2976 Hours x 0.0127 USD = 37.7952 USD, 2528-534E-81810 in europe-west3, complete
-  after memory: 11160 GiB-Hours x 0.0052 USD = 58.032 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.00744 USD = 83.0304 USD, 5C8C-3C2D-B3310 in europe-west3, complete
   after memory fee: 11160 GiB-Hours x 0.0016 USD = 17.856 USD, B54D-600D-91E40 in europe-west3, complete
-  after gpu: 1488 Hours x 0.41 USD = 610.08 USD, 9D8C-EC5C-97140 in europe-west3, complete
+  after gpu: 1488 Hours x 0.586 USD = 871.968 USD, 9D8C-EC5C-97140 in europe-west3, complete
   after gpu fee: 1488 Hours x 0.127 USD = 188.976 USD, 71CC-16FA-2D070 in europe-west3, complete
-  after boot disk: 300 GiB-Months x 0.052 USD = 15.6 USD, 7A7B-EA46-28970 in europe-west3, complete
+  after boot disk: 300 GiB-Months x 0.0744 USD = 22.32 USD, 7A7B-EA46-28970 in europe-west3, complete
   after boot disk fee: 300 GiB-Months x 0.0157 USD = 4.71 USD, 92D0-48B1-BBA30 in europe-west3, complete
-  after data disk: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  after data disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
   after data disk fee: 100 GiB-Months x 0.0378 USD = 3.78 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
-  after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
+  after external ip address: 744 Hours x 0.00672 USD = 4.99968 USD, C054-7F72-A02E0 in global, complete
+  note on listed gpu price: Google bills a GPU as a Compute Engine item and a fee item, and the estimate adds the two. Google's price page also lists a price for a GPU that is higher than their sum.
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
 google_workbench_instance.notebook
-  after vcpus: 2976 Hours x 0.027 USD = 80.352 USD, C921-088E-792A0 in europe-west3, complete
+  after vcpus: 2976 Hours x 0.0386 USD = 114.8736 USD, C921-088E-792A0 in europe-west3, complete
   after vcpus fee: 2976 Hours x 0.0083 USD = 24.7008 USD, E746-5440-503F0 in europe-west3, complete
-  after memory: 11904 GiB-Hours x 0.0036 USD = 42.8544 USD, 7D80-F9E4-6A440 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00515 USD = 61.3056 USD, 7D80-F9E4-6A440 in europe-west3, complete
   after memory fee: 11904 GiB-Hours x 0.0011 USD = 13.0944 USD, 5699-1469-2B5C0 in europe-west3, complete
-  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk: 150 GiB-Months x 0.179 USD = 26.85 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
   after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
-  after data disk: 200 GiB-Months x 0.21 USD = 42 USD, 378C-9DAC-0A5A0 in europe-west3, complete
+  after data disk: 200 GiB-Months x 0.3 USD = 60 USD, 378C-9DAC-0A5A0 in europe-west3, complete
   after data disk fee: 200 GiB-Months x 0.0633 USD = 12.66 USD, 031F-133B-70AD0 in europe-west3, complete
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
 google_workbench_instance.one_gpu
-  after vcpus: 2976 Hours x 0.041 USD = 122.016 USD, A9C0-BADB-1C340 in europe-west3, complete
+  after vcpus: 2976 Hours x 0.0586 USD = 174.3936 USD, A9C0-BADB-1C340 in europe-west3, complete
   after vcpus fee: 2976 Hours x 0.0127 USD = 37.7952 USD, 2528-534E-81810 in europe-west3, complete
-  after memory: 11160 GiB-Hours x 0.0052 USD = 58.032 USD, 5C8C-3C2D-B3310 in europe-west3, complete
+  after memory: 11160 GiB-Hours x 0.00744 USD = 83.0304 USD, 5C8C-3C2D-B3310 in europe-west3, complete
   after memory fee: 11160 GiB-Hours x 0.0016 USD = 17.856 USD, B54D-600D-91E40 in europe-west3, complete
-  after gpu: 744 Hours x 0.41 USD = 305.04 USD, 9D8C-EC5C-97140 in europe-west3, complete
+  after gpu: 744 Hours x 0.586 USD = 435.984 USD, 9D8C-EC5C-97140 in europe-west3, complete
   after gpu fee: 744 Hours x 0.127 USD = 94.488 USD, 71CC-16FA-2D070 in europe-west3, complete
-  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk: 150 GiB-Months x 0.179 USD = 26.85 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
   after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
-  after data disk: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  after data disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
   after data disk fee: 100 GiB-Months x 0.0378 USD = 3.78 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  note on listed gpu price: Google bills a GPU as a Compute Engine item and a fee item, and the estimate adds the two. Google's price page also lists a price for a GPU that is higher than their sum.
   note on sustained use discount: Google takes a discount off the vCPUs and memory of this series when they run for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.
 google_workbench_instance.stopped
-  after boot disk: 150 GiB-Months x 0.125 USD = 18.75 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
+  after boot disk: 150 GiB-Months x 0.179 USD = 26.85 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
   after boot disk fee: 150 GiB-Months x 0.0378 USD = 5.67 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].boot_disk[0].disk_size_gb defaulted to 150: Google makes a boot disk of 150 GB when the plan names no size
-  after data disk: 100 GiB-Months x 0.125 USD = 12.5 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
+  after data disk: 100 GiB-Months x 0.179 USD = 17.9 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
   after data disk fee: 100 GiB-Months x 0.0378 USD = 3.78 USD, 0FDD-EE03-7FF90 in europe-west3, defaulted_attribute: gce_setup[0].data_disks[0].disk_size_gb defaulted to 100: Google makes a data disk of 100 GB when the plan names no size
   note on stopped: The plan keeps the instance stopped, so its machine and its GPUs are not charged. Its disks are.
   left out queries and data transfer: What the notebooks use is charged by its own service, as BigQuery is by the query. Data sent to another region or to the internet is charged by the GiB. Neither is priced here.

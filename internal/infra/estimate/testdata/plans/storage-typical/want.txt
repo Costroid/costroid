@@ -1,25 +1,25 @@
-month 2026-12, 744 hours; before 0, after 962.736
+month 2026-12, 744 hours; before 0, after 1377.5534
 google_storage_bucket.backups
-  after storage: 20000 GiB-Months x 0.0081 USD = 162 USD, DCF3-6CFB-DC700 in europe-west3, assumed_usage: storage_gb is 20000, from the usage file's google_storage_bucket.backups
-  after class a operations: 30000 Units x 0.000031 USD = 0.93 USD, 8C3E-BC32-E5120 in global, assumed_usage: class_a_operations is 30000, from the usage file's google_storage_bucket.backups
-  after class b operations: 1000 Units x 0.000016 USD = 0.016 USD, B2C2-1D02-E27F0 in global, assumed_usage: class_b_operations is 1000, from the usage file's google_storage_bucket.backups
+  after storage: 20000 GiB-Months x 0.0116 USD = 232 USD, DCF3-6CFB-DC700 in europe-west3, assumed_usage: storage_gb is 20000, from the usage file's google_storage_bucket.backups
+  after class a operations: 30000 Units x 0.0000443 USD = 1.329 USD, 8C3E-BC32-E5120 in global, assumed_usage: class_a_operations is 30000, from the usage file's google_storage_bucket.backups
+  after class b operations: 1000 Units x 0.0000229 USD = 0.0229 USD, B2C2-1D02-E27F0 in global, assumed_usage: class_b_operations is 1000, from the usage file's google_storage_bucket.backups
   left out early deletion and retrieval: Data read from this class, or deleted before its minimum storage duration, is charged by the GiB, which depends on use the plan does not state. It is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_storage_bucket.logs
-  after storage: 4000 GiB-Months x 0.017 USD = 68 USD, 4783-1B32-D7D20 in europe-west3, assumed_usage: storage_gb is 4000, from the usage file's google_storage_bucket.logs
-  after class a operations: 1000000 Units x 0.000017 USD = 17 USD, 9559-D2EC-1D330 in global, assumed_usage: class_a_operations is 1000000, from the usage file's google_storage_bucket.logs
-  after class b operations: 50000 Units x 0.0000017 USD = 0.085 USD, 36B5-7D3A-C3EE0 in global, assumed_usage: class_b_operations is 50000, from the usage file's google_storage_bucket.logs
+  after storage: 4000 GiB-Months x 0.0243 USD = 97.2 USD, 4783-1B32-D7D20 in europe-west3, assumed_usage: storage_gb is 4000, from the usage file's google_storage_bucket.logs
+  after class a operations: 1000000 Units x 0.0000243 USD = 24.3 USD, 9559-D2EC-1D330 in global, assumed_usage: class_a_operations is 1000000, from the usage file's google_storage_bucket.logs
+  after class b operations: 50000 Units x 0.00000243 USD = 0.1215 USD, 36B5-7D3A-C3EE0 in global, assumed_usage: class_b_operations is 50000, from the usage file's google_storage_bucket.logs
   left out early deletion and retrieval: Data read from this class, or deleted before its minimum storage duration, is charged by the GiB, which depends on use the plan does not state. It is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_storage_bucket.media
-  after storage: 12000 GiB-Months x 0.027 USD = 324 USD, F272-7933-F0650 in europe-west3, assumed_usage: storage_gb is 12000, from the usage file's google_storage_bucket.media
-  after class a operations: 4000000 Units x 0.0000091 USD = 36.4 USD, 4DBF-185F-A4150 in global, assumed_usage: class_a_operations is 4000000, from the usage file's google_storage_bucket.media
-  after class b operations: 90000000 Units x 0.00000071 USD = 63.9 USD, 7870-010B-27630 in global, assumed_usage: class_b_operations is 90000000, from the usage file's google_storage_bucket.media
+  after storage: 12000 GiB-Months x 0.0386 USD = 463.2 USD, F272-7933-F0650 in europe-west3, assumed_usage: storage_gb is 12000, from the usage file's google_storage_bucket.media
+  after class a operations: 4000000 Units x 0.000013 USD = 52 USD, 4DBF-185F-A4150 in global, assumed_usage: class_a_operations is 4000000, from the usage file's google_storage_bucket.media
+  after class b operations: 90000000 Units x 0.00000102 USD = 91.8 USD, 7870-010B-27630 in global, assumed_usage: class_b_operations is 90000000, from the usage file's google_storage_bucket.media
   left out autoclass: Autoclass moves objects between classes as they are read, and charges a management fee by the object. The estimate prices the bucket's own class, and not the fee or the moves.
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_storage_bucket.vault
-  after storage: 100000 GiB-Months x 0.0029 USD = 290 USD, D9F7-D25F-B0EF0 in europe-west3, assumed_usage: storage_gb is 100000, from the usage file's google_storage_bucket.vault
-  after class a operations: 5000 Units x 0.000081 USD = 0.405 USD, F3A8-B939-4A190 in global, assumed_usage: class_a_operations is 5000, from the usage file's google_storage_bucket.vault
-  left out class b operations: class_b_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000081 per unit Units
+  after storage: 100000 GiB-Months x 0.00415 USD = 415 USD, D9F7-D25F-B0EF0 in europe-west3, assumed_usage: storage_gb is 100000, from the usage file's google_storage_bucket.vault
+  after class a operations: 5000 Units x 0.000116 USD = 0.58 USD, F3A8-B939-4A190 in global, assumed_usage: class_a_operations is 5000, from the usage file's google_storage_bucket.vault
+  left out class b operations: class_b_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000116 per unit Units
   left out early deletion and retrieval: Data read from this class, or deleted before its minimum storage duration, is charged by the GiB, which depends on use the plan does not state. It is not priced.
   left out data transfer: Data transfer depends on traffic the plan does not state.

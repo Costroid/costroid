@@ -1,8 +1,8 @@
-month 2026-12, 744 hours; before 0, after 175.8832
+month 2026-12, 744 hours; before 0, after 251.8576
 google_container_cluster.dev
-  after cluster fee: 744 Hours x 0.12 USD = 89.28 USD, 6B92-A835-08AB0 in global, complete
-  after default pool vcpus: 1488 Hours x 0.027 USD = 40.176 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
-  after default pool memory: 5952 GiB-Hours x 0.0036 USD = 21.4272 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
-  after default pool boot disks: 200 GiB-Months x 0.125 USD = 25 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
+  after cluster fee: 744 Hours x 0.172 USD = 127.968 USD, 6B92-A835-08AB0 in global, complete
+  after default pool vcpus: 1488 Hours x 0.0386 USD = 57.4368 USD, C921-088E-792A0 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
+  after default pool memory: 5952 GiB-Hours x 0.00515 USD = 30.6528 USD, 7D80-F9E4-6A440 in europe-west3, defaulted_attribute: node_config[0].machine_type defaulted to e2-medium: GKE makes e2-medium nodes when the plan names no machine type
+  after default pool boot disks: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, defaulted_attribute: node_config[0].disk_type defaulted to pd-balanced: GKE makes pd-balanced boot disks when the plan names no type, node_config[0].disk_size_gb defaulted to 100: GKE makes 100 GiB boot disks when the plan names no size
   note on free tier credit: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
   left out data transfer: Data transfer depends on traffic the plan does not state.

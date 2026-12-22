@@ -1,6 +1,6 @@
-month 2026-12, 744 hours; before 0, after 10.5416
+month 2026-12, 744 hours; before 0, after 15.0772
 google_sql_database_instance.app
-  after shared core instance: 744 Hours x 0.0114 USD = 8.4816 USD, 11B1-758D-01580 in europe-west3, complete
-  after storage: 10 GiB-Months x 0.206 USD = 2.06 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
-  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.105 per unit GiB-Months
+  after shared core instance: 744 Hours x 0.0163 USD = 12.1272 USD, 11B1-758D-01580 in europe-west3, complete
+  after storage: 10 GiB-Months x 0.295 USD = 2.95 USD, E15A-F63C-64EE0 in europe-west3, defaulted_attribute: settings[0].disk_type defaulted to PD_SSD: Cloud SQL makes an SSD disk when the plan names no type, settings[0].disk_size defaulted to 10: Cloud SQL makes a 10 GiB disk when the plan names no size
+  left out backups: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.15 per unit GiB-Months
   left out data transfer: Data transfer depends on traffic the plan does not state.

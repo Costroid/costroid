@@ -1,8 +1,8 @@
-month 2026-12, 744 hours; before 0, after 675.82144
+month 2026-12, 744 hours; before 0, after 966.51424
 google_compute_instance.infer
-  after vcpus: 2976 Hours x 0.0311 USD = 92.5536 USD, AFF4-6DF9-A7740 in europe-west3, complete
-  after memory: 11904 GiB-Hours x 0.00371 USD = 44.16384 USD, 10AA-7064-F09F0 in europe-west3, complete
-  after boot disk: 200 GiB-Months x 0.125 USD = 25 USD, B1B5-0BAA-CB310 in europe-west3, complete
-  after gpu: 744 Hours x 0.691 USD = 514.104 USD, D8F8-12AA-CE070 in europe-west3, complete
-  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  after vcpus: 2976 Hours x 0.0445 USD = 132.432 USD, AFF4-6DF9-A7740 in europe-west3, complete
+  after memory: 11904 GiB-Hours x 0.00531 USD = 63.21024 USD, 10AA-7064-F09F0 in europe-west3, complete
+  after boot disk: 200 GiB-Months x 0.179 USD = 35.8 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  after gpu: 744 Hours x 0.988 USD = 735.072 USD, D8F8-12AA-CE070 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.

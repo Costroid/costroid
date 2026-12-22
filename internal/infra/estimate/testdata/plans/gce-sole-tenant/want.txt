@@ -1,26 +1,26 @@
-month 2026-12, 744 hours; before 0, after 24670.86184
+month 2026-12, 744 hours; before 0, after 35285.91832
 google_compute_instance.tenant
-  after boot disk: 50 GiB-Months x 0.125 USD = 6.25 USD, B1B5-0BAA-CB310 in europe-west3, complete
-  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
+  after boot disk: 50 GiB-Months x 0.179 USD = 8.95 USD, B1B5-0BAA-CB310 in europe-west3, complete
+  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.153 per unit GiB
   priced elsewhere sole tenant node: An instance on a sole-tenant node is billed through the node, which google_compute_node_group prices. Its vCPUs and memory are not priced again here.
   left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_node_group.dedicated
-  after node vcpus: 119040 Hours x 0.042 USD = 4999.68 USD, 5A7D-6451-7F1D0 in europe-west3, complete
-  after node memory: 952320 GiB-Hours x 0.0056 USD = 5332.992 USD, 64AE-46F4-186F0 in europe-west3, complete
-  after premium on vcpus: 119040 Hours x 0.0042 USD = 499.968 USD, A283-B9B0-55E80 in europe-west3, complete
-  after premium on memory: 952320 GiB-Hours x 0.00056 USD = 533.2992 USD, D635-D829-04E60 in europe-west3, complete
+  after node vcpus: 119040 Hours x 0.0601 USD = 7154.304 USD, 5A7D-6451-7F1D0 in europe-west3, complete
+  after node memory: 952320 GiB-Hours x 0.00801 USD = 7628.0832 USD, 64AE-46F4-186F0 in europe-west3, complete
+  after premium on vcpus: 119040 Hours x 0.00601 USD = 715.4304 USD, A283-B9B0-55E80 in europe-west3, complete
+  after premium on memory: 952320 GiB-Hours x 0.000801 USD = 762.80832 USD, D635-D829-04E60 in europe-west3, complete
   note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
 google_compute_node_group.israel
-  after node vcpus: 59520 Hours x 0.046 USD = 2737.92 USD, 6E57-9A83-7FA40 in me-west1, complete
-  after node memory: 476160 GiB-Hours x 0.0062 USD = 2952.192 USD, 1980-69B3-183D0 in me-west1, complete
-  after premium on vcpus: 59520 Hours x 0.0046 USD = 273.792 USD, D015-6D38-A51C0 in me-west1, complete
-  after premium on memory: 476160 GiB-Hours x 0.00062 USD = 295.2192 USD, C7A1-AF03-3FC10 in me-west1, complete
+  after node vcpus: 59520 Hours x 0.0658 USD = 3916.416 USD, 6E57-9A83-7FA40 in me-west1, complete
+  after node memory: 476160 GiB-Hours x 0.00887 USD = 4223.5392 USD, 1980-69B3-183D0 in me-west1, complete
+  after premium on vcpus: 59520 Hours x 0.00658 USD = 391.6416 USD, D015-6D38-A51C0 in me-west1, complete
+  after premium on memory: 476160 GiB-Hours x 0.000887 USD = 422.35392 USD, C7A1-AF03-3FC10 in me-west1, complete
   note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
 google_compute_node_group.israel_n1
-  after node vcpus: 71424 Hours x 0.048 USD = 3428.352 USD, 3FFE-BDAE-1EEF0 in me-west1, complete
-  after node memory: 464256 GiB-Hours x 0.0064 USD = 2971.2384 USD, 7439-B61B-23190 in me-west1, complete
-  after premium on vcpus: 71424 Hours x 0.0048 USD = 342.8352 USD, C584-0EE8-EF6D0 in me-west1, complete
-  after premium on memory: 464256 GiB-Hours x 0.00064 USD = 297.12384 USD, B8B1-3904-F40B0 in me-west1, complete
+  after node vcpus: 71424 Hours x 0.0686 USD = 4899.6864 USD, 3FFE-BDAE-1EEF0 in me-west1, complete
+  after node memory: 464256 GiB-Hours x 0.00915 USD = 4247.9424 USD, 7439-B61B-23190 in me-west1, complete
+  after premium on vcpus: 71424 Hours x 0.00686 USD = 489.96864 USD, C584-0EE8-EF6D0 in me-west1, complete
+  after premium on memory: 464256 GiB-Hours x 0.000915 USD = 424.79424 USD, B8B1-3904-F40B0 in me-west1, complete
   note on sustained use discount: Google takes a discount off a sole-tenant node's vCPUs, memory and premium when the node runs for most of a month, for self-serve billing accounts only. The estimate states the list price and takes no discount off it.
 google_compute_node_template.dedicated
   priced elsewhere nodes: A node template costs nothing by itself. The nodes made from it are priced on the google_compute_node_group that names it.

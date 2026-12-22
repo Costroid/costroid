@@ -9,7 +9,7 @@ google_storage_bucket.pair
   left out data transfer: Data transfer depends on traffic the plan does not state.
 google_storage_bucket.unmeasured
   no fixed monthly charge
-  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.027 per unit GiB-Months
-  left out class a operations: class_a_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0000091 per unit Units
-  left out class b operations: class_b_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000071 per unit Units
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0386 per unit GiB-Months
+  left out class a operations: class_a_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000013 per unit Units
+  left out class b operations: class_b_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000102 per unit Units
   left out data transfer: Data transfer depends on traffic the plan does not state.
