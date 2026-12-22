@@ -54,7 +54,7 @@ let:
   cpu_stated: 'known("service_config[0].available_cpu")'
   # In thousandths of a vCPU.
   cpu: 'quantities("service_config[].available_cpu", "1", "m")'
-  # In KiB, 250000 for 256M. A part turns it into thousandths of a GiB, rounded up.
+  # In KiB, 250000 for 256M. A part turns it into GiB.
   memory: 'attr("service_config", []).size() > 0 ? quantities("service_config[].available_memory", "256M", "Ki") : 250000'
 not_priced:
   - name: vcpus
@@ -84,8 +84,8 @@ components:
     when: 'least_instances > 0'
     where:
       description: '"Cloud Run functions Min-Instance Memory (Request-based billing) in " + region'
-    times: "0.001"
-    quantity: '(idle_seconds * memory * 125 + 131071) / 131072'
+    quantity: 'idle_seconds * memory'
+    per: "1048576"
   - name: cpu
     service: Cloud Run Functions
     class: ondemand
@@ -103,8 +103,8 @@ components:
     unit: GiB-Seconds
     where:
       description: '"Cloud Run functions Memory (Request-based billing) in " + region'
-    times: "0.001"
-    quantity: '(used_seconds * memory * 125 + 131071) / 131072'
+    quantity: 'used_seconds * memory'
+    per: "1048576"
   - name: requests
     service: Cloud Run Functions
     class: ondemand

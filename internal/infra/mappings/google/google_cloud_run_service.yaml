@@ -112,7 +112,7 @@ let:
   used_billed: 'by_request ? used_seconds : used_seconds > least_seconds ? used_seconds - least_seconds : 0'
   # In thousandths of a vCPU.
   cpu: 'quantities("template[0].spec[0].containers[].resources[0].limits.cpu", "1", "m")'
-  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  # In KiB. A part turns it into GiB.
   memory: 'quantities("template[0].spec[0].containers[].resources[0].limits.memory", "512Mi", "Ki")'
 not_priced:
   - name: region
@@ -145,8 +145,8 @@ components:
     when: 'priced && least_instances > 0'
     where:
       description: 'by_request ? "Services Min Instance Memory" + tier + " (Request-based billing)" : "Services Memory (Instance-based billing) in " + region'
-    times: "0.001"
-    quantity: '(least_billed * memory * 125 + 131071) / 131072'
+    quantity: 'least_billed * memory'
+    per: "1048576"
   - name: cpu
     service: Cloud Run
     class: ondemand
@@ -165,8 +165,8 @@ components:
     when: 'priced && (by_request || !manual)'
     where:
       description: 'by_request ? "Services Memory" + tier + " (Request-based billing)" : "Services Memory (Instance-based billing) in " + region'
-    times: "0.001"
-    quantity: '(used_billed * memory * 125 + 131071) / 131072'
+    quantity: 'used_billed * memory'
+    per: "1048576"
   - name: requests
     service: Cloud Run
     class: ondemand

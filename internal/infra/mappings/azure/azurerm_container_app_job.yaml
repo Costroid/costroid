@@ -31,7 +31,7 @@ let:
   serverless: 'attr("workload_profile_name", "Consumption") == "Consumption"'
   # In thousandths of a vCPU.
   cpu: 'quantities("template[0].container[].cpu", "0", "m")'
-  # In KiB. A part turns it into thousandths of a GiB, rounded up.
+  # In KiB. A part turns it into GiB.
   memory: 'quantities("template[0].container[].memory", "0", "Ki")'
 not_priced:
   - name: workload profile
@@ -65,5 +65,5 @@ components:
       productName: '"Azure Container Apps"'
       skuName: '"Standard"'
       meterName: '"Standard Memory Active Usage"'
-    times: "0.001"
-    quantity: '(usage("active_replica_seconds") * memory * 125 + 131071) / 131072'
+    quantity: 'usage("active_replica_seconds") * memory'
+    per: "1048576"
