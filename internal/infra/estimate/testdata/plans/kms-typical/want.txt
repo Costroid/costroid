@@ -1,0 +1,31 @@
+month 2026-12, 744 hours; before 0, after 60.9602
+google_kms_crypto_key.disks
+  after active versions: 4 Months x 0.0831 USD = 0.3324 USD, 16E1-25FD-D9330 in global, assumed_usage: active_versions is 4, from the usage file's google_kms_crypto_key.disks
+  after operations: 3000000 Units x 0.0000041 USD = 12.3 USD, 4FA9-1BEC-F4AD0 in global, assumed_usage: key_operations is 3000000, from the usage file's google_kms_crypto_key.disks
+google_kms_crypto_key.documents
+  after active versions: 2 Months x 3.67 USD = 7.34 USD, 0D23-3A76-9B2D0 in global, assumed_usage: active_versions is 2, from the usage file's google_kms_crypto_key.documents
+  after operations: 50000 Units x 0.0000219 USD = 1.095 USD, 681A-0465-E1D50 in global, assumed_usage: key_operations is 50000, from the usage file's google_kms_crypto_key.documents
+google_kms_crypto_key.hardware
+  after active versions: 1 Months x 1.41 USD = 1.41 USD, 87A8-0473-A9030 in global, complete
+  after operations: 1000000 Units x 0.0000049 USD = 4.9 USD, D3B7-6E32-056D0 in global, assumed_usage: key_operations is 1000000, from the usage file's google_kms_crypto_key.hardware
+google_kms_crypto_key.outside
+  after operations: 100000 Units x 0.0000047 USD = 0.47 USD, 94C7-A14E-6A620 in global, assumed_usage: key_operations is 100000, from the usage file's google_kms_crypto_key.outside
+google_kms_crypto_key.release
+  after active versions: 1 Months x 3.71 USD = 3.71 USD, F516-18B0-50BE0 in global, complete
+  after operations: 20000 Units x 0.0000223 USD = 0.446 USD, 93A5-F4BF-B1830 in global, assumed_usage: key_operations is 20000, from the usage file's google_kms_crypto_key.release
+google_kms_crypto_key.requests
+  after active versions: 1 Months x 0.0853 USD = 0.0853 USD, 772D-8B40-DAE00 in global, complete
+  after operations: 700000 Units x 0.0000044 USD = 3.08 USD, 23FE-0E3C-BEB50 in global, assumed_usage: key_operations is 700000, from the usage file's google_kms_crypto_key.requests
+google_kms_crypto_key.tokens
+  after active versions: 1 Months x 0.0842 USD = 0.0842 USD, 5DED-2DD8-46CE0 in global, complete
+  after operations: 4000000 Units x 0.0000043 USD = 17.2 USD, 4FF3-46FF-5D8A0 in global, assumed_usage: key_operations is 4000000, from the usage file's google_kms_crypto_key.tokens
+google_kms_crypto_key_version.outside[0]
+  after active version: 1 Months x 4.17 USD = 4.17 USD, 4892-2D95-A75C0 in global, complete
+google_kms_crypto_key_version.outside[1]
+  after active version: 1 Months x 4.17 USD = 4.17 USD, 4892-2D95-A75C0 in global, complete
+google_kms_crypto_key_version.second
+  after active version: 1 Months x 0.0831 USD = 0.0831 USD, 16E1-25FD-D9330 in global, complete
+google_kms_crypto_key_version.tokens
+  after active version: 1 Months x 0.0842 USD = 0.0842 USD, 5DED-2DD8-46CE0 in global, complete
+google_kms_key_ring.app
+  free: https://cloud.google.com/kms/pricing google_kms_crypto_key

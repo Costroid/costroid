@@ -227,7 +227,7 @@ func TestGooglePricesOlderThanAWeekAreSaidWithTheCommandThatBuildsThem(t *testin
 	// of several, with the plan's, so it keeps the others' prices.
 	alone := estimatetest.BundleOf(t, estimatetest.GoogleServices, estimatetest.GoogleRegions, nil, nil)
 	mixed := estimatetest.Bundle(t)
-	const googleBuild = ", and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region europe-west3,me-west1 --service 'Artifact Registry,Cloud Run,Cloud SQL,Cloud Storage,Compute Engine,Kubernetes Engine,Networking,Secret Manager' --out DIR\n"
+	const googleBuild = ", and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region europe-west3,me-west1 --service 'Artifact Registry,Cloud Key Management Service (KMS),Cloud Run,Cloud SQL,Cloud Storage,Compute Engine,Kubernetes Engine,Networking,Secret Manager' --out DIR\n"
 	const planBuild = ", and Google may change a price any day. Build the bundle again with COSTROID_GCP_API_KEY set: costroid prices build --for-plan PLAN --out DIR\n"
 	for stamp, late := range map[string]bool{"2026-12-15T12:00:00Z": false, "2026-12-22T12:00:00Z": false, "2026-12-23T12:00:00Z": true} {
 		for _, c := range []struct{ golden, bundle, build string }{

@@ -1,0 +1,8 @@
+month 2026-12, 744 hours; before 0, after 0.0831
+google_kms_crypto_key.data
+  after active versions: 1 Months x 0.0831 USD = 0.0831 USD, 16E1-25FD-D9330 in global, complete
+  left out operations: key_operations is not set in the usage file, so the quantity is not known; the price is USD 0.0000041 per unit Units
+google_kms_crypto_key_iam_member.app
+  free: https://cloud.google.com/kms/pricing google_kms_crypto_key
+google_kms_key_ring.app
+  free: https://cloud.google.com/kms/pricing google_kms_crypto_key

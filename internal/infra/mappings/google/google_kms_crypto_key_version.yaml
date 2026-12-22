@@ -1,0 +1,128 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_kms_crypto_key_version
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/security
+    retrieved: 2026-12-21
+    for: the description of the SKUs, which Google states once for every location
+    quote: 'Cloud Key Management Service (KMS) "Active software symmetric key versions", "Active software asymmetric key versions", "Active software MAC key versions", "Active HSM symmetric key versions", "Active HSM RSA 2048 bit key versions", "Active HSM ECDSA P-256 key versions", "Active external symmetric key versions", "Cryptographic operations with a software symmetric key", "Software asymmetric cryptographic operations", "HSM symmetric cryptographic operations", "HSM cryptographic operations with a RSA 2048 bit key", "HSM cryptographic operations with an ECDSA P-256 key", "External symmetric cryptographic operations"'
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-21
+    for: a key is charged for its versions, by their protection level, and for the operations made with them
+    quote: "Cloud KMS pricing is based on the number of active key versions, the protection level on the key versions, and a usage rate for key operations."
+  - url: https://cloud.google.com/kms/pricing
+    retrieved: 2026-12-21
+    for: a disabled version, and one waiting to be destroyed, is charged as an enabled one
+    quote: "A key version is active if it is in any of these states: Enabled Disabled Scheduled for destruction"
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/kms/v1/resources.proto
+    retrieved: 2026-12-21
+    for: the algorithms
+    quote: "GOOGLE_SYMMETRIC_ENCRYPTION = 1; [...] RSA_SIGN_PSS_2048_SHA256 = 2; [...] EC_SIGN_P256_SHA256 = 12; [...] HMAC_SHA256 = 32;"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/kms_crypto_key.html.markdown
+    retrieved: 2026-12-21
+    for: the defaults of a key that states no template
+    quote: 'Possible values include "SOFTWARE", "HSM", "EXTERNAL", "EXTERNAL_VPC". Defaults to "SOFTWARE"'
+location: '"global"'
+tables:
+  kinds:
+    description: The word Google's SKUs name an algorithm by, for a software or an external key.
+    values:
+      GOOGLE_SYMMETRIC_ENCRYPTION: symmetric
+      AES_128_GCM: symmetric
+      AES_128_CBC: symmetric
+      AES_128_CTR: symmetric
+      AES_256_GCM: symmetric
+      AES_256_CBC: symmetric
+      AES_256_CTR: symmetric
+      HMAC_SHA1: MAC
+      HMAC_SHA224: MAC
+      HMAC_SHA256: MAC
+      HMAC_SHA384: MAC
+      HMAC_SHA512: MAC
+      RSA_SIGN_PSS_2048_SHA256: asymmetric
+      RSA_SIGN_PKCS1_2048_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_2048: asymmetric
+      RSA_DECRYPT_OAEP_2048_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_2048_SHA1: asymmetric
+      RSA_SIGN_PSS_3072_SHA256: asymmetric
+      RSA_SIGN_PKCS1_3072_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_3072: asymmetric
+      RSA_DECRYPT_OAEP_3072_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_3072_SHA1: asymmetric
+      RSA_SIGN_PSS_4096_SHA256: asymmetric
+      RSA_SIGN_PKCS1_4096_SHA256: asymmetric
+      RSA_SIGN_RAW_PKCS1_4096: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA256: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA1: asymmetric
+      RSA_SIGN_PSS_4096_SHA512: asymmetric
+      RSA_SIGN_PKCS1_4096_SHA512: asymmetric
+      RSA_DECRYPT_OAEP_4096_SHA512: asymmetric
+      EC_SIGN_P256_SHA256: asymmetric
+      EC_SIGN_P384_SHA384: asymmetric
+      EC_SIGN_SECP256K1_SHA256: asymmetric
+      EC_SIGN_ED25519: asymmetric
+  hsm:
+    description: The words Google's SKUs name an algorithm by, for a key in Cloud HSM.
+    values:
+      GOOGLE_SYMMETRIC_ENCRYPTION: symmetric
+      AES_128_GCM: symmetric
+      AES_128_CBC: symmetric
+      AES_128_CTR: symmetric
+      AES_256_GCM: symmetric
+      AES_256_CBC: symmetric
+      AES_256_CTR: symmetric
+      HMAC_SHA1: MAC
+      HMAC_SHA224: MAC
+      HMAC_SHA256: MAC
+      HMAC_SHA384: MAC
+      HMAC_SHA512: MAC
+      RSA_SIGN_PSS_2048_SHA256: RSA 2048 bit
+      RSA_SIGN_PKCS1_2048_SHA256: RSA 2048 bit
+      RSA_SIGN_RAW_PKCS1_2048: RSA 2048 bit
+      RSA_DECRYPT_OAEP_2048_SHA256: RSA 2048 bit
+      RSA_DECRYPT_OAEP_2048_SHA1: RSA 2048 bit
+      RSA_SIGN_PSS_3072_SHA256: RSA 3072 bit
+      RSA_SIGN_PKCS1_3072_SHA256: RSA 3072 bit
+      RSA_SIGN_RAW_PKCS1_3072: RSA 3072 bit
+      RSA_DECRYPT_OAEP_3072_SHA256: RSA 3072 bit
+      RSA_DECRYPT_OAEP_3072_SHA1: RSA 3072 bit
+      RSA_SIGN_PSS_4096_SHA256: RSA 4096 bit
+      RSA_SIGN_PKCS1_4096_SHA256: RSA 4096 bit
+      RSA_SIGN_RAW_PKCS1_4096: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA256: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA1: RSA 4096 bit
+      RSA_SIGN_PSS_4096_SHA512: RSA 4096 bit
+      RSA_SIGN_PKCS1_4096_SHA512: RSA 4096 bit
+      RSA_DECRYPT_OAEP_4096_SHA512: RSA 4096 bit
+      EC_SIGN_P256_SHA256: ECDSA P-256
+      EC_SIGN_P384_SHA384: ECDSA P-384
+      EC_SIGN_SECP256K1_SHA256: ECDSA SECP256K1
+let:
+  template: 'ref_state("crypto_key", "google_kms_crypto_key", "version_template")'
+  told: 'template == "unset" || ref_state("crypto_key", "google_kms_crypto_key", "version_template[0].algorithm") == "known"'
+  algorithm: 'template == "unset" || ref_state("crypto_key", "google_kms_crypto_key", "version_template[0].algorithm") == "unset" ? "GOOGLE_SYMMETRIC_ENCRYPTION" : ref_attr("crypto_key", "google_kms_crypto_key", "version_template[0].algorithm")'
+  level: 'template == "unset" || ref_state("crypto_key", "google_kms_crypto_key", "version_template[0].protection_level") == "unset" ? "SOFTWARE" : ref_attr("crypto_key", "google_kms_crypto_key", "version_template[0].protection_level")'
+  kind: 'algorithm == "EXTERNAL_SYMMETRIC_ENCRYPTION" ? "symmetric" : algorithm in table("kinds") ? table("kinds")[algorithm] : "asymmetric"'
+  priced: 'level == "HSM" ? algorithm in table("hsm") : level == "SOFTWARE" ? algorithm in table("kinds") : level in ["EXTERNAL", "EXTERNAL_VPC"] && kind != "MAC"'
+  version_sku: 'level == "HSM" ? "Active HSM " + table("hsm")[algorithm] + " key versions" : "Active " + (level == "SOFTWARE" ? "software " : "external ") + kind + " key versions"'
+not_priced:
+  - name: algorithm
+    when: 'told && !priced'
+    reason: Google's page states no price for this algorithm and protection level, so nothing is priced.
+components:
+  - name: active version
+    service: Cloud Key Management Service (KMS)
+    class: ondemand
+    category: Security
+    unit: Months
+    when: 'priced'
+    where:
+      description: 'version_sku'
+    tier_minimum: "0"
+    quantity: 1

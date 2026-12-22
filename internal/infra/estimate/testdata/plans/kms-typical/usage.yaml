@@ -1,0 +1,18 @@
+version: 1
+resources:
+  google_kms_crypto_key.disks:
+    active_versions: 4
+    key_operations: 3000000
+  google_kms_crypto_key.hardware:
+    key_operations: 1000000
+  google_kms_crypto_key.release:
+    key_operations: 20000
+  google_kms_crypto_key.documents:
+    active_versions: 2
+    key_operations: 50000
+  google_kms_crypto_key.tokens:
+    key_operations: 4000000
+  google_kms_crypto_key.requests:
+    key_operations: 700000
+  google_kms_crypto_key.outside:
+    key_operations: 100000

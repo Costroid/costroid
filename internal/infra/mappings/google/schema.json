@@ -2631,6 +2631,53 @@
         "version": "string"
       }
     },
+    "google_kms_crypto_key": {
+      "schema_version": 1,
+      "paths": {
+        "crypto_key_backend": "string",
+        "deletion_policy": "string",
+        "destroy_scheduled_duration": "string",
+        "effective_labels": "map",
+        "id": "string",
+        "import_only": "bool",
+        "key_ring": "string",
+        "labels": "map",
+        "name": "string",
+        "primary": "list",
+        "purpose": "string",
+        "rotation_period": "string",
+        "skip_initial_version_creation": "bool",
+        "terraform_labels": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string",
+        "version_template": "list",
+        "version_template[].algorithm": "string",
+        "version_template[].protection_level": "string"
+      }
+    },
+    "google_kms_crypto_key_version": {
+      "schema_version": 0,
+      "paths": {
+        "algorithm": "string",
+        "attestation": "list",
+        "crypto_key": "string",
+        "deletion_policy": "string",
+        "external_protection_level_options": "list",
+        "external_protection_level_options[].ekm_connection_key_path": "string",
+        "external_protection_level_options[].external_key_uri": "string",
+        "generate_time": "string",
+        "id": "string",
+        "name": "string",
+        "protection_level": "string",
+        "state": "string",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
     "google_secret_manager_secret": {
       "schema_version": 0,
       "paths": {

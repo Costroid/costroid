@@ -156,3 +156,17 @@ groups:
       - google_artifact_registry_repository_iam_binding
       - google_artifact_registry_repository_iam_member
       - google_artifact_registry_repository_iam_policy
+  - source:
+      url: https://cloud.google.com/kms/pricing
+      retrieved: 2026-12-21
+      for: the charges are for the versions of a key and the operations with them, so a key ring, and a policy on it or on a key, has none
+      quote: "Cloud KMS pricing is based on the number of active key versions, the protection level on the key versions, and a usage rate for key operations."
+    part_of: google_kms_crypto_key
+    types:
+      - google_kms_crypto_key_iam_binding
+      - google_kms_crypto_key_iam_member
+      - google_kms_crypto_key_iam_policy
+      - google_kms_key_ring
+      - google_kms_key_ring_iam_binding
+      - google_kms_key_ring_iam_member
+      - google_kms_key_ring_iam_policy
