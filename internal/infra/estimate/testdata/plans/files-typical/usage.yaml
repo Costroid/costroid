@@ -10,6 +10,7 @@ resources:
     infrequent_access_moved_gb: 60
     archive_read_gb: 5
     archive_moved_gb: 70
+    backup_gb: 450.5
   aws_efs_file_system.builds:
     storage_gb: 512
     infrequent_access_gb: 100

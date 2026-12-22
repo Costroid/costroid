@@ -28,16 +28,16 @@ resource "terraform_data" "choice" {
 }
 
 resource "aws_sfn_state_machine" "kind" {
-  name     = "kind"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
-  type     = terraform_data.choice.output == "later" ? "EXPRESS" : "STANDARD"
+  name       = "kind"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
+  type       = terraform_data.choice.output == "later" ? "EXPRESS" : "STANDARD"
 
   definition = terraform_data.definition.output
 }
 
 resource "aws_sfn_state_machine" "traces" {
-  name     = "traces"
-  role_arn = "arn:aws:iam::123456789012:role/workflow"
+  name       = "traces"
+  role_arn   = "arn:aws:iam::123456789012:role/workflow"
 
   tracing_configuration {
     enabled = terraform_data.choice.output == "later"

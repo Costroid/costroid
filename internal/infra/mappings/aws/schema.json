@@ -324,6 +324,128 @@
         "warm_pool_size": "number"
       }
     },
+    "aws_backup_framework": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "control": "list",
+        "control[].input_parameter": "list",
+        "control[].input_parameter[].name": "string",
+        "control[].input_parameter[].value": "string",
+        "control[].name": "string",
+        "control[].scope": "list",
+        "control[].scope[].compliance_resource_ids": "list",
+        "control[].scope[].compliance_resource_types": "list",
+        "control[].scope[].tags": "map",
+        "creation_time": "string",
+        "deployment_status": "string",
+        "description": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string",
+        "status": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string",
+        "timeouts.delete": "string",
+        "timeouts.update": "string"
+      }
+    },
+    "aws_backup_logically_air_gapped_vault": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "encryption_key_arn": "string",
+        "id": "string",
+        "max_retention_days": "number",
+        "min_retention_days": "number",
+        "name": "string",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.create": "string"
+      }
+    },
+    "aws_backup_plan": {
+      "schema_version": 1,
+      "paths": {
+        "advanced_backup_setting": "list",
+        "advanced_backup_setting[].backup_options": "map",
+        "advanced_backup_setting[].resource_type": "string",
+        "arn": "string",
+        "id": "string",
+        "name": "string",
+        "region": "string",
+        "rule": "list",
+        "rule[].completion_window": "number",
+        "rule[].copy_action": "list",
+        "rule[].copy_action[].destination_vault_arn": "string",
+        "rule[].copy_action[].lifecycle": "list",
+        "rule[].copy_action[].lifecycle[].cold_storage_after": "number",
+        "rule[].copy_action[].lifecycle[].delete_after": "number",
+        "rule[].copy_action[].lifecycle[].opt_in_to_archive_for_supported_resources": "bool",
+        "rule[].enable_continuous_backup": "bool",
+        "rule[].lifecycle": "list",
+        "rule[].lifecycle[].cold_storage_after": "number",
+        "rule[].lifecycle[].delete_after": "number",
+        "rule[].lifecycle[].opt_in_to_archive_for_supported_resources": "bool",
+        "rule[].recovery_point_tags": "map",
+        "rule[].rule_id": "string",
+        "rule[].rule_name": "string",
+        "rule[].scan_action": "list",
+        "rule[].scan_action[].malware_scanner": "string",
+        "rule[].scan_action[].scan_mode": "string",
+        "rule[].schedule": "string",
+        "rule[].schedule_expression_timezone": "string",
+        "rule[].start_window": "number",
+        "rule[].target_logically_air_gapped_backup_vault_arn": "string",
+        "rule[].target_vault_name": "string",
+        "scan_setting": "list",
+        "scan_setting[].malware_scanner": "string",
+        "scan_setting[].resource_types": "list",
+        "scan_setting[].scanner_role_arn": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "version": "string"
+      }
+    },
+    "aws_backup_restore_testing_plan": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "name": "string",
+        "recovery_point_selection": "list",
+        "recovery_point_selection[].algorithm": "string",
+        "recovery_point_selection[].exclude_vaults": "list",
+        "recovery_point_selection[].include_vaults": "list",
+        "recovery_point_selection[].recovery_point_types": "list",
+        "recovery_point_selection[].selection_window_days": "number",
+        "region": "string",
+        "schedule_expression": "string",
+        "schedule_expression_timezone": "string",
+        "start_window_hours": "number",
+        "tags": "map",
+        "tags_all": "map"
+      }
+    },
+    "aws_backup_vault": {
+      "schema_version": 0,
+      "paths": {
+        "arn": "string",
+        "force_destroy": "bool",
+        "id": "string",
+        "kms_key_arn": "string",
+        "name": "string",
+        "recovery_points": "number",
+        "region": "string",
+        "tags": "map",
+        "tags_all": "map",
+        "timeouts": "object",
+        "timeouts.delete": "string"
+      }
+    },
     "aws_cloudfront_distribution": {
       "schema_version": 1,
       "paths": {

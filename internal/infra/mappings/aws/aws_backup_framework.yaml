@@ -1,0 +1,40 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_backup_framework
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSBackup/20261221155255/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of backup evaluations
+    sha256: 15d1df2ef56e3fac24694001ee882a1c9a1a95716577a2f0d12808d4f325c567
+  - url: https://aws.amazon.com/backup/pricing/
+    retrieved: 2026-12-22
+    for: a framework pays for each evaluation of a resource against a control
+    quote: "Backup evaluations are incurred when a specific AWS resource such as a backup vault or backup plan"
+  - url: https://aws.amazon.com/backup/pricing/
+    retrieved: 2026-12-22
+    for: and for the configuration items that AWS Config records
+    quote: "charges for backup evaluations and charges for configuration items recorded by AWS Config."
+location: region()
+usage:
+  evaluations:
+    kind: number
+    unit: evaluations
+    description: The times a resource is evaluated against a control of the framework in a month.
+not_priced:
+  - name: configuration items
+    reason: AWS Config bills the changes it records of the resources the framework looks at. The plan does not state them.
+components:
+  - name: evaluations
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: Units
+    where_ends:
+      usageType: '"BackupEvaluations-Count"'
+    quantity: 'usage("evaluations")'

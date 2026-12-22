@@ -396,12 +396,14 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // ONTAP file system, the calls of a REST API, what an HTTP or WebSocket API
 // sends to the internet, and the data of a network firewall have one price. A
 // VPN concentrator and what is billed for a Client VPN endpoint have one price
-// for each of their parts. The price of
+// for each of their parts, and so do a backup vault, a backup framework, a
+// restore test and the backups of an EFS file system. The price of
 // data between zones or regions is chosen by the region alone, which is the
 // provider's when the configuration sets no zone; the traffic-unknowns golden
 // holds a zone it sets and the plan does not know.
 var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "aws_ec2_transit_gateway_vpc_attachment": true, "aws_ec2_transit_gateway_peering_attachment": true,
-	"aws_ec2_transit_gateway_connect": true, "aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
+	"aws_ec2_transit_gateway_connect": true, "aws_backup_framework": true, "aws_backup_logically_air_gapped_vault": true, "aws_backup_restore_testing_plan": true, "aws_backup_vault": true, "aws_efs_file_system backups": true,
+	"aws_ec2_client_vpn_endpoint connection hours": true, "aws_ec2_client_vpn_network_association": true, "aws_vpn_concentrator": true, "aws_eks_fargate_profile": true, "aws_s3_bucket": true,
 	"aws_cloudfront_distribution": true, "aws_cloudfront_function": true, "aws_ecr_repository": true, "aws_kms_external_key": true, "aws_kms_key": true, "aws_kms_replica_external_key": true, "aws_kms_replica_key": true,
 	"aws_route53_zone": true, "aws_secretsmanager_secret": true, "aws_opensearchserverless_collection": true, "aws_opensearch_domain managed storage": true, "aws_elasticsearch_domain managed storage": true,
 	"aws_api_gateway_rest_api requests": true, "aws_api_gateway_rest_api requests next 667 million": true, "aws_api_gateway_rest_api requests next 19 billion": true, "aws_api_gateway_rest_api requests over 20 billion": true, "aws_apigatewayv2_api internet egress": true, "aws_apigatewayv2_api internet egress next 40 tb": true, "aws_apigatewayv2_api internet egress next 100 tb": true, "aws_apigatewayv2_api internet egress over 150 tb": true,

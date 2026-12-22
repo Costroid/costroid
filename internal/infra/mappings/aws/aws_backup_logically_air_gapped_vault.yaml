@@ -1,0 +1,138 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_backup_logically_air_gapped_vault
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSBackup/20261221155255/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of warm and cold backup storage in a logically air-gapped vault
+    sha256: 15d1df2ef56e3fac24694001ee882a1c9a1a95716577a2f0d12808d4f325c567
+  - url: https://docs.aws.amazon.com/aws-backup/latest/devguide/metering-and-billing.html
+    retrieved: 2026-12-22
+    for: a backup is billed for its average size over the month
+    quote: "The storage amount billed in a month is based on the average storage space used throughout the month (billed as GB-Month)."
+  - url: https://aws.amazon.com/backup/pricing/
+    retrieved: 2026-12-22
+    for: all of its storage is on the bill of AWS Backup
+    quote: "All billed charges for storage in logically air-gapped vaults show under"
+location: region()
+usage:
+  ebs_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of EBS volumes and EC2 instances the vault keeps in warm storage on average in a month.
+  rds_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of RDS instances the vault keeps in warm storage on average in a month.
+  aurora_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of Aurora clusters the vault keeps in warm storage on average in a month.
+  efs_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of EFS file systems the vault keeps in warm storage on average in a month.
+  efs_cold_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of EFS file systems the vault keeps in cold storage on average in a month.
+  s3_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of S3 buckets the vault keeps in warm storage on average in a month.
+  dynamodb_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of DynamoDB tables the vault keeps in warm storage on average in a month.
+  dynamodb_cold_backup_gb:
+    kind: number
+    unit: GB
+    description: The backups of DynamoDB tables the vault keeps in cold storage on average in a month.
+let:
+  stated: 'usage_stated("ebs_backup_gb") || usage_stated("rds_backup_gb") || usage_stated("aurora_backup_gb") || usage_stated("efs_backup_gb") || usage_stated("efs_cold_backup_gb") || usage_stated("s3_backup_gb") || usage_stated("dynamodb_backup_gb") || usage_stated("dynamodb_cold_backup_gb")'
+not_priced:
+  - name: backups
+    when: '!stated'
+    reason: The plan does not state what the vault keeps. The usage file can, for each service it backs up.
+  - name: restores
+    note: true
+    reason: AWS bills the data it restores from a vault and a backup deleted from cold storage before its 90 days, which the plan does not state.
+components:
+  - name: ebs backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("ebs_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-EBS-LAGV"'
+    quantity: 'usage("ebs_backup_gb")'
+  - name: rds backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("rds_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-RDS-LAGV"'
+    quantity: 'usage("rds_backup_gb")'
+  - name: aurora backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("aurora_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-Aurora-LAGV"'
+    quantity: 'usage("aurora_backup_gb")'
+  - name: efs backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("efs_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-EFS-LAGV"'
+    quantity: 'usage("efs_backup_gb")'
+  - name: efs cold backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("efs_cold_backup_gb")'
+    where_ends:
+      usageType: '"ColdStorage-ByteHrs-EFS-LAGV"'
+    quantity: 'usage("efs_cold_backup_gb")'
+  - name: s3 backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("s3_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-S3-LAGV"'
+    quantity: 'usage("s3_backup_gb")'
+  - name: dynamodb backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("dynamodb_backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-DynamoDB-LAGV"'
+    quantity: 'usage("dynamodb_backup_gb")'
+  - name: dynamodb cold backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("dynamodb_cold_backup_gb")'
+    where_ends:
+      usageType: '"ColdStorage-ByteHrs-DynamoDB-LAGV"'
+    quantity: 'usage("dynamodb_cold_backup_gb")'

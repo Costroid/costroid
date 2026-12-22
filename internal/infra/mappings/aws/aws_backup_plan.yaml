@@ -1,0 +1,26 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_backup_plan
+provider_version: 6.75.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/backup/pricing/
+    retrieved: 2026-12-22
+    for: a backup plan has no price, only what it stores and sends
+    quote: "With AWS Backup, pay only for the backup storage you use, backup data transferred between AWS Regions"
+  - url: https://aws.amazon.com/backup/pricing/
+    retrieved: 2026-12-22
+    for: a copy pays for its data only when it leaves the Region
+    quote: "You only incur data transfer charges when transferring data out of an AWS Region"
+location: region()
+not_priced:
+  - name: backups
+    elsewhere: true
+    reason: A backup plan costs nothing by itself. The backups it makes are billed in the vault that keeps them.
+  - name: copies
+    when: 'values("rule[].copy_action[].destination_vault_arn").size() > 0'
+    reason: A copy sent to another Region is billed for its data on the way and for its storage in the vault it goes to. The plan does not state how much that is.

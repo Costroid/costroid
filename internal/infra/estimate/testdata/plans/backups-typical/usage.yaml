@@ -1,0 +1,24 @@
+version: 1
+resources:
+  aws_backup_vault.main:
+    ebs_backup_gb: 2000
+    efs_backup_gb: 500.5
+    efs_cold_backup_gb: 3000
+    s3_backup_gb: 800
+    dynamodb_backup_gb: 40
+    dynamodb_cold_backup_gb: 200
+  aws_backup_vault.volumes:
+    ebs_backup_gb: 150
+  aws_backup_logically_air_gapped_vault.safe:
+    ebs_backup_gb: 2000
+    rds_backup_gb: 300
+    aurora_backup_gb: 100
+    efs_backup_gb: 500
+    efs_cold_backup_gb: 3000
+    s3_backup_gb: 800
+    dynamodb_backup_gb: 40
+    dynamodb_cold_backup_gb: 200
+  aws_backup_framework.audit:
+    evaluations: 12000
+  aws_backup_restore_testing_plan.weekly:
+    tested_backups: 20

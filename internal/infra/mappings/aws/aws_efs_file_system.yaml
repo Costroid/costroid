@@ -28,6 +28,14 @@ sources:
     retrieved: 2026-12-22
     for: data moved to or read in Infrequent Access is billed by the GB
     quote: "The amount of data that was transferred to or accessed in EFS Infrequent Access (IA) storage."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSBackup/20261221155255/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the backups AWS Backup keeps of a file system
+    sha256: 15d1df2ef56e3fac24694001ee882a1c9a1a95716577a2f0d12808d4f325c567
+  - url: https://docs.aws.amazon.com/aws-backup/latest/devguide/metering-and-billing.html
+    retrieved: 2026-12-22
+    for: a backup is billed for its average size over the month
+    quote: "The storage amount billed in a month is based on the average storage space used throughout the month (billed as GB-Month)."
 usage:
   storage_gb:
     kind: number
@@ -65,6 +73,10 @@ usage:
     kind: number
     unit: GB
     description: The data moved to Archive in a month.
+  backup_gb:
+    kind: number
+    unit: GB
+    description: The backups that AWS Backup keeps of the file system, in warm storage, on average in a month.
 let:
   one_zone: 'configured("availability_zone_name")'
   mode: 'attr("throughput_mode", "bursting")'
@@ -75,9 +87,6 @@ let:
 location: region()
 by_use: '!provisioned'
 not_priced:
-  - name: backups
-    when: 'referred_by("aws_efs_backup_policy", "file_system_id") > 0'
-    reason: AWS Backup keeps backups of this file system and bills for what they hold, which is not priced yet.
   - name: throughput mode
     when: 'configured("throughput_mode") && !known("throughput_mode")'
     reason: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
@@ -184,3 +193,12 @@ components:
     where_ends:
       usageType: '"ArchiveDataAccess-Bytes"'
     quantity: 'usage("archive_moved_gb")'
+  - name: backups
+    service: AWSBackup
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'referred_by("aws_efs_backup_policy", "file_system_id") > 0 || usage_stated("backup_gb")'
+    where_ends:
+      usageType: '"WarmStorage-ByteHrs-EFS"'
+    quantity: 'usage("backup_gb")'
