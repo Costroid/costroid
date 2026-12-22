@@ -1,18 +1,21 @@
-month 2026-12, 744 hours; before 699.9888, after 2416.08448
+month 2026-12, 744 hours; before 763.64536, after 2486.14744
 Microsoft.ContainerService/managedClusters.cluster
   before standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
   before default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
   before default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
   before egress public ip: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
   before load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
+  before load balancer rules past five: 1488 Hours x 0.01712 USD = 25.47456 USD, b027c6a5-3837-481a-8761-f18598c9d6f3/DZH4FF0C84A4/AE90/Standard Overage LB Rules and Outbound Rules/Consumption/0 in Global, assumed_usage: load_balancer_rules is 7, from the usage file's azurerm_kubernetes_cluster
+  before load balancer data processed: 900 GB x 0.00848 USD = 7.632 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 900, from the usage file's Microsoft.ContainerService/managedClusters.cluster
+  before internet data transfer: 200 GB x 0.0611 USD = 12.22 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 200, from the usage file's Microsoft.ContainerService/managedClusters.cluster
   after standard tier: 744 Hours x 0.15792 USD = 117.49248 USD, 734f0433-2308-40bc-8ddc-2509438b1a87/DZH4FAD6CAF5/8703/Standard Uptime SLA/Consumption/0 in westeurope, complete
   after default pool nodes: 744 Hours x 0.14672 USD = 109.15968 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
   after default pool os disks: 1 Months x 30.416 USD = 30.416 USD, 2bc6d601-73bc-47f0-8cc9-713fda28adcf/DZHDEDF57A9D/6EDB/P10 LRS Disk/Consumption/0 in westeurope, complete
   after egress public ip: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, defaulted_attribute: egress_public_ips defaulted to 1: AKS creates the public IPs of the cluster's egress, one unless the plan sets a count
   after load balancer rules: 744 Hours x 0.04208 USD = 31.30752 USD, 12e9b7f9-70b5-45cd-88ca-f43f35cf238e/DZH050728719/655E/Standard Included LB Rules and Outbound Rules/Consumption/0 in Global, complete
-  left out load balancer rules past five: load_balancer_rules is not set in the usage file, so the quantity is not known; the price is USD 0.01712 per unit Hours
-  left out load balancer data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00848 per unit GB
-  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  after load balancer rules past five: 1488 Hours x 0.01712 USD = 25.47456 USD, b027c6a5-3837-481a-8761-f18598c9d6f3/DZH4FF0C84A4/AE90/Standard Overage LB Rules and Outbound Rules/Consumption/0 in Global, assumed_usage: load_balancer_rules is 7, from the usage file's azurerm_kubernetes_cluster
+  after load balancer data processed: 900 GB x 0.00848 USD = 7.632 USD, c0754bb0-1f2c-405c-8c7b-a6dfca42ff27/DZH8D6445513/4AEC/Standard Data Processed/Consumption/0 in Global, assumed_usage: data_processed_gb is 900, from the usage file's Microsoft.ContainerService/managedClusters.cluster
+  after internet data transfer: 200 GB x 0.0611 USD = 12.22 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 200, from the usage file's Microsoft.ContainerService/managedClusters.cluster
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
 Microsoft.ContainerService/managedClusters/agentPools.user
   before nodes: 1488 Hours x 0.14672 USD = 218.31936 USD, d0683ed0-466f-4650-8b6f-74ce4b42358e/DZH2C653A586/B453/D2s v5/Consumption/0 in westeurope, complete
@@ -30,13 +33,14 @@ Microsoft.Sql/servers/databases.stock
   after sql licence: 1488 Hours x 0.48 USD = 714.24 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
   after storage: 100 GB-Months x 0.18416 USD = 18.416 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
   after log storage: 30 GB-Months x 0.18416 USD = 5.5248 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
-  left out backup storage: backup_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.16016 per unit GB-Months
+  after backup storage: 40 GB-Months x 0.16016 USD = 6.4064 USD, 32b7c994-a41d-46e8-80f5-dc2aca47b89f/DZH8D8C46BEE/42F0/LRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 40, from the usage file's Microsoft.Sql/servers/databases
 Microsoft.Storage/storageAccounts.images
   unsupported: sku.name is not known until the deployment, and the price depends on it
 Microsoft.Web/serverfarms.plan
   before instance hours: 744 Hours x 0.163 USD = 121.272 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
+  before internet data transfer: 300 GB x 0.0611 USD = 18.33 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 300, from the usage file's Microsoft.Web/serverFarms
   after instance hours: 2232 Hours x 0.163 USD = 363.816 USD, cc659186-8327-58c4-beb4-1900b2b64af2/DZH318Z0DCR6/000X/P1 v3 App/Consumption/0 in westeurope, complete
-  left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0611 per unit GB
+  after internet data transfer: 300 GB x 0.0611 USD = 18.33 USD, 9995d93a-7d35-4d3f-9c69-7a7fea447ef4/DZH318Z0BNVX/003F/Standard Data Transfer Out/Consumption/100 in westeurope, assumed_usage: internet_egress_gb is 300, from the usage file's Microsoft.Web/serverFarms
   left out other data transfer: Data to another availability zone is not priced, nor is data over a virtual network peering or data an address with the routing preference Internet sends. Data to another region is priced once the usage file states cross_region_gb and cross_region_to. Data to another continent is priced from the tier that starts at 5 GB a month, and data to the internet from the one at 100 GB. The account's first GBs and its volume can lower both.
 Microsoft.Web/sites.site
   free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/app-service/overview-hosting-plans.md Microsoft.Web/serverfarms

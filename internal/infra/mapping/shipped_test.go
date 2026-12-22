@@ -66,7 +66,7 @@ func TestEveryShippedProgramCostsUnderATenthOfTheLimit(t *testing.T) {
 							return p.SubnetZones(resource, resource.After, paths...)
 						},
 						Usage: func(key string) (mapping.Value, bool) {
-							value, ok := file.Lookup(resource.Address, resource.Type, key)
+							value, ok := file.Lookup(usage.Of{Address: resource.Address, Type: resource.Type}, key)
 							return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
 						},
 					}

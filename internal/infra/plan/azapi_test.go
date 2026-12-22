@@ -585,3 +585,31 @@ func TestASentenceNamesAzuresOwnNames(t *testing.T) {
 		}
 	}
 }
+
+// TestAKeyOfTheUsageFileTellsItsAzureType reads the type at the start of an
+// address, of a pattern, and of an address with the resource's group first.
+func TestAKeyOfTheUsageFileTellsItsAzureType(t *testing.T) {
+	database := []string{"azurerm_mssql_database"}
+	for key, want := range map[string]struct {
+		name string
+		as   []string
+	}{
+		"Microsoft.Sql/servers/databases":                {"Microsoft.Sql/servers/databases", database},
+		"microsoft.sql/Servers/databases":                {"microsoft.sql/Servers/databases", database},
+		"Microsoft.Sql/servers/databases.stock":          {"Microsoft.Sql/servers/databases", database},
+		"Microsoft.Sql/servers/databases.*":              {"Microsoft.Sql/servers/databases", database},
+		"Microsoft.Sql/servers/databases*":               {"Microsoft.Sql/servers/databases", database},
+		"Microsoft.Sql/servers/databases/shop.sql/stock": {"Microsoft.Sql/servers/databases", database},
+		"shop.eu/Microsoft.Sql/servers/databases/a/b":    {"Microsoft.Sql/servers/databases", database},
+		"Microsoft.Compute/virtualMachines.api":          {"Microsoft.Compute/virtualMachines", []string{"azurerm_linux_virtual_machine", "azurerm_windows_virtual_machine"}},
+		"Microsoft.Sql/*":                                {},
+		"Microsoft.None/such":                            {},
+		"azurerm_mssql_database.stock":                   {},
+		`azapi_resource.db["a/b"]`:                       {},
+		"":                                               {},
+	} {
+		if name, as := AzureType(key); name != want.name || !slices.Equal(as, want.as) {
+			t.Errorf("%q is of %q, priced as %q, want %q and %q", key, name, as, want.name, want.as)
+		}
+	}
+}

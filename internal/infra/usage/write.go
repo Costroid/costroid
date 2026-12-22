@@ -28,22 +28,22 @@ type Line struct {
 	Comment []string
 }
 
-// Names says whether an entry of the resource at address names the key, with
-// a value or without one.
-func (f *File) Names(address, resourceType, key string) bool {
+// Names says whether an entry of the resource names the key, with a value or
+// without one.
+func (f *File) Names(of Of, key string) bool {
 	if f == nil {
 		return false
 	}
 	return slices.ContainsFunc(f.entries, func(e entry) bool {
 		_, stated := e.values[key]
-		return (stated || e.empty[key]) && e.applies(address, resourceType)
+		return (stated || e.empty[key]) && e.names(of) != another
 	})
 }
 
 // Resource is a resource a file can state keys for, and those it asks for.
 type Resource struct {
-	Address, Type string
-	Asked         map[string]bool
+	Of
+	Asked map[string]bool
 }
 
 // Unmatched says, in one clause each, what of the file is of no use for the
@@ -52,12 +52,12 @@ type Resource struct {
 func (f *File) Unmatched(resources []Resource) []string {
 	var out []string
 	for _, e := range f.entries {
-		of := slices.DeleteFunc(slices.Clone(resources), func(r Resource) bool { return !e.applies(r.Address, r.Type) })
+		of := slices.DeleteFunc(slices.Clone(resources), func(r Resource) bool { return e.names(r.Of) == another })
 		if len(of) == 0 {
 			out = append(out, e.key+" is no resource of the plan that takes a usage key")
 			continue
 		}
-		for _, name := range e.names() {
+		for _, name := range e.keys() {
 			if !slices.ContainsFunc(of, func(r Resource) bool { return r.Asked[name] }) {
 				out = append(out, fmt.Sprintf("%s states %s, which the plan does not ask for", e.key, name))
 			}

@@ -1,0 +1,14 @@
+version: 1
+resources:
+  # Azure's own types, in any case.
+  Microsoft.Web/serverFarms:
+    internet_egress_gb: 300
+  Microsoft.Sql/servers/databases:
+    backup_storage_gb: 40
+  # The names of the resources in the file.
+  Microsoft.ContainerService/managedClusters.cluster:
+    data_processed_gb: 900
+    internet_egress_gb: 200
+  # The azurerm type the cluster is priced as is a type as well.
+  azurerm_kubernetes_cluster:
+    load_balancer_rules: 7

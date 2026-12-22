@@ -426,15 +426,31 @@ func (r *Result) price(o Options, resource plan.Resource) (Resource, error) {
 	if err == nil && !slices.Contains(local, resource.Provider) {
 		out.compare(resource.Creates())
 	}
-	if resource.Azure != nil {
-		out.reword(resource.Azure.Words)
-	}
-	if o.Plan.WhatIf != nil {
-		out.reword(func(sentence string) string {
-			return bodied.ReplaceAllString(deployed.Replace(sentence), "$1")
-		})
-	}
+	out.reword(o.words(resource))
 	return out, err
+}
+
+// words gives a sentence about the resource the words of the tool that names
+// it: Azure's for one of azapi or of a what-if, which no apply follows.
+func (o Options) words(resource plan.Resource) func(string) string {
+	return func(sentence string) string {
+		if resource.Azure != nil {
+			sentence = resource.Azure.Words(sentence)
+		}
+		if o.Plan.WhatIf != nil {
+			sentence = bodied.ReplaceAllString(deployed.Replace(sentence), "$1")
+		}
+		return sentence
+	}
+}
+
+// UsageOf is what an entry of the usage file can name the resource by.
+func UsageOf(resource plan.Resource) usage.Of {
+	of := usage.Of{Address: resource.Address, Type: resource.Type}
+	if resource.Azure != nil {
+		of.Azure = resource.Azure.Type
+	}
+	return of
 }
 
 var (
@@ -627,7 +643,7 @@ func input(p *plan.Plan, u *usage.File, resource plan.Resource, object plan.Obje
 	return mapping.Input{
 		Address: resource.Address, Type: resource.Type, After: object, MonthHours: hours,
 		Usage: func(key string) (mapping.Value, bool) {
-			value, ok := u.Lookup(resource.Address, resource.Type, key)
+			value, ok := u.Lookup(UsageOf(resource), key)
 			return mapping.Value{Number: value.Number, Text: value.Text, From: value.From}, ok
 		},
 		Region: region,

@@ -820,7 +820,7 @@ More than 160 others have no charge of their own or are billed as part of anothe
 
 A virtual machine, or a scale set, is a Windows or a Linux one by its `osProfile`, by the `osType` of its OS disk, or by the publisher of its image when that publisher makes images for one system only. A flexible scale set of Windows VMs states a `windowsConfiguration` in its `osProfile`. The data disks the body of a VM lists are named and not priced when the VM makes them. A disk that is a resource of its own is priced there. The endpoints the body of a Traffic Manager profile lists are named the same way.
 
-In the usage file, state a value under the resource's address, such as `azapi_resource.logs`, or under the `azurerm` type it is priced as. `costroid infra usage` writes a key for each such resource.
+In [the usage file](#the-usage-file), state a value under the resource's address, such as `azapi_resource.logs`, under its Azure type, such as `Microsoft.OperationalInsights/workspaces`, or under the `azurerm` type it is priced as. `costroid infra usage` writes a key for each such resource.
 
 A resource is named, with the reason, and not priced when:
 
@@ -1058,6 +1058,25 @@ resources:
 ```
 
 A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen. [Write the usage file](#write-the-usage-file) shows the command that writes the file for a plan.
+
+#### Azure's own types
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A resource of a Bicep file, of an ARM template or of the `azapi` provider takes its Azure type as a key, in any case and with no API version:
+
+```yaml
+version: 1
+resources:
+  Microsoft.Web/serverfarms:
+    internet_egress_gb: 300
+  Microsoft.Web/serverfarms.reports:
+    internet_egress_gb: 20
+```
+
+Here every App Service plan sends 300 GB a month to the internet, but for the one whose symbolic name is `reports`. The table below names each type as `azurerm` does. [The Azure types and their names in `azurerm`](#azure-resources-of-the-azapi-provider) stand side by side in another table, or let `costroid infra usage` write the keys for you. The `azurerm` type is a key of such a resource too, and gives way to the Azure type. A resource of `azurerm` itself takes the `azurerm` type alone.
+
+#### Every key
 
 State data between zones and regions once, on the resource that sends it. The keys mean the same on each resource that takes them:
 

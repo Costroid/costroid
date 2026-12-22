@@ -35,13 +35,63 @@ resources:
 		{"aws_nat_gateway.main", "data_processed_gb", "10", "aws_nat_gateway"},
 		{"module.edge.aws_nat_gateway.main", "availability_zones", "2", "aws_nat_gateway"},
 	} {
-		value, ok := f.Lookup(tc.address, "aws_nat_gateway", tc.key)
+		value, ok := f.Lookup(Of{Address: tc.address, Type: "aws_nat_gateway"}, tc.key)
 		if !ok || stated(value) != tc.want || value.From != tc.from {
 			t.Errorf("%s %s: %+v from %s, want %s from %s", tc.address, tc.key, value, value.From, tc.want, tc.from)
 		}
 	}
-	if _, ok := f.Lookup("aws_instance.web", "aws_instance", "data_processed_gb"); ok {
+	if _, ok := f.Lookup(Of{Address: "aws_instance.web", Type: "aws_instance"}, "data_processed_gb"); ok {
 		t.Error("a key no entry for the resource states was found")
+	}
+}
+
+// TestAzuresOwnTypeNamesAResource reads a file with Azure's types, in any case,
+// for a resource named by one. An address of a template with no symbolic names
+// has the form of a type.
+func TestAzuresOwnTypeNamesAResource(t *testing.T) {
+	f, err := Parse([]byte(`version: 1
+resources:
+  azurerm_mssql_database:
+    backup_storage_gb: 1
+    long_term_backup_gb: 2
+  microsoft.sql/Servers/databases:
+    backup_storage_gb: 3
+  Microsoft.Sql/servers/databases.*:
+    backup_storage_gb: 4
+  Microsoft.Sql/servers/databases/shop/stock:
+    backup_storage_gb: 5
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const azure = "Microsoft.Sql/servers/databases"
+	for _, tc := range []struct {
+		of              Of
+		key, want, from string
+	}{
+		{Of{azure + "/shop/stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "5", azure + "/shop/stock"},
+		{Of{azure + ".stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "4", azure + ".*"},
+		{Of{azure + "/shop/orders", "azurerm_mssql_database", azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
+		{Of{"azapi_resource.stock", "azurerm_mssql_database", azure}, "backup_storage_gb", "3", "microsoft.sql/Servers/databases"},
+		{Of{"azapi_resource.stock", "azurerm_mssql_database", azure}, "long_term_backup_gb", "2", "azurerm_mssql_database"},
+		// The plan of an azurerm resource states no Azure type.
+		{Of{"azurerm_mssql_database.stock", "azurerm_mssql_database", ""}, "backup_storage_gb", "1", "azurerm_mssql_database"},
+	} {
+		value, ok := f.Lookup(tc.of, tc.key)
+		if !ok || stated(value) != tc.want || value.From != tc.from {
+			t.Errorf("%+v %s: %+v, want %s from %s", tc.of, tc.key, value, tc.want, tc.from)
+		}
+		if !f.Names(tc.of, tc.key) {
+			t.Errorf("the file does not name %s of %+v", tc.key, tc.of)
+		}
+	}
+	// The address goes first though its entry comes after that of the type.
+	f, err = Parse([]byte("version: 1\nresources:\n  Microsoft.A/b: {gb: 1}\n  Microsoft.a/B: {gb: 2}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, _ := f.Lookup(Of{Address: "Microsoft.a/B", Azure: "Microsoft.A/b"}, "gb"); value.From != "Microsoft.a/B" {
+		t.Errorf("the address's value comes from %s", value.From)
 	}
 }
 
@@ -64,10 +114,19 @@ func TestAFileThatIsNotAUsageFileIsRefused(t *testing.T) {
 
 func TestAKeyNoMappingReadsIsRefused(t *testing.T) {
 	declared := func(resourceType, key string) (bool, bool) {
-		if resourceType != "aws_nat_gateway" {
-			return false, false
+		switch resourceType {
+		case "aws_nat_gateway":
+			return key == "data_processed_gb", true
+		case "azurerm_linux_virtual_machine", "azurerm_windows_virtual_machine":
+			return key == "os_disk_transactions" || key == "hours" && resourceType == "azurerm_windows_virtual_machine", true
 		}
-		return key == "data_processed_gb", true
+		return false, false
+	}
+	azure := func(key string) (string, []string) {
+		if strings.HasPrefix(key, "Microsoft.Compute/virtualMachines") {
+			return "Microsoft.Compute/virtualMachines", []string{"azurerm_linux_virtual_machine", "azurerm_windows_virtual_machine"}
+		}
+		return "", nil
 	}
 	reads := func(key string) bool { return key == "data_processed_gb" || key == "operating_system" }
 	for text, want := range map[string]string{
@@ -76,12 +135,15 @@ func TestAKeyNoMappingReadsIsRefused(t *testing.T) {
 		"version: 1\nresources:\n  aws_nat_gateway:\n    operating_system: Linux\n": "the usage file's aws_nat_gateway states operating_system, which the mapping of aws_nat_gateway does not read",
 		"version: 1\nresources:\n  aws_nat_gateway.main:\n    hours: 1\n":           "states hours, which the mapping of aws_nat_gateway does not read",
 		"version: 1\nresources:\n  module.a.*:\n    hours: 1\n":                     "the usage file's module.a.* states hours, which no mapping reads",
+		// Any type of azurerm the Azure type is priced as may read the key.
+		"version: 1\nresources:\n  Microsoft.Compute/virtualMachines:\n    hours: 1\n":                 "",
+		"version: 1\nresources:\n  Microsoft.Compute/virtualMachines.api:\n    data_processed_gb: 1\n": "the usage file's Microsoft.Compute/virtualMachines.api states data_processed_gb, which the mapping of Microsoft.Compute/virtualMachines does not read",
 	} {
 		f, err := Parse([]byte(text))
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = f.Check(declared, reads)
+		err = f.Check(Types{Azure: azure, Declared: declared, Reads: reads})
 		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
 			t.Errorf("%q: %v, want %q", text, err, want)
 		}
@@ -111,7 +173,7 @@ func FuzzUsage(f *testing.F) {
 		}
 		f.Add(data)
 	}
-	f.Add([]byte("version: 1\nresources:\n  module.edge.*:\n    operating_system: Windows\n  aws_nat_gateway:\n    data_processed_gb: 0.5\n"))
+	f.Add([]byte("version: 1\nresources:\n  module.edge.*:\n    operating_system: Windows\n  aws_nat_gateway:\n    data_processed_gb: 0.5\n  Microsoft.Web/serverfarms:\n    data_processed_gb: 2\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
 		file, err := Parse(data)
 		if err != nil {
@@ -119,7 +181,7 @@ func FuzzUsage(f *testing.F) {
 		}
 		for _, address := range []string{"aws_instance.web", "module.edge.aws_instance.a[0]", `aws_nat_gateway.main["x"]`} {
 			for _, key := range []string{"operating_system", "data_processed_gb", "availability_zones"} {
-				value, ok := file.Lookup(address, strings.SplitN(strings.TrimPrefix(address, "module.edge."), ".", 2)[0], key)
+				value, ok := file.Lookup(Of{Address: address, Type: strings.SplitN(strings.TrimPrefix(address, "module.edge."), ".", 2)[0], Azure: "Microsoft.Web/serverfarms"}, key)
 				if ok && value.Number != nil && value.Text != "" {
 					t.Errorf("%s %s reads as %+v", address, key, value)
 				}

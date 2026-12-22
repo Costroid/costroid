@@ -110,8 +110,10 @@ network call.`),
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
 is an address such as aws_nat_gateway.main, a pattern such as module.edge.*, or
-a resource type, and the most exact one that states a key wins. A key with no
-value states nothing. A key no mapping reads is refused.`),
+a resource type, and the most exact one that states a key wins. A resource of a
+what-if or of the azapi provider also takes its Azure type, such as
+Microsoft.Web/serverfarms. A key with no value states nothing. A key no mapping
+reads is refused.`),
 			cli.Lines{
 				"  version: 1",
 				"  resources:",
@@ -474,7 +476,7 @@ func usageAdvice(r *estimate.Result, file *usagefile.File, planPath, pricesDir, 
 				continue
 			}
 			waits++
-			if file.Names(resource.Address, resource.Type, left.Missing.Key) {
+			if file.Names(usagefile.Of{Address: resource.Address, Type: resource.Type, Azure: resource.Azure}, left.Missing.Key) {
 				named++
 			}
 		}
@@ -562,7 +564,7 @@ func readUsage(name string, set *mapping.Set) (*usagefile.File, error) {
 	}
 	file, err := usagefile.Parse(data)
 	if err == nil {
-		err = file.Check(set.Declared, set.Reads)
+		err = file.Check(usagefile.Types{Azure: plan.AzureType, Declared: set.Declared, Reads: set.Reads})
 	}
 	if err != nil {
 		return nil, fmt.Errorf("usage file %s: %w", path, err)

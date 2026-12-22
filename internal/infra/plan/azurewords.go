@@ -42,7 +42,7 @@ var (
 // azurerm's: the types, and the properties of the body that state the
 // attributes. The mappings are written for azurerm, whose names say nothing to
 // a team that does not use it. A name AzapiTypes does not list stays, and so
-// does a sentence about the usage file, which is written with azurerm's names.
+// does a sentence about the usage file, whose keys have the form of attributes.
 func (a *Azure) Words(sentence string) string {
 	if strings.Contains(sentence, "the usage file") {
 		return sentence
@@ -112,4 +112,32 @@ func (t azapiType) property(attribute string) string {
 		path, settings = path+"."+strings.ReplaceAll(setting.From, "[]", ""), setting.Items
 	}
 	return path
+}
+
+// AzureType answers the Azure type of AzapiTypes that a key of the usage file
+// starts with, the longest one, and the types of azurerm that make the same
+// thing. The key is the type, or an address or a pattern with it in front, as
+// Microsoft.Web/serverfarms.plan or, with the resource's group before it,
+// shop/Microsoft.Web/serverfarms/shop-plan. A key with none gets an empty
+// name. The key's own spelling of the type is the name.
+func AzureType(key string) (name string, as []string) {
+	_, inGroup, slash := strings.Cut(key, "/")
+	if !slash {
+		return "", nil
+	}
+	types, err := azapiTypes()
+	if err != nil {
+		return "", nil
+	}
+	for _, rest := range []string{key, inGroup} {
+		for end := len(rest); end > 0; end = strings.LastIndexAny(rest[:end], "./*") {
+			if of, ok := types[strings.ToLower(rest[:end])]; ok {
+				if len(of.Kinds) == 0 {
+					return rest[:end], []string{of.As}
+				}
+				return rest[:end], slices.Compact(slices.Sorted(slices.Values(of.asKinds())))
+			}
+		}
+	}
+	return "", nil
 }

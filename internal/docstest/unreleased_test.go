@@ -90,6 +90,7 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "### AWS Spot prices"},
 	{"infrastructure.md", "### Azure resources of the azapi provider"},
 	{"infrastructure.md", "### Write the usage file"},
+	{"infrastructure.md", "#### Azure's own types"},
 	{"infrastructure.md", "When a part waits for a value, one more line"},
 	{"infrastructure.md", "| `aws_instance` |"},
 	{"infrastructure.md", "| `aws_spot_instance_request` |"},

@@ -30,22 +30,26 @@ resources:
 		t.Fatal(err)
 	}
 	// The less exact entry that has a value still states it.
-	if value, ok := f.Lookup("aws_nat_gateway.main", "aws_nat_gateway", "data_processed_gb"); !ok || stated(value) != "10" || value.From != "aws_nat_gateway" {
+	if value, ok := f.Lookup(Of{Address: "aws_nat_gateway.main", Type: "aws_nat_gateway"}, "data_processed_gb"); !ok || stated(value) != "10" || value.From != "aws_nat_gateway" {
 		t.Errorf("data_processed_gb: %+v, %v", value, ok)
 	}
-	if value, ok := f.Lookup("aws_nat_gateway.main", "aws_nat_gateway", "availability_zones"); ok {
+	if value, ok := f.Lookup(Of{Address: "aws_nat_gateway.main", Type: "aws_nat_gateway"}, "availability_zones"); ok {
 		t.Errorf("availability_zones has no value, and states %+v", value)
 	}
 	for name, want := range map[string]bool{"data_processed_gb": true, "availability_zones": true, "internet_egress_gb": false} {
-		if got := f.Names("aws_nat_gateway.main", "aws_nat_gateway", name); got != want {
+		if got := f.Names(Of{Address: "aws_nat_gateway.main", Type: "aws_nat_gateway"}, name); got != want {
 			t.Errorf("the file names %s: %v", name, got)
 		}
 	}
-	if f.Names("aws_nat_gateway.other", "aws_nat_gateway", "availability_zones") {
+	if f.Names(Of{Address: "aws_nat_gateway.other", Type: "aws_nat_gateway"}, "availability_zones") {
 		t.Error("another address's key is named for this one")
 	}
 	// A typing mistake is refused before anyone fills it in.
-	err = f.Check(func(_, key string) (bool, bool) { return key != "availability_zones", true }, func(string) bool { return true })
+	err = f.Check(Types{
+		Azure:    func(string) (string, []string) { return "", nil },
+		Declared: func(_, key string) (bool, bool) { return key != "availability_zones", true },
+		Reads:    func(string) bool { return true },
+	})
 	if err == nil || !strings.Contains(err.Error(), "states availability_zones, which") {
 		t.Errorf("an empty key no mapping reads: %v", err)
 	}
@@ -183,6 +187,8 @@ func TestAnyAddressIsWrittenAsTextYAMLReads(t *testing.T) {
 		`aws_lb.web["<b> & \u0131stanbul, ığüşöç"]`,
 		"aws_lb.web[\"a\\nb\"]",
 		`module.edge[*].aws_lb.web[*]`,
+		`Microsoft.Web/serverfarms.plan`,
+		`shop (old)/Microsoft.Web/serverfarms/shop-plan`,
 	} {
 		text, err := Write([]string{"a head"}, []string{"a foot\nresources: {}"}, []Block{
 			{Key: address, Comment: []string{"Of " + address, "one\ntwo\u2028three\r: x"}, Lines: []Line{{Name: "capacity_unit_hours"}}},
@@ -192,7 +198,7 @@ func TestAnyAddressIsWrittenAsTextYAMLReads(t *testing.T) {
 			continue
 		}
 		f, err := Parse(text)
-		if err != nil || !f.Names(address, "aws_lb", "capacity_unit_hours") || len(f.entries) != 1 {
+		if err != nil || !f.Names(Of{Address: address, Type: "aws_lb"}, "capacity_unit_hours") || len(f.entries) != 1 {
 			t.Errorf("%s: %v:\n%s", address, err, text)
 		}
 	}
@@ -204,8 +210,8 @@ func TestUnmatchedNamesWhatIsOfNoUse(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := f.Unmatched([]Resource{
-		{"aws_nat_gateway.egress", "aws_nat_gateway", map[string]bool{"data_processed_gb": true}},
-		{"aws_nat_gateway.other", "aws_nat_gateway", map[string]bool{"data_processed_gb": true}},
+		{Of{Address: "aws_nat_gateway.egress", Type: "aws_nat_gateway"}, map[string]bool{"data_processed_gb": true}},
+		{Of{Address: "aws_nat_gateway.other", Type: "aws_nat_gateway"}, map[string]bool{"data_processed_gb": true}},
 	})
 	want := []string{
 		"aws_lb.gone is no resource of the plan that takes a usage key",

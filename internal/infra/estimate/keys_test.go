@@ -2,6 +2,7 @@ package estimate
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -128,6 +129,37 @@ func TestKeysSaysWhatEachKeyIsWorth(t *testing.T) {
 	}
 }
 
+// TestAKeySaysItsWordsInAzuresNames asks for the keys of resources of azapi: what
+// a key is, and why the estimate takes a value without it, name the properties
+// of the body.
+func TestAKeySaysItsWordsInAzuresNames(t *testing.T) {
+	const resource = `{"address": "azapi_resource.%[1]s", "mode": "managed", "type": "azapi_resource", "name": "%[1]s",
+		"provider_name": "registry.terraform.io/azure/azapi", "change": {"actions": ["create"], "before": null,
+			"after_unknown": {"parent_id": true}, "after": {"type": "%[2]s@2025-02-01", "location": %[3]s, "body": {"properties": %[4]s}}}}`
+	const refers = `{"address": "azapi_resource.%[1]s", "mode": "managed", "type": "azapi_resource", "name": "%[1]s",
+		"provider_config_key": "azapi", "expressions": {"parent_id": {"references": ["azapi_resource.%[2]s.id", "azapi_resource.%[2]s"]}}}`
+	data := fmt.Sprintf(`{"format_version": "1.2", "resource_changes": [%s, %s, %s, %s], "configuration": {"root_module": {"resources": [%s, %s]}}}`,
+		fmt.Sprintf(resource, "cluster", "Microsoft.ContainerService/managedClusters", `"westeurope"`, "{}"),
+		fmt.Sprintf(resource, "pool", "Microsoft.ContainerService/managedClusters/agentPools", "null", `{"enableAutoScaling": true, "minCount": 2, "vmSize": "Standard_D2s_v5"}`),
+		fmt.Sprintf(resource, "logs", "Microsoft.OperationalInsights/workspaces", `"westeurope"`, "{}"),
+		fmt.Sprintf(resource, "table", "Microsoft.OperationalInsights/workspaces/tables", "null", `{"plan": "Basic", "retentionInDays": 30, "totalRetentionInDays": 90}`),
+		fmt.Sprintf(refers, "pool", "cluster"), fmt.Sprintf(refers, "table", "logs"))
+	said := map[string]string{}
+	for _, r := range keysOf(t, newFixture(t), []byte(data), nil) {
+		for _, key := range r.Keys {
+			said[r.Address+" "+key.Name] = key.Description + " " + key.Reason
+		}
+	}
+	for key, want := range map[string]string{
+		"azapi_resource.pool nodes":         "the pool scales, and is priced at body.properties.minCount",
+		"azapi_resource.table long_term_gb": "past its body.properties.retentionInDays, up to its body.properties.totalRetentionInDays, on average",
+	} {
+		if !strings.Contains(said[key], want) {
+			t.Errorf("%s says %q, want %q", key, said[key], want)
+		}
+	}
+}
+
 // TestASensitiveValueIsInNoKey marks the least size of an Auto Scaling group
 // and its instance type as sensitive: neither the value the estimate takes
 // without the count of instances nor the price of one more is told.
@@ -239,7 +271,7 @@ func blocksOf(keys []ResourceKeys, file *usage.File) []usage.Block {
 	for _, r := range keys {
 		block := usage.Block{Key: r.Address}
 		for _, key := range r.Keys {
-			if !file.Names(r.Address, r.Type, key.Name) {
+			if !file.Names(r.Of, key.Name) {
 				block.Lines = append(block.Lines, usage.Line{Name: key.Name, Comment: []string{key.Description}})
 			}
 		}

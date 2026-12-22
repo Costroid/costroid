@@ -86,7 +86,7 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 	}
 	var resources []usagefile.Resource
 	for _, r := range keys {
-		resources = append(resources, usagefile.Resource{Address: r.Address, Type: r.Type, Asked: r.Asked})
+		resources = append(resources, usagefile.Resource{Of: r.Of, Asked: r.Asked})
 	}
 	for _, clause := range file.Unmatched(resources) {
 		cli.Say(stderr, "costroid: note: in %s, %s. The line stays as it is\n", *path, clause)
@@ -94,7 +94,7 @@ func infraUsageFile(args []string, now func() time.Time, stdout, stderr io.Write
 	write := usageWriter{built: builtOn(bundle), dated: !isNew, told: map[string]string{}}
 	for n := range keys {
 		keys[n].Keys = slices.DeleteFunc(keys[n].Keys, func(key estimate.Key) bool {
-			return file.Names(keys[n].Address, keys[n].Type, key.Name)
+			return file.Names(keys[n].Of, key.Name)
 		})
 	}
 	keys = slices.DeleteFunc(keys, func(r estimate.ResourceKeys) bool { return len(r.Keys) == 0 })
@@ -225,7 +225,7 @@ func covers(pattern string, group []estimate.ResourceKeys, p *plan.Plan) bool {
 	}
 	n := 0
 	for _, r := range p.Resources {
-		if file.Names(r.Address, r.Type, "x") {
+		if file.Names(estimate.UsageOf(r), "x") {
 			n++
 		}
 	}

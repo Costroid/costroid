@@ -1,6 +1,6 @@
 // Package usage reads costroid-usage.yaml: the quantities a plan cannot
 // state, such as the gigabytes a NAT gateway will process, by resource
-// address, address pattern or resource type.
+// address, address pattern or resource type, Terraform's or Azure's own.
 package usage
 
 import (
@@ -40,35 +40,54 @@ type File struct {
 
 type entry struct {
 	key string
-	// pattern matches the addresses a key with * names; nil for an exact
-	// address or a type.
+	// pattern matches the addresses a key with * names; nil for an address or
+	// a type.
 	pattern *regexp.Regexp
-	// kind orders the entries: an exact address, a pattern, then a type.
-	kind   int
-	stars  int
-	prefix string
-	values map[string]Value
+	stars   int
+	prefix  string
+	values  map[string]Value
 	// empty holds the keys the entry names with no value, which state
 	// nothing.
 	empty map[string]bool
 }
 
-// applies says whether the entry is of the resource.
-func (e entry) applies(address, resourceType string) bool {
-	switch e.kind {
-	case exact:
-		return e.key == address
-	case wildcard:
-		return e.pattern.MatchString(address)
-	}
-	return e.key == resourceType
+// Of is what an entry can name a resource by.
+type Of struct {
+	Address, Type string
+	// Azure is the Azure type of a resource Azure's own tools or the azapi
+	// provider name by it, as Microsoft.Web/serverfarms, whose Type is that of
+	// azurerm. Empty for any other.
+	Azure string
 }
 
+// The ways an entry names a resource, the most exact first. A template with
+// no symbolic names gives a resource an address of the form of a type, so what
+// a key is, only a resource tells.
 const (
-	exact = iota
-	wildcard
-	typeDefault
+	address = iota
+	pattern
+	azureType
+	resourceType
+	another
 )
+
+// names is the way the entry names the resource, another when it does not.
+// Azure reads its types in any case.
+func (e entry) names(of Of) int {
+	switch {
+	case e.pattern != nil:
+		if e.pattern.MatchString(of.Address) {
+			return pattern
+		}
+	case e.key == of.Address:
+		return address
+	case of.Azure != "" && strings.EqualFold(e.key, of.Azure):
+		return azureType
+	case e.key == of.Type:
+		return resourceType
+	}
+	return another
+}
 
 var (
 	typeName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
@@ -102,18 +121,14 @@ func Parse(data []byte) (*File, error) {
 		e := entry{key: key, values: map[string]Value{}, empty: map[string]bool{}}
 		switch {
 		case strings.Contains(key, "*"):
-			e.kind, e.stars = wildcard, strings.Count(key, "*")
+			e.stars = strings.Count(key, "*")
 			e.prefix, _, _ = strings.Cut(key, "*")
 			parts := strings.Split(key, "*")
 			for n := range parts {
 				parts[n] = regexp.QuoteMeta(parts[n])
 			}
 			e.pattern = regexp.MustCompile("^" + strings.Join(parts, ".*") + "$")
-		case typeName.MatchString(key):
-			e.kind = typeDefault
-		case strings.Contains(key, "."):
-			e.kind = exact
-		default:
+		case !typeName.MatchString(key) && !strings.Contains(key, "."):
 			return nil, fmt.Errorf("the usage file's key %q is not a resource address, an address with *, or a resource type", key)
 		}
 		for name, node := range values {
@@ -133,10 +148,10 @@ func Parse(data []byte) (*File, error) {
 		}
 		f.entries = append(f.entries, e)
 	}
-	// Exact addresses first, then patterns with the fewest *, then the
-	// longest literal prefix, then in lexical order; then types.
+	// Of two patterns, the one with the fewest * comes first, then the one with
+	// the longest literal prefix, then in lexical order.
 	slices.SortFunc(f.entries, func(a, b entry) int {
-		return cmp.Or(cmp.Compare(a.kind, b.kind), cmp.Compare(a.stars, b.stars), cmp.Compare(len(b.prefix), len(a.prefix)), strings.Compare(a.key, b.key))
+		return cmp.Or(cmp.Compare(a.stars, b.stars), cmp.Compare(len(b.prefix), len(a.prefix)), strings.Compare(a.key, b.key))
 	})
 	return f, nil
 }
@@ -161,41 +176,60 @@ func read(node yaml.Node) (Value, error) {
 	return Value{}, fmt.Errorf("%q is not a number or a text", node.Value)
 }
 
-// Lookup answers the value of key for the resource at address of type
-// resourceType, from the first entry in precedence order that states it.
-func (f *File) Lookup(address, resourceType, key string) (Value, bool) {
+// Lookup answers the value of key for the resource, from the entry that names
+// it the most exactly of those that state the key.
+func (f *File) Lookup(of Of, key string) (Value, bool) {
 	if f == nil {
 		return Value{}, false
 	}
+	var found Value
+	nearest := another
 	for _, e := range f.entries {
-		if value, ok := e.values[key]; ok && e.applies(address, resourceType) {
-			return value, true
+		if value, ok := e.values[key]; ok && e.names(of) < nearest {
+			found, nearest = value, e.names(of)
 		}
 	}
-	return Value{}, false
+	return found, nearest < another
 }
 
-// names are the keys the entry names, with a value or without one.
-func (e entry) names() []string {
+// keys are those the entry holds, with a value or without one.
+func (e entry) keys() []string {
 	names := slices.AppendSeq(slices.Collect(maps.Keys(e.values)), maps.Keys(e.empty))
 	slices.Sort(names)
 	return names
 }
 
-// Check refuses a key the mappings do not read: declared, given a resource
-// type, says whether a mapping of that type exists and reads the usage key,
-// and someMapping says whether any mapping reads it. An entry whose type
-// cannot be told, as module.network.*, is held to someMapping.
-func (f *File) Check(declared func(resourceType, key string) (known, mapped bool), someMapping func(key string) bool) error {
+// Types tells what a mapping set knows of the types a key can name.
+type Types struct {
+	// Azure answers the Azure type a key starts with and the types of azurerm
+	// it is priced as, and an empty type for a key that starts with none.
+	Azure func(key string) (name string, as []string)
+	// Declared says whether a mapping of the type exists and reads the usage
+	// key, and Reads whether any mapping does.
+	Declared func(resourceType, key string) (known, mapped bool)
+	Reads    func(key string) bool
+}
+
+// Check refuses a key the mappings do not read. An entry whose type cannot be
+// told, as module.network.*, may hold any key a mapping reads.
+func (f *File) Check(types Types) error {
 	for _, e := range f.entries {
-		resourceType, _, _ := strings.Cut(strings.TrimPrefix(e.key, "data."), ".")
-		for _, name := range e.names() {
-			known, mapped := declared(resourceType, name)
+		name, as := types.Azure(e.key)
+		if name == "" {
+			name, _, _ = strings.Cut(strings.TrimPrefix(e.key, "data."), ".")
+			as = []string{name}
+		}
+		for _, key := range e.keys() {
+			known, mapped := false, false
+			for _, resourceType := range as {
+				reads, exists := types.Declared(resourceType, key)
+				known, mapped = known || reads, mapped || exists
+			}
 			switch {
 			case mapped && !known:
-				return fmt.Errorf("the usage file's %s states %s, which the mapping of %s does not read", e.key, name, resourceType)
-			case !mapped && !someMapping(name):
-				return fmt.Errorf("the usage file's %s states %s, which no mapping reads", e.key, name)
+				return fmt.Errorf("the usage file's %s states %s, which the mapping of %s does not read", e.key, key, name)
+			case !mapped && !types.Reads(key):
+				return fmt.Errorf("the usage file's %s states %s, which no mapping reads", e.key, key)
 			}
 		}
 	}

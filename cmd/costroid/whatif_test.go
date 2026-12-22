@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -52,6 +53,44 @@ func TestAWhatIfIsEstimatedAsAPlanIs(t *testing.T) {
 	}
 	if code, _, stderr = execute(t, append([]string{"infra", "estimate", "--plan", group}, at...)...); code != 0 {
 		t.Errorf("the usage file is not read back: exit %d: %s", code, stderr)
+	}
+}
+
+// TestAzuresOwnTypesAreKeysOfTheUsageFile states values by the types a Bicep
+// file names, and mistakes one key.
+func TestAzuresOwnTypesAreKeysOfTheUsageFile(t *testing.T) {
+	group := goldenPlan(t, "az-whatif-group")
+	bundle := estimatetest.Bundle(t)
+	t.Chdir(t.TempDir())
+	args := []string{"infra", "estimate", "--plan", group, "--prices", bundle, "--at", "2026-12-15T12:00:00Z"}
+	file := func(entry string) {
+		t.Helper()
+		if err := os.WriteFile("costroid-usage.yaml", []byte("version: 1\nresources:\n"+entry), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	file("  Microsoft.Web/serverfarms:\n    internet_egress_gb: 300\n")
+	code, stdout, stderr := execute(t, args...)
+	if !regexp.MustCompile(`Microsoft\.Web/serverfarms\.plan +internet data transfer +300 GB `).MatchString(stdout) || code != 0 {
+		t.Errorf("exit %d, and the plan's 300 GB are not in\n%s%s", code, stdout, stderr)
+	}
+	// The command adds no key the type's entry holds, and says which entry is
+	// of no resource.
+	file("  Microsoft.Web/serverfarms:\n    internet_egress_gb: 300\n  Microsoft.App/containerApps:\n    requests: 1\n")
+	code, _, stderr = execute(t, "infra", "usage", "--plan", group, "--prices", bundle)
+	if want := "Microsoft.App/containerApps is no resource of the plan that takes a usage key"; code != 0 || !strings.Contains(stderr, want) || strings.Contains(stderr, "serverfarms") {
+		t.Errorf("exit %d, no %q in\n%s", code, want, stderr)
+	}
+	usage := readFile(t, "costroid-usage.yaml")
+	if _, plan, ok := strings.Cut(usage, "\"Microsoft.Web/serverfarms.plan\":\n"); !ok || strings.Contains(plan, "internet_egress_gb:") {
+		t.Errorf("the key of the type's entry was added for the plan again:\n%s", usage)
+	}
+
+	file("  Microsoft.Web/serverfarms:\n    backup_storage_gb: 300\n")
+	code, _, stderr = execute(t, args...)
+	if want := "costroid: usage file costroid-usage.yaml: the usage file's Microsoft.Web/serverfarms states backup_storage_gb, which the mapping of Microsoft.Web/serverfarms does not read\n"; code != 125 || !strings.Contains(stderr, want) {
+		t.Errorf("exit %d, no %q in\n%s", code, want, stderr)
 	}
 }
 

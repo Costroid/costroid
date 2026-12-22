@@ -12,11 +12,12 @@ import (
 	"github.com/Costroid/costroid/internal/decimal"
 	"github.com/Costroid/costroid/internal/infra/mapping"
 	"github.com/Costroid/costroid/internal/infra/plan"
+	"github.com/Costroid/costroid/internal/infra/usage"
 )
 
 // ResourceKeys are the usage keys one resource of the plan asks for.
 type ResourceKeys struct {
-	Address, Type string
+	usage.Of
 	// Priced names the parts that have a price without any of Keys.
 	Priced []string
 	// Keys are those the usage file does not state. The words that pick a
@@ -168,7 +169,7 @@ func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]
 }
 
 func (k *keyReader) read() (ResourceKeys, error) {
-	out := ResourceKeys{Address: k.resource.Address, Type: k.resource.Type, Asked: map[string]bool{}}
+	out := ResourceKeys{Of: UsageOf(k.resource), Asked: map[string]bool{}}
 	base, asked, err := k.with(nil)
 	if err != nil {
 		return out, err
@@ -326,7 +327,7 @@ func news(before, after Resource) []string {
 }
 
 func (k *keyReader) stated(name string) bool {
-	_, ok := k.o.Usage.Lookup(k.resource.Address, k.resource.Type, name)
+	_, ok := k.o.Usage.Lookup(UsageOf(k.resource), name)
 	return ok
 }
 
@@ -334,6 +335,7 @@ func (k *keyReader) stated(name string) bool {
 // costs, or that it only replaces a value of the plan.
 func (k *keyReader) key(name string, without Resource, asked map[string]mapping.Ask, stand map[string]mapping.Value) (key Key, replaces bool, err error) {
 	key = Key{Name: name, UsageKey: k.m.Usage[name]}
+	key.Description = k.o.words(k.resource)(key.Description)
 	others := maps.Clone(stand)
 	delete(others, name)
 	// A key that says nothing by itself, as the Region that data goes to,
@@ -378,7 +380,7 @@ func (k *keyReader) key(name string, without Resource, asked map[string]mapping.
 func (k *keyReader) empty(key *Key, ask mapping.Ask, without Resource, beside map[string]mapping.Value, value mapping.Value) (replaces bool, err error) {
 	if !ask.Stated {
 		if !ask.Needed {
-			key.Assumed, key.Default, key.Reason = true, ask.Default, ask.Reason
+			key.Assumed, key.Default, key.Reason = true, ask.Default, k.o.words(k.resource)(ask.Reason)
 		}
 		return false, nil
 	}
