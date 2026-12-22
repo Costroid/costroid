@@ -1,4 +1,4 @@
-month 2026-12, 744 hours; before 0, after 30698.964
+month 2026-12, 744 hours; before 0, after 30773.564448
 azurerm_mssql_database.archive
   after dtu: 31 Days x 7.74192 USD = 239.99952 USD, 584cd92e-a2d2-490a-8184-bed8e4550cc8/DZH219861B43/48AF/S3 DTUs/Consumption/0 in westeurope, complete
   after extra storage: 250 GB-Months x 0.27136 USD = 67.84 USD, 4726bbb7-50e1-4b46-83a0-8870ec31d371/DZHD9F2F1933/E962/Data Stored/Consumption/0 in westeurope, complete
@@ -7,6 +7,7 @@ azurerm_mssql_database.catalog
   after sql licence: 2976 Hours x 0.48 USD = 1428.48 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
   after zone redundancy: 744 Hours x 2.58656 USD = 1924.40064 USD, 26f69b08-c1d4-4485-8a8d-64ee4f9a9f99/DZH6636632E4/443D/Zone Redundancy vCore/Consumption/0 in westeurope, complete
   after storage: 64 GB-Months x 0.23008 USD = 14.72512 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 19.2 GB-Months x 0.23008 USD = 4.417536 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after backup storage: 10 GB-Months x 0.20016 USD = 2.0016 USD, 0e27446a-40a0-47b8-8a62-93ad97f574c2/DZHA86F3697D/E6EF/ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 10, from the usage file's azurerm_mssql_database.catalog
   after long term backup: 300 GB-Months x 0.05008 USD = 15.024 USD, 90a8258a-1c48-4c11-8de1-ea27abecdc01/DZH56D51977F/B939/Backup ZRS Data Stored/Consumption/0 in westeurope, assumed_usage: ltr_backup_gb is 300, from the usage file's azurerm_mssql_database.catalog
 azurerm_mssql_database.events
@@ -17,22 +18,26 @@ azurerm_mssql_database.ledger
   after compute: 744 Hours x 4.35584 USD = 3240.74496 USD, 5c76b007-f0a3-4e64-869d-c26ff022898e/DZHD9DB07FBC/7E20/vCore/Consumption/0 in westeurope, complete
   after sql licence: 2976 Hours x 1.792 USD = 5332.992 USD, 0f4a1d4a-4666-4974-8052-0fb9ee5961d4/DZH44ABC6099/3D95/vCore/Consumption/0 in Global, complete
   after storage: 250 GB-Months x 0.40016 USD = 100.04 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 75 GB-Months x 0.40016 USD = 30.012 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
   after backup storage: 120 GB-Months x 0.32016 USD = 38.4192 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 120, from the usage file's azurerm_mssql_database.ledger
 azurerm_mssql_database.orders
   after compute: 744 Hours x 0.80832 USD = 601.39008 USD, 884e9998-256e-44c6-85d9-71630deb9799/DZH9A88CD0E2/75AD/vCore/Consumption/0 in westeurope, complete
   after storage: 100 GB-Months x 0.18416 USD = 18.416 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant defaulted to false
+  after log storage: 30 GB-Months x 0.18416 USD = 5.5248 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, defaulted_attribute: zone_redundant defaulted to false
   after backup storage: 40 GB-Months x 0.32016 USD = 12.8064 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 40, from the usage file's azurerm_mssql_database.orders
   left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the database, so Azure bills its compute without the licence.
 azurerm_mssql_database.reports
   after serverless zone redundancy: 744 Hours x 1.23696 USD = 920.29824 USD, 1aaa089b-0ccd-401b-802b-a7565c5aaeec/DZHC0D805143/4A90/Zone Redundancy vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 744: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
   after serverless compute: 744 Hours x 0.83488 USD = 621.15072 USD, 03d91723-dbd1-4bfe-84d3-2710da277d3b/DZH4D978A3E0/B7EB/vCore/Consumption/0 in westeurope, defaulted_attribute: vcore_hours defaulted to 744: auto-pause is off, so the database runs all month at no fewer vCores than its minimum
   after storage: 32 GB-Months x 0.23008 USD = 7.36256 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 9.6 GB-Months x 0.23008 USD = 2.208768 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
   after backup storage: 5 GB-Months x 0.32016 USD = 1.6008 USD, a163fe89-1d64-479a-89b0-53b605537eb9/DZH1B69F8F0E/ECA0/RA-GRS Data Stored/Consumption/0 in westeurope, assumed_usage: backup_storage_gb is 5, from the usage file's azurerm_mssql_database.reports
 azurerm_mssql_database.tenant[0]
 azurerm_mssql_database.tenant[1]
 azurerm_mssql_elasticpool.critical
   after compute: 744 Hours x 4.35584 USD = 3240.74496 USD, 5c76b007-f0a3-4e64-869d-c26ff022898e/DZHD9DB07FBC/7E20/vCore/Consumption/0 in westeurope, complete
   after storage: 100 GB-Months x 0.40016 USD = 40.016 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 30 GB-Months x 0.40016 USD = 12.0048 USD, 33bb129b-314c-4f10-86be-60860e19ff4f/DZH52C4FF6A6/E4F3/Business Critical Data Stored/Consumption/0 in westeurope, complete
   left out sql licence: With Azure Hybrid Benefit the customer's own SQL Server licence covers the pool, so Azure bills its compute without the licence.
 azurerm_mssql_elasticpool.hyperscale
   after hyperscale compute: 8928 Hours x 0.29216 USD = 2608.40448 USD, ac75c308-1eb3-401d-8a58-31e8d01ed94a/DZHFCE78445A/7705/vCore/Consumption/0 in westeurope, complete
@@ -45,11 +50,13 @@ azurerm_mssql_elasticpool.single_zone
   after compute: 744 Hours x 1.61664 USD = 1202.78016 USD, a15df908-282a-4913-8ec1-086b023e52f6/DZH3A6C74774/6BE8/vCore/Consumption/0 in westeurope, complete
   after sql licence: 2976 Hours x 0.48 USD = 1428.48 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, defaulted_attribute: license_type defaulted to LicenseIncluded
   after storage: 50 GB-Months x 0.18416 USD = 9.208 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 15 GB-Months x 0.18416 USD = 2.7624 USD, 6bbda0da-ffcb-41f2-8b07-b03d20df37a2/DZHF0148DE5A/EF94/General Purpose Data Stored/Consumption/0 in westeurope, complete
 azurerm_mssql_elasticpool.tenants
   after compute: 744 Hours x 1.61664 USD = 1202.78016 USD, a15df908-282a-4913-8ec1-086b023e52f6/DZH3A6C74774/6BE8/vCore/Consumption/0 in westeurope, complete
   after sql licence: 2976 Hours x 0.48 USD = 1428.48 USD, 68e12297-14b8-463a-85d1-c1d441bb3515/DZH1B74E094E/D68B/vCore/Consumption/0 in Global, complete
   after zone redundancy: 744 Hours x 2.58656 USD = 1924.40064 USD, 26f69b08-c1d4-4485-8a8d-64ee4f9a9f99/DZH6636632E4/443D/Zone Redundancy vCore/Consumption/0 in westeurope, complete
   after storage: 256 GB-Months x 0.23008 USD = 58.90048 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
+  after log storage: 76.8 GB-Months x 0.23008 USD = 17.670144 USD, c65b8e85-c6c6-4b2a-84cc-64e8e2b40bc4/DZHCD1EEB891/9045/General Purpose Zone Redundancy Data Stored/Consumption/0 in westeurope, complete
 azurerm_mssql_server.main
   free: https://raw.githubusercontent.com/MicrosoftDocs/sql-docs/main/azure-sql/database/logical-servers.md azurerm_mssql_database
 azurerm_resource_group.main
