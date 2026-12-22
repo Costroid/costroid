@@ -68,11 +68,23 @@ sources:
     retrieved: 2026-12-22
     for: hybrid nodes are billed by the vCPU, at most 32 of one node
     quote: "Each hybrid node is billed for a maximum of 32 vCPUs."
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
 usage:
   auto_mode_instances:
     kind: number
     unit: instances
     description: The On-Demand instances EKS Auto Mode runs on average in a month.
+  auto_mode_spot_instances:
+    kind: number
+    unit: instances
+    description: The Spot instances EKS Auto Mode runs on average in a month, of the same type.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Spot instances of EKS Auto Mode are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   auto_mode_instance_type:
     kind: text
     description: The type of the instances EKS Auto Mode runs, such as m7i.large.
@@ -112,6 +124,10 @@ not_priced:
   - name: auto mode volumes
     when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false)'
     reason: Each instance EKS Auto Mode launches has EBS volumes, whose size and type the plan does not state.
+  - name: spot prices
+    note: true
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != "" && usage_stated("auto_mode_spot_instances")'
+    reason: AWS's price list holds no Spot price. The Spot instances of EKS Auto Mode are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   - name: hybrid nodes
     when: attr("remote_network_config", []).size() > 0 && !usage_stated("hybrid_node_vcpus")
     reason: Hybrid nodes are billed for each vCPU of nodes outside AWS, which the plan does not state. The usage file's hybrid_node_vcpus prices them.
@@ -165,7 +181,7 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != ""'
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != "" && (usage_stated("auto_mode_instances") || !usage_stated("auto_mode_spot_instances"))'
     where:
       Instance Type: usage("auto_mode_instance_type")
       Operating System: '"Linux"'
@@ -175,6 +191,22 @@ components:
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
     quantity: month_hours() * usage("auto_mode_instances")
+  - name: auto mode spot instances
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'attr("compute_config", []).size() > 0 && attr("compute_config[0].enabled", false) && usage("auto_mode_instance_type", "") != "" && usage_stated("auto_mode_spot_instances")'
+    where:
+      Instance Type: usage("auto_mode_instance_type")
+      Operating System: '"Linux"'
+      Tenancy: '"Shared"'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'usage("auto_mode_spot_instances") * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
   - name: auto mode management
     service: AmazonEKS
     class: ondemand
@@ -185,7 +217,7 @@ components:
       operation: '"EKSAutoUsage"'
       EKSProductType: '"AutoMode"'
       InstanceType: usage("auto_mode_instance_type")
-    quantity: month_hours() * usage("auto_mode_instances")
+    quantity: 'month_hours() * ((usage_stated("auto_mode_spot_instances") ? usage("auto_mode_spot_instances") : 0) + (usage_stated("auto_mode_spot_instances") && !usage_stated("auto_mode_instances") ? 0 : usage("auto_mode_instances")))'
   - name: hybrid nodes
     service: AmazonEKS
     class: ondemand

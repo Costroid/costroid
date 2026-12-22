@@ -80,7 +80,27 @@ sources:
     retrieved: 2026-12-22
     for: data between zones is billed to the one that sends it and to the one that receives it
     quote: "in each direction"
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the regular price is the most a Fargate Spot task costs
+    quote: "at up to a 70% discount off the regular Fargate price."
+  - url: https://aws.amazon.com/fargate/pricing/
+    retrieved: 2026-12-22
+    for: the vCPUs and the memory of a task have a Spot price, and its storage has none
+    quote: "The following table displays the current Spot price for vCPU-hour and GB-hour for each region."
+  - url: https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_CapacityProviderStrategyItem.html
+    retrieved: 2026-12-22
+    for: how many tasks each capacity provider of a strategy runs
+    quote: "The `weight` value is taken into consideration after the `base` value, if defined, is satisfied."
 usage:
+  fargate_spot_tasks:
+    kind: number
+    unit: tasks
+    description: The Fargate Spot tasks the service runs on average in a month, a whole number, stated beside fargate_tasks when it runs both.
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the Fargate Spot tasks are expected to cost, in percent of the regular Fargate price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   fargate_tasks:
     kind: number
     unit: tasks
@@ -106,9 +126,23 @@ let:
   # provider is the cluster's own instances.
   providers: 'configured("capacity_provider_strategy") ? values("capacity_provider_strategy[].capacity_provider") : []'
   runs_on: 'external ? "task sets" : configured("launch_type") ? (attr("launch_type") == "FARGATE" ? "fargate" : "instances") : providers.size() == 0 ? "cluster default" : "FARGATE" in providers ? (providers.size() == 1 ? "fargate" : "several") : "FARGATE_SPOT" in providers ? "spot" : "instances"'
-  on_fargate: 'runs_on in ["fargate", "several"] || runs_on == "cluster default" && usage_stated("fargate_tasks")'
+  on_fargate: 'runs_on in ["fargate", "several", "spot"] || runs_on == "cluster default" && stated'
   task_known: 'ref_state("task_definition", "aws_ecs_task_definition", "cpu") != "unresolved"'
-  tasks: 'runs_on == "fargate" && !usage_stated("fargate_tasks") && known("desired_count") ? attr("desired_count") : usage("fargate_tasks")'
+  # A strategy splits the tasks past its base by weight. AWS does not say how
+  # it rounds, so a task that falls between the two counts as On-Demand.
+  stated: 'usage_stated("fargate_tasks") || usage_stated("fargate_spot_tasks")'
+  strategy: 'runs_on in ["several", "spot"] ? attr("capacity_provider_strategy") : []'
+  fargate_alone: 'strategy.all(s, has(s.capacity_provider) && s.capacity_provider in ["FARGATE", "FARGATE_SPOT"] && has(s.base) && has(s.weight))'
+  counted: '!stated && runs_on != "cluster default" && known("desired_count") && fargate_alone'
+  count: 'attr("desired_count")'
+  bases: 'sum(strategy.filter(s, s.base != null).map(s, int(s.base)))'
+  own_base: 'sum(strategy.filter(s, s.base != null && s.capacity_provider == "FARGATE").map(s, int(s.base)))'
+  weights: 'sum(strategy.filter(s, s.weight != null).map(s, int(s.weight)))'
+  own_weight: 'sum(strategy.filter(s, s.weight != null && s.capacity_provider == "FARGATE").map(s, int(s.weight)))'
+  split: 'math.least(count, own_base) + (weights == 0 ? 0 : (math.greatest(count - bases, 0) * own_weight + weights - 1) / weights)'
+  on_demand_tasks: 'runs_on == "spot" ? 0 : counted ? (runs_on == "several" ? split : count) : runs_on == "cluster default" && !usage_stated("fargate_tasks") ? 0 : usage("fargate_tasks")'
+  spot_tasks: 'runs_on == "fargate" ? 0 : counted ? count - on_demand_tasks : runs_on == "cluster default" && !usage_stated("fargate_spot_tasks") ? 0 : usage("fargate_spot_tasks")'
+  tasks: 'on_demand_tasks + spot_tasks'
   cpu: 'ref_attr("task_definition", "aws_ecs_task_definition", "cpu").lowerAscii().replace(" ", "")'
   cpu_units: 'cpu.endsWith("vcpu") ? (cpu in ["0.25vcpu", ".25vcpu"] ? 256 : cpu in ["0.5vcpu", ".5vcpu"] ? 512 : int(cpu.replace("vcpu", "")) * 1024) : int(cpu)'
   memory: 'ref_attr("task_definition", "aws_ecs_task_definition", "memory").lowerAscii().replace(" ", "")'
@@ -118,7 +152,7 @@ let:
   platform: 'system.startsWith("WINDOWS") ? "Fargate-Windows-" : architecture == "ARM64" ? "Fargate-ARM-" : "Fargate-"'
   storage_gib: 'ref_state("task_definition", "aws_ecs_task_definition", "ephemeral_storage[0].size_in_gib") == "unset" ? 20 : ref_attr("task_definition", "aws_ecs_task_definition", "ephemeral_storage[0].size_in_gib")'
 location: region()
-by_use: 'runs_on == "fargate" && attr("desired_count", 1) == 0'
+by_use: 'runs_on in ["fargate", "several", "spot"] && attr("desired_count", 1) == 0'
 not_priced:
   - name: tasks of task sets
     elsewhere: true
@@ -130,11 +164,12 @@ not_priced:
     reason: The service's tasks run on its cluster's own instances, which are priced as instances. AWS adds no charge for the service.
   - name: tasks where the cluster says
     elsewhere: true
-    when: 'runs_on == "cluster default" && !usage_stated("fargate_tasks")'
-    reason: The service names no launch type and no capacity provider, so its cluster's default says where its tasks run. On the cluster's own instances they are priced as instances. On Fargate, the usage file's fargate_tasks prices them.
-  - name: spot tasks
-    when: runs_on in ["spot", "several"]
-    reason: Fargate Spot tasks are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+    when: 'runs_on == "cluster default" && !stated'
+    reason: The service names no launch type and no capacity provider, so its cluster's default says where its tasks run. On the cluster's own instances they are priced as instances. On Fargate, the usage file's fargate_tasks and fargate_spot_tasks price them.
+  - name: spot prices
+    note: true
+    when: 'runs_on in ["several", "spot"] || usage_stated("fargate_spot_tasks")'
+    reason: AWS's price list holds no Spot price. The Spot tasks are priced at the regular Fargate price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   - name: task volumes
     when: on_fargate && configured("volume_configuration")
     reason: An EBS volume the service attaches to each task is billed as a volume, which is not priced here yet.
@@ -157,30 +192,50 @@ components:
     class: ondemand
     category: Compute
     unit: Hours
-    when: on_fargate
+    when: on_fargate && runs_on != "spot"
     where_ends:
       usageType: platform + "vCPU-Hours:perCPU"
-    quantity: cpu_units * tasks * month_hours()
+    quantity: cpu_units * on_demand_tasks * month_hours()
     times: "0.0009765625"
+  - name: spot vcpu
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs_on in ["several", "spot"] || on_fargate && usage_stated("fargate_spot_tasks")'
+    where_ends:
+      usageType: platform + "vCPU-Hours:perCPU"
+    quantity: 'cpu_units * spot_tasks * month_hours() * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.000009765625"
   - name: memory
     service: AmazonECS
     class: ondemand
     category: Compute
     unit: Hours
-    when: on_fargate
+    when: on_fargate && runs_on != "spot"
     where_ends:
       usageType: platform + "GB-Hours"
-    quantity: memory_mib * tasks * month_hours()
+    quantity: memory_mib * on_demand_tasks * month_hours()
     times: "0.0009765625"
+  - name: spot memory
+    service: AmazonECS
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'runs_on in ["several", "spot"] || on_fargate && usage_stated("fargate_spot_tasks")'
+    where_ends:
+      usageType: platform + "GB-Hours"
+    quantity: 'memory_mib * spot_tasks * month_hours() * usage("spot_price_percent", 100, "the regular Fargate price is the most a Spot task can cost")'
+    times: "0.000009765625"
   - name: windows licence
     service: AmazonECS
     class: ondemand
     category: Compute
     unit: Hours
-    when: on_fargate && task_known && system.startsWith("WINDOWS")
+    when: on_fargate && runs_on != "spot" && task_known && system.startsWith("WINDOWS")
     where_ends:
       usageType: '"Fargate-Windows-OS-Hours:perCPU"'
-    quantity: cpu_units * tasks * month_hours()
+    quantity: cpu_units * on_demand_tasks * month_hours()
     times: "0.0009765625"
   - name: storage past 20 gb
     service: AmazonECS

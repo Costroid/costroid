@@ -96,7 +96,19 @@ sources:
     retrieved: 2026-12-22
     for: the On-Demand type is the first the policy lists, unless its strategy is lowest-price
     quote: "Amazon EC2 Auto Scaling launches your highest priority instance types first."
+  - url: https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_InstancesDistribution.html
+    retrieved: 2026-12-22
+    for: AWS's own default for the On-Demand share above the base is 100, which the provider does not send
+    quote: "Default: 100"
+  - url: https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-requests.html
+    retrieved: 2026-12-22
+    for: the On-Demand price is the most a Spot instance costs
+    quote: "The price will never exceed the On-Demand price."
 usage:
+  spot_price_percent:
+    kind: number
+    unit: percent
+    description: What the group's Spot instances are expected to cost, in percent of the On-Demand price, a whole number such as 40. AWS's price list holds no Spot price, so without it the estimate takes 100, the most they can cost.
   instances:
     kind: number
     unit: instances
@@ -162,8 +174,9 @@ let:
   # AWS rounds the On-Demand share of what is above the base up.
   base: 'math.least(attr("mixed_instances_policy[0].instances_distribution[0].on_demand_base_capacity", 0), capacity)'
   on_demand_capacity: 'base + ((capacity - base) * attr("mixed_instances_policy[0].instances_distribution[0].on_demand_percentage_above_base_capacity", 100) + 99) / 100'
-  on_demand: 'mixed ? (on_demand_capacity + weight - 1) / weight : capacity'
-  spot: 'mixed ? (capacity - on_demand_capacity + weight - 1) / weight : 0'
+  on_demand: 'mixed ? (on_demand_capacity + weight - 1) / weight : market == "spot" ? 0 : capacity'
+  spot_capacity: 'mixed ? capacity - on_demand_capacity : market == "spot" ? capacity : 0'
+  spot: 'mixed ? (spot_capacity + weight - 1) / weight : spot_capacity'
   instances: 'on_demand + spot'
   cpu_credits: 'from_config ? "standard" : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "credit_specification[0].cpu_credits") == "unset" ? (instance_type.startsWith("t2.") ? "standard" : "unlimited") : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "credit_specification[0].cpu_credits")'
   monitored: 'from_config ? ref_attr("launch_configuration", "aws_launch_configuration", "enable_monitoring") : ref_state("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "monitoring[0].enabled") == "unset" ? false : ref_attr("launch_template[].id or launch_template[].name or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_id or mixed_instances_policy[].launch_template[].launch_template_specification[].launch_template_name", "aws_launch_template", "monitoring[0].enabled")'
@@ -193,13 +206,18 @@ not_priced:
     note: true
     when: 'overrides.size() > 1'
     reason: The group is priced as one type, the first its policy lists or the instance_type the usage file states. AWS launches the others when it has no more of that one, or when they suit the policy's strategy better, and they may cost more or less.
+  - name: share of spot instances
+    note: true
+    when: 'attr("mixed_instances_policy[0].instances_distribution[0].on_demand_percentage_above_base_capacity", 100) == 0'
+    reason: The plan states that 0 percent of the group above the policy's base is On-Demand, so all of that part runs on Spot. The Terraform provider also states 0 when on_demand_percentage_above_base_capacity is left out or known only after the apply, where AWS's own default is 100. State the share in the configuration if the group is to run On-Demand.
   - name: templates of single types
     note: true
     when: 'overrides.exists(o, has(o.launch_template_specification) && o.launch_template_specification.size() > 0)'
     reason: The policy gives some of its types a launch template of their own. The volumes, addresses and monitoring are read from the policy's template.
-  - name: spot instances
-    when: 'source_known && market == "spot" || mixed && spot > 0'
-    reason: Spot instances are billed at Spot prices, which move with AWS's spare capacity and are not in the price list.
+  - name: spot prices
+    note: true
+    when: 'source_known && spot_capacity > 0'
+    reason: AWS's price list holds no Spot price. The Spot instances are priced at the On-Demand price, the most they can cost, or at the share of it that the usage file's spot_price_percent states.
   - name: root volume
     when: 'config_known ? !config_root : template_known && devices.size() == 0'
     reason: The launch template or launch configuration states no root volume, so each instance has the AMI's, whose type and size the plan does not state.
@@ -244,6 +262,22 @@ components:
       License Model: '"No License required"'
       MarketOption: '"OnDemand"'
     quantity: 'on_demand * month_hours()'
+  - name: spot compute
+    service: AmazonEC2
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'source_known && spot_capacity > 0'
+    where:
+      Instance Type: instance_type
+      Operating System: 'usage("operating_system", "Linux")'
+      Tenancy: '{"default": "Shared", "dedicated": "Dedicated", "host": "Host"}[tenancy]'
+      CapacityStatus: '"Used"'
+      Pre Installed S/W: '"NA"'
+      License Model: '"No License required"'
+      MarketOption: '"OnDemand"'
+    quantity: 'spot * month_hours() * usage("spot_price_percent", 100, "the On-Demand price is the most a Spot instance can cost")'
+    times: "0.01"
   - name: root volume
     service: AmazonEC2
     class: ondemand

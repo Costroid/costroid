@@ -1,0 +1,15 @@
+version: 1
+resources:
+  aws_ecs_service.split:
+    spot_price_percent: 35
+  aws_ecs_service.stated:
+    fargate_tasks: 2
+    fargate_spot_tasks: 6
+  aws_ecs_service.half_stated:
+    fargate_tasks: 2
+  aws_ecs_service.cluster_default:
+    fargate_spot_tasks: 2
+  aws_ecs_service.cluster_own:
+    fargate_tasks: 3
+  aws_ecs_task_set.default:
+    fargate_spot_tasks: 2

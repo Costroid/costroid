@@ -1,0 +1,16 @@
+version: 1
+resources:
+  aws_spot_instance_request.worker:
+    spot_price_percent: 30
+  aws_autoscaling_group.web:
+    spot_price_percent: 35
+  aws_eks_node_group.spot:
+    spot_price_percent: 45
+  aws_eks_cluster.both:
+    auto_mode_instance_type: m7i.large
+    auto_mode_instances: 2
+    auto_mode_spot_instances: 5
+    spot_price_percent: 40
+  aws_eks_cluster.spot_alone:
+    auto_mode_instance_type: m7g.large
+    auto_mode_spot_instances: 3
