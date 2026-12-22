@@ -16,6 +16,10 @@ sources:
     retrieved: 2026-12-22
     for: the price zone of each ExpressRoute Metro location
     quote: "| Metro location | Location address | Zone | Local Azure Region | ER Direct | Service Provider | [...] | Amsterdam Metro | Equinix AM5<br>Digital Realty AMS8 | 1 | West Europe"
+  - url: https://azure.microsoft.com/en-us/pricing/details/dns/
+    retrieved: 2026-12-22
+    for: the zone of each region for the prices of Azure DNS
+    quote: "Zone 1—Australia Central, Australia Central 2, Canada Central, Canada East, North Europe, West Europe, France Central [...] Zone 2—East Asia, Southeast Asia, Australia East [...] Zone 3—Brazil South, Brazil Southeast, South Africa North, South Africa West, UAE Central, UAE North"
 tables:
   continent:
     description: The continent of each region, as the price list names it. The regions of Azure Government and of China are left out.
@@ -252,3 +256,47 @@ tables:
       Zurich: "1"
       Zurich Metro: "1"
       Zurich2: "1"
+  dns_zone:
+    description: The price zone of each region for Azure DNS, as Microsoft lists them.
+    values:
+      australiacentral: Zone 1
+      australiacentral2: Zone 1
+      australiaeast: Zone 2
+      australiasoutheast: Zone 2
+      brazilsouth: Zone 3
+      brazilsoutheast: Zone 3
+      canadacentral: Zone 1
+      canadaeast: Zone 1
+      centralindia: Zone 2
+      centralus: Zone 1
+      eastasia: Zone 2
+      eastus: Zone 1
+      eastus2: Zone 1
+      francecentral: Zone 1
+      francesouth: Zone 1
+      germanynorth: Zone 1
+      germanywestcentral: Zone 1
+      japaneast: Zone 2
+      japanwest: Zone 2
+      koreacentral: Zone 2
+      koreasouth: Zone 2
+      northcentralus: Zone 1
+      northeurope: Zone 1
+      norwayeast: Zone 1
+      norwaywest: Zone 1
+      southafricanorth: Zone 3
+      southafricawest: Zone 3
+      southcentralus: Zone 1
+      southeastasia: Zone 2
+      southindia: Zone 2
+      switzerlandnorth: Zone 1
+      switzerlandwest: Zone 1
+      uaecentral: Zone 3
+      uaenorth: Zone 3
+      uksouth: Zone 1
+      ukwest: Zone 1
+      westcentralus: Zone 1
+      westeurope: Zone 1
+      westindia: Zone 2
+      westus: Zone 1
+      westus2: Zone 1

@@ -1,0 +1,9 @@
+month 2026-12, 744 hours; before 0, after 233
+azurerm_private_dns_resolver.main
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azurerm_private_dns_resolver_inbound_endpoint.main
+  after endpoint: 1 Units x 233 USD = 233 USD, 75134e89-9779-5c46-867e-c02460344857/DZH318Z0BNX0/002Q/Private Resolver Inbound Endpoint/Consumption/0 in Zone 1, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

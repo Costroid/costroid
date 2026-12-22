@@ -184,6 +184,10 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `azurerm_express_route_port`"},
 	{"infrastructure.md", "| `outbound_gb`          | `azurerm_express"},
 	{"infrastructure.md", "| `zone`                 | `azurerm_express"},
+	{"infrastructure.md", "| `azurerm_bastion_host`"},
+	{"infrastructure.md", "| `azurerm_private_dns_resolver_inbound"},
+	{"infrastructure.md", "| `azurerm_route_server`"},
+	{"infrastructure.md", "| `internet_egress_gb`   | `azurerm_bastion"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

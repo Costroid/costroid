@@ -1,0 +1,84 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_bastion_host
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Bastion%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices, read from the API
+    quote: 'productName "Azure Bastion"; skuName "Basic", "Standard" or "Premium"; meterName "Basic Gateway", "Standard Gateway" and "Standard Additional Gateway", by 1 Hour, and "Basic Data Transfer Out", by 1 GB, whose tiers start at 0, 5, 10,240, 51,200 and 153,600 GB a month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/cost-optimization.md
+    retrieved: 2026-12-22
+    for: a host is charged by the hour from its deployment, and an instance past the first two at a price of its own
+    quote: "Each Bastion deployment incurs hourly charges based on the selected SKU, billed continuously from deployment regardless of usage. Additional instances for host scaling have lower hourly rates than the base SKU deployment"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/configuration-settings.md
+    retrieved: 2026-12-22
+    for: a Basic host has two instances, and a Standard one the number it states
+    quote: "When you configure Azure Bastion using the Basic SKU, two instances are created. If you use the Standard SKU or higher, you can specify the number of instances. This is called **host scaling**."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/cost-optimization.md
+    retrieved: 2026-12-22
+    for: data out has a price by the GB, and the first 5 GB of all the hosts together are free
+    quote: "Outbound data transfer from Azure Bastion to your client is charged in tiers, with the first 5 GB per month free. [...] The first 5 GB of outbound data transfer per month is free across all your Bastion resources."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/bastion/cost-optimization.md
+    retrieved: 2026-12-22
+    for: a Developer host is free
+    quote: "Developer SKU eliminates 100% of Bastion costs for nonproduction workloads. No hourly charges, no data transfer fees."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  internet_egress_gb:
+    kind: number
+    unit: GB
+    description: The data a month the host sends to those who connect through it.
+let:
+  sku: 'attr("sku")'
+  paid: 'sku != "Developer"'
+  instances: 'sku == "Basic" ? 2 : attr("scale_units")'
+not_priced:
+  - name: developer host
+    note: true
+    when: 'known("sku") && !paid'
+    reason: Microsoft charges nothing for a Developer host.
+  - name: first data
+    note: true
+    when: 'usage_stated("internet_egress_gb") && paid'
+    reason: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+components:
+  - name: host
+    service: Azure Bastion
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'paid'
+    where:
+      productName: '"Azure Bastion"'
+      skuName: sku
+      meterName: sku + " Gateway"
+    quantity: month_hours()
+  - name: further instances
+    service: Azure Bastion
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'paid && instances > 2'
+    where:
+      productName: '"Azure Bastion"'
+      skuName: sku
+      meterName: sku + " Additional Gateway"
+    quantity: 'month_hours() * (instances - 2)'
+  - name: data out
+    service: Azure Bastion
+    class: ondemand
+    category: Networking
+    unit: GB
+    when: 'paid'
+    where:
+      productName: '"Azure Bastion"'
+      skuName: sku
+      meterName: sku + " Data Transfer Out"
+    tier_minimum: "5"
+    quantity: usage("internet_egress_gb")

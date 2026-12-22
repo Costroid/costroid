@@ -1,0 +1,8 @@
+version: 1
+resources:
+  azurerm_bastion_host.scaled:
+    internet_egress_gb: 120.5
+  azurerm_bastion_host.recorded:
+    internet_egress_gb: 3
+  azurerm_bastion_host.north:
+    internet_egress_gb: 40

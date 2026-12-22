@@ -1,0 +1,39 @@
+month 2026-12, 744 hours; before 0, after 955.8
+azurerm_private_dns_resolver.italy
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azurerm_private_dns_resolver.main
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azurerm_private_dns_resolver_dns_forwarding_ruleset.italy
+  after ruleset: 1 Units x 3.9 USD = 3.9 USD, c13bdae8-ce98-58c4-9a48-b3c79a38a579/DZH318Z0BNX0/002Q/Private Resolver DNS Forwarding Ruleset/Consumption/0 in Zone 1, complete
+  note on price zone: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+azurerm_private_dns_resolver_dns_forwarding_ruleset.main
+  after ruleset: 1 Units x 3.9 USD = 3.9 USD, c13bdae8-ce98-58c4-9a48-b3c79a38a579/DZH318Z0BNX0/002Q/Private Resolver DNS Forwarding Ruleset/Consumption/0 in Zone 1, complete
+azurerm_private_dns_resolver_forwarding_rule.office
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azurerm_private_dns_resolver_inbound_endpoint.delhi
+  unsupported: endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 2: build them with costroid prices build --provider azure --service Azure DNS --region Zone 2
+  left out endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 2: build them with costroid prices build --provider azure --service Azure DNS --region Zone 2
+  note on price zone: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+azurerm_private_dns_resolver_inbound_endpoint.italy
+  after endpoint: 1 Units x 233 USD = 233 USD, 75134e89-9779-5c46-867e-c02460344857/DZH318Z0BNX0/002Q/Private Resolver Inbound Endpoint/Consumption/0 in Zone 1, complete
+  note on price zone: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+azurerm_private_dns_resolver_inbound_endpoint.main
+  after endpoint: 1 Units x 233 USD = 233 USD, 75134e89-9779-5c46-867e-c02460344857/DZH318Z0BNX0/002Q/Private Resolver Inbound Endpoint/Consumption/0 in Zone 1, complete
+azurerm_private_dns_resolver_inbound_endpoint.qatar
+  unsupported: endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 3: build them with costroid prices build --provider azure --service Azure DNS --region Zone 3
+  left out endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 3: build them with costroid prices build --provider azure --service Azure DNS --region Zone 3
+  note on price zone: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+azurerm_private_dns_resolver_inbound_endpoint.tokyo
+  unsupported: endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 2: build them with costroid prices build --provider azure --service Azure DNS --region Zone 2
+  left out endpoint: bundle fixture-bundle holds no ondemand prices of azure Azure DNS in Zone 2: build them with costroid prices build --provider azure --service Azure DNS --region Zone 2
+azurerm_private_dns_resolver_outbound_endpoint.italy
+  after endpoint: 1 Units x 241 USD = 241 USD, b8f4b89b-fb87-5fcd-ba98-5d6813a09c44/DZH318Z0BNX0/002Q/Private Resolver Outbound Endpoint/Consumption/0 in Zone 1, complete
+  note on price zone: Azure prices DNS by zones of regions, and Microsoft's list does not name this region. The estimate takes the zone of its continent.
+azurerm_private_dns_resolver_outbound_endpoint.main
+  after endpoint: 1 Units x 241 USD = 241 USD, b8f4b89b-fb87-5fcd-ba98-5d6813a09c44/DZH318Z0BNX0/002Q/Private Resolver Outbound Endpoint/Consumption/0 in Zone 1, complete
+azurerm_private_dns_resolver_virtual_network_link.main
+  free: https://azure.microsoft.com/en-us/pricing/details/dns/
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

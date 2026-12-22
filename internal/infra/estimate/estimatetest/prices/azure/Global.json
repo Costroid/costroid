@@ -900,5 +900,27 @@
   "type": "Consumption",
   "unitOfMeasure": "1 GB",
   "unitPrice": 0.0131
+ },
+ {
+  "armRegionName": "Global",
+  "armSkuName": "",
+  "currencyCode": "USD",
+  "effectiveStartDate": "2026-11-01T00:00:00Z",
+  "isPrimaryMeterRegion": true,
+  "location": "Global",
+  "meterId": "c04389be-2395-5c89-be49-b14396a8b398",
+  "meterName": "Basic Gateway",
+  "productId": "DZH318Z08MH5",
+  "productName": "Azure Route Server",
+  "retailPrice": 0.583,
+  "serviceFamily": "Networking",
+  "serviceId": "DZH3161MVRHW",
+  "serviceName": "Azure Route Server",
+  "skuId": "DZH318Z08MH5/0002",
+  "skuName": "Basic",
+  "tierMinimumUnits": 0,
+  "type": "Consumption",
+  "unitOfMeasure": "1 Hour",
+  "unitPrice": 0.583
  }
 ]

@@ -1,0 +1,38 @@
+month 2026-12, 744 hours; before 0, after 3299.34775
+azurerm_bastion_host.basic
+  after host: 744 Hours x 0.253 USD = 188.232 USD, c6d29001-2ec1-43ce-8ec8-8c753399ff6c/DZH318Z0CB56/0013/Basic Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azurerm_bastion_host.developer
+  note on developer host: Microsoft charges nothing for a Developer host.
+azurerm_bastion_host.north
+  after host: 744 Hours x 0.26818 USD = 199.52592 USD, c6d29001-2ec1-43ce-8ec8-8c753399ff6c/DZH318Z0CB56/0014/Basic Gateway/Consumption/0 in northeurope, complete
+  after data out: 40 GB x 0.1184 USD = 4.736 USD, a84d91c5-b8f0-4aff-a5b7-6bbdf97e0d98/DZH318Z0CB56/0014/Basic Data Transfer Out/Consumption/5 in northeurope, assumed_usage: internet_egress_gb is 40, from the usage file's azurerm_bastion_host.north
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+azurerm_bastion_host.recorded
+  after host: 744 Hours x 0.611 USD = 454.584 USD, d3f1067b-398e-554b-b551-5a2e03dcac92/DZH318Z0CB56/00H9/Premium Gateway/Consumption/0 in westeurope, complete
+  after further instances: 1488 Hours x 0.293 USD = 435.984 USD, daae3f9c-dbf0-5872-b601-02fc2193c362/DZH318Z0CB56/00H9/Premium Additional Gateway/Consumption/0 in westeurope, complete
+  after data out: 3 GB x 0.1117 USD = 0.3351 USD, dc8e879f-b694-52da-892a-ab1ff455aa50/DZH318Z0CB56/00H9/Premium Data Transfer Out/Consumption/5 in westeurope, assumed_usage: internet_egress_gb is 3, from the usage file's azurerm_bastion_host.recorded
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+azurerm_bastion_host.scaled
+  after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  after further instances: 2232 Hours x 0.177 USD = 395.064 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete
+  after data out: 120.5 GB x 0.1117 USD = 13.45985 USD, e31d6690-69c9-50a4-9c56-baeaf79edd56/DZH318Z0CB56/005D/Standard Data Transfer Out/Consumption/5 in westeurope, assumed_usage: internet_egress_gb is 120.5, from the usage file's azurerm_bastion_host.scaled
+  note on first data: The first 5 GB a month of all the Bastion hosts of an account are free, and data past 10 TB costs less. The estimate counts neither.
+azurerm_bastion_host.three
+  after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  after further instances: 744 Hours x 0.177 USD = 131.688 USD, bd08452f-cf67-539c-baa1-1ef7d6fb13d0/DZH318Z0CB56/005D/Standard Additional Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azurerm_bastion_host.two
+  after host: 744 Hours x 0.611 USD = 454.584 USD, d3f1067b-398e-554b-b551-5a2e03dcac92/DZH318Z0CB56/00H9/Premium Gateway/Consumption/0 in westeurope, complete
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azurerm_public_ip.bastion
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_route_server.main
+  after route server: 744 Hours x 0.583 USD = 433.752 USD, c04389be-2395-5c89-be49-b14396a8b398/DZH318Z08MH5/0002/Basic Gateway/Consumption/0 in Global, complete
+  note on routing units: Routing infrastructure units added to the server, and route maps, are charged by the hour. The provider has no setting for them, so the estimate prices a server without them.
+azurerm_route_server_bgp_connection.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/route-server/overview.md azurerm_route_server
+azurerm_virtual_network.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

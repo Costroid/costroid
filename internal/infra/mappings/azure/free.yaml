@@ -667,3 +667,20 @@ groups:
       - azurerm_vpn_server_configuration
       - azurerm_vpn_server_configuration_policy_group
       - azurerm_vpn_site
+  - source:
+      url: https://azure.microsoft.com/en-us/pricing/details/dns/
+      retrieved: 2026-12-22
+      for: a private resolver is charged for its endpoints and its rulesets, not for itself, a rule or a link
+      quote: "DNS Private Resolver [...] Azure DNS Private Resolver inbound endpoint [...] Azure DNS Private Resolver outbound endpoint [...] Azure DNS Private Resolver rulesets 1 ruleset - $-/month prorated to hours if discontinued earlier"
+    types:
+      - azurerm_private_dns_resolver
+      - azurerm_private_dns_resolver_forwarding_rule
+      - azurerm_private_dns_resolver_virtual_network_link
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/route-server/overview.md
+      retrieved: 2026-12-22
+      for: a route server charges nothing for its peerings
+      quote: "Route Server doesn't charge for routes processed or BGP sessions maintained"
+    part_of: azurerm_route_server
+    types:
+      - azurerm_route_server_bgp_connection

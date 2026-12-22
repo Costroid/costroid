@@ -469,7 +469,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	// Azure.
 	"azurerm_dns_zone":         true,
 	"azurerm_nat_gateway":      true,
-	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true,
+	"azurerm_private_dns_zone": true, "azurerm_private_endpoint": true, "azurerm_route_server": true,
 
 	// Google Cloud.
 	"google_compute_security_policy policy": true, "google_compute_security_policy requests": true, "google_compute_vpn_tunnel": true, "google_compute_instance data to other zones": true, "google_compute_instance data to another region": true,

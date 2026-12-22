@@ -1,0 +1,20 @@
+month 2026-12, 744 hours; before 0, after 296.49888
+azurerm_bastion_host.place
+  unsupported: host: location is not known until apply, and the mapping gives no default; data out: location is not known until apply, and the mapping gives no default
+  left out host: location is not known until apply, and the mapping gives no default
+  left out data out: location is not known until apply, and the mapping gives no default
+azurerm_bastion_host.sku
+  unsupported: host: sku is not known until apply, and the mapping gives no default; further instances: sku is not known until apply, and the mapping gives no default; data out: sku is not known until apply, and the mapping gives no default
+  left out host: sku is not known until apply, and the mapping gives no default
+  left out further instances: sku is not known until apply, and the mapping gives no default
+  left out data out: sku is not known until apply, and the mapping gives no default
+azurerm_bastion_host.units
+  after host: 744 Hours x 0.391 USD = 290.904 USD, 4836590f-078a-5184-b23a-63ad1c7979cc/DZH318Z0CB56/005D/Standard Gateway/Consumption/0 in westeurope, complete
+  left out further instances: scale_units is not known until apply, and the mapping gives no default
+  left out data out: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1117 per unit GB
+azurerm_public_ip.bastion
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_virtual_network.seed
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
