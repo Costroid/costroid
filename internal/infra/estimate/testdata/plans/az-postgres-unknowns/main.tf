@@ -40,14 +40,18 @@ resource "azurerm_postgresql_flexible_server" "ha" {
   }
 }
 
-# A series priced per vCore only.
+# A series priced per vCore only, on an elastic cluster of three nodes.
 resource "azurerm_postgresql_flexible_server" "v6" {
   name                   = "v6-db"
   location               = azurerm_resource_group.main.location
   resource_group_name    = azurerm_resource_group.main.name
-  version                = "16"
+  version                = "17"
   sku_name               = "GP_Standard_D4s_v6"
   administrator_login    = "ops"
   administrator_password = "Invented-Password-1"
   zone                   = "1"
+
+  cluster {
+    size = 3
+  }
 }
