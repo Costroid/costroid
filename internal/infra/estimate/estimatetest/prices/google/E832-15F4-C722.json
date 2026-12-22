@@ -1,0 +1,3 @@
+{"serviceId": "E832-15F4-C722", "displayName": "Binary Authorization", "skus": [
+    {"id": "ECC5-490C-F1CC", "description": "Clusters with Binary Authorization enabled", "place": "global", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0217"]], "family": "ApplicationServices", "group": "BinaryAuthorization"}
+]}

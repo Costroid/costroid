@@ -1,0 +1,33 @@
+month 2026-12, 744 hours; before 0, after 4161.60504
+google_composer_environment.events
+  after data compute units: 9000000 Hours x 0.000107 USD = 963 USD, 25DA-2DE1-CA150 in europe-west3, assumed_usage: dcu_hours is 9000, from the usage file's google_composer_environment.events
+  after database storage: 20 GiB-Months x 0.301 USD = 6.02 USD, 21AB-7968-62190 in europe-west3, complete
+  after more database storage: 60 GiB-Months x 0.301 USD = 18.06 USD, 21AB-7968-62190 in europe-west3, assumed_usage: database_gb is 40, from the usage file's google_composer_environment.events
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.ledger
+  after environment fee: 744 Hours x 1.37 USD = 1019.28 USD, BCBA-0650-F2950 in europe-west3, complete
+  after vcpus: 8928000 Hours x 0.000079 USD = 705.312 USD, E1BD-11AD-D1DA0 in europe-west3, complete
+  after memory: 29388 GiB-Hours x 0.0089 USD = 261.5532 USD, 1A72-3325-067B0 in europe-west3, complete
+  after storage: 18600 GiB-Hours x 0.00037 USD = 6.882 USD, 25F1-7173-47D30 in europe-west3, complete
+  after database storage: 10 GiB-Months x 0.307 USD = 3.07 USD, 29AA-0288-D3D20 in europe-west3, complete
+  left out more workers: Workers past the ones the environment always keeps are charged while they run. They are priced once the usage file states worker_hours.
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out second database: A highly resilient environment keeps a second database. The price page does not say whether its storage is charged on its own, and it is not priced.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.nightly
+  after data compute units: 4500000 Hours x 0.000107 USD = 481.5 USD, 25DA-2DE1-CA150 in europe-west3, assumed_usage: dcu_hours is 4500, from the usage file's google_composer_environment.nightly
+  after database storage: 10 GiB-Months x 0.301 USD = 3.01 USD, 21AB-7968-62190 in europe-west3, defaulted_attribute: config[0].resilience_mode defaulted to STANDARD_RESILIENCE: an environment is not highly resilient when the plan does not say so
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.reports
+  after environment fee: 744 Hours x 0.61 USD = 453.84 USD, 05B8-7DD5-CB8E0 in europe-west3, defaulted_attribute: config[0].resilience_mode defaulted to STANDARD_RESILIENCE: an environment is not highly resilient when the plan does not say so
+  after vcpus: 1488000 Hours x 0.000079 USD = 117.552 USD, E1BD-11AD-D1DA0 in europe-west3, complete
+  after memory: 8370 GiB-Hours x 0.0089 USD = 74.493 USD, 1A72-3325-067B0 in europe-west3, complete
+  after storage: 6696 GiB-Hours x 0.00037 USD = 2.47752 USD, 25F1-7173-47D30 in europe-west3, complete
+  after more worker vcpus: 256000 Hours x 0.000079 USD = 20.224 USD, E1BD-11AD-D1DA0 in europe-west3, assumed_usage: worker_hours is 2000, from the usage file's google_composer_environment.reports
+  after more worker memory: 1920 GiB-Hours x 0.0089 USD = 17.088 USD, 1A72-3325-067B0 in europe-west3, assumed_usage: worker_hours is 2000, from the usage file's google_composer_environment.reports
+  after more worker storage: 1536 GiB-Hours x 0.00037 USD = 0.56832 USD, 25F1-7173-47D30 in europe-west3, assumed_usage: worker_hours is 2000, from the usage file's google_composer_environment.reports
+  after database storage: 10 GiB-Months x 0.307 USD = 3.07 USD, 29AA-0288-D3D20 in europe-west3, complete
+  after more database storage: 15 GiB-Months x 0.307 USD = 4.605 USD, 29AA-0288-D3D20 in europe-west3, assumed_usage: database_gb is 25, from the usage file's google_composer_environment.reports
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_user_workloads_config_map.settings
+  free: https://cloud.google.com/products/managed-service-for-apache-airflow/pricing google_composer_environment

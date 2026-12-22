@@ -52,6 +52,14 @@ sources:
     retrieved: 2026-12-21
     for: the SKUs of the memory and CPU of Autopilot pods
     quote: 'Kubernetes Engine "Autopilot Pod Memory Requests (europe-west3)", "Autopilot Pod mCPU Requests (europe-west3)"'
+  - url: https://cloud.google.com/binary-authorization/pricing
+    retrieved: 2026-12-22
+    for: Binary Authorization is charged by the hour for each cluster it is on for
+    quote: "The fee is flat for all clusters that have Binary Authorization enforcement"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKU, one for all regions
+    quote: 'Binary Authorization "Clusters with Binary Authorization enabled"'
 location: 'cel.bind(l, known("location") ? attr("location", "") : region(), l.split("-").size() == 3 ? l.substring(0, l.lastIndexOf("-")) : l)'
 usage:
   pod_memory_gb:
@@ -63,6 +71,10 @@ not_priced:
     when: 'attr("enable_autopilot", false) || (known("location") && attr("location", "").split("-").size() == 3)'
     note: true
     reason: Google credits each billing account every month against the fee of zonal and Autopilot clusters, enough for one such cluster. The estimate states the fee and does not take the credit off it.
+  - name: binary authorization credit
+    when: 'known("binary_authorization[0].evaluation_mode") && attr("binary_authorization[0].evaluation_mode", "") == "PROJECT_SINGLETON_POLICY_ENFORCE"'
+    note: true
+    reason: Google credits each billing account every month against the fee for Binary Authorization, enough for one cluster. The estimate states the fee and does not take the credit off it.
   - name: autopilot pod storage and other pods
     when: 'attr("enable_autopilot", false)'
     reason: The ephemeral storage Autopilot pods request is not priced. Neither are pods on Spot, on the Balanced, Scale-Out or Performance compute classes or on accelerators, which have prices of their own.
@@ -109,6 +121,16 @@ components:
     location: '"global"'
     where_starts:
       description: 'attr("enable_autopilot", false) ? "Autopilot Kubernetes Clusters" : (known("location") && attr("location", "").split("-").size() == 3) ? "Zonal Kubernetes Clusters" : "Regional Kubernetes Clusters"'
+    quantity: month_hours()
+  - name: binary authorization
+    service: Binary Authorization
+    class: ondemand
+    category: Compute
+    unit: Hours
+    location: '"global"'
+    when: 'known("binary_authorization[0].evaluation_mode") && attr("binary_authorization[0].evaluation_mode", "") == "PROJECT_SINGLETON_POLICY_ENFORCE"'
+    where:
+      description: '"Clusters with Binary Authorization enabled"'
     quantity: month_hours()
   - name: autopilot pod memory
     service: Kubernetes Engine

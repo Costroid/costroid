@@ -1,0 +1,7 @@
+version: 1
+resources:
+  google_gke_backup_backup_plan.all:
+    namespaces: 8
+    backup_gb: 200
+  google_gke_backup_backup_plan.shop:
+    backup_gb: 75

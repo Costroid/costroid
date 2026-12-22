@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 2403.12
+google_compute_interconnect.main
+  after circuits: 744 Hours x 3.1 USD = 2306.4 USD, 6D5D-27BE-2E870 in global, complete
+google_compute_interconnect_attachment.main
+  after attachment: 744 Hours x 0.13 USD = 96.72 USD, AA8C-719F-CC3A0 in global, defaulted_attribute: type defaulted to DEDICATED: an attachment is of the type DEDICATED when the plan names none, bandwidth defaulted to BPS_10G: an attachment has 10 Gbps when the plan states none
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.

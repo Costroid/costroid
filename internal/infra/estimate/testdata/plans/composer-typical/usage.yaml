@@ -1,0 +1,11 @@
+version: 1
+resources:
+  google_composer_environment.reports:
+    worker_hours: 2000
+    database_gb: 25
+  google_composer_environment.events:
+    dcu_hours: 9000
+    database_gb: 40
+  google_composer_environment.nightly:
+    dcu_hours: 4500
+    database_gb: 8

@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 3.01
+google_composer_environment.main
+  after database storage: 10 GiB-Months x 0.301 USD = 3.01 USD, 21AB-7968-62190 in europe-west3, defaulted_attribute: config[0].software_config[0].image_version defaulted to composer-3: Google makes an environment of Gen 3 when the plan names no version, config[0].resilience_mode defaulted to STANDARD_RESILIENCE: an environment is not highly resilient when the plan does not say so
+  left out data compute units: dcu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000107 per unit Hours
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.

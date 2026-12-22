@@ -1,0 +1,46 @@
+month 2026-12, 744 hours; before 0, after 182.468
+google_composer_environment.bare
+  after database storage: 10 GiB-Months x 0.307 USD = 3.07 USD, 29AA-0288-D3D20 in europe-west3, complete
+  left out environment fee: The fee of an environment depends on environment_size, which the plan does not state.
+  left out components: The plan does not state how many schedulers and workers run, or all of what they and the web server are given. Google fills that in, and it is not priced.
+  left out more workers: Workers past the ones the environment always keeps are charged while they run. They are priced once the usage file states worker_hours.
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.legacy
+  unsupported: version: Environments of Gen 2 and Gen 3 are priced, by the image_version composer-2 or composer-3. This one is neither, or the plan does not say which
+  left out version: Environments of Gen 2 and Gen 3 are priced, by the image_version composer-2 or composer-3. This one is neither, or the plan does not say which.
+google_composer_environment.partial
+  after vcpus: 2232000 Hours x 0.000079 USD = 176.328 USD, E1BD-11AD-D1DA0 in europe-west3, complete
+  after database storage: 10 GiB-Months x 0.307 USD = 3.07 USD, 29AA-0288-D3D20 in europe-west3, complete
+  left out environment fee: config[0].environment_size decides, and is not known until apply
+  left out components: The plan does not state how many schedulers and workers run, or all of what they and the web server are given. Google fills that in, and it is not priced.
+  left out more workers: Workers past the ones the environment always keeps are charged while they run. They are priced once the usage file states worker_hours.
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.resilience
+  unsupported: data compute units: dcu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000107 per unit Hours; database storage: config[0].resilience_mode is not known until apply, and the mapping gives no default; bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced
+  left out data compute units: dcu_hours is not set in the usage file, so the quantity is not known; the price is USD 0.000107 per unit Hours
+  left out database storage: config[0].resilience_mode is not known until apply, and the mapping gives no default
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+google_composer_environment.version
+  unsupported: data compute units: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; environment fee: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; vcpus: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; memory: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; more worker vcpus: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; more worker memory: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; more worker storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; database storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; more database storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default; version: Environments of Gen 2 and Gen 3 are priced, by the image_version composer-2 or composer-3. This one is neither, or the plan does not say which; environment fee: The fee of an environment depends on environment_size, which the plan does not state; components: The plan does not state how many schedulers and workers run, or all of what they and the web server are given. Google fills that in, and it is not priced; more workers: Workers past the ones the environment always keeps are charged while they run. They are priced once the usage file states worker_hours; second database: A highly resilient environment keeps a second database. The price page does not say whether its storage is charged on its own, and it is not priced; bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced
+  left out data compute units: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out environment fee: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out vcpus: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out memory: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out more worker vcpus: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out more worker memory: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out more worker storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out database storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out more database storage: config[0].software_config[0].image_version is not known until apply, and the mapping gives no default
+  left out version: Environments of Gen 2 and Gen 3 are priced, by the image_version composer-2 or composer-3. This one is neither, or the plan does not say which.
+  left out environment fee: The fee of an environment depends on environment_size, which the plan does not state.
+  left out components: The plan does not state how many schedulers and workers run, or all of what they and the web server are given. Google fills that in, and it is not priced.
+  left out more workers: Workers past the ones the environment always keeps are charged while they run. They are priced once the usage file states worker_hours.
+  note on database growth: The database is priced at the 10 GiB it starts with. The usage file's database_gb states a larger one.
+  left out second database: A highly resilient environment keeps a second database. The price page does not say whether its storage is charged on its own, and it is not priced.
+  left out bucket and data transfer: The bucket Google makes for the environment and the data the environment sends out are charged by use, and are not priced.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
