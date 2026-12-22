@@ -1,0 +1,46 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_privateca_ca_pool
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/certificate-authority-service/pricing
+    retrieved: 2026-12-22
+    for: each certificate is charged once, by the tier, and costs less past 50,000 and 100,000
+    quote: "Certificate fee is a one-time charge for every certificate issued. The per-certificate price is lower if you issue more certificates."
+  - url: https://cloud.google.com/certificate-authority-service/pricing
+    retrieved: 2026-12-22
+    for: the tiers count the certificates of every authority
+    quote: "Tiering across CAs"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/privateca_ca_pool.html.markdown
+    retrieved: 2026-12-22
+    for: the tiers of a pool
+    quote: "The Tier of this CaPool. Possible values are: `ENTERPRISE`, `DEVOPS`."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Certificate Authority Service "Issued Certificate Count (DevOps)", "Issued Certificate Count (Enterprise)"'
+location: '"global"'
+by_use: "true"
+usage:
+  certificates:
+    kind: number
+    unit: certificates
+    description: The certificates the authorities of the pool issue in a month.
+components:
+  - name: certificates issued
+    service: Certificate Authority Service
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      description: '"Issued Certificate Count (" + (attr("tier") == "DEVOPS" ? "DevOps" : "Enterprise") + ")"'
+    tier_minimum: "0"
+    tiers:
+      - {from: "50000", name: certificates past 50000}
+      - {from: "100000", name: certificates past 100000}
+    quantity: usage("certificates")

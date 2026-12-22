@@ -145,6 +145,13 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `retained_gb`          | `google_logging"},
 	{"infrastructure.md", "| `data_points` "},
 	{"infrastructure.md", "| `executions`           | `google_"},
+	{"infrastructure.md", "| `google_certificate_manager_certificate` "},
+	{"infrastructure.md", "| `google_certificate_manager_trust_config` "},
+	{"infrastructure.md", "| `google_privateca_certificate_authority` "},
+	{"infrastructure.md", "| `google_privateca_ca_pool` "},
+	{"infrastructure.md", "| `large_key_connections` "},
+	{"infrastructure.md", "| `mtls_connections` "},
+	{"infrastructure.md", "| `certificates`         | `google_"},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.

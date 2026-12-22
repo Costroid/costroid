@@ -1,0 +1,10 @@
+version: 1
+resources:
+  google_certificate_manager_certificate.other:
+    large_key_connections: 3000000
+  google_certificate_manager_trust_config.clients:
+    mtls_connections: 5000000
+  google_privateca_ca_pool.devices:
+    certificates: 120000
+  google_privateca_ca_pool.internal:
+    certificates: 400

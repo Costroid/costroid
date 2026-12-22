@@ -1,0 +1,17 @@
+month 2026-12, 744 hours; before 0, after 0
+google_certificate_manager_certificate.later
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.own
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+  note on large keys: Connections to a certificate with an RSA key of 3072 or 4096 bits are charged by their number. State large_key_connections in the usage file if this one has such a key.
+google_compute_network.seed
+  free: https://cloud.google.com/vpc/pricing
+google_privateca_ca_pool.later
+  unsupported: certificates issued: tier is not known until apply, and the mapping gives no default
+  left out certificates issued: tier is not known until apply, and the mapping gives no default
+google_privateca_certificate_authority.elsewhere
+  unsupported: tier: The tier of its pool sets the price of an authority, and the plan does not hold the pool
+  left out tier: The tier of its pool sets the price of an authority, and the plan does not hold the pool.
+google_privateca_certificate_authority.later
+  unsupported: authority: tier of the google_privateca_ca_pool that pool refers to is not known until apply, and the mapping gives no default
+  left out authority: tier of the google_privateca_ca_pool that pool refers to is not known until apply, and the mapping gives no default

@@ -1071,3 +1071,28 @@ groups:
       - google_logging_organization_settings
       - google_logging_saved_query
       - google_monitoring_snooze
+  - source:
+      url: https://cloud.google.com/certificate-manager/pricing
+      retrieved: 2026-12-22
+      for: Certificate Manager charges for the certificates and for connections, not for the maps, authorizations and configurations around them
+      quote: "The use of Certificate Manager incurs the following charges: [...] Price per certificates/month"
+    types:
+      - google_certificate_manager_certificate_issuance_config
+      - google_certificate_manager_certificate_map
+      - google_certificate_manager_certificate_map_entry
+      - google_certificate_manager_dns_authorization
+  - source:
+      url: https://cloud.google.com/certificate-authority-service/pricing
+      retrieved: 2026-12-22
+      for: the authorities and the certificates they issue are charged, not the templates
+      quote: "The monthly CA fee is separate from the per-certificate fee. Certificate fee is a one-time charge for every certificate issued."
+    types:
+      - google_privateca_certificate_template
+  - source:
+      url: https://cloud.google.com/certificate-authority-service/pricing
+      retrieved: 2026-12-22
+      for: a certificate is charged once, among those its pool issues in the month
+      quote: "Certificate fee is a one-time charge for every certificate issued."
+    part_of: google_privateca_ca_pool
+    types:
+      - google_privateca_certificate

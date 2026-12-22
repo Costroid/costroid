@@ -1,0 +1,426 @@
+month 2026-12, 744 hours; before 0, after 25001.06
+google_certificate_manager_certificate.other
+  after connections with large keys: 3000000 Units x 0.00000062 USD = 1.86 USD, E7A3-41D9-0C6B0 in global, assumed_usage: large_key_connections is 3000000, from the usage file's google_certificate_manager_certificate.other
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[0]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[100]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[10]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[11]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[12]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[13]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[14]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[15]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[16]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[17]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[18]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[19]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[1]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[20]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[21]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[22]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[23]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[24]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[25]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[26]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[27]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[28]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[29]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[2]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[30]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[31]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[32]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[33]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[34]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[35]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[36]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[37]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[38]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[39]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[3]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[40]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[41]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[42]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[43]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[44]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[45]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[46]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[47]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[48]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[49]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[4]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[50]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[51]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[52]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[53]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[54]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[55]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[56]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[57]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[58]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[59]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[5]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[60]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[61]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[62]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[63]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[64]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[65]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[66]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[67]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[68]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[69]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[6]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[70]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[71]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[72]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[73]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[74]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[75]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[76]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[77]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[78]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[79]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[7]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[80]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[81]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[82]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[83]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[84]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[85]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[86]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[87]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[88]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[89]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[8]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[90]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[91]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[92]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[93]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[94]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[95]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[96]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[97]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[98]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[99]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.regional[9]
+  after certificate: 1 Months x 0.34 USD = 0.34 USD, 5C82-1F6A-D037100 in global, complete
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[0]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[100]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[10]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[11]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[12]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[13]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[14]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[15]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[16]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[17]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[18]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[19]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[1]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[20]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[21]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[22]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[23]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[24]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[25]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[26]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[27]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[28]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[29]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[2]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[30]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[31]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[32]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[33]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[34]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[35]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[36]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[37]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[38]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[39]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[3]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[40]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[41]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[42]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[43]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[44]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[45]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[46]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[47]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[48]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[49]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[4]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[50]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[51]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[52]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[53]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[54]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[55]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[56]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[57]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[58]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[59]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[5]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[60]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[61]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[62]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[63]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[64]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[65]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[66]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[67]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[68]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[69]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[6]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[70]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[71]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[72]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[73]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[74]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[75]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[76]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[77]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[78]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[79]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[7]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[80]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[81]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[82]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[83]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[84]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[85]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[86]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[87]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[88]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[89]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[8]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[90]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[91]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[92]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[93]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[94]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[95]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[96]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[97]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[98]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[99]
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate.tenant[9]
+  after certificate: 1 Months x 0.31 USD = 0.31 USD, 3B1D-70E2-A94C100 in global, complete
+  note on free certificates: Google charges nothing for the first 100 certificates of a project, and 100 more for its regional ones. The estimate gives the free ones to the certificates of the plan in address order.
+google_certificate_manager_certificate_map.shop
+  free: https://cloud.google.com/certificate-manager/pricing
+google_certificate_manager_trust_config.clients
+  after mutual tls connections: 5000000 Units x 0.00000071 USD = 3.55 USD, 90E7-B245-6C1D0 in global, assumed_usage: mtls_connections is 5000000, from the usage file's google_certificate_manager_trust_config.clients
+google_privateca_ca_pool.devices
+  after certificates issued: 50000 Units x 0.44 USD = 22000 USD, A2D6-0B97-3E5C0 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
+  after certificates past 50000: 50000 Units x 0.047 USD = 2350 USD, A2D6-0B97-3E5C50000 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
+  after certificates past 100000: 20000 Units x 0.0014 USD = 28 USD, A2D6-0B97-3E5C100000 in global, assumed_usage: certificates is 120000, from the usage file's google_privateca_ca_pool.devices
+google_privateca_ca_pool.internal
+  after certificates issued: 400 Units x 0.74 USD = 296 USD, D41F-86C2-7B0E0 in global, assumed_usage: certificates is 400, from the usage file's google_privateca_ca_pool.internal
+google_privateca_certificate_authority.devices
+  after authority: 1 Months x 31 USD = 31 USD, 17AC-5D90-E2B30 in global, complete
+google_privateca_certificate_authority.internal
+  after authority: 1 Months x 290 USD = 290 USD, 6E03-C8F1-4A750 in global, complete
+google_privateca_certificate_template.server
+  free: https://cloud.google.com/certificate-authority-service/pricing
