@@ -28,6 +28,36 @@ costroid infra estimate --plan plan.json --prices prices --out costroid-rows.jso
 | `--billing-account ID`     | `BillingAccountId` of every row                                                                                  |
 | `--tag`, `--focus-profile` | As for the agent's rows                                                                                           |
 
+### Write the usage file
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+A plan does not say how much data a service will process or how many requests it will get, so the first estimate leaves such parts out and names each. The next command writes a usage file with a line for each of them:
+
+```sh
+costroid infra usage --plan plan.json --prices prices
+```
+
+It adds each key the plan's resources ask for to `costroid-usage.yaml`, or to the file `--usage` names, and gives none a value. For a plan with one VPC endpoint, it writes:
+
+```yaml
+version: 1
+resources:
+  # Priced without these keys: endpoint hours.
+  aws_vpc_endpoint.logs:
+    # The data the endpoint processes in a month, in both directions. In GB, at USD 0.012 a month
+    # for one more. Empty: left out of the figure.
+    data_processed_gb:
+```
+
+Fill in the keys you know and run `infra estimate` again, which reads the file when it is in the working directory. An empty key states nothing: the estimate still names its part as left out, or says what it assumes. Commit the file, and the action reads it too.
+
+The keys whose next unit costs the most come first, and the first line the command prints names the top three. The prices beside the keys are those of the bundle on the day the file was written. They only put the keys in order: the estimate reads its own bundle. Without `--prices`, the file states no price.
+
+Run the command again when the plan changes. It adds the keys that are new and changes no line that is there, so your values and comments stay. On stderr, it names each entry and key the plan no longer asks for, which you can remove. It adds no line to a file whose entries are written in braces, such as `{data_processed_gb: 500}`, and says so.
+
+The resources that `count` or `for_each` makes from one block share an entry when they ask for the same keys, such as `aws_vpn_connection.shops[*]`. A key that only takes the place of a value the plan states, such as the node count of a group with a fixed size, is not in the file; the table of [The usage file](#the-usage-file) lists every key. The command makes no network call, and writes no value the plan marks as sensitive.
+
 ### What it prices
 
 Each resource type has a mapping: which prices it takes, picked by the price list's own attributes, and in what quantity. A part's monthly cost is its unit price times its quantity, in decimal, never rounded. The month is the calendar month in UTC that `--at` falls in, at its own hours: 744 in December, 720 in November, 672 in February 2027.
@@ -615,7 +645,7 @@ resources:
     operating_system: Windows
 ```
 
-A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen.
+A key is a resource address, an address with `*`, or a resource type. For each value, the most exact key that states it wins: an address, then the pattern with the fewest `*`, then the type. A key no mapping reads is refused, so a typing mistake does not pass unseen. [Write the usage file](#write-the-usage-file) shows the command that writes the file for a plan.
 
 State data between zones and regions once, on the resource that sends it. The keys mean the same on each resource that takes them:
 
@@ -1433,6 +1463,12 @@ When a plan has two or more resources that cost only what their use adds, the co
 
 ```markdown
 8 resources have no fixed monthly charge, and no figure here holds what their use adds. The estimate's log names the usage-file keys that state it.
+```
+
+When a part waits for a value, one more line names the command that writes the usage file. In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+```markdown
+`costroid infra usage --plan plan.json` writes a usage file with a line for each value the plan does not hold.
 ```
 
 Resources with no charge of their own are counted on one line too, so that you can tell them from the unmatched ones. The table that `costroid infra estimate` prints ends with the same line. In no release yet: this is on `main`, after 1.0.0-alpha.49.

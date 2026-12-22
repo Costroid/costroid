@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -35,6 +36,7 @@ var infraGroup = cli.Group{
 	Summary: "infra estimates what a Terraform or OpenTofu plan costs a month, from price shards built on your own machine.",
 	Subcommands: []cli.Row{
 		{"estimate", "price a plan's resources and write them as rows"},
+		{"usage", "write a usage file with each key the plan's resources ask for"},
 	},
 	Example: []string{"costroid infra estimate --plan plan.json --prices prices"},
 }
@@ -48,17 +50,19 @@ var infraUsage = cli.Page{
 		"                        [--source NAME] [--optional] [--unavailable REASON]",
 		"                        [--billing-account ID]",
 		"                        [--tag KEY=VALUE]... [--focus-profile strict]",
+		"costroid infra usage --plan FILE [--prices DIR] [--usage FILE]",
 	},
 	Examples: []string{
 		"costroid infra estimate --plan plan.json --prices prices",
 		"costroid infra estimate --plan plan.json --prices prices \\",
 		"    --usage costroid-usage.yaml --out rows.jsonl",
+		"costroid infra usage --plan plan.json --prices prices",
 	},
 	Flags: slices.Concat([]cli.Row{
 		{"--plan FILE", "the plan as terraform show -json or tofu show -json writes it"},
 		{"--prices DIR", "a bundle costroid prices build wrote, or the --out of a build"},
 		{"--out FILE", "the rows file the estimate's rows are added to, as JSON lines; without it, a table goes to stdout"},
-		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there"},
+		{"--usage FILE", "the quantities the plan does not state; " + defaultUsageFile + " in the working directory when it is there. infra usage writes this file"},
 		{"--at TIME", "a moment of the month to price, as 2006-01-02T15:04:05Z; now unless given"},
 		{"--trust-key FILE", "the public key the bundle must be signed with; an unsigned bundle is then refused"},
 		{"--source NAME", "what the estimate came from, in costroid/cost_source; infrastructure unless given"},
@@ -86,12 +90,20 @@ monthly cost before the change and the change. With --out, the comment states
 the figure, the change, what was left out and the rows' qualities. The prices
 come only from the bundle: estimate makes no network call.`),
 		}},
+		{Heading: "usage", Body: []cli.Block{
+			cli.Text(`usage writes the usage file of a plan: each key its resources ask for, with
+what it means, its unit, and what the estimate does while it is empty. Every
+value is empty for you to fill in. With --prices, the keys whose next unit costs
+the most come first. Run it again after the plan changes: it adds the keys that
+are new, changes no line of the file, and names on stderr those the plan no
+longer asks for. It makes no network call.`),
+		}},
 		{Heading: "The usage file", Body: []cli.Block{
 			cli.Text(`The usage file states what a plan cannot: the data a gateway processes, an
 instance's operating system, a volume's I/O requests. Each key under resources
 is an address such as aws_nat_gateway.main, a pattern such as module.edge.*, or
-a resource type, and the most exact one that states a key wins. A key no
-mapping reads is refused.`),
+a resource type, and the most exact one that states a key wins. A key with no
+value states nothing. A key no mapping reads is refused.`),
 			cli.Lines{
 				"  version: 1",
 				"  resources:",
@@ -108,7 +120,7 @@ OIDC token.`)}},
 	},
 	Environment: []cli.Block{cli.Rows{accountEnvironment[0], ciEnvironment}},
 	Exits: []cli.Row{
-		{"0", "the rows are added or the table printed, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
+		{"0", "the rows are added or the table printed, the usage file holds every key the plan asks for, no resource of the plan needs a price, or, with --optional, the plan's file was not there"},
 		cli.UsageExit,
 		{"125", "not done, and the line on stderr says why"},
 	},
@@ -124,6 +136,8 @@ func infraCommand(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "estimate":
 		err = infraEstimate(args[1:], time.Now, stdout, stderr)
+	case "usage":
+		err = infraUsageFile(args[1:], time.Now, stdout, stderr)
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, infraUsage)
 		return 0
@@ -277,9 +291,16 @@ func infraEstimate(args []string, now func() time.Time, stdout, stderr io.Writer
 		fmt.Fprintf(stderr, "costroid: warning: the Google prices of bundle %s were read on %s, %d days before the plan, and Google may change a price any day. Build them again with COSTROID_GCP_API_KEY set: costroid prices build --provider google --region %s --service '%s' --out DIR\n",
 			result.BundleID, result.GoogleFrom.Format("2006-01-02"), result.GoogleAge, strings.Join(result.GoogleRegions, ","), strings.Join(result.GoogleServices, ","))
 	}
+	advice := usageAdvice(result, file, *planPath, *pricesDir, *usagePath)
 	if *out == "" {
 		printEstimate(stdout, result)
+		if advice != "" {
+			fmt.Fprintf(stdout, "%s.\n", advice)
+		}
 		return nil
+	}
+	if advice != "" {
+		cli.Say(stderr, "costroid: %s\n", advice)
 	}
 	if result.WaitForKey > 0 && !pricedAny(result) {
 		// The key is the one cause the person can act on, so it is the
@@ -379,6 +400,46 @@ func missingParts(r *estimate.Result) (parts []focusfile.MissingPart, byUse int)
 		}
 	}
 	return parts, byUse
+}
+
+// usageAdvice names the command that writes the usage file, when a part waits
+// for a value only the person knows, or the file when it names each of those
+// keys with no value. It is empty when no part waits.
+func usageAdvice(r *estimate.Result, file *usagefile.File, planPath, pricesDir, usagePath string) string {
+	waits, named := 0, 0
+	for _, resource := range r.Resources {
+		for _, left := range resource.LeftOut {
+			if left.Missing == nil {
+				continue
+			}
+			waits++
+			if file.Names(resource.Address, resource.Type, left.Missing.Key) {
+				named++
+			}
+		}
+	}
+	if waits == 0 {
+		return ""
+	}
+	say := count(waits, "part waits", "parts wait") + " for a value the plan does not hold: "
+	if named == waits {
+		return say + "their keys are in " + cmp.Or(usagePath, defaultUsageFile) + ", with no value yet"
+	}
+	say += "costroid infra usage --plan " + shellWord(planPath) + " --prices " + shellWord(pricesDir)
+	if usagePath != "" {
+		say += " --usage " + shellWord(usagePath)
+	}
+	return say + " writes a usage file with a line for each"
+}
+
+// shellWord writes a path as one word of a shell.
+func shellWord(path string) string {
+	if path != "" && !strings.ContainsFunc(path, func(r rune) bool {
+		return !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("/._-+:@%,=", r))
+	}) {
+		return path
+	}
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
 // withoutCharge counts the resources with no charge of their own: those that

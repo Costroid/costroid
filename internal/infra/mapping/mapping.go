@@ -2049,12 +2049,29 @@ type Other struct {
 	Configured func(name string) bool
 }
 
+// Ask is one question of a mapping for a usage key.
+type Ask struct {
+	Key string
+	// Needed says the part has no quantity without the key, and Default is
+	// what the mapping takes in its place otherwise, for the Reason it
+	// gives. Default is empty when the plan marks a value the part read as
+	// sensitive.
+	Needed          bool
+	Default, Reason string
+	// Stated says the mapping only asked whether the file states the key, or
+	// takes an empty text without it.
+	Stated bool
+}
+
 // Input is what one resource's evaluation reads.
 type Input struct {
 	Address, Type string
 	After         plan.Object
 	// Usage answers a usage key's value for the resource.
 	Usage func(key string) (Value, bool)
+	// Asked, when set, hears of each usage key the mapping asks for, whether
+	// or not Usage answers it.
+	Asked func(Ask)
 	// MonthHours is the hours of the month priced.
 	MonthHours int
 	// Region is the resource's region, which region() answers.
@@ -2291,7 +2308,9 @@ func (e *evaluation) functions() map[string]cel.LateBoundFunction {
 		valuesList:    e.values,
 		quantitiesSum: e.quantities,
 		usageStated: func(_ string, args ...ref.Val) ref.Val {
-			_, stated := e.in.Usage(string(args[0].(types.String)))
+			key := string(args[0].(types.String))
+			e.ask(Ask{Key: key, Stated: true})
+			_, stated := e.in.Usage(key)
 			return types.Bool(stated)
 		},
 		regionFunction: func(string, ...ref.Val) ref.Val {
@@ -3104,6 +3123,15 @@ func LocalZone(zone string) (location, region string, ok bool) {
 // part's quantity unknown.
 func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 	key := string(args[0].(types.String))
+	ask := Ask{Key: key, Needed: len(args) == 1}
+	if len(args) > 1 && !e.sensitive {
+		ask.Default = written(args[1])
+		ask.Stated = ask.Default == ""
+	}
+	if len(args) == 3 {
+		ask.Reason = string(args[2].(types.String))
+	}
+	e.ask(ask)
 	if value, ok := e.in.Usage(key); ok {
 		if reason := e.m.Usage[key].refuses(key, value); reason != "" {
 			e.failed = reason
@@ -3135,6 +3163,12 @@ func (e *evaluation) usage(_ string, args ...ref.Val) ref.Val {
 	}
 	e.degrade(AssumedUsage, fmt.Sprintf("%s defaulted to %s", key, written(args[1])))
 	return args[1]
+}
+
+func (e *evaluation) ask(ask Ask) {
+	if e.in.Asked != nil {
+		e.in.Asked(ask)
+	}
 }
 
 // refuses says why a value the usage file states cannot be the key's, empty

@@ -227,7 +227,9 @@ type Bundle struct {
 }
 
 // Empty is a bundle that holds no price, for a plan that needs none.
-func Empty() *Bundle { return &Bundle{Manifest: &Manifest{}} }
+func Empty() *Bundle {
+	return &Bundle{Manifest: &Manifest{}, groups: map[string]*groupIndex{}, shards: map[string]*classShard{}, answers: map[string]memo{}}
+}
 
 // Holds says whether dir holds a bundle, or names one in CURRENT. A build for
 // a plan that needs no price writes none, so its directory may not be there.
