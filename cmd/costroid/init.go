@@ -55,7 +55,7 @@ to.`,
 		"costroid init github --existing .github/workflows/claude.yml > costroid.patch",
 	},
 	Flags: []cli.Row{
-		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan, a Bicep deployment or a CloudFormation stack"},
+		{"--agent AGENT", "the agent the recipe runs or reads: claude, codex, claude-code-action, codex-action, claude-agent-sdk or codex-sdk on GitHub, and claude or codex on GitLab, or none on GitHub to price a Terraform plan, a Pulumi stack, a Bicep deployment or a CloudFormation stack"},
 		{"--host HOST", "the host the recipe runs on"},
 		{"--out PATH", "the file to write the recipe to"},
 		{"--force", "replace a file that exists"},
@@ -89,9 +89,10 @@ claude-agent-sdk, codex-sdk or none on GitHub, and claude or codex on GitLab.
 --agent none writes a workflow for GitHub that runs no agent and reads no
 model key. It prices the Terraform plan of a pull request and states what the
 month will cost and what the change adds. In a repository that holds no
-Terraform, it prices the deployment of its Bicep files, or the stack of its
-CloudFormation template, SAM or CDK app. It refuses a repository where another
-workflow posts the costroid check already: name the plan there.
+Terraform, it prices the stack of its Pulumi.yaml, the deployment of its Bicep
+files, or the stack of its CloudFormation template, SAM or CDK app. It refuses
+a repository where another workflow posts the costroid check already: name the
+plan there.
 
 --auth subscription writes the claude-code-action recipe with a Claude
 subscription's token, CLAUDE_CODE_OAUTH_TOKEN, in place of an API key.`)}},
@@ -175,10 +176,12 @@ const (
 
 	// noAgent is the --agent of a workflow that prices a Terraform plan and
 	// runs no agent. bicepRecipe and stackRecipe take the place of its recipe
-	// in a repository that deploys Bicep or CloudFormation.
-	noAgent     = "none"
-	bicepRecipe = "github-bicep-what-if.yml"
-	stackRecipe = "github-cloudformation-change-set.yml"
+	// in a repository that deploys Bicep or CloudFormation, and pulumiRecipe in
+	// one that deploys Pulumi.
+	noAgent      = "none"
+	bicepRecipe  = "github-bicep-what-if.yml"
+	stackRecipe  = "github-cloudformation-change-set.yml"
+	pulumiRecipe = "github-pulumi-preview.yml"
 
 	// pullRequestOnly is the report job's condition in a patch. The report
 	// posts on pull_request alone, so no other event starts a runner for it.
@@ -752,7 +755,7 @@ func agentChoices(recipes fs.FS, hosts ...string) ([]string, error) {
 			}
 		}
 		if does[noAgent] != "" {
-			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  %s, its Bicep or CloudFormation", noAgent, does[noAgent]))
+			lines = append(lines, fmt.Sprintf("With no agent and no model key on %s:", host), fmt.Sprintf("  %s  Prices a pull request's Terraform plan, Pulumi, Bicep or CloudFormation", noAgent))
 		}
 	}
 	return append(lines, "Example:", "  "+initExample(hosts[0])), nil
@@ -1426,6 +1429,8 @@ func printNextSteps(said io.Writer, repo repository, flags initFlags, changed []
 			needs = bicepRecipeNeeds
 		case bytes.Contains(recipe, []byte("\n  STACK_NAME: ")):
 			needs = stackRecipeNeeds
+		case bytes.Contains(recipe, []byte("\n  PULUMI_STACK: ")):
+			needs = pulumiRecipeNeeds
 		}
 		fmt.Fprint(said, "\n"+wrap(needs, usageWidth))
 	}
@@ -1507,11 +1512,11 @@ func printAfterSteps(said io.Writer, flags initFlags, changed []string, recipe [
 }
 
 // deployedWith answers the recipe that prices what a repository deploys with
-// no Terraform, Bicep files or a CloudFormation template, and none for any
-// other. It passes by the directories whose name starts with a dot and the
+// no Terraform: a project of Pulumi, Bicep files or a CloudFormation template,
+// and none for any other. It passes by the directories whose name starts with a dot and the
 // packages npm installed.
 func deployedWith(root string) string {
-	bicep, stack, terraform := false, false, false
+	bicep, project, stack, terraform := false, false, false, false
 	// A directory that cannot be read names no file, and is no reason to stop.
 	_ = filepath.WalkDir(root, func(file string, entry fs.DirEntry, err error) error {
 		if err != nil {
@@ -1531,12 +1536,15 @@ func deployedWith(root string) string {
 			terraform = true
 			return fs.SkipAll
 		}
+		project = project || name == "Pulumi.yaml" || name == "Pulumi.yml"
 		stack = stack || isStack(file)
 		return nil
 	})
 	switch {
 	case terraform:
 		return ""
+	case project:
+		return pulumiRecipe
 	case bicep:
 		return bicepRecipe
 	case stack:
@@ -1568,14 +1576,15 @@ func isStack(file string) bool {
 }
 
 // planRecipeNeeds is what the recipe with no agent leaves to the person,
-// bicepRecipeNeeds and stackRecipeNeeds the same for a Bicep deployment and a
-// CloudFormation stack, and firstPlanComment what the first comment of each
+// bicepRecipeNeeds, stackRecipeNeeds and pulumiRecipeNeeds the same for a Bicep
+// deployment, a CloudFormation stack and a Pulumi one, and firstPlanComment what the first comment of each
 // says.
 const (
-	bicepRecipeNeeds = "This repository holds Bicep files and no Terraform, so the workflow prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in it to your own. The four secrets below hold an Azure identity that can only read and ask for a what-if, and only the what-if step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request says which roles it needs."
-	stackRecipeNeeds = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK."
-	planRecipeNeeds  = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
-	firstPlanComment = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
+	bicepRecipeNeeds  = "This repository holds Bicep files and no Terraform, so the workflow prices a Bicep deployment. Set BICEP_FILE, BICEP_PARAMETERS and AZURE_RESOURCE_GROUP in it to your own. The four secrets below hold an Azure identity that can only read and ask for a what-if, and only the what-if step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-bicep-deployment-on-each-pull-request says which roles it needs."
+	stackRecipeNeeds  = "This repository holds CloudFormation and no Terraform, so the workflow prices a CloudFormation stack. Set TEMPLATE_FILE, STACK_NAME and AWS_REGION in it to your own. The two secrets below hold an AWS key that can make a change set and cannot execute one, and only the change set step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-cloudformation-stack-on-each-pull-request says what the key needs, and what to change for SAM and the CDK."
+	pulumiRecipeNeeds = "This repository holds a Pulumi project and no Terraform, so the workflow prices a Pulumi stack. Set PULUMI_DIRECTORY and PULUMI_STACK in it to your own. A preview runs the program of the pull request's branch beside the credentials in the three secrets below, so use a cloud key that can only read and a Pulumi token that can only preview the stack. Only the preview step gets them: Costroid's step does not. https://docs.costroid.com/infrastructure#price-a-pulumi-stack-on-each-pull-request says how to make both, and what to change for another cloud or language."
+	planRecipeNeeds   = "The plan step runs terraform in infra/. Set TF_DIRECTORY in the workflow to your own directory. The two secrets below hold a credential of your cloud that can only read, and only the plan step gets them: Costroid's step does not. For Azure, Google Cloud or a role in place of a key, https://docs.costroid.com/infrastructure#price-a-plan-with-no-agent shows the change."
+	firstPlanComment  = "The first comment states the estimate of the month and what the change adds. To limit what a change may add, uncomment policy.infrastructure_increase in " + configFile + ". The check reads the base branch's file, so it applies once merged."
 )
 
 // firstComment is said beside a costroid.yml that init commits for the first

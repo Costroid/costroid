@@ -120,13 +120,19 @@ Its `report` job is one call to Costroid's report workflow, [`.github/workflows/
 
 > In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-[`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) does the same for Azure resources written in Bicep, with no Terraform. It asks Azure what a pull request's deployment would change, prices the answer and posts the check and the comment. It needs an Azure identity that can read and ask for a what-if, which the what-if step alone gets. In a repository that holds Bicep files and no Terraform, `costroid init github --agent none` writes it. [Price a Bicep deployment on each pull request](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) says what to set.
+[`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) does the same for Azure resources written in Bicep, with no Terraform. It asks Azure what a pull request's deployment would change, prices the answer and posts the check and the comment. It needs an Azure identity that can read and ask for a what-if, which the what-if step alone gets. In a repository that holds Bicep files and no Terraform or Pulumi, `costroid init github --agent none` writes it. [Price a Bicep deployment on each pull request](infrastructure.md#price-a-bicep-deployment-on-each-pull-request) says what to set.
 
 ## A CloudFormation stack with no agent
 
 > In no release yet: this is on `main`, after 1.0.0-alpha.49.
 
-[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) does the same for an AWS stack written in CloudFormation, SAM or the CDK. It makes a change set from a pull request's template, prices it, posts the check and the comment, and deletes the change set. It needs an AWS key that can make a change set and cannot execute one, which the change set step alone gets. In a repository that holds CloudFormation and no Terraform or Bicep, `costroid init github --agent none` writes it. [Price a CloudFormation stack on each pull request](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) says what to set.
+[`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) does the same for an AWS stack written in CloudFormation, SAM or the CDK. It makes a change set from a pull request's template, prices it, posts the check and the comment, and deletes the change set. It needs an AWS key that can make a change set and cannot execute one, which the change set step alone gets. In a repository that holds CloudFormation and no Terraform, Pulumi or Bicep, `costroid init github --agent none` writes it. [Price a CloudFormation stack on each pull request](infrastructure.md#price-a-cloudformation-stack-on-each-pull-request) says what to set.
+
+## A Pulumi stack with no agent
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-pulumi-preview.yml`](../recipes/github-pulumi-preview.yml) does the same for a stack written in Pulumi. It runs `pulumi preview` on a pull request's program, prices the answer and posts the check and the comment. A preview runs the program of the branch with the credentials beside it, which a what-if and a change set do not. The preview step alone gets them, and they should be ones that can only read. In a repository that holds a `Pulumi.yaml` and no Terraform, `costroid init github --agent none` writes it. [Price a Pulumi stack on each pull request](infrastructure.md#price-a-pulumi-stack-on-each-pull-request) says what to set.
 
 ## codex-action
 

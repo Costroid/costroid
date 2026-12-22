@@ -6,7 +6,7 @@
 - [Estimate a Bicep or ARM deployment](#estimate-a-bicep-or-arm-deployment) does the same with no Terraform. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Estimate a CloudFormation, SAM or CDK stack](#estimate-a-cloudformation-sam-or-cdk-stack) prices the change set of an AWS stack. In no release yet: this is on `main`, after 1.0.0-alpha.49.
 - [Estimate a Pulumi stack](#estimate-a-pulumi-stack) prices what `pulumi preview` says. In no release yet: this is on `main`, after 1.0.0-alpha.49.
-- [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request) and [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
+- [Price a plan with no agent](#price-a-plan-with-no-agent) puts the estimate on each pull request of a Terraform repository, with sections of their own for [Bicep](#price-a-bicep-deployment-on-each-pull-request), [CloudFormation](#price-a-cloudformation-stack-on-each-pull-request) and [Pulumi](#price-a-pulumi-stack-on-each-pull-request), and [the policy](#the-policy) holds it to a budget.
 - [Price a plan in the action](#price-a-plan-in-the-action) puts it beside the cost of the agent your workflow runs.
 - [What it prices](#what-it-prices) lists each resource type and what is left out of it.
 - [The usage file](#the-usage-file) states what a plan cannot, such as the gigabytes a gateway carries.
@@ -2239,7 +2239,7 @@ In a workflow of your own, two settings make the difference. `stage: estimate` p
 
 [`recipes/github-bicep-what-if.yml`](../recipes/github-bicep-what-if.yml) is the same workflow for a repository of Bicep code. It compiles the file, asks Azure what the deployment would change, prices the answer and comments with the month's cost and what the change adds. It deploys nothing, runs no coding agent and reads no model key.
 
-1. Run `costroid init github --agent none`, which writes this recipe where the repository holds Bicep files and no Terraform. Or copy it to `.github/workflows/costroid.yml`.
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds Bicep files and no Terraform or Pulumi. Or copy it to `.github/workflows/costroid.yml`.
 2. Set `BICEP_FILE`, `BICEP_PARAMETERS` and `AZURE_RESOURCE_GROUP` in the workflow. With no parameters file, take out the line that builds it and the `--parameters` line.
 3. [Make an identity that can only read](#make-an-identity-that-can-only-read), and set the four repository secrets.
 4. Open a pull request.
@@ -2275,7 +2275,7 @@ To sign in with no stored password, give the job `id-token: write`, put `azure/l
 
 [`recipes/github-cloudformation-change-set.yml`](../recipes/github-cloudformation-change-set.yml) is the same workflow for a repository of CloudFormation templates, and with one more step for [SAM and the CDK](#sam-and-the-cdk). It makes a change set from the pull request's template, prices it and comments with the month's cost of what changes and with what the change adds. It then deletes the change set. It deploys nothing, runs no coding agent and reads no model key.
 
-1. Run `costroid init github --agent none`, which writes this recipe where the repository holds CloudFormation and no Terraform or Bicep. Or copy it to `.github/workflows/costroid.yml`.
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds CloudFormation and no Terraform, Pulumi or Bicep. Or copy it to `.github/workflows/costroid.yml`.
 2. Set `TEMPLATE_FILE`, `STACK_NAME` and `AWS_REGION` in the workflow.
 3. [Make a key that cannot deploy](#make-a-key-that-cannot-deploy), and set the two repository secrets, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 4. Open a pull request.
@@ -2366,6 +2366,35 @@ sam deploy --no-execute-changeset --no-fail-on-empty-changeset \
   --s3-bucket my-deployment-bucket \
   --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND >"$RUNNER_TEMP/made.txt"
 ```
+
+## Price a Pulumi stack on each pull request
+
+> In no release yet: this is on `main`, after 1.0.0-alpha.49.
+
+[`recipes/github-pulumi-preview.yml`](../recipes/github-pulumi-preview.yml) is the same workflow for a repository of Pulumi programs. It runs `pulumi preview` on the pull request's program, prices the answer and comments with the month's cost and what the change adds. It deploys nothing, runs no coding agent and reads no model key.
+
+**A preview runs the program of the branch, with your credentials beside it.** Azure's what-if and an AWS change set only send a template to the cloud. A Pulumi program is code, and in the preview step it can read each secret of that step. So whoever can push a branch to the repository can use them, before anyone reviews the change. The recipe keeps them in that step alone and lets the job reach only the hosts it lists. The rest is yours: give it [credentials that can only read](#make-credentials-that-can-only-read).
+
+1. Run `costroid init github --agent none`, which writes this recipe where the repository holds a `Pulumi.yaml` and no Terraform. Or copy it to `.github/workflows/costroid.yml`.
+2. Set `PULUMI_DIRECTORY` to the directory of `Pulumi.yaml`, and `PULUMI_STACK` to the stack, as `organization/project/stack`.
+3. [Make the credentials](#make-credentials-that-can-only-read), and set the three repository secrets, `PULUMI_ACCESS_TOKEN`, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+4. Open a pull request.
+
+The check, the comment and [the policy](#the-policy) then work as they do [for a Terraform plan](#price-a-plan-with-no-agent), and [the same pull requests get no estimate](#what-gets-no-estimate). Costroid's step reads the preview from the runner's temp directory and a public price list. The preview is kept in no artifact, since it [can hold a secret](#before-you-share-a-preview).
+
+- **The preview fails.** The `plan` job fails, and the comment says there is no estimate. The log leaves the reason out, because it can hold what the program prints. Run `pulumi preview` on your machine to read it.
+- **The program is not in TypeScript.** Put the hosts it installs from in place of `registry.npmjs.org:443`: `pypi.org:443` and `files.pythonhosted.org:443` for Python, `proxy.golang.org:443` and `sum.golang.org:443` for Go. A program in YAML needs none.
+- **Another cloud.** Put the names and the hosts of [your cloud's credential](#sign-in-another-way) in place of AWS's. The `pulumi` command reads the same variables as Terraform's providers do.
+- **Several stacks.** Repeat the preview step for each. In the later ones, put `cat "$RUNNER_TEMP/answer.json" >>"$RUNNER_TEMP/preview.json"` in place of the `mv` line.
+- **The state is not in Pulumi Cloud.** Set `PULUMI_BACKEND_URL` to your bucket, and `PULUMI_CONFIG_PASSPHRASE` from a secret, in place of the token. The cloud key then needs to read the bucket. Whoever has the passphrase can read every secret of the stack.
+
+### Make credentials that can only read
+
+**The Pulumi token.** Do not use a personal token: it can do whatever you can. In the Pro and Enterprise editions, make an [organization access token](https://www.pulumi.com/docs/administration/concepts/access-tokens/) with a custom role that has Stack Read on this one stack. In the Essentials edition, choose the permission Read, which covers every stack of the organization. Stack Read can run a preview and cannot update a stack. It can still read the stack's secrets, so keep the passwords of a production stack out of a repository whose branches many people can push to.
+
+**The cloud key.** A preview compares the program with the stack's state, so it asks your cloud for little: who the key belongs to, and what the program looks up, such as the newest image or the default network. Start from a user or a role with no rights, run the preview, and add the reads it names. On Azure, the `Reader` role does. On Google Cloud, `roles/viewer` does.
+
+To sign in with a role in place of a key, change the workflow as [Sign in another way](#sign-in-another-way) shows. With `id-token: write` the branch's program can ask GitHub for a token of its own too, so let the role trust this repository and nothing more, and keep it to reading.
 
 ## Price a plan in the action
 

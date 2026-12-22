@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	planRecipe  = "github-terraform-plan.yml"
-	bicepRecipe = "github-bicep-what-if.yml"
-	stackRecipe = "github-cloudformation-change-set.yml"
+	planRecipe   = "github-terraform-plan.yml"
+	bicepRecipe  = "github-bicep-what-if.yml"
+	stackRecipe  = "github-cloudformation-change-set.yml"
+	pulumiRecipe = "github-pulumi-preview.yml"
 )
 
 // TestOnlyThePlanStepGetsTheCloudCredential holds the recipes with no agent to
@@ -27,6 +28,7 @@ func TestOnlyThePlanStepGetsTheCloudCredential(t *testing.T) {
 		{planRecipe, "Plan", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 		{bicepRecipe, "What-if", []string{"AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_TENANT_ID", "AZURE_SUBSCRIPTION_ID"}},
 		{stackRecipe, "Change set", []string{"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
+		{pulumiRecipe, "Preview", []string{"PULUMI_ACCESS_TOKEN", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"}},
 	} {
 		t.Run(c.recipe, func(t *testing.T) { onlyStepGets(t, c.recipe, c.step, c.secrets) })
 	}
@@ -282,6 +284,39 @@ esac
 		}
 		if strings.Contains(asked, "execute-change-set") {
 			t.Errorf("the step executes the change set:\n%s", asked)
+		}
+	}
+}
+
+// TestThePreviewStepKeepsAPreviewOnlyOnceItSucceeded runs the step of the
+// Pulumi recipe against a stand-in for pulumi. A preview goes to the file the
+// estimate reads. One that fails, which writes its file all the same, fails the
+// step and leaves no such file. No line the step prints holds what the file does,
+// and the file is its owner's alone.
+func TestThePreviewStepKeepsAPreviewOnlyOnceItSucceeded(t *testing.T) {
+	script := planScript(t, pulumiRecipe, "Preview")
+	const pulumi = `#!/bin/sh
+printf '%s\n' "$*" >>"$RUNNER_TEMP/asked"
+echo '{"diagnostics":[{"message":"Hunter2"}]}'
+exit "$EXITS"
+`
+	for exits, passes := range map[string]bool{"0": true, "1": false, "255": false} {
+		bin, temp := t.TempDir(), t.TempDir()
+		if err := os.WriteFile(filepath.Join(bin, "pulumi"), []byte(pulumi), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		command := exec.Command("bash", "-e", "-c", script)
+		command.Env = []string{"PATH=" + bin + ":" + os.Getenv("PATH"), "RUNNER_TEMP=" + temp, "EXITS=" + exits, "PULUMI_STACK=acme/shop/dev"}
+		printed, err := command.CombinedOutput()
+		info, missing := os.Stat(filepath.Join(temp, "preview.json"))
+		if (err == nil) != passes || (missing == nil) != passes || passes && info.Mode().Perm() != 0o600 {
+			t.Errorf("pulumi exits %s: %v, the file %v, %v\n%s", exits, err, info, missing, printed)
+		}
+		if strings.Contains(string(printed), "Hunter2") || !passes && !strings.Contains(string(printed), "The preview of acme/shop/dev failed.") {
+			t.Errorf("pulumi exits %s: the step prints\n%s", exits, printed)
+		}
+		if asked := read(t, filepath.Join(temp, "asked")); asked != "preview --stack acme/shop/dev --json --show-sames --non-interactive\n" {
+			t.Errorf("pulumi was asked\n%s", asked)
 		}
 	}
 }
