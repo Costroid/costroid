@@ -1,0 +1,6 @@
+version: 1
+resources:
+  azurerm_logic_app_workflow.placeless:
+    built_in_actions: 1000
+  azurerm_logic_app_standard.billing:
+    enterprise_connector_calls: 730

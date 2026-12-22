@@ -1,0 +1,90 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_logic_app_workflow
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Logic%20Apps%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices of a workflow's operations, read from the API
+    quote: 'productName "Logic Apps", skuName "Consumption"; meterName "Consumption Built-in Actions" by 1 from 0 and 4,000, "Consumption Standard Connector Actions", "Consumption Enterprise Connector Actions" and "Consumption Data Retention" by 1 GB/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+    retrieved: 2026-12-21
+    for: a Consumption workflow is charged for each operation it runs, by its kind, and for the run history it keeps
+    quote: "Except for the initial number of free built-in operation executions, per Azure subscription, that a workflow can run, the Consumption model meters and bills an operation based on *each execution* [...] Metering applies *only to data retention-related storage consumption* such as saving inputs and outputs from your workflow's run history."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+    retrieved: 2026-12-21
+    for: the price of each kind of operation
+    quote: "These operation executions follow the [*Standard* or *Enterprise* connector pricing](https://azure.microsoft.com/pricing/details/logic-apps/)."
+location: attr("location").lowerAscii().replace(" ", "")
+by_use: true
+usage:
+  built_in_actions:
+    kind: number
+    unit: actions
+    description: The built-in triggers and actions the workflow runs in a month, each pass of a loop counted.
+  standard_connector_actions:
+    kind: number
+    unit: actions
+    description: The actions a month the workflow runs through managed connectors Azure calls Standard, and custom ones.
+  enterprise_connector_actions:
+    kind: number
+    unit: actions
+    description: The actions a month the workflow runs through managed connectors Azure calls Enterprise, such as SAP.
+  retained_gb:
+    kind: number
+    unit: GB
+    description: The inputs and outputs the run history holds, on average over the month.
+not_priced:
+  - name: free actions
+    note: true
+    when: 'usage_stated("built_in_actions")'
+    reason: Azure runs the first 4,000 built-in actions of a subscription at no charge. The estimate states the price without them.
+  - name: agent loops
+    reason: The tokens of an agent loop's model are charged by the million, and are not priced.
+components:
+  - name: actions
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Built-in Actions"'
+    tier_minimum: "4000"
+    quantity: usage("built_in_actions")
+  - name: standard connector actions
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Standard Connector Actions"'
+    quantity: usage("standard_connector_actions")
+  - name: enterprise connector actions
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Enterprise Connector Actions"'
+    quantity: usage("enterprise_connector_actions")
+  - name: run history
+    service: Logic Apps
+    class: ondemand
+    category: Integration
+    unit: GB-Months
+    where:
+      productName: '"Logic Apps"'
+      skuName: '"Consumption"'
+      meterName: '"Consumption Data Retention"'
+    quantity: usage("retained_gb")

@@ -133,7 +133,6 @@ groups:
       - azurerm_linux_function_app_slot
       - azurerm_linux_web_app
       - azurerm_linux_web_app_slot
-      - azurerm_logic_app_standard
       - azurerm_web_app_active_slot
       - azurerm_windows_function_app
       - azurerm_windows_function_app_slot
@@ -308,3 +307,30 @@ groups:
       - azurerm_cosmosdb_sql_role_definition
       - azurerm_cosmosdb_sql_stored_procedure
       - azurerm_cosmosdb_sql_trigger
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+      retrieved: 2026-12-22
+      for: the triggers and actions of a workflow are charged by the operations it runs, which the workflow's usage states
+      quote: "For example, the HTTP trigger and Request trigger are built-in triggers. The HTTP action and Response action are built-in actions."
+    part_of: azurerm_logic_app_workflow
+    types:
+      - azurerm_logic_app_action_custom
+      - azurerm_logic_app_action_http
+      - azurerm_logic_app_trigger_custom
+      - azurerm_logic_app_trigger_http_request
+      - azurerm_logic_app_trigger_recurrence
+  - source:
+      url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/logic-apps/logic-apps-pricing.md
+      retrieved: 2026-12-22
+      for: an integration account is charged by its tier, whatever it holds
+      quote: "An [integration account](logic-apps-enterprise-integration-create-integration-account.md) is a separate Azure resource that you create as a container to define and store business-to-business (B2B) artifacts such as trading partners, agreements, schemas, maps, and so on."
+    part_of: azurerm_logic_app_integration_account
+    types:
+      - azurerm_logic_app_integration_account_agreement
+      - azurerm_logic_app_integration_account_assembly
+      - azurerm_logic_app_integration_account_batch_configuration
+      - azurerm_logic_app_integration_account_certificate
+      - azurerm_logic_app_integration_account_map
+      - azurerm_logic_app_integration_account_partner
+      - azurerm_logic_app_integration_account_schema
+      - azurerm_logic_app_integration_account_session
