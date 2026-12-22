@@ -1,0 +1,4 @@
+{"serviceId": "7929-AEC3-626F", "displayName": "Backup for GKE", "skus": [
+    {"id": "21E9-FE09-3D78", "description": "Backup for GKE management V2 in Frankfurt", "place": "europe-west3", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "12.3"]], "family": "ApplicationServices", "group": "Backup"},
+    {"id": "B69E-003F-2FEB", "description": "Standard storage consumed by backups in Frankfurt", "place": "europe-west3", "unit": "GiBy.mo", "usageType": "OnDemand", "tiers": [["0", "0.061"]], "family": "ApplicationServices", "group": "Backup"}
+]}

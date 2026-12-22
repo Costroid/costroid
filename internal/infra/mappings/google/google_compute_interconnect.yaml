@@ -1,0 +1,65 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_interconnect
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: a connection is charged by the hour for each circuit, by its speed
+    quote: "Google charges you on an hourly basis for both Cloud Interconnect connections and VLAN attachments. [...] Cloud Interconnect connection (10Gbps Dedicated circuit) [...] Cloud Interconnect connection (100Gbps Dedicated circuit)"
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: a connection to another cloud has prices of its own
+    quote: "Google charges you on an hourly basis for both Cross-Cloud Interconnect connections and VLAN attachments."
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: application awareness is charged by the hour, by the speed of the circuit
+    quote: "Application awareness on Dedicated Interconnect pricing [...] Cloud Interconnect connection [...] Application awareness price (USD) [...] 10-Gbps"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_interconnect.html.markdown
+    retrieved: 2026-12-22
+    for: the speed is that of each circuit
+    quote: "this field indicates the speed of each of the links in the bundle, not the speed of the entire bundle."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_interconnect.html.markdown
+    retrieved: 2026-12-22
+    for: what makes a connection a Cross-Cloud Interconnect
+    quote: "Indicates that this is a Cross-Cloud Interconnect. This field specifies the location outside of Google's network that the interconnect is connected to."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, one for all locations
+    quote: 'Compute Engine "Cloud Interconnect - 10Gbps Dedicated circuit", "Cross-Cloud Interconnect - 10Gbps Dedicated circuit", "Cloud Interconnect - Application Awareness on 10G circuit"'
+location: '"global"'
+let:
+  speeds: '{"LINK_TYPE_ETHERNET_10G_LR": "10", "LINK_TYPE_ETHERNET_100G_LR": "100", "LINK_TYPE_ETHERNET_400G_LR4": "400"}'
+  link: 'attr("link_type")'
+  partner: 'attr("interconnect_type") == "PARTNER"'
+  aware: 'attr("aai_enabled", false)'
+  # A location outside Google makes it a Cross-Cloud Interconnect.
+  cross: 'configured("remote_location")'
+not_priced:
+  - name: circuit
+    when: '!(link in speeds) || partner && link == "LINK_TYPE_ETHERNET_400G_LR4"'
+    reason: Google's price list holds no circuit of this speed and kind.
+components:
+  - name: circuits
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'link in speeds && !(partner && link == "LINK_TYPE_ETHERNET_400G_LR4")'
+    where:
+      description: '(cross ? "Cross-Cloud Interconnect - " : "Cloud Interconnect - ") + speeds[link] + "Gbps " + (partner ? "Partner" : "Dedicated") + " circuit"'
+    quantity: 'month_hours() * attr("requested_link_count")'
+  - name: application awareness
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'aware && link in speeds'
+    where:
+      description: '"Cloud Interconnect - Application Awareness on " + speeds[link] + "G circuit"'
+    quantity: 'month_hours() * attr("requested_link_count")'

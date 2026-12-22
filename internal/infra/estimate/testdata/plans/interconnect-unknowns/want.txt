@@ -1,0 +1,29 @@
+month 2026-12, 744 hours; before 0, after 0
+google_compute_interconnect.carrier
+  unsupported: circuit: Google's price list holds no circuit of this speed and kind
+  left out circuit: Google's price list holds no circuit of this speed and kind.
+google_compute_interconnect.circuits
+  unsupported: circuits: requested_link_count is not known until apply, and the mapping gives no default
+  left out circuits: requested_link_count is not known until apply, and the mapping gives no default
+google_compute_interconnect_attachment.later
+  unsupported: attachment: bandwidth is not known until apply, and the mapping gives no default; data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced
+  left out attachment: bandwidth is not known until apply, and the mapping gives no default
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.layer-two
+  unsupported: attachment: The price page states no price for an attachment of this type and capacity; data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced
+  left out attachment: The price page states no price for an attachment of this type and capacity.
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.partner
+  unsupported: capacity: The partner sets the capacity of the attachment, and the plan does not state it. The attachment is priced once the usage file states capacity, such as BPS_1G; data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced
+  left out capacity: The partner sets the capacity of the attachment, and the plan does not state it. The attachment is priced once the usage file states capacity, such as BPS_1G.
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.provider
+  unsupported: attachment: The price page states no price for an attachment of this type and capacity; data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced
+  left out attachment: The price page states no price for an attachment of this type and capacity.
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.too-large
+  unsupported: attachment: The price page states no price for an attachment of this type and capacity; data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced
+  left out attachment: The price page states no price for an attachment of this type and capacity.
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+terraform_data.known_later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

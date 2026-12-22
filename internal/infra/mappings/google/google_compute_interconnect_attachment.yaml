@@ -1,0 +1,69 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_compute_interconnect_attachment
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: a VLAN attachment is charged by the hour, by its capacity
+    quote: "Google charges you on an hourly basis for both Cloud Interconnect connections and VLAN attachments. [...] 50-, 100-, 200-, 300-, 400-, or 500-Mbps VLAN attachment [...] 1-, 2-, 5-, or 10-Gbps VLAN attachment [...] 20-Gbps VLAN attachment"
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: an attachment through a partner has a price for each capacity
+    quote: "Partner VLAN attachment capacity [...] 50 Mbps [...] 100 Mbps [...] 200 Mbps"
+  - url: https://cloud.google.com/network-connectivity/interconnect/pricing
+    retrieved: 2026-12-22
+    for: data sent out is charged by where the connection and the attachment are
+    quote: "Data transfer out pricing depends on the number of gibibytes (GiB) transferred and the location of your Cloud Interconnect connection."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_interconnect_attachment.html.markdown
+    retrieved: 2026-12-22
+    for: the kind of an attachment when the plan names none
+    quote: "The type of InterconnectAttachment you wish to create. Defaults to DEDICATED."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/compute_interconnect_attachment.html.markdown
+    retrieved: 2026-12-22
+    for: the capacity when the plan states none, and who sets that of a partner
+    quote: "For attachments of type PARTNER, the Google Partner that is operating the interconnect must set the bandwidth. [...] Defaults to BPS_10G"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, one for all regions
+    quote: 'Compute Engine "Cloud Interconnect - 10Gbps VLAN attachment via Dedicated Interconnect", "Cloud Interconnect - 10Gbps VLAN attachment via Google partner", "Cloud Interconnect - 10Gbps L2 attachment via L2 Dedicated Interconnect"'
+location: '"global"'
+usage:
+  capacity:
+    kind: text
+    description: The capacity the partner gives an attachment of the type PARTNER, as Google writes it, such as BPS_1G.
+let:
+  sort: 'known_later("type") ? attr("type") : attr("type", "DEDICATED", "an attachment is of the type DEDICATED when the plan names none")'
+  partner: 'sort == "PARTNER"'
+  later: 'known_later("type") || known_later("bandwidth")'
+  # A partner sets the capacity of its attachments after they are made.
+  told: '!partner || known("bandwidth") || usage_stated("capacity")'
+  capacity: 'partner ? (known("bandwidth") ? attr("bandwidth") : usage("capacity")) : known_later("bandwidth") ? attr("bandwidth") : attr("bandwidth", "BPS_10G", "an attachment has 10 Gbps when the plan states none")'
+  speeds: '{"BPS_50M": "50Mbps", "BPS_100M": "100Mbps", "BPS_200M": "200Mbps", "BPS_300M": "300Mbps", "BPS_400M": "400Mbps", "BPS_500M": "500Mbps", "BPS_1G": "1Gbps", "BPS_2G": "2Gbps", "BPS_5G": "5Gbps", "BPS_10G": "10Gbps", "BPS_20G": "20Gbps", "BPS_50G": "50Gbps", "BPS_100G": "100Gbps", "BPS_400G": "400Gbps"}'
+  # One price holds for a dedicated attachment of up to 10 Gbps.
+  small: 'capacity in ["BPS_50M", "BPS_100M", "BPS_200M", "BPS_300M", "BPS_400M", "BPS_500M", "BPS_1G", "BPS_2G", "BPS_5G"]'
+  sold: 'capacity in speeds && (sort == "DEDICATED" || partner && !(capacity in ["BPS_100G", "BPS_400G"]) || sort == "L2_DEDICATED" && capacity in ["BPS_10G", "BPS_100G"])'
+not_priced:
+  - name: capacity
+    when: '!later && !told'
+    reason: The partner sets the capacity of the attachment, and the plan does not state it. The attachment is priced once the usage file states capacity, such as BPS_1G.
+  - name: attachment
+    when: '!later && told && !sold'
+    reason: The price page states no price for an attachment of this type and capacity.
+  - name: data transfer
+    reason: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+components:
+  - name: attachment
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'told && sold'
+    where:
+      description: '"Cloud Interconnect - " + (small && !partner ? "10Gbps" : speeds[capacity]) + (partner ? " VLAN attachment via Google partner" : sort == "L2_DEDICATED" ? " L2 attachment via L2 Dedicated Interconnect" : " VLAN attachment via Dedicated Interconnect")'
+    quantity: 'month_hours()'

@@ -1,0 +1,4 @@
+version: 1
+resources:
+  google_compute_interconnect_attachment.partner:
+    capacity: BPS_1G

@@ -1,0 +1,6 @@
+month 2026-12, 744 hours; before 0, after 0
+google_gke_backup_backup_plan.main
+  unsupported: namespaces: namespaces is not set in the usage file, so the quantity is not known; the price is USD 12.3 per unit Months; backups: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.061 per unit GiB-Months; data transfer: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced
+  left out namespaces: namespaces is not set in the usage file, so the quantity is not known; the price is USD 12.3 per unit Months
+  left out backups: backup_gb is not set in the usage file, so the quantity is not known; the price is USD 0.061 per unit GiB-Months
+  left out data transfer: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced.

@@ -1,0 +1,26 @@
+month 2026-12, 744 hours; before 0, after 153946.248
+google_compute_interconnect.carrier
+  after circuits: 744 Hours x 4.7 USD = 3496.8 USD, 1084-6F85-710B0 in global, complete
+google_compute_interconnect.core
+  after circuits: 744 Hours x 113 USD = 84072 USD, 4FAA-0426-E7DB0 in global, complete
+google_compute_interconnect.office
+  after circuits: 1488 Hours x 31 USD = 46128 USD, DD21-E3EA-FBBD0 in global, complete
+  after application awareness: 1488 Hours x 4.7 USD = 6993.6 USD, 600D-7A04-880A0 in global, complete
+google_compute_interconnect.other-cloud
+  after circuits: 1488 Hours x 7.3 USD = 10862.4 USD, F6EC-16E7-CF4E0 in global, complete
+  after application awareness: 1488 Hours x 0.47 USD = 699.36 USD, 9127-2A5F-A5630 in global, complete
+google_compute_interconnect_attachment.huge
+  after attachment: 744 Hours x 1.3 USD = 967.2 USD, 693D-6475-18800 in global, defaulted_attribute: type defaulted to DEDICATED: an attachment is of the type DEDICATED when the plan names none
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.large
+  after attachment: 744 Hours x 0.27 USD = 200.88 USD, D90D-DC44-CCC80 in global, complete
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.layer-two
+  after attachment: 744 Hours x 0.21 USD = 156.24 USD, D194-AEC4-89D30 in global, complete
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.partner
+  after attachment: 744 Hours x 0.367 USD = 273.048 USD, 4028-8184-B57E0 in global, assumed_usage: capacity is BPS_1G, from the usage file's google_compute_interconnect_attachment.partner
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.
+google_compute_interconnect_attachment.small
+  after attachment: 744 Hours x 0.13 USD = 96.72 USD, AA8C-719F-CC3A0 in global, defaulted_attribute: type defaulted to DEDICATED: an attachment is of the type DEDICATED when the plan names none
+  left out data transfer: Data sent out through the attachment is charged by the GiB, at a price that depends on where the connection is. It is not priced.

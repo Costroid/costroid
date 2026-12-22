@@ -1,0 +1,11 @@
+month 2026-12, 744 hours; before 0, after 139.775
+google_gke_backup_backup_plan.all
+  after namespaces: 8 Months x 12.3 USD = 98.4 USD, 21E9-FE09-3D780 in europe-west3, assumed_usage: namespaces is 8, from the usage file's google_gke_backup_backup_plan.all
+  after backups: 200 GiB-Months x 0.061 USD = 12.2 USD, B69E-003F-2FEB0 in europe-west3, assumed_usage: backup_gb is 200, from the usage file's google_gke_backup_backup_plan.all
+  left out data transfer: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced.
+google_gke_backup_backup_plan.shop
+  after namespaces: 2 Months x 12.3 USD = 24.6 USD, 21E9-FE09-3D780 in europe-west3, complete
+  after backups: 75 GiB-Months x 0.061 USD = 4.575 USD, B69E-003F-2FEB0 in europe-west3, assumed_usage: backup_gb is 75, from the usage file's google_gke_backup_backup_plan.shop
+  left out data transfer: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced.
+google_gke_backup_restore_plan.shop
+  free: https://cloud.google.com/kubernetes-engine/pricing google_gke_backup_backup_plan

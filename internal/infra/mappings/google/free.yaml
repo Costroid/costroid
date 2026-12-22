@@ -1195,3 +1195,44 @@ groups:
     part_of: google_network_security_firewall_endpoint
     types:
       - google_network_security_firewall_endpoint_association
+  # The settings of a Composer environment.
+  - source:
+      url: https://cloud.google.com/products/managed-service-for-apache-airflow/pricing
+      retrieved: 2026-12-22
+      for: what an environment is charged for, which its settings are not part of
+      quote: "DCU-hours represent the usage of the following resources: [...] vCPU, Memory and Storage resources, used by the environment's components that run the workloads"
+    part_of: google_composer_environment
+    types:
+      - google_composer_user_workloads_config_map
+      - google_composer_user_workloads_secret
+  # What Backup for GKE has beside its plans.
+  - source:
+      url: https://cloud.google.com/kubernetes-engine/pricing
+      retrieved: 2026-12-22
+      for: the two fees of Backup for GKE
+      quote: "Backup for GKE accrues fees along two dimensions: first, there is a GKE backup management fee, [...] and second, there is a backup storage fee"
+    part_of: google_gke_backup_backup_plan
+    types:
+      - google_gke_backup_backup_channel
+      - google_gke_backup_restore_channel
+      - google_gke_backup_restore_plan
+  # What Binary Authorization has beside the clusters it is on for.
+  - source:
+      url: https://cloud.google.com/binary-authorization/pricing
+      retrieved: 2026-12-22
+      for: the fee is for the clusters alone
+      quote: "The fee is flat for all clusters that have Binary Authorization enforcement"
+    part_of: google_container_cluster
+    types:
+      - google_binary_authorization_attestor
+      - google_binary_authorization_policy
+  # Groups of connections and attachments, which are charged one by one.
+  - source:
+      url: https://cloud.google.com/network-connectivity/interconnect/pricing
+      retrieved: 2026-12-22
+      for: what Cloud Interconnect charges for
+      quote: "Google charges you on an hourly basis for both Cloud Interconnect connections and VLAN attachments."
+    part_of: google_compute_interconnect
+    types:
+      - google_compute_interconnect_attachment_group
+      - google_compute_interconnect_group

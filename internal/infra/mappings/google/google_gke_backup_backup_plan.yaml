@@ -1,0 +1,58 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_gke_backup_backup_plan
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/kubernetes-engine/pricing
+    retrieved: 2026-12-22
+    for: a plan is charged for the namespaces it protects and for what its backups store
+    quote: "there is a GKE backup management fee, based on the number of GKE non-system namespaces protected, and second, there is a backup storage fee, based on the amount of data (GiB) stored."
+  - url: https://cloud.google.com/kubernetes-engine/pricing
+    retrieved: 2026-12-22
+    for: the management fee is counted by the plan
+    quote: "Backup management (namespaces per plan)"
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/gke_backup_backup_plan.html.markdown
+    retrieved: 2026-12-22
+    for: the namespaces a plan can name
+    quote: "If set, include just the resources in the listed namespaces."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs, one for each region
+    quote: 'Backup for GKE "Backup for GKE management V2 in Frankfurt", "Standard storage consumed by backups in Frankfurt"'
+location: 'attr("location").lowerAscii()'
+usage:
+  namespaces:
+    kind: number
+    unit: namespaces
+    description: The namespaces the plan protects, without those of the system, when the plan does not list them.
+  backup_gb:
+    kind: number
+    unit: GiB
+    description: The backups kept, on average over the month.
+let:
+  listed: 'known("backup_config[0].selected_namespaces[0].namespaces") && attr("backup_config[0].selected_namespaces[0].namespaces", []).size() > 0'
+not_priced:
+  - name: data transfer
+    reason: Backups kept in another region than the cluster's are charged for the data sent there, which the plan does not state. It is not priced.
+components:
+  - name: namespaces
+    service: Backup for GKE
+    class: ondemand
+    category: Storage
+    unit: Months
+    where_starts:
+      description: '"Backup for GKE management V2 in "'
+    quantity: 'listed ? attr("backup_config[0].selected_namespaces[0].namespaces", []).size() : usage("namespaces")'
+  - name: backups
+    service: Backup for GKE
+    class: ondemand
+    category: Storage
+    unit: GiB-Months
+    where_starts:
+      description: '"Standard storage consumed by backups in "'
+    quantity: 'usage("backup_gb")'
