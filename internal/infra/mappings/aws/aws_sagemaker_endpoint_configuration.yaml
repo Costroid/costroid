@@ -1,0 +1,20 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_endpoint_configuration
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: what is billed is the instances an endpoint runs, not its configuration
+    quote: "You are charged for usage of the instance type you choose."
+location: region()
+not_priced:
+  - name: instances
+    elsewhere: true
+    priced_on: 'referrer("aws_sagemaker_endpoint", "endpoint_config_name")'
+    reason: An endpoint configuration costs nothing by itself. The instances its variants ask for are priced on the aws_sagemaker_endpoint that names it.

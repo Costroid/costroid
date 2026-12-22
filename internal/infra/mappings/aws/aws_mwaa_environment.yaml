@@ -1,0 +1,130 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_mwaa_environment
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonMWAA/20261215233655/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of an environment, of its added workers, schedulers and web servers, and of its database's storage
+    sha256: 36bf30fab2dd09470c0014d52ac575c7f2465735f33a58232c38c9bd00cddabb
+  - url: https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/
+    retrieved: 2026-12-22
+    for: an environment is billed by the hour, for its size
+    quote: "You pay for your Managed Workflows environment usage on an hourly basis (billed at one second resolution)"
+  - url: https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/
+    retrieved: 2026-12-22
+    for: one worker comes with the environment
+    quote: "10 less 1 included with environment"
+  - url: https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/
+    retrieved: 2026-12-22
+    for: two schedulers come with it
+    quote: "3 less 2 included with environment"
+  - url: https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/
+    retrieved: 2026-12-22
+    for: two web servers come with it
+    quote: "4 less 2 included with environment"
+  - url: https://aws.amazon.com/managed-workflows-for-apache-airflow/pricing/
+    retrieved: 2026-12-22
+    for: the storage of the environment's database is billed by the gigabyte
+    quote: "Storage consumed by your Managed Workflows meta database is billed in per GB-month increments"
+  - url: https://docs.aws.amazon.com/mwaa/latest/API/API_Environment.html
+    retrieved: 2026-12-22
+    for: how many web servers run when the environment does not say
+    quote: "Defaults to `2` for all environment sizes except mw1.micro, which defaults to `1`."
+  - url: https://docs.aws.amazon.com/mwaa/latest/userguide/environment-class.html
+    retrieved: 2026-12-22
+    for: a micro environment has one worker and one scheduler, and adds none
+    quote: "mw1.micro does not support auto-scaling."
+usage:
+  scaled_worker_hours:
+    kind: number
+    unit: hours
+    description: The hours that workers past min_workers run in a month, all added up. Amazon MWAA adds them when tasks wait, up to max_workers.
+  scaled_webserver_hours:
+    kind: number
+    unit: hours
+    description: The hours that web servers past min_webservers run in a month, all added up. Amazon MWAA adds them under load, up to max_webservers.
+  metadata_database_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes the environment's metadata database holds on average in a month.
+let:
+  # A micro environment runs one of each and adds none.
+  class: 'known_later("environment_class") ? attr("environment_class") : attr("environment_class", "mw1.small")'
+  micro: 'class == "mw1.micro"'
+  size: '{"mw1.micro": "Micro", "mw1.small": "Small", "mw1.medium": "Medium", "mw1.large": "Large", "mw1.xlarge": "XLarge", "mw1.2xlarge": "2XLarge"}[class]'
+  workers: 'attr("min_workers", 1)'
+  schedulers: 'attr("schedulers", 2)'
+  webservers: 'attr("min_webservers", 2)'
+location: region()
+not_priced:
+  - name: airflow logs
+    when: 'attr("logging_configuration", []).size() > 0'
+    reason: The logs the environment sends to CloudWatch are billed by the gigabyte, in log groups that AWS makes and the plan does not hold.
+components:
+  - name: environment
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    where_ends:
+      usageType: '"Airflow-" + size + "Environment"'
+    quantity: 'month_hours()'
+  - name: added workers
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!micro && workers > 1'
+    where_ends:
+      usageType: '"Airflow-" + size + "Worker"'
+    quantity: '(workers - 1) * month_hours()'
+  - name: added schedulers
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!micro && schedulers > 2'
+    where_ends:
+      usageType: '"Airflow-" + size + "Scheduler"'
+    quantity: '(schedulers - 2) * month_hours()'
+  - name: added web servers
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!micro && webservers > 2'
+    where_ends:
+      usageType: '"Airflow-" + size + "WebServer"'
+    quantity: '(webservers - 2) * month_hours()'
+  - name: scaled workers
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!micro && attr("max_workers", 10) > workers'
+    where_ends:
+      usageType: '"Airflow-" + size + "Worker"'
+    quantity: 'usage("scaled_worker_hours")'
+  - name: scaled web servers
+    service: AmazonMWAA
+    class: ondemand
+    category: Integration
+    unit: Hours
+    when: '!micro && attr("max_webservers", 2) > webservers'
+    where_ends:
+      usageType: '"Airflow-" + size + "WebServer"'
+    quantity: 'usage("scaled_webserver_hours")'
+  - name: database storage
+    service: AmazonMWAA
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"Airflow-StandardDatabaseStorage"'
+    quantity: 'usage("metadata_database_gb")'

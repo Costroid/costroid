@@ -1,0 +1,47 @@
+month 2026-12, 744 hours; before 0, after 357045.0515
+aws_transfer_connector.orders
+  after as2 messages sent: 100000 Messages x 0.2538 USD = 25380 USD, TRFSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
+  after as2 messages sent next 900000: 900000 Messages x 0.2035 USD = 183150 USD, TRFSKU0020.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
+  after as2 messages sent over 1000000: 500000 Messages x 0.036 USD = 18000 USD, TRFSKU0020.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: as2_messages_sent is 1500000, from the usage file's aws_transfer_connector.orders
+  note on large as2 messages: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
+aws_transfer_connector.partner
+  after connector calls: 5000 Executions x 0.0357 USD = 178.5 USD, TRFSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connector_calls is 5000, from the usage file's aws_transfer_connector.partner
+  after data sent: 80 GB x 0.3719 USD = 29.752 USD, TRFSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: sent_gb is 80, from the usage file's aws_transfer_connector.partner
+  after data retrieved: 20 GB x 0.0994 USD = 1.988 USD, TRFSKU0021.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: retrieved_gb is 20, from the usage file's aws_transfer_connector.partner
+aws_transfer_server.as2
+  after as2 endpoint: 744 Hours x 0.488 USD = 363.072 USD, TRFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after as2 messages received: 100000 Messages x 0.214 USD = 21400 USD, TRFSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
+  after as2 messages received next 900000: 900000 Messages x 0.0814 USD = 73260 USD, TRFSKU0019.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
+  after as2 messages received over 1000000: 200000 Messages x 0.128 USD = 25600 USD, TRFSKU0019.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: as2_messages_received is 1200000, from the usage file's aws_transfer_server.as2
+  note on large as2 messages: AWS bills an AS2 message of more than 50 MB by each 50 MB of it, at a price of its own. The estimate prices every message as one of up to 50 MB.
+  left out data transfer: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
+aws_transfer_server.default
+  after sftp endpoint: 744 Hours x 1.517 USD = 1128.648 USD, TRFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: protocols defaulted to [SFTP]
+  after data uploaded: 120 GB x 0.1369 USD = 16.428 USD, TRFSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: protocols defaulted to [SFTP], uploaded_gb is 120, from the usage file's aws_transfer_server.default
+  after data downloaded: 45 GB x 0.2451 USD = 11.0295 USD, TRFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: protocols defaulted to [SFTP], downloaded_gb is 45, from the usage file's aws_transfer_server.default
+  left out data transfer: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
+aws_transfer_server.later
+  after sftp endpoint: 744 Hours x 1.517 USD = 1128.648 USD, TRFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: protocols defaulted to [SFTP]
+  left out ftps endpoint, ftp endpoint, as2 endpoint and as2 messages received: protocols decides, and is not known until apply
+  left out data uploaded: uploaded_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1369 per unit GB
+  left out data downloaded: downloaded_gb is not set in the usage file, so the quantity is not known; the price is USD 0.2451 per unit GB
+  left out data transfer: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
+aws_transfer_server.several
+  after sftp endpoint: 744 Hours x 2.779 USD = 2067.576 USD, TRFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after ftps endpoint: 744 Hours x 1.848 USD = 1374.912 USD, TRFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after ftp endpoint: 744 Hours x 1.984 USD = 1476.096 USD, TRFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out data uploaded: uploaded_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1477 per unit GB
+  left out data downloaded: downloaded_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0466 per unit GB
+  left out data transfer: Data the server sends out to the internet is billed as any data that leaves AWS, and depends on traffic the plan does not state.
+aws_transfer_user.app
+  free: https://aws.amazon.com/aws-transfer-family/pricing/ aws_transfer_server
+aws_transfer_web_app.one
+  after web app units: 744 Hours x 0.827 USD = 615.288 USD, TRFSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: web_app_units defaulted to []
+aws_transfer_web_app.three
+  after web app units: 2232 Hours x 0.827 USD = 1845.864 USD, TRFSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_transfer_workflow.decrypt
+  after data decrypted: 60 GB x 0.2875 USD = 17.25 USD, TRFSKU0034.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: decrypted_gb is 60, from the usage file's aws_transfer_workflow.decrypt
+aws_transfer_workflow.delete
+  note on steps that decrypt nothing: AWS's price list has a price for the data a workflow decrypts and none for its other steps.
+terraform_data.word
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

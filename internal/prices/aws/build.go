@@ -43,13 +43,14 @@ var Services = []string{
 	"AWSBackup", "AWSCertificateManager", "AWSCloudMap", "AWSCloudTrail", "AWSCodePipeline",
 	"AWSConfig", "AWSDataTransfer", "AWSDatabaseMigrationSvc", "AWSDirectoryService", "AWSELB",
 	"AWSEvents", "AWSGlobalAccelerator", "AWSGlue", "AWSLambda", "AWSNetworkFirewall",
-	"AWSQueueService", "AWSSecretsManager", "AWSSystemsManager", "AmazonApiGateway",
-	"AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito", "AmazonDAX",
-	"AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECRPublic", "AmazonECS",
-	"AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx", "AmazonInspectorV2",
-	"AmazonKinesis", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK", "AmazonMemoryDB",
-	"AmazonNeptune", "AmazonRDS", "AmazonRedshift", "AmazonRoute53", "AmazonS3", "AmazonSES",
-	"AmazonSNS", "AmazonStates", "AmazonVPC", "CodeBuild", "awskms", "awswaf",
+	"AWSQueueService", "AWSSecretsManager", "AWSSystemsManager", "AWSTransfer",
+	"AmazonApiGateway", "AmazonAthena", "AmazonCloudFront", "AmazonCloudWatch", "AmazonCognito",
+	"AmazonDAX", "AmazonDocDB", "AmazonDynamoDB", "AmazonEC2", "AmazonECR", "AmazonECRPublic",
+	"AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache", "AmazonFSx",
+	"AmazonInspectorV2", "AmazonKinesis", "AmazonKinesisFirehose", "AmazonMQ", "AmazonMSK",
+	"AmazonMWAA", "AmazonMemoryDB", "AmazonNeptune", "AmazonRDS", "AmazonRedshift",
+	"AmazonRoute53", "AmazonS3", "AmazonSES", "AmazonSNS", "AmazonSageMaker", "AmazonStates",
+	"AmazonVPC", "CodeBuild", "awskms", "awswaf",
 }
 
 // Options say what to build.

@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_space
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSageMaker/20261221212142/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the volume of a space
+    sha256: 571d38a2bcc67855510cdaa8b770a1ec55c16d76f3e84a5411f3fbf794105512
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: the volume of a space is billed until the space is deleted
+    quote: "Storage charges for a JupyterLab space accrued until it is deleted."
+let:
+  volume: 'attr("space_settings[0].space_storage_settings[0].ebs_storage_settings", [])'
+location: region()
+not_priced:
+  - name: a volume of no stated size
+    when: 'volume.size() == 0'
+    reason: The space states no size for its volume, so it takes the default of its domain.
+  - name: apps
+    elsewhere: true
+    reason: The apps that run in the space are priced as aws_sagemaker_app, when the plan holds them.
+components:
+  - name: storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'volume.size() > 0'
+    where_ends:
+      usageType: '"Studio:VolumeUsage.gp3"'
+    quantity: 'attr("space_settings[0].space_storage_settings[0].ebs_storage_settings[0].ebs_volume_size_in_gb")'

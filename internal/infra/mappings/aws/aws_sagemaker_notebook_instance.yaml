@@ -1,0 +1,47 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_notebook_instance
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonSageMaker/20261221212142/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of the hours and the volume of a notebook instance
+    sha256: 571d38a2bcc67855510cdaa8b770a1ec55c16d76f3e84a5411f3fbf794105512
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: a notebook instance is billed by the hour, by its type
+    quote: "You are charged for the instance type you choose, based on the duration of use."
+  - url: https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_CreateNotebookInstance.html
+    retrieved: 2026-12-22
+    for: the volume has 5 GB when the plan does not say
+    quote: "The default value is 5 GB."
+usage:
+  running_hours:
+    kind: number
+    unit: hours
+    description: The hours the notebook instance runs in a month. Without it, every hour. A stopped instance is billed for its volume alone.
+location: region()
+components:
+  - name: notebook hours
+    service: AmazonSageMaker
+    class: ondemand
+    category: Compute
+    unit: Hours
+    where:
+      operation: '"RunInstance"'
+    where_ends:
+      usageType: '"Notebk:" + attr("instance_type")'
+    quantity: 'usage_stated("running_hours") ? usage("running_hours") : month_hours()'
+  - name: storage
+    service: AmazonSageMaker
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"Notebk:VolumeUsage.gp2"'
+    quantity: 'attr("volume_size", 5)'

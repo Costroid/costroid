@@ -1,0 +1,28 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_transfer_web_app
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSTransfer/20261123222532/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage type of the hour of a web app unit
+    sha256: 81667dd13539fa089c15f978d999d9a9c88645fe9ec018101c81069a9e50b9ef
+  - url: https://aws.amazon.com/aws-transfer-family/pricing/
+    retrieved: 2026-12-22
+    for: a web app is billed by its units
+    quote: "With Transfer Family web apps, you only pay for your web app units."
+location: region()
+components:
+  - name: web app units
+    service: AWSTransfer
+    class: ondemand
+    category: Migration
+    unit: Hours
+    where_ends:
+      usageType: '"WebAppHours"'
+    quantity: '(attr("web_app_units", []).size() > 0 ? attr("web_app_units")[0].provisioned : 1) * month_hours()'

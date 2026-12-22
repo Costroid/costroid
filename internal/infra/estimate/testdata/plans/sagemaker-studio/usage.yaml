@@ -1,0 +1,6 @@
+version: 1
+resources:
+  aws_sagemaker_app.editor:
+    running_hours: 90
+  aws_sagemaker_domain.team:
+    home_storage_gb: 70

@@ -330,6 +330,7 @@ func together(kind string) bool {
 		"aws_directory_service_",
 		"aws_docdb_cluster",
 		"aws_neptune_cluster",
+		"aws_sagemaker_endpoint",
 		"aws_wafv2_",
 		"azurerm_api_management",
 		"azurerm_container_app",
@@ -392,10 +393,10 @@ func together(kind string) bool {
 // instance's on a Dedicated Host, which AWS bills through the host, the first
 // 10 TB a month written to MemoryDB for Valkey, the first 10,000 requests to the
 // rule groups of AWS WAF Fraud Control, the first 14 million invocations of
-// EventBridge Scheduler, the first 50 GB of a public repository, and a Free App
-// Service plan's, on Windows and on Linux.
+// EventBridge Scheduler, the first 50 GB of a public repository, the small
+// RStudio server, and a Free App Service plan's, on Windows and on Linux.
 var freePrices = []string{
-	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7",
+	"EUC1SKU0004.", "MDBSKU0010.JRTCKXETXF.6YS6EN2CT7", "WFSKU0010.JRTCKXETXF.6YS6EN2CT7", "EVTSKU0009.JRTCKXETXF.6YS6EN2CT7", "PUBSKU0001.JRTCKXETXF.6YS6EN2CT7", "SGMSKU0026.JRTCKXETXF.6YS6EN2CT7",
 	"c0f5cb45-6fb1-41c9-8545-72ad400d9da4/DZH318Z0BQJM/000Z/", "a90aec9f-eecb-42c7-8421-9b96716996dc/DZH318Z0C1K2/0002/",
 }
 
@@ -455,7 +456,9 @@ func TestNoRowCostsNothingUnlessItsPriceIsNothing(t *testing.T) {
 // events of a trail and the users who sign in through SAML or OIDC. A
 // snapshot of an RDS instance costs the same whatever its engine, as one of
 // each other kind of database does, and so does the data a Redshift cluster
-// copies to another region. A vCPU of a hybrid node has one price.
+// copies to another region. A vCPU of a hybrid node has one price, and so do the
+// metadata of an Airflow environment or an MLflow server, the home directories
+// of a SageMaker domain, and the data in and out of an endpoint.
 //
 // Azure: Microsoft states a NAT gateway's prices once, under Global, charges
 // the hour whatever the gateway is attached to, and prices its two SKUs alike.
@@ -492,6 +495,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"aws_redshift_snapshot_copy data copied": true, "aws_redshiftserverless_snapshot": true,
 	"aws_eks_cluster hybrid nodes": true, "aws_eks_cluster hybrid nodes next 576000 hours": true, "aws_eks_cluster hybrid nodes next 4608000 hours": true, "aws_eks_cluster hybrid nodes next 5760000 hours": true, "aws_eks_cluster hybrid nodes over 11520000 hours": true,
 	"aws_ses_domain_identity": true, "aws_ses_email_identity": true, "aws_sesv2_dedicated_ip_assignment": true, "aws_sesv2_email_identity": true, "aws_sesv2_multi_region_endpoint": true, "aws_sesv2_tenant": true,
+	"aws_mwaa_environment database storage": true, "aws_sagemaker_domain": true, "aws_sagemaker_endpoint data in": true, "aws_sagemaker_endpoint data out": true, "aws_sagemaker_mlflow_tracking_server metadata storage": true,
 
 	// Azure.
 	"azurerm_dns_zone":         true,
@@ -525,7 +529,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 // component is of that part alone.
 var chosenByConfiguration = map[string]bool{
 	"aws_acmpca_certificate_authority": true, "aws_cloudwatch_event_bus": true, "aws_cognito_user_pool essentials users": true, "aws_vpc_peering_connection": true,
-	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true,
+	"aws_ebs_snapshot": true, "aws_ebs_snapshot_copy": true, "aws_eip": true, "aws_lambda_function": true, "aws_rds_export_task": true, "aws_transfer_connector": true,
 	"aws_cloudwatch_metric_alarm": true, "aws_cloudwatch_log_group": true, "aws_dynamodb_global_secondary_index": true, "aws_dynamodb_table_replica": true, "aws_fsx_backup": true, "aws_elasticache_cluster backup storage": true, "aws_efs_file_system standard storage": true, "aws_efs_file_system infrequent access storage": true, "aws_kinesis_stream payload units": true, "aws_kinesis_stream_consumer consumer hours": true, "aws_kinesis_stream_consumer data read": true, "aws_memorydb_cluster data to other regions": true, "aws_sfn_state_machine": true, "aws_vpn_connection": true,
 
 	// Google Cloud.

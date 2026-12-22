@@ -1,0 +1,45 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_sagemaker_domain
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-15
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: the domain itself is free
+    quote: "You can access SageMaker Studio free of charge."
+  - url: https://aws.amazon.com/sagemaker/ai/pricing/
+    retrieved: 2026-12-22
+    for: what its users run and store is billed
+    quote: "You pay only for the underlying compute and storage resources within SageMaker or other AWS services, based on your usage."
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv
+    retrieved: 2026-12-21
+    for: the usage type of the storage of a file system
+    sha256: f0df111335072025b7b05b22a887772a8c6f35872d615650ad5eb9a06ec81b36
+usage:
+  home_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The gigabytes the home directories of the domain's users hold on average in a month, on the EFS file system that AWS makes for the domain.
+location: region()
+by_use: 'true'
+not_priced:
+  - name: apps
+    note: true
+    reason: The apps that run in the domain are priced as aws_sagemaker_app, when the plan holds them.
+  - name: rstudio server
+    when: 'attr("domain_settings", []).exists(d, has(d.r_studio_server_pro_domain_settings) && d.r_studio_server_pro_domain_settings.size() > 0)'
+    reason: The RStudio server of the domain runs on an instance whose hours are not priced here.
+components:
+  - name: home storage
+    service: AmazonEFS
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where_ends:
+      usageType: '"TimedStorage-ByteHrs"'
+    quantity: 'usage("home_storage_gb")'
