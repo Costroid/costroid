@@ -1,0 +1,33 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_cloud_scheduler_job
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/scheduler/pricing
+    retrieved: 2026-12-22
+    for: the name of what is charged, and the price of a job past the free ones of a billing account
+    quote: "Item | Price (USD); Jobs | 0 count to 93 count | $- (Free) / 31 count, per 1 month / account; 93 count and above | $- / 31 count, per 1 month / account"
+  - url: https://cloud.google.com/scheduler/pricing
+    retrieved: 2026-12-22
+    for: a job is charged for each day it exists, paused or not, and not for its runs
+    quote: "A paused job is counted as a job. [...] A job is not billed for individual executions. [...] The billed usage of a job is calculated per day."
+location: '"global"'
+not_priced:
+  - name: free jobs
+    note: true
+    reason: Google charges nothing for the first 3 jobs of a billing account. The estimate states the price of a job past them.
+components:
+  - name: job
+    service: Cloud Scheduler
+    class: ondemand
+    category: Integration
+    unit: Units
+    where:
+      description: '"Jobs"'
+    tier_minimum: "93"
+    quantity: month_days()

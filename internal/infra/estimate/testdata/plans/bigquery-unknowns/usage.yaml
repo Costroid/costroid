@@ -1,0 +1,11 @@
+version: 1
+resources:
+  google_bigquery_dataset.placeless:
+    active_storage_gb: 10
+  google_bigquery_dataset.model_later:
+    active_storage_gb: 10
+    queried_tb: 2
+  google_bigquery_reservation.told:
+    autoscaled_slot_hours: 40
+  google_bigquery_dataset.america:
+    active_storage_gb: 10

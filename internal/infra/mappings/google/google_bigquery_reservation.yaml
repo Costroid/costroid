@@ -1,0 +1,87 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_bigquery_reservation
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-enterprise-edition-payg
+    retrieved: 2026-12-22
+    for: the description of the SKUs, which name the edition and the region
+    quote: 'BigQuery Reservation API "BigQuery Enterprise Edition for Frankfurt (europe-west3)"'
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-standard-edition-payg
+    retrieved: 2026-12-22
+    for: the description of the SKUs of the Standard edition
+    quote: 'BigQuery Reservation API "BigQuery Standard Edition for Frankfurt (europe-west3)"'
+  - url: https://cloud.google.com/skus/sku-groups/bigquery-enterprise-plus-edition-payg
+    retrieved: 2026-12-22
+    for: the description of the SKUs of the Enterprise Plus edition
+    quote: 'BigQuery Reservation API "BigQuery Enterprise Plus Edition for Frankfurt (europe-west3)"'
+  - url: https://cloud.google.com/bigquery/pricing
+    retrieved: 2026-12-22
+    for: slots are charged for the time a reservation holds them
+    quote: "You pay for query processing capacity, measured in slots (virtual CPUs) over time. [...] is billed per second with a one-minute minimum duration by default."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/main/website/docs/r/bigquery_reservation.html.markdown
+    retrieved: 2026-12-22
+    for: the slots a reservation always holds
+    quote: "Minimum slots available to this reservation."
+location: 'attr("location", "US").lowerAscii()'
+by_use: 'known("slot_capacity") && attr("slot_capacity") == 0'
+usage:
+  autoscaled_slot_hours:
+    kind: number
+    unit: slot-hours
+    description: The slots autoscaling adds to the reservation past its slot_capacity in a month, each times the hours it is held.
+tables:
+  editions:
+    description: How the SKUs of each edition's slots begin.
+    values:
+      STANDARD: "BigQuery Standard Edition for "
+      ENTERPRISE: "BigQuery Enterprise Edition for "
+      ENTERPRISE_PLUS: "BigQuery Enterprise Plus Edition for "
+let:
+  here: 'attr("location", "US").lowerAscii()'
+  one_region: 'here.matches("^[a-z]+-[a-z]+[0-9]+$")'
+  scales: 'attr("autoscale", []).size() > 0 || usage_stated("autoscaled_slot_hours")'
+not_priced:
+  - name: location
+    when: 'known_later("location")'
+    reason: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced.
+  - name: several regions
+    when: '!known_later("location") && !one_region'
+    reason: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.
+  - name: commitments
+    note: true
+    when: 'one_region'
+    reason: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+  - name: disaster recovery
+    when: 'configured("secondary_location")'
+    reason: What a secondary location adds is not priced.
+components:
+  - name: slots
+    service: BigQuery Reservation API
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'one_region'
+    where_starts:
+      description: 'table("editions")[attr("edition")]'
+    where_ending:
+      description: '" (" + here + ")"'
+    unsold: '"slots of the " + attr("edition") + " edition"'
+    quantity: attr("slot_capacity") * month_hours()
+  - name: autoscaled slots
+    service: BigQuery Reservation API
+    class: ondemand
+    category: Databases
+    unit: Hours
+    when: 'one_region && scales'
+    where_starts:
+      description: 'table("editions")[attr("edition")]'
+    where_ending:
+      description: '" (" + here + ")"'
+    unsold: '"slots of the " + attr("edition") + " edition"'
+    quantity: usage("autoscaled_slot_hours")

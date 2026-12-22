@@ -1,0 +1,13 @@
+version: 1
+resources:
+  google_bigquery_dataset.events:
+    active_storage_gb: 820
+    long_term_storage_gb: 2400.5
+    queried_tb: 36
+  google_bigquery_dataset.compressed:
+    active_storage_gb: 210
+    long_term_storage_gb: 90
+  google_bigquery_reservation.base:
+    autoscaled_slot_hours: 5200
+  google_bigquery_reservation.burst:
+    autoscaled_slot_hours: 1750

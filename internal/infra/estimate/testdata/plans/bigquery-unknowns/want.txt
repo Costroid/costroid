@@ -1,0 +1,52 @@
+month 2026-12, 744 hours; before 0, after 12577.503
+google_bigquery_dataset.america
+  unsupported: several regions: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced; streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced
+  left out several regions: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced.
+  note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_dataset.europe
+  unsupported: several regions: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced; streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced
+  left out several regions: The dataset is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its storage and queries are not priced.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_dataset.model_later
+  after active storage: 10 GiB-Months x 0.0311 USD = 0.311 USD, D735-39A7-241510 in europe-west3, defaulted_attribute: storage_billing_model defaulted to LOGICAL, active_storage_gb is 10, from the usage file's google_bigquery_dataset.model_later
+  after queries: 2 TiB x 10.93 USD = 21.86 USD, 3A85-C5A6-823A1 in europe-west3, assumed_usage: queried_tb is 2, from the usage file's google_bigquery_dataset.model_later
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0217 per unit GiB-Months
+  note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_dataset.placeless
+  unsupported: location: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced; streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced
+  left out location: The location is not known until apply, and the prices depend on it. The dataset's storage and queries are not priced.
+  note on free tier: Google takes the first 10 GiB stored and the first TiB queried of a month off the bill of a billing account. The estimate states the price without them.
+  left out streaming: Data streamed into or out of the tables, and data copied to another region, is charged by the GiB and is not priced.
+google_bigquery_reservation.america
+  unsupported: several regions: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced
+  left out several regions: The reservation is not in a single Google Cloud region, and the prices of a multi-region such as US and EU are not read yet. Its slots are not priced.
+google_bigquery_reservation.edition_later
+  unsupported: slots: edition is not known until apply, and the mapping gives no default
+  left out slots: edition is not known until apply, and the mapping gives no default
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.paired
+  after slots: 74400 Hours x 0.1687 USD = 12551.28 USD, 0E66-644F-861F0 in europe-west3, complete
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+  left out disaster recovery: What a secondary location adds is not priced.
+google_bigquery_reservation.placeless
+  unsupported: location: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced
+  left out location: The location is not known until apply, and the prices depend on it. The reservation's slots are not priced.
+google_bigquery_reservation.slots_later
+  unsupported: slots: slot_capacity is not known until apply, and the mapping gives no default
+  left out slots: slot_capacity is not known until apply, and the mapping gives no default
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.told
+  after autoscaled slots: 40 Hours x 0.1013 USD = 4.052 USD, 2952-8A6F-700C0 in europe-west3, assumed_usage: autoscaled_slot_hours is 40, from the usage file's google_bigquery_reservation.told
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.unmeasured
+  no fixed monthly charge
+  left out autoscaled slots: autoscaled_slot_hours is not set in the usage file, so the quantity is not known; the price is USD 0.0671 per unit Hours
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+google_bigquery_reservation.unstated
+  unsupported: slots: edition is not known until apply, and the mapping gives no default
+  left out slots: edition is not known until apply, and the mapping gives no default
+  note on commitments: Slots that a capacity commitment covers are charged at the commitment's lower price. The estimate states the price of pay as you go.
+terraform_data.input
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
