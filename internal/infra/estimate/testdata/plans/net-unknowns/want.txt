@@ -12,7 +12,7 @@ google_compute_instance.bastion
   after external ip address: 744 Hours x 0.0047 USD = 3.4968 USD, C054-7F72-A02E0 in global, complete
   left out internet data transfer: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.107 per unit GiB
   note on external ip free hour: Google gives each billing account one free hour a month of an external address in use on a standard VM. The estimate does not take it off.
-  left out other data transfer: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  left out other data transfer: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
 google_compute_router_nat.auto
   after ip addresses: 744 Hours x 0.0061 USD = 4.5384 USD, 8515-9425-D2CE0 in global, defaulted_attribute: nat_ip_count defaulted to 1: Google picks the addresses; one is assumed
   left out gateway: vm_count is not set in the usage file, so the quantity is not known; the price is USD 0.0017 per unit Hours

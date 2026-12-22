@@ -56,6 +56,14 @@ sources:
     retrieved: 2026-12-21
     for: the SKUs of data out to the internet, by source and destination, and on the network-standard-egress page beside it by source alone
     quote: 'Compute Engine "Network Internet Data Transfer Out from Frankfurt to Western Europe", "Network Internet Data Transfer Out from Israel to Americas", "Network Standard Data Transfer Out to Internet from Frankfurt"'
+  - url: https://cloud.google.com/vpc/network-pricing
+    retrieved: 2026-12-22
+    for: data to another zone or region is charged by the GiB, to the sender alone
+    quote: "The cost is attributed to the project of the VM that is sending the traffic. [...] Data transfer to a different Google Cloud zone in the same Google Cloud region when using the internal or external IP addresses within the same VPC network"
+  - url: https://cloud.google.com/skus/sku-groups/network-egress-gce
+    retrieved: 2026-12-22
+    for: the SKUs of data between zones, with one of its own in Sao Paulo, and between two regions
+    quote: 'Compute Engine "Network Inter Zone Data Transfer Out", "Network Inter Zone Data Transfer Out in Sao Paulo", "Network Inter Region Data Transfer Out from Frankfurt to Virginia"'
 location: region()
 usage:
   internet_egress_gb:
@@ -66,6 +74,18 @@ usage:
     kind: text
     values: [Western Europe, Eastern Europe, Americas, Middle East, Africa]
     description: Where that data goes, as Google's price list names it.
+  cross_zone_gb:
+    kind: number
+    unit: GiB
+    description: The data the VM sends to other zones of its own region in a month.
+  cross_region_gb:
+    kind: number
+    unit: GiB
+    description: The data the VM sends to another region in a month.
+  cross_region_to:
+    kind: text
+    values: [africa-south1, asia-east1, asia-east2, asia-northeast1, asia-northeast2, asia-northeast3, asia-south1, asia-south2, asia-southeast1, asia-southeast2, asia-southeast3, asia-southeast4, australia-southeast1, australia-southeast2, europe-central2, europe-north1, europe-north2, europe-southwest1, europe-west1, europe-west2, europe-west3, europe-west4, europe-west6, europe-west8, europe-west9, europe-west10, europe-west12, me-central1, me-central2, me-west1, northamerica-northeast1, northamerica-northeast2, northamerica-south1, southamerica-east1, southamerica-west1, us-central1, us-east1, us-east4, us-east5, us-south1, us-west1, us-west2, us-west3, us-west4, us-west8]
+    description: The region that data goes to.
   boot_disk_size_gb:
     kind: number
     unit: GiB
@@ -128,7 +148,13 @@ not_priced:
     when: attr("attached_disk", []).size() > 0
     reason: An attached disk is priced on its own google_compute_disk or google_compute_region_disk resource.
   - name: other data transfer
-    reason: Data to another zone, another region or a Google service is not priced. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+    reason: Data to a Google service is not priced. Data to another zone or region is priced once the usage file states cross_zone_gb, or cross_region_gb and cross_region_to. Data to the internet is priced at Google's first paid tier, and the billing account's free allowance and volume can lower it.
+  - name: data to a region not named
+    when: 'usage_stated("cross_region_gb") && !usage_stated("cross_region_to")'
+    reason: The usage file states cross_region_gb without cross_region_to, the region the data goes to. The price depends on both regions.
+  - name: data to its own region
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") == region()'
+    reason: cross_region_to names the region the data leaves from. Data to another zone of that region is stated as cross_zone_gb.
 components:
   - name: vcpus
     service: Compute Engine
@@ -277,3 +303,25 @@ components:
     tier_minimum: "200"
     unsold: '"Standard Tier data transfer to the internet"'
     quantity: usage("internet_egress_gb")
+  - name: data to other zones
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: usage_stated("cross_zone_gb")
+    where:
+      description: 'region() == "southamerica-east1" ? "Network Inter Zone Data Transfer Out in Sao Paulo" : "Network Inter Zone Data Transfer Out"'
+    unsold: '"data transfer between zones"'
+    quantity: usage("cross_zone_gb")
+  - name: data to another region
+    service: Compute Engine
+    class: ondemand
+    category: Networking
+    unit: GiB
+    when: 'usage_stated("cross_region_to") && usage("cross_region_to") != region()'
+    where_starts:
+      description: '"Network Inter Region Data Transfer Out from "'
+    where_ending:
+      description: '" to " + table("region_sku_name")[usage("cross_region_to")]'
+    unsold: '"data transfer from there to " + usage("cross_region_to")'
+    quantity: usage("cross_region_gb")
