@@ -2,9 +2,11 @@ package estimate
 
 import (
 	"cmp"
+	"fmt"
 	"maps"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Costroid/costroid/internal/decimal"
@@ -17,9 +19,10 @@ type ResourceKeys struct {
 	Address, Type string
 	// Priced names the parts that have a price without any of Keys.
 	Priced []string
-	// Keys are those the usage file does not state, by PerUnit, the largest
-	// first, and those of Beside last. Among the ones no price tells, those
-	// that take a word come first, as they pick the price of others.
+	// Keys are those the usage file does not state. The words that pick a
+	// price of the resource come first, then the numbers by PerUnit, the
+	// largest first, with those of Beside last. A word that only serves a
+	// number comes directly after it.
 	Keys []Key
 	// Replaces counts the keys left out of Keys because they only take the
 	// place of a value the plan states, as nodes does of a group's
@@ -45,6 +48,9 @@ type Key struct {
 	// Beside says the key is read only once others have a value, as the
 	// Region that data goes to beside its gigabytes.
 	Beside bool
+	// Serves is the key without which this word means nothing, as the Region
+	// that data goes to means nothing without its gigabytes.
+	Serves string
 	// PerUnit is what one more unit costs in a month, zero when no price
 	// tells it. WithOthers says it does only once other keys have a value, so
 	// PerUnit, at 1 for each of them, serves the order alone.
@@ -127,13 +133,37 @@ type keyReader struct {
 	r        *Result
 	m        *mapping.Mapping
 	resource plan.Resource
+	// answers holds what with has answered, by the values.
+	answers map[string]answer
+}
+
+type answer struct {
+	priced Resource
+	asked  map[string]mapping.Ask
 }
 
 // with prices the resource with the values beside the usage file's.
 func (k *keyReader) with(values map[string]mapping.Value) (Resource, map[string]mapping.Ask, error) {
+	var of strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		fmt.Fprintf(&of, "%s=%s", name, values[name].Text)
+		if n := values[name].Number; n != nil {
+			of.WriteString(n.String())
+		}
+		of.WriteByte('\n')
+	}
+	if before, ok := k.answers[of.String()]; ok {
+		return before.priced, before.asked, nil
+	}
 	o := k.o
 	o.probe = &probe{values: values, asked: map[string]mapping.Ask{}}
 	priced, err := k.r.price(o, k.resource)
+	if err == nil {
+		if k.answers == nil {
+			k.answers = map[string]answer{}
+		}
+		k.answers[of.String()] = answer{priced, o.probe.asked}
+	}
 	return priced, o.probe.asked, err
 }
 
@@ -188,9 +218,111 @@ func (k *keyReader) read() (ResourceKeys, error) {
 			}
 			return 1
 		}
-		return cmp.Or(b.PerUnit.Cmp(a.PerUnit), cmp.Compare(b.Kind, a.Kind)) // text before number
+		return cmp.Or(cmp.Compare(b.Kind, a.Kind), b.PerUnit.Cmp(a.PerUnit)) // text before number
 	})
+	out.Keys, err = k.paired(out.Keys, stand)
+	return out, err
+}
+
+// paired moves each word that serves one number to the place after it. A
+// word that several numbers go by, or that has a price of its own, stays
+// before them. The word is tried alone first, and where that tells nothing,
+// beside the other keys: a service's data has a price only where its tasks
+// have one.
+func (k *keyReader) paired(keys []Key, stand map[string]mapping.Value) ([]Key, error) {
+	for n := range keys {
+		if keys[n].Kind == "number" {
+			continue
+		}
+		for _, beside := range []map[string]mapping.Value{nil, stand} {
+			var serves []string
+			for _, number := range keys {
+				// The estimate has a number for itself where it assumes one.
+				if number.Kind != "number" || number.Assumed {
+					continue
+				}
+				with, err := k.serves(keys[n], number, beside)
+				if err != nil {
+					return nil, err
+				}
+				if with {
+					serves = append(serves, number.Name)
+				}
+			}
+			if len(serves) == 1 {
+				keys[n].Serves = serves[0]
+			}
+			if len(serves) > 0 {
+				break
+			}
+		}
+	}
+	var out []Key
+	for _, key := range keys {
+		if key.Serves != "" {
+			continue
+		}
+		out = append(out, key)
+		for _, word := range keys {
+			if word.Serves == key.Name {
+				out = append(out, word)
+			}
+		}
+	}
 	return out, nil
+}
+
+// serves says whether the word means nothing without the number: it changes
+// no price while the number is not stated, and once it is, a part starts to
+// need the word or the word says something else.
+func (k *keyReader) serves(word, number Key, beside map[string]mapping.Value) (bool, error) {
+	others := maps.Clone(beside)
+	delete(others, word.Name)
+	delete(others, number.Name)
+	// The first word a key takes is often what the estimate assumes.
+	value := standIn(word.UsageKey, 1)
+	if len(word.Values) > 0 {
+		value.Text = word.Values[len(word.Values)-1]
+	}
+	numbered := plus(others, number.Name, standIn(number.UsageKey, 1))
+	var priced [4]Resource
+	var asked [4]map[string]mapping.Ask
+	for n, values := range []map[string]mapping.Value{others, plus(others, word.Name, value), numbered, plus(numbered, word.Name, value)} {
+		var err error
+		if priced[n], asked[n], err = k.with(values); err != nil {
+			return false, err
+		}
+	}
+	if !slices.EqualFunc(priced[0].After, priced[1].After, func(a, b Priced) bool {
+		return a.Component == b.Component && a.UnitPrice.Cmp(b.UnitPrice) == 0 && a.Quantity.Cmp(b.Quantity) == 0
+	}) {
+		return false, nil
+	}
+	_, before := asked[0][word.Name]
+	ask, after := asked[2][word.Name]
+	if !before {
+		return after && !ask.Stated, nil
+	}
+	return !slices.Equal(news(priced[0], priced[1]), news(priced[2], priced[3])), nil
+}
+
+// news is what the second answer says that the first does not, and the other
+// way round: the parts with their costs, and those left out with the reason.
+func news(before, after Resource) []string {
+	say := func(r Resource) []string {
+		var lines []string
+		for _, part := range r.After {
+			lines = append(lines, part.Component+" costs "+part.Cost.String())
+		}
+		for _, left := range r.LeftOut {
+			lines = append(lines, left.Component+" is left out: "+left.Reason)
+		}
+		return lines
+	}
+	old, now := say(before), say(after)
+	return slices.Concat(
+		slices.DeleteFunc(slices.Clone(now), func(line string) bool { return slices.Contains(old, line) }),
+		slices.DeleteFunc(slices.Clone(old), func(line string) bool { return slices.Contains(now, line) }))
 }
 
 func (k *keyReader) stated(name string) bool {
