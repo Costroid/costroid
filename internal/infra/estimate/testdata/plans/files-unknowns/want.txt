@@ -1,0 +1,36 @@
+month 2026-12, 744 hours; before 0, after 3497.2
+aws_efs_file_system.builds
+  after provisioned throughput: 20 MiBps-Months x 5.3 USD = 106 USD, EFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: storage_gb defaulted to 0: the throughput that Standard storage includes is not taken off without it
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+aws_efs_file_system.mode
+  unsupported: standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months; throughput mode: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+  left out throughput mode: The plan does not say yet which throughput mode the file system has, which decides what its throughput costs.
+aws_efs_file_system.tiers
+  no fixed monthly charge
+  left out standard storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0133 per unit GB-Months
+  left out infrequent access storage: infrequent_access_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0202 per unit GB-Months
+  left out archive storage: archive_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0248 per unit GB-Months
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0271 per unit GB
+  left out data written: written_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0294 per unit GB
+aws_fsx_lustre_file_system.cache
+  after throughput: 4000 MiBps-Months x 0.61 USD = 2440 USD, FXSKU0069.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after metadata iops: 12000 IOPS-Months x 0.071 USD = 852 USD, FXSKU0068.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out frequent access storage: frequent_access_gb is not set in the usage file, so the quantity is not known; the price is USD 0.1031 per unit GB-Months
+  left out tiering monitoring: frequent_access_gb is not set in the usage file, so the quantity is not known; the price is USD 0.11 per unit GB-Months
+  left out read requests: read_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000005 per unit Requests
+  left out write requests: write_requests is not set in the usage file, so the quantity is not known; the price is USD 0.000006 per unit Requests
+  left out read cache size: The read cache follows the file system's throughput, and the plan does not state its size.
+aws_fsx_lustre_file_system.restored
+  unsupported: storage: storage_capacity is not set in the plan, and the mapping gives no default; metadata iops: storage_capacity is not set in the plan, and the mapping gives no default
+  left out storage: storage_capacity is not set in the plan, and the mapping gives no default
+  left out metadata iops: storage_capacity is not set in the plan, and the mapping gives no default
+aws_fsx_openzfs_file_system.cache
+  after throughput: 320 MiBps-Months x 0.31 USD = 99.2 USD, FXSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  left out frequent access storage: frequent_access_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0916 per unit GB-Months
+  left out tiering monitoring: frequent_access_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0985 per unit GB-Months
+  left out read requests: read_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000007 per unit Requests
+  left out write requests: write_requests is not set in the usage file, so the quantity is not known; the price is USD 0.0000084 per unit Requests
+  left out read cache size: The read cache follows the file system's throughput, and the plan does not state its size.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

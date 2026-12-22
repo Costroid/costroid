@@ -1,0 +1,117 @@
+month 2026-12, 744 hours; before 0, after 18427.24445
+aws_efs_backup_policy.shared
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv aws_efs_file_system
+aws_efs_file_system.archive
+  after standard storage: 10240 GB-Months x 0.0133 USD = 136.192 USD, EFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 10240, from the usage file's aws_efs_file_system.archive
+aws_efs_file_system.builds
+  after standard storage: 512 GB-Months x 0.0133 USD = 6.8096 USD, EFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 512, from the usage file's aws_efs_file_system.builds
+  after infrequent access storage: 100 GB-Months x 0.0179 USD = 1.79 USD, EFSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 100, from the usage file's aws_efs_file_system.builds
+  after provisioned throughput: 75 MiBps-Months x 5.3 USD = 397.5 USD, EFSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 512, from the usage file's aws_efs_file_system.builds
+aws_efs_file_system.shared
+  after standard storage: 200.5 GB-Months x 0.0133 USD = 2.66665 USD, EFSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 200.5, from the usage file's aws_efs_file_system.shared
+  after infrequent access storage: 800 GB-Months x 0.0202 USD = 16.16 USD, EFSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 800, from the usage file's aws_efs_file_system.shared
+  after archive storage: 3000 GB-Months x 0.0248 USD = 74.4 USD, EFSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_gb is 3000, from the usage file's aws_efs_file_system.shared
+  after data read: 400 GB x 0.0271 USD = 10.84 USD, EFSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_gb is 400, from the usage file's aws_efs_file_system.shared
+  after data written: 150 GB x 0.0294 USD = 4.41 USD, EFSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: written_gb is 150, from the usage file's aws_efs_file_system.shared
+  after reads of infrequent access: 30 GB x 0.0317 USD = 0.951 USD, EFSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_read_gb is 30, from the usage file's aws_efs_file_system.shared
+  after moves to infrequent access: 60 GB x 0.034 USD = 2.04 USD, EFSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_moved_gb is 60, from the usage file's aws_efs_file_system.shared
+  after reads of archive: 5 GB x 0.0363 USD = 0.1815 USD, EFSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_read_gb is 5, from the usage file's aws_efs_file_system.shared
+  after moves to archive: 70 GB x 0.0386 USD = 2.702 USD, EFSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_moved_gb is 70, from the usage file's aws_efs_file_system.shared
+  left out backups: AWS Backup keeps backups of this file system and bills for what they hold, which is not priced yet.
+aws_efs_file_system.zonal
+  after standard storage: 90 GB-Months x 0.0156 USD = 1.404 USD, EFSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: storage_gb is 90, from the usage file's aws_efs_file_system.zonal
+  after infrequent access storage: 40 GB-Months x 0.0225 USD = 0.9 USD, EFSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 40, from the usage file's aws_efs_file_system.zonal
+aws_efs_mount_target.shared
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEFS/20261210175503/eu-central-1/index.csv aws_efs_file_system
+aws_fsx_lustre_file_system.disks
+  after storage: 6000 GB-Months x 0.1238 USD = 742.8 USD, FXSKU0065.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_lustre_file_system.disks_only
+  after storage: 1800 GB-Months x 0.1261 USD = 226.98 USD, FXSKU0066.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_lustre_file_system.first
+  after storage: 1200 GB-Months x 0.1146 USD = 137.52 USD, FXSKU0061.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 80 GB-Months x 0.1284 USD = 10.272 USD, FXSKU0067.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 80, from the usage file's aws_fsx_lustre_file_system.first
+aws_fsx_lustre_file_system.models
+  after storage: 4800 GB-Months x 0.1169 USD = 561.12 USD, FXSKU0062.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_lustre_file_system.scratch
+  after storage: 2400 GB-Months x 0.1123 USD = 269.52 USD, FXSKU0060.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_lustre_file_system.tiering
+  after throughput: 4000 MiBps-Months x 0.61 USD = 2440 USD, FXSKU0069.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after metadata iops: 6000 IOPS-Months x 0.071 USD = 426 USD, FXSKU0068.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after read cache: 1000 GB-Months x 0.1008 USD = 100.8 USD, FXSKU0053.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after frequent access storage: 1500 GB-Months x 0.1031 USD = 154.65 USD, FXSKU0054.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: frequent_access_gb is 1500, from the usage file's aws_fsx_lustre_file_system.tiering
+  after infrequent access storage: 1600 GB-Months x 0.1054 USD = 168.64 USD, FXSKU0055.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 1600, from the usage file's aws_fsx_lustre_file_system.tiering
+  after archive instant access storage: 1700 GB-Months x 0.1077 USD = 183.09 USD, FXSKU0056.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_instant_access_gb is 1700, from the usage file's aws_fsx_lustre_file_system.tiering
+  after tiering monitoring: 4800 GB-Months x 0.11 USD = 528 USD, FXSKU0057.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: frequent_access_gb is 1500, from the usage file's aws_fsx_lustre_file_system.tiering, infrequent_access_gb is 1600, from the usage file's aws_fsx_lustre_file_system.tiering, archive_instant_access_gb is 1700, from the usage file's aws_fsx_lustre_file_system.tiering
+  after read requests: 1800000 Requests x 0.0000005 USD = 0.9 USD, FXSKU0058.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_requests is 1800000, from the usage file's aws_fsx_lustre_file_system.tiering
+  after write requests: 1900000 Requests x 0.000006 USD = 11.4 USD, FXSKU0059.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: write_requests is 1900000, from the usage file's aws_fsx_lustre_file_system.tiering
+aws_fsx_lustre_file_system.training
+  after storage: 2400 GB-Months x 0.1192 USD = 286.08 USD, FXSKU0063.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after metadata iops: 3000 IOPS-Months x 0.071 USD = 213 USD, FXSKU0068.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_ontap_file_system.newer
+  after storage: 2048 GB-Months x 0.0594 USD = 121.6512 USD, FXSKU0013.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 384 MiBps-Months x 0.81 USD = 311.04 USD, FXSKU0014.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, defaulted_attribute: ha_pairs defaulted to 1
+  after capacity pool: 100 GB-Months x 0.0663 USD = 6.63 USD, FXSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_gb is 100, from the usage file's aws_fsx_ontap_file_system.newer
+aws_fsx_ontap_file_system.older
+  after storage: 1024 GB-Months x 0.0617 USD = 63.1808 USD, FXSKU0016.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 256 MiBps-Months x 0.92 USD = 235.52 USD, FXSKU0017.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 1 IOPS-Months x 0.027 USD = 0.027 USD, FXSKU0018.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity pool: 110 GB-Months x 0.0686 USD = 7.546 USD, FXSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_gb is 110, from the usage file's aws_fsx_ontap_file_system.older
+aws_fsx_ontap_file_system.pairs
+  after storage: 4096 GB-Months x 0.064 USD = 262.144 USD, FXSKU0019.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 3072 MiBps-Months x 1.03 USD = 3164.16 USD, FXSKU0020.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity pool: 8000 GB-Months x 0.0686 USD = 548.8 USD, FXSKU0025.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_gb is 8000, from the usage file's aws_fsx_ontap_file_system.pairs
+  after capacity pool reads: 3000000 Requests x 0.0000004 USD = 1.2 USD, FXSKU0026.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_reads is 3000000, from the usage file's aws_fsx_ontap_file_system.pairs
+  after capacity pool writes: 2000000 Requests x 0.000007 USD = 14 USD, FXSKU0027.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_writes is 2000000, from the usage file's aws_fsx_ontap_file_system.pairs
+aws_fsx_ontap_file_system.volumes
+  after storage: 1024 GB-Months x 0.0571 USD = 58.4704 USD, FXSKU0010.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 512 MiBps-Months x 0.7 USD = 358.4 USD, FXSKU0011.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 928 IOPS-Months x 0.021 USD = 19.488 USD, FXSKU0012.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after capacity pool: 9000 GB-Months x 0.0663 USD = 596.7 USD, FXSKU0022.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_gb is 9000, from the usage file's aws_fsx_ontap_file_system.volumes
+  after capacity pool reads: 4000000 Requests x 0.0000003 USD = 1.2 USD, FXSKU0023.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_reads is 4000000, from the usage file's aws_fsx_ontap_file_system.volumes
+  after capacity pool writes: 1000000 Requests x 0.000006 USD = 6 USD, FXSKU0024.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: capacity_pool_writes is 1000000, from the usage file's aws_fsx_ontap_file_system.volumes
+  after backup storage: 700 GB-Months x 0.0709 USD = 49.63 USD, FXSKU0028.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 700, from the usage file's aws_fsx_ontap_file_system.volumes
+aws_fsx_openzfs_file_system.one
+  after storage: 128 GB-Months x 0.0755 USD = 9.664 USD, FXSKU0032.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 64 MiBps-Months x 0.38 USD = 24.32 USD, FXSKU0033.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 60 GB-Months x 0.0847 USD = 5.082 USD, FXSKU0044.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 60, from the usage file's aws_fsx_openzfs_file_system.one
+aws_fsx_openzfs_file_system.pair
+  after storage: 256 GB-Months x 0.0801 USD = 20.5056 USD, FXSKU0038.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 128 MiBps-Months x 0.52 USD = 66.56 USD, FXSKU0039.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_openzfs_file_system.pair_two
+  after storage: 256 GB-Months x 0.0824 USD = 21.0944 USD, FXSKU0041.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 320 MiBps-Months x 0.59 USD = 188.8 USD, FXSKU0042.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 1 IOPS-Months x 0.0111 USD = 0.0111 USD, FXSKU0043.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_openzfs_file_system.tiering
+  after throughput: 1280 MiBps-Months x 0.31 USD = 396.8 USD, FXSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after read cache: 500 GB-Months x 0.0893 USD = 44.65 USD, FXSKU0046.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after frequent access storage: 5000 GB-Months x 0.0916 USD = 458 USD, FXSKU0047.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: frequent_access_gb is 5000, from the usage file's aws_fsx_openzfs_file_system.tiering
+  after infrequent access storage: 6000 GB-Months x 0.0939 USD = 563.4 USD, FXSKU0048.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: infrequent_access_gb is 6000, from the usage file's aws_fsx_openzfs_file_system.tiering
+  after archive instant access storage: 7000 GB-Months x 0.0962 USD = 673.4 USD, FXSKU0049.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: archive_instant_access_gb is 7000, from the usage file's aws_fsx_openzfs_file_system.tiering
+  after tiering monitoring: 18000 GB-Months x 0.0985 USD = 1773 USD, FXSKU0050.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: frequent_access_gb is 5000, from the usage file's aws_fsx_openzfs_file_system.tiering, infrequent_access_gb is 6000, from the usage file's aws_fsx_openzfs_file_system.tiering, archive_instant_access_gb is 7000, from the usage file's aws_fsx_openzfs_file_system.tiering
+  after read requests: 8000000 Requests x 0.0000007 USD = 5.6 USD, FXSKU0051.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: read_requests is 8000000, from the usage file's aws_fsx_openzfs_file_system.tiering
+  after write requests: 9000000 Requests x 0.0000084 USD = 75.6 USD, FXSKU0052.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: write_requests is 9000000, from the usage file's aws_fsx_openzfs_file_system.tiering
+aws_fsx_openzfs_file_system.two
+  after storage: 256 GB-Months x 0.0778 USD = 19.9168 USD, FXSKU0035.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 160 MiBps-Months x 0.45 USD = 72 USD, FXSKU0036.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 232 IOPS-Months x 0.0091 USD = 2.1112 USD, FXSKU0037.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_openzfs_file_system.zones
+  after storage: 512 GB-Months x 0.0732 USD = 37.4784 USD, FXSKU0029.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 160 MiBps-Months x 0.31 USD = 49.6 USD, FXSKU0030.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 464 IOPS-Months x 0.0071 USD = 3.2944 USD, FXSKU0031.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 70 GB-Months x 0.087 USD = 6.09 USD, FXSKU0045.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 70, from the usage file's aws_fsx_openzfs_file_system.zones
+aws_fsx_windows_file_system.disks
+  after storage: 2000 GB-Months x 0.0456 USD = 91.2 USD, FXSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 16 MiBps-Months x 2.1 USD = 33.6 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_windows_file_system.disks_two
+  after storage: 3000 GB-Months x 0.0502 USD = 150.6 USD, FXSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 32 MiBps-Months x 4.1 USD = 131.2 USD, FXSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_fsx_windows_file_system.office
+  after storage: 2000 GB-Months x 0.0479 USD = 95.8 USD, FXSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 64 MiBps-Months x 4.1 USD = 262.4 USD, FXSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 2000 IOPS-Months x 0.023 USD = 46 USD, FXSKU0009.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 900.5 GB-Months x 0.0548 USD = 49.3474 USD, FXSKU0005.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 900.5, from the usage file's aws_fsx_windows_file_system.office
+aws_fsx_windows_file_system.single
+  after storage: 500 GB-Months x 0.0433 USD = 21.65 USD, FXSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after throughput: 32 MiBps-Months x 2.1 USD = 67.2 USD, FXSKU0006.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after iops: 1 IOPS-Months x 0.013 USD = 0.013 USD, FXSKU0008.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+  after backup storage: 300 GB-Months x 0.0525 USD = 15.75 USD, FXSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: backup_storage_gb is 300, from the usage file's aws_fsx_windows_file_system.single

@@ -1,0 +1,132 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_fsx_ontap_file_system
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonFSx/20261120214726/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the usage types of SSD storage, throughput and IOPS by deployment, and of the capacity pool, its requests and backups
+    sha256: 0d6175a6f5bd0ef38bf8a3eb835fc42662bff18100554e0988663d08142dea0e
+  - url: https://aws.amazon.com/fsx/netapp-ontap/pricing/
+    retrieved: 2026-12-22
+    for: the IOPS that SSD storage includes
+    quote: "By default, 3 IOPS are included for every GB of SSD storage."
+  - url: https://aws.amazon.com/fsx/netapp-ontap/pricing/
+    retrieved: 2026-12-22
+    for: throughput is billed as provisioned
+    quote: "You pay for the average throughput capacity you’ve provisioned for your file systems per month"
+  - url: https://aws.amazon.com/fsx/netapp-ontap/pricing/
+    retrieved: 2026-12-22
+    for: the capacity pool is billed by what it holds and by request
+    quote: "For data that is in capacity pool storage, you also pay requests costs (per read and write operation)"
+usage:
+  capacity_pool_gb:
+    kind: number
+    unit: GB-Months
+    description: The data in the capacity pool, the lower-cost storage that volumes tier to, on average in a month.
+  capacity_pool_reads:
+    kind: number
+    unit: requests
+    description: The reads of the capacity pool in a month.
+  capacity_pool_writes:
+    kind: number
+    unit: requests
+    description: The writes to the capacity pool in a month.
+  backup_storage_gb:
+    kind: number
+    unit: GB-Months
+    description: The backups of the file system kept on average in a month.
+let:
+  deployment: 'table("deployments")[attr("deployment_type")]'
+  pool: 'attr("deployment_type").startsWith("MULTI_AZ") ? "MAZ" : "SAZ_2N"'
+  throughput: 'configured("throughput_capacity_per_ha_pair") ? attr("throughput_capacity_per_ha_pair") * attr("ha_pairs", 1) : attr("throughput_capacity")'
+  paid_iops: 'attr("disk_iops_configuration[0].mode", "AUTOMATIC") == "USER_PROVISIONED" ? attr("disk_iops_configuration[0].iops") - attr("storage_capacity") * 3 : 0'
+tables:
+  deployments:
+    description: The usage types' name for each deployment.
+    values:
+      MULTI_AZ_1: MAZ
+      MULTI_AZ_2: MAZ2
+      SINGLE_AZ_1: SAZ_2N
+      SINGLE_AZ_2: SAZ_2N2
+location: region()
+components:
+  - name: storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"Storage." + deployment + ":SSD"'
+    quantity: 'attr("storage_capacity")'
+  - name: throughput
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: MiBps-Months
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"ThroughputCapacity." + deployment'
+    quantity: 'throughput'
+  - name: iops
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: IOPS-Months
+    when: 'paid_iops > 0'
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"ProvisionedSSDIOPS." + deployment'
+    quantity: 'paid_iops'
+  - name: capacity pool
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"Storage." + pool + ":CPoolStd"'
+    quantity: 'usage("capacity_pool_gb")'
+  - name: capacity pool reads
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: 'usage_stated("capacity_pool_reads")'
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"Requests." + pool + ":CPoolStdRd"'
+    quantity: 'usage("capacity_pool_reads")'
+  - name: capacity pool writes
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: Requests
+    when: 'usage_stated("capacity_pool_writes")'
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"Requests." + pool + ":CPoolStdWr"'
+    quantity: 'usage("capacity_pool_writes")'
+  - name: backup storage
+    service: AmazonFSx
+    class: ondemand
+    category: Storage
+    unit: GB-Months
+    when: 'usage_stated("backup_storage_gb") || attr("automatic_backup_retention_days", 30) > 0'
+    where:
+      operation: '"CreateFileSystem:ONTAP"'
+    where_ends:
+      usageType: '"BackupUsage"'
+    quantity: 'usage("backup_storage_gb")'
