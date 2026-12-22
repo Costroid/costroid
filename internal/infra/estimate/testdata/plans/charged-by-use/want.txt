@@ -1,0 +1,70 @@
+month 2026-12, 744 hours; before 0, after 1524.246
+google_endpoints_service.main
+  after api calls: 30000000 Units x 0.0000043 USD = 129 USD, 8AB1-A25F-47D12000000 in global, assumed_usage: api_calls is 30000000, from the usage file's google_endpoints_service.main
+  note on tiers: The free first 2,000,000 calls of a month and the lower price past a billion are for a billing account. The estimate states the price without them.
+google_endpoints_service.unstated
+  no fixed monthly charge
+  left out api calls: api_calls is not set in the usage file, so the quantity is not known; the price is USD 0.0000043 per unit Units
+  note on tiers: The free first 2,000,000 calls of a month and the lower price past a billion are for a billing account. The estimate states the price without them.
+google_identity_platform_config.main
+  after active users: 70000 Units x 0.0072 USD = 504 USD, D7F4-8756-211A50000 in global, assumed_usage: active_users is 70000, from the usage file's google_identity_platform_config.main
+  after federated active users: 250 Units x 0.0207 USD = 5.175 USD, A722-F2DB-FC5250 in global, assumed_usage: federated_active_users is 250, from the usage file's google_identity_platform_config.main
+  left out messages: A text message for a sign-in or a second factor is charged at the price of the country it goes to, past the first 10 of a day. It is not priced.
+google_network_management_connectivity_test.main
+  after runs: 744 Units x 0.21 USD = 156.24 USD, B185-DBDE-810B21 in global, assumed_usage: test_runs is 744, from the usage file's google_network_management_connectivity_test.main
+  note on free runs: The first 20 runs of a month are free for a billing account, for all its tests together. The estimate states the price without them.
+google_network_management_connectivity_test.unstated
+  no fixed monthly charge
+  left out runs: test_runs is not set in the usage file, so the quantity is not known; the price is USD 0.21 per unit Units
+  note on free runs: The first 20 runs of a month are free for a billing account, for all its tests together. The estimate states the price without them.
+google_parameter_manager_parameter.sizes
+  after access operations: 900000 Units x 0.0000083 USD = 7.47 USD, 241F-5F88-F5F310000 in global, assumed_usage: access_operations is 900000, from the usage file's google_parameter_manager_parameter.sizes
+  priced elsewhere versions: Each version of the parameter is charged by the month, on its own resource.
+  note on free reads: The first 10,000 reads of a month are free for a billing account. The estimate states the price without them.
+google_parameter_manager_parameter_version.sizes
+  after active version: 1 Months x 0.14 USD = 0.14 USD, 978C-A132-3ADC6 in global, complete
+  note on free versions: The first 6 versions of a month are free for a billing account. The estimate states the price without them.
+google_parameter_manager_regional_parameter.limits
+  after access operations: 50000 Units x 0.0000083 USD = 0.415 USD, 241F-5F88-F5F310000 in global, assumed_usage: access_operations is 50000, from the usage file's google_parameter_manager_regional_parameter.limits
+  priced elsewhere versions: Each version of the parameter is charged by the month, on its own resource.
+  note on free reads: The first 10,000 reads of a month are free for a billing account. The estimate states the price without them.
+google_parameter_manager_regional_parameter_version.limits
+  after active version: 1 Months x 0.14 USD = 0.14 USD, 978C-A132-3ADC6 in global, complete
+  note on free versions: The first 6 versions of a month are free for a billing account. The estimate states the price without them.
+google_recaptcha_enterprise_key.main
+  after assessments: 300000 Units x 0.0014 USD = 420 USD, AD45-A03F-8734100000 in global, assumed_usage: assessments is 300000, from the usage file's google_recaptcha_enterprise_key.main
+  note on first assessments: The first 10,000 assessments of an organization in a month are free, and those up to 100,000 cost one flat fee. The estimate states the price of an assessment past them.
+google_recaptcha_enterprise_key.unstated
+  no fixed monthly charge
+  left out assessments: assessments is not set in the usage file, so the quantity is not known; the price is USD 0.0014 per unit Units
+  note on first assessments: The first 10,000 assessments of an organization in a month are free, and those up to 100,000 cost one flat fee. The estimate states the price of an assessment past them.
+google_sourcerepo_repository.main
+  after storage: 12 GiB-Months x 0.14 USD = 1.68 USD, 083F-9477-24F050 in global, assumed_usage: storage_gb is 12, from the usage file's google_sourcerepo_repository.main
+  after data read: 30 GiB x 0.13 USD = 3.9 USD, B924-677D-612250 in global, assumed_usage: egress_gb is 30, from the usage file's google_sourcerepo_repository.main
+  note on free amounts: The first 50 GB of storage and the first 50 GB of data read in a month are free for all the repositories together. The estimate states the price without them.
+  left out users: Google charges a monthly fee for each user of a project past the first five of a billing account, whichever repository they use. It is not priced.
+google_sourcerepo_repository.unstated
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.14 per unit GiB-Months
+  left out data read: egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.13 per unit GiB
+  note on free amounts: The first 50 GB of storage and the first 50 GB of data read in a month are free for all the repositories together. The estimate states the price without them.
+  left out users: Google charges a monthly fee for each user of a project past the first five of a billing account, whichever repository they use. It is not priced.
+google_storage_anywhere_cache.main
+  after cache storage: 1116000 GiB-Hours x 0.000171 USD = 190.836 USD, 0415-6039-24CD0 in europe-west3, assumed_usage: cache_storage_gb is 1500, from the usage file's google_storage_anywhere_cache.main
+  after data ingested: 2500 GiB x 0.0047 USD = 11.75 USD, F6B6-87F8-23890 in global, assumed_usage: ingested_gb is 2500, from the usage file's google_storage_anywhere_cache.main
+  after data read: 90000 GiB x 0.00091 USD = 81.9 USD, CA55-42C6-B1F10 in global, assumed_usage: read_gb is 90000, from the usage file's google_storage_anywhere_cache.main
+  after read operations: 40000000 Units x 0.00000029 USD = 11.6 USD, 1302-8342-F5920 in global, assumed_usage: read_operations is 40000000, from the usage file's google_storage_anywhere_cache.main
+google_storage_anywhere_cache.unstated
+  no fixed monthly charge
+  left out cache storage: cache_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000171 per unit GiB-Hours
+  left out data ingested: ingested_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0047 per unit GiB
+  left out data read: read_gb is not set in the usage file, so the quantity is not known; the price is USD 0.00091 per unit GiB
+  left out read operations: read_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000029 per unit Units
+google_storage_bucket.data
+  no fixed monthly charge
+  left out storage: storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0386 per unit GiB-Months
+  left out class a operations: class_a_operations is not set in the usage file, so the quantity is not known; the price is USD 0.000013 per unit Units
+  left out class b operations: class_b_operations is not set in the usage file, so the quantity is not known; the price is USD 0.00000102 per unit Units
+  left out data transfer: Data transfer depends on traffic the plan does not state.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet

@@ -1,0 +1,23 @@
+version: 1
+resources:
+  google_storage_anywhere_cache.main:
+    cache_storage_gb: 1500
+    ingested_gb: 2500
+    read_gb: 90000
+    read_operations: 40000000
+  google_identity_platform_config.main:
+    active_users: 70000
+    federated_active_users: 250
+  google_recaptcha_enterprise_key.main:
+    assessments: 300000
+  google_network_management_connectivity_test.main:
+    test_runs: 744
+  google_endpoints_service.main:
+    api_calls: 30000000
+  google_sourcerepo_repository.main:
+    storage_gb: 12
+    egress_gb: 30
+  google_parameter_manager_parameter.sizes:
+    access_operations: 900000
+  google_parameter_manager_regional_parameter.limits:
+    access_operations: 50000

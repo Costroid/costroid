@@ -1,0 +1,3 @@
+{"serviceId": "C7DA-6CFA-DF6E", "displayName": "Google Service Control", "skus": [
+    {"id": "8AB1-A25F-47D1", "description": "Operations", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["2000000", "0.0000043"], ["1000000000", "0.0000021"]], "family": "ApplicationServices", "group": "ServiceControl"}
+]}

@@ -1,0 +1,4 @@
+{"serviceId": "9313-8ACA-2B4B", "displayName": "Parameter Manager", "skus": [
+    {"id": "978C-A132-3ADC", "description": "Parameter Manager version storage", "place": "global", "unit": "mo", "usageType": "OnDemand", "tiers": [["0", "0"], ["6", "0.14"]], "family": "ApplicationServices", "group": "ParameterManager"},
+    {"id": "241F-5F88-F5F3", "description": "Parameter Manager Access Operation (get/render)", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["10000", "0.0000083"]], "family": "ApplicationServices", "group": "ParameterManager"}
+]}

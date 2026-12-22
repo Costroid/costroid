@@ -1,0 +1,169 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_dataflow_job
+provider_version: 8.12.0
+schema_version: 1
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/dataflow/pricing
+    retrieved: 2026-12-22
+    for: a worker is charged for its vCPUs and memory, at one price in a batch job and another in a streaming one
+    quote: "Dataflow workers consume the following resources, each billed on a per second basis: vCPU Memory Batch and streaming workers are specialized resources that use Compute Engine. However, a Dataflow job does not emit Compute Engine billing for Compute Engine resources managed by the Dataflow service."
+  - url: https://cloud.google.com/dataflow/pricing
+    retrieved: 2026-12-22
+    for: the shuffle of a batch job and the Streaming Engine are charged by the data or by compute units
+    quote: "Worker vCPU and memory (batch, streaming, and FlexRS) Dataflow Shuffle data processed (batch and FlexRS) Streaming Engine Compute Units or legacy Streaming Engine data processed (streaming only)"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Dataflow "vCPU Time Batch Frankfurt", "RAM Time Frankfurt", "vCPU Time Streaming Frankfurt", "RAM Time Streaming Frankfurt", "Local Disk Time PD Standard Frankfurt", "Shuffle chargeable data processed for Frankfurt", "Streaming data processed for Frankfurt", "Streaming Engine Compute Unit Frankfurt"'
+location: region()
+by_use: "true"
+tables:
+  cities:
+    description: The name the SKUs of Dataflow's workers give each region.
+    values:
+      africa-south1: Johannesburg
+      asia-east1: Taiwan
+      asia-east2: Hong Kong
+      asia-northeast1: Japan
+      asia-northeast2: Osaka
+      asia-northeast3: Seoul
+      asia-south1: Mumbai
+      asia-south2: Delhi
+      asia-southeast1: SG
+      asia-southeast2: Jakarta
+      australia-southeast1: Sydney
+      australia-southeast2: Melbourne
+      europe-central2: Warsaw
+      europe-north1: Finland
+      europe-north2: Stockholm
+      europe-southwest1: Madrid
+      europe-west1: Belgium
+      europe-west10: Berlin
+      europe-west2: London
+      europe-west3: Frankfurt
+      europe-west4: Netherlands
+      europe-west6: Zurich
+      europe-west8: Milan
+      europe-west9: Paris
+      me-central2: Dammam
+      me-west1: Israel
+      northamerica-northeast1: Montreal
+      northamerica-northeast2: Toronto
+      northamerica-south1: Mexico
+      southamerica-east1: Sao Paulo
+      southamerica-west1: Santiago Chile
+      us-central1: Iowa
+      us-east1: South Carolina
+      us-east4: Northern Virginia
+      us-east5: Columbus
+      us-south1: Dallas
+      us-west1: Oregon
+      us-west2: Los Angeles
+      us-west3: Salt Lake City
+      us-west4: Las Vegas
+      us-west8: Phoenix
+usage:
+  job_type:
+    kind: text
+    description: batch or streaming, for a job whose plan does not turn the Streaming Engine on. Batch when it is not stated.
+  vcpu_hours:
+    kind: number
+    unit: hours
+    description: The vCPU-hours of the job's workers in a month, over all its runs, as Dataflow states them for a job.
+  memory_gb_hours:
+    kind: number
+    unit: GiB-hours
+    description: The GiB-hours of memory of the job's workers in a month.
+  disk_gb_hours:
+    kind: number
+    unit: GiB-hours
+    description: The GiB-hours of standard Persistent Disk of the job's workers in a month.
+  shuffle_gb:
+    kind: number
+    unit: GiB
+    description: The chargeable data Dataflow Shuffle handles for a batch job in a month.
+  streaming_gb:
+    kind: number
+    unit: GiB
+    description: The data the Streaming Engine handles in a month, for a job billed by data.
+  streaming_compute_units:
+    kind: number
+    unit: units
+    description: The Streaming Engine Compute Units of a month, for a job with resource-based billing. In place of streaming_gb.
+let:
+  engine: 'known("enable_streaming_engine") && attr("enable_streaming_engine")'
+  streaming: 'engine || usage("job_type", "batch", "the plan does not say if the job is a batch or a streaming one") == "streaming"'
+  city: 'table("cities")[region()]'
+  sold: 'region() in table("cities")'
+not_priced:
+  - name: region
+    when: '!sold'
+    reason: Google's price list has no Dataflow workers in the region, so they are not priced.
+  - name: accelerators
+    reason: GPUs, the workers of FlexRS, of Dataflow Prime and of Confidential VMs, and SSD disks have prices of their own, which are not used here.
+components:
+  - name: vcpus
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    when: sold
+    where:
+      description: '(streaming ? "vCPU Time Streaming " : "vCPU Time Batch ") + city'
+    unsold: '"Dataflow vCPUs"'
+    quantity: usage("vcpu_hours")
+  - name: memory
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: GiB-Hours
+    when: sold
+    where:
+      description: '(streaming ? "RAM Time Streaming " : "RAM Time ") + city'
+    unsold: '"Dataflow memory"'
+    quantity: usage("memory_gb_hours")
+  - name: disks
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: GiB-Hours
+    when: sold
+    where:
+      description: '"Local Disk Time PD Standard " + city'
+    unsold: '"Dataflow disks"'
+    quantity: usage("disk_gb_hours")
+  - name: shuffle
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: GiB
+    when: '!streaming'
+    where_starts:
+      description: '"Shuffle chargeable data processed for "'
+    unsold: '"Dataflow Shuffle"'
+    quantity: usage("shuffle_gb")
+  - name: streaming engine data
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: GiB
+    when: 'engine && !usage_stated("streaming_compute_units")'
+    where_starts:
+      description: '"Streaming data processed for "'
+    unsold: '"the Streaming Engine"'
+    quantity: usage("streaming_gb")
+  - name: streaming engine units
+    service: Cloud Dataflow
+    class: ondemand
+    category: Analytics
+    unit: Units
+    when: 'engine && sold && usage_stated("streaming_compute_units")'
+    where:
+      description: '"Streaming Engine Compute Unit " + (city == "Japan" ? "Tokyo" : city == "SG" ? "Singapore" : city)'
+    unsold: '"Streaming Engine Compute Units"'
+    quantity: usage("streaming_compute_units")

@@ -1,0 +1,4 @@
+{"serviceId": "DC5D-D207-FD2F", "displayName": "Identity Platform", "skus": [
+    {"id": "D7F4-8756-211A", "description": "Tier 1 Monthly Active Users", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["50000", "0.0072"], ["100000", "0.0061"], ["1000000", "0.0043"], ["10000000", "0.0034"]], "family": "ApplicationServices", "group": "IdentityPlatform"},
+    {"id": "A722-F2DB-FC52", "description": "Tier 2 Monthly Active Users", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["50", "0.0207"]], "family": "ApplicationServices", "group": "IdentityPlatform"}
+]}

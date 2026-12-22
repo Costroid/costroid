@@ -1,0 +1,59 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_data_loss_prevention_job_trigger
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/sensitive-data-protection/pricing
+    retrieved: 2026-12-22
+    for: an inspection job is charged by the bytes it inspects, and by those it transforms
+    quote: "You are billed according to the storage inspection job pricing . If the inspection job is also configured to de-identify the findings, then you are also billed according to the storage transformation job pricing ."
+  - url: https://cloud.google.com/sensitive-data-protection/pricing
+    retrieved: 2026-12-22
+    for: the first GiB of a billing account is free, and more data costs less
+    quote: "0 byte to 1 gibibyte $0.00 (Free) / 1 gibibyte, per 1 month / account 1 gibibyte to 50 tebibyte $- / 1 gibibyte, per 1 month / account"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Cloud Data Loss Prevention "Storage Bytes Inspected", "Storage Bytes Transformed", "Hybrid Content Bytes Inspected"'
+location: '"global"'
+by_use: "true"
+usage:
+  inspected_gb:
+    kind: number
+    unit: GiB
+    description: The data the jobs of the trigger inspect in a month, after any sampling.
+  transformed_gb:
+    kind: number
+    unit: GiB
+    description: The data the jobs of the trigger de-identify in a month.
+let:
+  hybrid: 'attr("inspect_job", []).size() > 0 && attr("inspect_job[0].storage_config", []).size() > 0 && attr("inspect_job[0].storage_config[0].hybrid_options", []).size() > 0'
+not_priced:
+  - name: tiers
+    note: true
+    reason: The free first GiB and the lower prices past 50 TiB, or past 1 TiB of a hybrid job, are for all the jobs of a billing account together. The estimate states the first price.
+components:
+  - name: data inspected
+    service: Cloud Data Loss Prevention
+    class: ondemand
+    category: Security
+    unit: GiB
+    where:
+      description: 'hybrid ? "Hybrid Content Bytes Inspected" : "Storage Bytes Inspected"'
+    tier_minimum: "1"
+    quantity: usage("inspected_gb")
+  - name: data transformed
+    service: Cloud Data Loss Prevention
+    class: ondemand
+    category: Security
+    unit: GiB
+    when: 'values("inspect_job[].actions[].deidentify[].cloud_storage_output").size() > 0'
+    where:
+      description: '"Storage Bytes Transformed"'
+    tier_minimum: "1"
+    quantity: usage("transformed_gb")

@@ -1,0 +1,42 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_parameter_manager_regional_parameter
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/secret-manager/pricing
+    retrieved: 2026-12-22
+    for: reading a parameter is charged, past the free reads
+    quote: "Access operations (get/render) 0 count to 10,000 count $0.00 (Free) / 10,000 count, per 1 month / account 10,000 count and above $- / 10,000 count, per 1 month / account"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Parameter Manager "Parameter Manager Access Operation (get/render)"'
+location: '"global"'
+by_use: "true"
+usage:
+  access_operations:
+    kind: number
+    unit: operations
+    description: The times a version of the parameter is read or rendered in a month.
+not_priced:
+  - name: versions
+    elsewhere: true
+    reason: Each version of the parameter is charged by the month, on its own resource.
+  - name: free reads
+    note: true
+    reason: The first 10,000 reads of a month are free for a billing account. The estimate states the price without them.
+components:
+  - name: access operations
+    service: Parameter Manager
+    class: ondemand
+    category: Security
+    unit: Units
+    where:
+      description: '"Parameter Manager Access Operation (get/render)"'
+    tier_minimum: "10000"
+    quantity: usage("access_operations")

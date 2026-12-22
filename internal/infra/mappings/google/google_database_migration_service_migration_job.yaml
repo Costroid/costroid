@@ -1,0 +1,72 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_database_migration_service_migration_job
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/database-migration/pricing
+    retrieved: 2026-12-22
+    for: a migration between databases of one kind is free
+    quote: "For homogenous use cases, Database Migration Service is offered at no additional charge for native migrations to Cloud SQL or AlloyDB for PostgreSQL"
+  - url: https://cloud.google.com/database-migration/pricing
+    retrieved: 2026-12-22
+    for: one between databases of two kinds is charged by the data
+    quote: "For heterogeneous migrations, pricing is based on gigabytes (GiBs) processed. Usage is billed in per-byte increments, on a per-migration job basis, and is stated in GiB (500 MiB is 0.5 GiB, for example), but the first 500 GiB of backfill each month is free."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Database Migration "Database migration service CDC bytes copied in Frankfurt", "Database migration service full dump bytes copied in Frankfurt"'
+location: region()
+by_use: other_kind
+usage:
+  cdc_gb:
+    kind: number
+    unit: GiB
+    description: The changes a migration from Oracle copies in a month, as raw data.
+  backfill_gb:
+    kind: number
+    unit: GiB
+    description: The data a migration from Oracle copies whole in a month, as raw data.
+let:
+  # The provider's other sources are MySQL and PostgreSQL, which move to the same kind.
+  other_kind: 'ref_attr("source", "google_database_migration_service_connection_profile", "oracle", []).size() > 0'
+  here: 'ref_state("source", "google_database_migration_service_connection_profile", "connection_profile_id") != "unresolved"'
+not_priced:
+  - name: source outside the plan
+    when: '!here'
+    reason: The plan does not hold the source of the migration. One from a database of another kind, such as Oracle, is charged by the data it moves, and one between databases of the same kind is free.
+  - name: migration
+    elsewhere: true
+    when: 'here && !other_kind'
+    reason: Google charges nothing for a migration from MySQL or PostgreSQL to a database of the same kind.
+  - name: tiers
+    note: true
+    when: other_kind
+    reason: The lower prices past 2,500 GiB of changes a month and the free first 500 GiB of backfill are for a billing account. The estimate states the price without them.
+components:
+  - name: changes
+    service: Database Migration
+    class: ondemand
+    category: Databases
+    unit: GiB
+    when: other_kind
+    where_starts:
+      description: '"Database migration service CDC bytes copied in "'
+    unsold: '"Database Migration Service"'
+    tier_minimum: "0"
+    quantity: usage("cdc_gb")
+  - name: backfill
+    service: Database Migration
+    class: ondemand
+    category: Databases
+    unit: GiB
+    when: other_kind
+    where_starts:
+      description: '"Database migration service full dump bytes copied in "'
+    unsold: '"Database Migration Service backfill"'
+    tier_minimum: "500"
+    quantity: usage("backfill_gb")

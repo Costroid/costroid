@@ -1,0 +1,3 @@
+{"serviceId": "1B17-0E4A-E355", "displayName": "reCAPTCHA Enterprise", "skus": [
+    {"id": "AD45-A03F-8734", "description": "reCAPTCHA Create Assessment Requests", "place": "global", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0"], ["100000", "0.0014"]], "family": "ApplicationServices", "group": "reCAPTCHA"}
+]}

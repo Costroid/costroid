@@ -1,0 +1,10 @@
+{"serviceId": "57D6-8E6B-2DE0", "displayName": "Cloud Dataflow", "skus": [
+    {"id": "3AA0-C90D-FCC6", "description": "vCPU Time Batch Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.0773"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "8D28-0FBC-A034", "description": "vCPU Time Streaming Frankfurt", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.1031"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "56E5-01EC-0001", "description": "RAM Time Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.00491"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "6901-2A43-7627", "description": "RAM Time Streaming Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.0061"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "9C99-9B7B-6843", "description": "Local Disk Time PD Standard Frankfurt", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000084"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "76E6-44FA-DFE1", "description": "Shuffle chargeable data processed for Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0191"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "A491-404C-429F", "description": "Streaming data processed for Frankfurt", "place": "europe-west3", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0287"]], "family": "ApplicationServices", "group": "Dataflow"},
+    {"id": "EB74-12B7-453C", "description": "Streaming Engine Compute Unit Frankfurt", "place": "europe-west3", "unit": "count", "usageType": "OnDemand", "tiers": [["0", "0.139"]], "family": "ApplicationServices", "group": "Dataflow"}
+]}

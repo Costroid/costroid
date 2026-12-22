@@ -1,0 +1,3 @@
+{"serviceId": "D961-88BE-4D2D", "displayName": "Transfer Service", "skus": [
+    {"id": "119A-5DCB-A965", "description": "Transfer Service On-Premises data moved", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0171"]], "family": "ApplicationServices", "group": "Transfer"}
+]}
