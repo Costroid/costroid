@@ -42,7 +42,8 @@ type fixture struct {
 
 func newFixture(t testing.TB) fixture {
 	t.Helper()
-	bundle, err := prices.Open(estimatetest.Bundle(t), nil)
+	builtOnce.Do(func() { estimatetest.BundleIn(t, builtBundle) })
+	bundle, err := prices.Open(builtBundle, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,6 +52,25 @@ func newFixture(t testing.TB) fixture {
 		t.Fatal(err)
 	}
 	return fixture{bundle, set}
+}
+
+// builtBundle is the directory of the price bundle every fixture opens. The
+// first builds it, as to build it for each test is most of what the
+// package's tests cost.
+var (
+	builtBundle string
+	builtOnce   sync.Once
+)
+
+func TestMain(m *testing.M) {
+	dir, err := os.MkdirTemp("", "costroid-estimate-")
+	if err != nil {
+		panic(err)
+	}
+	builtBundle = dir
+	code := m.Run()
+	_ = os.RemoveAll(dir)
+	os.Exit(code)
 }
 
 // shipped is the shipped mappings, read once for the package's tests: an
