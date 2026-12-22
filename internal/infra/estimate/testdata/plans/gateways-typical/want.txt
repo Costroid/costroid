@@ -1,0 +1,52 @@
+month 2026-12, 744 hours; before 0, after 83915.8643
+aws_api_gateway_method_settings.measured
+  unsupported: settings[0].metrics_enabled is set, which has a charge Costroid does not price yet
+aws_api_gateway_method_settings.plain
+  free: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv aws_api_gateway_rest_api
+aws_api_gateway_rest_api.busy
+  after requests: 333000000 Requests x 0.0000041 USD = 1365.3 USD, AGSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 21000000000, from the usage file's aws_api_gateway_rest_api.busy
+  after requests next 667 million: 667000000 Requests x 0.0000033 USD = 2201.1 USD, AGSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 21000000000, from the usage file's aws_api_gateway_rest_api.busy
+  after requests next 19 billion: 19000000000 Requests x 0.0000027 USD = 51300 USD, AGSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: requests is 21000000000, from the usage file's aws_api_gateway_rest_api.busy
+  after requests over 20 billion: 1000000000 Requests x 0.0000017 USD = 1700 USD, AGSKU0000.JRTCKXETXF.8EEUB22XNJ in eu-central-1, assumed_usage: requests is 21000000000, from the usage file's aws_api_gateway_rest_api.busy
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_api_gateway_rest_api.busy
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_api_gateway_rest_api.busy
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_api_gateway_rest_api.busy
+  after internet egress over 150 tb: 46400 GB x 0.04 USD = 1856 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 200000, from the usage file's aws_api_gateway_rest_api.busy
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_api_gateway_rest_api.inside
+  after requests: 5000000 Requests x 0.0000041 USD = 20.5 USD, AGSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 5000000, from the usage file's aws_api_gateway_rest_api.inside
+aws_api_gateway_rest_api.orders
+  after requests: 40000000 Requests x 0.0000041 USD = 164 USD, AGSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 40000000, from the usage file's aws_api_gateway_rest_api.orders
+  after internet egress: 120.5 GB x 0.08 USD = 9.64 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 120.5, from the usage file's aws_api_gateway_rest_api.orders
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_api_gateway_stage.large
+  after cache hours: 744 Hours x 3.9 USD = 2901.6 USD, AGSKU0007.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_api_gateway_stage.live
+  after cache hours: 744 Hours x 0.021 USD = 15.624 USD, AGSKU0004.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, complete
+aws_api_gateway_stage.off
+aws_api_gateway_stage.traced
+  unsupported: traces: AWS X-Ray bills the traces the stage records, and how many there are depends on the calls and the sampling, which the plan does not state
+  left out traces: AWS X-Ray bills the traces the stage records, and how many there are depends on the calls and the sampling, which the plan does not state.
+aws_apigatewayv2_api.chat
+  after messages: 1000000000 Messages x 0.0000014 USD = 1400 USD, AGSKU0002.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: messages is 1200000000, from the usage file's aws_apigatewayv2_api.chat
+  after messages over 1 billion: 200000000 Messages x 0.0000009 USD = 180 USD, AGSKU0002.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: messages is 1200000000, from the usage file's aws_apigatewayv2_api.chat
+  after connection minutes: 90000000 Minutes x 0.0000003 USD = 27 USD, AGSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_minutes is 90000000, from the usage file's aws_apigatewayv2_api.chat
+  after internet egress: 10240 GB x 0.08 USD = 819.2 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_apigatewayv2_api.chat
+  after internet egress next 40 tb: 40960 GB x 0.075 USD = 3072 USD, DTSKU0000.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_apigatewayv2_api.chat
+  after internet egress next 100 tb: 102400 GB x 0.06 USD = 6144 USD, DTSKU0000.JRTCKXETXF.D42MF2PVJS in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_apigatewayv2_api.chat
+  after internet egress over 150 tb: 6400 GB x 0.04 USD = 256 USD, DTSKU0000.JRTCKXETXF.VF6T3GAUKQ in eu-central-1, assumed_usage: internet_egress_gb is 160000, from the usage file's aws_apigatewayv2_api.chat
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_apigatewayv2_api.games
+  after connection minutes: 1000 Minutes x 0.0000003 USD = 0.0003 USD, AGSKU0003.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: connection_minutes is 1000, from the usage file's aws_apigatewayv2_api.games
+  left out messages: messages is not set in the usage file, so the quantity is not known; the price is USD 0.0000014 per unit Messages
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_apigatewayv2_api.shop
+  after requests: 1000000 Requests x 0.0000013 USD = 1.3 USD, AGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 1000000, from the usage file's aws_apigatewayv2_api.shop
+  left out internet egress: internet_egress_gb is not set in the usage file, so the quantity is not known; the price is USD 0.08 per unit GB
+aws_apigatewayv2_api.web
+  after requests: 300000000 Requests x 0.0000013 USD = 390 USD, AGSKU0001.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: requests is 350000000, from the usage file's aws_apigatewayv2_api.web
+  after requests over 300 million: 50000000 Requests x 0.0000011 USD = 55 USD, AGSKU0001.JRTCKXETXF.PGHJ3S3EYE in eu-central-1, assumed_usage: requests is 350000000, from the usage file's aws_apigatewayv2_api.web
+  after internet egress: 30 GB x 0.08 USD = 2.4 USD, DTSKU0000.JRTCKXETXF.6YS6EN2CT7 in eu-central-1, assumed_usage: internet_egress_gb is 30, from the usage file's aws_apigatewayv2_api.web
+  note on free data transfer: AWS gives each account 100 GB a month of data sent out to the internet free, shared by all its resources. The estimate states the list price and takes nothing off for it.
+aws_apigatewayv2_stage.measured
+  unsupported: default_route_settings[0].detailed_metrics_enabled is set, which has a charge Costroid does not price yet

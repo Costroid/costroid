@@ -511,3 +511,75 @@ groups:
     part_of: aws_fsx_lustre_file_system
     types:
       - aws_fsx_data_repository_association
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the product families of API Gateway's price list, none of which is a part of a REST API, a key or a domain; the calls are billed on the API
+      quote: "API Calls [...] Amazon API Gateway API Portal [...] Amazon API Gateway Cache [...] Amazon API Gateway Portals [...] WebSocket"
+    part_of: aws_api_gateway_rest_api
+    types:
+      - aws_api_gateway_authorizer
+      - aws_api_gateway_base_path_mapping
+      - aws_api_gateway_deployment
+      - aws_api_gateway_documentation_part
+      - aws_api_gateway_documentation_version
+      - aws_api_gateway_gateway_response
+      - aws_api_gateway_integration
+      - aws_api_gateway_integration_response
+      - aws_api_gateway_method
+      - aws_api_gateway_method_response
+      - aws_api_gateway_model
+      - aws_api_gateway_request_validator
+      - aws_api_gateway_resource
+      - aws_api_gateway_rest_api_policy
+      - aws_api_gateway_rest_api_put
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the same families, none of which is an account's settings, a key, a plan, a domain or a link to a VPC
+      quote: "API Calls [...] Amazon API Gateway API Portal [...] Amazon API Gateway Cache [...] Amazon API Gateway Portals [...] WebSocket"
+    types:
+      - aws_api_gateway_account
+      - aws_api_gateway_api_key
+      - aws_api_gateway_client_certificate
+      - aws_api_gateway_domain_name
+      - aws_api_gateway_domain_name_access_association
+      - aws_api_gateway_usage_plan
+      - aws_api_gateway_usage_plan_key
+      - aws_api_gateway_vpc_link
+      - aws_apigatewayv2_domain_name
+      - aws_apigatewayv2_vpc_link
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the same families; detailed metrics, when they are on, are billed by CloudWatch
+      quote: "API Calls [...] Amazon API Gateway API Portal [...] Amazon API Gateway Cache [...] Amazon API Gateway Portals [...] WebSocket"
+    unless: ["settings[0].metrics_enabled"]
+    part_of: aws_api_gateway_rest_api
+    types:
+      - aws_api_gateway_method_settings
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the same families, none of which is a part of an HTTP or WebSocket API
+      quote: "API Calls [...] Amazon API Gateway API Portal [...] Amazon API Gateway Cache [...] Amazon API Gateway Portals [...] WebSocket"
+    part_of: aws_apigatewayv2_api
+    types:
+      - aws_apigatewayv2_api_mapping
+      - aws_apigatewayv2_authorizer
+      - aws_apigatewayv2_deployment
+      - aws_apigatewayv2_integration
+      - aws_apigatewayv2_integration_response
+      - aws_apigatewayv2_model
+      - aws_apigatewayv2_route
+      - aws_apigatewayv2_route_response
+      - aws_apigatewayv2_routing_rule
+  - source:
+      url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+      retrieved: 2026-12-22
+      for: the same families; detailed metrics, when they are on, are billed by CloudWatch
+      quote: "API Calls [...] Amazon API Gateway API Portal [...] Amazon API Gateway Cache [...] Amazon API Gateway Portals [...] WebSocket"
+    unless: ["default_route_settings[0].detailed_metrics_enabled", "route_settings[0].detailed_metrics_enabled"]
+    part_of: aws_apigatewayv2_api
+    types:
+      - aws_apigatewayv2_stage

@@ -1,0 +1,21 @@
+version: 1
+resources:
+  aws_api_gateway_rest_api.orders:
+    requests: 40000000
+    internet_egress_gb: 120.5
+  aws_api_gateway_rest_api.inside:
+    requests: 5000000
+  aws_api_gateway_rest_api.busy:
+    requests: 21000000000
+    internet_egress_gb: 200000
+  aws_apigatewayv2_api.web:
+    requests: 350000000
+    internet_egress_gb: 30
+  aws_apigatewayv2_api.shop:
+    requests: 1000000
+  aws_apigatewayv2_api.chat:
+    messages: 1200000000
+    connection_minutes: 90000000
+    internet_egress_gb: 160000
+  aws_apigatewayv2_api.games:
+    connection_minutes: 1000

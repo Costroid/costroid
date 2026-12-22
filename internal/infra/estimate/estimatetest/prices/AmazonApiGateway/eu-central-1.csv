@@ -1,0 +1,19 @@
+FormatVersion,v1.0
+Disclaimer,Every price in this file is invented for Costroid's tests.
+Publication Date,2026-12-01T00:00:00Z
+Version,20261201000000
+OfferCode,AmazonApiGateway
+SKU,OfferTermCode,RateCode,TermType,PriceDescription,EffectiveDate,StartingRange,EndingRange,Unit,PricePerUnit,Currency,Product Family,serviceCode,Location,Location Type,Cache Memory Size (GB),usageType,operation,Region Code
+AGSKU0000,JRTCKXETXF,AGSKU0000.JRTCKXETXF.6YS6EN2CT7,OnDemand,"REST calls, invented",2026-11-01,0,333000000,Requests,0.0000041000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayRequest,ApiGatewayRequest,eu-central-1
+AGSKU0000,JRTCKXETXF,AGSKU0000.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"REST calls, invented",2026-11-01,333000000,1000000000,Requests,0.0000033000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayRequest,ApiGatewayRequest,eu-central-1
+AGSKU0000,JRTCKXETXF,AGSKU0000.JRTCKXETXF.D42MF2PVJS,OnDemand,"REST calls, invented",2026-11-01,1000000000,20000000000,Requests,0.0000027000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayRequest,ApiGatewayRequest,eu-central-1
+AGSKU0000,JRTCKXETXF,AGSKU0000.JRTCKXETXF.8EEUB22XNJ,OnDemand,"REST calls, invented",2026-11-01,20000000000,Inf,Requests,0.0000017000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayRequest,ApiGatewayRequest,eu-central-1
+AGSKU0001,JRTCKXETXF,AGSKU0001.JRTCKXETXF.6YS6EN2CT7,OnDemand,"HTTP calls, invented",2026-11-01,0,300000000,Requests,0.0000013000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayHttpRequest,ApiGatewayHttpApi,eu-central-1
+AGSKU0001,JRTCKXETXF,AGSKU0001.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"HTTP calls, invented",2026-11-01,300000000,Inf,Requests,0.0000011000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayHttpRequest,ApiGatewayHttpApi,eu-central-1
+AGSKU0002,JRTCKXETXF,AGSKU0002.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Messages, invented",2026-11-01,0,1000000000,Messages,0.0000014000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayMessage,ApiGatewayWebSocket,eu-central-1
+AGSKU0002,JRTCKXETXF,AGSKU0002.JRTCKXETXF.PGHJ3S3EYE,OnDemand,"Messages, invented",2026-11-01,1000000000,Inf,Messages,0.0000009000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayMessage,ApiGatewayWebSocket,eu-central-1
+AGSKU0003,JRTCKXETXF,AGSKU0003.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Connection minutes, invented",2026-11-01,0,Inf,minutes,0.0000003000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,,EUC1-ApiGatewayMinute,ApiGatewayWebSocket,eu-central-1
+AGSKU0004,JRTCKXETXF,AGSKU0004.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cache of 0.5GB, invented",2026-11-01,0,Inf,Hrs,0.0210000000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,0.5,EUC1-ApiGatewayCacheUsage:0.5GB,RunInstances,eu-central-1
+AGSKU0005,JRTCKXETXF,AGSKU0005.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cache of 1.55GB, invented",2026-11-01,0,Inf,Hrs,0.0410000000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,1.6,EUC1-ApiGatewayCacheUsage:1.55GB,RunInstances,eu-central-1
+AGSKU0006,JRTCKXETXF,AGSKU0006.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cache of 6.05GB, invented",2026-11-01,0,Inf,Hrs,0.2100000000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,6.1,EUC1-ApiGatewayCacheUsage:6.05GB,RunInstances,eu-central-1
+AGSKU0007,JRTCKXETXF,AGSKU0007.JRTCKXETXF.6YS6EN2CT7,OnDemand,"Cache of 237GB, invented",2026-11-01,0,Inf,Hrs,3.9000000000,USD,API Calls,AmazonApiGateway,EU (Frankfurt),AWS Region,237,EUC1-ApiGatewayCacheUsage:237GB,RunInstances,eu-central-1

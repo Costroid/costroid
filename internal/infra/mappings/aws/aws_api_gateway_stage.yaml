@@ -1,0 +1,38 @@
+schema: costroid.mapping/v1
+provider: hashicorp/aws
+type: aws_api_gateway_stage
+provider_version: 6.75.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-aws/6.75.0/terraform-provider-aws_6.75.0_linux_amd64.zip
+    retrieved: 2026-12-22
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 6b59582cebdf72fbd59bb5d857c2e6c9e1621d3e6aac0ebd74ec86616de80c6a
+  - url: https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonApiGateway/20261210175445/eu-central-1/index.csv
+    retrieved: 2026-12-22
+    for: the prices of a cache by its size, which the column Cache Memory Size (GB) states as the API does
+    sha256: 3175ed4c674387099e3ef451285222e0e1582e9b67e93bee9a18d91041c469fc
+  - url: https://aws.amazon.com/api-gateway/pricing/
+    retrieved: 2026-12-22
+    for: a cache is billed by the hour from its size
+    quote: "API Gateway also provides optional data caching charged at an hourly rate that varies based on the cache size you select."
+  - url: https://aws.amazon.com/api-gateway/pricing/
+    retrieved: 2026-12-22
+    for: the calls are billed on the API
+    quote: "Pay only for the API calls you receive and the amount of data transferred out."
+location: region()
+not_priced:
+  - name: traces
+    when: 'configured("xray_tracing_enabled") && attr("xray_tracing_enabled")'
+    reason: AWS X-Ray bills the traces the stage records, and how many there are depends on the calls and the sampling, which the plan does not state.
+components:
+  - name: cache hours
+    service: AmazonApiGateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'configured("cache_cluster_enabled") && attr("cache_cluster_enabled")'
+    where:
+      operation: '"RunInstances"'
+      Cache Memory Size (GB): 'attr("cache_cluster_size")'
+    quantity: 'month_hours()'

@@ -41,7 +41,7 @@ const (
 // families the estimator prices.
 var Services = []string{
 	"AWSDataTransfer", "AWSELB", "AWSLambda", "AWSQueueService", "AWSSecretsManager",
-	"AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2",
+	"AmazonApiGateway", "AmazonCloudFront", "AmazonCloudWatch", "AmazonDAX", "AmazonDynamoDB", "AmazonEC2",
 	"AmazonECR", "AmazonECS", "AmazonEFS", "AmazonEKS", "AmazonES", "AmazonElastiCache",
 	"AmazonFSx", "AmazonKinesis", "AmazonKinesisFirehose", "AmazonMSK", "AmazonMemoryDB",
 	"AmazonRDS", "AmazonRoute53", "AmazonS3", "AmazonSNS", "AmazonVPC", "awskms",
