@@ -1,0 +1,113 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_workstations_workstation_config
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/workstations/pricing
+    retrieved: 2026-12-22
+    for: a workstation is charged as the VM and the disks it is made of, with a fee for its vCPUs
+    quote: "Cloud Workstations are powered by Virtual Machines and have Persistent Disks attached to them. In addition, a management fee is added for each active workstation. [...] Metering of the management fee begins when you start a workstation, and continues until the workstation is stopped."
+  - url: https://raw.githubusercontent.com/googleapis/googleapis/master/google/cloud/workstations/v1/workstations.proto
+    retrieved: 2026-12-22
+    for: the pool holds VMs that run while no one uses them
+    quote: "The number of VMs that the system should keep idle so that new workstations can be started quickly for new users."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/workstations_workstation_config.html.markdown
+    retrieved: 2026-12-22
+    for: the persistent directory each workstation has
+    quote: "The GB capacity of a persistent home directory for each workstation created with this configuration."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKU of the fee
+    quote: 'Cloud Workstations "Cloud Workstations instance VM (vCPU) management fee (europe-west3)"'
+location: region()
+by_use: true
+usage:
+  workstation_hours:
+    kind: number
+    unit: hours
+    description: The hours all workstations of this configuration run in a month, added up. Two workstations that run 160 hours each have 320.
+let:
+  told: 'known("host[0].gce_instance[0].machine_type")'
+  machine: 'attr("host[0].gce_instance[0].machine_type")'
+  series: 'machine.split("-")[0]'
+  shaped: 'told && machine in table("shapes") && series in table("core_sku") && series in table("ram_sku")'
+  pool: 'known("host[0].gce_instance[0].pool_size") ? attr("host[0].gce_instance[0].pool_size") : 0'
+  # In hundredths of a vCPU and of a GiB.
+  vcpus: 'int(table("shapes")[machine].split(" ")[0])'
+  memory: 'int(table("shapes")[machine].split(" ")[1])'
+not_priced:
+  - name: machine type
+    when: '!known_later("host[0].gce_instance[0].machine_type") && !shaped'
+    reason: The configuration names no machine type, or one this release does not price. Set machine_type to a predefined type to have the workstations priced.
+  - name: gpu
+    when: 'attr("host[0].gce_instance[0].accelerators", []).size() > 0'
+    reason: The GPUs of a workstation are charged for each hour it runs, on top of the VM. They are not priced here.
+  - name: boost configurations
+    when: 'attr("host[0].gce_instance[0].boost_configs", []).size() > 0'
+    reason: A workstation started with a boost configuration runs on that configuration's machine type, which has a price of its own. It is not priced here.
+  - name: confidential vm
+    when: 'attr("host[0].gce_instance[0].confidential_instance_config", []).size() > 0'
+    reason: A Confidential VM carries a charge for each vCPU and GiB of memory on top of the VM's price, which is not priced yet.
+  - name: disks
+    reason: Each workstation made from this configuration keeps a disk for its persistent directory, charged for the whole month, and has a boot disk while it runs. Google's pages differ on whether the first is priced as a regional disk, so neither is priced.
+components:
+  - name: pool vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'shaped && pool > 0'
+    where_starts:
+      description: 'table("core_sku")[series]'
+    unsold: '"vCPU of the " + series + " series"'
+    quantity: 'month_hours() * pool * vcpus'
+    times: "0.01"
+  - name: pool memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'shaped && pool > 0'
+    where_starts:
+      description: 'table("ram_sku")[series]'
+    unsold: '"memory of the " + series + " series"'
+    quantity: 'month_hours() * pool * memory'
+    times: "0.01"
+  - name: vcpus
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: 'shaped'
+    where_starts:
+      description: 'table("core_sku")[series]'
+    unsold: '"vCPU of the " + series + " series"'
+    quantity: 'usage("workstation_hours") * vcpus'
+    times: "0.01"
+  - name: memory
+    service: Compute Engine
+    class: ondemand
+    category: Compute
+    unit: GiB-Hours
+    when: 'shaped'
+    where_starts:
+      description: 'table("ram_sku")[series]'
+    unsold: '"memory of the " + series + " series"'
+    quantity: 'usage("workstation_hours") * memory'
+    times: "0.01"
+  - name: management fee
+    service: Cloud Workstations
+    class: ondemand
+    category: Compute
+    unit: Hours
+    when: shaped
+    where:
+      description: '"Cloud Workstations instance VM (vCPU) management fee (" + region() + ")"'
+    unsold: '"Cloud Workstations management fee"'
+    quantity: 'usage("workstation_hours") * vcpus'
+    times: "0.01"

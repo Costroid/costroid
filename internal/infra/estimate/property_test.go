@@ -592,6 +592,7 @@ var chosenByNothing = map[string]bool{"aws_cloudwatch_composite_alarm": true, "a
 	"google_compute_instance_group_manager data to other zones": true, "google_compute_instance_group_manager data to another region": true, "google_compute_region_instance_group_manager data to other zones": true,
 	"google_compute_region_instance_group_manager data to another region": true,
 	"google_cloud_scheduler_job":                                          true, "google_cloud_tasks_queue": true,
+	"google_managed_kafka_cluster replication": true, "google_service_directory_endpoint": true, "google_service_directory_namespace": true, "google_service_directory_service": true, "google_workstations_workstation_cluster": true,
 	"google_logging_billing_account_bucket_config logs stored": true, "google_logging_folder_bucket_config logs stored": true, "google_logging_organization_bucket_config logs stored": true, "google_logging_project_bucket_config logs stored": true,
 	"google_certificate_manager_certificate connections with large keys": true, "google_certificate_manager_trust_config": true,
 	"google_filestore_backup": true,

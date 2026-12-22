@@ -1,0 +1,96 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_managed_kafka_cluster
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: vCPUs and memory are charged as Data Compute Units
+    quote: "The vCPU and RAM usage is reported in terms of abstract units called Data Compute Units (DCUs). A simple way to think about this unit is that a single vCPU with 4 GiB of RAM corresponds to 1 DCU. [...] 1 vCPU 0.6 [...] 1 GiB RAM 0.1"
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: the local storage a cluster is charged for
+    quote: "You are billed for 100 GB of local storage per CPU in each cluster."
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: long-term storage is charged for one replica of each topic
+    quote: "Long term storage is used when the tiered storage system moves data from local disk. You pay for storage of a single replica of each topic in long term storage."
+  - url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+    retrieved: 2026-12-22
+    for: the copies between zones are charged
+    quote: "A Managed Service for Apache Kafka cluster replicates data across multiple zones. You are charged for inter-zone data transfer within the cluster."
+  - url: https://raw.githubusercontent.com/hashicorp/terraform-provider-google/v8.12.0/website/docs/r/managed_kafka_cluster.html.markdown
+    retrieved: 2026-12-22
+    for: a cluster can state a disk size of its own
+    quote: "The disk to provision for each broker in Gibibytes. Minimum: 100 GiB."
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Managed Service for Apache Kafka "Data Compute Units in europe-west3", "Local Storage in europe-west3", "Long Term Regional Storage in europe-west3", "Data transfer for replication in Managed Service for Apache Kafka"'
+location: attr("location")
+usage:
+  long_term_storage_gb:
+    kind: number
+    unit: GiB
+    description: The data of the topics kept in tiered storage on average over the month, one replica of each. Whole GiB.
+  replicated_gb:
+    kind: number
+    unit: GiB
+    description: The data the brokers copy to other zones in a month. A topic with the usual three replicas copies twice what is produced to it.
+let:
+  vcpus: 'int(attr("capacity_config[0].vcpu_count"))'
+  # In KiB. A part turns it into GiB.
+  memory: 'quantities("capacity_config[].memory_bytes", "0", "Ki")'
+  own_disks: 'attr("broker_capacity_config", []).size() > 0 && (known("broker_capacity_config[0].disk_size_gib") || known_later("broker_capacity_config[0].disk_size_gib"))'
+not_priced:
+  - name: local storage
+    when: own_disks
+    reason: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
+  - name: data transfer
+    reason: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+components:
+  - name: compute
+    service: Managed Service for Apache Kafka
+    class: ondemand
+    category: Analytics
+    unit: Hours
+    where:
+      description: '"Data Compute Units in " + attr("location")'
+    unsold: '"Managed Service for Apache Kafka compute"'
+    # Tenths of a DCU: 6 for a vCPU and 1 for a GiB of memory, each in 1,048,576ths.
+    quantity: 'month_hours() * (vcpus * 6291456 + memory)'
+    per: "10485760"
+  - name: local storage
+    service: Managed Service for Apache Kafka
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    when: '!own_disks'
+    where:
+      description: '"Local Storage in " + attr("location")'
+    unsold: '"Managed Service for Apache Kafka local storage"'
+    quantity: 'month_hours() * 100 * vcpus'
+  - name: long term storage
+    service: Managed Service for Apache Kafka
+    class: ondemand
+    category: Storage
+    unit: GiB-Hours
+    where:
+      description: '"Long Term Regional Storage in " + attr("location")'
+    unsold: '"Managed Service for Apache Kafka long term storage"'
+    quantity: 'month_hours() * usage("long_term_storage_gb")'
+  - name: replication
+    service: Managed Service for Apache Kafka
+    class: ondemand
+    category: Networking
+    unit: GiB
+    location: '"global"'
+    where_starts:
+      description: '"Data transfer for replication in Managed Service for Apache Kafka"'
+    unsold: '"Managed Service for Apache Kafka replication"'
+    quantity: usage("replicated_gb")

@@ -1407,3 +1407,39 @@ groups:
       quote: "Data organization features in Knowledge Catalog (lake, zone, or asset setup) and security policy application and propagation, are provided free of charge."
     types:
       - google_dataplex_lake
+  - source:
+      url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+      retrieved: 2026-12-22
+      for: a cluster is charged for its compute, its storage and its data transfer, which hold its topics and access rules
+      quote: "Cluster charges are billed using the three SKUs in the region where you run the cluster: Compute, covering vCPU and RAM [...] Storage, including local storage of data on brokers (Persistent Disk) and long term storage. Networking, covering charges for inter-zone data transfer"
+    part_of: google_managed_kafka_cluster
+    types:
+      - google_managed_kafka_acl
+      - google_managed_kafka_acl_binding
+      - google_managed_kafka_topic
+  - source:
+      url: https://cloud.google.com/managed-service-for-apache-kafka/pricing
+      retrieved: 2026-12-22
+      for: a connector runs on the compute of its Connect cluster
+      quote: "Connect clusters do not incur storage costs because connectors are stateless."
+    part_of: google_managed_kafka_connect_cluster
+    types:
+      - google_managed_kafka_connector
+  - source:
+      url: https://cloud.google.com/workstations/pricing
+      retrieved: 2026-12-22
+      for: a workstation runs on the VM and the disks its configuration sets
+      quote: "Cloud Workstations are powered by Virtual Machines and have Persistent Disks attached to them."
+    part_of: google_workstations_workstation_config
+    types:
+      - google_workstations_workstation
+  - source:
+      url: https://cloud.google.com/secure-web-proxy/pricing
+      retrieved: 2026-12-22
+      for: a web proxy is charged for its gateway and the data it handles, whatever its rules
+      quote: "The use of Secure Web Proxy incurs the following charges. [...] Secure Web Proxy Standard Data Processing [...] Secure Web Proxy Standard Gateway"
+    part_of: google_network_services_gateway
+    types:
+      - google_network_security_gateway_security_policy
+      - google_network_security_gateway_security_policy_rule
+      - google_network_security_url_lists

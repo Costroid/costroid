@@ -1,0 +1,41 @@
+schema: costroid.mapping/v1
+provider: hashicorp/google
+type: google_service_directory_namespace
+provider_version: 8.12.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-google/8.12.0/terraform-provider-google_8.12.0_linux_amd64.zip
+    retrieved: 2026-12-20
+    for: the attribute paths, from terraform providers schema -json
+    sha256: eddf30f53a99381388ff25702ed0c727586deb8c502cd5af395dc98afb217a49
+  - url: https://cloud.google.com/service-directory/pricing
+    retrieved: 2026-12-22
+    for: a namespace, a service and an endpoint are each charged by the hour
+    quote: "Service Directory is billed per namespace, service, and endpoint per month, and by the number of Service Directory API calls. [...] Service Directory namespace, service, or endpoint registered by using the API"
+  - url: https://cloud.google.com/skus/sku-groups/cloud-enterprise-2025
+    retrieved: 2026-12-22
+    for: the description of the SKUs
+    quote: 'Networking "Networking Service Directory Registered Resource", "Networking Service Directory API Calls"'
+location: '"global"'
+usage:
+  api_calls:
+    kind: number
+    unit: calls
+    description: The calls to the Service Directory API for the namespace in a month.
+components:
+  - name: registered namespace
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Hours
+    where:
+      description: '"Networking Service Directory Registered Resource"'
+    quantity: month_hours()
+  - name: api calls
+    service: Networking
+    class: ondemand
+    category: Networking
+    unit: Units
+    where:
+      description: '"Networking Service Directory API Calls"'
+    quantity: usage("api_calls")

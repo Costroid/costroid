@@ -1,0 +1,7 @@
+{"serviceId": "9544-7B1C-811D", "displayName": "Managed Service for Apache Kafka", "skus": [
+    {"id": "F3CE-A30E-892A", "description": "Data Compute Units in europe-west3", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.151"]], "family": "ApplicationServices", "group": "ManagedKafka"},
+    {"id": "35EE-25B4-0F4E", "description": "Managed Kafka Connect Data Compute Units in europe-west3", "place": "europe-west3", "unit": "h", "usageType": "OnDemand", "tiers": [["0", "0.203"]], "family": "ApplicationServices", "group": "ManagedKafka"},
+    {"id": "0205-1238-05D1", "description": "Local Storage in europe-west3", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000367"]], "family": "ApplicationServices", "group": "ManagedKafka"},
+    {"id": "3826-3D55-2937", "description": "Long Term Regional Storage in europe-west3", "place": "europe-west3", "unit": "GiBy.h", "usageType": "OnDemand", "tiers": [["0", "0.000211"]], "family": "ApplicationServices", "group": "ManagedKafka"},
+    {"id": "F0F8-D9BF-74C0", "description": "Data transfer for replication in Managed Service for Apache Kafka ", "place": "global", "unit": "GiBy", "usageType": "OnDemand", "tiers": [["0", "0.0137"]], "family": "Network", "group": "ManagedKafka"}
+]}

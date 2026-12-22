@@ -1,0 +1,80 @@
+month 2026-12, 744 hours; before 0, after 22503.911
+google_data_fusion_instance.pipelines
+  after instance: 744 Hours x 5.37 USD = 3995.28 USD, C4BB-30EB-54620 in global, complete
+  left out pipelines: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced.
+google_data_fusion_instance.team
+  after instance: 744 Hours x 0.47 USD = 349.68 USD, FCE0-6120-2E9A0 in global, complete
+  left out pipelines: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced.
+google_data_fusion_instance.trial
+  after instance: 744 Hours x 2.31 USD = 1718.64 USD, 6E14-F470-4DDF0 in global, complete
+  note on free hours: The first 120 hours a month of the Basic edition are free for a billing account, for all its instances together. The estimate states the price without them.
+  left out pipelines: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced.
+google_data_fusion_instance.type_later
+  unsupported: instance: type is not known until apply, and the mapping gives no default; pipelines: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced
+  left out instance: type is not known until apply, and the mapping gives no default
+  left out pipelines: A pipeline runs on a Dataproc cluster that Data Fusion creates for it, charged for its vCPUs and disks by the time it runs. The plan does not state how often. It is not priced.
+google_dataproc_metastore_service.busy
+  after capacity: 1488 Hours x 4.41 USD = 6562.08 USD, AE34-537C-F5D80 in global, complete
+  after added capacity: 120.5 Hours x 4.41 USD = 531.405 USD, AE34-537C-F5D80 in global, assumed_usage: scaled_unit_hours is 120.5, from the usage file's google_dataproc_metastore_service.busy
+google_dataproc_metastore_service.developer
+  after service tier: 744 Hours x 0.45 USD = 334.8 USD, DBC3-32B9-75D40 in global, complete
+google_dataproc_metastore_service.enterprise
+  after service tier: 744 Hours x 4.57 USD = 3400.08 USD, 59CB-3C44-50350 in global, complete
+google_dataproc_metastore_service.factor
+  after capacity: 223.2 Hours x 4.41 USD = 984.312 USD, AE34-537C-F5D80 in global, complete
+google_dataproc_metastore_service.factor_later
+  unsupported: capacity: scaling_config[0].scaling_factor is not known until apply, and the mapping gives no default
+  left out capacity: scaling_config[0].scaling_factor is not known until apply, and the mapping gives no default
+google_dataproc_metastore_service.least_later
+  unsupported: capacity: scaling_config[0].autoscaling_config[0].limit_config[0].min_scaling_factor is not known until apply, and the mapping gives no default; added capacity: scaled_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 4.41 per unit Hours
+  left out capacity: scaling_config[0].autoscaling_config[0].limit_config[0].min_scaling_factor is not known until apply, and the mapping gives no default
+  left out added capacity: scaled_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 4.41 per unit Hours
+google_dataproc_metastore_service.quiet
+  after capacity: 74.4 Hours x 4.41 USD = 328.104 USD, AE34-537C-F5D80 in global, complete
+  left out added capacity: scaled_unit_hours is not set in the usage file, so the quantity is not known; the price is USD 4.41 per unit Hours
+google_dataproc_metastore_service.regions
+  unsupported: several regions: The service is not in a single region. Google has an Enterprise Plus price beside the Enterprise one, and the pages read do not say which services it is for, so the service is not priced
+  left out several regions: The service is not in a single region. Google has an Enterprise Plus price beside the Enterprise one, and the pages read do not say which services it is for, so the service is not priced.
+google_dataproc_metastore_service.size_later
+  unsupported: capacity: scaling_config[0].instance_size decides, and is not known until apply
+  left out capacity: scaling_config[0].instance_size decides, and is not known until apply
+google_dataproc_metastore_service.small
+  after capacity: 372 Hours x 4.41 USD = 1640.52 USD, AE34-537C-F5D80 in global, complete
+google_dataproc_metastore_service.tier_later
+  unsupported: service tier: tier is not known until apply, and the mapping gives no default
+  left out service tier: tier is not known until apply, and the mapping gives no default
+google_dataproc_metastore_service.unscaled
+  unsupported: scaling factor: The scaling_config turns autoscaling off and states neither an instance_size nor a scaling_factor, so the service is not priced
+  left out scaling factor: The scaling_config turns autoscaling off and states neither an instance_size nor a scaling_factor, so the service is not priced.
+google_dataproc_metastore_service.unsized
+  unsupported: capacity: The configuration states neither a scaling_config nor a tier, and Google sets the service's capacity. Set one of them to have the service priced
+  left out capacity: The configuration states neither a scaling_config nor a tier, and Google sets the service's capacity. Set one of them to have the service priced.
+google_managed_kafka_cluster.disk_later
+  after compute: 1562.4 Hours x 0.151 USD = 235.9224 USD, F3CE-A30E-892A0 in europe-west3, complete
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
+  left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
+  left out local storage: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
+  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+google_managed_kafka_cluster.events
+  after compute: 4464 Hours x 0.151 USD = 674.064 USD, F3CE-A30E-892A0 in europe-west3, complete
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
+  left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
+  left out local storage: The plan states a disk size for each broker and not how many brokers the cluster has, so its local storage is not priced. Google charges it by the GiB.
+  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+google_managed_kafka_cluster.later
+  after local storage: 223200 GiB-Hours x 0.000367 USD = 81.9144 USD, 0205-1238-05D10 in europe-west3, complete
+  left out compute: capacity_config[0].memory_bytes is not known until apply, and the mapping gives no default
+  left out long term storage: long_term_storage_gb is not set in the usage file, so the quantity is not known; the price is USD 0.000211 per unit GiB-Hours
+  left out replication: replicated_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0137 per unit GiB
+  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+google_managed_kafka_cluster.orders
+  after compute: 1562.4 Hours x 0.151 USD = 235.9224 USD, F3CE-A30E-892A0 in europe-west3, complete
+  after local storage: 223200 GiB-Hours x 0.000367 USD = 81.9144 USD, 0205-1238-05D10 in europe-west3, complete
+  after long term storage: 297600 GiB-Hours x 0.000211 USD = 62.7936 USD, 3826-3D55-29370 in europe-west3, assumed_usage: long_term_storage_gb is 400, from the usage file's google_managed_kafka_cluster.orders
+  after replication: 1300 GiB x 0.0137 USD = 17.81 USD, F0F8-D9BF-74C00 in global, assumed_usage: replicated_gb is 1300, from the usage file's google_managed_kafka_cluster.orders
+  left out data transfer: Data the cluster sends to another region or to the internet is charged by the GiB. It is not priced.
+google_managed_kafka_connect_cluster.sinks
+  after compute: 6249.6 Hours x 0.203 USD = 1268.6688 USD, 35EE-25B4-0F4E0 in europe-west3, complete
+  left out data transfer: Data a connector reads from or writes to another region is charged by the GiB. It is not priced.
+terraform_data.later
+  unsupported: no mapping prices terraform_data of builtin/terraform yet
