@@ -1,0 +1,41 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_firewall_policy
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27Azure%20Firewall%20Manager%27
+    retrieved: 2026-12-21
+    for: the names that pick the price, read from the API
+    quote: 'productName "Azure Firewall Manager"; skuName "Standard"; meterName "Standard Policy per Region" by 1/Month'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/firewall-manager/policy-overview.md
+    retrieved: 2026-12-21
+    for: a policy is charged when several firewalls use it
+    quote: "Policies are billed based on firewall associations. A policy with zero or one firewall association is free of charge. A policy with multiple firewall associations is billed at a fixed rate."
+location: attr("location").lowerAscii().replace(" ", "")
+let:
+  firewalls: 'referred_by("azurerm_firewall", "firewall_policy_id")'
+not_priced:
+  - name: one firewall
+    note: true
+    when: 'firewalls < 2'
+    reason: Azure charges nothing for a policy that one firewall uses, or none.
+  - name: other regions
+    when: 'firewalls > 1'
+    reason: Azure charges for a shared policy by the region. The estimate prices one region, and firewalls in others are not counted.
+components:
+  - name: shared policy
+    service: Azure Firewall Manager
+    class: ondemand
+    category: Networking
+    unit: Months
+    when: 'firewalls > 1'
+    where:
+      productName: '"Azure Firewall Manager"'
+      skuName: '"Standard"'
+      meterName: '"Standard Policy per Region"'
+    quantity: 1

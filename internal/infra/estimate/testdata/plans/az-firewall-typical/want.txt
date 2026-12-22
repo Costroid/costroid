@@ -1,0 +1,43 @@
+month 2026-12, 744 hours; before 0, after 6825.88845
+azurerm_firewall.branch
+  after deployment: 744 Hours x 0.443 USD = 329.592 USD, 70c60dc4-0568-5d4e-839f-3c3345f46d55/DZH318Z0BZ06/0097/Basic Deployment/Consumption/0 in westeurope, complete
+  after data processed: 310 GB x 0.0731 USD = 22.661 USD, ff9d9feb-e6a5-5070-98dd-864487cdf2a6/DZH318Z0BZ06/0097/Basic Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 310, from the usage file's azurerm_firewall.branch
+azurerm_firewall.edge
+  after deployment: 744 Hours x 1.97 USD = 1465.68 USD, 15bf80cd-28af-5664-9afd-fbf210165a80/DZH318Z0BZ06/006M/Premium Deployment/Consumption/0 in westeurope, complete
+  after data processed: 5400.5 GB x 0.0193 USD = 104.22965 USD, a9d891ac-c48b-51f5-911d-e4392c508b6f/DZH318Z0BZ06/006M/Premium Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 5400.5, from the usage file's azurerm_firewall.edge
+azurerm_firewall.hub_basic
+  after deployment: 744 Hours x 0.47401 USD = 352.66344 USD, 39db7d15-519c-5edf-9e18-b2e5d34a518e/DZH318Z0BZ06/00CP/Basic Secured Virtual Hub Deployment/Consumption/0 in westeurope, complete
+  after data processed: 120 GB x 0.078217 USD = 9.38604 USD, b619a8e6-32aa-5b12-94fd-0617b60964dc/DZH318Z0BZ06/00CP/Basic Secured Virtual Hub Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 120, from the usage file's azurerm_firewall.hub_basic
+  left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+azurerm_firewall.hub_premium
+  after deployment: 744 Hours x 2.1079 USD = 1568.2776 USD, eb6398fd-394d-526a-9ca5-89f7191b0578/DZH318Z0BZ06/006G/Premium Secured Virtual Hub Deployment/Consumption/0 in westeurope, complete
+  after data processed: 9100 GB x 0.020651 USD = 187.9241 USD, 37ae0bdb-c03d-535e-bc4f-4f376426b991/DZH318Z0BZ06/006G/Premium Secured Virtual Hub Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 9100, from the usage file's azurerm_firewall.hub_premium
+  left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+azurerm_firewall.hub_standard
+  after deployment: 744 Hours x 1.5301 USD = 1138.3944 USD, 96ec6f1e-97bb-4dee-88bb-13ca46243c0a/DZH318Z0BZ06/002C/Standard Secure Virtual Hub Deployment/Consumption/0 in westeurope, complete
+  after data processed: 2300 GB x 0.020009 USD = 46.0207 USD, 55f102a6-5089-41ef-89eb-b233353bd84b/DZH318Z0BZ06/002C/Standard Secure Virtual Hub Data Processed/Consumption/0 in westeurope, assumed_usage: data_processed_gb is 2300, from the usage file's azurerm_firewall.hub_standard
+  left out public addresses: Azure gives a firewall in a virtual hub its public addresses. They are not resources of the plan, and are not priced.
+azurerm_firewall.spare
+  after deployment: 744 Hours x 1.97 USD = 1465.68 USD, 15bf80cd-28af-5664-9afd-fbf210165a80/DZH318Z0BZ06/006M/Premium Deployment/Consumption/0 in westeurope, complete
+  left out data processed: data_processed_gb is not set in the usage file, so the quantity is not known; the price is USD 0.0193 per unit GB
+azurerm_firewall_policy.branch
+  note on one firewall: Azure charges nothing for a policy that one firewall uses, or none.
+azurerm_firewall_policy.shared
+  after shared policy: 1 Months x 113 USD = 113 USD, d0fdb15e-11ac-4440-9c2b-d02e7dc5806a/DZH318Z0CGV8/000G/Standard Policy per Region/Consumption/0 in westeurope, complete
+  left out other regions: Azure charges for a shared policy by the region. The estimate prices one region, and firewalls in others are not counted.
+azurerm_public_ip.branch
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.branch_management
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.edge
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_public_ip.spare
+  after address: 744 Hours x 0.00752 USD = 5.59488 USD, 27aabc66-8f0f-48e9-8584-7896d3ef65ee/DZH2BCD6ED44/97F9/Standard IPv4 Static Public IP/Consumption/0 in westeurope, complete
+azurerm_resource_group.main
+  free: https://raw.githubusercontent.com/MicrosoftDocs/learn/main/learn-pr/azure/control-and-organize-with-azure-resource-manager/includes/1-introduction.md
+azurerm_subnet.firewall
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_subnet.management
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md
+azurerm_virtual_network.hub
+  free: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/virtual-network/virtual-networks-overview.md

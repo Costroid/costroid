@@ -1,0 +1,12 @@
+version: 1
+resources:
+  azurerm_firewall.branch:
+    data_processed_gb: 310
+  azurerm_firewall.edge:
+    data_processed_gb: 5400.5
+  azurerm_firewall.hub_basic:
+    data_processed_gb: 120
+  azurerm_firewall.hub_premium:
+    data_processed_gb: 9100
+  azurerm_firewall.hub_standard:
+    data_processed_gb: 2300

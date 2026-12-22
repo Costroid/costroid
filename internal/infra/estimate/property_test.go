@@ -243,16 +243,18 @@ func rowsWith(t *testing.T, r *Result, identity []byte) []byte {
 // a scale set, VM or App Service plan and the autoscale settings and disk
 // attachments that refer to it, as a private endpoint does to such an
 // environment, an Event Hubs namespace and its event hubs, one of which may
-// turn its capture on, and Service Bus's Standard namespaces, the first of
-// which carries the base charge. Google's forwarding rules, which are priced
-// by their place among the plan's rules, stay together with the addresses and
-// VMs whose use of an address prices it, as do a node group and its template,
-// a GKE cluster and its node pools, an instance group and its template, a NAT
-// gateway and the addresses it counts, a key or a secret and the versions
-// that read its settings, OpenSearch's collections, the first of which pays
-// the least compute, a Kinesis stream and its consumers, which read its
-// shards, a firewall and its policy, which says whether it inspects TLS, and
-// a web ACL and its rule groups, whose rules count in each web ACL that has
+// turn its capture on, Service Bus's Standard namespaces, the first of which
+// carries the base charge, a firewall and its policy, which is charged when
+// two use it, a gateway and its connections, which it counts, and a cache and
+// its links. Google's forwarding rules, which are priced by their place among
+// the plan's rules, stay together with the addresses and VMs whose use of an
+// address prices it, as do a node group and its template, a GKE cluster and
+// its node pools, an instance group and its template, a NAT gateway and the
+// addresses it counts, a key or a secret and the versions that read its
+// settings, OpenSearch's collections, the first of which pays the least
+// compute, a Kinesis stream and its consumers, which read its shards, a
+// network firewall and its policy, which says whether it inspects TLS, and a
+// web ACL and its rule groups, whose rules count in each web ACL that has
 // them. In a plan with an Elastic IP address, so do AWS's instances, NAT
 // gateways and load balancers, whose use of the address prices it, and the
 // health checks, which are priced by what they check.
@@ -313,6 +315,7 @@ func together(kind string) bool {
 		"azurerm_container_app",
 		"azurerm_cosmosdb_",
 		"azurerm_eventhub",
+		"azurerm_firewall",
 		"azurerm_key_vault",
 		"azurerm_kubernetes_cluster",
 		"azurerm_lb",
@@ -320,9 +323,11 @@ func together(kind string) bool {
 		"azurerm_mssql_",
 		"azurerm_network_interface",
 		"azurerm_private_endpoint",
+		"azurerm_redis_",
 		"azurerm_service_plan",
 		"azurerm_servicebus_namespace",
 		"azurerm_storage_",
+		"azurerm_virtual_network_gateway",
 		"google_compute_address",
 		"google_compute_forwarding_rule",
 		"google_compute_global_address",

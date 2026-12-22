@@ -1,0 +1,124 @@
+schema: costroid.mapping/v1
+provider: hashicorp/azurerm
+type: azurerm_virtual_network_gateway
+provider_version: 5.16.0
+schema_version: 0
+sources:
+  - url: https://releases.hashicorp.com/terraform-provider-azurerm/5.16.0/terraform-provider-azurerm_5.16.0_linux_amd64.zip
+    retrieved: 2026-12-16
+    for: the attribute paths, from terraform providers schema -json
+    sha256: 2229ff9b141d69500bae5a90c04ba16b3a6571601c27656916f0b0781db28e2a
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27VPN%20Gateway%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices of a VPN gateway, read from the API
+    quote: 'productName "VPN Gateway"; skuName "Basic", "VpnGw1" or "VpnGw1AZ"; meterName "Basic Gateway", "VpnGw1", "VpnGw1AZ", "S2S Connection" and "P2S Connection", by 1 Hour'
+  - url: https://prices.azure.com/api/retail/prices?api-version=2023-01-01-preview&$filter=serviceName%20eq%20%27ExpressRoute%27
+    retrieved: 2026-12-21
+    for: the names that pick the prices of an ExpressRoute gateway, read from the API
+    quote: 'productName "ExpressRoute Gateway" with skuName "ErGw1AZ" and meterName "ErGw1AZ Gateway", or "ErGwScale" and "ErGwScale Unit"; "ExpressRoute Standard Gateway", "ExpressRoute High Performance Gateway" and "ExpressRoute Ultra High Performance Gateway" with their own, by 1 Hour'
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-about-vpngateways.md
+    retrieved: 2026-12-21
+    for: a gateway is charged by the hour for its SKU, and no more when both its instances are active
+    quote: "Each virtual network gateway has an hourly compute cost. The price is based on the gateway SKU that you specify when you create a virtual network gateway. [...] Cost of an active-active setup is the same as active-passive."
+  - url: https://azure.microsoft.com/en-us/pricing/details/vpn-gateway/
+    retrieved: 2026-12-21
+    for: a gateway includes 10 tunnels and 128 point-to-site connections, and charges for more by the hour
+    quote: "1-10: Included 11-30: $-/hour per tunnel Max 250 1-128: Included 129-250: $-/hour per connection"
+  - url: https://azure.microsoft.com/en-us/pricing/details/vpn-gateway/
+    retrieved: 2026-12-21
+    for: the Basic gateway has no more than what it includes
+    quote: "Basic $- 100 Mbps Max 10 1-10: Included Max 128 1-128: Included"
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/vpn-gateway/vpn-gateway-vpn-faq.md
+    retrieved: 2026-12-21
+    for: the SKUs named Standard and HighPerformance are gone for VPN
+    quote: "The Standard and High Performance SKUs are retired."
+  - url: https://raw.githubusercontent.com/MicrosoftDocs/azure-docs/main/articles/expressroute/scalable-gateway.md
+    retrieved: 2026-12-21
+    for: a scalable gateway runs between two numbers of scale units
+    quote: "The virtual network gateway infrastructure autoscales between the minimum and maximum scale units that you configure, based on bandwidth or flow count utilization."
+location: attr("location").lowerAscii().replace(" ", "")
+usage:
+  p2s_connections:
+    kind: number
+    unit: connections
+    description: The point-to-site connections open to a VPN gateway, on average over the month, the 128 it includes counted.
+  scale_units:
+    kind: number
+    unit: units
+    description: The scale units an autoscaling ErGwScale gateway runs on average over the month.
+let:
+  sku: 'attr("sku")'
+  told: 'known("sku") && known("type")'
+  vpn: 'told && attr("type") == "Vpn"'
+  express: 'told && attr("type") == "ExpressRoute"'
+  retired: 'vpn && sku in ["Standard", "HighPerformance"]'
+  # What the price list calls the SKUs that are in no availability zone.
+  old_names: '{"Standard": "Standard", "HighPerformance": "High Performance", "UltraPerformance": "Ultra High Performance"}'
+  autoscales: 'attr("maximum_scale_unit") != attr("minimum_scale_unit")'
+  connections: 'referred_by("azurerm_virtual_network_gateway_connection", "virtual_network_gateway_id")'
+not_priced:
+  - name: sku
+    when: 'known_later("sku") || known_later("type")'
+    reason: The type and the SKU of the gateway choose every price, and one of them is not known until apply.
+  - name: retired sku
+    when: 'retired'
+    reason: Microsoft retired the Standard and HighPerformance SKUs of VPN gateways, and the price list states no price for them.
+  - name: data transfer
+    when: 'vpn'
+    reason: Data sent out through the gateway is priced on the VMs, cluster or App Service plan behind it, from the usage file, and is not priced again here.
+components:
+  - name: vpn gateway
+    service: VPN Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'vpn && !retired'
+    where:
+      productName: '"VPN Gateway"'
+      skuName: 'sku'
+      meterName: 'sku == "Basic" ? "Basic Gateway" : sku'
+    quantity: month_hours()
+  - name: tunnels past ten
+    service: VPN Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'vpn && !retired && connections > 10'
+    where:
+      productName: '"VPN Gateway"'
+      skuName: 'sku'
+      meterName: '"S2S Connection"'
+    quantity: 'month_hours() * (connections - 10)'
+  - name: client connections
+    service: VPN Gateway
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'vpn && !retired && sku != "Basic" && attr("vpn_client_configuration", []).size() > 0 && (!usage_stated("p2s_connections") || usage("p2s_connections") > 128)'
+    where:
+      productName: '"VPN Gateway"'
+      skuName: 'sku'
+      meterName: '"P2S Connection"'
+    quantity: 'month_hours() * (usage("p2s_connections") - 128)'
+  - name: expressroute gateway
+    service: ExpressRoute
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'express && sku != "ErGwScale"'
+    where:
+      productName: 'sku in old_names ? "ExpressRoute " + old_names[sku] + " Gateway" : "ExpressRoute Gateway"'
+      skuName: 'sku in old_names ? old_names[sku] : sku'
+      meterName: '(sku in old_names ? old_names[sku] : sku) + " Gateway"'
+    quantity: month_hours()
+  - name: scale units
+    service: ExpressRoute
+    class: ondemand
+    category: Networking
+    unit: Hours
+    when: 'express && sku == "ErGwScale"'
+    where:
+      productName: '"ExpressRoute Gateway"'
+      skuName: '"ErGwScale"'
+      meterName: '"ErGwScale Unit"'
+    quantity: 'month_hours() * (autoscales ? usage("scale_units", attr("minimum_scale_unit"), "the fewest it scales to") : attr("minimum_scale_unit"))'

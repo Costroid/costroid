@@ -41,6 +41,12 @@ var unreleased = []struct{ page, line string }{
 	{"infrastructure.md", "| `backup_gb` |"},
 	{"infrastructure.md", "| `cross_zone_gb` | `aws_instance`"},
 	{"infrastructure.md", "| `cross_region_gb`, `cross_region_to` | Those of `cross_zone_gb`, `aws_elb`"},
+	{"infrastructure.md", "| `azurerm_redis_cache` "},
+	{"infrastructure.md", "| `azurerm_firewall` "},
+	{"infrastructure.md", "| `azurerm_firewall_policy` "},
+	{"infrastructure.md", "| `azurerm_virtual_network_gateway` "},
+	{"infrastructure.md", "| `p2s_connections` "},
+	{"infrastructure.md", "| `scale_units` "},
 }
 
 // latestRelease is the version of the first release CHANGELOG.md describes.
